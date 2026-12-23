@@ -987,8 +987,21 @@ function fillDefaults(partial: Partial<ParsedClass>): ParsedClass {
 // SEMESTER DETECTION
 // ============================================================================
 
-/** A season as a word of its own ("Offspring" is not one), with a year on either side of it and "Semester" or "Term" between. */
-const SEASON = /(?:\b(20\d{2})\s+)?(?<![a-z])(spring|summer|fall|autumn|winter)(?![a-z])(\s+(?:semester|term|quarter|session|schedule|classes))?[\s,:-]*(20\d{2})?(?!\d)/gi;
+/**
+ * A season with a year on either side of it and "Semester" or "Term" between. `seasonsIn` drops one that ends a longer word ("Offspring"): iOS before
+ * 16.4 can't read a script that has a lookbehind in it.
+ */
+const SEASON = /(?:\b(20\d{2})\s+)?(spring|summer|fall|autumn|winter)(?![a-z])(\s+(?:semester|term|quarter|session|schedule|classes))?[\s,:-]*(20\d{2})?(?!\d)/gi;
+
+function seasonsIn(line: string): RegExpExecArray[] {
+  const found: RegExpExecArray[] = [];
+  const pattern = new RegExp(SEASON);
+  for (let m = pattern.exec(line); m; m = pattern.exec(line)) {
+    if (/[a-z]/i.test(line[m.index - 1] ?? '') && !m[1]) pattern.lastIndex = m.index + 1;
+    else found.push(m);
+  }
+  return found;
+}
 
 /**
  * The term the schedule names, or null when it names none. A season with a year beside it wins; then one that reads as a heading ("Fall Semester", or
@@ -997,7 +1010,7 @@ const SEASON = /(?:\b(20\d{2})\s+)?(?<![a-z])(spring|summer|fall|autumn|winter)(
 function termNamedIn(text: string, todayIso: string): string | null {
   let best: { rank: number; season: 'Spring' | 'Summer' | 'Fall' | 'Winter'; year: string | null } | null = null;
   for (const line of text.split('\n')) {
-    for (const m of line.matchAll(SEASON)) {
+    for (const m of seasonsIn(line)) {
       const year = m[4] ?? m[1] ?? null;
       const rank = year ? 0 : m[3] || line.trim().length === m[0].trim().length ? 1 : 2;
       // A row of the schedule, or a dated notice: its season is part of a name, not the schedule's own term.
