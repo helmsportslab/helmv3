@@ -1,5 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { filterUnderSameCourse, underSameCourse } from './same-course';
 import { chLogServer } from '../lib/track-server';
 import { formatFixed, formatSigned } from '../lib/format';
 import { sgBaseline, type ChSgTour } from '../lib/sg';
@@ -298,9 +300,8 @@ export async function loadTeamStats(input: {
   /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
 }): Promise<ChTeamStats> {
-  const f = input.filter ?? filterFor(input.window);
   const supabase = await createClient();
-  const [teamRes, membersRes, tz] = await Promise.all([
+  const [teamRes, membersRes, tz, names] = await Promise.all([
     supabase.from('golf_teams').select(`name, ${TEAM_TOUR_COLUMNS}`).eq('id', input.teamId).maybeSingle(),
     supabase
       .from('golf_team_members')
@@ -308,7 +309,9 @@ export async function loadTeamStats(input: {
       .eq('team_id', input.teamId)
       .eq('status', 'active'),
     loadTeamZone(supabase, input.teamId, 'stats'),
+    loadCourseNames(supabase, input.teamId, (err) => chLogServer('stats', 'course-names', err)),
   ]);
+  const f = filterUnderSameCourse(input.filter ?? filterFor(input.window), names.lines);
   // The season turns on 1 August in the team's zone (owner decision 9), never the server's.
   const start = seasonStartDate(new Date(), tz);
   if (teamRes.error) chLogServer('stats', 'team', teamRes.error, 'teams');
@@ -327,8 +330,10 @@ export async function loadTeamStats(input: {
   const seasonRead = players.length
     ? await loadSeasonRounds(supabase, players.map((p) => p.id), { surface: 'stats', since: loadSince(f, start, tz) })
     : { rounds: [], error: !!membersRes.error };
-  const loaded = teamWindows(seasonRead.rounds, players, f, start);
-  const policyRead = sgPolicyAtSource(supabase, seasonRead.rounds, 'stats');
+  // A course under two spellings is one course here before any round is picked, so the shot reads and the figures pick the same rounds (RND-C23).
+  const named = underSameCourse(seasonRead.rounds, names.lines);
+  const loaded = teamWindows(named, players, f, start);
+  const policyRead = sgPolicyAtSource(supabase, named, 'stats');
   const today = isoDay(new Date(), tz);
   const eventsRead = input.ledger ? loadLedgerEvents(supabase, input.teamId, { from: loaded.from, today, zone: tz }) : null;
   const [cache, putts, longest, bench, sgPolicyRead, sgSource] = await Promise.all([

@@ -318,6 +318,8 @@ Fairway's too.
 | 110644 | CH-11222 | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
+| 110647 | CH-11021 | `A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE` | A coach's Same course or Different course didn't save (RND-C23) |
+| 110648 | CH-11022 | `A_COACHS_SEPARATE_OR_THE_UNDO_OF` | A coach's Separate, or the Undo of a join, didn't save (RND-C23) |
 | 110680 | CH-11080 | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
@@ -374,6 +376,8 @@ load, with Try again (CH-11208 to CH-11210).
 | 110733 | CH-11938 | `MAKE_THE_EVENT_FAILED` | Make the event failed |
 | 110734 | CH-11939 | `MAKE_THE_EVENT_WORKED` | Make the event worked |
 | 110735 | CH-11940 | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | A save is refused because the player is signed out mid-round |
+| 110736 | CH-11941 | `A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER` | A coach answered about a course's other name, or took a joined one apart (RND-C23) |
+| 110737 | CH-11942 | `A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER` | A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23) |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

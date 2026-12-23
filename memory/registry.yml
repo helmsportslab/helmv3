@@ -475,6 +475,7 @@ features:
         - src/app/golf/actions/shot-analytics.ts
         - src/app/golf/actions/player-feedback.ts
         - src/app/golf/actions/course-library.ts
+        - src/app/golf/actions/course-names.ts
       services:
         - src/lib/golf/**
         - src/lib/coachhelm/core/post-round-trigger.ts
@@ -497,6 +498,8 @@ features:
         # P-7's course history index (held).
         - supabase/migrations/*course_history*.sql
         - supabase/migrations/*course_image*.sql
+        # RND-C23's list of names that mean one course (held).
+        - supabase/migrations/*course_same_names*.sql
         - supabase/migrations/*course_geometry*.sql
         - supabase/migrations/*round_atomic*.sql
         - supabase/migrations/*atomic_round*.sql

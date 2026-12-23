@@ -168,7 +168,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 45 | 12 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 169 |
 | P010 | 3 | 11 | — | 18 | 11 | 26 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 98 |
-| P011 | 16 | 17 | — | 32 | 12 | 49 | 38 | 5 | 3 | — | 25 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 246 |
+| P011 | 16 | 17 | — | 32 | 12 | 51 | 40 | 5 | 3 | — | 25 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 250 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
@@ -1594,6 +1594,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110644 | CH-11222 | 06 Server / system error | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | implemented | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | 06 Server / system error | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | implemented | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | 06 Server / system error | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | implemented | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
+| 110647 | CH-11021 | 06 Server / system error | `A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE` | implemented | A coach's Same course or Different course didn't save (RND-C23) |
+| 110648 | CH-11022 | 06 Server / system error | `A_COACHS_SEPARATE_OR_THE_UNDO_OF` | implemented | A coach's Separate, or the Undo of a join, didn't save (RND-C23) |
 | 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | 06 Server / system error | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | implemented | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | 06 Server / system error | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | implemented | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
@@ -1632,6 +1634,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110733 | CH-11938 | 07 Network / offline | `MAKE_THE_EVENT_FAILED` | implemented | Make the event failed |
 | 110734 | CH-11939 | 07 Network / offline | `MAKE_THE_EVENT_WORKED` | implemented | Make the event worked |
 | 110735 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
+| 110736 | CH-11941 | 07 Network / offline | `A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER` | implemented | A coach answered about a course's other name, or took a joined one apart (RND-C23) |
+| 110737 | CH-11942 | 07 Network / offline | `A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER` | implemented | A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23) |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

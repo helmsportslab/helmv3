@@ -1207,6 +1207,11 @@
         "category": "actions"
       },
       {
+        "id": "actions:src/app/golf/actions/course-names.ts",
+        "pattern": "src/app/golf/actions/course-names.ts",
+        "category": "actions"
+      },
+      {
         "id": "actions:src/app/golf/actions/crm-*.ts",
         "pattern": "src/app/golf/actions/crm-*.ts",
         "category": "actions"
@@ -3532,6 +3537,12 @@
         "id": "golf_course_edit_history",
         "definedIn": [
           "supabase/migrations/20260613160000_course_library_phase1.sql"
+        ]
+      },
+      {
+        "id": "golf_course_same_names",
+        "definedIn": [
+          "supabase/migrations/20261223160000_golf_course_same_names.sql"
         ]
       },
       {
@@ -19468,6 +19479,18 @@
     },
     {
       "source": "golf_round_lifecycle",
+      "target": "actions:src/app/golf/actions/course-names.ts",
+      "kind": "feature_action",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/golf/actions/course-names.ts"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
       "target": "actions:src/app/golf/actions/golf-action-shared.ts",
       "kind": "feature_action",
       "evidence": [
@@ -19569,6 +19592,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/course-library.ts",
           "anchor": "src/lib/admin/super-admin-shared"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/admin/observed-action"
         },
         {
           "kind": "import_graph",
@@ -19768,6 +19796,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/golf-action-shared.ts",
           "anchor": "src/lib/supabase/untyped"
         },
@@ -19910,6 +19948,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/__tests__/signup-gate-throttle.test.ts",
           "anchor": "src/lib/auth/rate-limit"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/course-same-names.ts",
+          "anchor": "src/lib/supabase/held-table"
         },
         {
           "kind": "import_graph",
@@ -20130,6 +20173,17 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260613160000_course_library_phase1.sql"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "golf_course_same_names",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223160000_golf_course_same_names.sql"
         }
       ]
     },

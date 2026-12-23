@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1990 controls in 452 files; 21 forward their caller's id.
+1993 controls in 453 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1516,7 +1516,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P011 Rounds
 
-201 controls.
+204 controls.
 
 ### `src/clubhouse/live/FreshnessChip.tsx`
 
@@ -1566,13 +1566,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P011-018 23 `Link` "{text}" (link, href)
 
+### `src/clubhouse/screens/rounds/CourseNames.tsx`
+
+- CTL-P011-203 59 `button` "Separate {fromName}" (button, onClick)
+- CTL-P011-204 73 `Button` "Same course" (button, onClick) CH-11942
+- CTL-P011-205 76 `Button` "Different course" (button, onClick) CH-11942
+
 ### `src/clubhouse/screens/rounds/CoursePage.tsx`
 
-- CTL-P011-019 86 `Link` "{label}: {value}, {sub}. Open …" (link, href) CH-11291
-- CTL-P011-020 171 `Button` "Message {who}" (button, href)
-- CTL-P011-021 177 `Button` "Start a round here" (button, href)
-- CTL-P011-022 193 `Link` "{line}" (link, href)
-- CTL-P011-023 213 `button` "{Show less|Show all}" (button, onClick)
+- CTL-P011-019 88 `Link` "{label}: {value}, {sub}. Open …" (link, href) CH-11291
+- CTL-P011-020 178 `Button` "Message {who}" (button, href)
+- CTL-P011-021 184 `Button` "Start a round here" (button, href)
+- CTL-P011-022 200 `Link` "{line}" (link, href)
+- CTL-P011-023 220 `button` "{Show less|Show all}" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/EventBoard.tsx`
 

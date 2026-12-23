@@ -6154,6 +6154,38 @@ button.ch-hip__row:focus-visible,
   min-height: 44px;
 }
 
+/* RND-C23: the course's other names, a coach's page only. */
+.ch-ch-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ch-names li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-primary);
+}
+.ch-ch-names li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ch-names__ask {
+  overflow-wrap: anywhere;
+}
+.ch-ch-names + .ch-ch-names__ask {
+  margin-top: var(--ch-space-2);
+}
+.ch-ch-names__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+}
+
 /* P-7 4.2.7: compare two rounds here. A checkbox row per round, a bar at the foot with the one action, and the sheet. */
 .ch-ch-textbtn {
   min-height: 44px;
