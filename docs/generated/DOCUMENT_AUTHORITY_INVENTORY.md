@@ -1482,6 +1482,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-paper-is-light-and-a-held-swipe-goes-home.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-quick-chat-composer-token-root.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-slow-pages-offline-line-and-the-bell.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-whats-new-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
