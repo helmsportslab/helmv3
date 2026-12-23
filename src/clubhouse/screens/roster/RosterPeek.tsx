@@ -297,10 +297,27 @@ export function useBlurSave(save: { run: (value: string) => Promise<unknown> }) 
   );
 }
 
+/**
+ * A note's stored text and what is in its field. When the page reads again with the field open, the text that arrives goes
+ * into a field nobody has typed in: a note that had failed to load stayed blank there after a retry, and the next words typed
+ * replaced the real one. Text already being typed is kept.
+ */
+function useNoteText(stored: string | null | undefined) {
+  const now = stored ?? '';
+  const [seen, setSeen] = useState(now);
+  const [saved, setSaved] = useState(now);
+  const [draft, setDraft] = useState(now);
+  if (now !== seen) {
+    setSeen(now);
+    setSaved(now);
+    if (draft.trim() === saved.trim()) setDraft(now);
+  }
+  return { saved, setSaved, draft, setDraft };
+}
+
 /** The coach's private note. Shared by the desktop panel and the phone profile (D-56). */
 export function CoachNote({ p, locked, onSaved, onDirty }: { p: ChRosterPlayer; locked: boolean; onSaved: NoteSaved; /** Behind the lane's flag: the field holds text not yet saved, so the profile asks before it leaves. */ onDirty?: (dirty: boolean) => void }) {
-  const [saved, setSaved] = useState(p.coachNote ?? '');
-  const [draft, setDraft] = useState(p.coachNote ?? '');
+  const { saved, setSaved, draft, setDraft } = useNoteText(p.coachNote);
   const save = useAction(
     'roster.coachNote',
     async (notes: string) => {
@@ -467,8 +484,7 @@ export function StaleInjuryAsk({ p, control, now, tz }: { p: ChRosterPlayer; con
  */
 function AvailabilityNote({ p, onSaved, tz }: { p: ChRosterPlayer; onSaved: (id: string, note: string | null) => void; tz?: string }) {
   const [now] = useState(() => new Date());
-  const [saved, setSaved] = useState(p.availabilityCoachNote ?? '');
-  const [draft, setDraft] = useState(p.availabilityCoachNote ?? '');
+  const { saved, setSaved, draft, setDraft } = useNoteText(p.availabilityCoachNote);
   const save = useAction(
     'roster.availabilityReason',
     async (note: string) => {

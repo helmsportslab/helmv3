@@ -13,6 +13,7 @@ vi.mock('@/app/golf/actions/teams', () => ({ acceptJoinRequest: vi.fn(), rejectJ
 
 import type { ChRosterPlayer } from '../../../data/roster';
 import type { ChTeammate } from '../../../data/roster-player';
+import { setIntent } from '@/app/golf/actions/v3/intent';
 import { coachPlayerHref } from '../../../data/coachhelm-views-shape';
 import { PREVIEW_PLAYER_ROSTER, PREVIEW_ROSTER } from '../../../preview/fixtures-roster';
 import { ToastProvider } from '../../../ui/Toast';
@@ -93,6 +94,43 @@ describe('REC-C40 the panel holds the notes the phone profile holds', () => {
   it('an available player has no Why', () => {
     peek(p('Ada Sample'));
     expect(screen.queryByLabelText(/^Why/)).toBeNull();
+  });
+});
+
+describe('a note that arrives with the field open (second read of #3231, B1)', () => {
+  const real = p('Ada Sample', { coachNote: 'Real note' });
+  const unread = p('Ada Sample', { coachNote: null });
+  const panel = (player: ChRosterPlayer, locked: boolean) =>
+    wrap(<RosterPeek p={player} notesLocked={locked} onClose={vi.fn()} onNoteSaved={vi.fn()} availability={availability} helm={helm} clock={CLOCK} />);
+  const phone = (player: ChRosterPlayer, locked: boolean) =>
+    wrap(<RosterProfileCrh p={player} notesLocked={locked} statsError={false} onRetry={vi.fn()} onNoteSaved={vi.fn()} availability={availability} helm={helm} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />);
+  const field = () => screen.getByLabelText(/Coach’s note/) as HTMLTextAreaElement;
+
+  it.each([['the desktop panel', panel], ['the phone profile', phone]])('%s: a retry that brings the real note shows it, so what is typed adds to it', (_where, draw) => {
+    vi.mocked(setIntent).mockClear().mockResolvedValue({ ok: true } as never);
+    const { rerender } = render(draw(unread, true));
+    expect([field().readOnly, field().value]).toEqual([true, '']);
+    rerender(draw(real, false));
+    expect([field().readOnly, field().value]).toEqual([false, 'Real note']);
+    fireEvent.blur(field());
+    expect(setIntent).not.toHaveBeenCalled();
+    fireEvent.change(field(), { target: { value: `${field().value}. New line` } });
+    fireEvent.blur(field());
+    expect(setIntent).toHaveBeenCalledWith({ player_id: real.id, notes: 'Real note. New line' });
+  });
+
+  it('text being typed is kept when the page reads again', () => {
+    const { rerender } = render(panel(real, false));
+    fireEvent.change(field(), { target: { value: 'Real note, half typed' } });
+    rerender(panel(p('Ada Sample', { coachNote: 'Changed elsewhere' }), false));
+    expect(field().value).toBe('Real note, half typed');
+  });
+
+  it('the shared Why takes a newer reason when nobody is typing in it', () => {
+    const out = (note: string) => p('Ada Sample', { availability: 'injured', availabilityUpdated: '2026-12-01T15:00:00Z', availabilityCoachNote: note });
+    const { rerender } = render(panel(out('Left wrist'), false));
+    rerender(panel(out('Left wrist, back in January'), false));
+    expect((screen.getByLabelText(/^Why/) as HTMLTextAreaElement).value).toBe('Left wrist, back in January');
   });
 });
 

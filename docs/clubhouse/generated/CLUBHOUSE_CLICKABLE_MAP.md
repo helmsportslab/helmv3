@@ -358,8 +358,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P003-067 201 `Button` "Prep a one-on-one" (button, href)
 - CTL-P003-028 206 `Button` "Open full profile" (button, href)
 - CTL-P003-029 241 `Link` "View insights" (link, href)
-- CTL-P003-054 452 `Button` "Still injured" (button, onClick)
-- CTL-P003-055 455 `Button` "{firstName}’s available" (button, onClick)
+- CTL-P003-054 469 `Button` "Still injured" (button, onClick)
+- CTL-P003-055 472 `Button` "{firstName}’s available" (button, onClick)
 
 ### `src/clubhouse/screens/roster/RosterPhoneCrh.tsx`
 
