@@ -1170,7 +1170,7 @@
     height: 44px;
   }
   /* The route skeleton on a phone: its own shape (HubSkeleton's .ch-hb-skelm), the desktop's bars out of the way. */
-  .ch-hb--skel > :not(.ch-hb-skelm) {
+  .ch-hb--skel > :not(.ch-hb-skelm):not(.ch-sl-page) {
     display: none;
   }
   .ch-hb-skelm {
