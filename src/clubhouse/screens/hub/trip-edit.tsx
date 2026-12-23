@@ -32,7 +32,7 @@ const draftOf = (t: ChHubTrip | null): Draft => ({
 
 /**
  * Edit a trip (the coach's): the same fields as Plan a trip, over the trip as saved, dates and times included, so a
- * wrong day or hour can be fixed. Who travels comes from the trip's calendar event and is changed in Calendar, not here.
+ * wrong day or hour can be fixed. Who travels is its own sheet (trip-travelers.tsx).
  * A save that fails keeps what was typed; the sheet closes only when the save lands.
  */
 export function TripEditSheet({
