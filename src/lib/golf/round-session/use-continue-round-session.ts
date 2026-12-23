@@ -34,6 +34,8 @@ import {
   describeRoundWriteResult,
   describeUnsentRound,
   isQualifierClosedError,
+  ROUND_BEHIND_ERROR,
+  ROUND_BEHIND_MESSAGE,
 } from '@/lib/golf/round-missing-recovery';
 import { isUnreadableWriteFailure } from '@/lib/golf/round-write-outcome';
 import { updateRoundType } from '@/app/golf/actions/round-type';
@@ -266,6 +268,9 @@ export function useContinueRoundSession({
   // sufficient: an in-flight promise's closure still sees this same ref
   // object after the component unmounts and navigates away.
   const roundDiscardedRef = useRef(false);
+  // rounds-02: holes that had a score and were opened again here. A save may leave them out; any other scored hole it
+  // leaves out is refused (another phone scored it). A hole stays named until a save that named it is answered.
+  const reopenedHolesRef = useRef<Set<number>>(new Set());
   // MASTER_BUG_REPORT_2026-09-02.md Part 1: the exit dialog's Save for later
   // (and Discard) navigate away with `router.push`, a client-side transition
   // that does not itself fire `beforeunload` — but `handleBeforeUnload`'s own
@@ -483,12 +488,18 @@ export function useContinueRoundSession({
         roundDiscardedRef.current = true;
         markRoundDiscarded(targetRoundId, playerId);
       }
+      if (result.success) {
+        for (const hole of data.reopenedHoles ?? []) reopenedHolesRef.current.delete(hole);
+      } else if (result.error === ROUND_BEHIND_ERROR) {
+        // This phone holds fewer scored holes than the saved round: stop writing until it is reloaded.
+        blockRoundForConflict(ROUND_BEHIND_MESSAGE);
+      }
       return result;
     } catch (err) {
       if (isUnreadableWriteFailure(err)) pendingUnreadableWriteRef.current = true;
       throw err;
     }
-  }, [playerId]);
+  }, [blockRoundForConflict, playerId]);
 
   // Throttle auto-save warning to at most once per 60s to avoid toast spam
   const showAutoSaveWarning = useCallback(() => {
@@ -736,6 +747,8 @@ export function useContinueRoundSession({
         teesPlayed: setupData.teesPlayed || undefined,
         roundType: setupData.roundType,
         roundDate: setupData.roundDate,
+        qualifierId: setupData.qualifierId,
+        qualifierRoundNumber: setupData.qualifierRoundNumber,
         currentHole: Math.max(1, Math.min(currentHole + 1, holesSnapshot.length)),
         startHole: normalizeStartHole(setupData.startHole, holesSnapshot.length),
         holesToPlay: holesSnapshot.length as 9 | 18,
@@ -744,6 +757,7 @@ export function useContinueRoundSession({
           (_, index) => statsSnapshot[index] ?? null,
         ),
         inProgressShots: inProgressArr,
+        ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
         holeConfigs: holesSnapshot.map(hole => ({
           holeNumber: hole.number,
           par: hole.par,
@@ -851,6 +865,7 @@ export function useContinueRoundSession({
         (_, index) => statsToUse[index] ?? null,
       ),
       inProgressShots: inProgressShotsArr,
+      ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
       holeConfigs: roundHoles.map(hole => ({
         holeNumber: hole.number,
         par: hole.par,
@@ -953,6 +968,8 @@ export function useContinueRoundSession({
           if (await handleRoundSyncConflict(ROUND_CONFLICT_RELOAD_MESSAGE)) continue;
           return false;
         }
+        // The tracked save already blocked the round and said so; sending the same holes again gets the same answer.
+        if (result.error === ROUND_BEHIND_ERROR) return false;
         if (isCompletedRoundError(result.error)) {
           redirectToCompletedRound();
           return false;
@@ -1108,7 +1125,9 @@ export function useContinueRoundSession({
   const handleHoleStatsUpdate = useCallback((holeIndex: number, holeStats: HoleStats | null) => {
     const updatedHoles = [...holesRef.current];
     const updatedStats = [...completedHoleStatsRef.current];
+    const holeNumber = updatedHoles[holeIndex]?.number ?? holeIndex + 1;
     if (holeStats) {
+      reopenedHolesRef.current.delete(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: holeStats.score };
       updatedStats[holeIndex] = holeStats;
       const withoutCompletedHole = { ...inProgressShotsByHoleRef.current };
@@ -1116,6 +1135,7 @@ export function useContinueRoundSession({
       inProgressShotsByHoleRef.current = withoutCompletedHole;
       setInProgressShotsByHole(withoutCompletedHole);
     } else {
+      if (updatedStats[holeIndex]) reopenedHolesRef.current.add(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: null };
       delete updatedStats[holeIndex];
     }
@@ -1292,6 +1312,8 @@ export function useContinueRoundSession({
         // (held and re-sent; the resend finds the round blocked if the check ends that way).
         const healed = await settleWithin(handleRoundSyncConflict(ROUND_CONFLICT_RELOAD_MESSAGE), CONFLICT_CHECK_TIMEOUT_MS, true);
         throw new AutoSaveHeldError(healed ? 'conflict' : 'blocked', onDevice);
+      } else if (result.error === ROUND_BEHIND_ERROR) {
+        throw new AutoSaveHeldError('blocked', onDevice);
       } else if (result.error === 'busy' || result.error === 'retry') {
         // Single-flight skip — another save for this round holds the row
         // server-side. Not a failure; held, so the tracker re-sends it.
@@ -1667,6 +1689,7 @@ export function useContinueRoundSession({
           await handleRoundSyncConflict(ROUND_CONFLICT_RELOAD_MESSAGE);
           return;
         }
+        if (result.error === ROUND_BEHIND_ERROR) return;
         if (isCompletedRoundError(result.error)) {
           redirectToCompletedRound();
           return;
@@ -1745,25 +1768,35 @@ export function useContinueRoundSession({
   const handleRestoreRecovery = () => {
     // Restore data from emergency save
     if (!recoveryData) return;
-    if (recoveryData.completedHoleStats) {
-      setCompletedHoleStats(recoveryData.completedHoleStats);
-    }
+    // A hole scored in the saved round and not in this copy stays (rounds-02): another phone may have scored it, and
+    // an older copy must not take it away. Where both have a score, this copy's is the one the player asked for.
+    const loadedStats = completedHoleStatsRef.current;
+    const loadedHoles = holesRef.current;
+    const keptFromServer = (index: number) => !recoveryData.completedHoleStats?.[index] && !!loadedStats[index];
+    const mergedStats = recoveryData.completedHoleStats
+      ? Array.from(
+          { length: Math.max(loadedStats.length, recoveryData.completedHoleStats.length) },
+          (_, index) => recoveryData.completedHoleStats[index] ?? loadedStats[index],
+        ) as HoleStats[]
+      : loadedStats;
+    const mergedHoles = recoveryData.holes && recoveryData.holes.length > 0
+      ? recoveryData.holes.map((hole, index) => (keptFromServer(index) ? loadedHoles[index] ?? hole : hole))
+      : loadedHoles;
+    setCompletedHoleStats(mergedStats);
     if (recoveryData.inProgressShotsByHole) {
-      setInProgressShotsByHole(recoveryData.inProgressShotsByHole);
+      setInProgressShotsByHole(Object.fromEntries(
+        Object.entries(recoveryData.inProgressShotsByHole).filter(([index]) => !keptFromServer(Number(index))),
+      ));
     }
-    if (recoveryData.holes && recoveryData.holes.length > 0) {
-      setHoles(recoveryData.holes);
-    }
+    setHoles(mergedHoles);
     if (recoveryData.currentHoleIndex != null) {
       setCurrentHoleIndex(recoveryData.currentHoleIndex);
       activeProgressHoleRef.current = recoveryData.currentHoleIndex;
     }
     // R-9: a restored copy with every hole scored is ready to submit, as the
     // mount check offers for a server round with every hole scored.
-    const restoredHoles = recoveryData.holes && recoveryData.holes.length > 0 ? recoveryData.holes : holesRef.current;
-    const restoredStats = recoveryData.completedHoleStats ?? completedHoleStatsRef.current;
-    if (hasAllHolesScored(restoredStats, restoredHoles)) {
-      setPendingFinalStats(restoredStats);
+    if (hasAllHolesScored(mergedStats, mergedHoles)) {
+      setPendingFinalStats(mergedStats);
       setShowFinishConfirm(true);
     }
     setRestoreEpoch((epoch) => epoch + 1);

@@ -31,7 +31,7 @@ import {
   type EmergencySaveData,
 } from '@/lib/utils/emergency-save';
 import { AutoSaveHeldError, isAutoSaveHeld } from '@/hooks/golf/use-shot-state-machine';
-import { describeRoundWriteFailure, describeRoundWriteResult, describeUnsentRound, writeRoundRecreatingIfMissing, isQualifierClosedError } from '@/lib/golf/round-missing-recovery';
+import { describeRoundWriteFailure, describeRoundWriteResult, describeUnsentRound, writeRoundRecreatingIfMissing, isQualifierClosedError, roundBehind, ROUND_BEHIND_ERROR, ROUND_BEHIND_MESSAGE, ROUND_BEHIND_OPENED_MESSAGE } from '@/lib/golf/round-missing-recovery';
 import { isUnreadableWriteFailure } from '@/lib/golf/round-write-outcome';
 import { updateRoundType } from '@/app/golf/actions/round-type';
 import { getRoundRecoverySnapshots } from '@/lib/offline/shot-storage';
@@ -267,6 +267,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // store) is sufficient: an in-flight promise's closure still sees this
   // same ref object after the component unmounts and navigates away.
   const roundDiscardedRef = useRef(false);
+  // rounds-02: holes that had a score and were opened again here. A save may leave them out; any other scored hole it
+  // leaves out is refused (another phone scored it). A hole stays named until a save that named it is answered.
+  const reopenedHolesRef = useRef<Set<number>>(new Set());
+  // The qualifier picked on setup, readable by the lock save.
+  const qualifierPickRef = useRef<{ id: string | null; round: number | null }>({ id: null, round: null });
   // MASTER_BUG_REPORT_2026-09-02.md Part 1: the exit dialog's Save for later
   // (and Discard) navigate away with `router.push`, a client-side transition
   // that does not itself fire `beforeunload` — but `handleBeforeUnload`
@@ -534,12 +539,18 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         roundDiscardedRef.current = true;
         markRoundDiscarded(targetRoundId, playerId);
       }
+      if (result.success) {
+        for (const hole of data.reopenedHoles ?? []) reopenedHolesRef.current.delete(hole);
+      } else if (result.error === ROUND_BEHIND_ERROR) {
+        // This phone holds fewer scored holes than the saved round: stop writing until it is reloaded.
+        blockRoundForConflict(ROUND_BEHIND_MESSAGE);
+      }
       return result;
     } catch (err) {
       if (targetRoundId && isUnreadableWriteFailure(err)) pendingUnreadableWriteRef.current = true;
       throw err;
     }
-  }, [playerId]);
+  }, [blockRoundForConflict, playerId]);
 
   // Check for the freshest emergency save on mount. Restore always persists
   // through savePartialRound before reopening Continue Round. A recovery
@@ -696,6 +707,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         }));
       const saveData = {
         courseName: setup.courseName,
+        // Same links the ordinary save sends: without them a lock save dropped the round's tee (rounds-10).
+        courseId: resolvedCourseIdRef.current || undefined,
+        teeId: selectedTeeIdRef.current || undefined,
         courseCity: setup.courseCity || undefined,
         courseState: setup.courseState || undefined,
         courseRating: setup.courseRating ? parseFloat(setup.courseRating) : undefined,
@@ -703,6 +717,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         teesPlayed: setup.teesPlayed || undefined,
         roundType: setup.roundType,
         roundDate: setup.roundDate,
+        qualifierId: setup.roundType === 'qualifier' ? qualifierPickRef.current.id ?? undefined : undefined,
+        qualifierRoundNumber: setup.roundType === 'qualifier' ? qualifierPickRef.current.round ?? undefined : undefined,
         currentHole: Math.min(currentHole + 1, holesSnapshot.length),
         startHole: normalizeStartHole(setup.startHole, holesSnapshot.length),
         holesToPlay: holesSnapshot.length as 9 | 18,
@@ -711,6 +727,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
           (_, index) => statsSnapshot[index] ?? null,
         ),
         inProgressShots: inProgressArr,
+        ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
         holeConfigs: holesSnapshot.map(hole => ({
           holeNumber: hole.number,
           par: hole.par,
@@ -793,6 +810,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   const [loadingActiveQualifiers, setLoadingActiveQualifiers] = useState(true);
   const [selectedQualifierId, setSelectedQualifierId] = useState<string | null>(null);
   const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null);
+  qualifierPickRef.current = { id: selectedQualifierId, round: selectedRoundNumber };
   const [availableRounds, setAvailableRounds] = useState<number[]>([]);
   const [qualifierError, setQualifierError] = useState<string | null>(null);
   const [qualifierRoundError, setQualifierRoundError] = useState<string | null>(null);
@@ -1543,6 +1561,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       clearPendingTeePick(playerId);
       setHoles(initialHoles);
       setCompletedHoleStats([]);
+      reopenedHolesRef.current.clear();
       setInProgressShotsByHole({});
       setCurrentHoleIndex(startIndex);
       activeProgressHoleRef.current = startIndex;
@@ -2060,6 +2079,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         (_, index) => statsToUse[index] ?? null,
       ),
       inProgressShots: inProgressShotsArr,
+      ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
       holeConfigs: roundHoles.map(hole => ({
         holeNumber: hole.number,
         par: hole.par,
@@ -2150,6 +2170,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
           if (await handleRoundSyncConflict('This round was updated on another device. Please reload.')) continue;
           return false;
         }
+        // The tracked save already blocked the round and said so; sending the same holes again gets the same answer.
+        if (result.error === ROUND_BEHIND_ERROR) return false;
         if (isCompletedRoundError(result.error)) {
           redirectToCompletedRound();
           return false;
@@ -2294,7 +2316,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   const handleHoleStatsUpdate = useCallback((holeIndex: number, holeStats: HoleStats | null) => {
     const updatedHoles = [...holesRef.current];
     const updatedStats = [...completedHoleStatsRef.current];
+    const holeNumber = updatedHoles[holeIndex]?.number ?? holeIndex + 1;
     if (holeStats) {
+      reopenedHolesRef.current.delete(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: holeStats.score };
       updatedStats[holeIndex] = holeStats;
       const withoutCompletedHole = { ...inProgressShotsByHoleRef.current };
@@ -2302,6 +2326,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       inProgressShotsByHoleRef.current = withoutCompletedHole;
       setInProgressShotsByHole(withoutCompletedHole);
     } else {
+      if (updatedStats[holeIndex]) reopenedHolesRef.current.add(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: null };
       delete updatedStats[holeIndex];
     }
@@ -2469,6 +2494,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
               true,
             );
             throw new AutoSaveHeldError(healed ? 'conflict' : 'blocked', onDevice);
+          } else if (result.error === ROUND_BEHIND_ERROR) {
+            throw new AutoSaveHeldError('blocked', onDevice);
           } else if (result.error === 'busy' || result.error === 'retry') {
             // Single-flight skip: another save for this round already holds the
             // row server-side (FOR UPDATE NOWAIT). Not a failure, so it must not
@@ -2877,6 +2904,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         await handleRoundSyncConflict('This round was updated on another device. Please reload.');
         return;
       }
+      if (result.error === ROUND_BEHIND_ERROR) return;
       if (isCompletedRoundError(result.error)) {
         redirectToCompletedRound();
         return;
@@ -3050,6 +3078,14 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         rd.roundId ?? undefined,
         { firstCallOptions: { allowReuse: true } },
       );
+      const behind = roundBehind(result);
+      if (behind) {
+        // The saved round has holes this copy does not (rounds-02). Open it, and keep the copy: nothing is lost.
+        showToast(ROUND_BEHIND_OPENED_MESSAGE, 'warning');
+        setShowNewRoundRecovery(false);
+        router.push(routesRef.current.continueRound(behind.roundId));
+        return;
+      }
       if (!result.success) {
         setError(describeRoundWriteFailure(result.error));
         return;
@@ -3074,6 +3110,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   const handleConfirmBackToSetup = () => {
     setShowBackToSetupModal(false);
     setCompletedHoleStats([]);
+    reopenedHolesRef.current.clear();
     setInProgressShotsByHole({});
     setCurrentHoleIndex(0);
     activeProgressHoleRef.current = 0;
