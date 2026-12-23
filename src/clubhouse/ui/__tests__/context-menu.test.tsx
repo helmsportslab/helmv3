@@ -136,4 +136,25 @@ describe('ContextMenu', () => {
       vi.useRealTimers();
     }
   });
+
+  it('for a row at the foot of the screen it opens above the row, clear of it', () => {
+    function One() {
+      const ctx = useContextMenu<string>({ label: (n) => `Actions for ${n}`, items: itemsFor });
+      return (
+        <LazyMotion features={domAnimation}>
+          <button type="button" onClick={(e) => ctx.openAt('Ava', e.currentTarget)}>
+            Ava
+          </button>
+          {ctx.menu}
+        </LazyMotion>
+      );
+    }
+    const bottom = window.innerHeight;
+    render(<One />);
+    const row = screen.getByRole('button', { name: 'Ava' });
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({ top: bottom - 80, bottom: bottom - 10, left: 0, right: 390, width: 390, height: 70, x: 0, y: bottom - 80, toJSON() {} });
+    fireEvent.click(row);
+    // jsdom lays nothing out, so the menu takes its stand-in height of 200.
+    expect(parseFloat(menu()!.style.top) + 200).toBeLessThanOrEqual(bottom - 80);
+  });
 });

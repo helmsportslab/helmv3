@@ -112,8 +112,8 @@ describe('the Read: four lines from what the row carries', () => {
 
   it('Why: a cause inferred from the numbers is never the player’s: not traced yet for them, Likely, not measured for a coach', () => {
     // The owner's decided default (supercharge open question 3, "hide").
-    expect(readOf(DIVE_SLOPE).why).toEqual({ level: null, basis: null, text: 'Not traced yet: the record does not say why.' });
-    expect(lines(DIVE_SLOPE).why).toBe('Not traced yet: the record does not say why.');
+    expect(readOf(DIVE_SLOPE).why).toEqual({ level: null, basis: null, text: 'The rounds don’t show why yet.' });
+    expect(lines(DIVE_SLOPE).why).toBe('The rounds don’t show why yet.');
     expect(lines(DIVE_SLOPE).why).not.toMatch(/Likely|pace-control/);
     const coach = readOf(DIVE_SLOPE, COACH);
     expect(coach.why.level).toBe('hypothesis');
@@ -134,7 +134,7 @@ describe('the Read: four lines from what the row carries', () => {
 
   it('Why: no stated cause is not traced yet, with no mechanism made up', () => {
     for (const raw of [DIVE_BIG, DIVE_BREAK, withEvidence(DIVE_SLOPE, { diagnosis: { ...DIVE_SLOPE.evidence.diagnosis!, root_cause: '  ' } })]) {
-      expect(readOf(raw).why).toEqual({ level: null, basis: null, text: 'Not traced yet: the record does not say why.' });
+      expect(readOf(raw).why).toEqual({ level: null, basis: null, text: 'The rounds don’t show why yet.' });
     }
   });
 
@@ -174,7 +174,7 @@ describe('the Read: four lines from what the row carries', () => {
       const hidden = raw.evidence.diagnosis?.causality_level === 'inferred_hypothesis';
       const keys: Array<'what' | 'why' | 'next' | 'when'> = hidden ? ['what', 'next', 'when'] : ['what', 'why', 'next', 'when'];
       for (const k of keys) expect(numbers(coach[k])).toEqual(numbers(you[k]));
-      if (hidden) expect(you.why).toBe('Not traced yet: the record does not say why.');
+      if (hidden) expect(you.why).toBe('The rounds don’t show why yet.');
       expect(Object.values(coach).join(' ')).not.toMatch(/\byou(r)?\b/i);
     }
     expect(lines(DIVE_SLOPE, COACH).what).toContain('Compared with no downhill penalty (Jonah’s level putts 81%, downhill 58%).');

@@ -54,7 +54,7 @@ export function CoachHome(props: {
 
 function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline }: { data: ChCoachHome; now?: string; live?: LiveSnapshot; practice?: ChPracticeLoad<ChPracticeHome>; practiceAt?: number; offline?: boolean }) {
   const phone = useChPhone();
-  const now = useBoardNow(frozen);
+  const now = useBoardNow(frozen, practiceAt);
   const [open, setOpen] = useState<ChLatestRound | null>(null);
   // A page left open past the team's midnight reads itself again, so "today" is today; so does one back in view after ten
   // minutes or more out of it (HOME-4).
@@ -84,14 +84,15 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && ph.afterError && 'what’s up next',
     queue.failed && TILE_FAILED.waiting.part,
-    data.changesError && 'recent schedule changes',
+    // Drawn on the phone only (SinceYouLooked), so the desk has no such part to name.
+    phone && data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
   const reads = [planFailed, scoringFailed, roundsFailed, upFailed, queue.failed].filter(Boolean).length;
   const count = Math.max(reads, parts.length);
   const fail = (failed: boolean) => failMode(failed, count);
 
   const rosterEmpty = !data.leaderboard.error && data.leaderboard.rosterSize === 0;
-  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && (!form || form.line.length < 2), rosterEmpty });
+  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && !form?.line.length, rosterEmpty });
   const win = form?.window ?? 'last10';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
@@ -100,7 +101,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
       {phone && data.teamId && data.clock && <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} initial={data.classLine ?? null} variant="phone" />}
       {live && (
         <SectionBoundary surface="home.live" label="Live now">
-          <div className={phone ? undefined : 'ch-lv-deskwrap'}>
+          <div className={phone ? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'}>
             <LiveNowCard initial={live} phone={phone} frozen={frozen !== undefined} now={frozen !== undefined ? Date.parse(frozen) : undefined} />
           </div>
         </SectionBoundary>
@@ -129,7 +130,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
           <>
             {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
             <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-              <UpNextSlot who="coach" e={upE} now={now} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
             </SectionBoundary>
             {practiceOn && (
               <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
@@ -143,7 +144,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
               <RoundsTile
                 who="coach"
                 rounds={rounds}
-                weekTotal={ph.form?.roundsThisWeek ?? null}
+                newestDay={data.latestRounds.newestDay}
                 fail={fail(roundsFailed)}
                 holesError={data.latestRounds.holesError}
                 years={data.yearById}
@@ -168,7 +169,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
 export function CoachHomeNoTeam() {
   return (
     <main className="ch-h-main">
-      <NoTeam code="CH-2307" coach body="Once your head coach adds you to the program, or you finish setting up your team, Home shows your week, rounds and leaderboard." />
+      <NoTeam code="CH-2307" coach body="Once your head coach adds you to the program, or you finish setting up your team, Home shows your week, your team’s rounds and what’s waiting on you." />
     </main>
   );
 }

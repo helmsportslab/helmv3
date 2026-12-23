@@ -3,15 +3,14 @@ import { createClient } from '@/lib/supabase/server';
 import { readSpan } from './read-span';
 import { chLogServer } from '../lib/track-server';
 import type { ChSgTour } from '../lib/sg';
-import { homeClock, latestWithHoles, loadHomeWeek, type ChHomeClock, type ChHomeEvent, type ChHomeWeek, type ChLatestRound } from './home';
+import { homeClock, isPosted, latestWithHoles, loadHomeWeek, type ChHomeClock, type ChHomeEvent, type ChHomeWeek, type ChLatestRound, type ChNewestDay } from './home';
 import type { MarkEntries } from '../lib/marks-cookie';
 import type { ChHomeChange } from '../screens/home/change-rows';
 import { loadHomeChanges, withChange, withWas } from './home-changes';
 import { lastTenHoleRounds, playerScoringAverage, playerStrokesGained } from './figure-window';
 import { loadOpenRound } from './rounds';
 import type { ChUnfinishedRound } from './rounds-shape';
-import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, roundsForSpan, type ChRound } from './season';
-import { spanSince, type ChSpan } from './span';
+import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, type ChRound } from './season';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
 import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
@@ -19,7 +18,9 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
 import { formatFixed } from '../lib/format';
-import { formatClock, formatWith, weekdayShortUtc } from '../lib/dates';
+import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
+import { dayMonth } from './home-trips';
+import { firstAsk } from '../screens/home/asks-parts';
 
 export { legRows } from './leg-rows';
 export type { ChLegKey, ChPlayerLeg } from './leg-rows';
@@ -71,12 +72,14 @@ export interface ChPlayerHome {
   after?: ChHomeEvent | null;
   /** With nothing left this week, the trips or the events after it didn't load (`ChHomeWeek.afterError`, CH-2223). Absent: they loaded. */
   afterError?: true;
-  latest: { rounds: ChLatestRound[]; error: boolean; holesError: boolean };
+  latest: { rounds: ChLatestRound[]; newestDay?: ChNewestDay | null; error: boolean; holesError: boolean };
   /**
    * The rounds read (every countable round in the span, nines included) answered with at least one round. Home's "no round
    * yet" (CH-2312) asks this, not the 18-hole lists: a player with only nines has posted. Absent (fixtures): the lists decide.
    */
   hasRounds?: boolean;
+  /** They joined this team within the last NEW_HERE_DAYS: with nothing on the page yet, the greeting is the welcome. */
+  newHere?: true;
   /** Oldest to newest, 18-hole countable rounds, up to SCORING_MAX. */
   scoring: { points: ChScoringPoint[]; error: boolean };
   sgPerRound: number | null;
@@ -84,13 +87,6 @@ export interface ChPlayerHome {
   sgBasisUnknown?: true;
   /** Scoring average over the same newest ten, as My stats' default prints it; null when the rounds didn't load. */
   scoringLast10: { avg: number | null; n: number } | null;
-  /**
-   * The basis the scoring figures are read on: `all` is every 18-hole round the player has posted, practice included, on Fairway's rules
-   * (span.ts). Absent: the newest rounds, practice out, as before.
-   */
-  span?: ChSpan;
-  /** All time only: the scoring average over every such round and how many (Fairway's scoring average). Null when the rounds didn't load. */
-  scoringAll?: { avg: number | null; n: number } | null;
   /** What the strokes gained here is measured against; null when the team's own row didn't load (no baseline is claimed). */
   tour: ChSgTour;
   handicap: number | null;
@@ -129,6 +125,8 @@ export interface ChPlayerAsks {
    * page draws three. Absent (fixtures): the row of counts.
    */
   items?: ChAskItem[];
+  /** The ask to answer first (asks-parts.ts `firstAsk`), chosen from all of them, not only the `items` sent. */
+  first?: ChAskItem | null;
 }
 
 /** One thing the coach asked of the player (HOME-6), with what its row says and does. */
@@ -152,7 +150,7 @@ function log(read: string, error: unknown) {
 
 const shortDate = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 
-export async function loadPlayerHome(input: { teamId: string; playerId: string; firstName: string; /** The device's seen and cleared change marks (phone-hint.ts `marksHint`). */ marks?: MarkEntries; /** `all`: the scoring on Fairway's rules, every round ever posted (span.ts). Absent: as before. */ span?: ChSpan }): Promise<ChPlayerHome> {
+export async function loadPlayerHome(input: { teamId: string; playerId: string; firstName: string; /** The device's seen and cleared change marks (phone-hint.ts `marksHint`). */ marks?: MarkEntries; }): Promise<ChPlayerHome> {
   const supabase = await createClient();
   const now = new Date();
 
@@ -169,25 +167,21 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
   // The scoring card's Last 5 / 10 / 20, the leg figures and the brief are the player's newest rounds in any season, as Stats' Last 10 is (Q-122); the season's own figures are cut below.
   // Strokes gained follows the one estimate policy (stats-sg-mix.ts, S2), applied as the rounds load, so Home's figure is My stats'.
   // The cards' holes and the per-round stats start from the rounds as read; the policy's shots read runs beside them (same round trip).
-  const rawRead = loadSeasonRounds(supabase, [input.playerId], { surface: 'home', since: spanSince(input.span, lastTenFloor()) });
+  const rawRead = loadSeasonRounds(supabase, [input.playerId], { surface: 'home', since: lastTenFloor() });
   const roundsRead = rawRead.then((res) => applySgPolicy(supabase, res, 'home'));
   const playerRead = Promise.resolve(supabase.from('golf_players').select('handicap_index, handicap').eq('id', input.playerId).maybeSingle());
   const teamRead = Promise.resolve(supabase.from('golf_teams').select(`${TEAM_TOUR_COLUMNS}, created_by, organization_id`).eq('id', input.teamId).maybeSingle());
   // Behind the Stats flag practice rounds stay out of the scores, the legs, the brief and strokes gained, so Home's figures equal My stats' (DATA-CHECKS, SHARED-11).
-  // All time (span.ts) is Fairway's basis for the scores: every round type, and no round posted as a total only.
-  const fullOf = (res: Awaited<typeof roundsRead>) => (res.error ? [] : roundsForSpan(res.rounds, input.span).filter(isFull18));
-  // The leg figures and strokes gained are the newest ten whichever basis the scores are on, so they keep the default basis and the year it reads.
-  // Last 10's twelve months end on today in the team's zone (stats audit 2026-12-02, P3).
-  const yearOf = (res: Awaited<typeof roundsRead>, tz?: string) => (input.span === 'all' ? res.rounds.filter((r) => r.round_date.slice(0, 10) >= lastTenFloor(now, tz)) : res.rounds);
-  const legFullOf = (res: Awaited<typeof roundsRead>, tz?: string) => (res.error ? [] : yearOf(res, tz).filter(countsForScoring).filter(isFull18));
+  // The coach's Team scoring window (`?range=`) is not read here: a player's card always reads their newest rounds (HOME-C6).
+  const fullOf = (res: Awaited<typeof roundsRead>) => (res.error ? [] : res.rounds.filter(countsForScoring).filter(isFull18));
   // The leg figures are hole-level: the newest rounds with their holes (a round posted as a total only has none, Q-123). The brief and the scoring chart are scores and count every round.
   // My stats' Last 10 reads the same rounds (`lastTenHoleRounds`, N13P-64): never the newest ten that happen to have holes, which reached
   // back past the ten and printed different figures under the same "Last 10".
-  const windowOf = (res: Awaited<typeof roundsRead>, tz?: string) => lastTenHoleRounds(legFullOf(res, tz));
+  const windowOf = (res: Awaited<typeof roundsRead>) => lastTenHoleRounds(fullOf(res));
   // Latest rounds lists every round, practice included.
-  const latestRead = rawRead.then((res) => latestWithHoles(supabase, res.error ? [] : res.rounds.filter(isFull18), () => input.firstName));
-  const cacheRead = Promise.all([rawRead, clockRead]).then(([res, c]) => {
-    const window = windowOf({ ...res, sgEarly: null, sgUnknown: false }, c.tz);
+  const latestRead = rawRead.then((res) => latestWithHoles(supabase, res.error ? [] : res.rounds.filter(isPosted), () => input.firstName));
+  const cacheRead = rawRead.then((res) => {
+    const window = windowOf({ ...res, sgEarly: null, sgUnknown: false });
     return window.length ? loadRoundCache(supabase, window.map((r) => r.id), 'home') : { byRound: new Map<string, ChRoundCache>(), error: false };
   });
   // Without the team's row its tour is unknown, so no benchmark is claimed (as on Stats, CH-4210).
@@ -202,7 +196,9 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     visibleMeetings: weekRead.then((w) => w.meetingIds),
   });
   const openRead = loadOpenRound(supabase, input.playerId);
-  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open] = await Promise.all([
+  // The welcome is for a player's first week on the team only.
+  const joinedRead = Promise.resolve(supabase.from('golf_team_members').select('joined_at').eq('team_id', input.teamId).eq('player_id', input.playerId).maybeSingle());
+  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open, joinedRes] = await Promise.all([
     readSpan('home.player', 'clock', clockRead),
     readSpan('home.player', 'week', weekRead),
     readSpan('home.player', 'rounds', roundsRead),
@@ -215,17 +211,20 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     readSpan('home.player', 'asks', asksRead),
     readSpan('home.player', 'changes', changesRead),
     readSpan('home.player', 'open', openRead),
+    readSpan('home.player', 'joined', joinedRead),
   ]);
   if (playerRes.error) log('player', playerRes.error);
   if (teamRes.error) log('team', teamRes.error);
+  // Not knowing when they joined only costs the welcome: the page greets them by the day.
+  if (joinedRes.error) log('joined', joinedRes.error);
   // Settled already (the rounds read waits on it): whether the player has posted at all, nines included (CH-2312).
   const raw = await rawRead;
 
   const full = fullOf(roundsRes);
-  const window = windowOf(roundsRes, tz);
+  const window = windowOf(roundsRes);
 
   // Strokes gained is the one source (QA-1): the last ten counted rounds, as on Team view and Stats.
-  const sg = roundsRes.error ? null : playerStrokesGained(yearOf(roundsRes, tz));
+  const sg = roundsRes.error ? null : playerStrokesGained(roundsRes.rounds);
   const legs = roundsRes.error || !sg ? null : { rows: legRows(window, cache.byRound, bench, sg.legs, { shs: true }), cacheError: cache.error, benchError: bench === null || bench.size === 0 };
 
   const points: ChScoringPoint[] = full
@@ -252,15 +251,13 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     weekNote: wk.weekNote,
     after: wk.after ? coachOnlyOut(wk.after) : null,
     ...(wk.afterError ? { afterError: true as const } : {}),
-    latest: { rounds: sgAsCounted(latest.rounds, roundsRes.rounds, roundsRes.sgEarly), error: roundsRes.error, holesError: latest.holesError },
+    latest: { rounds: sgAsCounted(latest.rounds, roundsRes.rounds, roundsRes.sgEarly), newestDay: latest.newestDay, error: roundsRes.error, holesError: latest.holesError },
     scoring: { points, error: roundsRes.error },
     hasRounds: !raw.error && raw.rounds.length > 0,
+    ...(joinedLately(joinedRes.data?.joined_at ?? null, now) ? { newHere: true as const } : {}),
     sgPerRound: sg?.total ?? null,
     ...(roundsRes.sgUnknown ? { sgBasisUnknown: true as const } : {}),
-    scoringLast10: roundsRes.error ? null : playerScoringAverage(yearOf(roundsRes, tz)),
-    ...(input.span === 'all'
-      ? { span: input.span, scoringAll: roundsRes.error ? null : { avg: mean(full.map((r) => r.total_score as number)), n: full.length } }
-      : {}),
+    scoringLast10: roundsRes.error ? null : playerScoringAverage(roundsRes.rounds),
     tour: teamRes.data ? teamTour(teamRes.data) : null,
     handicap: playerRes.data?.handicap_index ?? playerRes.data?.handicap ?? null,
     legs,
@@ -273,6 +270,15 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     ...(changes.error ? { changesError: true as const } : {}),
     marks: input.marks ?? [],
   };
+}
+
+/** A player counts as new to the team for the seven days after they joined. */
+export const NEW_HERE_DAYS = 7;
+
+/** Whether a player joined within the last NEW_HERE_DAYS; an unknown date is not new. */
+export function joinedLately(joinedAt: string | null, now: Date): boolean {
+  const at = joinedAt ? Date.parse(joinedAt) : Number.NaN;
+  return !Number.isNaN(at) && now.getTime() - at < NEW_HERE_DAYS * 86_400_000;
 }
 
 const coachOnlyOut = ({ awaiting: _a, inviteeIds: _i, ...e }: ChHomeEvent): ChHomeEvent => e;
@@ -373,14 +379,15 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const titleOf = new Map(parsed.rows.map((e) => [e.event_id, e.title]));
   const replies: ChAskItem[] = [...open]
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
-    .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz) }));
+    .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz, input.now ?? new Date()) }));
   const posts: ChAskItem[] = [...toAck]
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
     .map((a) => ({ kind: 'ack', id: a.id, title: a.title?.trim() || 'Post from your coach', body: firstLine(a.body) }));
   const todo: ChAskItem[] = [...due]
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));
-  return { rsvps, acks, tasksDue, items: [...replies, ...posts, ...todo].slice(0, ASK_ITEMS_READ) };
+  const all = [...replies, ...posts, ...todo];
+  return { rsvps, acks, tasksDue, items: all.slice(0, ASK_ITEMS_READ), first: firstAsk(all, await input.today) };
 }
 
 /** A post's first line, cut to a phone row ("Bus leaves the lot Sunday at 7:00 AM"); null with no body. */
@@ -390,11 +397,17 @@ function firstLine(body: unknown): string | null {
   return line ? (line.length > 90 ? `${line.slice(0, 89).trimEnd()}…` : line) : null;
 }
 
-/** "Fri · 8:42 AM", or "Sat · all day", on the team's clock (the client restyles the time for a 24-hour reader). */
-function askWhen(start: string, allDay: boolean, tz: string): string {
-  if (allDay) return `${weekdayShortUtc(`${start.slice(0, 10)}T12:00:00Z`)} · all day`;
+/**
+ * "Fri · 8:42 AM", "Sat · all day", or "Fri, Jan 15 · 10:00 AM" past the next six days, on the team's clock (the client restyles
+ * the time for a 24-hour reader). Exported for its test.
+ */
+export function askWhen(start: string, allDay: boolean, tz: string, now: Date): string {
   const at = new Date(start);
-  return `${formatWith(at, { timeZone: tz, weekday: 'short' })} · ${formatClock(at, tz)}`;
+  const date = allDay ? start.slice(0, 10) : isoDay(at, tz);
+  const noon = `${date}T12:00:00Z`;
+  const days = Math.round((Date.parse(noon) - Date.parse(`${isoDay(now, tz)}T12:00:00Z`)) / 86_400_000);
+  const day = days >= 0 && days < 7 ? weekdayShortUtc(noon) : dayMonth(date);
+  return `${day} · ${allDay ? 'all day' : formatClock(at, tz)}`;
 }
 
 function addDaysYmd(ymd: string, n: number): string {
