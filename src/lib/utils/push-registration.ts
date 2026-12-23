@@ -94,6 +94,15 @@ let deviceTokenSubmitInFlight = false;
  */
 let lastRegisteredDeviceToken: { value: string; platform: 'ios' | 'android' } | null = null;
 
+/** Who is signed in on this phone: a person's id, null for nobody, undefined until it is known. See setPushOwner. */
+let pushOwner: string | null | undefined;
+/** Who lastRegisteredDeviceToken was saved for; undefined when it was saved before that was known. */
+let registeredFor: string | null | undefined;
+/** The phone was told to stop its pushes, or never asked for them, so the next person's sign-in has to ask. */
+let askPhoneAgain = false;
+/** Launch wiring, then each change of person, one after the other: the phone's calls must not overtake each other. */
+let pushOwnerQueue: Promise<void> = Promise.resolve();
+
 /**
  * Whether this phone reached the server for push. iOS's permission alone doesn't say: a phone that allowed push and
  * never registered gets nothing, and Settings called it "On" (settings-58). `connecting` until there is an answer.
@@ -167,11 +176,16 @@ async function submitPendingDeviceToken(): Promise<void> {
     let lastError: unknown;
     for (let attempt = 0; attempt <= backoffsMs.length; attempt++) {
       const token = pendingDeviceToken;
-      if (!token) return;
+      // Nobody is signed in: the address stays parked for whoever is next.
+      if (!token || pushOwner === null) return;
+      const owner = pushOwner;
       try {
         const result = await registerDeviceToken(token.value, token.platform);
         if (result.success) {
           lastRegisteredDeviceToken = token;
+          registeredFor = owner;
+          // Someone else signed in while this was on its way: save it again, for them.
+          if (owner !== undefined && pushOwner && pushOwner !== owner) continue;
           pendingDeviceToken = null;
           setPushConnection('connected');
           return;
@@ -219,7 +233,7 @@ export async function flushPendingDeviceToken(): Promise<void> {
  * Sign-out teardown for the device token (M2-1, 2026-08-19): deactivate the
  * row server-side so a logged-out — possibly shared — device stops receiving
  * the old user's pushes, and RE-PARK the token so the existing
- * flush-on-auth machinery (CapacitorProvider's onAuthStateChange →
+ * flush-on-auth machinery (CapacitorProvider → setPushOwner →
  * flushPendingDeviceToken) registers it for the NEXT sign-in in this same
  * launch. APNs only delivers the token once per launch, so without the
  * re-park, deactivation would leave push dead until the app restarts.
@@ -262,6 +276,67 @@ export function teardownDeviceTokenOnSignOut(): Promise<void> {
     });
 }
 
+/**
+ * Tells this phone's pushes who is signed in now, null for nobody. Safe to call as often as you like.
+ *
+ * teardownDeviceTokenOnSignOut needs a live session, so it covers only the sign-outs that wait for it. An idle
+ * sign-out, an expired session or another product's button left the last person's pushes coming to a shared phone.
+ * With nobody signed in, the phone itself stops taking pushes, which needs no session and no network; the next person
+ * to sign in starts them again. One person signing in over another moves the address to the new one.
+ */
+export function setPushOwner(userId: string | null): Promise<void> {
+  if (!isNativeApp()) return Promise.resolve();
+  pushOwner = userId;
+  pushOwnerQueue = pushOwnerQueue
+    .then(() => (pushOwner === userId ? applyPushOwner(userId) : undefined))
+    .catch((err) => {
+      console.warn('[Push] Could not follow the signed-in person:', describeError(err));
+    });
+  return pushOwnerQueue;
+}
+
+async function applyPushOwner(userId: string | null): Promise<void> {
+  if (userId === null) {
+    if (askPhoneAgain) return;
+    // Parked first, so the next person still gets it if the phone can't stop its pushes.
+    pendingDeviceToken = lastRegisteredDeviceToken ?? pendingDeviceToken;
+    lastRegisteredDeviceToken = null;
+    if (await stopPushesOnThisPhone()) {
+      askPhoneAgain = true;
+      // Asking again gives an address; on Android the old one is gone.
+      pendingDeviceToken = null;
+    }
+    return;
+  }
+  if (askPhoneAgain) {
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    await registerWithApple(PushNotifications);
+    askPhoneAgain = false;
+    return;
+  }
+  if (lastRegisteredDeviceToken) {
+    // Saved earlier in this launch, from the same session this call is about.
+    registeredFor ??= userId;
+    if (registeredFor !== userId) pendingDeviceToken = lastRegisteredDeviceToken;
+  }
+  await flushPendingDeviceToken();
+}
+
+/** True when the phone took it. False when push was never allowed here, or the plugin isn't in this build. */
+async function stopPushesOnThisPhone(): Promise<boolean> {
+  try {
+    if (!Capacitor.isPluginAvailable('PushNotifications')) return false;
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    const { receive } = await PushNotifications.checkPermissions();
+    if (receive !== 'granted') return false;
+    await PushNotifications.unregister();
+    return true;
+  } catch (err) {
+    console.warn('[Push] Could not stop pushes for the signed-out phone:', describeError(err));
+    return false;
+  }
+}
+
 /** Test seam — the parked token is module state with no other way in. */
 export async function __setPendingDeviceTokenForTest(
   token: { value: string; platform: 'ios' | 'android' } | null,
@@ -285,8 +360,13 @@ export function __getPendingDeviceTokenForTest(): { value: string; platform: 'io
  * Wire up push notification listeners without prompting for permission.
  * Safe to call on every app launch.
  */
-export async function initPushListeners(): Promise<void> {
-  if (!isNativeApp()) return;
+export function initPushListeners(): Promise<void> {
+  if (!isNativeApp()) return Promise.resolve();
+  pushOwnerQueue = pushOwnerQueue.then(wirePushListeners);
+  return pushOwnerQueue;
+}
+
+async function wirePushListeners(): Promise<void> {
 
   try {
     const { PushNotifications } = await import('@capacitor/push-notifications');
@@ -361,11 +441,12 @@ export async function initPushListeners(): Promise<void> {
     // Ask for the token LAST, once the listener above is attached: it is handed
     // over once per launch, and one that arrived first was lost until the app
     // was next opened. Only when permission was already granted, so this never
-    // prompts.
+    // prompts, and never for a phone nobody is signed in on (setPushOwner).
     await tokenListener;
     const permStatus = await PushNotifications.checkPermissions();
     if (permStatus.receive === 'granted') {
-      await registerWithApple(PushNotifications);
+      if (pushOwner === null) askPhoneAgain = true;
+      else await registerWithApple(PushNotifications);
     }
   } catch (err) {
     console.error('[Push] Listener setup failed:', describeError(err));

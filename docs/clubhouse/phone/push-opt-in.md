@@ -74,6 +74,15 @@ While push is not on here, the "Email and push" group keeps its note that push
 choices still apply to other devices. The same row appears on the wide layout
 (the app in landscape on a large iPhone).
 
+## Whose pushes a phone shows
+
+`setPushOwner` (`src/lib/utils/push-registration.ts`) hears who is signed in, from
+`CapacitorProvider`, on every session change and every page change. With nobody
+signed in, the phone stops taking pushes, however the person was signed out. The
+next person to sign in starts them again, and one person signing in over another
+moves the address to the new one. A session that can't be read changes nothing.
+Not yet seen on a real iPhone.
+
 ## Not in this draft
 
 - A second ask later (iOS allows one system prompt; after a Don't Allow only
