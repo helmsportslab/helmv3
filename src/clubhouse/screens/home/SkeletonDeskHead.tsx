@@ -30,7 +30,7 @@ export function SkeletonDeskHead() {
       {/* The brief runs to two lines on the coach's head. */}
       {!player && (
         <Line height={42}>
-          <div style={{ display: 'grid', gap: 7, width: '100%' }}>
+          <div style={{ display: 'grid', gap: 'var(--ch-space-2)', width: '100%' }}>
             <Skeleton width="60%" height={14} />
             <Skeleton width="42%" height={14} />
           </div>

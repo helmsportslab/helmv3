@@ -1221,6 +1221,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-23-kept-scores-and-taps.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-phone-search.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-photo-glide-timer.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-rd011-low-sun.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-shared-pieces-third-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-sheet-back-after-reload.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-sheet-back-teardown.md` | current | - | - | - | - |
