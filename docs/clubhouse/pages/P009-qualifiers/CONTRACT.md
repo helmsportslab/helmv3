@@ -243,6 +243,7 @@ page again (91402), and Retry runs the write again (91401).
 | 90637 | CH-09012 | `THE_SQUAD_IS_REOPENED_BUT_TELLING_THE` | The squad is reopened but telling the players failed |
 | 90638 | CH-09013 | `CORRECTING_A_SCORE_WITHDRAWING_OR_DISQUALIFYING_A` | Correcting a score, withdrawing or disqualifying a player, or putting one back fails |
 | 90639 | CH-09014 | `A_SCORE_IS_CORRECTED_BUT_THE_PLAYER` | A score is corrected but the player was not told |
+| 90640 | CH-09015 | `SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED` | Selecting starts, but an exempt player has no pick (F-06) |
 | 90680 | CH-09080 | `EXPORT_STANDINGS_FAILS_THE_BROWSER_REFUSED_THE` | Export standings fails: the browser refused the file (launch readiness F-02) |
 | 90681 | CH-09281 | `QUALIFIER_TIE_RULE_DID_NOT_LOAD` | Create or edit: the qualifier's tie rule doesn't load (launch readiness F-04) |
 | 90682 | CH-09282 | `QUALIFIER_EXEMPTIONS_DID_NOT_LOAD` | Edit: the qualifier's exemptions don't load (F-06) |
@@ -272,6 +273,7 @@ category only because its kind (network and UX) defaults here.
 | 90708 | CH-09909 | `COACH_A_ROUND_NUMBERS_CARDS_MIX_9` | Coach: a round number's cards mix 9 and 18 holes |
 | 90709 | CH-09910 | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | Coach, concluded, board v2: the winner |
 | 90710 | CH-09911 | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | Coach, concluded, board v2: who made the team |
+| 90711 | CH-09912 | `COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE` | Coach: a round number has a card from another course |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
@@ -408,6 +410,7 @@ qualifier itself is never deleted from this page.
 | 91103 | CH-09504 | `REMOVE_A_COACHS_PICK` | Remove a coach's pick |
 | 91104 | CH-09505 | `CONFIRM_THE_SQUAD` | Confirm the squad |
 | 91105 | CH-09506 | `REOPEN_THE_SQUAD` | Reopen the squad |
+| 91106 | CH-09507 | `WHY_A_LEVEL_PLAYER_GOT_THE_PLACE` | Add or change why a level player got the place (Q-114) |
 
 ## 12 — State preservation
 

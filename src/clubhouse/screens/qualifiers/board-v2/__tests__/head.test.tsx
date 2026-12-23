@@ -135,3 +135,25 @@ describe('the board v2 head', () => {
     expect(pillOf('in_progress', true, false)).toEqual({ tone: 'offline', label: 'Offline' });
   });
 });
+
+describe('the coach’s phone page keeps the rest of the qualifier under the board (QUAL-C24)', () => {
+  it('pairings, courses and rules are there while it is live, after the leaderboard', () => {
+    const data = { ...live(), rules: 'Lowest 54 holes.' };
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    const sheet = document.querySelector<HTMLElement>('.ch-qv2-sheet')!;
+    const rules = within(sheet).getByRole('heading', { name: 'Scoring rules' });
+    const courses = within(sheet).getByRole('heading', { name: /course/i });
+    expect(within(sheet).getByRole('heading', { name: /group|pairing/i })).toBeTruthy();
+    const board = within(sheet).getAllByRole('heading')[0]!;
+    expect(board.compareDocumentPosition(courses) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(courses.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // What the band says is not said twice.
+    expect(document.querySelector('.ch-qfm-facts')).toBeNull();
+    expect(document.querySelector('[data-ch-code="CH-09901"]')).toBeNull();
+  });
+
+  it('the confirmed squad is there once', () => {
+    wrap(<QualifierDetail data={confirmed()} writes={writes()} live={false} boardV2 />);
+    expect(screen.getAllByRole('heading', { name: 'Squad' })).toHaveLength(1);
+  });
+});

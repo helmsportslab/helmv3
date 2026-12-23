@@ -246,6 +246,7 @@ shot 12 warns of the 15-stroke limit (CH-11106). A test covers 110510.
 | 110509 | CH-11109 | `THE_ROUNDS_DATE_IS_AFTER_TODAY` | The round's date is after today |
 | 110510 | — | `START_NAMES_THE_ONE_THING_STOPPING_IT` | Start round is off until the setup is complete, and the dock names the one thing stopping it, in the order a player fixes it: no course ("Choose a course to start"), no date, a date after today (CH-11109), the qualifier round when the type is Qualifier, a 9-hole card played as 9, then the first hole with no yardage or a yardage over 999 (CH-11107). While the scorecard loads or fails to load, the dock says so instead. |
 | 110511 | CH-11110 | `CHANGE_ROUND_TYPE_EVERY_ROUND_OF_THE` | Change round type: every round of the chosen qualifier already holds one of the player's other rounds |
+| 110512 | CH-11111 | `QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE` | New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked |
 
 ## 06 — Server / system error
 

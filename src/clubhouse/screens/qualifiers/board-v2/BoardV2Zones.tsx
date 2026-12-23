@@ -14,7 +14,7 @@ import type { LiveLane } from '../../../live/model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { CrossWash, RankChip } from '../RankChip';
 import { lineCrossing } from '../rank-slide';
-import { plural, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
+import { plural, SAVED_LABEL, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
 import { qualifierPeek } from '../parts';
 import { cutLine, foldRounds, foldStats, gapToLine, oneDecimal, onCourseNow, roundDots, zonesOf, type ChSegment, type ChZone } from './derive';
 import '../../../styles/qualifier-board-v2.css';
@@ -196,7 +196,7 @@ export function BoardV2Zones({
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;
     const isNew = !!fresh?.has(r.playerId);
     const posted = fresh?.get(r.playerId);
-    const sub = lane ? (offline ? `On course at ${formatClock(lane.heardAt)}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.classYear].filter(Boolean).join(' · ');
+    const sub = lane ? (offline ? `On course at ${formatClock(lane.heardAt)}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.saved ? SAVED_LABEL : r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
     // The chip's loud moment is RankChip's; after it the move stays as a quiet chip for the visit.

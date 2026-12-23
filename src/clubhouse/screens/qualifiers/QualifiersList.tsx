@@ -55,7 +55,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
   const [q, setQ] = useChSessionState('q', '');
 
   // Prod audit 2026-11-15, N13P-51: past its last day, a qualifier has nothing left for a player to do, so it files under Concluded and
-  // reads "Closed · awaiting coach’s final"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
+  // reads "Past last day · awaiting coach’s final"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
   // closing it is theirs (P009-D3).
   const open = (i: ChQListItem) => isActive(i) && (coach || !endedOf(i, data.standingsError, data.today));
   const act = data.items.filter(open);
@@ -292,7 +292,9 @@ function Mine({ item, carry = false }: { item: ChQListItem; carry?: boolean }) {
   // MO-6: the figure the player came to check carries into the qualifier's page; not when the tie rule didn't load (the
   // page may order a tie differently, Q15), and a player with no rounds in has no figure to carry.
   const share = carry ? viewerStandingShare(item.id) : null;
+  if (item.mine.out) return <Standing lead={item.mine.out === 'withdrawn' ? 'You withdrew' : item.mine.out === 'disqualified' ? 'You were disqualified' : 'You left the team'} />;
   if (!item.mine.entered) return <span className="ch-qf-mine ch-qf-you-line__me is-out">You aren’t entered</span>;
+  if (!item.mine.played && item.mine.squad != null) return <Standing lead={item.mine.squad ? 'You made the squad' : 'Not selected'} rest="no rounds in" />;
   if (!item.mine.played) return <Standing lead="You’re entered" rest="no rounds in yet" />;
   // Once the coach confirms the squad, the line says whether you made it (wave 7); before that, or with the read failed, the standing.
   if (item.mine.squad === true) return <Standing lead="You made the squad" place={placeOf(item.mine.position)} toPar={item.mine.toPar} share={share} />;
@@ -304,8 +306,8 @@ function Mine({ item, carry = false }: { item: ChQListItem; carry?: boolean }) {
  * The live qualifier's card. With a round of yours still to play it stands in a box that carries the card's material, and the round
  * is the action at the card's foot (the ivory key on the phone's green) with the way to the board beside it. The card is one link
  * already, so the foot is its sibling, never inside it: round setup with this qualifier chosen. The card's link still covers the
- * whole box, so "View leaderboard" at the foot is its words, not a second link. Not past the qualifier's last day, and not before
- * round setup is rebuilt for players.
+ * whole box, so "View leaderboard" at the foot is its words, not a second link. Not past the qualifier's last day (the
+ * player's page offers the round then), and not before round setup is rebuilt for players.
  */
 function HeroWithNext({ item, standingsError, today, line, coach = false, carry = false }: { item: ChQListItem; standingsError: boolean; today?: string; line?: ChQLiveLine; coach?: boolean; carry?: boolean }) {
   const next = item.mine?.next;

@@ -9,6 +9,8 @@
  * reverse — enforced in state-machine.ts).
  */
 
+import type { QualifierTieRule } from './ranking';
+
 export const QUALIFIER_SELECTION_STATES = [
   'open',
   'scoring',
@@ -63,6 +65,8 @@ export interface SelectionCandidate {
   out?: 'withdrawn' | 'disqualified' | 'left';
   /** Still on the team, no longer on the active roster: in the field, named by the staff read (Q11). */
   inactive?: boolean;
+  /** F-06: the rounds summed when the qualifier counts each player's best N and this player has more in. */
+  rounds_counted?: number;
   /** Strokes by qualifier round (index 0 for round 1) from the rounds that count, corrections included. Set by the loader. */
   rounds_by_slot?: Array<number | null>;
 }
@@ -94,6 +98,8 @@ export interface QualifyingWorkspace {
   coach_picks_complete: boolean;
   /** Null when the cut falls cleanly; otherwise confirm waits until chosen === places (Q-114). */
   tie_at_cut?: TieAtCut | null;
+  /** How players level at the cut are separated (F-04). Always set by the loader; optional only for hand-built fixtures. */
+  tie_rule?: QualifierTieRule;
   /** golf_qualifiers.num_rounds. Always set by the loader; optional only for hand-built fixtures. */
   num_rounds?: number;
   /** Q4/Q7: rounds the field still owes (best N when it counts; none for a player out of the field). Confirm warns on it. */
