@@ -145,7 +145,7 @@ describe('Find a time covers the team’s day (CAL-C51)', () => {
 
 describe('What the calendar link promises (CAL-C61)', () => {
   it('never says an hour, and points to Helm for changes on the day', () => {
-    wrap(<SubscribeSheet open onClose={vi.fn()} role="player" />);
+    wrap(<SubscribeSheet open onClose={vi.fn()} {...{ role: 'player' as const }} />);
     const words = screen.getByRole('dialog').textContent ?? '';
     expect(words).not.toMatch(/within an hour/);
     expect(words).toMatch(/usually shows within a few hours, and Google can take up to a day/);
