@@ -29,7 +29,7 @@ const STOPS = [
 ];
 const view = (over: { stops?: PlayerStop[]; drills?: ScoredDrill[] } = {}) => (
   <PlayerPractice
-    data={{ context: 'Thursday', title: 'Thursday practice', when: '2:00 to 4:00', focus: '', group: null, stops: over.stops ?? STOPS, documents: null, planHref: null }}
+    data={{ context: 'Thursday', title: 'Thursday practice', when: '2:00 to 4:00', focus: '', group: null, stops: over.stops ?? STOPS, planHref: null }}
     everyone={<p>The sheet</p>}
     scoring={{ planId: 'plan', playerId: 'me', drills: over.drills ?? [PUTT, CHIP], results: [], opens: null }}
   />

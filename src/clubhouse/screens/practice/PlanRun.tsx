@@ -1,5 +1,6 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pathFor, type PlanBlock, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillKey, type DrillSnapshot } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
@@ -57,7 +58,7 @@ export function shiftBody(body: PlanBodyV2, index: number, by: number, into = 0)
 
 /** A group's stop now and next as one sentence (PRAC-10): what VoiceOver reads as one element, and the large-type line. */
 export function groupSentence(r: { letter: string | null; name: string; now: { place: string; start: Date; end: Date } | null; next: { place: string } | null }, phase: RunPhase, clock: (d: Date) => string): { who: string; line: string } {
-  const who = r.letter ? `Group ${r.letter}` : r.name;
+  const who = r.letter ? groupLabel(r.letter) : r.name;
   if (!r.now) return { who, line: 'Done for today' };
   const when = phase === 'before' ? `first, from ${clock(r.now.start)}` : `until ${clock(r.now.end)}`;
   return { who, line: `${when}${r.next ? `, then ${r.next.place}` : ''}` };

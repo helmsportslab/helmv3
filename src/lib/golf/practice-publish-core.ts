@@ -1,3 +1,4 @@
+import { groupLabel } from '@/lib/golf/group-label';
 import { planTimeOf } from './practice-plan-time';
 import 'server-only';
 import { after } from 'next/server';
@@ -89,7 +90,7 @@ async function firstStopNotices(sb: Sb, body: PlanBodyV2, recipients: Recipient[
     const playerId = players.get(r.user_id);
     const first = playerId ? pathFor(body, playerId, eventStart)[0] : undefined;
     const group = playerId ? body.groups.find((g) => g.players.includes(playerId)) : undefined;
-    const line = first ? `${time} · You start on ${first.place}${group ? ` with Group ${group.name}` : ''}` : fallback;
+    const line = first ? `${time} · You start on ${first.place}${group ? ` with ${groupLabel(group.name)}` : ''}` : fallback;
     return { userId: r.user_id, line };
   }));
 }
@@ -176,7 +177,7 @@ export async function runPracticePublish(sb: Sb, input: PublishInput, rpc: Publi
     told = notices.reduce((n, x) => n + x.userIds.length, 0);
     if (told) after(() => fanOutPracticePlan(plan.id, row.published_version, row.first_publish ? 'published' : 'updated', notices));
   }
-  // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
-  revalidatePath('/golf/dashboard/team');
+  // Every page that shows the plan (EAR-C73): Home, Team Hub, Practice, the plan's own page and the Calendar.
+  for (const path of ['/golf/dashboard', '/golf/dashboard/team-hub', '/golf/dashboard/practice', `/golf/dashboard/practice/plan/${plan.id}`, '/golf/dashboard/calendar']) revalidatePath(path);
   return { success: true, version: row.published_version, recipients: told, documentId: row.document_id, firstPublish: row.first_publish, day };
 }

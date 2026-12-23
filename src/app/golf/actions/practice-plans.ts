@@ -10,7 +10,7 @@ import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
 
-export type PracticeResult<T> = ({ success: true } & T) | { success: false; error: string; code?: string; stale?: boolean; unavailable?: boolean; staleBy?: string | null };
+export type PracticeResult<T> = ({ success: true } & T) | { success: false; error: string; code?: string; stale?: boolean; unavailable?: boolean; staleBy?: string | null; /** The item that already has the name, so the message can offer Open (PRAC-C37). */ existingId?: string };
 
 const fail = (error: { code?: string; message: string }): { success: false; error: string; code: string; stale: boolean; unavailable: boolean } => {
   const mapped = practiceErrorOf(error.message);

@@ -31,7 +31,7 @@ export function StopsDesk({ stops, scoring, scored }: { stops: PlayerStop[]; sco
     <>
       <section className="art" aria-label="Your stops">
         {stops.map((s, i) => (
-          <button data-ctl="CTL-P013-352" type="button" className={'stop is-pick' + (s.kind === 'own' ? ' is-own' : '') + (i === shown ? ' is-sel' : '')} key={s.time + s.place} data-kind={s.kind} aria-current={i === shown ? 'true' : undefined} aria-controls={PANE} onClick={() => setPicked(i)}>
+          <button data-ctl="CTL-P013-352" type="button" className={'stop is-pick' + (s.kind === 'own' ? ' is-own' : '') + (i === shown ? ' is-sel' : '')} key={`${s.startsAt ?? s.time}:${i}`} data-kind={s.kind} aria-current={i === shown ? 'true' : undefined} aria-controls={PANE} onClick={() => setPicked(i)}>
             <span className="tm ch-num">{s.time}</span>
             <span className="is-words">
               <span className="pl">{s.place}</span>
@@ -45,7 +45,7 @@ export function StopsDesk({ stops, scoring, scored }: { stops: PlayerStop[]; sco
       <section className="ch-cpv-ply__pane" id={PANE} aria-label="The stop you chose" onFocusCapture={hold} onPointerDownCapture={hold}>
         {/* Every stop's side stays, hidden, so a score typed at one is there after a look at another. */}
         {stops.map((s, i) => (
-          <div className="ch-prc-dpane" key={s.time + s.place} hidden={i !== shown}>
+          <div className="ch-prc-dpane" key={`${s.startsAt ?? s.time}:${i}`} hidden={i !== shown}>
             <div className="ch-prc-dpane__h">
               <p className="is-when ch-num">
                 {s.time} <When stop={s} />

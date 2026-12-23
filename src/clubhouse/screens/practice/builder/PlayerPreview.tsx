@@ -1,8 +1,9 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { useId, useMemo, useState } from 'react';
 import { activeBody, arriveAt, toPlayerPlan, type DrillRef, type PathStop, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
-import { formatWith } from '../../../lib/dates';
+import { clockBare } from '../../../data/practice-home-time';
 import { firstName } from '../../../lib/names';
 import { useChPhone } from '../../../lib/use-phone';
 import { Button } from '../../../ui/Button';
@@ -28,8 +29,6 @@ export interface PlayerPreviewProps {
   kindOf?: (d: DrillRef | null | undefined) => DayKind;
 }
 
-const stopTime = (at: Date, zone: string): string => formatWith(at, { hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(/\u202f/g, ' ').replace(/\s?[AP]M$/, '');
-
 /** What one player's copy of the plan says, in the call sheet's row style: the clock and length on the left, a tone dot, the stop, where it is. No Why, no other group's stations. */
 function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: { body: PlanBodyV2; playerId: string; name: string; eventStart: string; zone: string; layout: LayoutKey; kindOf: (d: DrillRef | null | undefined) => DayKind }) {
   // The rain plan is read by handing it in as the dry one, as validateBoth does: toPlayerPlan reads `main`.
@@ -44,7 +43,7 @@ function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: 
   return (
     <div className="ch-prb-pv-plan">
       <p className="ch-prb-pv-meta">
-        {plan.group && <b>Group {plan.group}</b>}
+        {plan.group && <b>{groupLabel(plan.group)}</b>}
         {plan.group && ' · '}Starts {clockWithMeridiem(new Date(eventStart), zone)}
         {arrive && ` · Be there at ${clockWithMeridiem(arrive, zone)}`}
       </p>
@@ -56,7 +55,7 @@ function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: 
           {plan.stops.map((s) => (
             <li key={`${s.blockId}:${s.stationId ?? s.place}:${+s.start}`} className="ch-prb-pv-row">
               <span className="ch-prb-pv-row__t ch-num">
-                <b>{stopTime(s.start, zone)}</b>
+                <b>{clockBare(s.start, zone)}</b>
                 <span>{minutesWords(Math.round((+s.end - +s.start) / 60_000))}</span>
               </span>
               <span className="ch-prb-pv-row__dot" data-tone={toneOf(s)} aria-hidden="true" />

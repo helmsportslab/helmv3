@@ -51,7 +51,8 @@ describe('Practice library', () => {
     render(<ToastProvider><DrillsPage preview teamId="t" team={[detail(team)]} library={[detail(lib)]} /></ToastProvider>);
     const areas = screen.getByRole('group', { name: 'Area' });
     expect(areas.classList.contains('ch-hscroll')).toBe(true);
-    expect(areas.querySelectorAll('button').length).toBe(9);
+    // All, and the two areas these drills are in: an area with nothing in it is not offered (PRAC-C54).
+    expect([...areas.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['All', 'Putting', 'Short game']);
     expect([...document.querySelectorAll('.ch-prc-list')].every((list) => list.classList.contains('is-drills'))).toBe(true);
   });
   it('the tabs take two rows of two only when a label would not fit its column', () => {
@@ -80,10 +81,10 @@ describe('Practice library', () => {
     expect(within(pane()).getByRole('button', { name: 'Restore' })).toBeTruthy();
   });
   it('an archived drill offers Restore, never Edit, and says the plans that keep it (R8)', async () => {
-    render(<ToastProvider><DrillPage teamId="t" drill={{ ...detail(team), archived: true, usedIn: 2 }} /></ToastProvider>);
+    render(<ToastProvider><DrillPage teamId="t" drill={{ ...detail(team), archived: true, usedIn: 2, lastUsed: 'Thu, Dec 3' }} /></ToastProvider>);
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
-    expect(screen.getByText('Archived. 2 plans still use it and keep it.')).toBeTruthy();
+    expect(screen.getByText('Archived. Plans that use it keep it. Used in 2 practices, last on Thu, Dec 3')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
     expect(archiveTeamDrill).toHaveBeenCalledWith({ drillId: 'd1', archived: false });
     expect(router.refresh).toHaveBeenCalled();
@@ -91,7 +92,7 @@ describe('Practice library', () => {
   it('a team drill edits and archives; a library drill only copies', () => {
     const { unmount } = render(<ToastProvider><DrillPage preview teamId="t" drill={detail(team)} /></ToastProvider>);
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
-    expect(screen.getByText('Used in 4 plans')).toBeTruthy();
+    expect(screen.getByText('Used in 4 practices')).toBeTruthy();
     unmount();
     render(<ToastProvider><DrillPage preview teamId="t" drill={detail(lib)} /></ToastProvider>);
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();

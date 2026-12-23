@@ -113,17 +113,13 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
   const stationsBlocks = blocksOf(body).filter((b): b is StationsBlock => b.kind === 'stations');
   if (body.groups.length === 0 && stationsBlocks.length === 0) return body;
   const players = body.players;
-  const playing = new Set(players);
-  // A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
-  const widest = Math.max(0, ...stationsBlocks.map((b) => b.stations.length));
+  const widest = mostStations(body);
   const stale = body.groups.length === 0 || body.groups.some((g) => g.players.length === 0) || (widest > 0 && body.groups.length > widest);
   let groups: PlanGroup[];
   if (stale) {
-    const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
-    const all = mapped.flatMap((s) => s.playerIds);
-    const disjoint = new Set(all).size === all.length;
-    if (mapped.length >= 2 && mapped.length <= Math.min(6, widest || 6) && disjoint) {
-      groups = mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+    const split = savedSplit(body, saved);
+    if (split) {
+      groups = split;
     } else {
       const n = Math.min(6, Math.max(2, widest || body.groups.length));
       groups = splitEvenly(players, n).map((p, i) => ({ id: body.groups[i]?.id ?? `g${i + 1}`, name: body.groups[i]?.name ?? letterOf(i), players: p, savedGroupId: null }));
@@ -139,6 +135,24 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
     placed.add(p);
   }
   return syncStations({ ...body, groups });
+}
+
+// A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
+const mostStations = (body: PlanBodyV2) => Math.max(0, ...blocksOf(body).map((b) => (b.kind === 'stations' ? b.stations.length : 0)));
+
+/** The team's saved groups as this plan's split: their players who are in the practice. Null when they can't be one (fewer than two, more than the stations rotate, or a player in two). */
+export function savedSplit(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanGroup[] | null {
+  const playing = new Set(body.players);
+  const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
+  const all = mapped.flatMap((s) => s.playerIds);
+  if (mapped.length < 2 || mapped.length > Math.min(6, mostStations(body) || 6) || new Set(all).size !== all.length) return null;
+  return mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+}
+
+/** "Use saved groups" (PRAC-C40): the split a new plan gets from them, on a plan that already has groups. Nothing changes when they can't be one. */
+export function applySavedGroups(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanBodyV2 {
+  const groups = savedSplit(body, saved);
+  return groups ? fillGroups({ ...body, groups }, saved) : body;
 }
 
 export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number, key: LayoutKey = 'main'): PlanBodyV2 => {
@@ -274,6 +288,8 @@ export function restoreGroup(body: PlanBodyV2, before: PlanGroup[], id: string):
   const untouched = before.filter((g) => g.id !== id).map((g) => g.id).join() === body.groups.map((g) => g.id).join();
   return syncStations({ ...body, groups: untouched ? groups.map((g, i) => ({ ...g, name: before[i]!.name })) : groups.map((g, i) => ({ ...g, name: letterOf(i) })) });
 }
+/** Undo for "Use saved groups": the groups as they were, without anyone taken out of the practice since. */
+export const restoreGroups = (body: PlanBodyV2, before: PlanGroup[]): PlanBodyV2 => syncStations({ ...body, groups: before.map((g) => ({ ...g, players: g.players.filter((p) => body.players.includes(p)) })) });
 /** One player, to one group or to none. `out` also takes them out of this practice. */
 export function movePlayer(body: PlanBodyV2, player: string, to: string | null, out = false): PlanBodyV2 {
   const groups = body.groups.map((g) => ({ ...g, players: g.id === to ? [...g.players.filter((p) => p !== player), player] : g.players.filter((p) => p !== player) }));

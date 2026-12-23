@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { getTeamStrokesGained } from '@/lib/coachhelm/v3/chat/practice-reads';
 import { loadTeamStrokesGained } from './team-sg';
-import { activeBody, keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, validatePlan, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { activeMemberIds } from '@/lib/golf/practice-roster';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow, type TeamDrillRow } from '@/lib/golf/practice-db';
 import { readLiveVersion } from '@/lib/golf/practice-live-version';
@@ -18,6 +18,7 @@ import { chLogServer } from '../lib/track-server';
 import { editedAfterPublish, loadPlayerPractice } from './practice-plan';
 import { loadRowFollow } from './practice-home-follow';
 import { loadTeamZone } from './season';
+import { HOME_TRIP_COLUMNS, tripBack, tripTitle, type ChHomeTripRow } from './home-trips';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { blockDaySegs, fmtMinutes, keyOfDrill } from '../screens/practice/builder/builder-model';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
@@ -127,9 +128,11 @@ function weekDays(now: Date, zone: string): Array<{ key: string; at: Date }> {
 }
 
 /** `says`: what a player's tile carries for Home beside its time (its plan or none, its title and place). */
-function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null; says?: { hasPlan: boolean; title: string; place: string } }>(items: T[], now: Date, zone: string): ChPracticeTile[] {
+function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null; says?: { hasPlan: boolean; title: string; place: string } }>(items: T[], now: Date, zone: string, trips: ChHomeTripRow[] = []): ChPracticeTile[] {
   const today = dayKey(now, zone);
+  const awayOn = (key: string) => trips.find((t) => t.departure_date && t.departure_date <= key && key <= (tripBack(t) ?? ''));
   return weekDays(now, zone).map(({ key, at }) => ({
+    ...(awayOn(key) ? { away: tripTitle(awayOn(key)!) } : {}),
     key,
     day: formatWith(at, { weekday: 'short', timeZone: 'UTC' }),
     date: formatWith(at, { day: 'numeric', timeZone: 'UTC' }),
@@ -139,6 +142,17 @@ function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: st
       .sort((a, b) => a.event.start_time.localeCompare(b.event.start_time))
       .map((x) => ({ time: x.event.all_day ? 'All day' : clock(new Date(x.event.start_time), zone), state: x.state, href: x.href, eventId: x.eventId, ...x.says })),
   }));
+}
+
+/** The first day a week holding `now` can start on, whatever the team's zone: trips are read from here before the zone is known. */
+const tripsFrom = (now: Date): string => new Date(now.getTime() - 8 * DAY).toISOString().slice(0, 10);
+
+/** The team's trips not over before this week (EAR-C51), as Home and Team Hub read them: a test trip is never shown. A read that failed is logged and the week draws without them. */
+async function weekTrips(sb: Sb, teamId: string, now: Date): Promise<ChHomeTripRow[]> {
+  const from = tripsFrom(now);
+  const { data, error } = await sb.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', teamId).eq('is_test', false).or(`return_date.gte.${from},and(return_date.is.null,departure_date.gte.${from})`).order('departure_date', { ascending: true }).limit(20);
+  if (error) chLogServer('practice.home', 'trips', error, 'practice_plans');
+  return (data ?? []) as ChHomeTripRow[];
 }
 
 /** The team's name and its clock: the settings zone every Clubhouse loader reads (`loadTeamZone`; DF-C-07, never `golf_teams.timezone`). */
@@ -188,6 +202,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const teamRead = started(teamBasics(sb, teamId));
   // New plan offers CoachHelm only when CoachHelm is on for this coach and team, as the builder's helper does (never rejects).
   const helperRead = started(helperGate(sb, teamId));
+  const tripsRead = started(weekTrips(sb, teamId, now));
   const plansRead = started(db.from('golf_practice_plans').select('id, title, status, event_id, version, published_version, edited_after_publish, updated_at, body, step, team_id, active_variant', { count: 'exact' }).eq('team_id', teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(HOME_PLAN_CAP));
   const windowRead = started(
     Promise.all([
@@ -291,6 +306,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     }),
     now,
     zone,
+    await tripsRead,
   );
   const keys = new Set(week.map((t) => t.key));
   // PRAC-C9: the calendar's hours are the practices' own windows; the planned ones are the plans' blocks, on the days they run.
@@ -323,6 +339,11 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     const body = shown?.body ?? null;
     const edits = p && editedAfterPublish(p) ? draftOf(p) : null;
     const start = new Date(planned.start_time);
+    const end = planned.end_time && !planned.all_day ? new Date(planned.end_time) : null;
+    const state = p ? stateOf(p, false) : undefined;
+    // What a coach still builds on: the edits of a published plan, else the plan itself.
+    const working = edits ?? body;
+    const openMin = end && working?.variants.main.blocks.length ? Math.round((end.getTime() - start.getTime()) / 60_000) - bodyMinutes(working) : 0;
     upNext = {
       title: shown?.title || nextEvent.title,
       // The strip's two ends: the practice's start and where the plan's last block ends (the strip draws the plan, not the calendar's window).
@@ -332,7 +353,9 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
       ...(onCalendar ? { onCalendar } : {}),
       rows: body ? scheduleRows(body, start, zone) : [],
       day: body ? await daySegs(sb, teamId, body) : undefined,
-      state: p ? stateOf(p, false) : undefined,
+      state,
+      ...(state === 'Draft' && body ? { blocks: body.variants.main.blocks.length, errors: validatePlan(body, { eventStart: start, eventEnd: end ?? undefined, zone }).errors.length } : {}),
+      ...(openMin >= OPEN_FROM ? { openMin } : {}),
       ...(body ? { minutes: bodyMinutes(body) } : {}),
       ...(edits ? { draftMinutes: bodyMinutes(edits) } : {}),
       ...(shown?.unread ? { liveUnread: true } : {}),
@@ -358,6 +381,9 @@ function weekWords({ calendar, planned }: { calendar: number; planned: number })
   if (!planned) return calendar ? `${fmtMinutes(calendar)} of practice this week` : null;
   return calendar ? `${fmtMinutes(calendar)} on the calendar this week · ${fmtMinutes(planned)} planned` : `${fmtMinutes(planned)} planned this week`;
 }
+
+/** PRAC-C34: fewer minutes than this between the last block and the practice's end is a tidy finish, not a gap. */
+const OPEN_FROM = 10;
 
 /** How long after its day a called-off practice's plan keeps its row on Home. */
 const CALLED_OFF_DAYS = 14;
@@ -410,6 +436,7 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
   // PMAC-12: none of these needs the team row, so all three start at once. The coming practices start a day back, so one under
   // way today is in; the window's read drops called-off practices, as the coach's does.
   const teamRead = started(teamBasics(sb, teamId));
+  const tripsRead = started(weekTrips(sb, teamId, now));
   const liveRead = started(readPlayerLive(sb, { teamId }, playerId));
   const soonRead = started(sb.from('golf_events').select(EVENT_COLUMNS).eq('team_id', teamId).eq('event_type', 'practice').is('cancelled_at', null).gte('start_time', new Date(now.getTime() - DAY).toISOString()).order('start_time').limit(120));
   const team = await teamRead;
@@ -495,6 +522,7 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     ],
     now,
     zone,
+    await tripsRead,
   );
   return { status: 'ready', data: { next, waiting, week, upcoming: listed.map((r) => r.row), past: past.map((r) => r.row) } };
 }

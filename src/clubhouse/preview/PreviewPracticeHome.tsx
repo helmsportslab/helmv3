@@ -270,7 +270,7 @@ export function PreviewPracticeLibrary({ tab, state }: { tab?: string; state?: s
   }
   if (tab === 'groups') {
     const ids = ROSTER.map((r) => r.id);
-    return <GroupsPage preview teamId="preview" roster={ROSTER} groups={state === 'empty' ? [] : [{ id: 'g1', name: 'Travel squad', playerIds: ids.slice(0, 5), usedIn: 6 }, { id: 'g2', name: 'Freshmen', playerIds: ids.slice(4), usedIn: 2 }]} />;
+    return <GroupsPage preview teamId="preview" roster={ROSTER} groups={state === 'empty' ? [] : [{ id: 'g1', name: 'Travel squad', playerIds: ids.slice(0, 5) }, { id: 'g2', name: 'Freshmen', playerIds: ids.slice(4) }]} />;
   }
   if (tab === 'templates') return <TemplatesPage preview teamId="preview" templates={state === 'empty' ? [] : [{ id: 't1', name: 'Tuesday short game', kind: 'session', minutes: 150, body: PLAN_STARTERS[1]!.body }]} />;
   return <DrillsPage preview teamId="preview" team={state === 'empty' ? [] : state === 'archived' ? [...LIB_TEAM, ...LIB_ARCHIVED] : LIB_TEAM} library={state === 'empty' ? [] : LIB_GOLFHELM} />;

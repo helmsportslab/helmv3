@@ -106,7 +106,7 @@ describe('the words on the card are the words that are sent', () => {
     // The publish's notices live in the core the action and the scheduled publish cron share (RULES F6).
     const action = src('src/lib/golf/practice-publish-core.ts');
     expect(action).toContain('const fallback = `${time} · Open the plan to see where you start`;');
-    expect(action).toContain("const line = first ? `${time} · You start on ${first.place}${group ? ` with Group ${group.name}` : ''}` : fallback;");
+    expect(action).toContain("const line = first ? `${time} · You start on ${first.place}${group ? ` with ${groupLabel(group.name)}` : ''}` : fallback;");
     expect(action).toContain('`Practice plan for ${word}`');
     // The card and the publish compare the same live version and give each person the same line (PRAC-C1).
     const card = src('src/lib/coachhelm/v3/chat/card-truth.ts');

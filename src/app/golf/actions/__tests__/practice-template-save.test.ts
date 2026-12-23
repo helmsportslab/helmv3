@@ -3,9 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /** Saving a template (PRAC-C13): its minutes are the plan's own, worked out here, and a body that can't be read is never stored. */
 const inserted: Array<Record<string, unknown>> = [];
 let refused: { code: string; message: string } | null = null;
+/** What a look at the team's items asks for, and what it finds. */
+const looked: Array<[string, unknown[]]> = [];
+let holder: { id: string; kind: string } | null = null;
+const look = () => {
+  const chain: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'ilike', 'is', 'limit']) chain[m] = (...args: unknown[]) => (looked.push([m, args]), chain);
+  chain.maybeSingle = async () => ({ data: holder, error: null });
+  return chain;
+};
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    from: () => ({ update: () => ({ eq: () => ({ eq: () => ({ select: async () => (refused ? { data: null, error: refused } : { data: [{ id: 't9' }], error: null }) }) }) }), insert: (row: Record<string, unknown>) => (inserted.push(row), { select: () => ({ single: async () => (refused ? { data: null, error: refused } : { data: { id: 't9' }, error: null }) }) }) }),
+    from: () => ({ select: (...a: unknown[]) => (look().select as (...x: unknown[]) => unknown)(...a), update: () => ({ eq: () => ({ eq: () => ({ select: async () => (refused ? { data: null, error: refused } : { data: [{ id: 't9' }], error: null }) }) }) }), insert: (row: Record<string, unknown>) => (inserted.push(row), { select: () => ({ single: async () => (refused ? { data: null, error: refused } : { data: { id: 't9' }, error: null }) }) }) }),
     auth: { getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }) },
   }),
 }));
@@ -22,6 +31,8 @@ const save = (over: Record<string, unknown>) => savePracticeTemplate({ teamId: '
 beforeEach(() => {
   inserted.length = 0;
   refused = null;
+  looked.length = 0;
+  holder = null;
 });
 
 /** A plan as a coach makes it: players, groups, coaches on blocks and stations, tee times, a qualifier, own work and a rain plan. */
@@ -74,6 +85,15 @@ describe('savePracticeTemplate', () => {
     const taken = { success: false, error: 'You already have a template with that name.', code: 'CH-17112' };
     expect(await save({})).toMatchObject(taken);
     expect(await renamePracticeTemplate({ teamId: 't1', templateId: 't9', name: 'Short game' })).toMatchObject(taken);
+  });
+  it('names the template that has the name, so the message can offer it (PRAC-C37)', async () => {
+    refused = { code: '23505', message: 'duplicate key value violates unique constraint' };
+    holder = { id: 't4', kind: 'session' };
+    expect(await save({ name: '50% game' })).toMatchObject({ success: false, existingId: 't4' });
+    // Whatever its case, and a % in a name is a %.
+    expect(looked).toContainEqual(['ilike', ['name', '50\\% game']]);
+    expect(looked).toContainEqual(['eq', ['kind', 'session']]);
+    expect(await renamePracticeTemplate({ teamId: 't1', templateId: 't9', name: 'Short game' })).toMatchObject({ success: false, existingId: 't4' });
   });
   it('says how long a template can be, and sends nothing, for a plan with no blocks or one over 6 hours', async () => {
     for (const blocks of [[], [block('a', 200), block('b', 165)]]) {

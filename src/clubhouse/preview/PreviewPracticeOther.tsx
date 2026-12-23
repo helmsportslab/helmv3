@@ -99,7 +99,6 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
           notes: 'Bring a towel and your yardage book. We finish on the green whatever the weather.',
           // The drill as published (R12), and whose stop it is, on the first two stops.
           stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.', ...(state === 'scores' && { more: STOP_DRILL_MORE }) } : undefined, ...SCORED_STOPS[i] })),
-          documents: { label: 'Team Hub › Documents › Practice plans', href: '/clubhouse-preview/hub' },
           planHref: null,
         }}
       />

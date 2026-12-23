@@ -74,13 +74,20 @@ export function WeekStrip({ week, onPlan, player = false }: { week: ChPracticeTi
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the strip scrolls; it is a region, not a control
     <div ref={strip} className="ch-prc-week" role="list" aria-label="This week" tabIndex={0}>
       {week.map((t) => (
-        <div key={t.key} role="listitem" className={'ch-prc-tile' + (t.today ? ' is-today' : '') + (t.items.length ? '' : ' is-off')} aria-current={t.today ? 'date' : undefined}>
+        <div key={t.key} role="listitem" className={'ch-prc-tile' + (t.today ? ' is-today' : '') + (t.items.length || t.away ? '' : ' is-off')} aria-current={t.today ? 'date' : undefined}>
           <span className="ch-prc-tile__d ch-num">
             <span>{t.day}</span>
             <b className="ch-num">{t.date}</b>
           </span>
           {/* A quiet dash, not six lines of "No practice" (W15); a reader still hears the words. F-0026: the shared no-data mark. */}
-          {t.items.length === 0 && (
+          {/* EAR-C51: a day the team is on the road says so, in place of the dash or above a practice there. */}
+          {t.away && (
+            <span className="ch-prc-tile__none is-away" title={t.away}>
+              <span>Away</span>
+              <span className="ch-sr-only">: {t.away}</span>
+            </span>
+          )}
+          {t.items.length === 0 && !t.away && (
             <span className="ch-prc-tile__none">
               <NoData label="No practice" />
             </span>
@@ -202,6 +209,8 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
   const listed = !data.firstRun && drafts.length + data.published.length + data.past.length + calledOff.length > 0;
   const rowsShown = up ? (phone ? up.rows.slice(0, UP_NEXT_ROWS) : up.rows) : [];
   const more = up ? up.rows.length - rowsShown.length : 0;
+  // EAR-C33: with nothing ahead the empty state carries New plan, so the head doesn't say it a second time.
+  const emptyAhead = !data.firstRun && !up;
   const upHref = up?.planHref ?? up?.editHref ?? null;
   const capped = data.plansRead && data.plansRead.total > data.plansRead.shown ? data.plansRead : null;
   // W13, W52 then Q7 (owner, 12 Nov): with no practice on the calendar New plan's sheet asks the day and times and makes one, so
@@ -213,7 +222,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
   );
   return (
     <main className={'ch-page ch-prc' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
-      {phone && <PhoneTop start heading={false} title="Practice" action={<PhoneIconAction data-ctl="CTL-P017-045" icon={Plus} label="New plan" onClick={() => newPlan()} />} />}
+      {phone && <PhoneTop start heading={false} title="Practice" action={emptyAhead ? undefined : <PhoneIconAction data-ctl="CTL-P017-045" icon={Plus} label="New plan" onClick={() => newPlan()} />} />}
       <header className="ch-prc-h">
         <div>
           <LargeTitle id="ch-prc-title">Practice</LargeTitle>
@@ -226,9 +235,11 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
         {!phone && (
           <div className="ch-prc-h__a">
             <Button data-ctl="CTL-P017-046" href="/golf/dashboard/practice/format">Plan format</Button>
-            <Button data-ctl="CTL-P017-047" variant="primary" leftIcon={Plus} onClick={() => newPlan()}>
-              New plan
-            </Button>
+            {!emptyAhead && (
+              <Button data-ctl="CTL-P017-047" variant="primary" leftIcon={Plus} onClick={() => newPlan()}>
+                New plan
+              </Button>
+            )}
           </div>
         )}
       </header>
@@ -331,9 +342,26 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               ) : (
                 <p className="ch-prc-next__none">{up.eventId ? 'No plan for this practice yet.' : up.liveUnread ? 'The plan players have didn’t load. Open the plan to see it.' : 'This plan has no blocks yet.'}</p>
               )}
+              {/* PRAC-C34: the strip ends at the last block and the heading at the practice's end: what is between them, said once. */}
+              {up.openMin != null && up.editHref && (
+                <Link data-ctl="CTL-P017-275" href={up.editHref} className="ch-prc-next__more ch-num">
+                  {fmtMinutes(up.openMin)} still open. Add a block
+                  <Icon icon={ChevronRight} size={16} />
+                </Link>
+              )}
               {/* PRAC-7: the lead key is the step the plan is waiting for, in the plan page's words, filled; the rest are text keys.
                   Review and publish and Publish edits go to the builder's Review: Home never publishes (R9, R11). */}
               <div className="ch-prc-next__a" data-lead={keys.lead ?? undefined}>
+                {keys.lead === 'blocks' && up.editHref && (
+                  <Button data-ctl="CTL-P017-273" variant="primary" href={up.editHref}>
+                    Add blocks
+                  </Button>
+                )}
+                {keys.lead === 'finish' && up.editHref && (
+                  <Button data-ctl="CTL-P017-274" variant="primary" href={up.editHref}>
+                    Finish the plan
+                  </Button>
+                )}
                 {keys.lead === 'review' && up.editHref && (
                   <Button data-ctl="CTL-P017-172" variant="primary" href={reviewHref(up.editHref)}>
                     Review and publish
@@ -376,7 +404,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               title="No practice on the calendar in the next two weeks"
               body="New plan puts one on the calendar and plans it."
               action={
-                <Button data-ctl="CTL-P017-054" leftIcon={Plus} onClick={() => newPlan()}>
+                <Button data-ctl="CTL-P017-054" variant="primary" leftIcon={Plus} onClick={() => newPlan()}>
                   New plan
                 </Button>
               }
