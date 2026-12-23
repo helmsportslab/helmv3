@@ -30,8 +30,9 @@
  * A backlog larger than BATCH * MAX_BATCHES per policy drains over
  * subsequent nightly runs rather than blowing the function's maxDuration.
  *
- * It also counts what outside companies still have to delete for accounts that
- * are gone (`account_deletion_requests`) and warns a week before one is due.
+ * It also finishes clearing deleted accounts out of our own logs, counts what
+ * outside companies still have to delete (`account_deletion_requests`) and warns
+ * a week before anything is due.
  *
  * Auth: Vercel Cron sends `Authorization: Bearer ${CRON_SECRET}`.
  * Schedule: `30 7 * * *` (see vercel.json) — 30 minutes after integrity-check.
@@ -246,6 +247,53 @@ async function runAutoResolve(): Promise<AutoResolveResult | { error: string }> 
   }
 }
 
+/** Start no more clearing after this long; the rest waits for the next night. */
+const OWN_LOGS_BUDGET_MS = 120_000;
+
+interface OwnLogsResult {
+  ownLogsCleared: number;
+  ownLogsFailed: number;
+}
+
+/**
+ * Deleting an account clears only the log rows tied to it, because finding the
+ * rows that hold the email in their details reads both log tables (13 s on
+ * production, 2026-12-23). That part is done here, one deleted account at a
+ * time. A failure is logged, leaves its request waiting, and never stops the
+ * retention work.
+ */
+async function clearDeletedAccountsFromLogs(admin: AdminClient): Promise<OwnLogsResult> {
+  const result: OwnLogsResult = { ownLogsCleared: 0, ownLogsFailed: 0 };
+  const failed = (err: unknown) => {
+    result.ownLogsFailed++;
+    void logServerException(err, {
+      action: 'log-retention.clearDeletedAccountsFromLogs',
+      featureArea: 'admin',
+      source: 'cron',
+    }, 'warning');
+  };
+  const stopAt = Date.now() + OWN_LOGS_BUDGET_MS;
+  try {
+    const { data, error } = await admin
+      .from('account_deletion_requests')
+      .select('id')
+      .eq('company', 'own_logs')
+      .is('done_at', null)
+      .order('requested_at', { ascending: true })
+      .limit(50);
+    if (error) throw new Error(`own log requests not read: ${error.message}`);
+    for (const request of data) {
+      if (Date.now() >= stopAt) break;
+      const { error: clearError } = await admin.rpc('clear_deleted_person_from_logs', { p_request: request.id });
+      if (clearError) failed(new Error(`own logs not cleared: ${clearError.message}`));
+      else result.ownLogsCleared++;
+    }
+  } catch (err) {
+    failed(err);
+  }
+  return result;
+}
+
 /** Warn this long before a deletion request is due. */
 const DELETION_WARNING_MS = 7 * 86400_000;
 
@@ -269,7 +317,8 @@ async function countDeletionRequests(admin: AdminClient, dueBefore?: string): Pr
 /**
  * Sentry, Datadog, PostHog and Resend each hold something about a person whose
  * account is gone, and the privacy policy promises it is deleted in 30 days.
- * A person sends those requests; this only makes sure none is forgotten. The
+ * A person sends those requests; this only makes sure none is forgotten. Our own
+ * logs count too, if clearing them has failed for weeks. The
  * warning carries counts, never the email. A failed read is reported as unread,
  * not as zero, and never stops the retention work.
  */
@@ -281,7 +330,7 @@ async function checkDeletionRequests(admin: AdminClient): Promise<DeletionReques
     const dueInAWeek = await countDeletionRequests(admin, new Date(now + DELETION_WARNING_MS).toISOString());
     if (dueInAWeek > 0) {
       await logServerError(
-        `Deletion requests to outside companies: ${overdue} overdue, ${dueInAWeek - overdue} due within a week`,
+        `Deletion requests for deleted accounts: ${overdue} overdue, ${dueInAWeek - overdue} due within a week`,
         { action: 'log-retention.checkDeletionRequests', featureArea: 'admin', source: 'cron' },
         overdue > 0 ? 'error' : 'warning',
       );
@@ -338,6 +387,8 @@ export async function GET(req: NextRequest) {
     // hidden inside one combined number.
     const deletedAnalyticsEvents = await purgeAdminAnalyticsEventsBefore(admin, ago180d);
 
+    // Before the count, so a request finished tonight isn't counted as waiting.
+    const ownLogs = await clearDeletedAccountsFromLogs(admin);
     const deletionRequests = await checkDeletionRequests(admin);
 
     // Flatten the resolution-lifecycle outcome into TOP-LEVEL SCALARS.
@@ -377,13 +428,14 @@ export async function GET(req: NextRequest) {
     // is never reported as zero problems."
     const degraded =
       autoResolveFailed || ledger.failed > 0 || regressions.failed > 0 || regressionSkippedReason !== undefined ||
-      deletionRequests.deletionRequestsUnread;
+      deletionRequests.deletionRequestsUnread || ownLogs.ownLogsFailed > 0;
 
     return NextResponse.json({
       ok: true,
       degraded,
       deleted,
       deletedAnalyticsEvents,
+      ...ownLogs,
       ...deletionRequests,
       autoResolved: hygiene.archived,
       buckets: hygiene.buckets,

@@ -1,5 +1,7 @@
 REVOKE ALL ON FUNCTION "helm_private"."configure_trace_context"("p_round_data" "jsonb") FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION "helm_private"."email_pattern"("p_email" "text") FROM PUBLIC, "anon", "authenticated";
+
 REVOKE ALL ON FUNCTION "helm_private"."golf_holes_round_live"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_live_broadcast"("p_topic" "text", "p_event" "text", "p_payload" "jsonb") FROM PUBLIC, "anon", "authenticated";
@@ -197,6 +199,10 @@ GRANT ALL ON FUNCTION "public"."check_rate_limit_atomic"("p_key" "text", "p_wind
 REVOKE ALL ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") FROM PUBLIC, "anon", "authenticated";
+
+GRANT ALL ON FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."coach_id_for_team"("p_team_id" "uuid", "p_user_id" "uuid") FROM PUBLIC;
 
