@@ -15,8 +15,8 @@ export interface FinishedNine {
 /**
  * The nine an unfinished 18-hole round can be posted as: the front nine, or the back nine for a round that started on 10,
  * once every hole of it is scored. Null for any other round: fewer holes, nine holes across the turn, or all 18.
- * `completed` and `shotsByHole` are by position and sparse, as the round engines keep them. A qualifier never offers it;
- * its caller knows the round's type, and the server refuses it.
+ * `completed` and `shotsByHole` are by position and sparse, as the round engines keep them. A qualifier never offers it,
+ * nor a round linked to a tournament; its caller knows both, and the server refuses them.
  */
 export function finishedNine(
   holes: ReadonlyArray<{ number: number; par: number }>,

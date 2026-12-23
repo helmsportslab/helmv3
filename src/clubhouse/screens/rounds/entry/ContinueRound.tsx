@@ -30,6 +30,8 @@ export interface ContinueRoundProps extends ContinueRoundSessionProps {
   qualifierRoundNumberUnavailableReason?: string;
   /** The qualifiers the round's type can change to, read by the route (`loadRoundTypeOptions`). */
   roundTypeOptions?: ChRoundTypeOptions;
+  /** The round is linked to a tournament (or that couldn't be read): it can't be finished as nine (RND-C17). */
+  inTournament?: boolean;
   /** CoachHelm Slice 8a: the player's open putt-miss asks, read by the route; absent with the flag off (CH-11960). */
   dataGapAsks?: readonly DataGapAsk[];
   /** CoachHelm Slice 8b: the recovery tap and the course nudge (CH-11961, CH-11962). */
@@ -45,7 +47,7 @@ const NO_OPTIONS: ChRoundTypeOptions = { qualifiers: [], readFailed: false };
  * the round (CH-11512), a round changed on another device (CH-11902), the failures of a save or discard, a closed
  * qualifier (CH-11516), and a legacy qualifier round that must be numbered before it can be submitted (CH-11518).
  */
-export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRoundNumberUnavailableReason, roundTypeOptions = NO_OPTIONS, dataGapAsks, dataPromptsV2 = false, ...props }: ContinueRoundProps) {
+export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRoundNumberUnavailableReason, roundTypeOptions = NO_OPTIONS, inTournament = false, dataGapAsks, dataPromptsV2 = false, ...props }: ContinueRoundProps) {
   const router = useRouter();
   const { ports, capture, conflictBanner } = useRoundPorts();
   const connection = useConnectionStatus();
@@ -156,7 +158,7 @@ export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRound
     showFinishConfirm: engine.showFinishConfirm,
     setShowFinishConfirm: engine.setShowFinishConfirm,
     submit: engine.requestRoundSubmission,
-    nineToFinish: current.type === 'qualifier' ? null : engine.nineToFinish,
+    nineToFinish: current.type === 'qualifier' || inTournament ? null : engine.nineToFinish,
     finishAsNine: engine.handleFinishAsNine,
     finishingNine: engine.finishingNine,
     submitting: engine.submitting,

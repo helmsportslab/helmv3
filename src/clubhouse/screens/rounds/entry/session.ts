@@ -67,7 +67,7 @@ export interface ChRoundSession {
   showFinishConfirm: boolean;
   setShowFinishConfirm: (open: boolean) => void;
   submit: (stats: HoleStats[]) => Promise<unknown>;
-  /** The nine an 18-hole round can be posted as now (RND-C17); null when it can't be, a qualifier round always. */
+  /** The nine an 18-hole round can be posted as now (RND-C17); null when it can't be: a qualifier round, or one linked to a tournament, always. */
   nineToFinish?: FinishedNine | null;
   finishAsNine?: () => Promise<unknown>;
   /** The nine being posted, while the submit overlay is up for one. */

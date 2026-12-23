@@ -2,7 +2,7 @@
  * @vitest-environment node
  *
  * RND-C17: an 18-hole practice round can be posted as the nine holes that were played, and only when the player said so.
- * A qualifier round never can.
+ * A qualifier round never can, nor a round linked to a tournament: the event would count the nine as the whole round.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeSupabase, type FakeSupabase } from '@/test/fixtures/fake-supabase';
@@ -53,7 +53,7 @@ const makeHole = (holeNumber: number) => ({
 
 const submitted = vi.fn(async (_args: unknown) => ({ data: { success: true, round_id: ROUND, updated_at: '2026-10-01T12:00:00.000Z' }, error: null }));
 
-function seed(row: Record<string, unknown> = {}) {
+function seed(row: Record<string, unknown> = {}, links: Array<{ round_id: string }> = [], queryErrors?: Record<string, unknown>) {
   submitted.mockClear();
   fake = createFakeSupabase({
     user: { id: 'u-player' },
@@ -61,9 +61,10 @@ function seed(row: Record<string, unknown> = {}) {
       golf_players: [{ id: PLAYER, user_id: 'u-player', first_name: 'Cole', last_name: 'Bennett' }],
       golf_team_members: [],
       golf_rounds: [{ id: ROUND, player_id: PLAYER, status: 'in_progress', round_type: 'practice', qualifier_id: null, qualifier_round_number: null, holes_played: 18, ...row }],
-      golf_holes: [], golf_shots: [], golf_qualifiers: [], golf_qualifier_entries: [],
+      golf_holes: [], golf_shots: [], golf_qualifiers: [], golf_qualifier_entries: [], golf_tournament_player_rounds: links,
     },
     rpc: { submit_round_atomic: submitted },
+    ...(queryErrors ? { queryErrors } : {}),
   });
 }
 type Input = Parameters<typeof submitGolfRoundComprehensive>[0];
@@ -100,6 +101,24 @@ describe('submitGolfRoundComprehensive: finish as nine holes', () => {
 
   it('refuses it for a qualifier round that has no row yet', async () => {
     expect(await send({ finishAsNine: true, roundType: 'qualifier', qualifierId: QUALIFIER, qualifierRoundNumber: 1 }, null)).toMatchObject({ success: false, error: REFUSED });
+    expect(submitted).not.toHaveBeenCalled();
+  });
+
+  it('refuses it for a round linked to a tournament, whatever its type says', async () => {
+    seed({ round_type: 'practice' }, [{ round_id: ROUND }]);
+    expect(await send({ finishAsNine: true })).toMatchObject({ success: false, error: 'A tournament round needs all 18 holes. Keep playing, or save it for later.', code: 'round_implausible' });
+    expect(submitted).not.toHaveBeenCalled();
+  });
+
+  it('takes it for a tournament-type round no event holds, another round’s link beside it', async () => {
+    seed({ round_type: 'tournament' }, [{ round_id: '55555555-5555-4555-8555-555555555555' }]);
+    await send({ finishAsNine: true, roundType: 'tournament' });
+    expect(submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts nothing when the link can’t be read, and says the round is kept', async () => {
+    seed({}, [], { golf_tournament_player_rounds: { message: 'connection dropped', code: '08006' } });
+    expect(await send({ finishAsNine: true })).toMatchObject({ success: false, error: 'Failed to submit round. Your data was preserved on this device. Please try again.' });
     expect(submitted).not.toHaveBeenCalled();
   });
 });
