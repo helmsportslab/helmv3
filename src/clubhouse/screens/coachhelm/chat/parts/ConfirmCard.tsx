@@ -5,7 +5,7 @@ import { Button } from '../../../../ui/Button';
 import { CircleAlert, ClipboardCheck, Clock, RotateCcw, ArrowUpRight, Flag, Lock, Megaphone, CalendarPlus, StickyNote, Truck, Trophy, Target, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
-import { formatWith } from '../../../../lib/dates';
+import { formatWith, isoDay } from '../../../../lib/dates';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { askLinkHref } from '../../../../data/coachhelm-chat-links';
 import { bringIntoView } from '../thread-place';
@@ -205,7 +205,7 @@ export function ConfirmCard({ view, inlineReceipt, onApprove, onDeny, onSend, fr
       )}
       {!cancelled && announcement && <LockPreview proposal={p} team={team} />}
       {!cancelled && visual?.kind === 'qual' && <QualDraft visual={visual} />}
-      {!cancelled && visual?.kind === 'task' && <TaskDraft visual={visual} today={new Date().toISOString().slice(0, 10)} />}
+      {!cancelled && visual?.kind === 'task' && <TaskDraft visual={visual} today={isoDay(new Date())} />}
       {!cancelled && visual?.kind === 'goal' && <GoalDraft visual={visual} />}
       {!cancelled && visual?.kind === 'note' && <NoteDraft visual={visual} />}
       {!cancelled && visual?.kind === 'trip' && <TripDraft visual={visual} />}

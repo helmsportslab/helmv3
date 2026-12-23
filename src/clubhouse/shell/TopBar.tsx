@@ -6,16 +6,18 @@ import { ChevronRight, Settings } from 'lucide-react';
 import { Icon } from '../ui/Icon';
 import { crumbHref, phoneRootName, routeLabel, type ChNavItem, type ChPhonePushedTop } from './nav';
 import { Bell } from './Bell';
+import { OfflineBanner } from './OfflineBanner';
 import { useCrumbTrail } from './crumbs';
 import { PushedTopStandIn, usePhoneChromeState, DeskSlot } from './phone-chrome';
 import { useClubhouseRole } from './context';
 import { HelmKey } from './quick-chat/QuickChatProvider';
 import { usePhoneLargeTitle } from './large-title';
 import { useSectionSwitch } from './section-switch';
-import { SearchPill } from './command/SearchPill';
+import { SearchKey, SearchPill } from './command/SearchPill';
 import { MenuButton } from './MenuButton';
 import { useSectionMenuPull } from './section-menu-state';
 import { RailToggle } from './RailToggle';
+import { Tooltip } from '../ui/Tooltip';
 
 /** The board's page gears: on CoachHelm and Team Hub a coach's gear opens that page's Settings section (?section=). */
 const PAGE_SETTINGS: ReadonlyArray<{ path: string; section: string; label: string }> = [
@@ -44,6 +46,7 @@ export function TopBar({
   teamName = null,
   pushed = null,
   rail = null,
+  loaded,
 }: {
   item: ChNavItem | undefined;
   pathname: string;
@@ -55,6 +58,8 @@ export function TopBar({
    * (SPEC 2): the menu and the brass Glyph in one capsule on the left, CoachHelm and the bell in one on the right.
    */
   rail?: { folded: boolean; onFold: (folded: boolean) => void } | null;
+  /** What the server last sent the shell: the offline line tells the page's age by it (OfflineBanner.tsx). */
+  loaded?: unknown;
 }) {
   const pageTrail = useCrumbTrail();
   const { pageTop, rootTitle, immersive, setSlot } = usePhoneChromeState();
@@ -111,7 +116,7 @@ export function TopBar({
                   {shown}
                 </Link>
               ) : (
-                shown
+                <span>{shown}</span>
               )}
             </span>
           );
@@ -128,6 +133,7 @@ export function TopBar({
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
       {/* The Two groups: the brass Glyph sits inside the menu's capsule, then the section's name. */}
       <MenuButton data-ctl="CTL-P001-063" />
+      <OfflineBanner pathname={pathname} loaded={loaded} />
       <b className="ch-topbar__ptitle">{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</b>
       <div className="ch-topbar__pslot" ref={setSlot} />
       {standIn && (
@@ -137,20 +143,22 @@ export function TopBar({
       )}
       <div className="ch-topbar__actions">
         {!rail && <SearchPill />}
-        {/* CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents). */}
+        {/* A coach's search, CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents). */}
         <span className="ch-topbar__group ch-topbar__group--trail">
+          <SearchKey />
           <HelmKey />
           <Bell />
         </span>
-        <Link data-ctl="CTL-P001-041"
-          href={pageSettings ? `/golf/dashboard/settings?section=${pageSettings.section}` : '/golf/dashboard/settings'}
-          className={'ch-btn ch-btn--ghost ch-iconbtn ch-topbar__settings' + (pathname.startsWith('/golf/dashboard/settings') ? ' is-on' : '')}
-          aria-label={pageSettings?.label ?? 'Settings'}
-          aria-current={pathname.startsWith('/golf/dashboard/settings') ? 'page' : undefined}
-          title={pageSettings?.label ?? 'Settings'}
-        >
-          <Icon icon={Settings} size={16} />
-        </Link>
+        <Tooltip>
+          <Link data-ctl="CTL-P001-041"
+            href={pageSettings ? `/golf/dashboard/settings?section=${pageSettings.section}` : '/golf/dashboard/settings'}
+            className={'ch-btn ch-btn--ghost ch-iconbtn ch-topbar__settings' + (pathname.startsWith('/golf/dashboard/settings') ? ' is-on' : '')}
+            aria-label={pageSettings?.label ?? 'Settings'}
+            aria-current={pathname.startsWith('/golf/dashboard/settings') ? 'page' : undefined}
+          >
+            <Icon icon={Settings} size={16} />
+          </Link>
+        </Tooltip>
       </div>
     </header>
   );

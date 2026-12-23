@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
+import { NOTHING_SEEN, startNotificationState } from '@/lib/golf/notification-state';
 import type { Json } from '@/lib/types/database';
 import { channelsFor } from '@/lib/coachhelm/v3/notifications/router';
 import type {
@@ -157,6 +158,8 @@ async function setCategoryChannelImpl(
           .from('golf_player_notification_state')
           .insert({
             player_id: player.id,
+            // Saving a setting shows them no post and no trip.
+            ...NOTHING_SEEN,
             prefs: updatedPrefs as unknown as NonNullable<Json>,
             updated_at: new Date().toISOString(),
           });
@@ -252,6 +255,11 @@ async function setAllChannelsImpl(
       .eq('player_id', player.id)
       .maybeSingle();
 
+    if (!row) {
+      const startError = await startNotificationState(sb, player.id);
+      if (startError) throw startError;
+    }
+
     // DS-B10-7: same check-then-insert race as setCategoryChannel — upsert on
     // the player_id PK removes it.
     const { error } = await sb
@@ -304,6 +312,17 @@ async function setQuietModeImpl(enabled: boolean): Promise<PrefsActionResult> {
       .eq('user_id', user.id)
       .maybeSingle();
     if (!player) return { ok: false, error: 'Not a player' };
+
+    const { data: row, error: rowError } = await sb
+      .from('golf_player_notification_state')
+      .select('player_id')
+      .eq('player_id', player.id)
+      .maybeSingle();
+    if (rowError) throw rowError;
+    if (!row) {
+      const startError = await startNotificationState(sb, player.id);
+      if (startError) throw startError;
+    }
 
     // DS-B10-7: same check-then-insert race as setCategoryChannel/setAllChannels
     // — upsert on the player_id PK removes it. Only `quiet_mode` and
