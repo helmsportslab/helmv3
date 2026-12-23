@@ -13,7 +13,7 @@ import { useClubhouseRole } from './context';
 import { HelmKey } from './quick-chat/QuickChatProvider';
 import { usePhoneLargeTitle } from './large-title';
 import { useSectionSwitch } from './section-switch';
-import { SearchPill } from './command/SearchPill';
+import { SearchKey, SearchPill } from './command/SearchPill';
 import { MenuButton } from './MenuButton';
 import { useSectionMenuPull } from './section-menu-state';
 import { RailToggle } from './RailToggle';
@@ -143,8 +143,9 @@ export function TopBar({
       )}
       <div className="ch-topbar__actions">
         {!rail && <SearchPill />}
-        {/* CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents). */}
+        {/* A coach's search, CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents). */}
         <span className="ch-topbar__group ch-topbar__group--trail">
+          <SearchKey />
           <HelmKey />
           <Bell />
         </span>

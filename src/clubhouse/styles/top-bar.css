@@ -217,6 +217,10 @@ button.ch-teamswitch {
 .ch-topbar__group--trail {
   display: contents;
 }
+/* A coach's search key (SET-C32): the trail group's first slice on a phone's tab roots, drawn nowhere else. */
+.ch-topbar__group > .ch-topbar__searchkey {
+  display: none;
+}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group {
     display: flex;
@@ -257,6 +261,18 @@ button.ch-teamswitch {
     background: var(--ch-topbar-group-divider);
     content: '';
   }
+  /* The search leaves the bar where the page's name needs the room: beside a page's own action, and on phones
+     under 390 wide. The section menu's first row opens the same search everywhere. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-pbar__right > *) .ch-topbar__group > .ch-topbar__searchkey,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-pbar__right > *) .ch-topbar__group > .ch-topbar__searchkey + *::before {
+    display: none;
+  }
+  @media (max-width: 389px) {
+    .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail > .ch-topbar__searchkey,
+    .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail > .ch-topbar__searchkey + *::before {
+      display: none;
+    }
+  }
   /* The lead group is the menu button itself: the lines, a hairline, then the Glyph; all of it opens the menu. */
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn.ch-topbar__group--lead {
     display: flex;
@@ -294,6 +310,10 @@ button.ch-teamswitch {
   }
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__group--lead) :is(.ch-topbar__ptitle, .ch-pbar__title) {
     margin-left: var(--ch-space-3);
+  }
+  /* Three slices beside it: the name takes back the gap, so "Tournaments" reads whole at 390 wide. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__group--lead):has(.ch-topbar__searchkey) :is(.ch-topbar__ptitle, .ch-pbar__title) {
+    margin-left: var(--ch-space-1);
   }
   .ch-menubtn.ch-topbar__group--lead .ch-helm-glyph {
     width: 26px;

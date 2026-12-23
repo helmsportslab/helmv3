@@ -201,7 +201,7 @@ export function ClubhouseFrame({
   // The live shell renders the animation features above the frame (ChMotionFeatures, below); a preview renders the frame alone.
   const scoped = useContext(ChMotionScope);
   const frame = (
-    <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
+    <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true} inactiveTeam={role === 'player' ? shell.inactiveTeam : null}>
       <ShellErrorViewProvider value={RouteErrorView}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
@@ -260,8 +260,8 @@ export function ClubhouseFrame({
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
                       {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
                       <SectionMenu />
-                      {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
-                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
+                      {/* The search on every screen, and the desktop's keys: Cmd K, G-then-letter jumps, / and ? (shell/command). */}
+                      <CommandLayer role={role} pathname={pathname} search={search} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />

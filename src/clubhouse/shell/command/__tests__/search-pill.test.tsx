@@ -6,6 +6,7 @@ import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
 import { SearchPill } from '../SearchPill';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
+import { CH_PHONE_QUERY } from '../../../lib/phone-query';
 import { expectLabelInName } from '../../../__tests__/label-in-name';
 
 // Both are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
@@ -19,6 +20,7 @@ vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePrefere
 
 const COACH = 'coach' as const;
 let desktop = true;
+let phone = false;
 beforeAll(() => {
   Object.defineProperty(Element.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true, writable: true });
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class {
@@ -29,12 +31,13 @@ beforeAll(() => {
 });
 beforeEach(() => {
   desktop = true;
+  phone = false;
   window.sessionStorage.clear();
   resetRecent();
   clearPeople();
   vi.mocked(window.matchMedia).mockImplementation(
     (query: string) =>
-      ({ matches: query.includes('hover: hover') ? desktop : false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList,
+      ({ matches: query.includes('hover: hover') ? desktop : query === CH_PHONE_QUERY && phone, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList,
   );
 });
 afterEach(cleanup);
@@ -90,7 +93,8 @@ describe('the top bar search pill (B11)', () => {
     expect(Array.from(pill.querySelectorAll('kbd')).map((k) => k.textContent)).toEqual([apple ? '⌘' : 'Ctrl', 'K']);
   });
 
-  it('is not drawn on the phone, where the command layer does nothing', () => {
+  it('is not drawn on a phone, whose bar has a key of its own (SET-C32)', () => {
+    phone = true;
     desktop = false;
     mount();
     expect(screen.queryByRole('button', { name: 'Search Clubhouse' })).toBeNull();

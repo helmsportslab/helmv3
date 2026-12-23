@@ -10,19 +10,21 @@ import { CH_SETTINGS_ITEM, type ChRole } from '../nav';
 import type { ChPaletteEvent, ChPerson, ChRecent } from './commands';
 import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
-import { CH_PALETTE_EVENT, useCommandDesktop } from './palette-open';
+import { isRealUpNext } from '../menu-data';
+import { useSectionMenu } from '../section-menu-state';
+import { CH_PALETTE_EVENT, useCommandDesktop, useSearchPlace } from './palette-open';
 import type { ChPeopleState, GlassSearch } from './GlassSearch';
 import { readOneKey } from './one-key';
-import { noteVisit, readRecent } from './recent';
+import { notePlayer, noteVisit, readPlayers, readRecent } from './recent';
 import type { ShortcutsSheet } from './ShortcutsSheet';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
 
 /**
- * Desktop keyboard layer, mounted once in the frame: Cmd or Ctrl K (or the top bar's search pill, palette-open.ts) opens
- * the command palette, G then a letter (or, in the app, Cmd or Ctrl and 1 to 9, in sidebar order) goes to a
- * section, `/` focuses the page's search field and `?` shows the shortcuts. Nothing is listened for on a phone.
+ * The search and the desktop's keys, mounted once in the frame: Cmd or Ctrl K opens the command palette, and so do the
+ * top bar's search on every screen and the phone's section menu (palette-open.ts, SET-C32). On the desktop G then a letter (or, in the app, Cmd or Ctrl and 1 to 9, in sidebar order) goes to a
+ * section, `/` focuses the page's search field and `?` shows the shortcuts. No key is listened for on a phone or a tablet.
  *
- * It also remembers the sections the person has been in (the palette's Recent) and hands the roster a place to publish
+ * It also remembers the sections the person has been in and the players a coach opened (recent.ts) and hands the roster a place to publish
  * the players it has already loaded (people.ts), which it empties when it unmounts (sign-out, the idle timeout). Its keys never fire while typing in a field or inside a dialog, a
  * menu or a list (shortcuts.ts), and its bare keys (G, `/`, `?`) not at all when one-key shortcuts are off on this device
  * (one-key.ts, WCAG 2.1.4). The sidebar's Cmd or Ctrl \ keeps its own handler; a page's letters go through usePageKeys
@@ -37,6 +39,7 @@ export const shortcutsSheet = chLater<ComponentProps<typeof ShortcutsSheet>>('sh
 export function CommandLayer({
   role,
   pathname,
+  search = '',
   userId,
   teamId,
   loadPeople = getPalettePeople,
@@ -44,6 +47,8 @@ export function CommandLayer({
 }: {
   role: ChRole;
   pathname: string;
+  /** The address's query: `?player=` names the player a coach has open. */
+  search?: string;
   userId: string;
   teamId: string | null;
   /**
@@ -56,6 +61,8 @@ export function CommandLayer({
 }) {
   const router = useRouter();
   const desktop = useCommandDesktop();
+  const place = useSearchPlace();
+  const menu = useSectionMenu();
   const people = usePeople();
   const [palette, setPalette] = useState(false);
   const [opens, setOpens] = useState(0);
@@ -63,6 +70,7 @@ export function CommandLayer({
   // Held after the first opening, so a dialog closing keeps its exit; never drawn before it is first used.
   const [used, setUsed] = useState({ palette: false, help: false });
   const [recent, setRecent] = useState<ChRecent[]>([]);
+  const [players, setPlayers] = useState<readonly string[]>([]);
   const armed = useRef<number | null>(null);
   // G is waiting for its letter: the sections it can reach are shown for as long as it waits.
   const [waiting, setWaiting] = useState(false);
@@ -138,17 +146,24 @@ export function CommandLayer({
   useEffect(() => {
     setRecent(noteVisit(userId, role, pathname));
   }, [userId, role, pathname]);
+  useEffect(() => {
+    notePlayer(peopleScope, role, pathname, search);
+  }, [peopleScope, role, pathname, search]);
 
+  const { warm } = menu;
   const openPalette = useCallback(() => {
     // The latest list, read when it opens: a section visited since is already in it.
     setRecent(readRecent(userId));
+    setPlayers(readPlayers(peopleScope));
+    // The next event is the section menu's own read, asked for again only when its copy is old.
+    warm();
     setOpens((n) => n + 1);
     setUsed((u) => ({ ...u, palette: true }));
     setPalette(true);
     seedOnOpen();
     seedEventsOnOpen();
     chTrail('command palette open');
-  }, [userId, seedOnOpen, seedEventsOnOpen]);
+  }, [userId, peopleScope, warm, seedOnOpen, seedEventsOnOpen]);
 
   useEffect(() => {
     if (!desktop) return;
@@ -229,19 +244,23 @@ export function CommandLayer({
     // Capture, so the layer sees a key before a page's own handler and a jump it takes is marked used (defaultPrevented): Calendar
     // binds a bare T (today) and skips a key already used, so G then T leaves it alone rather than doing both.
     window.addEventListener('keydown', onKey, true);
-    // The top bar's search pill opens the same palette; a second press while it is up changes nothing.
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [desktop, openPalette]);
+  // A press on Search (the top bar, the phone's section menu) opens the same palette on any screen; a second press while
+  // it is up changes nothing.
+  useEffect(() => {
+    if (!place) return;
     const onOpen = () => {
       if (!live.current.palette) openPalette();
     };
     window.addEventListener(CH_PALETTE_EVENT, onOpen);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener(CH_PALETTE_EVENT, onOpen);
-    };
-  }, [desktop, openPalette]);
+    return () => window.removeEventListener(CH_PALETTE_EVENT, onOpen);
+  }, [place, openPalette]);
   useEffect(() => () => window.clearTimeout(waitTimer.current), []);
 
-  const { Part: Search, failed: noSearch } = useChLater(glassSearch, palette, desktop);
+  // Every screen but a player's phone has a way to open it, so there it is fetched ahead too.
+  const hasSearch = place !== null && (place !== 'sheet' || role === 'coach');
+  const { Part: Search, failed: noSearch } = useChLater(glassSearch, palette, hasSearch);
   const { Part: Shortcuts, failed: noShortcuts } = useChLater(shortcutsSheet, help, desktop);
   // Asked for and it couldn't be fetched: say so and stand down, so the next press asks again.
   const toast = useToast();
@@ -256,14 +275,30 @@ export function CommandLayer({
     toast({ tone: 'error', title: 'Shortcuts didn’t open', body: 'Check your connection and try again.', code: 'CH-1201' });
   }, [help, noShortcuts, toast]);
 
-  if (!desktop) return null;
+  if (!place) return null;
+  const upNext = menu.model?.upNext;
   const apple = isApple(typeof navigator === 'undefined' ? undefined : navigator);
   return (
     <>
-      {waiting && <GoHint role={role} />}
+      {desktop && waiting && <GoHint role={role} />}
       {/* The glass search (top bar package part C): the palette, drawn over the blurred app. */}
-      {used.palette && Search && <Search open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
-      {used.help && Shortcuts && <Shortcuts open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
+      {used.palette && Search && (
+        <Search
+          open={palette}
+          onClose={() => setPalette(false)}
+          place={place}
+          role={role}
+          pathname={pathname}
+          people={people}
+          peopleState={peopleState}
+          events={teamEvents}
+          recent={recent}
+          recentPlayers={players}
+          nextEvent={upNext && isRealUpNext(upNext) ? upNext : null}
+          keyword={opens}
+        />
+      )}
+      {desktop && used.help && Shortcuts && <Shortcuts open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
     </>
   );
 }

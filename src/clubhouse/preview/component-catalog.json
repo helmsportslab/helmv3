@@ -7514,6 +7514,7 @@
         "src/clubhouse/styles/coachhelm-team.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
@@ -15624,11 +15625,15 @@
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/glass.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
         "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/section-menu.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -15650,6 +15655,7 @@
       "file": "src/clubhouse/shell/command/SearchPill.tsx",
       "group": "shell",
       "exports": [
+        "SearchKey",
         "SearchPill"
       ],
       "styles": [
@@ -23324,6 +23330,8 @@
         "ch-gl-blurred",
         "ch-gl-bswitch",
         "ch-gl-busy",
+        "ch-gl-cancel",
+        "ch-gl-cmd",
         "ch-gl-dialog",
         "ch-gl-empty",
         "ch-gl-empty__i",
@@ -23342,6 +23350,7 @@
         "ch-gl-row",
         "ch-gl-scrim",
         "ch-gl-search",
+        "ch-gl-sheet",
         "ch-gl-sk",
         "ch-gl-sk--a",
         "ch-gl-sk--av",
@@ -23355,6 +23364,7 @@
         "ch-gl-tx",
         "ch-gl-unblurring",
         "ch-modal",
+        "ch-modal__body",
         "ch-modal__panel",
         "ch-root"
       ],
@@ -23388,6 +23398,21 @@
           "name": "--ch-pop-from",
           "value": "none",
           "scope": "@media (prefers-reduced-motion: reduce) → .ch-modal.ch-gl-dialog .ch-modal__panel"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "calc(100dvh - env(safe-area-inset-top, 0px))",
+          "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → .ch-root .ch-modal.ch-gl-sheet"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "calc(100dvh - env(safe-area-inset-top, 0px))",
+          "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top, 0px) - var(--ch-space-2))",
+          "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → body.keyboard-open .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel"
         },
         {
           "name": "--ch-pop-from",
@@ -29058,6 +29083,7 @@
         "ch-smenu-row__label",
         "ch-smenu-row__well",
         "ch-smenu-row__when",
+        "ch-smenu-search",
         "ch-smenu-step",
         "ch-smenu-tile",
         "ch-smenu-tile__chev",
@@ -39785,6 +39811,7 @@
         "ch-hsw",
         "ch-menubtn",
         "ch-menubtn__slice",
+        "ch-pbar__right",
         "ch-pbar__title",
         "ch-prb-page",
         "ch-qck",
@@ -39808,6 +39835,7 @@
         "ch-topbar__search",
         "ch-topbar__search--wide",
         "ch-topbar__search-t",
+        "ch-topbar__searchkey",
         "ch-topbar__sep"
       ],
       "tokens": []

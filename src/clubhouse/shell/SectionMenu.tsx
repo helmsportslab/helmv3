@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
@@ -14,6 +14,7 @@ import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
+import { openCommandPalette } from './command/palette-open';
 import { CH_PHONE_TABS, type ChNavItem } from './nav';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 import { useSectionSwitch } from './section-switch';
@@ -112,6 +113,7 @@ export function SectionMenu() {
       folded={m.folded}
       items={m.items}
       onAccount={() => sw?.setAccountOpen(true)}
+      coach={role === 'coach'}
     />
   );
 }
@@ -139,7 +141,9 @@ function Panel({
   folded,
   items,
   onAccount,
+  coach,
 }: {
+  coach: boolean;
   open: boolean;
   onClose: () => void;
   /** Opens the account sheet (AccountSheet.tsx) once the menu is closing. */
@@ -314,6 +318,22 @@ function Panel({
     >
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
+          {/* Every screen's way to the search, also where a page's own action has the bar's room (SET-C32). */}
+          {coach && (
+            <button data-ctl="CTL-P001-093"
+              type="button"
+              className="ch-smenu-search ch-smenu-step"
+              style={step(0)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                onClose();
+                openCommandPalette();
+              }}
+            >
+              <Icon icon={Search} size={17} />
+              Search Clubhouse
+            </button>
+          )}
           <UpNextCard next={upNext} pathname={pathname} onGo={onClose} />
 
           <div className="ch-smenu-tiles">

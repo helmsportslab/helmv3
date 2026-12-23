@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1975 controls in 451 files; 21 forward their caller's id.
+1978 controls in 451 files; 21 forward their caller's id.
 
 ## P001 Shell
 
-76 controls.
+79 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -117,11 +117,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
-- CTL-P001-059 321 `Link` "{name}" (link, onClick, href)
-- CTL-P001-060 355 `Link` "{name}" (link, onClick, href)
-- CTL-P001-061 373 `button` "{Less|More} {{length}|}" (button, onClick)
-- CTL-P001-083 380 `button` "Account" (button, onClick)
-- CTL-P001-062 432 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+- CTL-P001-093 323 `button` "Search Clubhouse" (button, onClick)
+- CTL-P001-059 341 `Link` "{name}" (link, onClick, href)
+- CTL-P001-060 375 `Link` "{name}" (link, onClick, href)
+- CTL-P001-061 393 `button` "{Less|More} {{length}|}" (button, onClick)
+- CTL-P001-083 400 `button` "Account" (button, onClick)
+- CTL-P001-062 452 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
@@ -142,15 +143,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P001-040 115 `Link` "{shown}" (link, href)
 - CTL-P001-063 135 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 152 `Link` "{label}" (link, href)
+- CTL-P001-041 153 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
-- CTL-P001-087 353 `span` "Message" (onClick, role=button)
+- CTL-P001-094 210 `button` "Cancel" (button, onClick)
+- CTL-P001-087 419 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
-- CTL-P001-042 23 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
+- CTL-P001-042 33 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
+- CTL-P001-092 65 `button` "Search Clubhouse" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx`
 
@@ -3339,7 +3342,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/NoTeam.tsx`
 
-- CTL-P000-026 26 `Button` "Open team settings" (button, href)
+- CTL-P000-026 33 `Button` "Open team settings" (button, href)
 
 ### `src/clubhouse/ui/Notices.tsx`
 
