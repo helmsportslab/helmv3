@@ -40,7 +40,7 @@ const { UsageShareGroup } = await import('../UsageShare');
 describe.each([
   ['desktop', <PrivacyCard key="d" />],
   ['phone', <UsageShareGroup key="p" />],
-])('Share how I use the app, %s', (_where, ui) => {
+])('CH-8032 Share how I use the app, %s', (_where, ui) => {
   it('is off until it is turned on, says what is sent and that crash reports stay, and saves the yes', async () => {
     await open(ui);
     expect(theSwitch().checked).toBe(false);
