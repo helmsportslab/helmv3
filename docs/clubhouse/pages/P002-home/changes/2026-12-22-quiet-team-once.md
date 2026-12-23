@@ -9,7 +9,7 @@ Data impact:    none (reads only)
 Held items:     none
 ```
 
-### Changed
+## Changed
 
 - The brief's line for a quiet team now comes from one shared test, which Roster
   uses too: four or more quiet players, and two thirds of those who can play.

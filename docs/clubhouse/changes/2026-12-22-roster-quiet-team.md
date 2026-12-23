@@ -9,7 +9,7 @@ Data impact:    none (reads only; no new columns)
 Held items:     none
 ```
 
-### Changed
+## Changed
 
 - When four or more players who can play, and two thirds of them, have gone
   seven days without a scoring round, coach Roster says so once above the list
