@@ -65,6 +65,7 @@ describe('a shell part that has not arrived', () => {
   });
 
   it('a fetch ahead that failed says nothing, and the first press after it opens the search', async () => {
+    const role = 'player' as const;
     vi.resetModules();
     const { CommandLayer: Fresh } = await import('../command/CommandLayer');
     const { ToastProvider: Toasts } = await import('../../ui/Toast');
@@ -74,7 +75,7 @@ describe('a shell part that has not arrived', () => {
       render(
         <LazyMotion features={domAnimation}>
           <Toasts>
-            <Fresh role="player" pathname="/golf/dashboard" userId="u1" teamId="t1" />
+            <Fresh role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" />
           </Toasts>
         </LazyMotion>,
       );
