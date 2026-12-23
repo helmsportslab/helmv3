@@ -47,8 +47,8 @@ replaces what each tab draws.
 
 1. Tokens, motion exceptions, `hub-tab-logic.ts` with tests (direction, badges,
    main action, deep links).
-2. Tab bar + slide swap + remembered scroll, behind a flag; WebKit at 390px and
-   desktop 1280, light and dark, all three motion modes.
+2. Tabs + slide swap + remembered scroll, no flag; WebKit at 402px and
+   desktop 1440, light and dark, all three motion modes.
 3. States (skeleton, fail, banner, empties) for every tab.
 4. Home, then Announcements, Travel, Documents, Tasks.
 5. Remind once its delivery is decided. Update `docs/clubhouse` hub docs and

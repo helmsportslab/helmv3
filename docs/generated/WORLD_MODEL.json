@@ -23573,6 +23573,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
+          "anchor": "src/lib/calendar/reply-lock"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
           "anchor": "src/lib/calendar/timezone"
         },
         {
@@ -24449,6 +24454,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/program-pulse.ts",
           "anchor": "src/lib/golf/round-score-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
+          "anchor": "src/lib/golf/player-hub-events"
         },
         {
           "kind": "import_graph",
