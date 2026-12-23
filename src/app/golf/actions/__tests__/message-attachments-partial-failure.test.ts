@@ -145,7 +145,7 @@ describe('G-08 — attachment insert failure is reported, not swallowed', () => 
 
     await sendGolfMessageWithAttachments('conv-1', 'Bus leaves at six', [ATTACHMENT]);
 
-    expect(mocks.notify).toHaveBeenCalledWith('conv-1', 'sender-1', 'Bus leaves at six', { messageId: expect.any(String) });
+    expect(mocks.notify).toHaveBeenCalledWith('conv-1', 'sender-1', 'Bus leaves at six');
     expect(mocks.conversationUpdate).toHaveBeenCalled();
   });
 

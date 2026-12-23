@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChMessagesApi } from '../api/types';
-import { clock, firstName, type ChMsg } from '../model';
+import { clock, type ChMsg } from '../model';
 import { personOf } from '../person-of';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { PresenceRow } from '../../../ui/ListPresence';
@@ -77,20 +77,6 @@ export function Bubble({
         {!m.mine && <span className="ch-ms-msg__av" />}
         <div className="ch-ms-msg__col">
           <div className="ch-ms-bub is-deleted">Message deleted</div>
-        </div>
-      </div>
-    );
-  }
-  if (m.covered) {
-    // Held back until the viewer asks (safety.ts). It keeps the message's place, so a team notice is never silently missing.
-    return (
-      <div id={`ch-ms-message-${m.id}`} className={"ch-ms-msg" + (group ? " is-group" : "") + (first ? " is-first" : "") + (last ? " is-last" : "")}>
-        <span className="ch-ms-msg__av" />
-        <div className="ch-ms-msg__col">
-          <button type="button" data-ctl="CTL-P007-165" className="ch-ms-bub is-covered" onClick={() => api.safety?.showCovered(m.id)}>
-            <span>{m.covered === "blocked" ? `From ${firstName(who?.name ?? FORMER_MEMBER)}, who you blocked` : "We couldn’t check who you blocked"}</span>
-            <b>Show message</b>
-          </button>
         </div>
       </div>
     );

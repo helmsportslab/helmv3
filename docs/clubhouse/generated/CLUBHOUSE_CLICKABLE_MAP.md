@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2029 controls in 464 files; 22 forward their caller's id.
+2026 controls in 463 files; 22 forward their caller's id.
 
 ## P001 Shell
 
-78 controls.
+76 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -28,12 +28,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/AccountSheet.tsx`
 
-- CTL-P001-002 91 `Link` "{name} {join}" (link, onClick, href) CH-1802
-- CTL-P001-003 104 `Link` "What’s new" (link, onClick, href) CH-1802
-- CTL-P001-004 111 `Link` "Help" (link, onClick, href) CH-1802
-- CTL-P001-056 117 `button` "Report a problem" (button, onClick) CH-1802
-- CTL-P001-057 123 `button` "Send a suggestion" (button, onClick) CH-1802
-- CTL-P001-005 129 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
+- CTL-P001-002 90 `Link` "{name} {join}" (link, onClick, href) CH-1802
+- CTL-P001-003 103 `Link` "What’s new" (link, onClick, href) CH-1802
+- CTL-P001-004 110 `Link` "Help" (link, onClick, href) CH-1802
+- CTL-P001-056 116 `button` "Report a problem" (button, onClick) CH-1802
+- CTL-P001-057 122 `button` "Send a suggestion" (button, onClick) CH-1802
+- CTL-P001-005 128 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
 
 ### `src/clubhouse/shell/Bell.tsx`
 
@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 224 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 223 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -140,11 +140,6 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-040 110 `Link` "{shown}" (link, href)
 - CTL-P001-063 130 `MenuButton` "Menu (ledger)" (button)
 - CTL-P001-041 145 `Link` "{label}" (link, href)
-
-### `src/clubhouse/shell/UnsentWork.tsx`
-
-- CTL-P001-090 111 `Button` "Stay signed in" (button, onClick) CH-7036
-- CTL-P001-091 114 `Button` "Sign out and lose {it}" (button, onClick) CH-7036
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
@@ -849,7 +844,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P007 Messages
 
-156 controls.
+155 controls.
 
 ### `src/clubhouse/screens/messages/ComposerPlusV2.tsx`
 
@@ -915,7 +910,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/Details.tsx`
 
-- CTL-P007-040 61 `IconButton` "Close details" (button, onClick)
+- CTL-P007-040 60 `IconButton` "Close details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/NewMessage.tsx`
 
@@ -948,14 +943,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/group-modals.tsx`
 
-- CTL-P007-058 29 `Button` "Stay" (button, onClick) CH-7502
-- CTL-P007-059 32 `Button` "{Leaving…|Leave group}" (button, onClick) CH-7502
-- CTL-P007-060 66 `Button` "Keep conversation" (button, onClick) CH-7503
-- CTL-P007-061 69 `Button` "{Deleting…|Delete conver…" (button, onClick) CH-7503
-- CTL-P007-062 109 `Button` "{keep}" (button, onClick) CH-7504
-- CTL-P007-063 112 `Button` "{Removing…|Remove}" (button, onClick) CH-7504
-- CTL-P007-064 175 `Button` "Done" (button, onClick)
-- CTL-P007-065 217 `button` "{{name} added|Add {name}}" (button, onClick)
+- CTL-P007-058 28 `Button` "Stay" (button, onClick) CH-7502
+- CTL-P007-059 31 `Button` "{Leaving…|Leave group}" (button, onClick) CH-7502
+- CTL-P007-060 65 `Button` "Keep conversation" (button, onClick) CH-7503
+- CTL-P007-061 68 `Button` "{Deleting…|Delete conver…" (button, onClick) CH-7503
+- CTL-P007-062 108 `Button` "{keep}" (button, onClick) CH-7504
+- CTL-P007-063 111 `Button` "{Removing…|Remove}" (button, onClick) CH-7504
+- CTL-P007-064 170 `Button` "Done" (button, onClick)
+- CTL-P007-065 203 `button` "{{name} added|Add {name}}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/hold-lift.tsx`
 
@@ -1020,8 +1015,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/overlays/safety-sheets.tsx`
 
-- CTL-P007-160 177 `Button` "Keep it" (button, onClick) CH-7508
-- CTL-P007-161 180 `Button` "{Removing…|Remove messa…" (button, onClick) CH-7508
+- CTL-P007-160 175 `Button` "Keep it" (button, onClick) CH-7508
+- CTL-P007-161 178 `Button` "{Removing…|Remove messa…" (button, onClick) CH-7508
 
 ### `src/clubhouse/screens/messages/overlays/sheet-rows.tsx`
 
@@ -1070,9 +1065,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Bubble.tsx`
 
-- CTL-P007-165 90 `button` "{From {firstName}, who you block…" (button, onClick)
-- CTL-P007-156 155 `button` "{sendStateLabel}. Options" (button, onClick)
-- CTL-P007-118 160 `button` "Message actions" (button, onClick) CH-7804
+- CTL-P007-156 141 `button` "{sendStateLabel}. Options" (button, onClick)
+- CTL-P007-118 146 `button` "Message actions" (button, onClick) CH-7804
 
 ### `src/clubhouse/screens/messages/thread/BubbleHoverBar.tsx`
 
@@ -1092,19 +1086,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/messages/thread/MessageText.tsx`
 
 - CTL-P007-130 21 `a` "{text}" (link, onClick, href)
-- CTL-P007-131 56 `button` "Reply to {name}" (button, onClick)
+- CTL-P007-131 54 `button` "Reply to {name}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/PhoneThread.tsx`
 
-- CTL-P007-132 176 `button` "Details for {title|firstName}" (button, onClick)
-- CTL-P007-133 187 `PhoneIconAction` "Details" (onClick)
-- CTL-P007-134 258 `SheetRow` "Reply" (onClick)
-- CTL-P007-135 260 `SheetRow` "{Copy poll|Copy}" (onClick)
-- CTL-P007-136 261 `SheetRow` "Edit" (onClick)
-- CTL-P007-137 264 `SheetRow` "Delete" (onClick)
-- CTL-P007-162 266 `SheetRow` "Report…" (onClick)
-- CTL-P007-163 268 `SheetRow` "Block {senderFirst}" (onClick)
-- CTL-P007-164 271 `SheetRow` "Remove message" (onClick)
+- CTL-P007-132 174 `button` "Details for {title|firstName}" (button, onClick)
+- CTL-P007-133 185 `PhoneIconAction` "Details" (onClick)
+- CTL-P007-134 256 `SheetRow` "Reply" (onClick)
+- CTL-P007-135 258 `SheetRow` "{Copy poll|Copy}" (onClick)
+- CTL-P007-136 259 `SheetRow` "Edit" (onClick)
+- CTL-P007-137 262 `SheetRow` "Delete" (onClick)
+- CTL-P007-162 264 `SheetRow` "Report…" (onClick)
+- CTL-P007-163 266 `SheetRow` "Block {senderFirst}" (onClick)
+- CTL-P007-164 269 `SheetRow` "Remove message" (onClick)
 
 ### `src/clubhouse/screens/messages/thread/SendState.tsx`
 
@@ -1112,10 +1106,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Thread.tsx`
 
-- CTL-P007-143 157 `IconButton` "All conversations" (button, onClick)
-- CTL-P007-144 178 `IconButton` "Search in conversation" (button, onClick)
-- CTL-P007-145 181 `a` "Schedule" (link, href)
-- CTL-P007-146 191 `button` "Details" (button, onClick)
+- CTL-P007-143 155 `IconButton` "All conversations" (button, onClick)
+- CTL-P007-144 176 `IconButton` "Search in conversation" (button, onClick)
+- CTL-P007-145 179 `a` "Schedule" (link, href)
+- CTL-P007-146 189 `button` "Details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/composer-parts.tsx`
 

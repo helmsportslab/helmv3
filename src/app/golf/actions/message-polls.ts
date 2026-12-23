@@ -134,7 +134,6 @@ async function sendGolfPollImpl(conversationId: string, draft: PollDraft, client
   // D22: email keeps "Poll: …"; push and the Bell say who asked and when voting ends.
   const ends = pollEndsPhraseServer(built.payload.closes_at, Date.now());
   await notifyGolfMessageRecipients(conversationId, user.id, `Poll: ${built.payload.question}`, {
-    messageId: data.id,
     titleFor: (senderName) => `Poll from ${senderName}`,
     pushBody: ends ? `${built.payload.question} Voting ends ${ends}.` : built.payload.question,
   });

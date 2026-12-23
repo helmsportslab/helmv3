@@ -6,8 +6,8 @@
  * - **Whose and where:** this device's localStorage, one list per signed-in user and conversation
  *   (`golf.outbox:v1:<user>:<conversation>`), so a reload, a locked phone or an iOS web-view kill keeps it. Only the
  *   signed-in user's own lists are ever read or sent, so a message one person left waiting on a shared phone can never
- *   go out under the next person's session. A session that runs out keeps the list for its writer; a sign-out they
- *   choose sends it or asks first, then clears theirs (`forgetTypedWork`, clubhouse/lib/unsent-work.ts).
+ *   go out under the next person's session; and every sign-out empties every list on the device anyway
+ *   (`clearAllOutboxes`, from `clearAllCachedResources`, which every path that ends a golf session runs).
  * - **What:** message text only. Attachments, edits, reactions, deletes and group changes are refused offline as before
  *   (CH-1903).
  * - **Never twice:** an entry keeps the id the message was given when it was written, which becomes `golf_messages.id`;
@@ -21,9 +21,6 @@
  */
 
 export const OUTBOX_PREFIX = 'golf.outbox:v1:';
-
-/** What the writer reads when a send is held back because someone else, or nobody, is signed in by the time it goes. */
-export const NOT_THE_WRITER_ERROR = 'You’re no longer signed in as the person who wrote this. Sign in again to send it.';
 
 export interface OutboxEntry {
   /** The message's id, generated once on the device; it becomes `golf_messages.id`. */
@@ -128,12 +125,17 @@ export function waitingEntries(userId: string | null | undefined): OutboxEntry[]
     .sort(byTime);
 }
 
-/** Forgets everything one person has in the outbox: they chose to sign out and lose it, or their account is gone. */
-export function clearOutboxes(userId: string): void {
+/** Every outbox on the device, whoever's: every path that ends a golf session calls this (via clearAllCachedResources). */
+export function clearAllOutboxes(): void {
   const s = store();
   if (!s) return;
   try {
-    for (const c of outboxConversations(userId)) s.removeItem(outboxKey(userId, c));
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(OUTBOX_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) s.removeItem(k);
   } catch {
     // Unreadable storage holds nothing that could be sent either.
   }

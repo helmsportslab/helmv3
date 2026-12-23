@@ -91,11 +91,11 @@ describe('Golf replies across message loading and send lifecycle', () => {
     act(() => { sending = result.current.sendMessage('Reply text', PARENT).catch(error => error); });
     const optimistic = result.current.messages[0]!;
     expect(optimistic.reply_to_id).toBe(PARENT);
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Reply text', optimistic.id, PARENT, { writerId: 'viewer' });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Reply text', optimistic.id, PARENT);
     await act(async () => { resolveSend({ success: false, error: 'Denied' }); await sending; });
     expect(result.current.messages[0]).toMatchObject({ id: optimistic.id, reply_to_id: PARENT, sendFailed: true });
     await act(async () => { expect(await result.current.retryMessage(optimistic.id)).toBe(true); });
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Reply text', optimistic.id, PARENT, { writerId: 'viewer' });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Reply text', optimistic.id, PARENT);
     expect(result.current.messages[0]).toMatchObject({ id: optimistic.id, reply_to_id: PARENT, sendFailed: false });
   });
 
@@ -117,10 +117,10 @@ describe('Golf replies across message loading and send lifecycle', () => {
     expect(result.current.messages[0]).toMatchObject({ id: optimistic.id, reply_to_id: PARENT });
   });
 
-  it('an ordinary send names no message it answers', async () => {
+  it('preserves ordinary sends as the existing three-argument action call', async () => {
     const { result } = await loadedHook();
     await act(async () => { await result.current.sendMessage('Plain text'); });
-    expect(mock.send.mock.calls[0]![3]).toBeNull();
+    expect(mock.send.mock.calls[0]).toHaveLength(3);
     expect(result.current.messages[0]?.reply_to_id).toBeNull();
   });
 

@@ -63,7 +63,7 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
         <InlineNotice
           code="CH-7203"
           title="Message search didn’t load"
-          body={api.safety?.status === 'failed' ? 'Your blocked list hasn’t loaded, so messages can’t be shown yet. Conversations above still match by name.' : 'Conversations above still match by name.'}
+          body="Conversations above still match by name."
           onRetry={() => setAttempt((a) => a + 1)}
         />
       ) : !hits ? (

@@ -75,8 +75,6 @@
   {"id":"CTL-P001-087","page":"P001","file":"src/clubhouse/shell/command/GlassSearch.tsx","element":"span","label":"Message","description":"\"Message\" button: runs onMessage","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick, role=button"},
   {"id":"CTL-P001-088","page":"P001","file":"src/clubhouse/shell/Bell.tsx","element":"div","label":"Glass Bell scrim (closes notifications)","description":"The glass Bell's scrim over the blurred app: a click closes the panel","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick"},
   {"id":"CTL-P001-089","page":"P001","file":"src/clubhouse/shell/Bell.tsx","element":"button","label":"Close notifications","description":"\"Close notifications\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P001-090","page":"P001","file":"src/clubhouse/shell/UnsentWork.tsx","element":"Button","label":"Stay signed in","description":"\"Stay signed in\" button: runs settle","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7036","via":"button, onClick"},
-  {"id":"CTL-P001-091","page":"P001","file":"src/clubhouse/shell/UnsentWork.tsx","element":"Button","label":null,"labelTemplate":"Sign out and lose {it}","description":"\"Sign out and lose {it}\" button: runs settle","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7036","via":"button, onClick"},
   {"id":"CTL-P001-093","page":"P001","file":"src/clubhouse/shell/DemoTour.tsx","element":"Button","label":"Look around on my own","description":"\"Look around on my own\" button: runs setWelcoming","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1915","via":"button, onClick"}
  ],
  "tombstones": [

@@ -5,7 +5,7 @@ import { isNoSignal, keptKey, sendKeptScores, type KeptScore, type KeptSend } fr
 import { chReport } from './track';
 
 /**
- * Sends one plan's kept scores, oldest first: from Practice (KeptSender, Run) and before a sign-out (unsent-work). keptAt goes
+ * Sends one plan's kept scores, oldest first: from Practice (KeptSender, Run). keptAt goes
  * with each, so a score entered since (another coach, another phone) is never overwritten by this older one; sentAt is this
  * phone's clock as it sends, which lets the server read keptAt on its own.
  * writerId is who entered them: the server saves a score only while that person is the one signed in, whatever this page thinks,

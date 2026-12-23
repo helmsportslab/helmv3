@@ -34,8 +34,7 @@ export const gateWrites: GateWrites = {
     return user ? { email: user.email ?? null } : null;
   },
   async switchAccount(returnTo) {
-    // No shell here to ask about unsent work, so it stays under the first person's id.
-    await chEndSession('auth.gate', { keepUnsent: true });
+    await chEndSession('auth.gate');
     window.location.replace(`/golf/login?returnTo=${encodeURIComponent(returnTo)}`);
   },
 };

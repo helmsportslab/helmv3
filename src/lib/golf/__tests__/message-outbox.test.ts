@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addToOutbox, clearOutboxes, markOutboxEntry, outboxConversations, outboxKey, readOutbox, removeFromOutbox, waitingEntries, type OutboxEntry } from '../message-outbox';
+import { addToOutbox, clearAllOutboxes, markOutboxEntry, outboxConversations, outboxKey, readOutbox, removeFromOutbox, waitingEntries, type OutboxEntry } from '../message-outbox';
 
 /** MSG-1 (owner pick, 3 Dec 2026): the Messages outbox, per signed-in user and conversation, in localStorage. */
 const entry = (id: string, at: string, over: Partial<OutboxEntry> = {}): OutboxEntry => ({ id, conversationId: 'c1', content: `text ${id}`, replyToId: null, createdAt: at, ...over });
@@ -40,14 +40,13 @@ describe('70702 the outbox', () => {
     expect(addToOutbox('u1', entry('a', '2026-12-03T10:00:00Z'))).toBe(false);
   });
 
-  it('clearOutboxes forgets one person’s lists and nothing else', () => {
+  it('clearAllOutboxes empties every user’s lists and nothing else', () => {
     addToOutbox('u1', entry('a', '2026-12-03T10:00:00Z'));
-    addToOutbox('u1', entry('c', '2026-12-03T10:00:00Z', { conversationId: 'c2' }));
     addToOutbox('u2', entry('b', '2026-12-03T10:00:00Z'));
     window.localStorage.setItem('ch-draft:v1:u1', 'keep');
-    clearOutboxes('u1');
+    clearAllOutboxes();
     expect(waitingEntries('u1')).toEqual([]);
-    expect(waitingEntries('u2').map((e) => e.id)).toEqual(['b']);
+    expect(waitingEntries('u2')).toEqual([]);
     expect(window.localStorage.getItem('ch-draft:v1:u1')).toBe('keep');
   });
 });

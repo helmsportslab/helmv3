@@ -29,7 +29,7 @@ function harness() {
   const msgs = { sendMessage: vi.fn(async (): Promise<true | 'queued'> => true), retryMessage: vi.fn(async () => true), discardFailedMessage: vi.fn(), sendWaitingNow: vi.fn(async () => undefined) };
   const ctx = {
     data: { teamId: 't' }, attachmentRecovery: new Map(), attempt, autoOpened: null, chMsgs: [], classOn: false, convTeamId: null,
-    drafts: new Map(), fail, getPendingAttachmentSend: vi.fn(), msgs, safety: { state: { status: 'ready' } }, privateTyping: { typingUserIds: [], send: vi.fn() },
+    drafts: new Map(), fail, getPendingAttachmentSend: vi.fn(), msgs, privateTyping: { typingUserIds: [], send: vi.fn() },
     retryPendingAttachmentSend: vi.fn(), select: vi.fn(), selectedId: 'c1', sendMessageWithAttachments: vi.fn(), teamClass: {}, toast,
   } as unknown as MessagesApiCtx;
   return { api: threadApiOf(ctx), toast, fail, attempt, msgs };

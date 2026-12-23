@@ -95,7 +95,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
             )}
 
             <>
-                {conv.group && <MembersCard api={api} conv={conv} onMessage={(id) => void message(id)} onRemove={mine && !conv.channel && api.removeMember ? setRemoving : undefined} />}
+                {conv.group && <MembersCard api={api} conv={conv} onMessage={(id) => void message(id)} onRemove={mine && api.removeMember ? setRemoving : undefined} />}
               </>
 
             <PhotosAndFiles api={api} conv={conv} />
@@ -141,7 +141,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
       {muteV2.choosing && <MuteMenu anchor={muteV2.anchor} onPick={(h) => void muteV2.setMute(true, h)} onClose={() => muteV2.setChoosing(false)} />}
       <LeaveGroupModal api={api} conv={conv} open={leaving} onClose={() => setLeaving(false)} onLeft={() => {}} />
       {mine && conv.group && <AddMembersModal api={api} conv={conv} open={adding} onClose={() => setAdding(false)} />}
-      {mine && conv.group && !conv.channel && api.removeMember && <RemoveMemberModal api={api} conv={conv} member={removing} onClose={() => setRemoving(null)} />}
+      {mine && conv.group && api.removeMember && <RemoveMemberModal api={api} conv={conv} member={removing} onClose={() => setRemoving(null)} />}
     </PhoneScreen>
   );
 }

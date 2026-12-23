@@ -29,11 +29,6 @@ function client(tables: Record<string, Row[]>, updates?: Array<{ table: string; 
       const filters: Array<[string, unknown]> = [];
       const builder: Record<string, unknown> = {};
       for (const m of ['select', 'neq', 'in', 'insert']) builder[m] = vi.fn(() => builder);
-      // The bell: one row written for each recipient, answered with their ids.
-      builder.upsert = vi.fn((written: Row[]) => {
-        const answer = Promise.resolve({ data: written.map((r) => ({ user_id: r.user_id })), error: null });
-        return { select: () => answer };
-      });
       builder.update = vi.fn((row: Row) => {
         op = 'update';
         payload = row;

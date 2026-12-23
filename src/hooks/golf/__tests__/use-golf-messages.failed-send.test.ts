@@ -66,8 +66,7 @@ describe('use-golf-messages (P007 71301) — a failed send retains the message (
     // The id is threaded back through as golf_messages.id, so a retry racing a
     // commit collides on the primary key and the action reports 23505 as the
     // success it is — the property withOneTransportRetry already depends on.
-    expect(code).toContain('sendAs(currentUserIdRef.current, { id: messageId, conversationId, content: target.content,');
-    expect(code).toContain('sendGolfMessage(m.conversationId, m.content, m.id,');
+    expect(code).toContain('sendGolfMessage(conversationId, target.content, messageId)');
   });
 
   it('guards discard on sendFailed (or a message still waiting for signal, MSG-1) so it cannot become a second delete path', () => {

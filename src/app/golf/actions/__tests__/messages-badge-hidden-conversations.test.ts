@@ -96,7 +96,6 @@ const msg = (conversation_id: string, minutes: number, o: Partial<Row> = {}): Ro
   created_at: at(minutes),
   is_deleted: false,
   read: false,
-  hidden_from_me: false, // the database's own answer (nobody blocked or reported here)
   ...o,
 });
 const part = (conversation_id: string, last_read_at: string | null, hidden_at: string | null = null): Row => ({

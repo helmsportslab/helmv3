@@ -28,7 +28,7 @@ import { useNow } from '../../lib/use-now';
 import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, friendlyReason, isOffline } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
-import type { ChAddCandidates, ChAttachmentRecovery, ChMessagesApi } from './api/types';
+import type { ChAttachmentRecovery, ChMessagesApi } from './api/types';
 import { MessagesView } from './MessagesScreen';
 import type { MessagesApiCtx } from './api/ctx';
 import { useInboxApi } from './api/use-inbox-api';
@@ -36,7 +36,7 @@ import { useThreadApi } from './api/use-thread-api';
 import { useOverlayApi, KEY_BY_EMOJI } from './api/use-overlay-api';
 import { useDetailsApi } from './api/use-details-api';
 import { useSafetyApi } from './api/use-safety-api';
-import { COVERED_TEXT, hiddenForViewer, useMessageSafety, visibilityFor } from './safety';
+import { hiddenForViewer, useMessageSafety } from './safety';
 import { hasNoMessages, withoutEmptyThreads } from './inbox/model';
 import { DraftStore } from './drafts';
 import { readMarkedUnread, withMark, writeMarkedUnread } from './marked-unread';
@@ -98,9 +98,6 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const people = useMemo(() => new Map(data.directory.map((p) => [p.userId, p])), [data.directory]);
   // App Store 1.2: who the viewer blocked and what they reported; those messages are not drawn for them (safety.ts).
   const safety = useMessageSafety(data.viewerUserId);
-  /** Covered messages the viewer chose to read, for this visit. */
-  const [uncovered, setUncovered] = useState<ReadonlySet<string>>(() => new Set());
-  const showCovered = useCallback((id: string) => setUncovered((ids) => (ids.has(id) ? ids : new Set(ids).add(id))), []);
   /** Conversations the viewer marked unread on this device (marked-unread.ts, owner decision 14). */
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => readMarkedUnread(data.viewerUserId));
   const mark = useCallback(
@@ -138,17 +135,16 @@ export function Messages({ data }: { data: ChMessagesData }) {
           lastSenderId: c.last_message?.sender_id ?? null,
           // A last message with no words is an attachment sent alone.
           // A last message from someone the viewer blocked is not quoted in the inbox either.
-          // While nobody can say who that is yet, someone else's words wait too.
           lastText:
-            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && (safety.state.status !== 'ready' || safety.state.blocked.has(c.last_message.sender_id))
-              ? COVERED_TEXT[safety.state.status === 'ready' ? 'blocked' : 'checking']
+            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && safety.state.blocked.has(c.last_message.sender_id)
+              ? 'Message from someone you blocked'
               : railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
           lastIsPoll: isPollFallbackText(decodeMessageContent(c.last_message?.content ?? '')),
           ...(c.last_message_failed && !c.last_message ? { lastFailed: true } : {}),
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
+    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
@@ -489,31 +485,17 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const attachmentIds = useMemo(() => msgs.messages.filter((m) => m.conversation_id === selectedId && m.has_attachments && !m.pending && !m.is_deleted).map((m) => m.id), [msgs.messages, selectedId]);
   const attachmentFacts = useAttachmentFacts(attachmentIds, !!selectedId);
 
-  const inChannel = !!selected?.channel;
-  const chMsgs: ChMsg[] = useMemo(() => {
-    // The block list's first read is out: nothing is drawn yet (msgsLoading says so), so a hidden message never flashes.
-    if (safety.state.status === 'loading') return [];
-    const seen = (m: { id: string; sender_id: string }) =>
-      visibilityFor({ id: m.id, senderId: m.sender_id, mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId) }, safety.state, {
-        channel: inChannel,
-        senderIsCoach: people.get(m.sender_id)?.role === 'coach',
-      });
-    return msgs.messages
-      .filter((m) => m.conversation_id === selectedId)
-      .filter((m) => seen(m) !== 'hidden')
-      .map((m): ChMsg => {
-        const mine = m.sender_id === (msgs.currentUserId ?? data.viewerUserId);
-        const covered = mine || m.is_deleted || uncovered.has(m.id) ? undefined : seen(m) === 'covered' ? 'blocked' : safety.state.status === 'failed' ? 'checking' : undefined;
-        // Nothing of a covered message is carried, so a quote, a preview or the screen reader can't repeat it.
-        if (covered) {
-          return { id: m.id, senderId: m.sender_id, text: COVERED_TEXT[covered], at: m.created_at ?? new Date(0).toISOString(), mine: false, seen: false, failed: null, edited: false, deleted: false, hasAttachments: false, covered };
-        }
-        return {
+  const chMsgs: ChMsg[] = useMemo(
+    () =>
+      msgs.messages
+        .filter((m) => m.conversation_id === selectedId)
+        .filter((m) => !hiddenForViewer({ id: m.id, senderId: m.sender_id, mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId) }, safety.state))
+        .map((m) => ({
           id: m.id,
           senderId: m.sender_id,
           text: decodeMessageContent(m.content),
           at: m.created_at ?? new Date(0).toISOString(),
-          mine,
+          mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId),
           seen: !!m.isRead,
           failed: m.sendFailed ? (m.sendOutcome ?? 'refused') : null,
           edited: !!m.edited_at,
@@ -528,9 +510,9 @@ export function Messages({ data }: { data: ChMessagesData }) {
           pending: !!m.pending || !!m.waiting,
           ...(m.waiting ? { waiting: true } : {}),
           ...attachmentFacts.get(m.id),
-        };
-      });
-  }, [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts, safety.state, inChannel, people, uncovered]);
+        })),
+    [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts, safety.state],
+  );
 
   // Votes on the thread's polls (P-2): one read and one realtime channel for all of them, as reactions do.
   const pollIds = useMemo(() => chMsgs.filter((m) => m.poll && !m.failed).map((m) => m.id), [chMsgs]);
@@ -604,13 +586,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const convIdsRef = useRef<ReadonlySet<string>>(new Set());
   const safetyRef = useRef(safety.state);
   safetyRef.current = safety.state;
-  const safetyStatus = safety.state.status;
   const searchMessages = useCallback(
     async (q: string) => {
-      // Who is blocked isn't known yet, so nobody's words are found. The search runs again when it is: this callback changes
-      // with the status. While the first read is out the search keeps loading; once it failed, it says so (MessageHits).
-      if (safetyStatus === 'loading') return new Promise<never>(() => {});
-      if (safetyStatus === 'failed') return null;
       const res = await searchGolfMessages(q, data.teamId);
       if ('error' in res) {
         chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
@@ -634,7 +611,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           at: r.createdAt,
         }));
     },
-    [data.teamId, data.viewerUserId, safetyStatus],
+    [data.teamId, data.viewerUserId],
   );
 
   // Mute state for the open conversation.
@@ -689,22 +666,19 @@ export function Messages({ data }: { data: ChMessagesData }) {
     });
 
   // Stable, like loadAttachments: the Add sheet and the Files list key their fetch on them.
-  const addCandidates = useCallback(async (): Promise<ChAddCandidates | null> => {
+  const addCandidates = useCallback(async (): Promise<ChMember[] | null> => {
     if (!selectedId) return null;
     const res = await getGolfGroupAddCandidates(selectedId);
     if ('error' in res) {
       chReport(new Error(res.error), { surface: 'messages.addCandidates', severity: 'low' });
       return null;
     }
-    return {
-      mayShareLast: res.mayShareLast,
-      people: res.candidates.map((c) => ({
-        userId: c.userId,
-        name: people.get(c.userId)?.name ?? c.name,
-        subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
-        role: c.type,
-      })),
-    };
+    return res.candidates.map((c) => ({
+      userId: c.userId,
+      name: people.get(c.userId)?.name ?? c.name,
+      subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
+      role: c.type,
+    }));
   }, [selectedId, people]);
   const loadFiles = useCallback(async (conversationId: string): Promise<ChFile[] | null> => {
     const res = await getGolfConversationFiles(conversationId);
@@ -789,7 +763,6 @@ export function Messages({ data }: { data: ChMessagesData }) {
     router,
     rowMutes,
     safety,
-    showCovered,
     searchMessages,
     select,
     selected,

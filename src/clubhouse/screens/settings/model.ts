@@ -484,8 +484,7 @@ export interface ChSettingsWrites {
   /** Creates the philosophy row on first save; returns its id. */
   savePhilosophy: (id: string | null, patch: Partial<CoachPhilosophy>) => Promise<ChResult<{ id: string }>>;
   deleteAccount: () => Promise<ChResult>;
-  /** False: they stayed signed in to keep what has not sent. */
-  signOut: () => Promise<boolean | void>;
+  signOut: () => Promise<void>;
   /** After a successful delete: clear this device's session and caches, then leave. */
   cleanupAfterDelete: () => Promise<void>;
   /** After a save that changes what the server renders (names, team). */

@@ -32,7 +32,6 @@ import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
-import { UnsentWork } from './UnsentWork';
 import { CommandLayer } from './command/CommandLayer';
 import { SectionMenu } from './SectionMenu';
 import { SectionMenuProvider } from './section-menu-state';
@@ -264,8 +263,6 @@ export function ClubhouseFrame({
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
-                      {/* Sends waiting messages from any page, and asks before a sign-out that would lose something (CH-7036). */}
-                      {userData.userId && <UnsentWork userId={userData.userId} />}
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />
                       {/* Send a suggestion (CH-1913): emailed to the owners with who sent it, opened from the same three places. */}

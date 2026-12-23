@@ -500,8 +500,7 @@ export function useSignOut(writes: ChSettingsWrites) {
     setSigningOut(true);
     chTrail('settings sign out');
     try {
-      // They chose to stay and keep what has not sent (CH-7036).
-      if ((await writes.signOut()) === false) setSigningOut(false);
+      await writes.signOut();
     } catch (err) {
       chReport(err, { surface: 'settings.session', action: 'signOut' });
       haptic('error');

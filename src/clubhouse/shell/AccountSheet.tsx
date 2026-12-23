@@ -49,8 +49,7 @@ export function AccountSheet({
   const signOut = async () => {
     setLeaving(true);
     try {
-      // They chose to stay and keep what has not sent (CH-7036).
-      if ((await chSignOut()) === false) setLeaving(false);
+      await chSignOut();
     } catch (err) {
       // CH-1002: the session is still open, so nothing is lost; say so and let them try again.
       chReport(err, { surface: 'shell.more', action: 'signOut' });

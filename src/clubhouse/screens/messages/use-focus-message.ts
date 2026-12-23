@@ -36,10 +36,7 @@ export function useFocusMessage(
     if (!target) return;
     const el = scroller.current?.querySelector<HTMLElement>(`[id="ch-ms-message-${target}"]`) ?? null;
     if (el) {
-      // A message many screens back (messages-01) is gone to at once: a glide past hundreds of messages is only a wait.
-      const s = scroller.current!;
-      const far = Math.abs(el.getBoundingClientRect().top - s.getBoundingClientRect().top) > s.clientHeight * 4;
-      el.scrollIntoView?.({ block: 'center', behavior: reduced || (far && s.clientHeight > 0) ? 'instant' : 'smooth' });
+      el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
       onDone(target);
       return;
     }

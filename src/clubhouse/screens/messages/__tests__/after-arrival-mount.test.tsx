@@ -68,11 +68,6 @@ vi.mock('@/app/golf/actions/messages', () => ({
   addGolfGroupMember: vi.fn(),
   getGolfGroupAddCandidates: vi.fn(async () => ({ candidates: [] })),
 }));
-vi.mock('@/app/golf/actions/message-safety', () => ({
-  // Nobody blocked, nothing reported: the block list has to answer before a thread draws (safety.ts).
-  getGolfMessageSafety: vi.fn(async () => ({ success: true, available: true, blockedUserIds: [], reportedMessageIds: [] })),
-  blockGolfUser: vi.fn(), unblockGolfUser: vi.fn(), reportGolfMessage: vi.fn(), moderateDeleteGolfMessage: vi.fn(),
-}));
 vi.mock('@/app/golf/actions/conversation-hide', () => ({ canHideGolfConversations: vi.fn(async () => false), hideGolfConversation: vi.fn() }));
 vi.mock('@/app/golf/actions/message-attachments', () => ({ getGolfConversationFiles: vi.fn(async () => ({ files: [] })) }));
 vi.mock('@/app/golf/actions/message-mute', () => ({ getGolfConversationMute: vi.fn(async () => ({ success: true, data: { muted: false, until: null } })), setGolfConversationMute: vi.fn() }));
@@ -121,7 +116,7 @@ function show() {
 beforeEach(() => {
   sessionStorage.clear();
   document.body.innerHTML = '';
-  HTMLElement.prototype.animate = (() => ({ cancel: () => {}, pause: () => {}, play: () => {}, finish: () => {}, finished: Promise.resolve(), onfinish: null })) as never;
+  HTMLElement.prototype.animate = (() => ({ cancel: () => {}, finish: () => {}, finished: Promise.resolve(), onfinish: null })) as never;
   HTMLElement.prototype.getAnimations = (() => []) as never;
   window.matchMedia = ((q: string) => ({ matches: /min-width/.test(q), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as never;
   vi.mocked(canHideGolfConversations).mockClear();

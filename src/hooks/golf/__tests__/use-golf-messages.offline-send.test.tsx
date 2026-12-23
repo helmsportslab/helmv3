@@ -8,14 +8,13 @@ const mock = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   getUser: vi.fn(),
-  getSession: vi.fn(),
   rows: [] as Record<string, unknown>[],
   projections: [] as string[],
   inserted: null as null | ((payload: { new: Record<string, unknown> }) => void),
 }));
 
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
-  auth: { getUser: mock.getUser, getSession: mock.getSession },
+  auth: { getUser: mock.getUser },
   storage: { from: () => ({ remove: mock.remove }) },
   rpc: async () => ({ data: [], error: null }),
   from: (table: string) => {
@@ -50,19 +49,15 @@ vi.mock('@/lib/observability/supabase/realtime', () => ({ observeRealtimeChannel
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 vi.mock('@/lib/storage/attachments', () => ({ uploadAttachment: mock.upload, STORAGE_BUCKET: 'golf-attachments' }));
 
-import { DRAIN_BACKOFF_MS, drainMessageOutbox, OFFLINE_SEND_ERROR, QUEUED, useGolfMessages } from '../use-golf-messages';
+import { DRAIN_BACKOFF_MS, OFFLINE_SEND_ERROR, QUEUED, useGolfMessages } from '../use-golf-messages';
 import { __resetCachedResourcesForTests, clearAllCachedResources } from '@/lib/golf/client-resource-cache';
-import { addToOutbox, NOT_THE_WRITER_ERROR, outboxKey, readOutbox } from '@/lib/golf/message-outbox';
-
-/** What the browser says of the session, as `auth.getSession()` answers it. */
-const signedInAs = (id: string | null) => ({ data: { session: id ? { user: { id } } : null }, error: null });
+import { addToOutbox, outboxKey, readOutbox } from '@/lib/golf/message-outbox';
 
 beforeEach(() => {
   __resetCachedResourcesForTests();
   window.sessionStorage.clear();
   window.localStorage.clear();
   mock.getUser.mockReset().mockResolvedValue({ data: { user: { id: 'viewer' } }, error: null });
-  mock.getSession.mockReset().mockResolvedValue(signedInAs('viewer'));
   mock.rows = [];
   mock.projections = [];
   mock.inserted = null;
@@ -117,8 +112,8 @@ describe('70702 an offline send (MSG-1)', () => {
     await signalBack();
     await waitFor(() => expect(mock.send).toHaveBeenCalledTimes(2));
     expect(mock.send.mock.calls).toEqual([
-      [CONVERSATION, 'First', a!.id, null, { writerId: 'viewer' }],
-      [CONVERSATION, 'Second', b!.id, 'quoted-id', { writerId: 'viewer' }],
+      [CONVERSATION, 'First', a!.id],
+      [CONVERSATION, 'Second', b!.id, 'quoted-id'],
     ]);
     await waitFor(() => expect(result.current.messages.every((m) => !m.waiting && !m.pending && !m.sendFailed)).toBe(true));
     expect(readOutbox('viewer', CONVERSATION)).toEqual([]);
@@ -149,7 +144,7 @@ describe('70702 an offline send (MSG-1)', () => {
     again.unmount();
     setOnline(true);
     const online = await loadedHook();
-    await waitFor(() => expect(mock.send).toHaveBeenCalledWith(CONVERSATION, 'Bus at 6', id, null, { writerId: 'viewer' }));
+    await waitFor(() => expect(mock.send).toHaveBeenCalledWith(CONVERSATION, 'Bus at 6', id));
     expect(mock.send).toHaveBeenCalledTimes(1);
     online.unmount();
   });
@@ -188,7 +183,7 @@ describe('70702 an offline send (MSG-1)', () => {
     await signalBack();
     await waitFor(() => expect(result.current.messages[0]).toMatchObject({ sendFailed: true, sendOutcome: 'refused' }));
     await act(async () => { expect(await result.current.retryMessage(id)).toBe(true); });
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Bus at 6', id, null, { writerId: 'viewer' });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Bus at 6', id);
     expect(readOutbox('viewer', CONVERSATION)).toEqual([]);
   });
 
@@ -203,22 +198,12 @@ describe('70702 an offline send (MSG-1)', () => {
     expect(mock.send).not.toHaveBeenCalled();
   });
 
-  it('a session that runs out clears the cached rows and keeps what each person has waiting (messages-15)', async () => {
+  it('sign-out empties every outbox on the device', async () => {
     addToOutbox('viewer', { id: 'w1', conversationId: CONVERSATION, content: 'x', replyToId: null, createdAt: '2026-12-03T10:00:00.000Z' });
     addToOutbox('someone-else', { id: 'w2', conversationId: 'c2', content: 'y', replyToId: null, createdAt: '2026-12-03T10:00:00.000Z' });
     clearAllCachedResources();
-    expect(window.localStorage.getItem(outboxKey('viewer', CONVERSATION))).not.toBeNull();
-    expect(window.localStorage.getItem(outboxKey('someone-else', 'c2'))).not.toBeNull();
-  });
-
-  it('a drain started elsewhere (the shell) still redraws the open thread', async () => {
-    const { result } = await loadedHook();
-    setOnline(false);
-    await act(async () => { await result.current.sendMessage('Bus at 6'); });
-    expect(result.current.messages[0]).toMatchObject({ waiting: true });
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-    await act(async () => { await drainMessageOutbox('viewer'); });
-    expect(result.current.messages[0]).toMatchObject({ content: 'Bus at 6', waiting: false, pending: false });
+    expect(window.localStorage.getItem(outboxKey('viewer', CONVERSATION))).toBeNull();
+    expect(window.localStorage.getItem(outboxKey('someone-else', 'c2'))).toBeNull();
   });
 
   it('only the signed-in user’s outbox ever sends', async () => {
@@ -228,67 +213,6 @@ describe('70702 an offline send (MSG-1)', () => {
     await act(async () => {});
     expect(mock.send).not.toHaveBeenCalled();
     expect(result.current.messages).toHaveLength(0);
-  });
-
-  describe('goes out only while its writer is the person signed in', () => {
-    const waiting = () => addToOutbox('viewer', { id: 'w1', conversationId: CONVERSATION, content: 'Bus at 6', replyToId: null, createdAt: '2026-12-03T10:00:00.000Z' });
-
-    it.each([
-      ['another person has signed in in another tab', 'someone-else'],
-      ['nobody is signed in any more', null],
-    ])('%s: nothing is sent, and it waits for its writer', async (_when, id) => {
-      waiting();
-      mock.getSession.mockResolvedValue(signedInAs(id));
-      await expect(drainMessageOutbox('viewer')).resolves.toBe('not-theirs');
-      expect(mock.send).not.toHaveBeenCalled();
-      expect(readOutbox('viewer', CONVERSATION).map((e) => e.state)).toEqual([undefined]);
-      // The writer is back: it goes.
-      mock.getSession.mockResolvedValue(signedInAs('viewer'));
-      await expect(drainMessageOutbox('viewer')).resolves.toBe('done');
-      expect(mock.send).toHaveBeenCalledTimes(1);
-      expect(readOutbox('viewer', CONVERSATION)).toEqual([]);
-    });
-
-    it('checks again before each one, so a change part way through stops the rest', async () => {
-      waiting();
-      addToOutbox('viewer', { id: 'w2', conversationId: CONVERSATION, content: 'Bring a coat', replyToId: null, createdAt: '2026-12-03T10:01:00.000Z' });
-      mock.getSession.mockResolvedValueOnce(signedInAs('viewer')).mockResolvedValue(signedInAs('someone-else'));
-      await expect(drainMessageOutbox('viewer')).resolves.toBe('not-theirs');
-      expect(mock.send.mock.calls.map((c) => c[1])).toEqual(['Bus at 6']);
-      expect(readOutbox('viewer', CONVERSATION).map((e) => [e.id, e.state])).toEqual([['w2', undefined]]);
-    });
-
-    it('the server answers that someone else is signed in: it stays waiting, not Not delivered, and is not tried again by itself', async () => {
-      const { result } = await loadedHook();
-      setOnline(false);
-      await act(async () => { await result.current.sendMessage('Bus at 6'); });
-      mock.send.mockResolvedValue({ success: false, error: 'x', notWriter: true });
-      await signalBack();
-      await waitFor(() => expect(mock.send).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(result.current.messages[0]).toMatchObject({ waiting: true, pending: false }));
-      expect(result.current.messages[0]?.sendFailed).toBeFalsy();
-      await new Promise((r) => setTimeout(r, DRAIN_BACKOFF_MS[0] + 200));
-      expect(mock.send).toHaveBeenCalledTimes(1);
-    }, 10_000);
-
-    it('a message sent now, or tried again by hand, carries its writer too, and one the server holds back says why', async () => {
-      const { result } = await loadedHook();
-      mock.send.mockResolvedValue({ success: false, error: NOT_THE_WRITER_ERROR, notWriter: true });
-      let thrown: unknown;
-      await act(async () => { thrown = await result.current.sendMessage('Bus at 6').catch((error: unknown) => error); });
-      expect((thrown as Error).message).toBe(NOT_THE_WRITER_ERROR);
-      const row = result.current.messages[0]!;
-      expect(row).toMatchObject({ content: 'Bus at 6', sendFailed: true, sendOutcome: 'refused' });
-      await act(async () => { expect(await result.current.retryMessage(row.id)).toBe(false); });
-      expect(mock.send.mock.calls.map((c) => c[4])).toEqual([{ writerId: 'viewer' }, { writerId: 'viewer' }]);
-    });
-
-    it('a session the browser could not refresh for want of signal is not taken as signed out', async () => {
-      waiting();
-      mock.getSession.mockResolvedValue({ data: { session: null }, error: Object.assign(new Error('Load failed'), { name: 'AuthRetryableFetchError' }) });
-      await expect(drainMessageOutbox('viewer')).resolves.toBe('done');
-      expect(mock.send).toHaveBeenCalledWith(CONVERSATION, 'Bus at 6', 'w1', null, { writerId: 'viewer' });
-    });
   });
 });
 
@@ -308,7 +232,7 @@ describe('an offline send the outbox could not keep', () => {
     setOnline(true);
     await act(async () => { expect(await result.current.retryMessage(row.id)).toBe(true); });
     expect(mock.send).toHaveBeenCalledTimes(1);
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Bus at 6', row.id, null, { writerId: 'viewer' });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Bus at 6', row.id);
   });
 
   it('online, a send still goes out as before', async () => {

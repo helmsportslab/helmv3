@@ -6,7 +6,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { escapeLikePattern } from '@/lib/utils/escape-like';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { revalidatePath } from 'next/cache';
 import {
   formatSafeErrorResponse,
@@ -26,8 +25,6 @@ import { describeError } from '@/lib/utils/describe-error';
 import { assertGolfConversationAudience } from '@/lib/golf/conversation-audience';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { readViewerParticipants } from '@/lib/golf/unread-message-count';
-import { heldTable } from '@/lib/supabase/held-table';
-import { NOT_THE_WRITER_ERROR } from '@/lib/golf/message-outbox';
 import { validateGolfReplyTarget } from '@/lib/golf/message-replies';
 
 type Sport = 'baseball' | 'golf';
@@ -63,12 +60,6 @@ interface SendMessageOptions {
   notifyAnyway?: boolean;
   /** Golf's existing same-conversation reply link; omitted for ordinary messages. */
   replyToId?: string | null;
-  /**
-   * Who wrote it, from the page it was written on. That page can outlive its session (a second person signed in in another
-   * tab, or the session ran out), and a waiting message may go much later. Given, anyone else signed in, or nobody, is
-   * refused before a word is written, as an answer rather than a throw, because a thrown reason never reaches the page.
-   */
-  writerId?: string;
 }
 
 /**
@@ -119,16 +110,12 @@ async function sendMessageCore({
   clientMessageId,
   replyToId,
   notifyAnyway,
-  writerId,
 }: SendMessageOptions) {
   try {
     const supabase = await createClient();
 
     // Get current user
     const { data: { user } } = await supabase.auth.getUser();
-    if (writerId && user?.id !== writerId) {
-      return { success: false as const, error: NOT_THE_WRITER_ERROR, notWriter: true as const };
-    }
     if (!user) {
       throw new Error('Unauthorized');
     }
@@ -230,10 +217,9 @@ async function sendMessageCore({
         // this call would have stored. A retry of a row written by an older
         // sanitizer would therefore fail rather than short-circuit; failing
         // closed is the right direction, and the caller retains the message.
-        // Golf reads the whole row: the fan-out below also needs its time and the stored Notify anyway flag.
         const { data: existing, error: existingError } = await (supabase
           .from(messagesTable as any) as any)
-          .select(sport === 'golf' ? '*' : 'id, conversation_id, sender_id, content')
+          .select(sport === 'golf' ? 'id, conversation_id, sender_id, content, reply_to_id' : 'id, conversation_id, sender_id, content')
           .eq('id', validatedData.client_message_id)
           .maybeSingle();
 
@@ -246,12 +232,7 @@ async function sendMessageCore({
           (sport !== 'golf' || (existing.reply_to_id ?? null) === validatedReplyId);
 
         if (alreadySentByThisUser) {
-          return {
-            success: true,
-            ...(sport === 'golf'
-              ? { message: { id: existing.id as string, createdAt: (existing.created_at as string | undefined) ?? null, notifyAnyway: existing.notify_anyway === true, duplicate: true } }
-              : {}),
-          };
+          return { success: true };
         }
 
         await logServerError('[Security] Duplicate message id is not this sender\'s message', {
@@ -346,11 +327,11 @@ async function sendMessageCore({
     // (the nosemgrep suppression for this lives on the function declaration)
 
     // `message` is what the golf fan-out needs: the stored id and time, and the Notify anyway flag as the database kept it (the trigger resets it for
-    // anyone but a coach of the conversation's team). The duplicate-key path above answers with the row an earlier attempt wrote.
+    // anyone but a coach of the conversation's team). Absent on the duplicate-key path above, where the row was written by an earlier attempt.
     const stored = insertedMessage as { id?: string; created_at?: string; notify_anyway?: boolean };
     return {
       success: true,
-      ...(sport === 'golf' ? { message: { id: stored.id ?? null, createdAt: stored.created_at ?? null, notifyAnyway: wantsNotifyAnyway && stored.notify_anyway === true, duplicate: false } } : {}),
+      ...(sport === 'golf' ? { message: { id: stored.id ?? null, createdAt: stored.created_at ?? null, notifyAnyway: wantsNotifyAnyway && stored.notify_anyway === true } } : {}),
     };
   } catch (err) {
     return formatSafeErrorResponse(err);
@@ -812,8 +793,8 @@ export async function markBaseballMessagesAsRead(conversationId: string) {
 
 // Golf-specific exports (maintain existing function signatures)
 // SEMGREP-ALLOW: realtime-subscribed messages + notifications UI; revalidate would cause reload loop
-async function sendGolfMessageImpl(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean; writerId?: string }) {
-  const result = await sendMessageCore({ conversationId, content, sport: 'golf', createNotifications: false, clientMessageId, replyToId, notifyAnyway: opts?.notifyAnyway, writerId: opts?.writerId });
+async function sendGolfMessageImpl(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean }) {
+  const result = await sendMessageCore({ conversationId, content, sport: 'golf', createNotifications: false, clientMessageId, replyToId, notifyAnyway: opts?.notifyAnyway });
 
   if (result.success) {
     const supabase = await createClient();
@@ -821,15 +802,15 @@ async function sendGolfMessageImpl(conversationId: string, content: string, clie
 
     if (user) {
       const preview = content.length > 80 ? content.substring(0, 80) + '…' : content;
-      // The flag as stored, not as asked for. A send the database recognised as a duplicate still goes to the fan-out: it alerts only the people
-      // the first try never reached.
+      // The flag as stored (not as asked for): a duplicate-key success carries none, which reads as "not flagged" here, and a push that goes
+      // out normally is the fail-open direction.
       const stored = 'message' in result ? result.message : undefined;
       await notifyGolfMessageRecipients(
         conversationId,
         user.id,
         preview,
         // The message id lets a held push be dropped at release if the player read the message in the app first.
-        { notifyAnyway: stored?.notifyAnyway === true, messageId: stored?.id ?? clientMessageId, ...(stored?.duplicate ? { duplicate: true } : {}) },
+        { notifyAnyway: stored?.notifyAnyway === true, messageId: stored?.id ?? clientMessageId },
       );
     }
   }
@@ -843,7 +824,7 @@ const observedSendGolfMessage = withAdminObserved(
   sendGolfMessageImpl,
 );
 
-export async function sendGolfMessage(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean; writerId?: string }) {
+export async function sendGolfMessage(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean }) {
   return observedSendGolfMessage(conversationId, content, clientMessageId, replyToId, opts);
 }
 
@@ -1435,7 +1416,6 @@ export async function deleteMessage({
       await logServerError(`[Messages] Failed to delete message: ${describeError(deleteError)}`, { action: 'messages.deleteMessage' });
       throw new Error('Failed to delete message');
     }
-    if (sport === 'golf') removeFilesAfterDelete(messageId);
     await touchConversation(supabase, sport, msg.conversation_id);
 
     return { success: true };
@@ -1898,10 +1878,10 @@ async function loadGolfGroupIOwn(
   supabase: Awaited<ReturnType<typeof createClient>>,
   conversationId: string,
   userId: string,
-): Promise<{ id: string; team_id: string | null; is_team_channel: boolean }> {
+): Promise<{ id: string; team_id: string | null }> {
   const { data: conversation, error } = await supabase
     .from('golf_conversations')
-    .select('id, team_id, created_by, is_team_chat, is_team_channel')
+    .select('id, team_id, created_by, is_team_chat')
     .eq('id', conversationId)
     .maybeSingle();
 
@@ -1929,35 +1909,7 @@ async function loadGolfGroupIOwn(
     throw new Error('Only the group creator can change members');
   }
 
-  return { id: conversation.id, team_id: conversation.team_id, is_team_channel: conversation.is_team_channel === true };
-}
-
-/** What a column that a migration hasn't added yet answers: Postgres' own code, and PostgREST's for a write. */
-const isMissingColumn = (error: { code?: string }) => error.code === '42703' || error.code === 'PGRST204';
-
-/** How many messages "Share the last 25 messages" hands a new member. */
-const SHARED_HISTORY = 25;
-
-/**
- * Where a new seat starts when the coach shares the last 25 messages: the time of the oldest of them, exactly as the
- * database wrote it (a Date would drop the microseconds and lose that message). Null when the group has none yet.
- */
-async function sharedHistoryStart(supabase: Awaited<ReturnType<typeof createClient>>, conversationId: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('golf_messages')
-    .select('created_at')
-    .eq('conversation_id', conversationId)
-    .eq('is_deleted', false)
-    .order('created_at', { ascending: false })
-    .limit(SHARED_HISTORY);
-  if (error) {
-    await logServerError(`[Messages] Failed to read the messages to share: ${describeError(error)}`, {
-      action: 'messages.addGolfGroupMember',
-      metadata: { code: error.code, conversationId },
-    });
-    throw new Error('Could not add that member');
-  }
-  return data?.at(-1)?.created_at ?? null;
+  return { id: conversation.id, team_id: conversation.team_id };
 }
 
 /**
@@ -1968,7 +1920,7 @@ async function sharedHistoryStart(supabase: Awaited<ReturnType<typeof createClie
  */
 async function getGolfGroupAddCandidatesImpl(
   conversationId: string,
-): Promise<{ candidates: GolfGroupMemberCandidate[]; mayShareLast: boolean } | { error: string }> {
+): Promise<{ candidates: GolfGroupMemberCandidate[] } | { error: string }> {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -1979,12 +1931,11 @@ async function getGolfGroupAddCandidatesImpl(
     const conversation = await loadGolfGroupIOwn(supabase, conversationId, user.id);
     const teamId = conversation.team_id as string;
 
-    const [existing, seats, members, staff] = await Promise.all([
+    const [existing, members, staff] = await Promise.all([
       supabase
         .from('golf_conversation_participants')
         .select('user_id')
         .eq('conversation_id', conversationId),
-      heldTable(supabase, 'golf_conversation_participants').select('sees_from').eq('conversation_id', conversationId).limit(1),
       supabase
         .from('golf_team_members')
         .select('status, player:golf_players(user_id, first_name, last_name, avatar_url, graduation_year)')
@@ -2088,9 +2039,7 @@ async function getGolfGroupAddCandidatesImpl(
 
     candidates.sort((a, b) => a.name.localeCompare(b.name));
 
-    // The choice to share is offered only where the database can keep it: until 20261223050000 is applied a new member
-    // reads everything, and a switch that did nothing would be a promise we don't keep.
-    return { candidates, mayShareLast: !seats.error };
+    return { candidates };
   } catch (err) {
     return formatSafeErrorResponse(err);
   }
@@ -2104,14 +2053,13 @@ const observedGetGolfGroupAddCandidates = withAdminObserved(
 
 export async function getGolfGroupAddCandidates(
   conversationId: string,
-): Promise<{ candidates: GolfGroupMemberCandidate[]; mayShareLast: boolean } | { error: string }> {
+): Promise<{ candidates: GolfGroupMemberCandidate[] } | { error: string }> {
   return observedGetGolfGroupAddCandidates(conversationId);
 }
 
 async function addGolfGroupMemberImpl(
   conversationId: string,
   userId: string,
-  options: { shareLast?: boolean } = {},
 ): Promise<{ success: true } | { error: string }> {
   try {
     const supabase = await createClient();
@@ -2122,12 +2070,9 @@ async function addGolfGroupMemberImpl(
 
     await loadGolfGroupIOwn(supabase, conversationId, user.id);
 
-    // A new member starts from now: the database sets that. Sharing says otherwise.
-    const seat = { conversation_id: conversationId, user_id: userId };
-    const seesFrom = options.shareLast ? await sharedHistoryStart(supabase, conversationId) : null;
-    let { error } = await heldTable(supabase, 'golf_conversation_participants').insert(seesFrom ? { ...seat, sees_from: seesFrom } : seat);
-    // Without the column a new member already reads everything, so the plain seat keeps what was asked.
-    if (error && seesFrom && isMissingColumn(error)) ({ error } = await heldTable(supabase, 'golf_conversation_participants').insert(seat));
+    const { error } = await supabase
+      .from('golf_conversation_participants')
+      .insert({ conversation_id: conversationId, user_id: userId });
 
     if (error) {
       // 23505 is a duplicate participant, which is a race (two coaches, or a
@@ -2176,9 +2121,8 @@ const observedAddGolfGroupMember = withAdminObserved(
 export async function addGolfGroupMember(
   conversationId: string,
   userId: string,
-  options: { shareLast?: boolean } = {},
 ): Promise<{ success: true } | { error: string }> {
-  return observedAddGolfGroupMember(conversationId, userId, options);
+  return observedAddGolfGroupMember(conversationId, userId);
 }
 
 async function removeGolfGroupMemberImpl(
@@ -2200,10 +2144,7 @@ async function removeGolfGroupMemberImpl(
       throw new Error('Use Leave group to remove yourself');
     }
 
-    const group = await loadGolfGroupIOwn(supabase, conversationId, user.id);
-    // The Team Channel follows the roster, so a seat taken away here would come back, or leave a player out of the
-    // one place team news goes.
-    if (group.is_team_channel) return { error: 'The Team Channel follows the roster. Take them off the roster to remove them here.' };
+    await loadGolfGroupIOwn(supabase, conversationId, user.id);
 
     // Deleting by (conversation_id, user_id) rather than by the row's own id:
     // the caller names a person, not a row, and the pair is what RLS is written
