@@ -33,7 +33,7 @@ the recap run after the post and never make the round look unposted.
 | [OPEN-DECISIONS.md](OPEN-DECISIONS.md) | Calls for Nick, each with my recommendation |
 | [BUILD.md](BUILD.md) | Stacked draft PRs; no flag, the new flow replaces the old |
 | [prototype/index.html](prototype/index.html) | Self-contained prototype of the two picked options, every state, light and dark |
-| [renders/](renders/) | WebKit renders of every state at 390 pt |
+| Renders | WebKit renders of every state at 390 pt are in the PR description (PNGs are not committed in this repo) |
 
 Design page with all six options:
 <https://claude.ai/artifact/EKSj8HwVLKkbPfFzJTn8R5>
