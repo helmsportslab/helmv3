@@ -1,6 +1,6 @@
 # P010 — Changelog
 
-## 2026-12-22 — A trip's details stay with its players, and a failed upload says so
+## 2026-12-22 — Trip details stay with their players; a failed upload says so
 
 ```text
 Design package: none (root causes HUB-C01, HUB-C06)

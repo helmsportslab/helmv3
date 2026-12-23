@@ -13,7 +13,7 @@ import { AnswerFootA } from '../AnswerFootA';
 vi.mock('../../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 
 const answer = (messages: UIMessage[], busy = false) => buildTurns(messages, { busy }).at(-1) as AskAssistantTurn;
-const refs = (t: AskAssistantTurn, live: boolean) => figuresOf(t, { live, onBoard: false }).map((b) => (b.kind === 'evidence' ? b.ref : b.kind));
+const refs = (t: AskAssistantTurn, writing: boolean) => figuresOf(t, { writing, onBoard: false }).map((b) => (b.kind === 'evidence' ? b.ref : b.kind));
 
 describe('the figures under an answer (option A)', () => {
   it('a lone count is a step’s detail, not a card; a table, a ranking or a line is a card', () => {
@@ -23,9 +23,9 @@ describe('the figures under an answer (option A)', () => {
     expect([ASK_EV_SLOPE, ASK_EV_RANKING, ASK_EV_FEW_PUTTS].every(drawsFigures)).toBe(true);
   });
 
-  it('while it works: the first read worth drawing, before any words; settled: that same card stays, so nothing under the words moves', () => {
-    expect(refs(answer(ASK_MSGS_WAITING, true), true)).toEqual(['e2']);
-    expect(refs(answer(ASK_MSGS_TITLED, true), true)).toEqual(['e2']);
+  it('none while it is being written: words that came after one would push it down; settled: the first read worth drawing', () => {
+    expect(refs(answer(ASK_MSGS_WAITING, true), true)).toEqual([]);
+    expect(refs(answer(ASK_MSGS_TITLED, true), true)).toEqual([]);
     expect(refs(answer(ASK_MSGS_SHAPE), false)).toEqual(['e2']);
   });
 
@@ -126,15 +126,14 @@ describe('useReveal: the last lines run out instead of landing at once (option A
   });
 });
 
-describe('useSteadyFigures: the figures under words still being written', () => {
+describe('useSteadyFigures: figures already there, under a turn that runs on', () => {
   /** The figures' top in the answer, the page's place in the scroller, and how much of it is below the view. */
   let top = 0;
   let rootTop = 100;
   let below = 0;
   const animate = vi.fn();
   const Turn = () => {
-    const steady = useSteadyFigures({ on: true, listOpen: false, hasBody: true });
-    return <div ref={steady.figures} data-testid="figures" />;
+    return <div ref={useSteadyFigures(true)} data-testid="figures" />;
   };
   const thread = (keepsUp: boolean, tick: number) => (
     <KeepsUp.Provider value={{ current: keepsUp }}>

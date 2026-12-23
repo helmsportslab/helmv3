@@ -1667,7 +1667,7 @@
   color:var(--ch-ink-600);
 }
 .ch-htb .dgrid {
-  --ch-htb-rail:clamp(320px,30%,440px);
+  --ch-htb-rail:clamp(320px,31.5%,440px);
   display:grid;
   grid-template-columns:minmax(0,1fr) var(--ch-htb-rail);
   gap:16px;
@@ -1759,6 +1759,24 @@
 .ch-htb.is-desk .feat .hole {
   margin:8px 0 0;
 }
+/* The hole stops growing at 620, so the whole card and the next one's head fit a laptop's window (owner, 22 Dec 2026). */
+.ch-htb.is-desk .feat .hole > * {
+  max-width:620px;
+  margin-inline:auto;
+}
+.ch-htb.is-desk .hfoot > span + span {
+  flex:none;
+}
+/* A narrow window has no room for the figure's words beside the parts: the parts take the row under it. */
+@media (max-width: 1279px) {
+  .ch-htb.is-desk .feat .top {
+    flex-wrap:wrap;
+    row-gap:var(--ch-space-3);
+  }
+  .ch-htb.is-desk .feat .stchips {
+    width:100%;
+  }
+}
 .ch-htb.is-desk .tiles {
   flex-direction:column;
   align-items:stretch;
@@ -1844,8 +1862,9 @@
 .ch-htb .lt .ch-large-title__context {
   margin: 0;
 }
+/* The gutter every desk page shares, so the title and the cards line up with the bar's own keys. */
 .ch-htb-desk {
-  padding: 20px 24px 40px;
+  padding: 20px var(--ch-gutter) 40px;
 }
 /* At most the wide measure on a desk (W40: the same box as Calendar, Recruiting and Stats), from the left edge every page shares (shell.css "One left edge"), so on a big screen the
    hole and its cards stop growing with the window (owner's preview, 11 Nov 2026: "this screen is uhh very large" at 1920). */
@@ -2386,11 +2405,14 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   min-height: calc(24px + 22 * var(--ch-type-k, 1px));
 }
 .ch-htb.is-desk .ch-htb-skt {
-  min-height: 102px;
+  min-height: 64px;
 }
-@media (min-width: 1680px) {
+.ch-htb.is-desk .hk.ch-htb-skn {
+  min-height: 20px;
+}
+@media (max-width: 1279px) {
   .ch-htb.is-desk .ch-htb-skt {
-    min-height: 79px;
+    min-height: 136px;
   }
 }
 .ch-htb .ch-htb-skn {
