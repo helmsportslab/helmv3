@@ -4700,6 +4700,10 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-h-board.is-phone > :is([data-slot='upnext'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
   grid-column: 1 / -1;
 }
+/* A half tile with a sentence in it (an empty one) or a long event name needs the full width; its neighbour then takes a row too, so no gap is left. */
+.ch-h-board.is-phone:has(> :is([data-tile='week'], [data-tile='queue']):is(.is-empty, .is-long)) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ch-h-board > * {
   min-width: 0;
 }
@@ -4938,10 +4942,10 @@ button.ch-h-tile__go {
   color: var(--ch-text-secondary);
 }
 .ch-h-line {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
   flex: 1;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-2) var(--ch-space-3);
   margin: var(--ch-space-2) 0 0;
 }
 .ch-h-line__plot {
@@ -4949,7 +4953,6 @@ button.ch-h-tile__go {
   position: relative;
   flex: 1;
   min-height: 96px;
-  margin-inline-end: var(--ch-space-8);
 }
 .ch-h-line__plot svg {
   position: absolute;
@@ -4984,10 +4987,13 @@ button.ch-h-tile__go {
   height: 12px;
   box-shadow: 0 0 0 3px var(--ch-card-bg);
 }
+.ch-h-line__endcol {
+  display: grid;
+  margin-block-start: var(--ch-space-4);
+}
 .ch-h-line__end {
-  position: absolute;
-  inset-inline-start: calc(100% + var(--ch-space-3));
-  translate: 0 -50%;
+  grid-row: 2;
+  align-self: center;
   font: var(--ch-type-17-medium);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
@@ -5003,7 +5009,6 @@ button.ch-h-tile__go {
 .ch-h-line__axis {
   display: flex;
   justify-content: space-between;
-  margin-inline-end: var(--ch-space-8);
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);

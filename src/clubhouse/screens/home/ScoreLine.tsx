@@ -36,14 +36,15 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
           <i key={i} className="ch-h-line__dot" style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
         ))}
         <i className="ch-h-line__dot is-end" style={{ left: '100%', top: `${y(last.value)}%` } as CSSProperties} />
-        <b className="ch-h-line__end ch-num" style={{ top: `${y(last.value)}%` } as CSSProperties}>
-          {format(last.value)}
-        </b>
         {par != null && parLabel && (
           <span className="ch-h-line__parlabel ch-num" style={{ top: `${y(par)}%` } as CSSProperties}>
             {parLabel}
           </span>
         )}
+      </div>
+      {/* A column of its own, as wide as the figure in it: a longer score or larger text narrows the line, never the card's edge. */}
+      <div className="ch-h-line__endcol" style={{ gridTemplateRows: `${y(last.value)}fr 0 ${100 - y(last.value)}fr` } as CSSProperties}>
+        <b className="ch-h-line__end ch-num">{format(last.value)}</b>
       </div>
       <figcaption className="ch-h-line__axis ch-num" aria-hidden="true">
         <span>{first.label}</span>
