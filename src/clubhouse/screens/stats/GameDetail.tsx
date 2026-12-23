@@ -23,7 +23,8 @@ import { EmptyState } from '../../ui/States';
 import { haptic } from '../../lib/haptics';
 import { formatFixed, formatPct, NO_DATA } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
-import { FLOORS, floorRate, sampleState } from '../../lib/stats-signal';
+import { FLOORS, floorRate, sampleState, type FloorKind } from '../../lib/stats-signal';
+import { lieNote, lieRate, missAdvice } from './sample-rows';
 import { Compare, CupMiss, FairwayStrip, GreenMiss, Ladder, ParTiles } from './charts';
 import { PuttBands } from './PuttBands';
 import { HBars } from './MiniCharts';
@@ -50,13 +51,26 @@ type Fig = [string, string, string | null, Tone, string?];
 
 /**
  * A rate held to its floor (A7): under it the figure says what it needs, never "100%" from one bunker shot; between the floors
- * the value stays, untoned, with its early-read tag; from the steady floor it reads as before. `n` is in the floor's own unit.
+ * the value stays, untoned, with its early-read tag; from the steady floor it reads as before. `n` is in the floor's own unit. A `note` that says the
+ * count passes an `earlyNote` without it, since the tag already does.
  */
-function floorFig(label: string, kind: 'fraction' | 'scramble', n: number, v: number | null | undefined, note: string | null, t: Tone): Fig {
+function floorFig(label: string, kind: FloorKind, n: number, v: number | null | undefined, note: string | null, t: Tone, earlyNote: string | null = note): Fig {
   const f = floorRate(kind, n, v ?? null);
   if (f.needs) return [label, NO_DATA, null, undefined, f.needs];
-  if (f.early) return [label, pct(f.value), [f.early, note].filter(Boolean).join(' · '), undefined];
+  if (f.early) return [label, pct(f.value), [f.early, earlyNote].filter(Boolean).join(' · '), undefined];
   return [label, pct(v), note, t];
+}
+
+/** A lie's or a distance's rate as a comparison row: its count always, no value under its floor, "early read" between the floors. */
+function compareRow(label: string, kind: 'greens' | 'scramble', value: number | null, n: number, unit: 'approach' | 'attempt', tour: number | null = null) {
+  const r = lieRate(kind, value, n, unit);
+  return { label, value: r.value, sub: [r.needs ?? lieNote(n, unit), r.early ? 'early read' : null, tour != null ? `Tour ${tour}%` : null].filter(Boolean).join(' · ') };
+}
+
+/** The same row on a detail's bars, which draw an early read as an outline and say what an empty row needs under its label. */
+function barRow(label: string, value: number | null, n: number, tour: number | null = null) {
+  const r = lieRate('scramble', value, n, 'attempt');
+  return { label, value: r.value, early: r.early, needs: r.needs, sub: lieNote(n, 'attempt'), tour };
 }
 
 /** The page's key under the average round's bar. */
@@ -468,6 +482,8 @@ export function GameDetail({
     ['175–200', s.girPct175_200],
     ['200+', s.girPct200Plus ?? null],
   ];
+  const girTried = s.girCountByDistance;
+  const girRows = girBands.map(([band, value], i) => ({ band, ...lieRate('greens', value, [girTried['50_75'], girTried['75_100'], girTried['100_125'], girTried['125_150'], girTried['150_175'], girTried['175_200'], girTried['200_plus']][i]!) }));
   // Finish when the green is hit, by the calculator's bands. It counts only greens found, which is not the Tour's basis (every approach),
   // so these carry no Tour tick; the comparison is the three bands below, which count every approach as the Tour does.
   const proxBands: Array<[string, number | null]> = [
@@ -483,6 +499,8 @@ export function GameDetail({
   const worstProx = tourProx.filter((b) => b.value != null && b.bench != null).sort((a, b) => b.value! - b.bench! - (a.value! - a.bench!))[0];
   const { short: missShort, long: missLong } = missSplit(s);
   const hasMiss = s.approachMissTotal > 0;
+  const missState = sampleState('miss', s.approachMissTotal);
+  const missFig = floorFig('Missed short', 'miss', s.approachMissTotal, hasMiss ? missShort : null, `Of ${plural(s.approachMissTotal, 'missed green')}`, missShort > missLong ? 'loss' : undefined, null);
 
   // Short game
   const benchScrFw = bench.scrambling_pct_fairway ?? null;
@@ -749,14 +767,14 @@ export function GameDetail({
         figs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
           ['Proximity · all', dash(s.approachProximityAvg, (v) => `${Math.round(v)} ft`), 'Every approach', undefined],
-          ['Missed short', dash(hasMiss ? missShort : null, pct), 'Of missed greens', hasMiss && missShort > missLong ? 'loss' : undefined],
-          ['From the rough', pct(s.girPctFromRough), s.girPctFromFairway != null ? `Greens hit · fairway ${Math.round(s.girPctFromFairway)}%` : null, undefined],
+          missFig,
+          floorFig('From the rough', 'greens', s.girCountFromRough, s.girPctFromRough, sampleState('greens', s.girCountFromFairway) !== 'none' && s.girPctFromFairway != null ? `Greens hit · fairway ${Math.round(s.girPctFromFairway)}%` : `Greens hit · ${plural(s.girCountFromRough, 'approach', 'approaches')}`, undefined, 'Greens hit'),
         ]}
         detailFigs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
-          ['From the fairway', pct(s.girPctFromFairway), 'Greens hit', undefined],
-          ['From the rough', pct(s.girPctFromRough), 'Greens hit', undefined],
-          ['Missed short', dash(hasMiss ? missShort : null, pct), 'Of missed greens', hasMiss && missShort > missLong ? 'loss' : undefined],
+          floorFig('From the fairway', 'greens', s.girCountFromFairway, s.girPctFromFairway, `Greens hit · ${plural(s.girCountFromFairway, 'approach', 'approaches')}`, undefined, 'Greens hit'),
+          floorFig('From the rough', 'greens', s.girCountFromRough, s.girPctFromRough, `Greens hit · ${plural(s.girCountFromRough, 'approach', 'approaches')}`, undefined, 'Greens hit'),
+          missFig,
         ]}
         otherFigs={[['Proximity · all', dash(s.approachProximityAvg, (v) => `${Math.round(v)} ft`), 'Every approach', undefined]]}
         more={
@@ -767,11 +785,11 @@ export function GameDetail({
       >
         {asDetail && (
           <ShsCard title="Greens hit by distance" meta="Yards">
-            <HBars rows={girBands.map(([band, value]) => ({ label: band, value }))} />
+            <HBars rows={girRows.map((r) => ({ label: r.band, value: r.value, early: r.early, needs: r.needs, sub: lieNote(r.n, 'shot') }))} />
           </ShsCard>
         )}
-        {!asDetail && <Panel title="Greens hit by distance" wide note="How often the approach finished on the green, from each distance.">
-          <Ladder rows={girBands.map(([band, value]) => ({ band, value, bench: null }))} unit="%" label="Yards to the pin" phone={phone} />
+        {!asDetail && <Panel title="Greens hit by distance" wide note={`How often the approach finished on the green, from each distance.${girRows.some((r) => r.needs) ? ` A distance shows from ${FLOORS.greens.show} shots.` : ''}`}>
+          <Ladder rows={girRows.map((r) => ({ band: r.band, value: r.value, bench: null, n: r.n, floor: FLOORS.greens.show }))} unit="%" label="Yards to the pin" phone={phone} />
         </Panel>}
         <Panel
           title="Proximity against the Tour"
@@ -810,8 +828,10 @@ export function GameDetail({
         >
           <Ladder rows={proxBands.map(([band, value]) => ({ band, value, bench: null }))} unit=" ft" label="Yards to the pin" invert phone={phone} none="No greens hit" />
         </Panel>
-        <Panel title="Where missed greens finish" note={hasMiss ? `Most misses finish ${missShort >= missLong ? 'short' : 'long'}. ${missShort >= missLong ? 'Taking one more club is the simplest change.' : 'Clubbing down is worth a look.'}` : undefined}>
-          {hasMiss ? (
+        <Panel title="Where missed greens finish" note={missAdvice(s.approachMissTotal, missShort, missLong)}>
+          {hasMiss && missState === 'none' ? (
+            <EmptyState compact code="CH-5317" title="Too few missed greens to read yet." body={`A pattern shows from ${FLOORS.miss.show}. ${s.approachMissTotal} so far.`} />
+          ) : hasMiss ? (
             <GreenMiss
               m={{
                 ll: s.approachMissLongLeftPct,
@@ -833,9 +853,9 @@ export function GameDetail({
             unit="%"
             max={100}
             rows={[
-              { label: 'Fairway', value: s.girPctFromFairway, sub: `${s.girCountFromFairway} approaches` },
-              { label: 'Rough', value: s.girPctFromRough, sub: `${s.girCountFromRough} approaches` },
-              { label: 'Sand', value: s.girPctFromSand, sub: `${s.girCountFromSand} approaches` },
+              compareRow('Fairway', 'greens', s.girPctFromFairway, s.girCountFromFairway, 'approach'),
+              compareRow('Rough', 'greens', s.girPctFromRough, s.girCountFromRough, 'approach'),
+              compareRow('Sand', 'greens', s.girPctFromSand, s.girCountFromSand, 'approach'),
             ]}
           />
         </Panel>
@@ -856,19 +876,19 @@ export function GameDetail({
             : sampleState('scramble', s.scrambleAttempts) === 'none'
               ? `Up and down ${s.scramblesMade} of ${plural(s.scrambleAttempts, 'time')} so far: too few chances to read as a rate yet.`
               : `${first} ${verb('gets', 'get')} up and down ${Math.round(s.scramblingPercentage)}% of the time.${
-                  s.scramblingPctRough != null ? ` From the rough it’s ${Math.round(s.scramblingPctRough)}%` : ''
+                  s.scramblingPctRough != null && sampleState('scramble', s.scrambleRoughAttempts) !== 'none' ? ` From the rough it’s ${Math.round(s.scramblingPctRough)}%` : ''
                 }${s.sandSavePercentage != null && sampleState('scramble', s.sandSaveAttempts) !== 'none' ? `, and sand saves are ${Math.round(s.sandSavePercentage)}%` : ''}.`
         }
         figs={[
           floorFig('Scrambling', 'scramble', s.scrambleAttempts, s.scramblingPercentage, s.scrambleAttempts ? `${s.scramblesMade} of ${s.scrambleAttempts} chances` : null, undefined),
           floorFig('Sand saves', 'scramble', s.sandSaveAttempts, s.sandSavePercentage, benchSand != null ? `Tour ${benchSand}%` : s.sandSaveAttempts ? `${s.sandSavesMade} of ${s.sandSaveAttempts}` : null, tone(s.sandSavePercentage, benchSand)),
-          ['Inside 10 yds', pct(s.scramblingPct0_10), 'Up and down', undefined],
-          ['From the rough', pct(s.scramblingPctRough), benchScrRough != null ? `Tour ${benchScrRough}%` : `${s.scrambleRoughAttempts} attempts`, tone(s.scramblingPctRough, benchScrRough)],
+          floorFig('Inside 10 yds', 'scramble', s.scrambleCountByDistance['0_10'], s.scramblingPct0_10, `Up and down · ${plural(s.scrambleCountByDistance['0_10'], 'chance')}`, undefined, 'Up and down'),
+          floorFig('From the rough', 'scramble', s.scrambleRoughAttempts, s.scramblingPctRough, benchScrRough != null ? `Tour ${benchScrRough}%` : plural(s.scrambleRoughAttempts, 'attempt'), tone(s.scramblingPctRough, benchScrRough), benchScrRough != null ? `Tour ${benchScrRough}%` : null),
         ]}
         detailFigs={[
           floorFig('Scrambling', 'scramble', s.scrambleAttempts, s.scramblingPercentage, 'Up and down', undefined),
           floorFig('Sand saves', 'scramble', s.sandSaveAttempts, s.sandSavePercentage, benchSand != null ? `Tour ${benchSand}%` : null, tone(s.sandSavePercentage, benchSand)),
-          ['Inside 10 yds', pct(s.scramblingPct0_10), 'Saved', undefined],
+          floorFig('Inside 10 yds', 'scramble', s.scrambleCountByDistance['0_10'], s.scramblingPct0_10, `Saved · ${plural(s.scrambleCountByDistance['0_10'], 'chance')}`, undefined, 'Saved'),
           floorFig('From the fringe', 'scramble', s.scrambleFringeAttempts, s.scramblingPctFringe, null, undefined),
         ]}
         more={
@@ -882,10 +902,11 @@ export function GameDetail({
             <HBars
               tourKey
               rows={[
-                { label: 'All chances', value: s.scramblingPercentage, sub: `${s.scrambleAttempts} attempts` },
-                { label: 'Fairway', value: s.scramblingPctFairway, sub: `${s.scrambleFairwayAttempts} attempts`, tour: benchScrFw },
-                { label: 'Rough', value: s.scramblingPctRough, sub: `${s.scrambleRoughAttempts} attempts`, tour: benchScrRough },
-                { label: 'Sand', value: s.scramblingPctSand, sub: `${s.scrambleSandAttempts} attempts`, tour: benchSand },
+                barRow('All chances', s.scramblingPercentage, s.scrambleAttempts),
+                barRow('Fairway', s.scramblingPctFairway, s.scrambleFairwayAttempts, benchScrFw),
+                barRow('Rough', s.scramblingPctRough, s.scrambleRoughAttempts, benchScrRough),
+                // The sand rate is the saves over the bunker chances, so its count is theirs too (never the lie's).
+                barRow('Sand', s.scramblingPctSand, s.sandSaveAttempts, benchSand),
               ]}
             />
           </ShsCard>
@@ -895,10 +916,10 @@ export function GameDetail({
             unit="%"
             max={100}
             rows={[
-              { label: 'Fringe', value: s.scramblingPctFringe, sub: `${s.scrambleFringeAttempts} attempts` },
-              { label: 'Fairway', value: s.scramblingPctFairway, sub: `${s.scrambleFairwayAttempts} attempts${benchScrFw != null ? ` · Tour ${benchScrFw}%` : ''}` },
-              { label: 'Rough', value: s.scramblingPctRough, sub: `${s.scrambleRoughAttempts} attempts${benchScrRough != null ? ` · Tour ${benchScrRough}%` : ''}` },
-              { label: 'Sand', value: s.scramblingPctSand, sub: `${s.scrambleSandAttempts} attempts${benchSand != null ? ` · Tour ${benchSand}%` : ''}` },
+              compareRow('Fringe', 'scramble', s.scramblingPctFringe, s.scrambleFringeAttempts, 'attempt'),
+              compareRow('Fairway', 'scramble', s.scramblingPctFairway, s.scrambleFairwayAttempts, 'attempt', benchScrFw),
+              compareRow('Rough', 'scramble', s.scramblingPctRough, s.scrambleRoughAttempts, 'attempt', benchScrRough),
+              compareRow('Sand', 'scramble', s.scramblingPctSand, s.sandSaveAttempts, 'attempt', benchSand),
             ]}
           />
         </Panel>}
@@ -907,9 +928,9 @@ export function GameDetail({
             unit="%"
             max={100}
             rows={[
-              { label: '0–10 yds', value: s.scramblingPct0_10 },
-              { label: '10–20 yds', value: s.scramblingPct10_20 },
-              { label: '20+ yds', value: s.scramblingPct20_30 },
+              compareRow('0–10 yds', 'scramble', s.scramblingPct0_10, s.scrambleCountByDistance['0_10'], 'attempt'),
+              compareRow('10–20 yds', 'scramble', s.scramblingPct10_20, s.scrambleCountByDistance['10_20'], 'attempt'),
+              compareRow('20+ yds', 'scramble', s.scramblingPct20_30, s.scrambleCountByDistance['20_30'], 'attempt'),
             ]}
           />
         </Panel>
@@ -941,7 +962,7 @@ export function GameDetail({
           ['Putts / round', num(s.puttsPerRound), 'Two a green is 36', undefined],
           ['Three-putts / round', num(s.threePuttsPerRound), null, undefined],
           ['One-putts / round', dash(s.holesPlayed || null, (h) => num((s.onePuttsTotal * 18) / h)), null, undefined],
-          ['Make rate 5–10 ft', dash(fiveToTen?.rate, pct), fiveToTen?.bench != null ? `Tour ${Math.round(fiveToTen.bench)}%` : null, fiveToTen?.grade === 'is-loss' ? 'loss' : fiveToTen?.grade === 'is-gain' ? 'gain' : undefined],
+          ['Make rate 5–10 ft', dash(fiveToTen?.state === 'none' ? null : fiveToTen?.rate, pct), fiveToTen?.state === 'early' ? 'Early read' : fiveToTen?.bench != null ? `Tour ${Math.round(fiveToTen.bench)}%` : null, fiveToTen?.grade === 'is-loss' ? 'loss' : fiveToTen?.grade === 'is-gain' ? 'gain' : undefined],
         ]}
         otherFigs={[
           ['Putts / GIR', num(s.puttsPerGir, 2), null, undefined],

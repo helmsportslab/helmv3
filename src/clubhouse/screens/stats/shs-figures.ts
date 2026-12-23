@@ -3,7 +3,7 @@ import type { ChInsightLine } from '../../data/stats-insight';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { isFiltered, basisWords, type ChFilter } from '../../data/stats-filter';
 import { changeTone as changeInk, formatFixed, formatSigned } from '../../lib/format';
-import { deltaTone, halvesChange, mean } from '../../lib/stats-signal';
+import { deltaTone, FLOORS, floorRate, halvesChange, mean, sampleState } from '../../lib/stats-signal';
 import { trendRounds } from './round-trend';
 import type { StatsPlayerDetailId } from './detail-route';
 
@@ -46,7 +46,19 @@ export function changeTone(delta: number | null | undefined, se: number | null |
 /** Strokes gained is ready from three rounds with shots. */
 export const sgReady = (data: Pick<ChPlayerProfile, 'win'>): boolean => data.win.sgPerRound != null;
 
-export const SG_WAIT = 'Strokes gained shows from 3 rounds';
+/**
+ * What strokes gained waits for, with the two numbers that settle it: "Needs 3 rounds with shots. You have 1." A part has its own
+ * floor (around the green and putting need 5), and a nine-hole round counts half, as the floor counts it. A window that has the
+ * rounds and still no figure is missing the shots for that part, which more rounds alone would not say.
+ */
+export function sgWait(data: Pick<ChPlayerProfile, 'win' | 'viewer' | 'firstName'>, part: 'whole' | 'tee' | 'approach' | 'around' | 'putting' = 'whole'): string {
+  const need = FLOORS[part === 'around' || part === 'putting' ? 'sgShort' : 'sgLong'].show;
+  const have = data.win.effSgRounds;
+  const who = data.viewer === 'coach' ? `${data.firstName} has` : 'You have';
+  if (have >= need) return `No strokes gained for this ${part === 'whole' ? 'window' : 'part'} yet`;
+  const count = have === 0 ? 'none yet' : `${Number.isInteger(have) ? have : have.toFixed(1)}`;
+  return `Needs ${need} rounds with shots. ${who} ${count}${data.win.sgRounds === have ? '' : ', counting 9-hole rounds as half'}.`;
+}
 
 const pct = (v: number | null | undefined): string | null => (v == null || Number.isNaN(v) ? null : `${Math.round(v)}`);
 
@@ -59,6 +71,8 @@ export interface ShsKeyFigure {
   tour: string | null;
   /** 0 to 100 on the bench rail, and the Tour's place on it; null with no Tour value. */
   rail: { you: number; tour: number; tone: ShsTone } | null;
+  /** What a rate under its floor needs before it shows: "Needs 10 chances". */
+  needs?: string;
 }
 
 /** The figure each part leads with, its summary card and its hero both. */
@@ -73,10 +87,14 @@ export function keyFigure(data: ChPlayerProfile, part: 'tee' | 'approach' | 'sho
       unit: '%',
       label: 'Greens in regulation',
       tour: tour == null ? null : `Tour ${Math.round(tour)}%`,
-      rail: you == null || tour == null ? null : { you: Math.max(0, Math.min(100, you)), tour, tone: you >= tour ? 'gain' : 'loss' },
+      // One round of greens is not graded against the Tour (A7): the figure stays, its bar is grey.
+      rail: you == null || tour == null ? null : { you: Math.max(0, Math.min(100, you)), tour, tone: sampleState('fraction', data.win.effRounds) === 'none' ? 'flat' : you >= tour ? 'gain' : 'loss' },
     };
   }
-  if (part === 'short') return { value: pct(s?.scramblingPercentage), unit: '%', label: 'Scrambling', tour: null, rail: null };
+  if (part === 'short') {
+    const f = floorRate('scramble', s?.scrambleAttempts ?? 0, s?.scramblingPercentage ?? null);
+    return { value: pct(f.value), unit: '%', label: 'Scrambling', tour: null, rail: null, ...(f.needs ? { needs: f.needs } : {}) };
+  }
   return { value: s?.puttsPerRound == null ? null : formatFixed(s.puttsPerRound), unit: '', label: 'Putts / round', tour: null, rail: null };
 }
 
@@ -92,10 +110,11 @@ export interface ShsGlance {
 export function glanceTiles(data: ChPlayerProfile): ShsGlance[] {
   const s = data.stats;
   const gir = keyFigure(data, 'approach');
+  const short = keyFigure(data, 'short');
   return [
     { label: 'Greens', go: 'approach', value: gir.value, unit: '%', meta: gir.tour ?? 'Greens hit' },
     { label: 'Fairways', go: 'tee', value: pct(s?.fairwayPercentage), unit: '%', meta: 'Par 4s and 5s' },
-    { label: 'Scrambling', go: 'short', value: pct(s?.scramblingPercentage), unit: '%', meta: 'Up and down' },
+    { label: 'Scrambling', go: 'short', value: short.value, unit: '%', meta: short.needs ?? 'Up and down' },
     { label: 'Putts', go: 'putting', value: s?.puttsPerRound == null ? null : formatFixed(s.puttsPerRound), unit: '', meta: 'a round' },
     { label: 'Birdies', go: 'scoring', value: s?.birdiesPerRound == null ? null : formatFixed(s.birdiesPerRound), unit: '', meta: 'a round' },
     { label: 'Bogeys', go: 'scoring', value: s?.bogeysPerRound == null ? null : formatFixed(s.bogeysPerRound), unit: '', meta: 'a round' },
