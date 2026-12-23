@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PREVIEW_SETUP_COURSES, PREVIEW_SETUP_QUALIFIERS, PREVIEW_SETUP_TEES, PREVIEW_SETUP_TODAY, previewTeeHoles } from '../preview/fixtures-setup';
 import { ToastProvider } from '../ui/Toast';
 import { RoundSetup } from '../screens/rounds/setup/RoundSetup';
-import { planWords, roundFor } from '../screens/rounds/setup/qualifier-rounds';
+import { readSetupQualifiers } from '../screens/rounds/entry/setup-qualifiers';
+import { offersFor, planWords, roundFor } from '../screens/rounds/setup/qualifier-rounds';
 import type { ChSetupForm, ChSetupPick, ChSetupPorts, ChSetupQualifier } from '../screens/rounds/setup/shape';
 import './dialog-polyfill';
 
@@ -143,5 +144,60 @@ describe('New round with a course set for each qualifier round', () => {
     await pickFinley(user, 'Blue');
     expect(counts(3)).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Qualifier round' })).toBeNull();
+  });
+});
+
+/** qualifiers-40: setup offered only the first open qualifier, so a player in two could not see the other. */
+describe('more than one open qualifier', () => {
+  const plan = (courseId: string, courseName: string, teeSet: ReturnType<typeof tee> | null = null) => [{ round: 1, courseId, courseName, tee: teeSet }];
+  const base = { courseId: null, courseName: null, teeId: null, teeName: null, nextRound: 1, rounds: 2, completed: 0, blocked: null };
+  const PINES: ChSetupQualifier = { ...base, id: 'q-pines', name: 'Pines qualifier', startDate: '2026-10-20', endDate: '2026-10-22', plans: plan('pinehurst8', 'Pinehurst No. 8') };
+  const HOME: ChSetupQualifier = { ...base, id: 'q-home', name: 'Home qualifier', startDate: '2026-10-13', endDate: '2026-10-15', plans: plan('finley', 'Finley GC') };
+  const SHUT: ChSetupQualifier = { ...base, id: 'q-shut', name: 'Shut qualifier', nextRound: null, blocked: 'No round is open to you right now.' };
+  const names = (qs: ChSetupQualifier[]) => qs.map((q) => q.id);
+
+  it('puts the one set for the picked course first, then the one whose days hold the round, then the list’s order', () => {
+    expect(names(offersFor([PINES, SHUT, HOME], null, '2026-10-14'))).toEqual(['q-home', 'q-pines']);
+    expect(names(offersFor([PINES, HOME], null, '2026-10-21'))).toEqual(['q-pines', 'q-home']);
+    // Neither is on that day: as listed.
+    expect(names(offersFor([PINES, HOME], null, '2026-11-01'))).toEqual(['q-pines', 'q-home']);
+    // The course being played says more than the day.
+    expect(names(offersFor([HOME, PINES], at({ courseId: 'pinehurst8', courseName: 'Pinehurst No. 8' }), '2026-10-14'))).toEqual(['q-pines', 'q-home']);
+    // At one course, the tees decide.
+    const white = { ...PINES, plans: plan('finley', 'Finley GC', tee('finley-white', 'White')) };
+    const blue = { ...HOME, plans: plan('finley', 'Finley GC', tee('finley-blue', 'Blue')) };
+    expect(names(offersFor([blue, white], at({ teeId: 'finley-white', teeName: 'White' }), '2026-10-14'))).toEqual(['q-pines', 'q-home']);
+  });
+
+  it('without an end the days run on from the start, and without days it is never the one on today', () => {
+    expect(names(offersFor([PINES, { ...HOME, endDate: null }], null, '2026-10-19'))).toEqual(['q-home', 'q-pines']);
+    expect(names(offersFor([{ ...PINES, startDate: undefined, endDate: undefined }, HOME], null, '2026-10-14'))).toEqual(['q-home', 'q-pines']);
+  });
+
+  it('the list read brings each qualifier’s days', async () => {
+    const row = (id: string, startDate: string, endDate: string | null) => ({ id, name: id, status: 'in_progress', numRounds: 2, roundsCompleted: 0, courseName: null, startDate, endDate });
+    const read = await readSetupQualifiers({
+      list: async () => ({ success: true, data: [row('q-later', '2026-10-20', '2026-10-22'), row('q-now', '2026-10-13', null)] }),
+      next: async () => ({ success: true, data: { nextRoundNumber: 1, availableRounds: [1, 2] } }),
+      report: () => {},
+    });
+    expect(names(offersFor(read!, null, '2026-10-14'))).toEqual(['q-now', 'q-later']);
+  });
+
+  it('offers every open one, today’s first, and each can be played', async () => {
+    const { start, user } = setup([PINES, SHUT, HOME]);
+    const offers = within(screen.getByRole('group', { name: 'Open qualifiers' })).getAllByRole('button');
+    expect(offers.map((b) => b.querySelector('b')!.textContent)).toEqual(['Home qualifier', 'Pines qualifier']);
+    await user.click(screen.getByRole('button', { name: /Pines qualifier/ }));
+    expect(screen.queryByRole('group', { name: 'Open qualifiers' })).toBeNull();
+    expect(screen.getByText('This counts as round 1 of 2 in Pines qualifier.')).toBeInTheDocument();
+    await pickFinley(user, 'White');
+    expect(await started(user, start)).toMatchObject({ type: 'qualifier', qualifierId: 'q-pines', qualifierRound: 1 });
+  });
+
+  it('one open qualifier is offered by itself, with no list around it', () => {
+    setup([HOME, SHUT]);
+    expect(screen.getByRole('button', { name: /Home qualifier/ })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Open qualifiers' })).toBeNull();
   });
 });

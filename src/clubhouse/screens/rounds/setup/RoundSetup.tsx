@@ -21,7 +21,7 @@ import { AddCourseSheet } from './AddCourseSheet';
 import { CoursePicker } from './CoursePicker';
 import { clearSetupDraft, readSetupDraft, restoreSetupDraft, useSetupDraftKey, writeSetupDraft } from './draft';
 import { HoleConfig } from './HoleConfig';
-import { openRoundsOf, planOf, plannedRoundAt, planWords, playsPlan, roundFor } from './qualifier-rounds';
+import { offersFor, openRoundsOf, plannedRoundAt, planOf, planWords, playsPlan, roundFor } from './qualifier-rounds';
 import { holesForRound, parOf, setupBlocker, startPosition, type ChSetupCourse, type ChSetupForm, type ChSetupHole, type ChSetupPick, type ChSetupPlan, type ChSetupPorts, type ChSetupQualifier, type ChStartFailure, type ChStartResult } from './shape';
 import { LiveShareField, type LiveShareFlush } from './LiveShareField';
 import type { LiveSharePorts } from '../../../live/share-ports';
@@ -74,6 +74,25 @@ function ScorecardHead() {
         <h2>Scorecard</h2>
       </div>
     </div>
+  );
+}
+
+/** One open qualifier, offered at the top of setup: the round it would be and where, and Play. */
+function QualifierOffer({ q, pick, onPlay }: { q: ChSetupQualifier; pick: ChSetupPick | null; onPlay: (q: ChSetupQualifier) => void }) {
+  const round = roundFor(q, pick);
+  const plan = planOf(q, round);
+  return (
+    <button data-ctl="CTL-P011-115" type="button" className="ch-rsu-qual" onClick={() => onPlay(q)}>
+      <span className="ch-rsu-qual__ic" aria-hidden="true">
+        <Icon icon={CH_SECTION_ICON.qualifiers} size={17} />
+      </span>
+      <span className="ch-rsu-qual__b">
+        <em>Open qualifier</em>
+        <b>{q.name}</b>
+        <span>{[`Round ${round} of ${q.rounds}`, plan?.courseName ?? q.courseName, plan?.tee?.name].filter(Boolean).join(' · ')}</span>
+      </span>
+      <span className="ch-rsu-qual__cta">Play</span>
+    </button>
   );
 }
 
@@ -307,10 +326,8 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
   }, [preselectCourseId, ports]);
 
   const blocker = holesLoad.state === 'loading' ? 'Loading the scorecard' : holesLoad.state === 'failed' ? 'The scorecard didn’t load' : setupBlocker(form, today);
-  const open = qualifiers?.filter((q) => q.nextRound != null) ?? [];
-  const offer = form.type !== 'qualifier' ? open[0] : undefined;
-  const offerRound = offer ? roundFor(offer, form.pick) : null;
-  const offerPlan = offer ? planOf(offer, offerRound) : null;
+  // Every open qualifier can be reached from here, the likeliest first (qualifiers-40).
+  const offers = form.type !== 'qualifier' ? offersFor(qualifiers ?? [], form.pick, form.date) : [];
   const chosenPlan = chosenQ ? planOf(chosenQ, chosenRound) : null;
   const openRounds = chosenQ ? openRoundsOf(chosenQ) : [];
   const played = holesForRound(form.holes, form.count, form.nine);
@@ -403,18 +420,14 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
               retrying={retryingQualifiers}
             />
           )}
-          {offer && (
-            <button data-ctl="CTL-P011-115" type="button" className="ch-rsu-qual" onClick={() => playQualifier(offer)}>
-              <span className="ch-rsu-qual__ic" aria-hidden="true">
-                <Icon icon={CH_SECTION_ICON.qualifiers} size={17} />
-              </span>
-              <span className="ch-rsu-qual__b">
-                <em>Open qualifier</em>
-                <b>{offer.name}</b>
-                <span>{[`Round ${offerRound} of ${offer.rounds}`, offerPlan?.courseName ?? offer.courseName, offerPlan?.tee?.name].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span className="ch-rsu-qual__cta">Play</span>
-            </button>
+          {offers.length > 1 ? (
+            <div className="ch-rsu-quals" role="group" aria-label="Open qualifiers">
+              {offers.map((q) => (
+                <QualifierOffer key={q.id} q={q} pick={form.pick} onPlay={playQualifier} />
+              ))}
+            </div>
+          ) : (
+            offers[0] && <QualifierOffer q={offers[0]} pick={form.pick} onPlay={playQualifier} />
           )}
 
           <section className="ch-rsu-card" aria-label="Round details">

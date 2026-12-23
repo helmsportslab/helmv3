@@ -36,6 +36,8 @@ export interface SetupQualifierRow {
   numRounds: number;
   roundsCompleted: number;
   courseName: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
   /** The course and tees the coach set for each round, when they set any. */
   plannedRounds?: PlannedRound[];
 }
@@ -71,7 +73,7 @@ export async function readSetupQualifiers(reads: SetupQualifierReads): Promise<C
     const open = all.data.filter((q) => q.status !== 'completed');
     return await Promise.all(
       open.map(async (q): Promise<ChSetupQualifier> => {
-        const base = { id: q.id, name: q.name, courseId: null, courseName: q.courseName, teeId: null, teeName: null, rounds: q.numRounds, completed: q.roundsCompleted };
+        const base = { id: q.id, name: q.name, courseId: null, courseName: q.courseName, teeId: null, teeName: null, rounds: q.numRounds, completed: q.roundsCompleted, startDate: q.startDate ?? null, endDate: q.endDate ?? null };
         const plans = q.plannedRounds?.map(planFor) ?? [];
         try {
           const next = await reads.next(q.id);

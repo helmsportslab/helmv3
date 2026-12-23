@@ -1784,13 +1784,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/setup/RoundSetup.tsx`
 
-- CTL-P011-112 327 `Link` "Rounds" (link, href)
-- CTL-P011-113 374 `button` "Change course" (button, onClick)
-- CTL-P011-114 388 `button` "Browse courses" (button, onClick)
-- CTL-P011-115 407 `button` "Open qualifier {name} {join} Pl…" (button, onClick)
-- CTL-P011-116 512 `button` "{name} {Round {chosenRound|roun…" (button, onClick)
-- CTL-P011-117 628 `button` "{Starting…|Start round}" (button, onClick)
-- CTL-P011-118 689 `Link` "See hole by hole" (link, href)
+- CTL-P011-115 85 `button` "Open qualifier {name} {join} Play" (button, onClick)
+- CTL-P011-112 344 `Link` "Rounds" (link, href)
+- CTL-P011-113 391 `button` "Change course" (button, onClick)
+- CTL-P011-114 405 `button` "Browse courses" (button, onClick)
+- CTL-P011-116 525 `button` "{name} {Round {chosenRound|roun…" (button, onClick)
+- CTL-P011-117 641 `button` "{Starting…|Start round}" (button, onClick)
+- CTL-P011-118 702 `Link` "See hole by hole" (link, href)
 
 ### `src/clubhouse/screens/rounds/track/CourseView.tsx`
 

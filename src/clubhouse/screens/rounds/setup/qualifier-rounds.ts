@@ -55,6 +55,25 @@ export function plannedRoundAt(q: ChSetupQualifier, courseId: string, teeId: str
   }) ?? null;
 }
 
+const runsOn = (q: ChSetupQualifier, day: string) => !!q.startDate && q.startDate.slice(0, 10) <= day && (!q.endDate || day <= q.endDate.slice(0, 10));
+
+/**
+ * Every qualifier with a round open, the likeliest first (qualifiers-40): one set for the picked course and tees, then
+ * one set for the course, then one whose days hold the round's, then the list's own order.
+ */
+export function offersFor(qualifiers: ChSetupQualifier[], pick: ChSetupPick | null, day: string): ChSetupQualifier[] {
+  const fit = (q: ChSetupQualifier) => {
+    const plan = pick ? planOf(q, roundFor(q, pick)) : null;
+    const place = !pick || !plan || !atCourse(plan, pick) ? 0 : fromTee(plan, pick) ? 2 : 1;
+    return place * 2 + (runsOn(q, day) ? 1 : 0);
+  };
+  return qualifiers
+    .filter((q) => q.nextRound != null)
+    .map((q) => ({ q, fit: fit(q) }))
+    .sort((a, b) => b.fit - a.fit)
+    .map((x) => x.q);
+}
+
 /** "Finley GC, Blue tees", for a round's option and the note on a course that isn't the one set. */
 export function planWords(plan: ChSetupPlan): string {
   if (!plan.tee) return plan.courseName;

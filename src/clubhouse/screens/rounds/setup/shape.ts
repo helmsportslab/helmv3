@@ -82,6 +82,9 @@ export interface ChSetupQualifier {
   rounds: number;
   completed: number;
   blocked: string | null;
+  /** The days it runs (YYYY-MM-DD), so setup can offer the one on the round's day first; no end, it runs on. */
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 /** The course the round is at: from the library (ids), or typed by hand for this round. */
