@@ -82,7 +82,7 @@ refuses it as well (60806).
 
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
-| ACT-P006-PUBLISH-EVENT* | New event › Publish event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
+| ACT-P006-PUBLISH-EVENT* | New event › Add event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
 | ACT-P006-EDIT-EVENT* | Edit event / Review new time › Save changes or Move event | `submit` › `save` | `updateGolfEvent`, or `editRecurringEvent` for a series scope | golf_events, golf_event_attendance | as above · discard 61201 · overlap 61002 |
 | ACT-P006-CANCEL-EVENT* | Event actions › Cancel event › Cancel event | `cancel` (`calendar.cancelEvent`) | `deleteGolfEvent` (a soft cancel), or `deleteRecurringEvent` for a series scope (it deletes the events; the question says so) | golf_events | confirm 61101 · fails 60602 · lands 60901 · retry 61401 |
 | ACT-P006-RESTORE-EVENT* | Event actions › Restore event (a cancelled event) | `restore` (`calendar.restoreEvent`) in `Calendar` | `updateGolfEvent` with `status: 'confirmed'` (clears the cancellation, notifies no one) | golf_events | fails 60629 · lands 60901 · retry 61401 |
@@ -90,7 +90,7 @@ refuses it as well (60806).
 | ACT-P006-OPEN-TRIP | View itinerary, on an open event with a linked trip | effect on `LinkedTrip` (extras.tsx), then a link to `/golf/dashboard/team-hub?tab=travel&trip=<id>` (Team Hub's Travel scrolls to that trip; `/travel`'s Clubhouse redirect drops `?trip=`) | `getItineraryForEvent` | golf_travel_itineraries | nothing drawn while it reads, with no trip, or on a failed read (reported, `calendar.trip`) |
 | ACT-P006-REPLY | Your reply: Going, Maybe, Can't make it (player) | `pick` › `reply` (`calendar.rsvp`) | `respondToEvent` | golf_event_attendance | invited only 60807 · at once 61301 · fails or locked 60610 · retry 61401 |
 | ACT-P006-LOAD-ATTENDANCE* | Attendance | effect on `Attendance` | `getAttendanceReport` | golf_event_attendance | loading 60205 · fails 60621 |
-| ACT-P006-SAVE-ATTENDANCE* | Mark all present, the marks, Save attendance | `save` (`calendar.attendance`) | `markAttendance` for each changed mark | golf_event_attendance | fails 60611 · partial 61203 · lands 60901 |
+| ACT-P006-SAVE-ATTENDANCE* | Mark all present (and its Undo), a tap on a mark, Save attendance (only for marks that didn’t save) | `give` › `save` (`calendar.attendance`) | `markAttendance` for each changed mark | golf_event_attendance | fails 60611 · partial 61203 · lands 60901 |
 | ACT-P006-ADD-BUSY-TIME* | More › Add busy time › Add busy time | `save` (`calendar.addBusy`) | `addCoachBlockedTime` | golf_coach_blocked_time | name 60503 · time 60504 · fails 60606 · lands 60901 · kept 61202 · retry 61401 |
 | ACT-P006-REMOVE-BUSY-TIME* | Remove busy time (or Remove the series) › Remove | `remove` (`calendar.deleteBusy`) | `deleteCoachBlockedTime` | golf_coach_blocked_time | confirm 61102 · fails 60605 · lands 60901 · retry 61401 |
 | ACT-P006-LIST-EVENT-FILES | Files, on an open event | effect on `EventFiles` | `getEventDocuments` | golf_event_documents, golf_documents | loading 60203 · none 60403 · fails 60619 |
@@ -98,7 +98,7 @@ refuses it as well (60806).
 | ACT-P006-ATTACH-FILE* | Attach › a document › Attach | `attach` (`calendar.attachFile`) | `attachDocumentToEvent` | golf_event_documents | fails 60607 · lands 60901 · retry 61401 |
 | ACT-P006-REMOVE-FILE* | ✕ beside a file | `detach` | `detachDocumentFromEvent` | golf_event_documents | at once 61302 · fails 60608 · offline 60701 |
 | ACT-P006-UNDO-REMOVE-FILE* | Undo in the Removed toast | the toast action in `detach` | `attachDocumentToEvent` | golf_event_documents | fails 60609 · offline 60701 |
-| ACT-P006-LIST-CALENDAR-LINKS | More › Add to calendar app | effect on `SubscribeSheet` | `getCalendarFeeds` | golf_calendar_feeds | loading 60202 · fails 60618 |
+| ACT-P006-LIST-CALENDAR-LINKS | More › Subscribe in your calendar app | effect on `SubscribeSheet` | `getCalendarFeeds` | golf_calendar_feeds | loading 60202 · fails 60618 |
 | ACT-P006-CREATE-CALENDAR-LINK | Create link (the team link is a coach's) | `create` (`calendar.createFeed`) | `createCalendarFeed` | golf_calendar_feeds | player 60804 · fails 60603 · lands 60901 · retry 61401 |
 | ACT-P006-COPY-CALENDAR-LINK | Copy link | `copy` | the clipboard | — | fails 60604 |
 | ACT-P006-COPY-EVENT-LINK | Event actions › Copy link | `copyLink` | the clipboard | — | fails 60612 |

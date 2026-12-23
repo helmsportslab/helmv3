@@ -156,7 +156,7 @@ next-event card (`?event=<id>`) was removed on 2026-11-07.
 ### Exits to
 
 The files attached to an event, which open in a new tab from Documents; a
-calendar app, through the `webcal:` link Add to calendar app hands out (in
+calendar app, through the `webcal:` link Subscribe in your calendar app hands out (in
 Safari on an Apple device its Subscribe opens Calendar's own Subscribe prompt,
 NA-5; Copy link stays beside it, and is the action elsewhere and in the app
 until a native build); iOS's event

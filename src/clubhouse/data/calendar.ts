@@ -241,7 +241,7 @@ export async function loadCalendar(input: {
         .from('golf_team_members')
         // A coach also sees who is injured or away beside a name; a player's page never carries it (availability, v1).
         // `is_test`: a QA account is never offered as an invitee (prod audit 2026-11-15, PV-41), as Ask's roster leaves it out.
-        .select(input.role === 'coach' ? 'availability, player:golf_players(id, first_name, last_name, graduation_year, is_test)' : 'player:golf_players(id, first_name, last_name, graduation_year, is_test)')
+        .select(input.role === 'coach' ? 'availability, player:golf_players(id, first_name, last_name, graduation_year, is_test)' : 'joined_at, player:golf_players(id, first_name, last_name, graduation_year, is_test)')
         .eq('team_id', input.teamId)
         .eq('status', 'active')
         .order('id', { ascending: true })
@@ -267,6 +267,9 @@ export async function loadCalendar(input: {
   const range = windowFor(anchor);
 
   type PlayerRow = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null; is_test?: boolean | null };
+  // When this player joined, for `notInvited`: an event made before then had no way to list them.
+  const joinedAt =
+    input.role === 'player' ? ((membersRes.data ?? []) as unknown as { joined_at?: string | null; player: PlayerRow | null }[]).find((m) => m.player?.id === input.viewerPlayerId)?.joined_at ?? null : null;
   const people: ChCalPerson[] = (membersRes.data ?? [])
     .map((m) => m as unknown as { availability?: string | null; player: PlayerRow | null })
     .filter((m): m is { availability?: string | null; player: PlayerRow } => !!m.player && m.player.is_test !== true)
@@ -304,7 +307,7 @@ export async function loadCalendar(input: {
     fetchAllRowsResult((from, to) =>
       supabase
         .from('golf_events')
-        .select('id, title, event_type, start_time, end_time, location, course_id, description, status, all_day, recurrence_rule, parent_event_id, requires_rsvp, rsvp_deadline, updated_at, cancellation_reason, cancelled_at, change:metadata->change')
+        .select('id, title, event_type, start_time, end_time, location, course_id, description, status, all_day, recurrence_rule, parent_event_id, requires_rsvp, rsvp_deadline, created_at, updated_at, cancellation_reason, cancelled_at, change:metadata->change')
         .eq('team_id', input.teamId)
         .lt('start_time', toIso)
         .or(overlapsWindow)
@@ -373,8 +376,9 @@ export async function loadCalendar(input: {
   // A player's attendance read returns only their own rows once migration 20261017102000 is applied, so the counts are
   // read beside the rows: they tell a player that an event asking for replies invites no one, so the whole team may reply
   // (production allows it: golf_event_attendance_insert_self), and, only when the rows failed, whether a meeting invites
-  // anyone at all (D2-8, below). Until that function exists (`missing`) the rows answer both, as before.
-  const meetingIds = input.role === 'player' ? rows.filter((r) => !isClassEvent(r) && (r.event_type === 'meeting' || r.requires_rsvp === true)).map((r) => r.id) : [];
+  // anyone at all (D2-8, below). They are also the only way a player's page knows an event has a list they are not on
+  // (`notInvited`), so every team event is asked about. Until that function exists (`missing`) the rows answer, as before.
+  const meetingIds = input.role === 'player' ? ids : [];
   // RSVPs by the shown events' ids, beside the plans and the meeting counts. Read through the event instead
   // (golf_events!inner filtered by team and window), Postgres walked every attendance row on every team in id order and
   // ran RLS on each: 836ms mean on production for about 20 rows. By event_id it is an index read (about 10ms).
@@ -425,6 +429,15 @@ export async function loadCalendar(input: {
     if (meetingCounts?.kind === 'ok') return (meetingCounts.byEvent.get(id)?.coachInvited ?? 0) === 0;
     if (meetingCounts?.kind === 'error' || rsvpError) return false;
     return (coachInvited.get(id) ?? 0) === 0;
+  };
+  /**
+   * Did the coach invite a list that leaves this player out? Said only when it is certain: both reads answered, and the
+   * event was made after they joined (inviting everyone writes a list too, and a later arrival isn't on it).
+   */
+  const leftOffList = (r: { id: string; created_at: string | null }): boolean => {
+    if (input.role !== 'player' || !input.viewerPlayerId || rsvpError || meetingCounts?.kind === 'error') return false;
+    if (openToTeam(r.id) || invited.get(r.id)?.includes(input.viewerPlayerId)) return false;
+    return !!joinedAt && !!r.created_at && Date.parse(joinedAt) <= Date.parse(r.created_at);
   };
 
   // P-14: the change marks that are still live, read against each event as it is now. A mark that is there but unreadable is
@@ -488,6 +501,7 @@ export async function loadCalendar(input: {
       rsvpRequired: !cls && r.requires_rsvp === true,
       rsvpDeadline: cls ? null : (r.rsvp_deadline ?? null),
       openReply: !cls && r.requires_rsvp === true && input.role === 'player' && openToTeam(r.id),
+      ...(!cls && leftOffList(r) ? { notInvited: true as const } : {}),
       owner,
       busyOnly: false,
       instructor: klass?.instructor ?? null,

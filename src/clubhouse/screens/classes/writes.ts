@@ -157,7 +157,8 @@ async function importAtomically(
   return { success: true, data: { rows: out.inserted, skipped: out.skipped ?? [], known: out.known ?? [] } };
 }
 
-export function createLiveClassesWrites(ctx: { playerId: string; teamId: string; term: string }): ChClassesWrites {
+/** `term` is the term a class saved with none is read in; `forNew` the one an imported class with none goes in. */
+export function createLiveClassesWrites(ctx: { playerId: string; teamId: string; term: string; forNew?: string }): ChClassesWrites {
   const sb = createClient();
   // P-10: rows carry `status_enabled`, and a new flexible class starts off.
   const COLS = `${COLUMNS}, status_enabled`;
@@ -326,7 +327,7 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
       const payloads = rows.map((r) => ({
         player_id: ctx.playerId,
         team_id: ctx.teamId,
-        ...valuesOf({ ...r, name: r.name || r.code || 'Untitled class' }, ctx.term),
+        ...valuesOf({ ...r, name: r.name || r.code || 'Untitled class' }, ctx.forNew ?? ctx.term),
         color: r.color || generateClassColor(),
       }));
       // `golf_player_classes` has no uniqueness beyond its id, and calendar-sync reconciles per class id, so importing the same

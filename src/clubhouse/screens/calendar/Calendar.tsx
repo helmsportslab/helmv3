@@ -751,8 +751,12 @@ function CalendarBody({
         const refused = roundMoveRefusal(e, to, data.events);
         if (refused) {
           haptic('error');
-          setOrderSaid('');
-          requestAnimationFrame(() => setOrderSaid(refused));
+          // The phone has no pointer left on the card to read the refusal by, so it is shown there; the desk says it.
+          if (phone) notify({ tone: 'error', title: refused, code: 'CH-6843', reported: true, replace: 'calendar-move' });
+          else {
+            setOrderSaid('');
+            requestAnimationFrame(() => setOrderSaid(refused));
+          }
           return;
         }
         setAsk({ e, to, kind, round: true });
@@ -765,11 +769,11 @@ function CalendarBody({
       }
       move(e, to, { kind, scope: scope ?? undefined });
     },
-    [move, heldScope, data.events],
+    [move, heldScope, data.events, phone, notify],
   );
   const answered = useCallback((id: string) => {
     setAsk(null);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.ch-wk__grid [data-ev-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.ch-wk__grid [data-ev-id="${CSS.escape(id)}"], .ch-calm-page:not(.is-side) [data-ev-id="${CSS.escape(id)}"] .ch-calm-ev`)?.focus({ preventScroll: true }));
   }, []);
   const events = useMemo(
     () => (sel.length ? placed.filter((e) => (e.type === 'class' ? e.owner != null && sel.includes(e.owner) : e.people.some((p) => sel.includes(p)))) : placed),
@@ -965,7 +969,7 @@ function CalendarBody({
   const title = viewTitle(view === 'agenda' ? 'month' : view, anchor);
   const away = view === 'day' ? anchor !== now.date : view === 'week' ? !weekDates(anchor).includes(now.date) : monthKey(anchor) !== monthKey(now.date);
   const inView = (d: string) => (view === 'day' || view === 'week' ? dates.includes(d) : monthKey(d) === monthKey(anchor));
-  const count = new Set(events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && inView(e.date)).map((e) => e.id)).size;
+  const count = new Set(events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited && inView(e.date)).map((e) => e.id)).size;
   const selId = insp && (insp.kind === 'event' || insp.kind === 'attendance') ? insp.id : insp?.kind === 'overlap' ? (overlaps.find((o) => o.id === insp.id)?.eventId ?? null) : null;
   const open = (id: string, date?: string) => {
     // A block drawn at Publish (F-0029) has no stored event to open until the page's re-read brings it.
@@ -1100,7 +1104,7 @@ function CalendarBody({
   const hoursItem = { label: coach ? 'Practice hours' : 'Your practice hours', icon: Timer, onSelect: () => void pushOnce('/golf/dashboard/calendar/hours') };
   const moreItems = [
     hoursItem,
-    { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
+    { label: 'Subscribe in your calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     // Not in the iOS app, whose web view has no print (window.print() does nothing there): a key that does nothing is not offered.
     ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
@@ -1206,6 +1210,7 @@ function CalendarBody({
       {coach && (
         <DeleteEvent
           event={deleting}
+          preview={preview}
           onClose={() => setDeleting(null)}
           onDone={() => {
             setDeleting(null);
@@ -1253,6 +1258,36 @@ function CalendarBody({
             if (d < data.range.from || d > data.range.to) go(view, d);
             else refresh();
           }}
+        />
+      )}
+    </>
+  );
+
+  // The question a move asks (which dates of a series, or a tournament round), on the phone and the desk alike: a move that
+  // asked on one layout alone stood at its new time with nothing saved (calendar-02).
+  const moveAsk = (
+    <>
+      {ask?.round && (
+        <RoundMoveConfirm
+          anchorId={ask.e.id}
+          question={roundMoveQuestion(ask.e, ask.to, clockPref)}
+          teeSheet={!!ask.e.round?.teeSheet}
+          onMove={() => {
+            move(ask.e, ask.to, { kind: ask.kind });
+            answered(ask.e.id);
+          }}
+          onCancel={() => answered(ask.e.id)}
+        />
+      )}
+      {ask && !ask.round && (
+        <SeriesScopeMenu
+          anchorId={ask.e.id}
+          dayChanged={'from' in ask.to || ask.to.date !== ask.e.date}
+          onPick={(scope) => {
+            move(ask.e, ask.to, { kind: ask.kind, scope });
+            answered(ask.e.id);
+          }}
+          onCancel={() => answered(ask.e.id)}
         />
       )}
     </>
@@ -1321,6 +1356,7 @@ function CalendarBody({
             </SectionBoundary>
           </div>
         </Modal>
+        {moveAsk}
         {dialogs}
       </>
     );
@@ -1335,29 +1371,7 @@ function CalendarBody({
       <span className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-6843">
         {orderSaid}
       </span>
-      {ask?.round && (
-        <RoundMoveConfirm
-          anchorId={ask.e.id}
-          question={roundMoveQuestion(ask.e, ask.to, clockPref)}
-          teeSheet={!!ask.e.round?.teeSheet}
-          onMove={() => {
-            move(ask.e, ask.to, { kind: ask.kind });
-            answered(ask.e.id);
-          }}
-          onCancel={() => answered(ask.e.id)}
-        />
-      )}
-      {ask && !ask.round && (
-        <SeriesScopeMenu
-          anchorId={ask.e.id}
-          dayChanged={'from' in ask.to || ask.to.date !== ask.e.date}
-          onPick={(scope) => {
-            move(ask.e, ask.to, { kind: ask.kind, scope });
-            answered(ask.e.id);
-          }}
-          onCancel={() => answered(ask.e.id)}
-        />
-      )}
+      {moveAsk}
       <header className="ch-cal-mast" data-canopy-head="tight">
         <div className="ch-cal-mast__l">
           <button data-ctl="CTL-P006-010" ref={jumpBtn} type="button" className="ch-cal-title" onClick={() => setJump(!jump)} aria-expanded={jump} aria-haspopup="dialog" aria-label={`${title.main}${title.year ? ` ${title.year}` : ''}. Jump to a date`}>
@@ -1492,7 +1506,7 @@ function CalendarBody({
                             code="CH-6301"
                             icon={CalendarDays}
                             title="Nothing coming up"
-                            body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                            body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                             action={
                               coach ? (
                                 <Button data-ctl="CTL-P006-179" variant="primary" leftIcon={Plus} onClick={() => setEditor({ event: null })}>
@@ -1509,7 +1523,7 @@ function CalendarBody({
                           code="CH-6301"
                           icon={CalendarDays}
                           title={sel.length ? `${EMPTY_COPY.noEvents('in this range')} for these players` : EMPTY_COPY.noEvents('in this range')}
-                          body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                          body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                         />
                       </div>
                     ))}

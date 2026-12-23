@@ -47,6 +47,8 @@ function client() {
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => client()) }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => client()) }));
+// What saving the dates does to the classes on the calendar is class-team-dates.test.ts.
+vi.mock('@/lib/golf/class-calendar-rebuild', () => ({ rebuildTeamClassMeetings: vi.fn(async () => ({ added: 0, moved: 0, removed: 0 })) }));
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_name: string, _opts: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }));

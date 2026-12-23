@@ -2,7 +2,6 @@
 
 import { useId, useMemo, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { parseSemesterDates } from '@/lib/golf/semester';
 import {
   CH_DAYS,
   CH_WEEKDAYS,
@@ -20,8 +19,10 @@ import {
   overlapsAmong,
   shortDay,
   sortDays,
+  termEnd,
   termOptions,
   type ChClass,
+  type ChClassesPage,
   type ChClassDraft,
   type ChClassInput,
   type ChFormField,
@@ -53,6 +54,7 @@ export function ClassForm({
   editing,
   classes,
   term,
+  teamTerms,
   week,
   saving,
   onSave,
@@ -62,6 +64,7 @@ export function ClassForm({
   editing: ChClass | null;
   classes: readonly ChClass[];
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   saving: boolean;
   onSave: (input: ChClassInput, editing: ChClass | null) => unknown;
@@ -72,19 +75,19 @@ export function ClassForm({
   const id = (f: string) => `${uid}-${f}`;
   const phone = useChPhone();
   const [was, setWas] = useState(false);
-  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.label));
+  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.forNew));
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   // Each time the sheet opens it starts from the class being edited, or a blank one.
   if (open !== was) {
     setWas(open);
     if (open) {
-      setV(draftOf(editing, term.label));
+      setV(draftOf(editing, term.forNew));
       setAttempted(false);
       setDiscarding(false);
     }
   }
-  const initial = useMemo(() => draftOf(editing, term.label), [editing, term.label]);
+  const initial = useMemo(() => draftOf(editing, term.forNew), [editing, term.forNew]);
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
@@ -105,7 +108,7 @@ export function ClassForm({
   // This week's events meet only a class in this term.
   const team = week.error || !inTerm({ semester: v.semester }, term) ? [] : conflictsOf([meeting], week.events, week.dates);
 
-  const windowEnd = parseSemesterDates(v.semester)?.end;
+  const windowEnd = v.semester ? termEnd(v.semester, term, teamTerms) : undefined;
   const FOCUS: Record<ChFormField, string> = { code: id('code'), name: id('name'), semester: id('term'), time: id('start'), credits: id('credits'), duplicate: id('days') };
 
   const submit = () => {

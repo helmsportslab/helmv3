@@ -132,7 +132,7 @@ of your own lands and when Try again is pressed. Replies and attendance are not
 on the feed (nor in production): a player's reply shows on the next read.
 Stepping inside the loaded window is instant and rewrites the address without a
 request (60302); going past the window loads the next one and marks the page
-busy, and a save in flight reads Publishing…, Saving…, Cancelling…, Removing… or
+busy, and a save in flight reads Adding…, Saving…, Cancelling…, Removing… or
 Attaching… on a button that cannot be pressed twice (60301). The screen follows
 the server when it sends a different view or day (60303). Not built: pull to
 refresh, and a periodic re-read while the page is open; "Checked" says how old
@@ -420,7 +420,7 @@ enforces.
 | 60801 | — | `PLAYER_HAS_NO_PLANNING_TOOLS` | A player is never given a planning tool: no New event (button, N key or an editor from ?new=1), no Add busy time or Overlaps in More, no people filter, no responses, attendance, Edit event, Cancel event, Attach or Remove file, and no schedule-overlap marks. The same address for a coach has all of them. Hiding them is a courtesy; every write is checked again by its server action (60806). |
 | 60802 | — | `PLAYER_READS_ONLY_THEIR_OWN_CLASSES` | The loader gives a player only their own classes (another player's class, and one whose owner cannot be resolved, are dropped before they reach the browser) and only themselves as a person; a coach gets every rostered player's classes, each with its owner. |
 | 60803 | — | `PLAYER_GETS_ONLY_THEIR_OWN_REPLY` | A player's data carries, for each event, only their own place on the invite list and their own reply, never a teammate's id or answer, and the screen still finds what they owe from it. A coach's data carries every invitee and every reply. |
-| 60804 | — | `PLAYER_IS_NOT_OFFERED_THE_TEAM_LINK` | In Add to calendar app a player is offered only My schedule; the team link is a coach's, because createCalendarFeed refuses it to anyone else. |
+| 60804 | — | `PLAYER_IS_NOT_OFFERED_THE_TEAM_LINK` | In Subscribe in your calendar app a player is offered only My schedule; the team link is a coach's, because createCalendarFeed refuses it to anyone else. |
 | 60805 | — | `ROUTE_STOPS_WITHOUT_A_SESSION_OR_TEAM` | With no session the route renders nothing (the page sends the visitor to login); a coach or player with no team gets the no-team page (CH-6307) and nothing is read; a coach is loaded as a coach with their own id and a player as that player with no coach id; a player whose team membership cannot be read throws to the route error view and is never told they have no team. |
 | 60806 | — | `SERVER_ACTIONS_ARE_THE_GATE` | Every write is checked again by its server action and by row-level security, whatever the screen shows: creating, editing and cancelling an event and adding or removing busy time are for a coach, attendance for a coach on the event's team, a team calendar link for a coach, a reply for an active member of the event's team, and attaching or detaching a file for the event's team coaches. Read in this pass, not run: no test here forces a refusal. |
 | 60807 | — | `REPLY_IS_FOR_INVITED_PLAYERS` | A player is offered one action, Accept (owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told "Open to the whole team"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event 24 hours after its stored UTC midnight, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads "Accepted" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads "Not accepted". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed). |
@@ -471,10 +471,10 @@ Status: DEFINED
 Cancelling an event asks first (61101) and says what happens. One event is a
 soft cancel: everyone invited is told, replies and attendance are kept, and the
 event stays on the calendar marked cancelled. A series asks which events, and
-"This and following" and "All in series" go through `deleteRecurringEvent`,
-which deletes the events (everyone invited is told, and the replies and
-attendance go with them); the question says so, and until 2026-09-30 it promised
-the soft cancel for those scopes too. Removing busy time asks first (61102).
+"This and following" and "All upcoming" go through `deleteRecurringEvent`,
+which deletes the dates still to come (everyone invited is told, and their
+replies go with them) and never a date that has started, so its attendance
+stays (2026-12-22). The question says so. Removing busy time asks first (61102).
 Both fire the warning haptic. Removing a file does not ask: it is undone with
 Undo (61302). Closing the editor with unpublished changes asks before anything
 is lost (61201).
@@ -497,11 +497,12 @@ A publish, save or busy-time add that fails keeps the editor or sheet open with
 everything as typed (61202). Closing the editor with changes asks first (61201).
 A New event keeps its draft on this device as it is typed (KB-4, owner
 2026-12-03), one per coach and team, and says "Draft kept · not sent to anyone
-until you publish"; the next New event offers it back (Use draft, Start fresh).
+until you add it"; the next New event offers it back (Use draft, Start fresh).
 Publishing, Start fresh and Discard forget it, and sign-out removes it. Edits of
 saved events, Duplicates, moved blocks and seeded plans keep no draft. The
 tournament details are not kept.
-Attendance marks that did not save stay Unsaved and the button offers the rest
+An attendance mark saves as it is tapped. One that did not save stays Unsaved,
+is kept while the app is open, Back included, and the button offers the rest
 (61203). The view and the day live in the address (60102); the open event does
 not, so a reload keeps the week and not the panel. The people filter and the
 jump panel are local to the open page and are not kept. Open, not fixed: the
@@ -514,7 +515,7 @@ form. Read in the code, not reproduced.
 | --- | --- | --- | --- |
 | 61201 | CH-6503 | `CLOSING_THE_EVENT_EDITOR_WITH_CHANGES` | Closing the event editor with changes |
 | 61202 | — | `FORM_KEPT_ON_FAILURE` | A publish, save or busy-time add that fails leaves the editor or sheet open with every field as typed; nothing is cleared until the write lands. |
-| 61203 | — | `ATTENDANCE_MARKS_KEPT_ON_A_PARTIAL_SAVE` | Saving attendance saves each changed mark on its own: the marks that saved show as Saved, the ones that did not stay Unsaved, and the button offers to save what is left ("Save attendance · 1"). |
+| 61203 | — | `ATTENDANCE_MARKS_KEPT_ON_A_PARTIAL_SAVE` | Each attendance mark saves on its own as it is tapped: the marks that saved show as Saved, the ones that did not stay Unsaved, and the button offers to save what is left ("Save attendance · 1"). |
 
 ## 13 — Optimistic UI
 
@@ -524,7 +525,8 @@ A player's reply shows the moment it is tapped and goes back to the last
 confirmed answer if the server refuses (61301). Removing a file takes it off the
 list at once and puts it back if the server refuses (61302). Nothing else is
 optimistic: an event waits for its write and the editor stays open until it
-lands, and attendance marks are local until Save.
+lands. An attendance mark saves as it is tapped, and its row says Saving…, Saved
+or Unsaved (2026-12-22).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
