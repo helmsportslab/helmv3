@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lockTournamentLineup, publishTournamentLineup, setTournamentEntries } from '@/app/golf/actions/tournaments';
 import { haptic } from '../../lib/haptics';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
@@ -118,7 +118,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
     : individual ? 'The lineup is locked. Players can’t be added or swapped now.' : 'The lineup is locked. From here a change is a substitution, made round by round on the event.';
   const setWords = individual ? (
     <>
-      <span className="ch-num">{set}</span> {set === 1 ? 'player' : 'players'}
+      <span className="ch-num">{set}</span> {pluralWord(set, 'player')}
     </>
   ) : (
     <>
@@ -526,7 +526,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         width={440}
         icon={Lock}
         title="Lock the lineup?"
-        description={`${placedIds(draft).length ? individual ? `${set} ${set === 1 ? 'player is' : 'players are'} entered. ` : `${set} of ${of} spots are set. ` : ''}Once it is locked, ${individual ? 'players can’t be added or swapped' : 'a change is a substitution made round by round'}. This can’t be undone from here.`}
+        description={`${placedIds(draft).length ? individual ? `${plural(set, 'player is', 'players are')} entered. ` : `${set} of ${of} spots are set. ` : ''}Once it is locked, ${individual ? 'players can’t be added or swapped' : 'a change is a substitution made round by round'}. This can’t be undone from here.`}
         footer={
           <>
             <Button data-ctl="CTL-P016-064" variant="ghost" onClick={() => setAsking(false)}>

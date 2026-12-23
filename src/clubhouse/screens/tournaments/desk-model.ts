@@ -4,6 +4,7 @@
  * What is derived is display arithmetic on figures the desk already shows: a player's own total across the rounds, how
  * many of their rounds counted, the nine sums on a scorecard, and the average of the team's holes against par.
  */
+import { pluralWord } from '../../lib/plural';
 import { scoreCounts } from './scoring';
 import type { ChTourEntry, ChTourEvent, ChTourHoleCard, ChTourHoleLedger, ChTourPlayer, ChTourPlayerRound } from './types';
 
@@ -57,7 +58,7 @@ export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): 
       played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled && (!subbed.length || c.role === 'lineup')).length,
       individual: entry.role === 'individual' && !subbed.length,
       alternate: entry.role === 'alternate' && !subbed.length,
-      sub: subbed.length ? `${subbed.length === 1 ? 'Round' : 'Rounds'} ${subbed.join(' and ')} sub` : null,
+      sub: subbed.length ? `${pluralWord(subbed.length, 'Round')} ${subbed.join(' and ')} sub` : null,
     };
   });
 }
