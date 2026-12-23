@@ -6,7 +6,7 @@
 Design package: docs/clubhouse/pages/P001-shell
 PR/commit:      claude/project-thread-m62o5x
 Contract IDs:   CH-7036, CH-7037
-Actions:        CTL-P001-090 (Stay signed in), CTL-P001-091 (Sign out and lose them)
+Actions:        CTL-P001-100 (Stay signed in), CTL-P001-101 (Sign out and lose them)
 Data impact:    none on the server
 Held items:     none
 ```

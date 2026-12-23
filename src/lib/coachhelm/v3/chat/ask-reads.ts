@@ -11,6 +11,7 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerError } from '@/lib/server-error-logger';
+import { freeWriting, TITLE_LEFT_OUT } from './ai-left-out';
 import type { CoachChatContext } from './context';
 import { nowIso, unavailableEnvelope, type ToolEnvelope } from './provenance';
 import { loadCountedRounds } from './season-rule';
@@ -92,7 +93,8 @@ export async function getPractice(sb: Sb, ctx: CoachChatContext, input: { since_
     return unavailableEnvelope('Could not read practice plans.', 'The plans query failed.');
   }
   const held = (events.data ?? []).filter((e) => e.status !== 'cancelled');
-  const planRows = plansMissing ? [] : ((plans.data ?? []) as Array<{ id: string; event_id: string | null; title: string | null; status: string; step: string; version: number; published_version: number | null; updated_at: string }>);
+  const writing = freeWriting(ctx);
+  const planRows = plansMissing ? [] : ((plans.data ?? []) as Array<{ id: string; event_id: string | null; title: string | null; status: string; step: string; version: number; published_version: number | null; updated_at: string }>).map((p) => ({ ...p, title: writing.title(p.title) }));
   const planFor = new Map(planRows.filter((p) => p.event_id).map((p) => [p.event_id as string, p]));
   // O-2: a plan with its own time starts then, not when the calendar event does. A failed read leaves the calendar's time.
   const own = plansMissing ? new Map() : (await readPlanWindows(sb, held.map((e) => e.id))).byEvent;
@@ -104,14 +106,14 @@ export async function getPractice(sb: Sb, ctx: CoachChatContext, input: { since_
     practices: held.map((e) => {
       const plan = planFor.get(e.id);
       const time = own.get(e.id);
-      return { event_id: e.id, title: e.title, starts_at: e.start_time, plan: plan ? { plan_id: plan.id, title: plan.title, status: plan.status, published: plan.published_version != null, ...(time ? { starts_at: time.start, ends_at: time.end } : {}) } : null };
+      return { event_id: e.id, title: writing.title(e.title), starts_at: e.start_time, plan: plan ? { plan_id: plan.id, title: plan.title, status: plan.status, published: plan.published_version != null, ...(time ? { starts_at: time.start, ends_at: time.end } : {}) } : null };
     }),
     plans: planRows.map((p) => ({ plan_id: p.id, title: p.title, status: p.status, published: p.published_version != null, updated_at: p.updated_at })),
     sessions_logged: { total: (sessions.data ?? []).length, by_player: [...logged].map(([id, n]) => ({ player: names.get(id) ?? 'A player', sessions: n })).sort((a, b) => b.sessions - a.sessions) },
   };
-  const note = plansMissing ? 'Practice plans are not set up for this team yet, so only practices and logged sessions are shown.' : null;
+  const note = [plansMissing ? 'Practice plans are not set up for this team yet, so only practices and logged sessions are shown.' : null, writing.note()].filter(Boolean).join(' ') || null;
   const none = held.length === 0 && planRows.length === 0 && (sessions.data ?? []).length === 0;
-  return envelope(none ? `Nothing practice-related in the last ${days} days.` : `${held.length} practice${held.length === 1 ? '' : 's'} and ${planRows.length} plan${planRows.length === 1 ? '' : 's'} in the last ${days} days.`, detail, none ? 'empty' : plansMissing ? 'partial' : 'complete', note);
+  return envelope(none ? `Nothing practice-related in the last ${days} days.` : `${held.length} practice${held.length === 1 ? '' : 's'} and ${planRows.length} plan${planRows.length === 1 ? '' : 's'} in the last ${days} days.`, detail, none ? 'empty' : note ? 'partial' : 'complete', note);
 }
 
 /** Titles, folders and whether players can see each: never a file's contents. */
@@ -120,15 +122,21 @@ export async function getDocuments(sb: Sb, ctx: CoachChatContext, input: { folde
   // Files only: a practice-plan row (N-00 010400, file_url NULL) is read as a plan by the practice reads, not as a document (N-10 shim).
   let q = sb.from('golf_documents').select('id, title, folder, category, is_public, updated_at').eq('team_id', ctx.team_id).eq('is_test', false).not('file_url', 'is', null).order('updated_at', { ascending: false }).limit(limit);
   if (input.folder) q = q.eq('folder', input.folder);
+  // The model passes back what it was shown; no folder is really called this.
+  if (input.folder === TITLE_LEFT_OUT) return envelope('That folder’s name isn’t included, so ask for its documents without a folder.', { documents: [], folders: [] }, 'empty');
   const { data, error } = await q;
   if (error) {
     await failed('getDocuments failed', 'coachhelm.ask.documents', ctx, error);
     return unavailableEnvelope('Could not read Documents.', 'The documents query failed.');
   }
-  const docs = (data ?? []).map((d) => ({ document_id: d.id, title: d.title, folder: d.folder, category: d.category, players_can_see: d.is_public === true, updated_at: d.updated_at }));
+  const writing = freeWriting(ctx);
+  // A folder is one piece of writing however many files are in it.
+  const folderName = new Map([...new Set((data ?? []).map((d) => d.folder))].map((f) => [f, writing.title(f)]));
+  const docs = (data ?? []).map((d) => ({ document_id: d.id, title: writing.title(d.title), folder: folderName.get(d.folder) ?? null, category: d.category, players_can_see: d.is_public === true, updated_at: d.updated_at }));
   const folders = [...new Set(docs.map((d) => d.folder).filter((f): f is string => !!f))];
   if (docs.length === 0) return envelope(input.folder ? `Nothing in ${input.folder}.` : 'No documents yet.', { documents: [], folders }, 'empty');
-  return envelope(`${docs.length} document${docs.length === 1 ? '' : 's'}${input.folder ? ` in ${input.folder}` : ''}.`, { documents: docs, folders }, docs.length >= limit ? 'partial' : 'complete', docs.length >= limit ? `Only the ${limit} most recently changed are listed.` : null);
+  const note = [docs.length >= limit ? `Only the ${limit} most recently changed are listed.` : null, writing.note()].filter(Boolean).join(' ') || null;
+  return envelope(`${docs.length} document${docs.length === 1 ? '' : 's'}${input.folder ? ` in ${input.folder}` : ''}.`, { documents: docs, folders }, note ? 'partial' : 'complete', note);
 }
 
 const DAYS_CAP = 14;

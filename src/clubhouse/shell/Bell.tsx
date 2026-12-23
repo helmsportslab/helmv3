@@ -21,7 +21,7 @@ import { chAfterArrival } from '../lib/nav-motion';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { useChPhone } from '../lib/use-phone';
 import { useSectionSwitch } from './section-switch';
-import { BellSheet } from './BellSheet';
+import { BellPane } from './BellPane';
 import { useGlassBlur } from './glass-blur';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
@@ -30,6 +30,7 @@ import { TEAM_SWITCH_REFUSED, teamSwitchFor } from './team-switch';
 import { chReport, chTrail } from '../lib/track';
 import { useAction, type ServerResult } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
+import { Tooltip } from '../ui/Tooltip';
 import { useOverlayScrollLock } from '../lib/overlay-scroll';
 
 /**
@@ -46,11 +47,23 @@ export interface ChBellApi {
   unread: number;
   load: () => Promise<ServerResult<{ items: UnifiedNotificationItem[] }>>;
   markRead: (item: UnifiedNotificationItem) => Promise<unknown>;
-  markAll: () => Promise<ServerResult<unknown>>;
-  refetchCount: () => void;
+  /** Marks every unread one read, up to the newest one named (a feed time, in the server's words). */
+  markAll: (upTo?: string) => Promise<ServerResult<unknown>>;
+  refetchCount: () => void | Promise<void>;
 }
 
 const FEED_LIMIT = 30;
+
+/** What one Mark all read cleared: the rows, how many the badge counted, and the newest of them. */
+interface Cleared {
+  keys: ReadonlySet<string>;
+  count: number;
+  upTo: string | undefined;
+}
+/** When a held row reads as read: the server's own time replaces it once it is written. */
+const CLEARED_AT = new Date(0).toISOString();
+/** The feed's newest time, in the server's own words. */
+const newestOf = (items: readonly UnifiedNotificationItem[]) => items.reduce<string | undefined>((top, i) => (top === undefined || Date.parse(i.created_at) > Date.parse(top) ? i.created_at : top), undefined);
 
 /**
  * The drop's arrival and its tapped close, as every sheet's (motion spec 15 Nov 3.4, S3.2): in over the reveal beat, 520ms,
@@ -108,8 +121,8 @@ function useLiveBell(): ChBellApi {
           // The action answers { success: false } rather than throwing; the bell needs the answer to put the row back.
           return r;
         }),
-      markAll: () => markAllNotificationsRead(),
-      refetchCount: () => void refetch(),
+      markAll: (upTo?: string) => markAllNotificationsRead(upTo),
+      refetchCount: refetch,
     }),
     [badges.notificationsUnread, badges.calendarNotifications, refetch],
   );
@@ -372,9 +385,29 @@ export function Bell() {
     return () => cancelAnimationFrame(frame);
   }, [phone, open, moving]);
 
-  const markAll = useAction('shell.markAllRead', api.markAll, { done: 'All notifications marked read', failed: 'Couldn’t mark your notifications read', code: 'CH-1001' });
-
   const toast = useToast();
+  /**
+   * Mark all read, held behind its Undo: these read as read on screen at once, whatever the feed answers meanwhile, and
+   * the write goes when Undo stops being offered. Undo is the write never sent, so it puts every unread mark back.
+   */
+  const [cleared, setCleared] = useState<Cleared | null>(null);
+  const clearing = useRef<(() => void) | null>(null);
+  const flushCleared = useCallback(() => clearing.current?.(), []);
+  const markAll = useAction(
+    'shell.markAllRead',
+    async (c: Cleared) => {
+      const r = await api.markAll(c.upTo);
+      if (r.success || r.ok) {
+        setItems((prev) => (prev ? markLocallyRead(prev, c.keys, new Date().toISOString()) : prev));
+        // The badge's count comes down before the hold lifts, so it never flashes back up between the two.
+        await api.refetchCount();
+      }
+      return r;
+    },
+    // The toast said it as it was cleared; only a write that fails has more to say.
+    { done: '', failed: 'Couldn’t mark your notifications read', code: 'CH-1001' },
+    (result, copy) => (result.success ? { ...copy, quiet: true } : copy),
+  );
   /** The server did not keep a read: it answered `success: false` (the action returns that rather than throwing). */
   const refused = (r: unknown) => !!r && typeof r === 'object' && ((r as { success?: unknown }).success === false || (r as { ok?: unknown }).ok === false);
   /**
@@ -417,17 +450,46 @@ export function Bell() {
     // the badge's count, and each was a long frame in the middle of the slide (WebKit, production build, 2026-10-16).
     window.setTimeout(() => void writeRead(unreadOnes), chSpringCurve('smooth').ms + 80);
   };
-  const markAllNow = async () => {
-    const before = items;
-    const at = new Date().toISOString();
-    setItems((prev) => prev?.map((i) => ({ ...i, read_at: i.read_at ?? at })) ?? prev);
-    const r = await markAll.run();
-    if (r.success) api.refetchCount();
-    else setItems(before);
-  };
-
   const golfUser = useGolfUserOptional();
   const activeTeamId = golfUser?.teamId ?? null;
+  const markAllNow = () => {
+    if (!items) return;
+    flushCleared();
+    const mine: Cleared = { keys: new Set(items.filter(isUnread).map(notificationKey)), count: api.unread, upTo: newestOf(items) };
+    const run = () => {
+      clearing.current = null;
+      void markAll.run(mine).finally(() => setCleared((c) => (c === mine ? null : c)));
+    };
+    clearing.current = run;
+    setCleared(mine);
+    toast({
+      title: 'All notifications marked read',
+      replace: 'bell-mark-all',
+      action: {
+        label: 'Undo',
+        run: () => {
+          if (clearing.current !== run) return;
+          clearing.current = null;
+          setCleared(null);
+          haptic('select');
+        },
+      },
+      onExpire: () => {
+        if (clearing.current === run) flushCleared();
+      },
+    });
+  };
+  // Leaving the page writes it, and so does a team switch, which takes the toast (and its Undo) away without a word.
+  useEffect(() => {
+    window.addEventListener('pagehide', flushCleared);
+    return () => {
+      window.removeEventListener('pagehide', flushCleared);
+      flushCleared();
+    };
+  }, [flushCleared, activeTeamId]);
+  /** The feed as the panel shows it. */
+  const shown = useMemo(() => (items && cleared ? markLocallyRead(items, cleared.keys, CLEARED_AT) : items), [items, cleared]);
+
   const switchable = useMemo(() => (golfUser ? (teamSwitchFor(golfUser)?.choices.map((c) => c.id) ?? []) : []), [golfUser]);
   const activeTeamName = golfUser?.coachTeams?.find((t) => t.id === activeTeamId)?.name ?? golfUser?.teamName ?? 'this team';
   const switchFailed = (teamName: string, body: string) => {
@@ -463,7 +525,8 @@ export function Bell() {
       return;
     }
     chTrail('bell open notification', { category: item.category });
-    if (isUnread(item)) {
+    // One Mark all read still holds behind its Undo is written on its own, so an Undo later leaves it read.
+    if (isUnread(item) || cleared?.keys.has(notificationKey(item))) {
       const at = new Date().toISOString();
       setItems((prev) => prev?.map((i) => (i.id === item.id && i.source === item.source ? { ...i, read_at: at } : i)) ?? prev);
       void writeRead([item]);
@@ -480,53 +543,54 @@ export function Bell() {
     }
   };
 
-  const unread = api.unread;
+  const unread = cleared ? Math.max(0, api.unread - cleared.count) : api.unread;
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
   // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
-  const listed = items?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
-  const olderUnread = !listFailed && items && listed >= FEED_LIMIT ? Math.max(0, unread - items.filter(countsInBell).length) : 0;
+  const listed = shown?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
+  const olderUnread = !listFailed && shown && listed >= FEED_LIMIT ? Math.max(0, unread - shown.filter(countsInBell).length) : 0;
   return (
     <>
-      <button data-ctl="CTL-P001-010"
-        ref={btn}
-        type="button"
-        className="ch-btn ch-btn--ghost ch-iconbtn ch-bell"
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        title="Notifications"
-        aria-expanded={open}
-        aria-controls={id}
-        onPointerDown={() => {
-          if (open) return;
-          setRested(false);
-          setPrimed(true);
-          window.clearTimeout(unprime.current);
-          // Cleared when the bell opens.
-          unprime.current = window.setTimeout(() => {
-            if (openRef.current) return;
-            setPrimed(false);
-            setRested(true);
-          }, 1500);
-        }}
-        onClick={() => {
-          // CH-1705: the bell opens silently (opening is not an outcome); CH-1612: on the phone its sheet rises over a scrim; CH-1805: it is a dialog.
-          if (open) return close(false);
-          chTrail('bell open');
-          sw?.setOpen(false);
-          window.clearTimeout(unprime.current);
-          setRested(false);
-          setOpen(true);
-        }}
-      >
-        <Icon icon={BellIcon} size={16} />
-        {unread > 0 && (
-          <span className="ch-bell__count ch-num" aria-hidden>
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </button>
+      <Tooltip label="Notifications">
+        <button data-ctl="CTL-P001-010"
+          ref={btn}
+          type="button"
+          className="ch-btn ch-btn--ghost ch-iconbtn ch-bell"
+          aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+          aria-expanded={open}
+          aria-controls={id}
+          onPointerDown={() => {
+            if (open) return;
+            setRested(false);
+            setPrimed(true);
+            window.clearTimeout(unprime.current);
+            // Cleared when the bell opens.
+            unprime.current = window.setTimeout(() => {
+              if (openRef.current) return;
+              setPrimed(false);
+              setRested(true);
+            }, 1500);
+          }}
+          onClick={() => {
+            // CH-1705: the bell opens silently (opening is not an outcome); CH-1612: on the phone its sheet rises over a scrim; CH-1805: it is a dialog.
+            if (open) return close(false);
+            chTrail('bell open');
+            sw?.setOpen(false);
+            window.clearTimeout(unprime.current);
+            setRested(false);
+            setOpen(true);
+          }}
+        >
+          <Icon icon={BellIcon} size={16} />
+          {unread > 0 && (
+            <span className="ch-bell__count ch-num" aria-hidden>
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
+        </button>
+      </Tooltip>
       {hydrated &&
         createPortal(
           <>
@@ -590,15 +654,15 @@ export function Bell() {
                 {/* No OverlayScrollLock: freezing the body re-lays out the whole page in the drop's first frame (and again as
                     it closes), the stutter. The drop covers the screen and takes the touches (touch-action in shell.css),
                     and its list contains its own scroll, so the page under it cannot move anyway. */}
-                <BellSheet
+                <BellPane
                   open={open}
-                  items={items}
+                  items={shown}
                   failed={listFailed}
                   olderUnread={olderUnread}
                   activeTeamId={activeTeamId}
                   markAllPending={markAll.pending}
                   onRetry={() => setAttempt((x) => x + 1)}
-                  onMarkAll={() => void markAllNow()}
+                  onMarkAll={markAllNow}
                   onOpen={openItem}
                   onClear={clearItems}
                 />
@@ -647,16 +711,16 @@ export function Bell() {
                     className="ch-gl-panel ch-gl-bell"
                     style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: GLASS_W }}
                   >
-                    <BellSheet
+                    <BellPane
                       glass
                       open={open}
-                      items={items}
+                      items={shown}
                       failed={listFailed}
                       olderUnread={olderUnread}
                       activeTeamId={activeTeamId}
                       markAllPending={markAll.pending}
                       onRetry={() => setAttempt((x) => x + 1)}
-                      onMarkAll={() => void markAllNow()}
+                      onMarkAll={markAllNow}
                       onOpen={openItem}
                       onClear={clearItems}
                     />

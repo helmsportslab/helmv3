@@ -109,6 +109,24 @@ describe('Top bar part A: the Team switcher', () => {
   });
 });
 
+describe('the page’s name and the search field (every-page-16)', () => {
+  const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
+  const rule = (selector: string) => css.slice(css.indexOf(`\n  ${selector} {`)).split('}')[0]!;
+
+  it('the field holds a place in the row, so a long name can’t run under it', () => {
+    expect(rule('.ch-topbar__find')).not.toMatch(/position: absolute/);
+    expect(rule('.ch-topbar__find')).toMatch(/flex: 0 1 min\(44%, 560px\);/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs')).toMatch(/flex: 1 1 0;/);
+    expect(rule('.ch-topbar__find ~ .ch-topbar__actions')).toMatch(/flex: 1 1 /);
+  });
+
+  it('a name too long for its place ends in an ellipsis, and the section before it gives way first', () => {
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb > :not(svg)')).toMatch(/text-overflow: ellipsis;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb')).toMatch(/flex: 0 3 auto;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb:last-child')).toMatch(/flex-shrink: 1;/);
+  });
+});
+
 describe('the search field beside CoachHelm’s switch', () => {
   const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
   const beside = (rule: string) => css.slice(css.indexOf('/* CoachHelm’s views put'.replace('’', "'"))).includes(rule);

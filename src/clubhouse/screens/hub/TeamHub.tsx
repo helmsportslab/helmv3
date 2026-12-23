@@ -384,6 +384,25 @@ export function TeamHub({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coach, tab, writes]);
 
+  // Announcements does the same for ordinary posts, up to the newest one it shows: once a visit, and again only if a newer
+  // post arrives while the tab is open. A post that asks for a Got it counts until it has one.
+  const newestPost = coach || data.announcements.error ? '' : data.announcements.rows.reduce((at, a) => (a.createdAt > at ? a.createdAt : at), '');
+  const postsSeen = useRef('');
+  useEffect(() => {
+    if (tab !== 'ann' || !newestPost || newestPost <= postsSeen.current || !writes.markAnnouncementsSeen) return;
+    postsSeen.current = newestPost;
+    void writes
+      .markAnnouncementsSeen(newestPost)
+      .then((res) => {
+        const seen = normalise(res);
+        if (seen.success) recount();
+        else chReport(new Error(seen.error || 'announcements seen mark failed'), { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' });
+      })
+      .catch((err: unknown) => chReport(err, { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' }));
+    // recount reads the badge context of this render; it is stable enough for a one-off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestPost, tab, writes]);
+
   const onReply = reply;
   const onAck = ack;
   const onToggle = toggle;

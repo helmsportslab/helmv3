@@ -234,7 +234,7 @@ describe('100101 100102 Team Hub · Tasks (a player has the tab; the coach’s b
     expect(board.querySelector('.ch-hn-sum > span.is-warn')?.textContent).toContain('overdue');
     expect(within(board).getByText('Player assignments: 13 of 23 done')).toBeTruthy();
     expect(board.querySelector('.ch-hn-track')?.getAttribute('aria-hidden')).toBe('true');
-    expect(within(board).getByText('No player has finished the overdue task.').className).toContain('is-warn');
+    expect(within(board).getByText('The overdue task hasn’t been done by anyone.').className).toContain('is-warn');
   });
 
   it('each task shows its completion as a figure with a track, not a ring', () => {

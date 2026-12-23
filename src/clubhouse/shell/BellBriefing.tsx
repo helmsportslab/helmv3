@@ -4,13 +4,14 @@ import { ArrowRight, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, unreadIn, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
-import { EmptyState, Skeleton } from '../ui/States';
+import { EmptyState } from '../ui/States';
+import { BellSkeleton } from './BellSkeleton';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BellAvatar } from './BellCards';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
-import { KIND_WORDS, briefingKicker, briefingLine, buttonWordFor, kindCounts } from './bell-briefing';
+import { KIND_WORDS, briefingKicker, buttonWordFor, kindCounts } from './bell-briefing';
 import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
 import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
@@ -80,24 +81,10 @@ export function BellBriefing({
 
       {failed ? (
         <div className="ch-bb__plate">
-          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Try again." onRetry={onRetry} />
+          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={onRetry} />
         </div>
       ) : items === null ? (
-        <div role="status" className="ch-bb__skel" aria-busy="true" aria-label="Loading notifications" data-ch-code="CH-1401">
-          <span className="ch-bb__skel-brief" />
-          <div className="ch-bb__list">
-            {[0, 1, 2].map((k) => (
-              <div key={k} className="ch-bb__skel-row">
-                <Skeleton width={40} height={40} radius={20} />
-                <span>
-                  <Skeleton width="46%" height={12} />
-                  <Skeleton width="82%" height={12} />
-                  <Skeleton width="60%" height={12} />
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <BellSkeleton />
       ) : all.length === 0 ? (
         <div className="ch-bb__plate">
           <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
@@ -105,7 +92,7 @@ export function BellBriefing({
       ) : (
         <>
           {waiting.length > 0 ? (
-            <button data-ctl="CTL-P001-065" type="button" className="ch-bb__brief" onClick={onGoThrough} aria-label={`${unreadTotal} unread. ${briefingLine(waiting)} Go through them one at a time`}>
+            <button data-ctl="CTL-P001-065" type="button" className="ch-bb__brief" onClick={onGoThrough}>
               <span className="ch-bb__t1">
                 <span className="ch-bb__kick">{briefingKicker(waiting)}</span>
               </span>
@@ -127,7 +114,7 @@ export function BellBriefing({
                   <i key={c.kind} data-kind={c.kind} style={{ flexGrow: c.n }} />
                 ))}
               </span>
-              <span className="ch-bb__kinds" aria-hidden="true">
+              <span className="ch-bb__kinds">
                 {kindCounts(waiting).map((c) => (
                   <span key={c.kind} className="ch-bb__kc">
                     <Icon icon={CH_NOTIFICATION_KIND[c.kind].icon} size={14} />
@@ -136,7 +123,7 @@ export function BellBriefing({
                   </span>
                 ))}
               </span>
-              <span className="ch-bb__go" aria-hidden="true">
+              <span className="ch-bb__go">
                 Go through {waiting.length}
                 <Icon icon={ArrowRight} size={16} />
               </span>

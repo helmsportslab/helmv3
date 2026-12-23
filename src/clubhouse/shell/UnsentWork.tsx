@@ -108,10 +108,10 @@ function SignOutQuestion({ userId }: { userId: string }) {
       initialFocus="[data-ch-confirm-cancel]"
       footer={
         <>
-          <Button data-ctl="CTL-P001-090" variant="secondary" onClick={() => settle('stay')} data={{ 'data-ch-confirm-cancel': '' }}>
+          <Button data-ctl="CTL-P001-100" variant="secondary" onClick={() => settle('stay')} data={{ 'data-ch-confirm-cancel': '' }}>
             Stay signed in
           </Button>
-          <Button data-ctl="CTL-P001-091" variant="danger" onClick={() => settle('leave')}>
+          <Button data-ctl="CTL-P001-101" variant="danger" onClick={() => settle('leave')}>
             {`Sign out and lose ${it}`}
           </Button>
         </>
