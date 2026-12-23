@@ -275,8 +275,10 @@ exists.
 Take them signed in to the **review team** only (§8), never a real team, so no
 real person's name or score is on the store. Run
 `e2e/appstore-screenshots.spec.ts`: it stops when a screen is not the one it
-expects, so a wrong picture can't slip through. In this order, and the first
-two are what people see in search:
+expects, so a wrong picture can't slip through, and takes nothing with any other
+account. Pictures 1 and 5 need something made by hand first (an open round, a
+question to CoachHelm); the script says what to copy. In this order, and the
+first two are what people see in search:
 
 1. **Logging a shot**, on the course
 2. **Strokes gained**, where a player's strokes go

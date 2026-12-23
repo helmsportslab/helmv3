@@ -240,7 +240,7 @@ export function generatePushPayload(
       };
     default:
       return {
-        title: 'Helm Sports',
+        title: 'GolfHelm',
         body: 'You have a new notification',
         data: { url: baseUrl, type },
       };
