@@ -58,6 +58,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('Home’s “Message team” (item 44)', () => {
+  it('opens the Team Channel, never a coach-made group that happens to be older', async () => {
+    tables.current = {
+      ...base(),
+      // A group made before the channel: the old read took whichever group chat came first.
+      golf_conversations: (filters) => ({ data: filters.some(([k, args]) => k === 'eq' && args[0] === 'is_team_channel') ? [{ id: 'channel' }] : [{ id: 'older-group' }] }),
+    };
+    expect((await loadCoachHome({ teamId: 't1', coachName: 'Dana' })).teamChatId).toBe('channel');
+  });
+});
+
 describe('Home reads: how deep', () => {
   it('coach: the timezone, roster, team, team chat, events (with the trips and the events past the week, F-0001, F-0006) and what’s waiting (join requests, this week’s replies, tasks) go together; the rounds, the Tour’s marks and the replies follow; only the newest rounds’ cards and the four parts’ cache wait for the rounds (three round trips, not five)', async () => {
     const waves = readWaves();

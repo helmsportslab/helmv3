@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1991 controls in 449 files; 21 forward their caller's id.
+2001 controls in 451 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -830,7 +830,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P007 Messages
 
-157 controls.
+167 controls.
 
 ### `src/clubhouse/screens/messages/ComposerPlusV2.tsx`
 
@@ -896,7 +896,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/Details.tsx`
 
-- CTL-P007-040 61 `IconButton` "Close details" (button, onClick)
+- CTL-P007-040 63 `IconButton` "Close details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/NewMessage.tsx`
 
@@ -913,7 +913,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/PhoneDetails.tsx`
 
-- CTL-P007-048 107 `Link` "Schedule" (link, href) CH-7213
+- CTL-P007-048 111 `Link` "Schedule" (link, href) CH-7213
 
 ### `src/clubhouse/screens/messages/details/PhoneNewMessage.tsx`
 
@@ -926,6 +926,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P007-055 327 `div` "Send" (onClick)
 - CTL-P007-056 328 `AttachButton` "Attach a file (ledger)" (button)
 - CTL-P007-057 342 `button` "Send" (button, onClick)
+
+### `src/clubhouse/screens/messages/details/group-admin.tsx`
+
+- CTL-P007-170 33 `Button` "Rename group" (button, onClick)
+- CTL-P007-171 37 `Button` "Hand over group" (button, onClick)
+- CTL-P007-177 83 `Button` "Add {name} back" (button, onClick)
+- CTL-P007-172 126 `Button` "Cancel" (button, onClick)
+- CTL-P007-173 129 `Button` "{Saving…|Save}" (button, onClick)
+- CTL-P007-174 163 `Button` "Cancel" (button, onClick)
+- CTL-P007-175 167 `Button` "{Handing over…|Hand over to {fi…" (button, onClick)
+- CTL-P007-176 182 `Button` "Choose {name}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/group-modals.tsx`
 
@@ -988,10 +999,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/overlays/bubble-actions.tsx`
 
-- CTL-P007-080 108 `button` "{label}, {count}{, including yo…" (button, onClick)
-- CTL-P007-081 156 `button` "{Take back your reaction|React …" (button, onClick)
-- CTL-P007-082 482 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
-- CTL-P007-083 542 `button` "{label}" (button, onClick, role=menuitem)
+- CTL-P007-080 109 `button` "{label}, {count}{, including yo…" (button, onClick)
+- CTL-P007-081 157 `button` "{Take back your reaction|React …" (button, onClick)
+- CTL-P007-082 484 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
+- CTL-P007-083 544 `button` "{label}" (button, onClick, role=menuitem)
 
 ### `src/clubhouse/screens/messages/overlays/message-modals.tsx`
 
@@ -1070,6 +1081,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P007-127 370 `div` "Composer field edge (ledger)" (onClick)
 - CTL-P007-128 428 `Button` "Keep my draft" (button, onClick)
 - CTL-P007-129 431 `Button` "Replace" (button, onClick)
+
+### `src/clubhouse/screens/messages/thread/EditedMark.tsx`
+
+- CTL-P007-168 29 `button` "Edited" (button, onClick)
+- CTL-P007-169 37 `Button` "Close" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/MessageText.tsx`
 

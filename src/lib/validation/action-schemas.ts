@@ -72,7 +72,8 @@ export const WatchlistSchemas = {
 export const MessageSchemas = {
   send: z.object({
     conversation_id: CommonSchemas.uuid,
-    content: z.string().min(1, 'Message cannot be empty').max(5000).trim(),
+    // Trimmed first: words that are only spaces are no words, and the limit counts what is kept.
+    content: z.string().trim().min(1, 'Message cannot be empty').max(5000, 'Messages can be at most 5,000 characters.'),
     // Client-generated id for the optimistic row (see use-golf-messages.ts).
     // Optional: baseball's send path and any golf caller that predates this
     // don't send one, and `sendMessage` falls back to the DB default

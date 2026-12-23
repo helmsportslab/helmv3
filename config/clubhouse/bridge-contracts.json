@@ -8870,6 +8870,39 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70657,
+    "page": "P007",
+    "category": 6,
+    "item": 57,
+    "name": "EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD",
+    "chCode": "CH-7221",
+    "meaning": "Earlier versions of an edited message don’t load (\"Edited\" pressed)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70658,
+    "page": "P007",
+    "category": 6,
+    "item": 58,
+    "name": "RENAMING_A_GROUP_FAILS",
+    "chCode": "CH-7038",
+    "meaning": "Renaming a group fails (a coach's Rename group, Save)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70659,
+    "page": "P007",
+    "category": 6,
+    "item": 59,
+    "name": "HANDING_A_GROUP_OVER_FAILS",
+    "chCode": "CH-7039",
+    "meaning": "Handing a group to another coach fails (the maker's Hand over group)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,

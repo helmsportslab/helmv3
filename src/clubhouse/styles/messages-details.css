@@ -739,3 +739,21 @@
     outline-offset: -1px;
   }
 }
+
+/* Rename and hand over (item 37): two quiet buttons under the group's name, on the desktop column and the phone page. */
+.ch-msd-admin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ch-space-2);
+}
+
+/* Someone who left with the team and is back (item 39): a people row that states a fact, not one you press. */
+.ch-msd-back {
+  cursor: default;
+}
+
+/* The details column scrolls. Its cards keep their height: left to shrink, they were cut off once the column was full. */
+[data-ch-ms-v2] .ch-msd-det__in > * {
+  flex-shrink: 0;
+}

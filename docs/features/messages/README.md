@@ -85,6 +85,23 @@ One rule for messages and kept Practice scores (`src/clubhouse/lib/unsent-work.t
 Other people's words stay covered in the thread, and the inbox line reads
 "Message not shown yet" until the block list loads. Search waits for it too.
 
+## Edits, groups, marks and suspensions (2026-12-23)
+
+Each needs a held migration (`supabase/migrations/HELD.md`, 20261223090000 to
+090700). Until it is applied the app says so, offers nothing, or keeps the old
+behaviour.
+
+- **Edit** for 15 minutes; earlier text is kept and shown from "Edited".
+- **Rules**: no blank text, 5,000 letters at most, the server sets the sent time,
+  and only a group can be left.
+- **Mark as unread** is saved on the account and counts 1.
+- **Groups**: any coach in one renames it; its maker hands it to another coach.
+  Someone who left the team and is back can be added back by the maker.
+- **Who reads a group's row**: its members; the whole team reads only the Team
+  Channel's.
+- **Suspend**: `/admin/reports` suspends the sender of a reported message and
+  lifts it again. The sign-in ban covers every Helm app on that account.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 
