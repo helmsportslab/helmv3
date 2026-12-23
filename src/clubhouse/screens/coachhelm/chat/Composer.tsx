@@ -1,7 +1,7 @@
 'use client';
 
 import { Command, useCommandState } from 'cmdk';
-import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
+import { AtSign, CalendarDays, ChartColumn, Plus } from 'lucide-react';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import {
   ASK_RANGES,
@@ -28,6 +28,7 @@ import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { useAskDraft } from './drafts';
 import { Textarea } from '../../../ui/Input';
+import { AskSend, AskStop } from './ask-icons';
 
 /** The text box grows with its text and stops here; past it the box scrolls (a taller one hides the answer it is about). */
 const MAX_HEIGHT = 168;
@@ -488,10 +489,10 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
       >
         <span className="ink" aria-hidden="true" />
         <span className="g g-send" aria-hidden="true">
-          <Icon icon={ArrowUp} size={18} />
+          <Icon icon={AskSend} size={18} />
         </span>
         <span className="g g-stop" aria-hidden="true">
-          <Icon icon={Square} size={14} />
+          <Icon icon={AskStop} size={18} />
         </span>
       </button>
     </Tooltip>

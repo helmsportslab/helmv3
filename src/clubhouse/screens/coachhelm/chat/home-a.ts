@@ -196,7 +196,7 @@ export function homeLine(data: ChAskData, { offline = false, out = false }: { of
   }
   if (data.noRounds) {
     const rows = setupRows(data.setup);
-    return { id: 'setup', text: stepsLeft(rows), mark: { kind: 'bar', fill: rows.filter((r) => r.done).length / rows.length, tone: 'gain' }, opens: 'setup' };
+    return { id: 'setup', text: stepsLeft(rows).replace(/\.$/, ''), mark: { kind: 'bar', fill: rows.filter((r) => r.done).length / rows.length, tone: 'gain' }, opens: 'setup' };
   }
   const count = Math.min(data.pulse?.findings.length ?? 0, 3);
   if (count > 0) return { id: 'findings', text: worthLabel(count), mark: null, opens: 'findings', count };

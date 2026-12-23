@@ -21,7 +21,7 @@ import { AskLoadingTop } from "./AskBack";
  * forest bar stood over the skeleton and turned to paper as the page landed (review, 21 Dec 2026).
  *
  * `thread`: the address opens a saved chat (`?c=`), so the wait is drawn as that chat, not as the new chat's home: the question
- * at the right, the answer's leaf (its two-line lead, the body and a card) and the composer docked under it. A coach opening a
+ * at the right, three lines of the answer and its chart between two hairlines, and the composer docked under it. A coach opening a
  * chat from History saw the empty home, then the thread replaced it (#6, preview 12 Nov).
  */
 function ThreadShape() {
@@ -35,16 +35,16 @@ function ThreadShape() {
           <Skeleton width="52%" height={44} radius={22} />
         </div>
         <div className="ch-ask-sk__leaf">
-          <SkelLine line={30} bar={20} width="90%" />
-          <SkelLine line={30} bar={20} width="62%" />
-          <SkelLine line={24} bar={13} width="96%" />
-          <SkelLine line={24} bar={13} width="92%" />
-          <SkelLine line={24} bar={13} width="48%" />
-          <Skeleton width="100%" height={176} radius={16} shape="solid" />
+          <SkelLine line={26} bar={14} width="96%" />
+          <SkelLine line={26} bar={14} width="92%" />
+          <SkelLine line={26} bar={14} width="48%" />
+          <div className="ch-ask-sk__chart">
+            <Skeleton width="100%" height={154} radius={12} shape="solid" />
+          </div>
         </div>
       </div>
       <div className="ch-ask-sk__dock" aria-hidden="true">
-        <Skeleton width="100%" height={60} radius={24} />
+        <Skeleton width="100%" height={60} radius={26} />
       </div>
     </>
   );
@@ -61,7 +61,7 @@ function HomeShape({ desk }: { desk?: boolean }) {
       </div>
       {desk && (
         <div className="ch-aka-home__box">
-          <Skeleton width="100%" height={150} radius={20} shape="solid" />
+          <Skeleton width="100%" height={162} radius={26} shape="solid" />
         </div>
       )}
       <div className="ch-ask-sk__line">

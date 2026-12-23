@@ -2077,14 +2077,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 407 `button` "Add to your question" (button)
-- CTL-P013-018 481 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-358 528 `button` "{rangeLabel}" (button, onClick)
-- CTL-P013-353 537 `Textarea` "Message box (ledger)" (onClick)
-- CTL-P013-019 563 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 579 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 589 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 610 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 408 `button` "Add to your question" (button)
+- CTL-P013-018 482 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-358 529 `button` "{rangeLabel}" (button, onClick)
+- CTL-P013-353 538 `Textarea` "Message box (ledger)" (onClick)
+- CTL-P013-019 564 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 580 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 590 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 611 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 

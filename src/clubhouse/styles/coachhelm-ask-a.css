@@ -450,7 +450,7 @@
   text-align: center;
 }
 .ch-ask.ch-ask-a .ch-aka-home::before {
-  flex: 0 1 176px;
+  flex: 0 1 166px;
   content: '';
 }
 .ch-ask.ch-ask-a .ch-aka-home::after {
@@ -2873,9 +2873,21 @@
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp.is-asking .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-ask-a-ring), var(--ch-ask-a-card-shadow);
 }
+.ch-ask.ch-ask-a .ch-aka-home__box .ch-ak-cscope {
+  gap: var(--ch-space-1_5);
+}
 .ch-ask.ch-ask-a .ch-aka-home__box .ch-ak-cscope span {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--ch-space-6) + var(--ch-space-0_5));
+  padding: 0 calc(var(--ch-space-2) + var(--ch-space-0_5));
+  border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grt);
   box-shadow: none;
+  color: var(--ch-ask-a-follow-ink);
+  font: var(--ch-type-ask-scope);
+  font-size: calc(13 * var(--ch-type-k-read));
+  font-weight: var(--ch-fw-500);
 }
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-qs {
   margin-block-start: var(--ch-space-2);
@@ -2889,7 +2901,84 @@
   font: var(--ch-type-ask-question-desk);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp.is-hero:not(.is-phone) .ch-ask-cmp__ta {
-  min-block-size: 52px;
+  min-block-size: 44px;
+  font-size: calc(17 * var(--ch-type-k-read));
+}
+/* The open box, as drawn: 26 corners, a deeper lift, and a plain row of tools under the words. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__box,
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__box:focus-within {
+  border-radius: var(--ch-radius-composer);
+  padding: var(--ch-space-4) calc(var(--ch-space-4) + var(--ch-space-0_5)) var(--ch-space-3);
+  box-shadow: var(--ch-ask-a-hero-shadow);
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp.is-asking .ch-ask-cmp__box,
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp.is-asking .ch-ask-cmp__box:focus-within {
+  box-shadow: var(--ch-ask-a-ring), var(--ch-ask-a-hero-shadow);
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__bar {
+  gap: calc(var(--ch-space-4) + var(--ch-space-0_5));
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__bar .ch-ask-cmp__chip,
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__bar .ch-ask-cmp__round {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-scope);
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__bar .ch-ask-cmp__round {
+  inline-size: var(--ch-space-5);
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__bar .ch-ask-cmp__chip.is-set {
+  color: var(--ch-ask-a-gr);
+}
+/* The docked box of a desk's thread. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-cmp.is-dock .ch-ask-cmp__box {
+  gap: var(--ch-space-1_5);
+  border-radius: var(--ch-radius-composer);
+  padding: calc(var(--ch-space-2) + var(--ch-space-0_5)) calc(var(--ch-space-2) + var(--ch-space-0_5)) var(--ch-space-2) calc(var(--ch-space-3) + var(--ch-space-0_5));
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-foot {
+  margin-block-start: var(--ch-space-2);
+  color: var(--ch-ask-a-ink3);
+  font-size: calc(12.5 * var(--ch-type-k-read));
+}
+
+/* RD-010, blocked keys: the same shape in the same place, icon and words in ink-3, no lift and no press. A filled key
+   takes the empty Send's faint fill. */
+.ch-ask.ch-ask-a button:disabled,
+.ch-ask.ch-ask-a button[aria-disabled='true'] {
+  box-shadow: none;
+  color: var(--ch-ask-a-ink3);
+  opacity: 1;
+  transform: none;
+  cursor: default;
+}
+.ch-ask.ch-ask-a button:disabled b,
+.ch-ask.ch-ask-a button[aria-disabled='true'] b,
+.ch-ask.ch-ask-a button:disabled svg,
+.ch-ask.ch-ask-a button[aria-disabled='true'] svg {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a button.ch-btn--primary:disabled,
+.ch-ask.ch-ask-a button.ch-btn--primary[aria-disabled='true'] {
+  background: var(--ch-ask-a-send-idle);
+}
+
+.ch-ask.ch-ask-a .ch-ask-sk__q .ch-skel {
+  border-radius: var(--ch-radius-panel) var(--ch-radius-panel) var(--ch-radius-tail) var(--ch-radius-panel) !important;
+}
+.ch-ask.ch-ask-a .ch-ask-sk__leaf {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-ask.ch-ask-a .ch-ask-sk__chart {
+  margin-block-start: calc(var(--ch-space-4) + var(--ch-space-0_5));
+  padding: var(--ch-space-4) 0 var(--ch-space-1_5);
+  border-block: var(--ch-hairline-w) solid var(--ch-ask-a-line);
 }
 
 /* Step 11, motion (MOTION.md). Every arrival below rides the existing ch-arrive keyframe (motion.css): it plays from the value
@@ -3038,6 +3127,10 @@
 /* Reduce Motion: a plain fade, nothing travels. The fades above that only fade keep their 180 ms (--ch-rm-animation); the rest
    lose the rise, drop, scale and slide, and the card, block and panel simply appear. */
 @media (prefers-reduced-motion: reduce) {
+  /* Fades only, and all at once: no staggering delays. */
+  .ch-ask.ch-ask-a * {
+    animation-delay: 0s !important;
+  }
   .ch-ask.ch-ask-a .ch-aka-home__mark,
   .ch-ask.ch-ask-a .ch-aka-home__hi h2,
   .ch-ask.ch-ask-a .ch-aka-line,

@@ -2515,6 +2515,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-hair: rgb(28 27 24 / 0.1);
   --ch-ask-a-card: #fffdf8;
   --ch-ask-a-card-shadow: 0 0 0 1px rgb(28 27 24 / 0.08), 0 12px 28px -18px rgb(10 51 31 / 0.4);
+  --ch-ask-a-hero-shadow: 0 0 0 1px rgb(28 27 24 / 0.09), 0 18px 40px -24px rgb(10 51 31 / 0.45);
   --ch-ask-a-alt-ring: 0 0 0 1px rgb(28 27 24 / 0.2);
   --ch-ask-a-follow-ring: 0 0 0 1px rgb(31 107 69 / 0.28);
   --ch-ask-a-follow-ink: var(--ch-green-700);
@@ -2553,6 +2554,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-hair: var(--ch-ask-a-line);
   --ch-ask-a-card: #1a1f1b;
   --ch-ask-a-card-shadow: var(--ch-elevation-card);
+  --ch-ask-a-hero-shadow: var(--ch-elevation-card);
   --ch-ask-a-alt-ring: 0 0 0 1px var(--ch-ask-a-line2);
   --ch-ask-a-follow-ring: 0 0 0 1px var(--ch-ask-a-line);
   --ch-ask-a-follow-ink: var(--ch-ask-a-ink);
