@@ -9,18 +9,16 @@ import {
   initPushListeners,
   flushPendingDeviceToken,
   PUSH_NAVIGATE_EVENT,
-  PUSH_RECEIVED_EVENT,
   type PushNavigateDetail,
-  type PushReceivedDetail,
 } from '@/lib/utils/push-registration';
-import { fairwayToast } from '@/components/fairway/feedback/ToastStack';
 
 export function CapacitorProvider() {
   const router = useRouter();
 
   /**
-   * Bridge the push listeners (plain module, registered once at boot) to the
-   * Next router and the toast stack, which only exist inside React.
+   * Bridge a tapped notification (plain module, registered once at boot) to
+   * the Next router, which only exists inside React. One that arrives while
+   * the app is open is the phone's to show: its banner is the only notice.
    *
    * Calling preventDefault() tells the emitter a listener handled the event,
    * so it skips its `window.location.href` fallback and we keep the SPA alive
@@ -35,21 +33,9 @@ export function CapacitorProvider() {
       router.push(url);
     };
 
-    const onReceived = (event: Event) => {
-      const { title, body, data } = (event as CustomEvent<PushReceivedDetail>).detail;
-      event.preventDefault();
-      const url = typeof data.url === 'string' ? data.url : null;
-      fairwayToast(title || 'New notification', {
-        description: body || undefined,
-        ...(url ? { action: { label: 'View', onClick: () => router.push(url) } } : {}),
-      });
-    };
-
     window.addEventListener(PUSH_NAVIGATE_EVENT, onNavigate);
-    window.addEventListener(PUSH_RECEIVED_EVENT, onReceived);
     return () => {
       window.removeEventListener(PUSH_NAVIGATE_EVENT, onNavigate);
-      window.removeEventListener(PUSH_RECEIVED_EVENT, onReceived);
     };
   }, [router]);
 

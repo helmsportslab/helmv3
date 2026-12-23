@@ -7,24 +7,18 @@ import { isSafeInternalPath, toSameOriginPath } from './safe-redirect';
 import { fwHaptic } from '@/lib/native-haptics';
 
 /**
- * Push events are surfaced to React as DOM CustomEvents rather than via a
+ * A tapped push is surfaced to React as a DOM CustomEvent rather than via a
  * store, because the Capacitor listeners are registered once at app boot from
  * a plain module that has no access to the router or to React context.
  *
- * Both are `cancelable`. A listener that has actually handled the event calls
+ * It is `cancelable`. A listener that has actually handled the event calls
  * `preventDefault()`, which makes `dispatchEvent` return false — that is how
  * the emitter distinguishes "a component took care of this" from "nothing was
  * mounted to hear it" and decides whether it still needs the hard fallback.
  */
 export const PUSH_NAVIGATE_EVENT = 'helm:push-navigate';
-export const PUSH_RECEIVED_EVENT = 'helm:push-received';
 
 export interface PushNavigateDetail { url: string }
-export interface PushReceivedDetail {
-  title: string;
-  body: string;
-  data: Record<string, unknown>;
-}
 
 /** Returns true when a listener claimed the event via preventDefault(). */
 function dispatchPushEvent(name: string, detail: unknown): boolean {
@@ -278,19 +272,10 @@ export async function initPushListeners(): Promise<void> {
       console.error('[Push] Registration failed:', describeError(error));
     }).catch(() => {});
 
-    // Foreground notifications are displayed by the system based on
-    // capacitor.config.ts presentationOptions: ["badge", "sound", "alert"].
-    // We additionally surface them in-app: previously this only console.log'd,
-    // so a notification arriving while the user was looking at the app updated
-    // nothing on screen.
-    PushNotifications.addListener('pushNotificationReceived', (notification) => {
-      fwHaptic('light');
-      dispatchPushEvent(PUSH_RECEIVED_EVENT, {
-        title: notification.title ?? '',
-        body: notification.body ?? '',
-        data: (notification.data ?? {}) as Record<string, unknown>,
-      });
-    }).catch(() => {});
+    // A push that arrives with the app open is the phone's to show: a banner,
+    // with its sound (capacitor.config.ts presentationOptions). The page drew a
+    // second notice of the same words until APP-C22, so nothing listens for
+    // `pushNotificationReceived`.
 
     // Tap handler — deep-link via the URL in the notification payload.
     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
