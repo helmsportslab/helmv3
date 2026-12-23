@@ -8,7 +8,7 @@
  *     never touch date columns
  *   - P2: multi-weekday create, series extension via a new rule, caps
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createFakeSupabase, type FakeSupabase } from '@/test/fixtures/fake-supabase';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,7 @@ function orFilter(expr: string): RowFilter {
     const col = clause.slice(0, firstDot);
     const op = clause.slice(firstDot + 1, secondDot);
     const value = clause.slice(secondDot + 1);
+    if (op === 'gte') return (row) => Date.parse(String(row[col])) >= Date.parse(value);
     if (op !== 'eq') throw new Error(`fake .or(): unsupported operator "${op}"`);
     return (row) => row[col] === value;
   });
@@ -373,8 +374,15 @@ function failNthInsert(n: number): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The seeded series are June 2026 and later: today is before them, so every date is still to come unless a test says so.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-05-20T12:00:00Z'));
   afterCallbacks = [];
   seed('u-coach');
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 // ===========================================================================
@@ -535,6 +543,24 @@ describe('deleteRecurringEvent — root promotion', () => {
     const result = await deleteRecurringEvent('ev-root', 'this');
     expect(result).toEqual({ success: false, error: 'Not authorized' });
     expect(events()).toHaveLength(3);
+  });
+
+  // PRAC-C11: cancelling a whole series deletes its past dates, and players' drill scores went with them.
+  it.each([['all', 'ev-c2'], ['this', 'ev-root']] as const)("scope '%s' keeps a practice that holds players' scores, and changes nothing", async (scope, id) => {
+    tables.golf_practice_plans = [{ id: 'plan-1', event_id: 'ev-root' }];
+    tables.golf_practice_drill_results = [{ id: 's1', plan_id: 'plan-1' }, { id: 's2', plan_id: 'plan-1' }];
+    const before = events().map((row) => ({ ...row }));
+    const result = await deleteRecurringEvent(id, scope);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('2 drill scores');
+    expect(events()).toEqual(before);
+  });
+
+  it("'thisAndFuture' after the scored date still deletes", async () => {
+    tables.golf_practice_plans = [{ id: 'plan-1', event_id: 'ev-root' }];
+    tables.golf_practice_drill_results = [{ id: 's1', plan_id: 'plan-1' }];
+    expect((await deleteRecurringEvent('ev-c2', '2026-06-08', 'thisAndFuture')).success).toBe(true);
+    expect(eventById('ev-root')).toBeDefined();
   });
 
   it('returns an error for an unknown event', async () => {
@@ -864,6 +890,8 @@ describe('editRecurringEvent — 52-row PostgREST series contract', () => {
           method: 'or',
           args: [`parent_event_id.eq.${INCIDENT_ROOT_ID},id.eq.${INCIDENT_ROOT_ID}`],
         },
+        // Only the dates still to come (calendar-03): the clock in this suite is 2026-05-20T12:00Z.
+        { method: 'gte', args: ['start_time', '2026-05-20T12:00:00.000Z'] },
         { method: 'select', args: ['id'] },
       ],
     },
@@ -1324,5 +1352,103 @@ describe('editRecurringEvent — who hears about a series edit (audit F11)', () 
   it('a new place still tells the players', async () => {
     expect((await edit({ location: 'Back nine' })).success).toBe(true);
     expect(afterCallbacks.length).toBeGreaterThan(0);
+  });
+});
+
+// ===========================================================================
+// calendar-03 (CAL-C05): the dates already played are the record. "All" is all upcoming.
+// ===========================================================================
+describe('a series edit or cancel leaves the dates that have started alone (calendar-03)', () => {
+  const day = (id: string, date: string, extra: Row = {}) =>
+    eventRow({ id, start_time: `${date}T14:00:00+00:00`, end_time: `${date}T15:00:00+00:00`, parent_event_id: 'p1', ...extra });
+  const mark = (id: string, eventId: string) => ({ id, event_id: eventId, player_id: 'pl-1', status: 'attended', player: { user_id: 'u-player' } });
+
+  beforeEach(() => {
+    seed('u-coach', {
+      ...seriesTables(),
+      golf_events: [
+        day('p1', '2026-06-01', { parent_event_id: null, recurrence_rule: RULE }),
+        day('p2', '2026-06-08'),
+        day('p3', '2026-06-15'),
+        day('n1', '2026-06-22'),
+        day('n2', '2026-06-29'),
+        day('n3', '2026-07-06'),
+      ],
+      golf_event_attendance: [mark('m1', 'p1'), mark('m2', 'p2'), mark('m3', 'p3')],
+    });
+    // Mid practice on 15 June: that one has started too.
+    vi.setSystemTime(new Date('2026-06-15T14:30:00Z'));
+  });
+
+  const ids = () => events().map((r) => r.id);
+
+  it("cancelling 'all' from a coming date keeps the 3 played dates and their marks", async () => {
+    expect(await deleteRecurringEvent('n1', 'all')).toEqual({ success: true });
+    expect(ids()).toEqual(['p1', 'p2', 'p3']);
+    expect(tables.golf_event_attendance).toHaveLength(3);
+    expect(eventById('p1')?.recurrence_rule).toBe(RULE);
+    expectNoOrphans();
+  });
+
+  it("cancelling 'all' from a played date, the first one included, keeps the played dates", async () => {
+    expect((await deleteRecurringEvent('p1', 'all')).success).toBe(true);
+    expect(ids()).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it("cancelling 'this and following' from a played date keeps the played dates", async () => {
+    expect((await deleteRecurringEvent('p2', '2026-06-08T14:00:00+00:00', 'thisAndFuture')).success).toBe(true);
+    expect(ids()).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('says so when every date has started, and removes nothing', async () => {
+    vi.setSystemTime(new Date('2026-08-01T00:00:00Z'));
+    const res = await deleteRecurringEvent('n1', 'all');
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('Every date in this series has already started, so there is nothing left to cancel.');
+    expect(ids()).toHaveLength(6);
+  });
+
+  it('cancels a series made before dates were linked by its coming dates only', async () => {
+    for (const row of events()) Object.assign(row, { parent_event_id: null, recurrence_rule: null });
+    expect((await deleteRecurringEvent('n1', 'all')).success).toBe(true);
+    expect(ids()).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it("a new place for 'all' goes on the coming dates only", async () => {
+    const res = await editRecurringEvent({ eventId: 'n1', originalStartDate: '2026-06-22T14:00:00+00:00', scope: 'all', timezoneOffset: 0, updates: { location: 'Back nine' } });
+    expect(res.success).toBe(true);
+    expect(events().map((r) => r.location)).toEqual([null, null, null, 'Back nine', 'Back nine', 'Back nine']);
+  });
+
+  it("a new time for 'all' moves the coming dates only", async () => {
+    const res = await editRecurringEvent({
+      eventId: 'n1', originalStartDate: '2026-06-22T14:00:00+00:00', scope: 'all', timezoneOffset: 0,
+      updates: { startDate: '2026-06-22', startTime: '16:00', endDate: '2026-06-22', endTime: '17:00' },
+    });
+    expect(res.success).toBe(true);
+    expect(events().map((r) => new Date(String(r.start_time)).getUTCHours())).toEqual([14, 14, 14, 16, 16, 16]);
+  });
+
+  it("'this and following' from a played date changes that one and the coming ones, not the played ones between", async () => {
+    const place = await editRecurringEvent({ eventId: 'p2', originalStartDate: '2026-06-08T14:00:00+00:00', scope: 'thisAndFuture', timezoneOffset: 0, updates: { location: 'Back nine' } });
+    expect(place.success).toBe(true);
+    expect(events().map((r) => r.location)).toEqual([null, 'Back nine', null, 'Back nine', 'Back nine', 'Back nine']);
+    const time = await editRecurringEvent({
+      eventId: 'p2', originalStartDate: '2026-06-08T14:00:00+00:00', scope: 'thisAndFuture', timezoneOffset: 0,
+      updates: { startDate: '2026-06-08', startTime: '16:00', endDate: '2026-06-08', endTime: '17:00' },
+    });
+    expect(time.success).toBe(true);
+    expect(events().map((r) => new Date(String(r.start_time)).getUTCHours())).toEqual([14, 16, 14, 16, 16, 16]);
+  });
+
+  it('a longer rule adds dates on the new schedule, not on the one the first practice was played at', async () => {
+    const res = await editRecurringEvent({
+      eventId: 'n1', originalStartDate: '2026-06-22T14:00:00+00:00', scope: 'all', timezoneOffset: 0,
+      updates: { location: 'Back nine', startDate: '2026-06-22', startTime: '16:00', endDate: '2026-06-22', endTime: '17:00', recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=1;COUNT=7' },
+    });
+    expect(res.success).toBe(true);
+    const added = events()[6];
+    expect(new Date(String(added?.start_time)).toISOString()).toBe('2026-07-13T16:00:00.000Z');
+    expect(added?.location).toBe('Back nine');
   });
 });

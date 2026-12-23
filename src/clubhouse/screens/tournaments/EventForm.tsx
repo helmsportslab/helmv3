@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateTournament } from '@/app/golf/actions/tournaments';
+import { updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { newRequestId } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
@@ -27,6 +28,7 @@ import { Input } from '../../ui/Input';
 
 const TITLE_ID = 'ch-tour-form-title';
 const NO_QUALIFIER = '';
+const NO_TRIP = '';
 
 /**
  * New event (plan 4.33, 5.2). The calendar editor's tournament section, on its own page: the same fields
@@ -66,6 +68,20 @@ const FIELD_IDS: Array<[keyof ChTourErrors, string]> = [
   ['resultsUrl', 'ch-tfx-results'],
 ];
 
+/** Moves the event's trip link: the new trip first, then the old one is let go, so a failure never leaves the event with none. */
+async function linkTrip(from: string, to: string, roundEventId: string | null): Promise<boolean> {
+  try {
+    if (to) {
+      if (!roundEventId) return false;
+      if (!(await updateGolfTravelItinerary({ id: to, event_id: roundEventId })).success) return false;
+    }
+    return !from || from === to || (await updateGolfTravelItinerary({ id: from, event_id: null })).success;
+  } catch {
+    // The event itself is saved: say only that the link is not.
+    return false;
+  }
+}
+
 function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
   const paths = useTourPaths();
   const router = useRouter();
@@ -77,6 +93,9 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
   // The version the page was opened at, and the one the last save returned: each save compares against it.
   const version = useRef<number | null>(data.initial.version);
   const [qualifierId, setQualifierId] = useState(NO_QUALIFIER);
+  // The link is saved on the trip, so a changed one is its own save after the event's (TRN-C19).
+  const savedTrip = editing ? (data.initial.itineraryId ?? NO_TRIP) : NO_TRIP;
+  const [tripId, setTripId] = useState(savedTrip);
   const [touched, setTouched] = useState(false);
   const [said, setSaid] = useState('');
   const [stale, setStale] = useState(false);
@@ -107,11 +126,16 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
           surfaced.current = true;
           return { success: false as const };
         }
-        const res = await updateTournament(data.eventId, toUpdateInput(state, data.timezone), version.current);
+        const input = toUpdateInput(state, data.timezone);
+        const res = await updateTournament(data.eventId, input, version.current);
         if (res.success) {
           version.current = res.data.version;
-          haptic('success');
-          toast({ title: `${state.name.trim()} is saved`, code: 'CH-16061' });
+          // A day taken off the event takes its calendar entry, and any trip link on it, with it: then the same trip is linked again.
+          const kept = (input.rounds ?? []).flatMap((r) => (r.id ? [r.id] : []));
+          const dayGone = data.initial.rounds.some((r) => r.eventId && !kept.includes(r.eventId));
+          const linked = tripId === savedTrip && !(tripId && dayGone) ? true : await linkTrip(savedTrip, tripId, kept[0] ?? null);
+          haptic(linked ? 'success' : 'warning');
+          toast({ title: `${state.name.trim()} is saved`, code: 'CH-16061', ...(linked ? {} : { body: 'The trip couldn’t be linked. Open Edit event to try again.' }) });
           router.push(paths.desk(data.eventId));
         } else {
           haptic('error');
@@ -128,6 +152,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
         requiresRsvp: false,
         attendeeIds: [],
         qualifierId: qualifierId || null,
+        itineraryId: tripId || null,
       });
       const { requestId: _unused, ...signature } = payload;
       const res = await createTournamentFromCalendar({ ...payload, requestId: requestIdFor(JSON.stringify(signature)) });
@@ -237,6 +262,19 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
                     value={qualifierId}
                     onChange={setQualifierId}
                     options={[{ value: NO_QUALIFIER, label: 'None' }, ...data.qualifiers.map((q) => ({ value: q.id, label: q.status === 'open' ? `${q.name} (open)` : q.name }))]}
+                  />
+                </div>
+              )}
+              {data.itineraries.length > 0 && (
+                <div className="ch-tour-lu-form__qual">
+                  <label htmlFor="ch-tour-form-trip" className="ch-tour-lu-form__lbl">
+                    Trip
+                  </label>
+                  <Select
+                    id="ch-tour-form-trip"
+                    value={tripId}
+                    onChange={setTripId}
+                    options={[{ value: NO_TRIP, label: 'None' }, ...data.itineraries.map((t) => ({ value: t.id, label: t.label }))]}
                   />
                 </div>
               )}

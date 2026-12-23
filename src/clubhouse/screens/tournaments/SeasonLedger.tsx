@@ -6,7 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { EmptyState } from '../../ui/States';
 import { SideScroll } from '../../ui/SideScroll';
 import { NoData } from '../../ui/NoData';
-import { countShort, finishOf, firstNames, holesLabel, tourDay, tourRange } from './format';
+import { countShort, finishOf, firstNames, holesLabel, teamFigure, tourDay, tourRange } from './format';
 import { Coverage, ToPar } from './parts';
 import { useTourPaths } from './paths';
 import type { ChTourEvent, ChTourPlayer, ChTourSeason } from './types';
@@ -99,7 +99,7 @@ function NoneYet() {
 /** One finished event as a desktop row: every cell under its header, the name the one link. */
 function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: string | null; players: readonly ChTourPlayer[] }) {
   const paths = useTourPaths();
-  const r = e.team.result;
+  const r = teamFigure(e);
   const lineup = e.entries.filter((x) => x.role === 'lineup').map((x) => x.playerId);
   return (
     <div className="ch-tour-led__row" role="row">
@@ -118,9 +118,10 @@ function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: st
         {holesLabel(e)} · {countShort(e.format)}
       </span>
       <span role="cell" className="is-r ch-tour-led__fin">
-        {r?.total != null ? (
+        {r ? (
           <>
             <span className="ch-num">{r.total}</span> <ToPar value={r.toPar} />
+            {r.through && <span className="ch-tour-led__t2">{r.through}</span>}
           </>
         ) : (
           <NoData />
@@ -149,7 +150,7 @@ function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: st
 /** One finished event as a phone row (board `tm-row`): name and date over the finish and the team's score. */
 function PhoneRow({ event: e, course, past }: { event: ChTourEvent; course: string | null; past: boolean }) {
   const paths = useTourPaths();
-  const r = e.team.result;
+  const r = teamFigure(e);
   const cardsOnly = e.coverage.withShots === 0;
   return (
     <li>
@@ -173,8 +174,9 @@ function PhoneRow({ event: e, course, past }: { event: ChTourEvent; course: stri
             {e.finish && <small> {finishOf(e.finish)}</small>}
           </b>
           <em className="ch-num">
-            {past || r?.total == null ? '' : `${r.total} · `}
+            {past || !r ? '' : `${r.total} · `}
             {r?.toPar != null ? <ToPar value={r.toPar} /> : <NoData />}
+            {r?.through && ` ${r.through}`}
           </em>
         </span>
         <Icon icon={ChevronRight} size={15} className="ch-tour-led__go" />

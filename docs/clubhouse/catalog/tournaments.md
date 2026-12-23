@@ -23,7 +23,7 @@ the file ownership):
 | 60–69 | lineup (event form, lineup builder) |
 | 70–89 | live |
 | 90–99 | player |
-| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16685 stay Live rounds’) |
+| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16688 stay Live rounds’) |
 
 The plan's provisional codes (CH-16009 NoTeam, CH-16010 NotFound, CH-16011
 CoachOnly, CH-16400 to 16418, 16420 to 16424, 16460 to 16463 and 16520 to
@@ -88,7 +88,7 @@ sync` mints its Bridge ID.
 | CH-16292 | Player event: the player’s reflection read fails (`errors.reflection`) | "Your reflection didn’t load" + "Nothing has changed. Try again in a moment." in place of the box, so nothing typed can overwrite what is saved | `InlineNotice` in `Reflection` | tournaments-player.test › CH-16292 |
 | CH-16293 | Player event: the player’s own spot (the lineup reveal) fails to load (`errors.reveal`) | "Your spot didn’t load" + "Nothing has changed. Try again in a moment." in place of the spot, so a failed read is never shown as "not published" | `InlineNotice` in `PlayerEvent` | tournaments-player.test › CH-16293 |
 | CH-16252 | Compare: the hole figures read fails (`errors.holes`) | Above the grid: "The hole figures didn’t load" + "Birdies, greens, fairways and putts are left blank. Scores and strokes gained are unaffected. Try again." + Try again | `InlineNotice` in `Compare` | tournaments-compare.test › CH-16252 |
-| CH-16253 | Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5) | In place of Set up from calendar: "Couldn’t load your tournaments" + "The calendar’s untracked tournaments didn’t load. Try again." + Try again. The rest of the home is unaffected | `SetUpFromCalendar` | tournaments-p5.test › CH-16253 |
+| CH-16253 | The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`) | In place of those tournaments: "The calendar’s tournaments didn’t load" + Try again. The rest of the page is unaffected | `SetUpFromCalendar`, `PlayerEvent` | tournaments-p5.test and tournaments-player.test › CH-16253 |
 | CH-16294 | A section of the live round, the lineup builder, History or Live throws while drawing (GAP-S-10) | In place of that section only: "The team line couldn’t be shown", "The lineup …", "The individuals …", "The field …" (live round); "Playing …", "Alternate and individuals …", "Roster couldn’t be shown" (lineup); "The trend …", "Every event couldn’t be shown" (History); "Players on the course …", "{name}’s round …", "Where everyone is couldn’t be shown" (Live) + the shared body + Try again, which redraws it. The rest of the page keeps working | `SectionBoundary` in `LiveRound`, `LineupBuilder`, `History`, `LiveView`, `LiveViewPhone` | tournaments-history.test, LiveView.test |
 | CH-16295 | History: the roster or the season profiles read fails (`errors.profiles`, GAP-S-08) | Above the trend: "Player names didn’t load" + "The results below are unaffected. Try again." + Try again. Before, names silently fell back and nothing said why | `InlineNotice` in `History` | tournaments-history.test › CH-16295 |
 
@@ -125,6 +125,8 @@ sync` mints its Bridge ID.
 | CH-16381 | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) | “The course has no hole pars yet” + add the pars on the event; “No one is in this round yet” + set the lineup first | `HoleEntry` (`gridFor`) | tournaments-import.test › CH-16381 |
 | CH-16382 | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) | “The lock time, Tue 20 Oct 7:50 AM, has passed. Lock the lineup now; it locks itself when round 1 starts.” The head's chip reads “Lock by …” in amber | `LineupBuilder` | tournaments-b-team.test › CH-16382 |
 | CH-16383 | Lineup builder: a save was refused because the event changed since the page was read | “This event changed while you were picking” + “Your picks are still here. Save them over the newer lineup, or open the newer one and leave yours.” + Save my picks, Open the newer lineup | `LineupBuilder` | tournaments-lineup.test › CH-16383 |
+| CH-16384 | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet | “Pinehurst qualifier: the team is confirmed” + where each player would go (“Jonah to spot 5”) + Use the qualifier’s team. Nobody already placed moves; a pick with no room is named. Not shown while the qualifier is open or reopened, or once the lineup is locked | `LineupBuilder` | tournaments-lineup.test › CH-16384 |
+| CH-16385 | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) | “The qualifier’s team didn’t load” + “You can still set the lineup by hand.” + Try again. The rest of the page works | `LineupBuilder` | tournaments-lineup.test › CH-16385 |
 
 ## 164xx Loading
 
@@ -177,7 +179,7 @@ sync` mints its Bridge ID.
 ## Live rounds (P-6)
 
 > Rows CH-16600 to CH-16677 (CH-16650 to CH-16653 are the tournaments lanes')
-  and CH-16680 to CH-16685 belong to Clubhouse P-6, Live rounds, which registers
+  and CH-16680 to CH-16688 belong to Clubhouse P-6, Live rounds, which registers
   no page of its own. Plan: handoff 4.34.6; notes in
   `docs/clubhouse/live-rounds/`.
 
@@ -273,3 +275,6 @@ Where things live:
 | CH-16683 | The player's own live card, not saved for 10 minutes (slice 1) | "Last saved {n} min ago" | `OwnLiveCard` | live-rounds-copy.test › CH-16683 |
 | CH-16684 | Round setup, open call (a) version 2 (slice 2) | "Not live keeps this round off live views. Your team can still open it in Rounds." The raw round reads are unchanged until the owner decides | `LiveShareField` | live-rounds-copy.test › CH-16684 |
 | CH-16685 | Coach Home, a tournament tracks a live round | One 44px row per live tournament: "{event} · live" with the static dot, linking to the tournament's own live view. Tracked rounds get no lane | `LiveNowCard`, `readLiveEvents` | live-rounds-copy.test › CH-16685 |
+| CH-16686 | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) | "Ready to post", with Post round as the card's one action. It stays until the round is posted or discarded | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16686 |
+| CH-16687 | Player Home: a round from an earlier day with some holes in, not posted (home-02) | "Round not finished", with Continue | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16687 |
+| CH-16688 | The line under the course on either card (home-02) | "{day}, all {n} holes scored, not posted yet", "{day}, {n} of {total} holes scored", or "{day}, scores didn’t load" when the holes couldn't be read | `OwnLiveCard` | open-round-card.test › CH-16688 |

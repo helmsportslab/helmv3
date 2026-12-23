@@ -5,6 +5,8 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: nav.push, refresh: vi.fn(), replace: vi.fn() }) }));
 const update = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments', () => ({ updateTournament: update }));
+const moveTrip = vi.hoisted(() => vi.fn());
+vi.mock('@/app/golf/actions/travel', () => ({ updateGolfTravelItinerary: moveTrip }));
 const create = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments-calendar', () => ({ createTournamentFromCalendar: create }));
 vi.mock('../screens/qualifiers/writes', () => ({ LIVE_WRITES: { courses: vi.fn(async () => []), tees: vi.fn(async () => []) } }));
@@ -34,6 +36,7 @@ afterEach(cleanup);
 beforeEach(() => {
   create.mockReset();
   update.mockReset();
+  moveTrip.mockReset();
   nav.push.mockReset();
   toast.mockReset();
   haptic.mockReset();
@@ -212,5 +215,71 @@ describe('New event on the phone (F-0054)', () => {
     const { container } = draw();
     expect(container.querySelector('.ch-large-title')).toBeNull();
     expect(container.textContent).toContain('Tournaments');
+  });
+});
+
+describe('The event’s trip (TRN-C19)', () => {
+  const trips = [{ id: 'trip-1', label: 'Pinehurst · Oct 19 to 21' }, { id: 'trip-2', label: 'Sedgefield · Oct 19 to 20' }];
+  const saved = (itineraryId: string | null, over: Partial<typeof f.form.edit> = {}) => ({
+    ...f.form.edit,
+    itineraries: trips,
+    initial: { ...f.form.edit.initial, itineraryId, rounds: f.form.edit.initial.rounds.map((r, i) => ({ ...r, eventId: `round-${i + 1}` })) },
+    ...over,
+  });
+  const choose = (value: string) => fireEvent.change(screen.getByLabelText('Trip'), { target: { value } });
+  const save = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalled());
+  };
+
+  it('a new event is sent with the trip chosen for it', async () => {
+    create.mockResolvedValue({ success: true, data: { tournamentId: 't9' } });
+    draw({ ...f.form.create, itineraries: trips });
+    choose('trip-2');
+    fillAndSubmit();
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0]![0]).toMatchObject({ itineraryId: 'trip-2' });
+    expect(moveTrip).not.toHaveBeenCalled();
+  });
+
+  it('opens on the saved trip, and saving something else leaves the link alone', async () => {
+    update.mockResolvedValue({ success: true, data: { version: 4 } });
+    draw(saved('trip-1'));
+    expect(screen.getByLabelText('Trip')).toHaveValue('trip-1');
+    await save();
+    expect(moveTrip).not.toHaveBeenCalled();
+  });
+
+  it('choosing another trip links it to round 1, then lets the old one go', async () => {
+    update.mockResolvedValue({ success: true, data: { version: 4 } });
+    moveTrip.mockResolvedValue({ success: true });
+    draw(saved('trip-1'));
+    choose('trip-2');
+    await save();
+    expect(moveTrip.mock.calls.map((c) => c[0])).toEqual([{ id: 'trip-2', event_id: 'round-1' }, { id: 'trip-1', event_id: null }]);
+  });
+
+  it('a link that fails says so, with the event still saved and the old link untouched', async () => {
+    update.mockResolvedValue({ success: true, data: { version: 4 } });
+    moveTrip.mockResolvedValue({ success: false, error: 'x' });
+    draw(saved('trip-1'));
+    choose('trip-2');
+    await save();
+    expect(moveTrip).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ code: 'CH-16061', body: 'The trip couldn’t be linked. Open Edit event to try again.' }));
+  });
+
+  it('a refused event save never moves the trip', async () => {
+    update.mockResolvedValue({ success: false, error: 'stale', code: 'stale' });
+    draw(saved('trip-1'));
+    choose('trip-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('alert');
+    expect(moveTrip).not.toHaveBeenCalled();
+  });
+
+  it('shows no picker with no trips to choose', () => {
+    draw({ ...f.form.create, itineraries: [] });
+    expect(screen.queryByLabelText('Trip')).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import { EMPTY_COPY, FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
+import { openEvents } from './event-order';
 import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, plural, playLabel, roundToStart, startLabel, tourDay, tourRange } from './format';
 import { SeasonLedger } from './SeasonLedger';
 import { TourChip, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, rememberTourLinks, tourGate, useTourPhone } from './parts';
@@ -82,19 +83,28 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
   const showsLinks = Boolean(data.links || data.errors.links);
   useEffect(() => rememberTourLinks(showsLinks), [showsLinks]);
   const courseName = (id: string | undefined) => (id ? (data.courses[id]?.name ?? null) : null);
-  const upcoming = useMemo(() => data.events.filter((e) => e.status !== 'complete' && !e.cancelled).sort((a, b) => a.startDate.localeCompare(b.startDate)), [data.events]);
+  const today = todayIsoInZone(data.team.timezone, new Date(data.now));
+  // TRN-C36: an event past its last day that nobody closed is not "up next". It waits under its own heading, and leads only
+  // when nothing is still to come.
+  const { coming, toClose } = useMemo(() => openEvents(data.events.filter((e) => !e.cancelled), today), [data.events, today]);
+  const upcoming = useMemo(() => [...coming, ...toClose], [coming, toClose]);
   // P-5 4.11.2: the hero looks across the season boundary; the rest of next season folds into its own group.
   const hero = (data.next && upcoming.find((e) => e.id === data.next?.eventId)) ?? upcoming[0] ?? null;
   const later = upcoming.filter((e) => e !== hero && e.seasonId > data.season.id);
-  const others = upcoming.filter((e) => e !== hero && !later.includes(e));
+  const others = coming.filter((e) => e !== hero && !later.includes(e));
+  const closing = toClose.filter((e) => e !== hero);
   // P-5 8.7 and M9: follows the calendar while open; a tournament that arrives is washed once and said once.
   useSeasonHomeLive(data.team.id, live);
   const { arrived, said } = useArrivals(upcoming);
-  const today = todayIsoInZone(data.team.timezone, new Date(data.now));
   const madeToday = (e: ChTourEvent) => !!e.createdAt && todayIsoInZone(data.team.timezone, new Date(e.createdAt)) === today;
   const untracked = data.untracked ?? [];
   const setUp = (untracked.length > 0 || !!data.errors.untracked) && (
     <SetUpFromCalendar groups={untracked} failed={!!data.errors.untracked} onRetry={refresh} retrying={refreshing} />
+  );
+  const closeOut = closing.length > 0 && (
+    <Section id="ch-tour-home-close" title={`${plural(closing.length, 'event')} to close out`}>
+      <OtherEvents label="Events to close out" events={closing} data={data} madeToday={madeToday} arrived={arrived} phone={phone} />
+    </Section>
   );
   // One primary per screen: with no events at all the page's empty state carries Add event, so the head leaves it out.
   const add = !empty && (
@@ -144,13 +154,14 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
                   <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} phone />
                 </Section>
               )}
+              {closeOut}
               {setUp}
               <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone />
               <NextSeason events={later} data={data} madeToday={madeToday} arrived={arrived} phone />
             </>
           ) : (
             <>
-              <Section id="ch-tour-home-up" title="Up next" meta={upcoming.length ? `${plural(upcoming.length, 'event')} on the calendar` : undefined}>
+              <Section id="ch-tour-home-up" title="Up next" meta={coming.length ? `${plural(coming.length, 'event')} on the calendar` : undefined}>
                 {hero ? (
                   <div className="ch-tour-home__up">
                     <NextCard event={hero} data={data} phone={false} today={madeToday(hero)} arrived={arrived.has(hero.id)} />
@@ -160,6 +171,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
                   <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
                 )}
               </Section>
+              {closeOut}
               {setUp}
               <Section id="ch-tour-home-led" title="Season ledger" meta="Official finish and counting totals · open an event for rounds and players">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone={false} />
@@ -238,10 +250,10 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
  * a heading that already says these are coming up, so a row carries no "Upcoming" chip there (it cut the row's own line
  * short at 390px); a live event still says Live.
  */
-function OtherEvents({ events, data, madeToday, arrived, phone = false }: { events: ChTourEvent[]; data: ChTourHomeData; madeToday: (e: ChTourEvent) => boolean; arrived: ReadonlySet<string>; phone?: boolean }) {
+function OtherEvents({ events, data, madeToday, arrived, phone = false, label = 'Also on the calendar' }: { label?: string; events: ChTourEvent[]; data: ChTourHomeData; madeToday: (e: ChTourEvent) => boolean; arrived: ReadonlySet<string>; phone?: boolean }) {
   const paths = useTourPaths();
   return (
-    <LedgerList label="Also on the calendar" className="ch-tour-home-others">
+    <LedgerList label={label} className="ch-tour-home-others">
       {events.map((e) => (
         <LedgerRow data-ctl="CTL-P016-113"
           key={e.id}

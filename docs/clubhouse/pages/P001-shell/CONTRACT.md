@@ -91,7 +91,11 @@ universal link, a tapped push) to the screen already open that names another
 item through its query (`?conversation=`, `?event=`) mounts that screen again
 once the new address arrives, so the item opens as it does from any other
 screen; the screen's own address changes (a week, a tab) keep its state
-(`shell/relink.ts`).
+(`shell/relink.ts`). Join, staff invite, sign-up and demo links stay in Safari,
+since the app never shows those pages: the exclusions in
+`public/.well-known/apple-app-site-association` come from the same list the app
+refuses by (`src/lib/native/account-creation-routes.ts`), and a test holds the
+two together.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
@@ -191,6 +195,7 @@ remain four seconds and errors eight seconds.
 | 10707 | CH-1912 | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
 | 10709 | CH-1915 | `A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE` | A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit |
+| 10710 | CH-1914 | `THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE` | The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself |
 | 10790 | CH-1990 | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 
@@ -232,9 +237,13 @@ state (10702), and the pages own their partial-success warnings.
 
 ## 11 — Destructive
 
-Status: N/A — the frame has no destructive control. Sign out lives in Settings;
+Status: N/A — the frame has none of its own. It hosts one question that is Messages'
 
-every destructive action is a page's and asks first there.
+(CH-7036, P007): when a sign out would lose something, "Sign out and lose them"
+
+(CTL-P001-091) stands beside Stay signed in, which has the focus. Every other
+
+destructive action is a page's and asks first there.
 
 ## 12 — State preservation
 

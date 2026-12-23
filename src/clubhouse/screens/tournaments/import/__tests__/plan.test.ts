@@ -42,6 +42,15 @@ describe('results import: names', () => {
     expect(sameTeam('Elon University', 'Elon')).toBe(true);
     expect(sameTeam('Elon', 'Wake Forest')).toBe(false);
   });
+
+  it('never takes one school for another that differs by a direction or a state', () => {
+    expect(sameTeam('North Carolina', 'South Carolina')).toBe(false);
+    expect(sameTeam('Western Kentucky', 'Eastern Kentucky')).toBe(false);
+    expect(sameTeam('Arkansas State', 'Kansas State')).toBe(false);
+    expect(sameTeam('Boston College', 'Boston University')).toBe(false);
+    expect(sameTeam('Wake Forrest', 'Wake Forest')).toBe(true);
+    expect(sameTeam('Nort Carolina', 'North Carolina')).toBe(true);
+  });
 });
 
 describe('results import: the plan for our players', () => {
@@ -175,6 +184,35 @@ describe('results import: the field and places', () => {
     expect(plan.teams.find((t) => t.us)).toMatchObject({ fieldTeamId: 'f-us' });
     const noPos = { name: 'Team', rows: [['Team', 'R1', 'R2'], ['Demo University', '290', '290'], ['Elon', '291', '289']] };
     expect(buildPlan(readResults([noPos]), ctx({ tiebreak: 'ties_stand' })).places).toBe('none');
+  });
+
+  const rained = () => ctx({ rounds: [1, 2, 3].map((n) => ({ ...ctx().event.rounds[0]!, roundEventId: `r${n}`, number: n, ...(n === 3 ? { cancelled: 'washed_out' as const } : {}) })) });
+
+  it('a rained-out round is left out of the places and the totals', () => {
+    const plan = buildPlan(holesFile({ ...OURS, ...ELON }), rained());
+    expect(plan.places).toBe('ladder');
+    expect(plan.teams.map((t) => [t.us, t.total, t.place?.n])).toEqual(expect.arrayContaining([[false, 584, 1], [true, 586, 2]]));
+  });
+
+  it('the file’s own places stand when one team is a round short', () => {
+    const sheet = { name: 'Team', rows: [['Pos', 'Team', 'R1', 'R2', 'Total'], ['1', 'Demo University', '290', '290', '580'], ['2', 'Elon', '291', '', '291']] };
+    const plan = buildPlan(readResults([sheet]), ctx());
+    expect(plan.places).toBe('file');
+    expect(plan.teams.find((t) => t.name === 'Elon')!.place).toEqual({ n: 2, tied: false });
+  });
+
+  it('the file’s places are not final while no team has every round', () => {
+    const sheet = { name: 'Team', rows: [['Pos', 'Team', 'R1', 'Total'], ['1', 'Demo University', '290', '290'], ['2', 'Elon', '291', '291']] };
+    expect(buildPlan(readResults([sheet]), ctx()).places).toBe('none');
+  });
+
+  it('a team one word away from a field team is asked about, not matched', () => {
+    const team = (id: string, name: string, us: boolean) => ({ id, name, us, squad: 'A' as const, sameDivision: true, seed: null, rounds: [null, null], total: null, toPar: null, place: null, placeN: null, thru: null, enteredAt: null, source: 'coach' as const });
+    const field: ChTourField = { size: 2, entered: 0, teams: [team('f-us', 'Demo University', true), team('f-nc', 'North Carolina', false)], line: null, asOf: null };
+    const sheet = { name: 'Team', rows: [['Team', 'R1', 'R2'], ['Demo University', '290', '290'], ['South Carolina', '291', '289']] };
+    const plan = buildPlan(readResults([sheet]), ctx({ field }));
+    expect(plan.teams.find((t) => t.name === 'South Carolina')!.fieldTeamId).toBeNull();
+    expect(plan.warnings.join(' ')).toMatch(/South Carolina.*North Carolina/);
   });
 
   it('counts what the Save button says', () => {

@@ -123,11 +123,56 @@ describe('the ledger’s states (SCREENS.md)', () => {
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
   });
 
-  it('11 and 12: no next event hides Up next; no mover hides Biggest mover', () => {
-    show({ ...LEDGER, nextEvent: null, mover: undefined }, true);
+  it('11 and 12: no next event hides Up next; no player measured hides Biggest movers', () => {
+    show({ ...LEDGER, nextEvent: null, movers: undefined }, true);
     expect(text()).not.toContain('Up next');
     expect(text()).not.toContain('Biggest mover');
     expect(text()).toContain('Best round this season');
+  });
+
+  // Stats root cause STAT-C3 (stats-03): the largest change either way was drawn under a fixed green rising arrow.
+  it('a player who slipped falls in loss, a player who climbed rises in gain, and each opens their own detail', () => {
+    show({ ...LEDGER, movers: [{ playerId: 'ada', name: 'Ada Lin', leg: 3, delta: -1.4 }, { playerId: 'bo', name: 'Bo Fox', leg: 1, delta: 0.9 }] }, true);
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ch-ledger-mover]')];
+    expect(rows.map((r) => r.getAttribute('data-ch-ledger-mover'))).toEqual(['down', 'up']);
+    expect(rows[0]!.querySelector('.lucide-arrow-down')).toBeTruthy();
+    expect(rows[0]!.querySelector('.ch-stl-mrow__v')!.className).toContain('is-loss');
+    expect(rows[1]!.querySelector('.lucide-arrow-up')).toBeTruthy();
+    expect(rows[1]!.querySelector('.ch-stl-mrow__v')!.className).toContain('is-gain');
+    expect(rows[0]!.getAttribute('aria-label')).toMatch(/^Ada Lin, putting, worse by 1\.4 a round/i);
+    expect(rows[0]!.getAttribute('href')).toContain('ada');
+  });
+  it('nobody past their normal swing: one plain line, no name', () => {
+    show({ ...LEDGER, movers: [] }, true);
+    expect(text()).toContain('No one has moved past their normal swing.');
+    expect(document.querySelector('[data-ch-ledger-mover]')).toBeNull();
+  });
+
+  // Stats root cause STAT-C2 (stats-02): the ring set the first week with rounds against the last, whatever lay between.
+  const sgWith = (delta: number | null, se: number | null) => LEDGER.figures.map((f) => (f.key === 'sg' ? { ...f, delta, se } : f));
+  it.each([true, false])('weeks −6, −3, −3, −3, −5 claim no progress (desktop %s)', (desk) => {
+    if (!desk) asPhone();
+    show({ ...LEDGER, team: { ...LEDGER.team, sg: [-6, -3, -3, -3, -5], sgHalves: { delta: 0.5, se: 0.9 } }, weeks: LEDGER.weeks.slice(0, 5), weekStarts: LEDGER.weekStarts!.slice(0, 5), sgWeekRounds: [1, 8, 8, 8, 2], figures: sgWith(null, null) }, true);
+    expect(text()).not.toMatch(/gap closed|is closed/i);
+    expect(document.querySelector('.ch-stl-ring')).toBeNull();
+    expect(text()).toContain('No clear change, newer weeks against older. Up 0.5, and 1.8 either way is a normal swing.');
+    // The two weeks on under three rounds are open dots.
+    expect(document.querySelectorAll('[data-ch-ledger-thin]')).toHaveLength(2);
+  });
+  it('a change past its normal swing says which way; inside it, no clear change; unmeasured says so', () => {
+    show({ ...LEDGER, figures: sgWith(-1.6, 0.6) }, true);
+    expect(text()).toContain('Worse than the window before. Down 1.6, and 1.2 either way is a normal swing.');
+    cleanup();
+    show({ ...LEDGER, figures: sgWith(-0.8, 0.6) }, true);
+    expect(text()).toContain('No clear change from the window before. Down 0.8, and 1.2 either way is a normal swing.');
+    cleanup();
+    show({ ...LEDGER, figures: sgWith(-0.8, null) }, true);
+    expect(text()).toContain('Down 0.8 from the window before, on too few rounds to call it a change.');
+  });
+  it('the usual week is drawn behind the trend and named', () => {
+    show({ ...LEDGER, sgUsual: { lo: -3, hi: -2 } }, true);
+    expect(document.querySelector('[data-ch-ledger-usual]')).toBeTruthy();
+    expect(text()).toContain('The band is the team’s usual week.');
   });
 
   it('13: a leg above the Tour grows right in gain', () => {
@@ -160,11 +205,11 @@ describe('the ledger’s states (SCREENS.md)', () => {
 
   const boom = new Proxy([], { get: () => { throw new Error('boom'); } }) as never;
   it.each([
-    ['CH-4220', { gapClosed: boom }],
+    ['CH-4220', { sgWeekRounds: boom }],
     ['CH-4221', { gapShare: boom }],
     ['CH-4222', { fairwaysRate: boom }],
     ['CH-4223', { players: boom }],
-    ['CH-4224', { mover: boom }],
+    ['CH-4224', { movers: boom }],
   ] as const)('CH-4220 CH-4221 CH-4222 CH-4223 CH-4224, %s: a section that crashes stays in its section; the page stands', async (c, bad) => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     show({ ...LEDGER, ...(bad as object) }, true);
@@ -251,13 +296,12 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
-  it('full motion: cards rise, the line draws, the ring fills, bars grow and rows fade, once; the figure ends on the exact value', () => {
+  it('full motion: cards rise, the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
     motion.mode = 'full';
     show(LEDGER, true);
     const of = (attr: string) => calls.filter((c) => c.el.hasAttribute(attr));
     expect(of('data-ch-ledger-card').map((c) => c.opts.delay)).toEqual(of('data-ch-ledger-card').map((_, i) => CH_STATS_LEDGER.cardStartMs + i * CH_STATS_LEDGER.cardStepMs));
     expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 180, duration: 520 });
-    expect(of('data-ch-ledger-ring')[0]!.opts).toMatchObject({ delay: 300, duration: 360 });
     expect(of('data-ch-ledger-bar').length).toBe(5);
     expect(of('data-ch-ledger-heat-row')[0]!.opts).toMatchObject({ delay: 380, duration: 180 });
     expect(calls.every((c) => c.opts.fill === 'backwards')).toBe(true);

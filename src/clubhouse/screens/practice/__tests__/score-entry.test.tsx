@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrillResult, ScoredDrill } from '@/lib/golf/practice-scores';
 
@@ -63,6 +63,11 @@ describe('Run: a coach enters scores for the block under way', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ tone: 'error', title: 'That player isn’t on the team.' }));
     expect(screen.getByRole('button', { name: /^Sofia/ }).getAttribute('aria-pressed')).toBe('true');
   });
+  it('a score saved before the scoring changed stays on the chip as it was, and the field starts empty', () => {
+    render(<RunScores planId="plan" blockId="b1" drills={[{ ...MAKES, format: { type: 'makes', attempts: 20 } }]} results={[result('p1', 8)]} players={PLAYERS.slice(0, 1)} />);
+    expect(screen.getByRole('button', { name: /^Sofia/, pressed: true }).textContent).toContain('8/10');
+    expect((screen.getByRole('textbox', { name: /Score for Sofia/ }) as HTMLInputElement).value).toBe('');
+  });
   it('a points drill offers its outcomes as quick adds', () => {
     render(<RunScores planId="plan" blockId="b2" drills={[POINTS]} results={[]} players={PLAYERS} />);
     fireEvent.click(screen.getByRole('button', { name: 'Holed +3' }));
@@ -81,6 +86,40 @@ describe('a player’s own scores', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save( |$)/ }));
     await waitFor(() => expect(record).toHaveBeenCalledWith({ planId: 'plan', blockId: 'b1', drillId: 'd1', playerId: 'me', value: 7 }));
     await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy());
+  });
+  it('before practice it says what is scored and when scores open, with nothing to type in', () => {
+    const at = Date.now() + 60 * 60_000;
+    render(<PlayerScores planId="plan" playerId="me" drills={[MAKES]} results={[result('me', 6, { planId: 'older' })]} opens={{ at, time: '3:00 PM', now: Date.now() }} />);
+    expect(screen.getByText('Scores open at 3:00 PM')).toBeTruthy();
+    expect(screen.getByText('Six-footers')).toBeTruthy();
+    expect(screen.getByText('Makes out of 10 · Team best 9 of 10')).toBeTruthy();
+    expect(screen.getByText('Last: 6/10')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('opens by itself when practice starts', () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      render(<PlayerScores planId="plan" playerId="me" drills={[MAKES]} results={[]} opens={{ at: now + 60_000, time: '3:00 PM', now }} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      act(() => vi.advanceTimersByTime(61_000));
+      expect(screen.getByRole('textbox', { name: 'Your score for Six-footers' })).toBeTruthy();
+      expect(screen.queryByText(/Scores open/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('a score saved before the scoring changed reads with its own scoring, and the new field starts empty', () => {
+    const twenty: ScoredDrill = { ...MAKES, format: { type: 'makes', attempts: 20 } };
+    render(<PlayerScores planId="plan" playerId="me" drills={[twenty]} results={[result('me', 8)]} />);
+    expect(screen.getByText('8 of 10, saved')).toBeTruthy();
+    const field = screen.getByRole('textbox', { name: 'Your score for Six-footers' }) as HTMLInputElement;
+    expect(field.value).toBe('');
+    // The same number again is a new score out of 20, never "Saved" on the strength of the old one.
+    fireEvent.change(field, { target: { value: '8' } });
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect((screen.getByRole('button', { name: /^Update( |$)/ }) as HTMLButtonElement).disabled).toBe(false);
   });
   it('a plan with no scored drill draws nothing', () => {
     const { container } = render(<PlayerScores planId="plan" playerId="me" drills={[]} results={[]} />);

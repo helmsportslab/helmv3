@@ -103,6 +103,7 @@ import {
   parseCredits,
   syncStartFor,
   tabParts,
+  termEnd,
   termOn,
   termOptions,
   timeRange,
@@ -242,6 +243,20 @@ describe('Classes shaping', () => {
     expect(termOn('2026-08-18')).toMatchObject({ label: 'Fall 2026', week: null, startsIn: 2, progress: 0 });
     expect(termOn('2026-08-20')!.week).toBe(1);
     expect(termOn('2026-10-14')!.progress).toBeCloseTo(55 / 117, 5);
+    // classes-01: the page keeps the term that is on; only a new class goes in the coming one.
+    expect(termOn('2026-10-14')!.forNew).toBe('Fall 2026');
+    expect(termOn('2026-08-14')).toMatchObject({ label: 'Summer 2026', forNew: 'Fall 2026' });
+    expect(termOn('2026-12-08')).toMatchObject({ label: 'Fall 2026', week: 16, forNew: 'Spring 2027' });
+    // Between terms it is the next one, never a winter term the player has no class in.
+    expect(termOn('2026-12-22')).toMatchObject({ label: 'Spring 2027', week: null, startsIn: 24, forNew: 'Spring 2027' });
+    expect(termOn('2026-12-22', ['Winter 2026'])).toMatchObject({ label: 'Winter 2026', week: 2, forNew: 'Spring 2027' });
+  });
+
+  it('classes-02 the term is the team’s own dates when the coach has saved them', () => {
+    const own = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+    expect(termOn('2026-10-14', [], own)).toMatchObject({ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', week: 9, weeks: 16 });
+    expect(termEnd('Fall 2026', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2026-12-04');
+    expect(termEnd('Spring 2027', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2027-05-15');
   });
 
   it('a class saved with no term counts as this term; one from another term does not', () => {
@@ -1748,6 +1763,26 @@ async function pasteAndRead(user: ReturnType<typeof userEvent.setup>, text = PRE
 const reviewSummary = () => Object.fromEntries([...importSheet().querySelectorAll('.ch-cl-rv__sum > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
 
 describe('Classes, import', () => {
+  it('CH-8509 I-79 closing Import schedule with text pasted in asks first; with nothing pasted it just closes', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_CLASSES);
+    await openImport(user);
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+
+    await openImport(user);
+    await user.click(inSheet().getByRole('radio', { name: 'Paste text' }));
+    fireEvent.change(inSheet().getByLabelText('Paste your schedule'), { target: { value: PREVIEW_SCHEDULE_TEXT } });
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+    await screen.findByRole('dialog', { name: 'Import schedule' });
+    expect((inSheet().getByLabelText('Paste your schedule') as HTMLTextAreaElement).value).toBe(PREVIEW_SCHEDULE_TEXT);
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+  });
+
   it('P012-B1 the read shows its work: nothing for a quick read, then each row arrives tagged, with a status line', async () => {
     const user = userEvent.setup();
     const answer = later<Awaited<ReturnType<ChClassesWrites['read']>>>();
@@ -2145,6 +2180,8 @@ describe('Classes, offline and slow', () => {
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_AFTER + 10));
     await expectCode('CH-12902', /This is taking longer than usual\. Keep this open\./);
     fireEvent.click(within(importSheet()).getByRole('button', { name: 'Close' }));
+    // The pasted text goes with it, so it asks first (CH-8509).
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // An answer that comes in after the sheet was closed is dropped: it draws nothing and buzzes nothing.
     hapticSpy.mockClear();
@@ -2270,6 +2307,33 @@ describe('Classes, calendar sync in the background', () => {
     expect(starts()).toEqual({ 'GEOG 110': { semesterStartDate: '2026-10-19' }, 'MATH 232': undefined });
     // Each class repeats until the end of its own term, not one date for both.
     expect(await inSheet().findByText("They’re on your calendar and repeat weekly until the end of their terms, Dec 15 and May 15.")).toBeTruthy();
+  });
+
+  const OWN_TERM = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+  it('classes-02 the form names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(screen.getByText('Repeats weekly until Dec 4, the end of the term.')).toBeTruthy();
+  });
+
+  it('classes-02 the import names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    expect(await inSheet().findByText(/repeat weekly until Dec 4\./)).toBeTruthy();
+  });
+
+  it('classes-01 a class added in the last weeks of a term defaults to the coming one', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, todayIso: '2026-12-08', term: termOn('2026-12-08')!, week: { dates: weekDates('2026-12-08'), events: [], error: false } });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(field('Term').value).toBe('Spring 2027');
   });
 
   it('CH-12002 a schedule read in early summer for the fall goes on the calendar for the whole fall, never from a summer start', async () => {

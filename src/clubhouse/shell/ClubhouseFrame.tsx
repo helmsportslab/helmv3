@@ -12,6 +12,7 @@ import { clubhouseFontVariables } from '../lib/fonts';
 import { chTagSession } from '../lib/track';
 import { chLoadMotionFeatures } from '../lib/motion-features';
 import { chKeepFocusThroughDisable } from '../lib/focus-keeper';
+import { isOffline } from '../lib/use-action';
 import { liftHandoffCurtain } from '../lib/handoff';
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { usePresence } from '@/hooks/use-presence';
@@ -27,9 +28,11 @@ import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRe
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { OfflineBanner } from './OfflineBanner';
+import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
+import { UnsentWork } from './UnsentWork';
 import { CommandLayer } from './command/CommandLayer';
 import { SectionMenu } from './SectionMenu';
 import { SectionMenuProvider } from './section-menu-state';
@@ -190,7 +193,8 @@ export function ClubhouseFrame({
   // A player's address drops the coach-only parameters it was opened with (F-0066); what the page shows is unchanged.
   const router = useRouter();
   useEffect(() => {
-    if (role !== 'player') return;
+    // Not with no network: a page move the router can't fetch loses the app (this router is above OfflineNav).
+    if (role !== 'player' || isOffline()) return;
     const clean = withoutCoachParams(pathname, search, role);
     if (clean !== search.replace(/^\?/, '')) router.replace(`${pathname}${clean ? `?${clean}` : ''}`, { scroll: false });
   }, [role, pathname, search, router]);
@@ -206,6 +210,8 @@ export function ClubhouseFrame({
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>
+                {/* With no network, a tap that would open another page keeps this one and says why (CH-1914). */}
+                <OfflineNav>
                 <CrumbProvider>
                   {/* CoachHelm's consent gate (App Store 5.1.2(i)): every chat below asks it before anything goes to Anthropic. */}
                   <CoachHelmConsentProvider initial={shell.aiConsent ?? null} viewer={role}>
@@ -258,6 +264,8 @@ export function ClubhouseFrame({
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
+                      {/* Sends waiting messages from any page, and asks before a sign-out that would lose something (CH-7036). */}
+                      {userData.userId && <UnsentWork userId={userData.userId} />}
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />
                       {/* Send a suggestion (CH-1913): emailed to the owners with who sent it, opened from the same three places. */}
@@ -272,6 +280,7 @@ export function ClubhouseFrame({
                   </QuickChatProvider>
                   </CoachHelmConsentProvider>
                 </CrumbProvider>
+                </OfflineNav>
               </ToastProvider>
             </FrameRoot>
           </SectionMenuProvider>

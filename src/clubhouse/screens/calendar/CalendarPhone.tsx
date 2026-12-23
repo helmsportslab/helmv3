@@ -95,7 +95,7 @@ export function CalendarPhone({
   onOpen: (id: string, date: string) => void;
   onNew: (date: string) => void;
   onSubscribe: () => void;
-  /** The coach's More (row 81): desktop's items without Print (Add to calendar app, Add busy time, Overlaps). */
+  /** The coach's More (row 81): desktop's items without Print (Subscribe in your calendar app, Add busy time, Overlaps). */
   more?: MenuItem[];
   /** P-4 4.7: a coach's held move from the phone Day (Calendar's `useHeldMoves`); players get none. */
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: 'move' | 'resize') => void;
@@ -128,7 +128,7 @@ export function CalendarPhone({
       {coach ? (
         <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
       ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Add to calendar app" onClick={onSubscribe} />} />
+        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />} />
       )}
       {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
           over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}
@@ -225,7 +225,7 @@ export function CalendarPhone({
                             code="CH-6301"
                       icon={CalendarDays}
                       title="Nothing coming up"
-                      body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                      body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                       action={
                         coach ? (
                           <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
@@ -237,7 +237,7 @@ export function CalendarPhone({
                   }
                 />
               ) : (
-                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
+                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
               ))}
           </Swap>
         </SectionBoundary>
@@ -527,7 +527,8 @@ function DayPage({
   const deckAt = onAttend && !failed ? onDeck(list, now, (e) => { const t = tallies?.get(tallyKey(e.id, e.date)); return !!t && t.marked >= t.invited; }) : null;
   const deck = deckAt ? (list.find((e) => e.id === deckAt.id && e.date === deckAt.date) ?? null) : null;
   // The day's count, as the desk's: a cancelled event is still listed (struck) but not counted (Calendar tab scout, 2026-12-03).
-  const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled);
+  const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
+  const notMine = list.filter((e) => e.notInvited && !e.cancelled).length;
   const blocks = list.filter((e) => (e.type === 'class' || e.type === 'busy') && !e.cancelled).length;
   const called = list.filter((e) => e.cancelled).length;
   const isToday = anchor === now.date;
@@ -550,6 +551,7 @@ function DayPage({
           <span className="ch-num">
             {team.length} {pluralWord(team.length, 'event')}
             {blocks > 0 ? ` · ${blocks} ${coach ? pluralWord(blocks, 'class or busy block', 'classes or busy blocks') : pluralWord(blocks, 'class', 'classes')}` : ''}
+            {notMine > 0 ? ` · ${notMine} not yours` : ''}
             {called > 0 ? ` · ${called} cancelled` : ''}
           </span>
         )}
@@ -681,10 +683,10 @@ function DayPage({
                     <span className="ch-calm-ev__b">
                       {/* Option C (owner pick, 2026-12-16): the title that flies into the event's sheet (lib/sheet-title-flight.ts). */}
                       <b data-ch-sheet-title={e.id}>{title}</b>
-                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${mark?.aria ?? ''}`}</span>
+                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}`}</span>
                       {/* A class's code is already in its title ("Priya · STAT 201"), so its line names only the room. */}
                       <span className={mark?.sub ? 'ch-calm-ev__sub' : undefined} aria-hidden="true">
-                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location].filter(Boolean).join(' · '))}
+                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location, e.notInvited && 'Not on your list'].filter(Boolean).join(' · '))}
                       </span>
                       {/* CAL-11: the device is in another zone: its reading of the start, under the place. */}
                       {yours && (

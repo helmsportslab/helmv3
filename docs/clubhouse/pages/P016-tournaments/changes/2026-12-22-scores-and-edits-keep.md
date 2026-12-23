@@ -7,8 +7,8 @@ Design package: none (root cause fixes, Dec 22 2026)
 PR/commit:      branch claude/project-thread-67g9x8
 Contract IDs:   CH-16383 (new)
 Actions:        enterTournamentScore, linkTournamentRound, importTournamentHoles, submitGolfRoundComprehensive (refusals only)
-Data impact:    held migration 20261223090000_golf_tournament_edit_keeps_results.sql
-Held items:     docs/clubhouse/held/data/tournaments-edit-keeps-results.md
+Data impact:    none
+Held items:     none
 ```
 
 ### Changed
@@ -20,7 +20,7 @@ Held items:     docs/clubhouse/held/data/tournaments-edit-keeps-results.md
 - **Score sheet.** Changing a total keeps the note, status and link. Linking a round no longer wipes a typed total without asking.
 - **Statuses ask first.** Publish and start, final and cancel each say what will change before they do it.
 - **Player's submit.** When the coach has already closed the round, the player reads why and keeps the card.
-- **Edit event.** Each round keeps its tees, and its scores, through an edit. With the held file applied, an official event asks for "Reopen results" before its days, course or format change.
+- **Edit event.** Each round keeps its tees, and its scores, through an edit.
 - **Lineup clash.** When the event changed while the coach was picking, the picks stay on screen with "Save my picks" and "Open the newer lineup".
 
 ### Not in this change

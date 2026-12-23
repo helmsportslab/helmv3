@@ -80,6 +80,30 @@ describe('the score sheet', () => {
     expect(enter).toHaveBeenCalledTimes(1);
   });
 
+  it('typing the logged total back leaves the nines out, so nothing is saved over the round', async () => {
+    const d = open({ ...SAVED, front: null, back: null, note: null, roundId: 'g1' });
+    const total = d.getByLabelText(/^Round total/);
+    fireEvent.change(total, { target: { value: '73' } });
+    fireEvent.change(d.getByLabelText(/Front nine/), { target: { value: '36' } });
+    fireEvent.change(total, { target: { value: '74' } });
+    save(d);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(enter).not.toHaveBeenCalled();
+  });
+
+  it('nines saved over a round linked meanwhile take their total with them', async () => {
+    const now = { total: 74, status: 'ok', roundId: 'g1' };
+    enter.mockResolvedValueOnce({ success: false, code: 'score_changed', error: 'x', now });
+    const d = open(SAVED);
+    fireEvent.change(d.getByLabelText(/Front nine/), { target: { value: '35' } });
+    fireEvent.change(d.getByLabelText(/Back nine/), { target: { value: '39' } });
+    save(d);
+    await d.findByRole('alert');
+    fireEvent.click(d.getByRole('button', { name: 'Save my change' }));
+    await waitFor(() => expect(enter).toHaveBeenCalledTimes(2));
+    expect(enter.mock.calls[1]![2]).toEqual({ front: 35, back: 39, total: 74 });
+  });
+
   it('emptying a logged round’s total says how to take it off', () => {
     const d = open({ ...SAVED, front: null, back: null, roundId: 'g1' });
     fireEvent.change(d.getByLabelText(/^Round total/), { target: { value: '' } });

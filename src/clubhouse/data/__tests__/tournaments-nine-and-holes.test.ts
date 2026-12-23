@@ -7,7 +7,7 @@ vi.mock('@/lib/server-error-logger', () => ({ logServerEvent: logs.event, logSer
 vi.mock('../../lib/track-server', () => ({ chLogServer: logs.error }));
 vi.mock('@/lib/golf/player-profiles', () => ({ readGolfPlayerProfiles: async () => ({ data: [], error: null }) }));
 
-import { loadPlayerTournaments, loadTournamentCompare, loadTournamentLinks, loadTournamentLive, type TourCtx } from '../tournaments';
+import { loadPlayerTournaments, loadTournamentCompare, loadTournamentHistory, loadTournamentLinks, loadTournamentLive, type TourCtx } from '../tournaments';
 
 /**
  * Three loader faults a coach could see (Dec 22 root causes): a typed nine hole total compared with an eighteen hole
@@ -39,7 +39,7 @@ const event = (holes: 9 | 18, rounds: number) => ({
   rounds_count: rounds, event_kind: 'regular', tiebreak: 'ties_stand', field_size: null, line_kind: null, line_value: null, substitutions: false, lock_minutes: 10, lineup_locked_at: null,
   lineup_published_at: '2026-10-04T12:00:00Z', official_at: null, results_url: null, host: null, created_by: null, created_at: '', updated_at: '', version: 1,
 });
-const round = (n: number, status: 'upcoming' | 'live' | 'complete' = 'complete') => ({ round_event_id: `r${n}`, tournament_id: 't1', team_id: 'team', round_number: n, course_id: 'c1', tee_id: null, start_type: 'shotgun', first_tee_at: null, status, status_changed_at: null, event_adopted: false });
+const round = (n: number, status: 'upcoming' | 'live' | 'complete' = 'complete') => ({ round_event_id: `r${n}`, tournament_id: 't1', team_id: 'team', round_number: n, course_id: 'c1', tee_id: 'white', start_type: 'shotgun', first_tee_at: null, status, status_changed_at: null, event_adopted: false });
 
 const base = (holes: 9 | 18, rounds = 1, status: 'upcoming' | 'live' | 'complete' = 'complete'): Record<string, Result> => ({
   golf_teams: ok({ id: 'team', name: 'Varsity', timezone: 'America/New_York', gender: 'mens' }),
@@ -48,7 +48,11 @@ const base = (holes: 9 | 18, rounds = 1, status: 'upcoming' | 'live' | 'complete
   golf_tournament_rounds: ok(Array.from({ length: rounds }, (_, i) => round(i + 1, status))),
   golf_events: ok(Array.from({ length: rounds }, (_, i) => ({ id: `r${i + 1}`, start_time: `2026-10-05T${12 + i * 5}:00:00Z`, all_day: false, status: 'scheduled' }))),
   golf_tournament_entries: ok([{ tournament_id: 't1', team_id: 'team', player_id: 'p1', role: 'lineup', slot: 1, created_at: '' }]),
-  golf_courses: ok([{ id: 'c1', name: 'Pine Valley East', par: 72, course_rating: 72 }]),
+  golf_courses: ok([{ id: 'c1', name: 'Pine Valley East', par: 72, course_rating: 75.1 }]),
+  golf_course_tees: ok([
+    { id: 'blue', course_id: 'c1', tee_name: 'Blue', total_par: 72, course_rating: 74.5 },
+    { id: 'white', course_id: 'c1', tee_name: 'White', total_par: 72, course_rating: 72 },
+  ]),
 });
 const typed = (total: number): Result => ok([{ round_event_id: 'r1', team_id: 'team', player_id: 'p1', round_id: null, entered_total: total, entered_front: null, entered_back: null, status: 'ok', wd_after_hole: null, link_source: null, note: null, updated_at: '' }]);
 
@@ -57,9 +61,9 @@ beforeEach(() => {
   logs.error.mockClear();
 });
 
-describe('a typed total against the course rating', () => {
-  const vsRating = async (holes: 9 | 18, total: number) => {
-    const load = await loadTournamentCompare(ctx({ ...base(holes), golf_tournament_player_rounds: typed(total) }), null);
+describe('a typed total against the rating of the tee the round was set up with', () => {
+  const vsRating = async (holes: 9 | 18, total: number, over: Record<string, Result> = {}) => {
+    const load = await loadTournamentCompare(ctx({ ...base(holes), ...over, golf_tournament_player_rounds: typed(total) }), null);
     if (load.kind !== 'ready') throw new Error(load.kind);
     return load.data.rounds.map((r) => r.vsRating);
   };
@@ -70,6 +74,54 @@ describe('a typed total against the course rating', () => {
 
   it('an eighteen hole total has the whole rating taken off it', async () => {
     expect(await vsRating(18, 76)).toEqual([4]);
+  });
+
+  it('a round with no tee saved has no figure, never one from another tee or the course', async () => {
+    expect(await vsRating(18, 76, { golf_tournament_rounds: ok([{ ...round(1), tee_id: null }]) })).toEqual([null]);
+  });
+
+  it('a tee with no rating has no figure', async () => {
+    expect(await vsRating(18, 76, { golf_course_tees: ok([{ id: 'white', course_id: 'c1', tee_name: 'White', total_par: 72, course_rating: null }]) })).toEqual([null]);
+  });
+});
+
+describe('the season chart in History', () => {
+  const final = (tee: string | null) => ({ ...round(1), tee_id: tee, status: 'final' });
+  const actual = async (over: Record<string, Result> = {}) => {
+    const load = await loadTournamentHistory(ctx({ ...base(18), golf_tournament_rounds: ok([final('white')]), golf_tournament_player_rounds: typed(76), ...over }));
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    return load.data.trend.map((t) => t.actual);
+  };
+
+  it('uses the rating of the tee the round was set up with', async () => {
+    expect(await actual()).toEqual([4]);
+    expect(await actual({ golf_tournament_rounds: ok([final('blue')]) })).toEqual([1.5]);
+  });
+
+  it('has no figure for an event with no tee saved', async () => {
+    expect(await actual({ golf_tournament_rounds: ok([final(null)]) })).toEqual([null]);
+  });
+});
+
+describe('a GolfHelm round in Compare', () => {
+  const card = { id: 'g1', player_id: 'p1', round_date: '2026-10-01', round_type: 'practice', course_id: 'c1', tee_id: null, course_rating: null, total_score: 75, holes_played: 18, front_nine: null, back_nine: null, score_to_par: 3, total_putts: null, total_penalties: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null };
+  const vs = async (over: Partial<Record<keyof typeof card, unknown>>) => {
+    const load = await loadTournamentCompare(ctx({ ...base(18), golf_rounds: ok([{ ...card, ...over }]) }), null);
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    return load.data.rounds.find((r) => r.id === 'g1')?.vsRating;
+  };
+
+  it('reads against the tee it was played from', async () => {
+    expect(await vs({ tee_id: 'white' })).toBe(3);
+    expect(await vs({ tee_id: 'blue' })).toBe(0.5);
+  });
+
+  it('keeps the rating saved with the round when there is one', async () => {
+    expect(await vs({ tee_id: 'white', course_rating: 73 })).toBe(2);
+  });
+
+  it('has no figure without either', async () => {
+    expect(await vs({})).toBeNull();
   });
 });
 

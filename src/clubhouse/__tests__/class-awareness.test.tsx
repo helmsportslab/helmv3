@@ -140,6 +140,20 @@ describe('Term sheet', () => {
     expect(live.refetchTeam).toHaveBeenCalledWith('team-1');
   });
 
+  it('CH-2073 the dates saved but the classes on the calendar did not follow: it says so, with a way to run it again (classes-02)', async () => {
+    actions.saveTerm.mockResolvedValue({ success: true, data: { id: 't1', classesBehind: true } });
+    const onClose = vi.fn();
+    sheet({}, onClose);
+    expect(screen.getByText(/Classes on the calendar follow these dates from today on\./)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save dates' }));
+    await expectCode('CH-2073', /The term dates are saved, but class times on the calendar didn’t update/);
+    expect(onClose).toHaveBeenCalled();
+    actions.saveTerm.mockResolvedValue({ success: true, data: { id: 't1' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(actions.saveTerm).toHaveBeenCalledTimes(2));
+    expect(actions.saveTerm.mock.calls[1]![0]).toMatchObject({ id: 't1', classesEnd: '2026-12-11' });
+  });
+
   it('a new term prefills the label’s usual window and says it is a suggestion until a date changes', async () => {
     sheet({ editing: null, label: 'Fall 2026' });
     expect((screen.getByLabelText('Classes start') as HTMLInputElement).value).toBe('2026-08-20');
@@ -225,6 +239,15 @@ describe('Team no-class days', () => {
     set('Last day', '2026-11-20');
     await expectCode('CH-2177', /A break is at most 21 days\./);
     expect(actions.addBreak).not.toHaveBeenCalled();
+  });
+
+  it('CH-2073 a break saved without the classes coming off the calendar says so (classes-02)', async () => {
+    actions.addBreak.mockResolvedValue({ success: true, data: { id: 'b', classesBehind: true } });
+    sheet();
+    expect(screen.getByText(/Classes come off the calendar on these days/)).toBeTruthy();
+    set('First day', '2026-11-26');
+    await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
+    await expectCode('CH-2073', /The break is saved, but class times on the calendar didn’t update/);
   });
 
   it('CH-2071 a refused save says so and keeps the form', async () => {

@@ -22,7 +22,7 @@ const HOME_STOPS = 3;
 
 /**
  * Practice, the player's tab (S-PRC.ply-home): their own next practice drawn as their plan page draws it (one card, one drawing: `.ch-cpv .art`),
- * then the week's published plans and past ones. Never a draft, a Why or another group's stops: it reads live versions only.
+ * then the week's practices, the ones to come and past plans. A practice with no plan yet is named with its time and place (PRAC-C3). Never a draft, a Why or another group's stops: it reads live versions only.
  */
 /**
  * PRAC-6 (owner pick A, 3 Dec 2026): during practice the card leads with the stop on now, the way Run reads for a coach: Now, until
@@ -51,7 +51,8 @@ export function NowStop({ stop, now, zone, nextTime }: { stop: PlayerStop; now: 
 
 export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { data: ChPlayerPracticeHome; makeups?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
   const phone = useChPhone();
-  const none = !data.next && !data.upcoming.length && !data.past.length;
+  const waiting = data.waiting ?? null;
+  const none = !data.next && !waiting && !data.upcoming.length && !data.past.length;
   const next = data.next;
   // Now and Next by this phone's clock, every 30 seconds and on a return to the page, as Run keeps time (PRAC-6; tab scout
   // 2026-12-03: they stayed as the page loaded). Until the first tick (and on the server), or for stops without clock times, the
@@ -64,26 +65,43 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
   const [pastShown, setPastShown] = useState(20);
   // On a desk the week runs across the top and the next practice leads the left, its plans listed beside it.
   return (
-    <main className={'ch-page ch-prc ch-prc--ply' + (phone ? ' is-phone' : '') + (next ? ' has-next' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
+    <main className={'ch-page ch-prc ch-prc--ply' + (phone ? ' is-phone' : '') + (next || waiting ? ' has-next' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       {phone && <PhoneTop start heading={false} title="Practice" />}
       <header className="ch-prc-h">
         <div>
           <LargeTitle id="ch-prc-title">Practice</LargeTitle>
-          {next && <p className="ch-prc-h__line">{next.context}</p>}
+          {(waiting || next) && <p className="ch-prc-h__line">{waiting ? waiting.day : next!.context}</p>}
         </div>
       </header>
       {/* Each section fails on its own (GAP-S-10): the rest of Practice keeps working. */}
-      {next && (
+      {(next || waiting) && (
         <SectionBoundary surface="practice.today" label="Your next practice" code="CH-13204">
         <div className="ch-cpv ch-cpv-ply ch-prc-today">
-          <section className="art" aria-label="Next practice">
+          {waiting && (
+            <section className="art" aria-label="Next practice">
+              <header className="art-h">
+                <span className="tile">
+                  <Icon icon={CH_SECTION_ICON.practice} size={18} />
+                </span>
+                <div className="hd">
+                  <span className="t">{waiting.title}</span>
+                  <span className="m ch-num">{wholeFacts([waiting.date, waiting.time, waiting.place].filter(Boolean).join(' · '))}</span>
+                </div>
+              </header>
+              <div className="focus">No plan yet. You’ll get an alert when your coach posts it.</div>
+            </section>
+          )}
+          {next && (
+          <>
+          <section className="art" aria-label={waiting ? 'Next plan' : 'Next practice'}>
             <header className="art-h">
               <span className="tile">
                 <Icon icon={CH_SECTION_ICON.practice} size={18} />
               </span>
               <div className="hd">
                 <span className="t">{next.title}</span>
-                <span className="m ch-num">{wholeFacts(next.when)}</span>
+                {/* With a nearer practice above it, this one says its own day: the page's line is the nearer one's. */}
+                <span className="m ch-num">{wholeFacts(waiting ? `${next.context} · ${next.when}` : next.when)}</span>
               </div>
             </header>
             {next.focus && <div className="focus">{next.focus}</div>}
@@ -126,6 +144,8 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
           <Button data-ctl="CTL-P017-039" variant="primary" href={next.planHref} className="ch-prc-today__go">
             {next.stops.length > stops.length ? `Open plan · ${next.stops.length} stops` : 'Open plan'}
           </Button>
+          </>
+          )}
         </div>
         </SectionBoundary>
       )}
@@ -135,8 +155,8 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
         <EmptyState
           compact
           kind="first-run"
-          title="No plan yet"
-          body="Your coach hasn’t published a plan for this practice yet."
+          title="No practice coming up"
+          body="When your coach adds one, its time and place show here, then its plan."
           code="CH-13397"
           action={
             <Button data-ctl="CTL-P017-040" variant="ghost" href="/golf/dashboard/calendar">

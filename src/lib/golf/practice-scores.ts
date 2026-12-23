@@ -27,6 +27,8 @@ export interface DrillResult {
   value: number;
   attempts: number | null;
   enteredAt: string;
+  /** When its practice started. Null for a make-up, which has none, or a database that can't say yet: the entry's own time stands in. */
+  practiceAt?: string | null;
 }
 
 export const MAX_ATTEMPTS = 100;
@@ -80,10 +82,40 @@ export function scoreText(r: Pick<DrillResult, 'format' | 'value' | 'attempts'>)
   return `${r.value} ${Math.abs(r.value) === 1 ? 'pt' : 'pts'}`;
 }
 
+/** Whether a saved score was scored the way the drill is scored now (PRAC-C16): the type and, for makes, the attempts. */
+export const sameFormat = (r: Pick<DrillResult, 'format' | 'attempts'>, f: ScoreFormat): boolean => r.format === f.type && (f.type !== 'makes' || r.attempts === f.attempts);
+
+/** A score saved under other scoring, said by its own: "8 of 10, saved". */
+export const savedWords = (r: Pick<DrillResult, 'format' | 'value' | 'attempts'>): string => `${r.format === 'makes' ? `${r.value} of ${r.attempts ?? '?'}` : scoreText(r)}, saved`;
+
+/** When a result was played: its practice, or when it was entered where the practice has no date. */
+export const playedAt = (r: Pick<DrillResult, 'enteredAt' | 'practiceAt'>): string => r.practiceAt ?? r.enteredAt;
+
+/** How many of a player's earlier results each drill shows them. */
+export const EARLIER_PER_DRILL = 5;
+
+/**
+ * A player's results for one plan's page (PRAC-C17): this practice's own, and "Last", the few before it per drill, newest first by
+ * the day they were played. An old score edited today keeps its place, and a later practice is never "Last".
+ */
+export function planScores(results: readonly DrillResult[], plan: { planId: string; startsAt: number | null }): { today: DrillResult[]; earlier: DrillResult[] } {
+  const taken = new Map<string, number>();
+  const earlier = results
+    .filter((r) => r.planId !== plan.planId && (plan.startsAt === null || Date.parse(playedAt(r)) < plan.startsAt))
+    .sort((a, b) => Date.parse(playedAt(b)) - Date.parse(playedAt(a)))
+    .filter((r) => {
+      const n = taken.get(r.drillId) ?? 0;
+      taken.set(r.drillId, n + 1);
+      return n < EARLIER_PER_DRILL;
+    });
+  return { today: results.filter((r) => r.planId === plan.planId), earlier };
+}
+
 /** The database's refusals (`golf_practice_drill_result_record`), in the words a coach or player reads. */
 export function scoreErrorOf(message: string | undefined): string {
   const m = message ?? '';
   if (m.includes('practice_score_value')) return 'That score is outside the drill’s range.';
+  if (m.includes('practice_score_early')) return 'Scores open when practice starts.';
   if (m.includes('practice_score_coach_entered')) return 'Your coach already entered this score.';
   if (m.includes('practice_score_player_not_on_team')) return 'That player isn’t on the team.';
   if (m.includes('practice_score_forbidden')) return 'You can only enter your own score.';

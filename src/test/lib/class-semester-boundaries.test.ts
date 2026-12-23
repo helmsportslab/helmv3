@@ -56,17 +56,22 @@ describe('detectSemester picks a term whose window has not already closed', () =
   });
 
   it('rolls to Fall in the second half of August, not September', () => {
-    // The specific boundary that was wrong. Summer's window ends 15 Aug.
+    // The specific boundary that was wrong. Summer's window ends 15 Aug, and in its last three weeks
+    // a schedule being entered is the fall one (classes-01).
+    at('2026-08-06T12:00:00Z');
+    expect(detectSemester('')).toBe('Fall 2026');
     at('2026-08-14T12:00:00Z');
-    expect(detectSemester('')).toBe('Summer 2026');
+    expect(detectSemester('')).toBe('Fall 2026');
     at('2026-08-16T12:00:00Z');
     expect(detectSemester('')).toBe('Fall 2026');
   });
 
   it('rolls to Summer in the second half of May, not June', () => {
     // Same class of boundary at the other end: Spring's window ends 15 May.
-    at('2026-05-14T12:00:00Z');
+    at('2026-04-20T12:00:00Z');
     expect(detectSemester('')).toBe('Spring 2026');
+    at('2026-05-14T12:00:00Z');
+    expect(detectSemester('')).toBe('Summer 2026');
     at('2026-05-20T12:00:00Z');
     expect(detectSemester('')).toBe('Summer 2026');
   });

@@ -108,7 +108,14 @@ describe('the words on the card are the words that are sent', () => {
     expect(action).toContain('const fallback = `${time} · Open the plan to see where you start`;');
     expect(action).toContain("const line = first ? `${time} · You start on ${first.place}${group ? ` with Group ${group.name}` : ''}` : fallback;");
     expect(action).toContain('`Practice plan for ${word}`');
-    expect(action).toContain('title: `${word}’s plan changed`, body: changes?.changes[0]?.line ?? \'Open the plan to see what changed\'');
+    // The card and the publish compare the same live version and give each person the same line (PRAC-C1).
+    const card = src('src/lib/coachhelm/v3/chat/card-truth.ts');
+    for (const code of [action, card]) {
+      expect(code).toContain('republishLine(diff,');
+      expect(code).toContain('await readLiveVersion(db,');
+      expect(code).toContain('’s plan changed`');
+      expect(code).toContain("'Open the plan to see what changed'");
+    }
     expect(action).toContain("const word = when(event?.start_time ?? new Date().toISOString(), zone, { weekday: 'long' });");
     expect(action).toContain("const time = when(event?.start_time ?? new Date().toISOString(), zone, { hour: 'numeric', minute: '2-digit' });");
   });

@@ -166,13 +166,22 @@
   gap: var(--ch-space-2);
   margin-top: var(--ch-space-2);
 }
+/* A warning is a sentence: on a phone it wraps inside the page instead of running off its edge. */
+.ch-tour-lu-meta .ch-tour-chip.is-warn {
+  height: auto;
+  min-height: 24px;
+  padding-block: 4px;
+  border-radius: var(--ch-radius-lg);
+  white-space: normal;
+}
 .ch-tour-lu-hint {
   margin: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
-.ch-tour-lu-clash {
+.ch-tour-lu-clash,
+.ch-tour-lu-from {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

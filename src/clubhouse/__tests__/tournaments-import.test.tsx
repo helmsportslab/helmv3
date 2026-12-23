@@ -30,7 +30,7 @@ afterEach(cleanup);
  * the alternate.
  */
 function desk(over: Partial<ChTourDeskData> = {}, ev = event()): ChTourDeskData {
-  return { now: '2026-10-21T18:00:00Z', teamName: 'Demo University', event: ev, players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {}, ...over };
+  return { now: '2026-10-21T18:00:00Z', timezone: 'America/New_York', teamName: 'Demo University', event: ev, players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {}, ...over };
 }
 
 const dialog = () => screen.getAllByRole('dialog').find((d) => d.hasAttribute('open')) as HTMLElement;

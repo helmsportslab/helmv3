@@ -22,14 +22,15 @@ import { checkGoalTarget, GOAL_RULE_MESSAGES, PRE_START_BASELINE_DAYS, preStartB
 import { loadPlayerWindowRounds } from '@/lib/coachhelm/v3/goals/window-metric';
 import { getMetricRenderConfig } from '@/lib/coachhelm/v3/standing/metric-config';
 import { practiceTables } from '@/lib/golf/practice-db';
+import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { tourTable } from '@/lib/golf/tournaments-tables';
 import { generatePushPayload } from '@/lib/notifications/push';
 import { formatCalendarDay } from '@/lib/utils/calendar-day';
-import { diffVersions, parsePlanBody, parseVersionBody, pathFor, validatePlan, type PlanBodyV2 } from '../practice-plan/model';
+import { diffVersions, parsePlanBody, pathFor, republishLine, validatePlan, type PlanBodyV2 } from '../practice-plan/model';
 import { askTables } from './ask-db';
 import type { ActionProposal } from './action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo } from './card-types';
-import { CoachContextError, requireRosterPlayer, type CoachChatContext } from './context';
+import { CoachContextError, requireReadablePlayer, requireRosterPlayer, type CoachChatContext } from './context';
 
 type Sb = SupabaseClient<Database>;
 
@@ -299,7 +300,7 @@ export interface SeenRound {
 
 /** The round the note goes on, only if it is that roster player's own. */
 export async function seenRound(sb: Sb, ctx: CoachChatContext, roundId: string, playerId: string): Promise<SeenRound> {
-  const player = requireRosterPlayer(ctx, playerId);
+  const player = requireReadablePlayer(ctx, playerId);
   const { data, error } = await sb.from('golf_rounds').select('id, player_id, course_name, round_date, total_score').eq('id', roundId).maybeSingle();
   if (error) throw new CardReadError('That round could not be read just now, so nothing was prepared. Try again in a moment.');
   if (!data || data.player_id !== player.id) throw new CoachContextError(`That round is not one of ${player.name}’s. Find it with the rounds reader first.`, 403);
@@ -329,7 +330,8 @@ export interface SeenGoalBase {
  * The baseline `createGoal` will measure (the same two functions, the same window), read with the coach's own client.
  * A target on the wrong side of it is refused here with the action's own sentence, before a card exists.
  */
-export async function seenGoalBase(sb: Sb, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+export async function seenGoalBase(sb: Sb, ctx: CoachChatContext, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+  requireReadablePlayer(ctx, playerId);
   const cfg = getMetricRenderConfig(metricId);
   const direction = cfg?.direction ?? 'higher_better';
   const startedAt = new Date().toISOString();
@@ -433,12 +435,13 @@ export async function seenPublish(sb: Sb, ctx: CoachChatContext, planId: string,
     people = [...reached(players).map((p) => ({ ...p, body: firstStopLine(body, p.id, eventStart, time) })), ...coaches.map((c) => ({ ...c, body: firstStopLine(body, null, eventStart, time) }))];
   } else {
     noticeTitle = `${word}’s plan changed`;
-    const { data: live, error: liveError } = await db.from('golf_practice_plan_versions').select('body').eq('plan_id', row.id).eq('version', row.published_version).maybeSingle();
-    const prev = liveError ? null : parseVersionBody((live as { body?: unknown } | null)?.body);
+    const { body: prev } = await readLiveVersion(db, row.id, row.published_version as number, body);
     const diff = prev ? diffVersions(prev, body, eventStart, zone) : null;
-    const line = diff?.changes[0]?.line ?? 'Open the plan to see what changed';
-    // A republish that changes wording only tells nobody (`notified = !changes?.wordingOnly`).
-    people = diff?.wordingOnly ? [] : [...reached(players), ...coaches].map((p) => ({ ...p, body: line }));
+    // As the publish does it: each player their own change, a player whose plan is the same nothing, a coach a count.
+    people = [...reached(players), ...coaches].flatMap((p) => {
+      const line = diff ? republishLine(diff, p.role === 'player' ? p.id : null) : 'Open the plan to see what changed';
+      return line ? [{ ...p, body: line }] : [];
+    });
   }
   const title = row.title?.trim() || 'Practice plan';
   return {

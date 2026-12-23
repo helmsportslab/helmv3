@@ -44,6 +44,7 @@ vi.mock('@/lib/supabase/server', () => ({
         },
         delete: () => {
           run = () => {
+            race();
             const found = rows().filter((r) => tests.every((f) => f(r)));
             db.t[name] = rows().filter((r) => !found.includes(r));
             return found;
@@ -128,7 +129,29 @@ describe('a correction changes only what the coach changed (tournaments-03)', ()
   });
 });
 
+describe('a logged round is only replaced by a total (review of #3171)', () => {
+  it('the nines alone are refused, and the link stays', async () => {
+    saved({ round_id: CARD, link_source: 'coach' });
+    await expect(enterTournamentScore(RE, P, { front: 36, back: 36 }, { replaceLinked: true })).resolves.toMatchObject({ success: false });
+    await expect(enterTournamentScore(RE, P, { total: null, front: 36 }, { replaceLinked: true })).resolves.toMatchObject({ success: false });
+    expect(score()).toMatchObject({ round_id: CARD, link_source: 'coach', entered_front: null });
+  });
+});
+
 describe('a save never lands on top of a newer one (tournaments-17)', () => {
+  it('Clear leaves a score that was saved a moment before it, and says so', async () => {
+    saved({ entered_total: 74 });
+    db.beforeWrite = () => Object.assign(score()!, { entered_total: 72 });
+    await expect(enterTournamentScore(RE, P, {}, { clear: true, seen: { total: 74, status: 'ok', roundId: null } })).resolves.toMatchObject({ success: false, code: 'score_changed', now: { total: 72 } });
+    expect(score()).toMatchObject({ entered_total: 72 });
+    expect(note()).toBe('Sore wrist');
+  });
+
+  it('Clear on a player with no score just takes the note off', async () => {
+    await expect(enterTournamentScore(RE, P, {}, { clear: true })).resolves.toMatchObject({ success: true });
+    expect(db.t.golf_tournament_score_notes).toEqual([]);
+  });
+
   it('a save over 74 when 72 is stored is refused and returns 72', async () => {
     saved({ entered_total: 72 });
     await expect(enterTournamentScore(RE, P, { total: 75 }, { seen: { total: 74, status: 'ok', roundId: null } })).resolves.toMatchObject({ success: false, code: 'score_changed', now: { total: 72, status: 'ok' } });

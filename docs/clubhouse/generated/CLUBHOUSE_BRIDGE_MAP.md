@@ -158,13 +158,13 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 
 | Page | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P001 | 3 | 2 | 1 | 7 | — | 22 | 11 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 126 |
-| P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
+| P001 | 3 | 2 | 1 | 7 | — | 22 | 12 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 127 |
+| P002 | 5 | 2 | 1 | 18 | 8 | 32 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 98 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
-| P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
+| P006 | 10 | 6 | 3 | 13 | 16 | 72 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 182 |
+| P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
@@ -173,7 +173,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 28 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 122 |
-| P016 | 33 | 2 | 1 | 30 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 144 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 149 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
 ## P001 Shell
@@ -224,6 +224,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 10707 | CH-1912 | 07 Network / offline | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | implemented | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | 07 Network / offline | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | implemented | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
 | 10709 | CH-1915 | 07 Network / offline | `A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE` | implemented | A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit |
+| 10710 | CH-1914 | 07 Network / offline | `THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE` | implemented | The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself |
 | 10790 | CH-1990 | 07 Network / offline | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | implemented | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | 07 Network / offline | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | implemented | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 | 10801 | — | 08 Permission / authorization | `CLUBHOUSE_GATE` | implemented | Clubhouse renders for a coach or a player (isClubhouseFor); it is the only coach and player UI since Fairway's retirement (owner, 2026-11-14). Anyone with no dashboard role gets no Clubhouse screen, and held server actions refuse them through the same check. |
@@ -376,6 +377,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 20629 | CH-2224 | 06 Server / system error | `THE_SCHEDULE_CHANGES_DONT_LOAD` | implemented | The schedule changes don't load ("Since you last looked", phone, both roles) |
 | 20630 | CH-2225 | 06 Server / system error | `WHAT_THE_COACH_IS_WAITING_ON_DOESNT` | implemented | What the coach is waiting on doesn't load (player Home, "From your coach") |
 | 20631 | CH-2226 | 06 Server / system error | `THE_PLAYERS_LIVE_READ_FAILS_AND_THIS` | implemented | The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted) |
+| 20632 | CH-2073 | 06 Server / system error | `THE_TERM_DATES_OR_A_BREAK_SAVED` | implemented | The term dates or a break saved, but the classes on the calendar could not be brought in line |
 | 20701 | CH-2970 | 07 Network / offline | `THE_SHEET_IS_OPEN_WHILE_OFFLINE` | implemented | The sheet is open while offline |
 | 20801 | — | 08 Permission / authorization | `ROLE_PICKS_THE_HOME` | implemented | /golf/dashboard hands a coach with the Clubhouse flag on Coach Home and a player with it on Player Home, and everyone else the existing GolfHelm dashboard; a session holding both profiles is treated as a coach, no session is sent to sign in, and a session with neither profile to sign up. |
 | 20802 | — | 08 Permission / authorization | `TEAM_COMES_FROM_THE_SESSION` | implemented | The team Home reads is the coach's active team or the player's own active membership, taken from the session and never from the address; with no team nothing is read and the no-team page shows (CH-2307, CH-2313), and a player membership read that fails is the error page with Try again, never the no-team page. |
@@ -817,6 +819,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60658 | CH-6024 | 06 Server / system error | `OPENING_A_FILE_ATTACHED_TO_AN_EVENT` | implemented | Opening a file attached to an event fails (the signed link can't be made, or the file has no stored copy) |
 | 60659 | CH-6214 | 06 Server / system error | `THE_TEAMS_TRIPS_DONT_LOAD` | implemented | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | 06 Server / system error | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | implemented | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
+| 60661 | CH-6026 | 06 Server / system error | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | implemented | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
 | 60680 | CH-6080 | 06 Server / system error | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | implemented | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | 06 Server / system error | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | implemented | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | 06 Server / system error | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | implemented | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -981,6 +984,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 70650 | CH-7032 | 06 Server / system error | `SENDING_A_REPORT_FAILS` | implemented | Sending a report fails (Report message › Send) |
 | 70651 | CH-7033 | 06 Server / system error | `BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS` | implemented | Blocking or unblocking someone from Messages fails |
 | 70652 | CH-7034 | 06 Server / system error | `A_COACHS_REMOVE_MESSAGE_FAILS` | implemented | A coach's Remove message fails (not a coach of the team, offline, or the server refuses) |
+| 70653 | CH-7035 | 06 Server / system error | `A_JUMP_TO_A_MESSAGE_FINDS_NOTHING` | implemented | A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load |
+| 70654 | CH-7220 | 06 Server / system error | `A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD` | implemented | A page of older messages doesn’t load as the reader scrolls up |
+| 70655 | CH-7036 | 06 Server / system error | `SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE` | implemented | Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all |
+| 70656 | CH-7037 | 06 Server / system error | `A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE` | implemented | A message waits for signal and the signal returns while the person is on any page, not only Messages |
 | 70701 | CH-7005 | 07 Network / offline | `THE_NETWORK_DROPS_MID_SEND` | implemented | The network drops mid-send (Safari's "Load failed", Chrome's "Failed to fetch", Firefox's "NetworkError…": the same test the bubble's CH-7017 uses, so the toast and the bubble agree; the browser's text is never shown) |
 | 70702 | — | 07 Network / offline | `A_MESSAGE_WAITS_FOR_SIGNAL` | implemented | MSG-1 (owner pick, 3 Dec 2026; changes 10703 for message text): a text written with no signal waits on the device, drawn in the thread as "Waiting for signal · sends when you’re back", and sends itself when the signal returns, oldest first and before any new send, each under the id it was written with (so never twice). Kept per signed-in user and conversation in this device’s storage, so a reload keeps it; every sign-out empties it. A send that fails on the wire stays waiting (resending its id is safe: the server answers a duplicate as the success it is, before any push), nothing overtakes it, and the drain tries again after a backoff (2, 5, 15, 30 s) and on every reconnect; only a refusal is kept as Not delivered. Send now and Delete message from its menu. If storage refuses, it is Not delivered as before (CH-1903). Attachments, edits and reactions are still refused offline. |
 | 70801 | CH-7001 | 08 Permission / authorization | `A_LINK_OPENS_A_PLAYER_WHO_ISNT` | implemented | A link opens a player (`?player=`) or a person (`?user=`, a player's Message coach) who isn't on the team |
@@ -1592,7 +1599,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110703 | CH-11902 | 07 Network / offline | `THE_ROUND_CHANGED_ON_ANOTHER_DEVICE_AND` | implemented | The round changed on another device and this one stopped saving |
 | 110704 | CH-11903 | 07 Network / offline | `THE_ENGINE_REPORTS_THAT_AUTO_SAVE_IS` | implemented | The engine reports that auto-save is having trouble ("Auto-save is having trouble. …", both engines) |
 | 110705 | CH-11904 | 07 Network / offline | `THE_DEVICE_COULDNT_KEEP_ITS_QUICK_LOCAL` | implemented | The device couldn't keep its quick local backup |
-| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | implemented | A submit couldn't reach the server, and the round is saved on the device |
+| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | reserved | A submit couldn't reach the server, and the round is saved on the device |
 | 110707 | CH-11906 | 07 Network / offline | `A_CLOSED_QUALIFIER_ROUND_IS_CHANGED_TO` | implemented | A closed-qualifier round is changed to practice |
 | 110708 | CH-11907 | 07 Network / offline | `STARTING_A_QUALIFIER_ROUND_FINDS_THE_PLAYERS` | implemented | Starting a qualifier round finds the player's own round in progress for that qualifier |
 | 110709 | CH-11908 | 07 Network / offline | `ANY_OTHER_NOTE_AN_ENGINE_RAISES` | implemented | Any other note an engine raises (an error outside an action, or a wording this screen doesn't know) |
@@ -2319,6 +2326,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160425 | CH-16392 | 04 Empty | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | implemented | Player event: the coach has shared nothing |
 | 160426 | CH-16393 | 04 Empty | `PLAYER_EVENT_THE_TEAMS_RESULT_IS_NOT` | deprecated | Retired 2026-12-03: the team’s result is the coach’s (D-85). Player event: a "Team results" section that only ever said the result was elsewhere, even with every round final |
 | 160427 | CH-16383 | 04 Empty | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | implemented | Lineup builder: a save was refused because the event changed since the page was read |
+| 160428 | CH-16384 | 04 Empty | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | implemented | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
+| 160429 | CH-16385 | 04 Empty | `LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS` | implemented | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) |
 | 160480 | CH-16380 | 04 Empty | `IMPORT_RESULTS_NONE_OF_OUR_PLAYERS_ARE` | implemented | Import results: none of our players are in the file, or the file has team scores only |
 | 160481 | CH-16381 | 04 Empty | `ENTER_HOLES_NO_GRID_FOR_THE_ROUND` | implemented | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) |
 | 160482 | CH-16382 | 04 Empty | `LINEUP_BUILDER_THE_LINEUPS_LOCK_TIME_HAS` | implemented | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) |
@@ -2342,7 +2351,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160614 | CH-16051 | 06 Server / system error | `CANCEL_TOURNAMENT_CONFIRMED_ON_THE_DESK` | implemented | Cancel tournament confirmed on the desk (CH-16551) |
 | 160615 | CH-16052 | 06 Server / system error | `RESTORE_TOURNAMENT_ON_THE_DESK` | implemented | Restore tournament on the desk |
 | 160616 | CH-16053 | 06 Server / system error | `STOP_TRACKING_REFUSED_THE_RESULTS_ARE_OFFICIAL` | implemented | Stop tracking refused: the results are official |
-| 160617 | CH-16253 | 06 Server / system error | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | implemented | Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5) |
+| 160617 | CH-16253 | 06 Server / system error | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | implemented | The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`) |
 | 160618 | CH-16038 | 06 Server / system error | `LINK_ROUNDS_LINKING_A_GOLFHELM_ROUND_TO` | implemented | Link rounds: linking a GolfHelm round to an event round fails or is refused |
 | 160619 | CH-16039 | 06 Server / system error | `LINK_ROUNDS_NOT_A_TOURNAMENT_ROUND_FAILS` | implemented | Link rounds: "Not a tournament round" fails |
 | 160620 | CH-16060 | 06 Server / system error | `EDIT_EVENT_THE_SAVE_IS_REFUSED` | implemented | Edit event: the save is refused (stale, a round with scores, an out-of-order round, not a coach) |
@@ -2393,6 +2402,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161602 | CH-16650 | 16 Micro animation | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE` | implemented | Home: a tournament arrives while the page is open (another tab or coach set it up; P-5 M9) |
 | 161603 | CH-16690 | 16 Micro animation | `LINEUP_A_PLAYER_IS_ADDED_MOVED_OR` | implemented | Lineup: a player is added, moved or taken out (MO-10) |
 | 161604 | CH-16691 | 16 Micro animation | `LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS` | implemented | Live round: a score changes who counts (MO-14) |
+| 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
+| 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
+| 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

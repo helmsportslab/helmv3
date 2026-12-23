@@ -5,12 +5,15 @@ import { SideScroll } from '../../ui/SideScroll';
 import { byTotal, notCounted, scoreWords, type DeskRow } from './desk-model';
 import { NoData } from '../../ui/NoData';
 import { pluralWord } from '../../lib/plural';
-import { formatToPar, plural } from './format';
+import { formatToPar, plural, teamFigure } from './format';
 import { ToPar } from './parts';
 import type { ChTourEvent, ChTourPlayerRound } from './types';
 
-/** How a player's round counted, in words (colour and the NC mark only back them up). */
-export function countWords(pr: ChTourPlayerRound | null, cancelled = false): string {
+/**
+ * How a player's round counted, in words (colour and the NC mark only back them up). While the round is `open` nothing has
+ * counted for good: a player still out can replace any score in it.
+ */
+export function countWords(pr: ChTourPlayerRound | null, cancelled = false, open = false): string {
   if (!pr) return 'No score';
   if (cancelled) return 'Cancelled, doesn’t count';
   if (pr.status === 'wd') return 'Withdrew';
@@ -19,15 +22,15 @@ export function countWords(pr: ChTourPlayerRound | null, cancelled = false): str
   if (pr.status === 'dq_pending') return 'Disqualification pending, not counted';
   switch (pr.count) {
     case 'counted':
-      return 'Counted';
+      return open ? 'Counting so far' : 'Counted';
     case 'dropped':
-      return 'Not counted';
+      return open ? (pr.total == null ? 'No score yet' : 'Not counting so far') : 'Not counted';
     case 'tie':
       return 'Tied at the line, not counted';
     case 'individual':
       return 'Individual, not in the team score';
     default:
-      return 'No score';
+      return pr.total == null ? 'No score' : 'Not counted yet';
   }
 }
 
@@ -58,13 +61,18 @@ export function WhoCounted({
   const off = shown.filter(({ r }) => r.cancelled).map(({ r }) => r.number);
   // An alternate who played none of the rounds shown folds into one line under the table (coach audit, 13 Nov 2026: each had a
   // row of four "No data").
-  const idle = rows.filter((x) => x.alternate && shown.every(({ i }) => !x.cells[i]));
+  // A substitute is listed only for the rounds they were in.
+  const idle = rows.filter((x) => (x.alternate || x.sub) && shown.every(({ i }) => !x.cells[i]));
+  const alternates = idle.filter((x) => x.entry.role === 'alternate');
+  // The team's rounds leave out a cancelled or not started one, so they are found by round number, never by place.
+  const teamAt = (n: number | undefined) => event.team.rounds.find((t) => t.roundNumber === n);
   const listed = rows.filter((x) => !idle.includes(x));
   const team = listed.filter((x) => !x.individual);
   const ind = listed.filter((x) => x.individual);
   const flat = view === 'players';
   const body = flat ? byTotal(listed) : [...team];
-  const par = result?.total != null && result.toPar != null ? result.total - result.toPar : null;
+  const figure = teamFigure(event);
+  const par = figure?.toPar != null ? figure.total - figure.toPar : null;
 
   const line = (x: DeskRow) => (
     <div key={x.entry.playerId} className={'ch-tour-desk-ct__row' + (x.individual ? ' is-ind' : '')} role="row">
@@ -79,13 +87,13 @@ export function WhoCounted({
                 : 'Individual entry · not in team score'
               : phone
                 ? `${x.counted}/${x.played} counted`
-                : `${x.alternate ? 'Alternate' : (x.player?.year ?? '')}`}
+                : (x.sub ?? (x.alternate ? 'Alternate' : (x.player?.year ?? '')))}
           </span>
         </span>
       </span>
       {shown.map(({ r, i }) => {
         const pr = x.cells[i] ?? null;
-        const tie = pr != null && (pr.count === 'tie' || !!event.team.rounds[i]?.tiedAtBoundary.includes(pr.playerId));
+        const tie = pr != null && (pr.count === 'tie' || !!teamAt(r.number)?.tiedAtBoundary.includes(pr.playerId));
         const nc = notCounted(pr) || (pr?.total != null && pr.status === 'ok' && !!r.cancelled);
         return (
           <span role="cell" key={r.number} className="ch-tour-desk-ct__c">
@@ -93,7 +101,7 @@ export function WhoCounted({
               <button data-ctl="CTL-P016-120"
                 type="button"
                 className={'ch-tour-desk-sc ch-num' + (nc ? ' is-nc' : '') + (tie ? ' is-tie' : '') + (pr.shotData ? '' : ' no-shot')}
-                aria-label={`${x.player?.name ?? 'Player'} round ${r.number}: ${scoreWords(pr)}, ${countWords(pr, !!r.cancelled).toLowerCase()}${pr.shotData ? '' : ', scorecard only'}. Open the evidence`}
+                aria-label={`${x.player?.name ?? 'Player'} round ${r.number}: ${scoreWords(pr)}, ${countWords(pr, !!r.cancelled, teamAt(r.number)?.kind === 'live').toLowerCase()}${pr.shotData ? '' : ', scorecard only'}. Open the evidence`}
                 onClick={() => onOpen(x, pr)}
               >
                 <i className="ch-tour-desk-dot" aria-hidden="true" />
@@ -110,7 +118,7 @@ export function WhoCounted({
       })}
       {single ? (
         <span role="cell" className="ch-tour-desk-ct__w">
-          {countWords(x.cells[shown[0]?.i ?? 0] ?? null, !!shown[0]?.r.cancelled)}
+          {countWords(x.cells[shown[0]?.i ?? 0] ?? null, !!shown[0]?.r.cancelled, teamAt(shown[0]?.r.number)?.kind === 'live')}
         </span>
       ) : (
         <>
@@ -132,8 +140,8 @@ export function WhoCounted({
       <span role="cell" className="ch-tour-desk-ct__n">
         {phone ? 'Team' : `Team · lowest ${event.format.counting} each round`}
       </span>
-      {shown.map(({ r, i }) => {
-        const tr = event.team.rounds[i];
+      {shown.map(({ r }) => {
+        const tr = teamAt(r.number);
         return (
           <span role="cell" key={r.number} className="ch-tour-desk-ct__c ch-num ch-tour-desk-ct__fin">
             {tr?.total ?? <NoData />}
@@ -142,12 +150,13 @@ export function WhoCounted({
       })}
       {single ? (
         <span role="cell" className="ch-tour-desk-ct__w ch-num">
-          <ToPar value={event.team.rounds[shown[0]?.i ?? 0]?.toPar} />
+          <ToPar value={teamAt(shown[0]?.r.number)?.toPar} />
         </span>
       ) : (
         <>
           <span role="cell" className="is-r ch-num ch-tour-desk-ct__fin">
-            {result.total ?? <NoData />} <ToPar value={result.toPar} />
+            {figure?.total ?? <NoData />} <ToPar value={figure ? figure.toPar : result.toPar} />
+            {figure?.through && <span className="ch-tour-desk-ct__thru">{figure.through}</span>}
           </span>
           {!phone && (
             <span role="cell" className="is-r ch-num ch-tour-desk-ct__cnt">
@@ -193,9 +202,9 @@ export function WhoCounted({
         {teamRow}
         {!flat && ind.map(line)}
       </SideScroll>
-      {idle.length > 0 && (
+      {alternates.length > 0 && (
         <p className="ch-tour-desk-ct__alts">
-          {pluralWord(idle.length, 'Alternate')}: {idle.map((x) => x.player?.first ?? 'Player').join(', ')}
+          {pluralWord(alternates.length, 'Alternate')}: {alternates.map((x) => x.player?.first ?? 'Player').join(', ')}
         </p>
       )}
       <p className="ch-tour-desk-key">
@@ -233,6 +242,17 @@ function RoundNote({ event, round, rows }: { event: ChTourEvent; round: number; 
   const at = Math.max(0, event.rounds.findIndex((r) => r.number === round));
   const score = (id: string) => rows.find((x) => x.entry.playerId === id)?.cells[at]?.total ?? null;
   const list = (ids: readonly string[]) => ids.map((id) => `${name(id)} ${score(id) ?? 'no score'}`).join(', ');
+  if (tr.kind === 'live') {
+    const of = tr.counting.length + tr.dropped.length;
+    const outside = tr.dropped.filter((id) => !tr.missing?.includes(id));
+    return (
+      <p className="ch-tour-desk-note">
+        Round {round} is still open: {of - (tr.missing?.length ?? 0)} of {of} scores in. Counting so far: {list(tr.counting)}.
+        {outside.length > 0 && ` Not counting so far: ${list(outside)}.`}
+      </p>
+    );
+  }
+  if (tr.kind !== 'complete') return <p className="ch-tour-desk-note">{`Round ${round} has fewer than ${event.format.counting} valid scores, so it has no team score.`}</p>;
   return (
     <p className="ch-tour-desk-note">
       Round {round}: the lowest {tr.counting.length} of {tr.counting.length + tr.dropped.length} whole-round scores counted for {tr.total ?? <NoData />} ({formatToPar(tr.toPar)}). Counted: {list(tr.counting)}.

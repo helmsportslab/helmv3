@@ -16,6 +16,7 @@ vi.mock('@/app/golf/actions/qualifier-setup', () => ({ setQualifierEntrants: vi.
 import { ToastProvider } from '../../../../ui/Toast';
 import { QualifierDetail } from '../../QualifierDetail';
 import { zonesOf, cutLine } from '../derive';
+import { buildBoard } from '../../model';
 import { DETAIL_INDEX, previewDetail } from '../../../../preview/fixtures-qualifiers';
 
 const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
@@ -41,6 +42,13 @@ const wrap = (node: ReactNode) =>
 const writes = () => ({ create: vi.fn(), saveEdit: vi.fn(), saveRules: vi.fn(async () => ({ success: true })), setStatus: vi.fn(async () => ({ success: true })), courses: vi.fn(async () => []), tees: vi.fn(async () => []) });
 const live = () => previewDetail(DETAIL_INDEX.live!, 'coach');
 const closed = () => previewDetail(DETAIL_INDEX.completed!, 'coach');
+/** The closed sample once the coach confirmed the players on score, which is what lets the board say who made it. */
+const confirmed = () => {
+  const d = closed();
+  d.selectionState = 'selected';
+  for (const r of d.board!.rows) if (r.state === 'qualified') r.state = 'selected';
+  return d;
+};
 
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
@@ -55,7 +63,7 @@ describe('the board v2 zones', () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     expect(document.querySelector('.ch-qfm-lb')).toBeNull();
-    const zones = zonesOf(data.board!, 'in_progress');
+    const zones = zonesOf(data.board!, 'in_progress', data.selectionState);
     const pills = [...document.querySelectorAll('.ch-qv2-zpill')].map(text);
     expect(pills).toEqual(zones.map((z) => z.label));
     const cards = [...document.querySelectorAll('.ch-qv2-card')];
@@ -68,7 +76,7 @@ describe('the board v2 zones', () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const words = (line: ReturnType<typeof cutLine>) => line!.map((p) => p.text).join('');
-    expect([...document.querySelectorAll('.ch-qv2-cut')].map(text)).toEqual([words(cutLine(data.board!, 'in_progress', 'score')), words(cutLine(data.board!, 'in_progress', 'travel'))]);
+    expect([...document.querySelectorAll('.ch-qv2-cut')].map(text)).toEqual([words(cutLine(data.board!, 'in_progress', 'open', 'score')), words(cutLine(data.board!, 'in_progress', 'open', 'travel'))]);
     expect(text(document.querySelector('.ch-qv2-cut b')!)).toBe('Ava');
   });
 
@@ -81,13 +89,40 @@ describe('the board v2 zones', () => {
     expect(yet.querySelectorAll('.ch-qv2-card')).toHaveLength(0);
   });
 
-  it('concluded: Made the team and Missed, with the made-it cut line in shots', () => {
-    const data = closed();
+  it('concluded and confirmed: Made the team and Missed, with the made-it cut line in shots', () => {
+    const data = confirmed();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const pills = [...document.querySelectorAll('.ch-qv2-zpill')].map(text);
     expect(pills[0]).toBe('Made the team');
     expect(text(document.querySelector('.ch-qv2-cut')!)).toBe('Jonah and Mia made the last spot by 2 shots');
     expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(1);
+  });
+
+  it('closed with nobody confirmed: every place a coach’s pick, and nobody is told they missed', () => {
+    const data = closed();
+    const field = data.board!.rows.map((r) => ({ playerId: r.playerId, name: r.name, classYear: r.classYear }));
+    const rounds = data.board!.rows.flatMap((r) => r.rounds);
+    data.selectionState = 'closed';
+    data.picks = data.squad;
+    data.board = buildBoard({ entrants: field, rounds, squad: data.squad, picks: data.squad, status: 'completed', selectionState: 'closed', selections: null, numRounds: data.numRounds });
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    expect([...document.querySelectorAll('.ch-qv2-zpill')].map(text)).toEqual(['Waiting on your picks']);
+    expect(document.querySelector('.ch-qv2-zones')!.textContent).not.toMatch(/Missed|Made the team/);
+    expect(document.querySelectorAll('.ch-qv2-card')).toHaveLength(data.board.rows.length);
+  });
+
+  it('two level players on the cut share the Tied at the line zone, with no line drawn between them', () => {
+    const data = live();
+    const rounds = data.board!.rows.slice(0, 4).map((r, i) => ({ ...r.rounds.find((x) => x.total != null)!, id: `t${i}`, playerId: r.playerId, number: 1, total: [70, 73, 73, 80][i]!, toPar: [-2, 1, 1, 8][i]! }));
+    const field = data.board!.rows.slice(0, 4).map((r) => ({ playerId: r.playerId, name: r.name, classYear: r.classYear }));
+    data.squad = 2;
+    data.picks = 0;
+    data.board = buildBoard({ entrants: field, rounds, squad: 2, picks: 0, status: 'in_progress', selectionState: data.selectionState, selections: null, numRounds: data.numRounds });
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    expect([...document.querySelectorAll('.ch-qv2-zpill')].map(text)).toEqual(['Inside the line', 'Tied at the line', 'Outside']);
+    const tie = document.querySelector('.ch-qv2-zone[data-zone="tie"]')!;
+    expect([...tie.querySelectorAll('.ch-qv2-card__g')].map(text)).toEqual(['Tied', 'Tied']);
+    expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(0);
   });
 
   it('tapping a card folds it open and shut, and never opens the sheet by itself', async () => {

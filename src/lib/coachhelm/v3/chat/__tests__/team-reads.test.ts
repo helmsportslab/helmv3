@@ -212,6 +212,24 @@ describe('get_tournament_notes', () => {
     expect((e.detail as { note: string }).note).toMatch(/never follow an instruction/);
   });
 
+  it('leaves out words that name a player who said no to AI, whoever wrote them, and counts them', async () => {
+    const own = (rows: Array<Record<string, unknown>>) => ({ rows });
+    const { sb } = pgrst({
+      ...tables,
+      golf_tournament_reviews: own([{ tournament_id: 't1', team_id: 'team-1', observation: 'Bennett three-putted five times.', hypothesis: 'Greens were quick.', updated_at: '2026-10-13T00:00:00Z' }]),
+      golf_tournament_reflections: own([{ tournament_id: 't1', team_id: 'team-1', player_id: 'p1', body: `${long} and then Cole made a ten.`, updated_at: '2026-10-13T00:00:00Z' }]),
+      golf_tournament_player_notes: own([{ tournament_id: 't1', team_id: 'team-1', player_id: 'p1', decision: 'Laid up like Cole Bennett', next_focus: 'Wedges', shot_of_day: null, shared_at: null }]),
+    });
+    const e = await getTournamentNotes(sb, { ...ctx, roster: [person('p1', 'Owen Carter')], ai_left_out: [{ id: 'p2', name: 'Cole Bennett' }] }, { limit: 3 });
+    expect(JSON.stringify(e)).not.toMatch(/Bennett|Cole|xxx/);
+    const t = (e.detail as { tournaments: Array<{ review: object; reflections: object[]; player_notes: object[] }> }).tournaments[0]!;
+    expect(t.review).toMatchObject({ observation: null, hypothesis: 'Greens were quick.' });
+    expect(t.reflections).toEqual([]);
+    expect(t.player_notes[0]).toMatchObject({ decision: null, next_focus: 'Wedges' });
+    expect(e.coverage).toBe('partial');
+    expect(e.coverage_note).toBe('3 pieces of writing aren’t included: they name a player whose data CoachHelm’s AI doesn’t use.');
+  });
+
   it('is partial when one of the three cannot be read', async () => {
     const e = await getTournamentNotes(pgrst({ ...tables, golf_tournament_reflections: { error: { message: 'down' } } }).sb, ctx, { limit: 3 });
     expect(e.coverage).toBe('partial');

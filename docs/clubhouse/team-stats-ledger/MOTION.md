@@ -2,7 +2,7 @@
 
 The owner chose this motion for the ledger's first view (2026-12-13): a cascade
 of cards, figures that count up,
-the trend line drawing, the ring filling, and bars growing from the Tour line.
+the trend line drawing, and bars growing from the Tour line.
 The repo's motion rules do not allow
 count-ups and draws today, so the ledger needs a named exception (below).
 
@@ -15,7 +15,6 @@ window; switching the window or returning to the page does not replay it.
 | Cards rise (card `i`) | 60 + i × 40 | 460 |
 | Count-up of figures | 120 | 520 |
 | Trend line draw | 180 | 520 |
-| Ring fill | 300 | 360 |
 | Ledger bars grow from the Tour line (bar `j`) | 200 + j × 40 | 360 |
 | Heat table rows fade (row `r`) | 380 + r × 40 | 180 |
 

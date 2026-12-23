@@ -134,10 +134,12 @@ export async function queryTeamData(sb: Sb, ctx: CoachChatContext, input: TeamQu
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
   }
+  // The nightly standing counts every player on the team. With one left out of the AI's figures the stored team columns still hold them, so they are blank.
+  const pooled = new Set(input.table === 'golf_player_standing' && ctx.ai_left_out?.length ? ['team_avg', 'team_pct', 'team_n'] : []);
   // Only what was asked for leaves this function, whatever the server sent back.
   const keep = new Set([...columns, ...(rule.scope === 'player' ? ['player_id'] : [])]);
   const shown = rows.slice(0, limit).map((r) => {
-    const row: Row = Object.fromEntries(Object.entries(r).filter(([k]) => keep.has(k)));
+    const row: Row = Object.fromEntries(Object.entries(r).filter(([k]) => keep.has(k)).map(([k, v]) => [k, pooled.has(k) ? null : v]));
     return typeof row.player_id === 'string' ? { ...row, player: who.get(row.player_id) ?? 'A player' } : row;
   });
   if (shown.length === 0) return empty();

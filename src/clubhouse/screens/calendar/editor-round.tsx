@@ -337,7 +337,7 @@ export function RoundEditor({
                     />
                   </div>
                   <label className="ch-field">
-                    <span className="ch-field__label">Notes · optional</span>
+                    <span className="ch-field__label">Notes (optional)</span>
                     <Textarea kind="notes" className="ch-textarea" rows={3} value={d.notes} onChange={(ev) => set({ notes: ev.target.value })} maxLength={5000} />
                   </label>
                 </>
@@ -382,7 +382,7 @@ export function RoundEditor({
             </fieldset>
           )}
           <button data-ctl="CTL-P006-061" type="submit" hidden />
-          <span className="ch-sr-only" role="status" aria-live="polite">
+          <span className="ch-sr-only" role="status" aria-live="polite" data-ch-says-saving="">
             {said}
           </span>
         </form>

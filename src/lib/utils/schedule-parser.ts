@@ -1020,9 +1020,9 @@ export function detectSemester(text: string): string {
   // "Synced to your calendar". Identical bug on 15 May, the last day of spring.
   // Two days a year, both inside an enrolment rush.
   //
-  // inferTermForImport() answers "the soonest term with real time left", which
-  // is the term a student importing today is actually enrolling in, and is the
-  // same rule the contradicted-label overrule uses.
+  // inferTermForImport() answers "the soonest main term with at least 21 days
+  // left", which is the term a student importing today is enrolling in, and is
+  // the same rule the contradicted-label overrule uses.
   const todayIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
   return inferTermForImport(todayIso) ?? `Fall ${year}`;
 }

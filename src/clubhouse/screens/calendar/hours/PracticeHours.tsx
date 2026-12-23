@@ -20,7 +20,7 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
-import { draftHours, hoursCell, hoursCsv, shortDay, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
+import { draftHours, hoursCell, hoursCsv, sharedWords, shortDay, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
 import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, SEGMENT_LABEL, type ChHoursLimits } from './rules';
 import { AdjustSheet, LimitsSheet } from './sheets';
 import { WeekFigure } from './WeekFigure';
@@ -228,6 +228,7 @@ function EventLines({ week, coach, onChange }: { week: ChHoursWeek; coach: boole
 /** One event's line. MO-17: a change to whether it counts, or how much, lands on the line with the changed-wash. */
 function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boolean; clock: ReturnType<typeof useChClock>; onChange: ((l: ChHoursLine) => void) | null }) {
   const washed = useChangedWash(`${l.key}:${l.counted}:${l.hours}`);
+  const shares = sharedWords(l);
   return (
     <li className={'ch-hrs-ln ch-hrs-wash' + (l.counted ? '' : ' is-out') + (l.adjustment ? ' is-changed' : '')} data-changed={washed ? '' : undefined}>
       <span className="ch-hrs-ln__main">
@@ -237,6 +238,7 @@ function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boole
           {coach && l.counted && ` · ${plural(l.players, 'player')}`}
         </span>
         <span className="ch-hrs-ln__why">{l.why}</span>
+        {shares && <span className="ch-hrs-ln__why">{shares}</span>}
       </span>
       <span className="ch-hrs-ln__h ch-num">
         {l.counted && l.hours != null ? (

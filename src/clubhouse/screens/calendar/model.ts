@@ -7,6 +7,9 @@ import type { ChClock } from '../../lib/clock-cookie';
 import { clockFromHour, clockHourLabel } from '../../lib/clock-format';
 import type { ChAvailability } from '../../data/availability';
 import type { ChCalChange } from './change-view';
+import { addDays, weekStart } from '@/lib/calendar/span-dates';
+
+export { addDays, expandBusyDates, spanDaysInWindow, weekStart } from '@/lib/calendar/span-dates';
 
 /**
  * Calendar view model. The loader resolves every time into the team's
@@ -61,6 +64,8 @@ export interface ChCalEvent {
    * may reply (as production allows, golf_event_attendance_insert_self). Their reply puts them on it.
    */
   openReply?: boolean;
+  /** A player's data only: the coach invited a list and they are not on it. Still shown, but it isn't theirs to get ready for. */
+  notInvited?: true;
   /** Class blocks: the player whose schedule this is. */
   owner: string | null;
   /** Classes a viewer may only see as Busy carry no title or room. */
@@ -273,23 +278,6 @@ function utc(date: string): Date {
 }
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-export function addDays(date: string, n: number): string {
-  const d = utc(date);
-  d.setUTCDate(d.getUTCDate() + n);
-  return iso(d);
-}
-/**
- * The days of a span that fall inside the loaded window, first to last. The span's own ends may lie outside it (a season
- * block that began in the autumn), so it starts at the window's first day and stops at the window's last. It had a cap of
- * 62 days counted from the clamped start; the window is now the month grid and 42 days either side (up to 126 days), so a
- * long block was cut 62 days in and left the current month empty (6 Dec 2026). The window is the bound, as the loop's
- * own `d > to` break already said; a day-count guard only stops a malformed row.
- */
-export function spanDaysInWindow(first: string, last: string, win: { from: string; to: string }): string[] {
-  const out: string[] = [];
-  for (let d = first < win.from ? win.from : first, n = 0; d <= last && d <= win.to && n < 400; d = addDays(d, 1), n++) out.push(d);
-  return out;
-}
 export function addMonths(date: string, n: number): string {
   const [y, m] = parts(date);
   return iso(new Date(Date.UTC(y, m - 1 + n, 1, 12)));
@@ -300,10 +288,6 @@ export const monthName = (date: string) => MONTHS[parts(date)[1] - 1]!;
 export const yearOf = (date: string) => parts(date)[0];
 export const monthKey = (date: string) => date.slice(0, 7);
 
-/** Sunday that starts the week containing `date`. */
-export function weekStart(date: string): string {
-  return addDays(date, -utc(date).getUTCDay());
-}
 export function weekDates(date: string): string[] {
   const s = weekStart(date);
   return Array.from({ length: 7 }, (_, i) => addDays(s, i));
@@ -822,40 +806,6 @@ export function seedWindow(events: ChCalEvent[], people: string[], date: string,
     return null;
   };
   return firstFree(date === now.date ? now.hour : 9) ?? firstFree(7) ?? [15.5, 17.5];
-}
-
-/**
- * Dates a blocked-time row covers inside [from, to]: one-off spans day by day,
- * and daily or weekly (by weekday) rules expanded, bounded by UNTIL, COUNT and
- * a hard cap. Monthly rules fall back to the first occurrence.
- */
-export function expandBusyDates(
-  row: { start_date: string; end_date: string },
-  rule: { frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly'; weekdays?: number[]; until?: string; count?: number; interval?: number } | null,
-  from: string,
-  to: string,
-): string[] {
-  if (!rule) {
-    return spanDaysInWindow(row.start_date, row.end_date, { from, to });
-  }
-  const out: string[] = [];
-  // parseRecurrenceRule already returns UNTIL as an inclusive YYYY-MM-DD.
-  const last = rule.until ?? null;
-  const startDow = new Date(`${row.start_date}T12:00:00Z`).getUTCDay();
-  const days = rule.frequency === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : rule.weekdays?.length ? rule.weekdays : [startDow];
-  const step = rule.frequency === 'biweekly' ? 2 : rule.frequency === 'weekly' ? (rule.interval ?? 1) : 1;
-  if (rule.frequency === 'monthly') return row.start_date >= from && row.start_date <= to ? [row.start_date] : [];
-  let seen = 0;
-  for (let d = row.start_date, n = 0; n < 740; d = addDays(d, 1), n++) {
-    if (last && d > last) break;
-    if (d > to) break;
-    const weeks = Math.floor((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${weekStart(row.start_date)}T12:00:00Z`)) / (7 * 86400000));
-    if (!days.includes(new Date(`${d}T12:00:00Z`).getUTCDay()) || weeks % step !== 0) continue;
-    seen++;
-    if (rule.count && seen > rule.count) break;
-    if (d >= from) out.push(d);
-  }
-  return out;
 }
 
 export const hhmmToHour = (t: string | null): number | null => {

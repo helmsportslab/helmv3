@@ -275,6 +275,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
     data: {
       // The day only: the player's group is said once, on the card under it ("Group B · with Eli and Owen").
       context: day,
+      starts: { at: +start, time: formatWith(start, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }) },
       title: row.title || 'Practice plan',
       when: [end ? `${clockOf(start)} to ${clockOf(end)}` : clockOf(start), body.place || ctx.event.location].filter(Boolean).join(' · '),
       focus: body.focus,
@@ -287,7 +288,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,
-      documents: { label: 'Team Hub › Documents › Practice plans', href: '/golf/dashboard/team?tab=documents' },
+      documents: { label: 'Team Hub › Documents › Practice plans', href: '/golf/dashboard/team-hub?tab=docs' },
       planHref: `/golf/dashboard/practice/plan/${planId}?view=sheet`,
     },
   };
@@ -340,7 +341,7 @@ export function toPrintDrill(d: DrillCard): PrintDrill {
   return { name: d.name, line: [d.area?.replace('_', ' '), d.minutes ? `${d.minutes} min` : null].filter(Boolean).join(' · '), setup: d.setup ?? '', goal: d.goal ?? '', area: d.area ?? null, diagram: (d.diagram ?? 'auto') as PrintDrill['diagram'], scoring: d.scoring ?? [], levels };
 }
 
-type TeamDrillCols = { id: string; name: string; area: string; minutes: number; setup: string; goal: string; diagram: string | null; scoring: DrillCard['scoring']; levels: DrillCard['levels']; archived_at?: string | null };
+type TeamDrillCols = { id: string; name: string; area: string; minutes: number; setup: string; goal: string; diagram: string | null; scoring: DrillCard['scoring']; levels: DrillCard['levels']; score_format?: unknown; archived_at?: string | null };
 type LibDrillCols = { id: string; title: string; category: string | null; duration_min: number | null; description: string | null };
 
 /**
@@ -353,7 +354,7 @@ async function liveDrillCards(sb: Awaited<ReturnType<typeof createClient>>, keys
   const libIds = [...new Set(refs.filter((r) => r.src === 'lib').map((r) => r.id))];
   const [team, lib] = await Promise.all([
     // chunk-audit-bounded: drills referenced by one practice plan
-    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, minutes, setup, goal, diagram, scoring, levels, archived_at').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
+    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, minutes, setup, goal, diagram, scoring, levels, score_format, archived_at').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
     // chunk-audit-bounded: drills referenced by one practice plan
     libIds.length ? sb.from('golf_drills').select('id, title, category, duration_min, description').in('id', libIds) : Promise.resolve({ data: [], error: null }),
   ]);
@@ -362,7 +363,7 @@ async function liveDrillCards(sb: Awaited<ReturnType<typeof createClient>>, keys
   const out = new Map<string, DrillCard | null>(keys.map((k) => [k, null]));
   for (const d of (team.data ?? []) as TeamDrillCols[]) {
     // An archived drill still prints from a plan that names it; it is "archived since publish" only to drift (R12).
-    out.set(`team:${d.id}`, { src: 'team', name: d.name, area: d.area, minutes: d.minutes, setup: d.setup, goal: d.goal, diagram: d.diagram ?? 'auto', scoring: d.scoring ?? [], levels: d.levels ?? null, ...(d.archived_at ? { archived: true } : {}) } as DrillCard);
+    out.set(`team:${d.id}`, { src: 'team', name: d.name, area: d.area, minutes: d.minutes, setup: d.setup, goal: d.goal, diagram: d.diagram ?? 'auto', scoring: d.scoring ?? [], levels: d.levels ?? null, scoreFormat: d.score_format ?? null, ...(d.archived_at ? { archived: true } : {}) } as DrillCard);
   }
   for (const d of (lib.data ?? []) as LibDrillCols[]) out.set(`lib:${d.id}`, { src: 'lib', name: d.title, category: d.category, minutes: d.duration_min, setup: d.description ?? '' });
   return out;

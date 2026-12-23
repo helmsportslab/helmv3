@@ -287,6 +287,7 @@ opens Messages plain (20805).
 | 20629 | CH-2224 | `THE_SCHEDULE_CHANGES_DONT_LOAD` | The schedule changes don't load ("Since you last looked", phone, both roles) |
 | 20630 | CH-2225 | `WHAT_THE_COACH_IS_WAITING_ON_DOESNT` | What the coach is waiting on doesn't load (player Home, "From your coach") |
 | 20631 | CH-2226 | `THE_PLAYERS_LIVE_READ_FAILS_AND_THIS` | The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted) |
+| 20632 | CH-2073 | `THE_TERM_DATES_OR_A_BREAK_SAVED` | The term dates or a break saved, but the classes on the calendar could not be brought in line |
 
 ## 07 — Network / offline
 
@@ -304,7 +305,7 @@ is the browser's, not tested here.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1915, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

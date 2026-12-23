@@ -22,7 +22,7 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
-import { tourDay } from './format';
+import { plural, tourDay } from './format';
 import { HoleSheet, type SheetHole } from './HoleSheet';
 import { stillOut } from './live-model';
 import { ReasonSheet, SwapSheet } from './round-actions';
@@ -33,13 +33,12 @@ import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStat
 import { useChangedWash } from './use-changed-wash';
 import { RankChip } from '../qualifiers/RankChip';
 import { useMoverGlide, useRankMovers } from '../qualifiers/rank-slide';
+import { LiveStamp, useLiveRefresh } from './live-refresh';
 import '../../styles/tournaments-live.css';
 import { Input } from '../../ui/Input';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 
 const TITLE_ID = 'ch-tour-live-title';
-/** How often the screen re-reads while a round is in play: the tournament tables are not in the realtime publication. */
-export const LIVE_REFRESH_MS = 30_000;
 
 const COUNT_WORDS: Record<ChTourCount, string> = { counted: 'Counting', dropped: 'Not counting', tie: 'Tied at the line', individual: 'Individual', none: '' };
 const STATE_OF: Record<ChTourRoundStatus, TrustState> = { upcoming: 'upcoming', live: 'live', suspended: 'suspended', final: 'final', official: 'official' };
@@ -67,23 +66,6 @@ export function LiveRound({ data, load, phone: forced }: LiveRoundProps) {
   });
 }
 
-/** Re-reads the page on a timer while `active`, and when the tab comes back (a hidden tab does not poll). */
-export function useLiveRefresh(active: boolean, ms: number = LIVE_REFRESH_MS): void {
-  const router = useRouter();
-  useEffect(() => {
-    if (!active) return;
-    const tick = () => {
-      if (document.visibilityState === 'visible') router.refresh();
-    };
-    const t = window.setInterval(tick, ms);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      window.clearInterval(t);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [active, ms, router]);
-}
-
 function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean }) {
   const paths = useTourPaths();
   const router = useRouter();
@@ -99,7 +81,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
     setPickedRound(r.number);
   }
   const playing = r.status === 'live' || r.status === 'suspended';
-  useLiveRefresh(playing);
+  const behind = useLiveRefresh(playing, data.now);
   const [entering, setEntering] = useState<ChTourLivePlayer | null>(null);
   const [byHole, setByHole] = useState<ChTourLivePlayer | null>(null);
   // The course's holes for this round's length: hole-by-hole scoring needs each hole's par, so it is offered only with them.
@@ -118,6 +100,8 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   const lineup = data.lanes.filter((l) => l.role === 'lineup');
   const individuals = data.lanes.filter((l) => l.role === 'individual');
   const course = data.course.name;
+  // An individual event has no team score, so no team line and no lineup: its players are the individuals.
+  const solo = e.format.kind === 'individual';
   // Nobody in the round yet: the empty state says so once and offers the lineup; going live has no one to score.
   const nobody = data.lanes.length === 0;
 
@@ -235,10 +219,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         meta={
           <div className="ch-tour-live-meta">
             <TrustChip state={STATE_OF[r.status]} />
-            <span className="ch-tour-live-muted" data-ch-live-asof="">
-              As of <span className="ch-num">{formatClock(data.now)}</span>
-              {playing ? ' · updates every 30 seconds' : ''}
-            </span>
+            <LiveStamp readAt={data.now} timezone={data.timezone} playing={playing} behind={behind} />
           </div>
         }
         actions={actions}
@@ -259,7 +240,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         </div>
       )}
       {data.errors.holes && <InlineNotice code="CH-16271" title="Some live scores didn’t load" body="Entered totals are unaffected. Holes from GolfHelm rounds are left out for now." onRetry={refresh} retrying={refreshing} />}
-      {!nobody && (
+      {!nobody && !solo && (
         // GAP-S-10: each part of the live round is its own section, so one that crashes leaves the lanes and scoring working.
         <SectionBoundary surface="tournaments.live.team" label="The team line" code="CH-16294">
           <TeamLine data={data} />
@@ -269,13 +250,15 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         <EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} />
       ) : (
         <div className="ch-tour-live-body">
-          <Section id="ch-tour-live-lineup" title="Lineup" meta={`${e.format.counting} of ${e.format.players} count`}>
-            <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
-              <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
-            </SectionBoundary>
-          </Section>
+          {!solo && (
+            <Section id="ch-tour-live-lineup" title="Lineup" meta={`${e.format.counting} of ${e.format.players} count`}>
+              <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
+                <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
+              </SectionBoundary>
+            </Section>
+          )}
           {individuals.length > 0 && (
-            <Section id="ch-tour-live-ind" title="Individuals" meta="Play for themselves; never count toward the team">
+            <Section id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} meta={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
               <SectionBoundary surface="tournaments.live.individuals" label="The individuals" code="CH-16294">
                 <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
               </SectionBoundary>
@@ -401,6 +384,8 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
   const wash = useChangedWash(t.toPar);
   const need = data.event.format.counting;
   const live = t.kind === 'live';
+  // Every counting place can be filled with a player still on the course, whose score may yet replace one of them.
+  const out = data.lanes.filter((l) => l.role === 'lineup' && l.status === 'ok' && l.toPar == null).length;
   // MO-14 (motion 3 Dec 2026, CH-16691): a score that changes who counts lands on "n of m counting in" too, washed with the score.
   const countingWash = useChangedWash(live ? t.counting.length : null);
   return (
@@ -417,7 +402,7 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
               <span className="ch-tour-wash" data-changed={countingWash ? '' : undefined} data-ch-live-counting="">
                 <span className="ch-num">{t.counting.length}</span> of <span className="ch-num">{need}</span> counting in
               </span>
-              {t.short ? ` · ${t.short} still to come` : ''}
+              {t.short ? ` · ${t.short} still to come` : out ? ` · ${plural(out, 'score')} still out` : ''}
             </>
           )}
           {t.kind === 'complete' && <>{t.total} strokes · {need} count</>}
@@ -642,15 +627,22 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
     keep({ form: found.value.form, over });
   };
 
+  // A logged round's nines are on its own card, so the two fields wait until the coach types another total.
+  const showNines = !linked || form.total.trim() !== opening.total;
+
   // Only what the coach changed goes up, with the score the sheet opened on: a newer save, or a logged round, comes back
   // as a question instead of being written over. `yes` is the coach's answer to it.
   const write = useAction<[boolean, ScoreQuestion?], unknown>(
     'tournaments.score',
     async (clear, yes) => {
       if (!lane) return { success: false as const };
-      const changes = clear ? {} : changedScore(opening, form);
+      // Nines the sheet no longer shows (a logged round's total typed back) are not part of the change.
+      const shown = showNines ? form : { ...form, front: opening.front, back: opening.back };
+      const changes = clear ? {} : changedScore(opening, shown);
       if (!clear) {
-        const checked = validateScore(form);
+        const checked = validateScore(shown);
+        // A yes to a newer save puts the coach's nines in with the total they add up to.
+        if (yes && checked.ok && changes.total === undefined && (changes.front != null || changes.back != null)) changes.total = checked.input.total;
         // Emptying a logged round's total does nothing on its own: the coach unlinks it, or types another.
         const errs: ScoreErrors = checked.ok ? (linked && changes.total === null ? { total: 'This total comes from a logged round. Choose Unlink round to take it off.' } : {}) : checked.errors;
         if (Object.keys(errs).length) {
@@ -702,8 +694,6 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
       : { body: `This score changed while you had it open. It now says ${nowWords(ask.now)}.`, keep: 'Keep the saved score', use: ask.clear ? 'Clear it anyway' : form.total.trim() && form.total !== opening.total ? `Save ${form.total.trim()} instead` : 'Save my change' };
 
   const hasScore = saved != null && (saved.total != null || saved.roundId != null || saved.status !== 'ok');
-  // A logged round's nines are on its own card, so the two fields wait until the coach types another total.
-  const showNines = !linked || form.total.trim() !== opening.total;
   return (
     <Modal
       open={!!lane}

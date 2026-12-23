@@ -33,6 +33,7 @@ import { loadCoachWeightsForPlayer } from '@/lib/coachhelm/v3/ranking/score';
 import { loadActiveGoals } from '@/lib/coachhelm/v3/goals/loader';
 import { goalsVisibleToCoach } from '@/lib/coachhelm/v3/goals/visibility';
 import { type CoachChatContext, requireRosterPlayer } from './context';
+import { freeWriting } from './ai-left-out';
 import { measuredFacts, storedInsightText } from './stored-text';
 import { getMetricSpec, statsCacheColumns } from './metrics-catalog';
 import { type Measurement, type ToolEnvelope, coverageFor, nowIso, unavailableEnvelope } from './provenance';
@@ -615,13 +616,16 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
   if (rows.length === 0) {
     return { summary: 'No upcoming or recent trips are set up.', measurements: [], series: [], detail: { trips: [] }, coverage: 'empty', coverage_note: null, as_of: nowIso() };
   }
+  const writing = freeWriting(ctx);
+  const notes = rows.map((t) => writing.said(t.notes));
+  const note = [rows.length >= TRIPS_CAP ? `Only the first ${TRIPS_CAP} trips from two weeks back were read; later ones are not listed.` : null, writing.note()].filter(Boolean).join(' ') || null;
   return {
     summary: `${rows.length} trip${rows.length === 1 ? '' : 's'}.`,
     measurements: [],
     series: [],
     detail: {
       timezone: ctx.timezone,
-      trips: rows.map((t) => ({
+      trips: rows.map((t, i) => ({
         trip_id: t.id,
         event: t.event_name,
         destination: t.destination,
@@ -632,11 +636,11 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
         returns_at: t.return_time,
         transportation: t.transportation_type,
         hotel: t.hotel_name,
-        notes: t.notes,
+        notes: notes[i] ?? null,
       })),
     },
-    coverage: rows.length >= TRIPS_CAP ? 'partial' : 'complete',
-    coverage_note: rows.length >= TRIPS_CAP ? `Only the first ${TRIPS_CAP} trips from two weeks back were read; later ones are not listed.` : null,
+    coverage: note ? 'partial' : 'complete',
+    coverage_note: note,
     as_of: nowIso(),
   };
 }

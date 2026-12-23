@@ -132,7 +132,7 @@ of your own lands and when Try again is pressed. Replies and attendance are not
 on the feed (nor in production): a player's reply shows on the next read.
 Stepping inside the loaded window is instant and rewrites the address without a
 request (60302); going past the window loads the next one and marks the page
-busy, and a save in flight reads Publishing…, Saving…, Cancelling…, Removing… or
+busy, and a save in flight reads Adding…, Saving…, Cancelling…, Removing… or
 Attaching… on a button that cannot be pressed twice (60301). The screen follows
 the server when it sends a different view or day (60303). Not built: pull to
 refresh, and a periodic re-read while the page is open; "Checked" says how old
@@ -302,6 +302,7 @@ which folds into CH-1209 like the others: never a week without its trips.
 | 60658 | CH-6024 | `OPENING_A_FILE_ATTACHED_TO_AN_EVENT` | Opening a file attached to an event fails (the signed link can't be made, or the file has no stored copy) |
 | 60659 | CH-6214 | `THE_TEAMS_TRIPS_DONT_LOAD` | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
+| 60661 | CH-6026 | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
 | 60680 | CH-6080 | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -336,7 +337,7 @@ file stays, and the toast says nothing was changed (60701).
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1915, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -471,10 +472,10 @@ Status: DEFINED
 Cancelling an event asks first (61101) and says what happens. One event is a
 soft cancel: everyone invited is told, replies and attendance are kept, and the
 event stays on the calendar marked cancelled. A series asks which events, and
-"This and following" and "All in series" go through `deleteRecurringEvent`,
-which deletes the events (everyone invited is told, and the replies and
-attendance go with them); the question says so, and until 2026-09-30 it promised
-the soft cancel for those scopes too. Removing busy time asks first (61102).
+"This and following" and "All upcoming" go through `deleteRecurringEvent`,
+which deletes the dates still to come (everyone invited is told, and their
+replies go with them) and never a date that has started, so its attendance
+stays (2026-12-22). The question says so. Removing busy time asks first (61102).
 Both fire the warning haptic. Removing a file does not ask: it is undone with
 Undo (61302). Closing the editor with unpublished changes asks before anything
 is lost (61201).
@@ -497,11 +498,12 @@ A publish, save or busy-time add that fails keeps the editor or sheet open with
 everything as typed (61202). Closing the editor with changes asks first (61201).
 A New event keeps its draft on this device as it is typed (KB-4, owner
 2026-12-03), one per coach and team, and says "Draft kept · not sent to anyone
-until you publish"; the next New event offers it back (Use draft, Start fresh).
+until you add it"; the next New event offers it back (Use draft, Start fresh).
 Publishing, Start fresh and Discard forget it, and sign-out removes it. Edits of
 saved events, Duplicates, moved blocks and seeded plans keep no draft. The
 tournament details are not kept.
-Attendance marks that did not save stay Unsaved and the button offers the rest
+An attendance mark saves as it is tapped. One that did not save stays Unsaved,
+is kept while the app is open, Back included, and the button offers the rest
 (61203). The view and the day live in the address (60102); the open event does
 not, so a reload keeps the week and not the panel. The people filter and the
 jump panel are local to the open page and are not kept. Open, not fixed: the
@@ -524,7 +526,8 @@ A player's reply shows the moment it is tapped and goes back to the last
 confirmed answer if the server refuses (61301). Removing a file takes it off the
 list at once and puts it back if the server refuses (61302). Nothing else is
 optimistic: an event waits for its write and the editor stays open until it
-lands, and attendance marks are local until Save.
+lands. An attendance mark saves as it is tapped, and its row says Saving…, Saved
+or Unsaved (2026-12-22).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

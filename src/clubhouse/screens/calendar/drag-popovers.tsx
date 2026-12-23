@@ -19,17 +19,25 @@ import type { ChMoveScope } from './move-write';
 
 const W = 248;
 
+/** Below the event the question is about, or above it, always on screen. The phone keeps each neighbouring day's page in
+ *  the document, so the first row with the event's id can be off screen: the one in view is the one that was dropped. */
+function spotBy(anchorId: string, h: number): { left: number; top: number } {
+  const rects = [...document.querySelectorAll<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`)].map((el) => el.getBoundingClientRect());
+  const seen = rects.find((r) => r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth);
+  const r = seen ?? rects[0] ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
+  const top = window.innerHeight - r.bottom - 8 >= h ? r.bottom + 8 : r.top - h - 8;
+  return {
+    left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)),
+    top: Math.max(8, Math.min(top, window.innerHeight - h - 8)),
+  };
+}
+
 export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { anchorId: string; dayChanged: boolean; onPick: (scope: Extract<ChMoveScope, 'this' | 'thisAndFuture'>) => void; onCancel: () => void }) {
   const reduced = useChReducedMotion();
   const list = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const anchor = document.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`);
-    const r = anchor?.getBoundingClientRect() ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
-    const h = list.current?.offsetHeight || 180;
-    const below = window.innerHeight - r.bottom - 8;
-    const top = below >= h ? r.bottom + 8 : Math.max(8, r.top - h - 8);
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top });
+    setPos(spotBy(anchorId, list.current?.offsetHeight || 180));
     const frame = requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role="menuitemradio"]')?.focus({ preventScroll: true }));
     const outside = (e: PointerEvent) => {
       if (!list.current?.contains(e.target as Node)) onCancel();
@@ -90,12 +98,7 @@ export function RoundMoveConfirm({ anchorId, question, teeSheet, onMove, onCance
   const box = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const anchor = document.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`);
-    const r = anchor?.getBoundingClientRect() ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
-    const h = box.current?.offsetHeight || 160;
-    const below = window.innerHeight - r.bottom - 8;
-    const top = below >= h ? r.bottom + 8 : Math.max(8, r.top - h - 8);
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top });
+    setPos(spotBy(anchorId, box.current?.offsetHeight || 160));
     const frame = requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[data-primary]')?.focus({ preventScroll: true }));
     const outside = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) onCancel();

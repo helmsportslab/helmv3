@@ -56,7 +56,7 @@ function makeAdminBuilder(table: string) {
   const op: AdminOp = { table, calls: [] };
   adminOps.push(op);
   const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'like', 'order', 'in', 'insert', 'update', 'delete', 'limit']) {
+  for (const m of ['select', 'eq', 'like', 'order', 'in', 'insert', 'update', 'delete', 'limit', 'is']) {
     builder[m] = vi.fn((...args: unknown[]) => {
       op.calls.push({ name: m, args });
       return builder;
@@ -68,7 +68,6 @@ function makeAdminBuilder(table: string) {
   // would so the mock can't answer with a row the query didn't ask for.
   builder.maybeSingle = vi.fn(async () => {
     op.calls.push({ name: 'maybeSingle', args: [] });
-    if (table === 'golf_team_terms') return { data: adminCfg.termZone ? { time_zone: adminCfg.termZone, classes_start: '2026-08-20' } : null, error: null };
     if (table === 'golf_team_settings') return { data: adminCfg.settingsZone ? { timezone: adminCfg.settingsZone } : null, error: null };
     if (table !== 'golf_player_classes') {
       throw new Error(`unexpected admin maybeSingle on ${table}`);
@@ -98,6 +97,11 @@ function makeAdminBuilder(table: string) {
     onfulfilled?: ((value: unknown) => unknown) | null,
     onrejected?: ((reason: unknown) => unknown) | null,
   ) => {
+    // A term of another year: it gives the team's zone and no class its dates (those are class-team-dates.test.ts).
+    if (table === 'golf_team_terms') {
+      const terms = adminCfg.termZone ? [{ label: 'Fall 2019', classes_start: '2019-08-20', classes_end: '2019-12-06', time_zone: adminCfg.termZone }] : [];
+      return Promise.resolve({ data: terms, error: null }).then(onfulfilled, onrejected);
+    }
     const verb = op.calls.find((c) => ['insert', 'update', 'delete'].includes(c.name))?.name;
     const error =
       verb === 'insert'

@@ -186,6 +186,8 @@ describe('the player plan read', () => {
     const page = await loadPlayerPractice('plan-1', 'me', new Date('2026-11-05T19:10:00Z'));
     if (page.status !== 'ready') throw new Error('not ready');
     expect(page.data.title).toBe('Thursday practice');
+    // ALL-C34: the Documents tab's own address, not the coach's settings.
+    expect(page.data.documents?.href).toBe('/golf/dashboard/team-hub?tab=docs');
     expect(page.data.group).toEqual({ name: 'B', me: 'Maya', mates: ['Jonah'] });
     // The line under the title is the day alone: the group is said once, by `group`.
     expect(page.data.context).toBe('Thursday');

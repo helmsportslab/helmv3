@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef } from 'react';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { recordsOnRead } from '../lib/prefetch-guard';
+import { isOffline } from '../lib/use-action';
 
 /** Away this long, the page on screen is old enough to fetch again when it comes back. */
 export const QUIET_REFRESH_AWAY_MS = 60_000;
@@ -31,7 +32,7 @@ function busy(pathname: string): boolean {
  * A17: the page quietly fetches again when the app comes back after a minute away (a tab shown again, the iPhone app
  * brought to the front) and once when the connection returns, so a coach opening the app in the morning sees today's
  * Home, not last night's. No spinner: the page on screen stays until the new render lands. Skipped while a dialog is
- * open, a field has focus or a round is being scored. Mounted once, in ClubhouseFrame.
+ * open, a field has focus, a round is being scored or there is no network. Mounted once, in ClubhouseFrame.
  */
 export function useQuietRefresh(pathname: string) {
   const router = useRouter();
@@ -42,7 +43,9 @@ export function useQuietRefresh(pathname: string) {
     let hiddenAt: number | null = document.visibilityState === 'hidden' ? Date.now() : null;
     let online: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
-      if (busy(live.current.pathname)) return;
+      // Not with no network: a refresh the router can't fetch replaces the app with the phone's offline page (every-page-01).
+      // Coming back online refreshes instead.
+      if (isOffline() || busy(live.current.pathname)) return;
       startTransition(() => live.current.router.refresh());
     };
     const away = () => {

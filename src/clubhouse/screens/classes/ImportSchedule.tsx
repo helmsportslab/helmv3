@@ -18,6 +18,7 @@ import {
   timeRange,
   type ChClass,
   type ChImportRow,
+  type ChClassesPage,
   type ChTerm,
   type ChWeek,
 } from '../../data/classes-shape';
@@ -28,6 +29,7 @@ import { chReport } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
@@ -80,6 +82,7 @@ export function ImportSchedule({
   imported,
   syncState,
   term,
+  teamTerms,
   week,
 }: {
   open: boolean;
@@ -94,6 +97,7 @@ export function ImportSchedule({
   /** Whether the imported classes have reached the calendar. */
   syncState: 'syncing' | 'failed' | 'ok';
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
 }) {
   const hours = useChClock();
@@ -227,6 +231,8 @@ export function ImportSchedule({
     setRows([]);
     setStep('pick');
   };
+  // A pasted schedule is gone once the sheet closes, so closing asks first (CH-8509).
+  const guard = useDiscardGuard({ open, dirty: text.trim() !== '' && !done && !importing, onClose: close });
   // A review of a few rows, or one with rows taken off, is work: Start over asks before throwing it away. An empty one has nothing to lose.
   const askFirst = rows.length > 0 && (rows.length >= 3 || rows.length !== found);
 
@@ -234,8 +240,8 @@ export function ImportSchedule({
     <>
       {/* The sheet steps aside while Start over is asked (one dialog at a time), and comes back as it was. */}
       <Modal
-        open={open && !restarting}
-        onClose={close}
+        open={guard.formOpen && !restarting}
+        onClose={guard.requestClose}
         title={title}
         description={description}
         width={620}
@@ -258,7 +264,7 @@ export function ImportSchedule({
       >
         <div className="ch-cl-imp">
           {done ? (
-            <ImportedView imported={imported} syncState={syncState} term={term} week={week} onEdit={onEdit} />
+            <ImportedView imported={imported} syncState={syncState} term={term} teamTerms={teamTerms} week={week} onEdit={onEdit} />
           ) : step === 'reading' && !readingShown ? (
             // The first beat of a read: nothing yet (delay then minimum), so a quick read never flashes a state.
             <div className="ch-cl-read is-wait" role="status" aria-label="Reading your schedule" />
@@ -494,6 +500,7 @@ export function ImportSchedule({
           </>
         }
       />
+      <DiscardAsk guard={guard} />
     </>
   );
 }
@@ -507,12 +514,14 @@ function ImportedView({
   imported,
   syncState,
   term,
+  teamTerms,
   week,
   onEdit,
 }: {
   imported: { classes: ChClass[]; skipped: string[] };
   syncState: 'syncing' | 'failed' | 'ok';
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   onEdit?: (c: ChClass) => void;
 }) {
@@ -535,7 +544,7 @@ function ImportedView({
   const onCalendar = imported.classes.filter((c) => calendarGap(c) == null);
   const on = onCalendar.length;
   // Each class repeats until the end of its own term; the classes of one import can be in more than one.
-  const ends = [...new Set(onCalendar.map((c) => termEnd(c.semester, term)))].sort();
+  const ends = [...new Set(onCalendar.map((c) => termEnd(c.semester, term, teamTerms)))].sort();
   const until = ends.length === 1 ? `until ${shortDay(ends[0]!)}` : `until the end of their terms, ${joinList(ends.map(shortDay))}`;
   const lead = on === n ? (n === 1 ? "It’s" : "They’re") : on === 1 ? `1 of ${n} is` : `${on} of ${n} are`;
   return (

@@ -12,8 +12,11 @@ export interface TrendPoint {
   /** The plotted figure: strokes a round against the course rating, or against the field. Null where there is none. */
   value: number | null;
   scorecardsOnly: boolean;
+  /** Every team round played at the event. */
   rounds: number;
   players: number;
+  /** The rounds and players behind `value`, shown beside it. */
+  figure: { rounds: number; players: number };
 }
 
 /** The points to plot, in event order, for one lineup mode and one baseline. */
@@ -24,9 +27,18 @@ export function trendPoints(data: Pick<ChTourHistoryData, 'trend' | 'events'>, s
     if (!event) continue;
     // The field has no returning-players figure, so against the field the lineup is the one fielded.
     const value = search.adjust === 'field' ? t.vsField : search.mode === 'matched' ? t.matched : t.actual;
-    out.push({ event, value, scorecardsOnly: t.scorecardsOnly, rounds: t.rounds, players: t.players });
+    const figure = search.adjust === 'field' ? { rounds: t.rounds, players: t.players } : search.mode === 'matched' ? t.ratedMatched : t.rated;
+    out.push({ event, value, scorecardsOnly: t.scorecardsOnly, rounds: t.rounds, players: t.players, figure });
   }
   return out;
+}
+
+/** Why a point is missing against the rating: the event's rounds have no rated tee. Null when every event has one, and against the field. */
+export function ratingGap(points: readonly TrendPoint[], search: ChTourHistorySearch): string | null {
+  if (search.adjust === 'field') return null;
+  const n = points.filter((p) => p.rounds > 0 && !p.event.rounds.some((r) => !r.cancelled && r.rating != null)).length;
+  if (n === 0) return null;
+  return `${plural(n, 'event')} ${n === 1 ? 'has' : 'have'} no figure because no rated tees are saved. Edit the event and pick its course again to choose them.`;
 }
 
 /** Runs of points in one season, as index ranges: seasons are separate lines, never one across the summer. */

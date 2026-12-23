@@ -161,6 +161,27 @@ export function nextOpen(d: LineupDraft, squad: 'A' | 'B' = 'A'): LineupTarget |
   return d.alternate ? null : { kind: 'alternate' };
 }
 
+/**
+ * The draft with a qualifier's team added: each pick not yet in it takes the next open spot, then the alternate, or joins
+ * as an individual when the event has no team. Nobody already placed moves. `left` are the picks with no room.
+ */
+export function addPicks(d: LineupDraft, picks: readonly string[], individual = false): { draft: LineupDraft; placed: Array<{ playerId: string; to: LineupTarget }>; left: string[] } {
+  let draft = d;
+  const placed: Array<{ playerId: string; to: LineupTarget }> = [];
+  const left: string[] = [];
+  for (const id of new Set(picks)) {
+    if (whereIs(draft, id)) continue;
+    const to: LineupTarget | null = individual ? { kind: 'individual' } : nextOpen(draft);
+    const next = to && placedIds(draft).length < MAX_ENTRIES ? place(draft, id, to) : draft;
+    if (!to || next === draft) left.push(id);
+    else {
+      draft = next;
+      placed.push({ playerId: id, to });
+    }
+  }
+  return { draft, placed, left };
+}
+
 export function setCount(d: LineupDraft): { set: number; of: number } {
   return { set: d.slots.filter(Boolean).length, of: d.slots.length };
 }
@@ -222,11 +243,13 @@ export function notesOf(d: LineupDraft, players: readonly ChTourPlayer[], availa
 
 /**
  * Why Publish is off, or null when it may go: nobody who has left, and every spot filled, or with `counting` at least the
- * players who count (T3: a short-handed team still publishes, with `shortHanded`'s warning).
+ * players who count (T3: a short-handed team still publishes, with `shortHanded`'s warning). An `'individual'` event has
+ * no spots to fill: one player entered is enough.
  */
-export function publishBlock(d: LineupDraft, notes: readonly LineupNote[], counting?: number): string | null {
+export function publishBlock(d: LineupDraft, notes: readonly LineupNote[], counting?: number | 'individual'): string | null {
   const { set, of } = setCount(d);
-  const need = Math.min(counting ?? of, of);
+  const need = counting === 'individual' ? 0 : Math.min(counting ?? of, of);
+  if (counting === 'individual' && set + d.individuals.length === 0) return 'Add at least one player to publish.';
   if (set < need) return need === of ? `Fill every spot to publish (${set} of ${of} set).` : `Set at least ${need} spots to publish: ${need} count toward the team score (${set} of ${of} set).`;
   const blocked = notes.find((n) => n.tone === 'block');
   return blocked ? blocked.text : null;

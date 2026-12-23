@@ -46,6 +46,22 @@ describe('Tournaments home, desktop', () => {
     expect(within(card).getByRole('link', { name: 'Pinehurst Intercollegiate' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34');
   });
 
+  it('an old event nobody closed waits under its own heading and never takes the next event’s place (TRN-C36)', () => {
+    const old = { ...ready.events.find((e) => e.id === 'e34')!, id: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, close: { round: 2, live: true } };
+    for (const phone of [false, true]) {
+      const c = draw({ ...ready, events: [old, ...ready.events] }, { phone });
+      expect(text(c.querySelector('.ch-tour-home-feat'))).toContain('Pinehurst Intercollegiate');
+      const close = within(c as HTMLElement).getByRole('region', { name: '1 event to close out' });
+      expect(within(close).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
+      expect(text(close)).toContain('Needs closing');
+      cleanup();
+    }
+    // With nothing still to come it leads, with the button that closes it.
+    const c = draw({ ...ready, next: null, events: [old] });
+    expect(text(c.querySelector('.ch-tour-home-feat'))).toContain('September Shootout');
+    expect(within(c as HTMLElement).queryByRole('region', { name: /to close out/ })).toBeNull();
+  });
+
   it('keeps one primary action: the card’s, with Add event a quiet key in the head', () => {
     const c = draw(ready);
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);

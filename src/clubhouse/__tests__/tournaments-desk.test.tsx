@@ -328,12 +328,17 @@ describe.each([
     expect(c.querySelector('[role="table"]')).toBeNull();
   });
 
+  it('opens the edit form from the event page (TRN-C13)', () => {
+    const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+    expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+  });
+
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {
     const next = fixture.desks.e34!;
     const c = draw(next, tab('overview'), { phone });
     const empty = c.querySelector('[data-ch-code="CH-16320"]') as HTMLElement;
     expect(text(empty)).toContain('No scores yet');
-    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue 7:50 AM.');
+    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue, Oct 20, 7:50 AM ET.');
     expect(text(empty)).toContain('Lineup from the Pinehurst qualifier · 4 of 5 set.');
     // The week’s action is the lineup, and it is the only primary.
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);
@@ -366,5 +371,22 @@ describe.each([
         cleanup();
       }
     }
+  });
+});
+
+describe('the event’s trip (TRN-C19)', () => {
+  const href = '/golf/dashboard/team-hub?tab=travel&trip=it-pinehurst';
+  for (const phone of [true, false]) {
+    it(`is one row that opens it in Team Hub (${phone ? 'phone' : 'desktop'})`, () => {
+      const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+      const row = within(c as HTMLElement).getByRole('link', { name: /Pinehurst Intercollegiate/ });
+      expect(row).toHaveAttribute('href', href);
+      expect(row.textContent).toContain('Pinehurst, NC');
+    });
+  }
+
+  it('draws nothing for an event with no trip', () => {
+    const c = draw({ ...fixture.desks.e34!, travel: null }, tab('overview'));
+    expect(c.querySelector('[data-ctl="CTL-P016-164"]')).toBeNull();
   });
 });

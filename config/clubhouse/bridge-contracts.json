@@ -490,6 +490,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10710,
+    "page": "P001",
+    "category": 7,
+    "item": 10,
+    "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
+    "chCode": "CH-1914",
+    "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -2149,6 +2160,17 @@
     "name": "THE_PLAYERS_LIVE_READ_FAILS_AND_THIS",
     "chCode": "CH-2226",
     "meaning": "The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/home.md"
+  },
+  {
+    "id": 20632,
+    "page": "P002",
+    "category": 6,
+    "item": 32,
+    "name": "THE_TERM_DATES_OR_A_BREAK_SAVED",
+    "chCode": "CH-2073",
+    "meaning": "The term dates or a break saved, but the classes on the calendar could not be brought in line",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
@@ -6995,6 +7017,17 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60661,
+    "page": "P006",
+    "category": 6,
+    "item": 61,
+    "name": "AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE",
+    "chCode": "CH-6026",
+    "meaning": "An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60680,
     "page": "P006",
     "category": 6,
@@ -8811,6 +8844,50 @@
     "name": "A_COACHS_REMOVE_MESSAGE_FAILS",
     "chCode": "CH-7034",
     "meaning": "A coach's Remove message fails (not a coach of the team, offline, or the server refuses)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70653,
+    "page": "P007",
+    "category": 6,
+    "item": 53,
+    "name": "A_JUMP_TO_A_MESSAGE_FINDS_NOTHING",
+    "chCode": "CH-7035",
+    "meaning": "A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70654,
+    "page": "P007",
+    "category": 6,
+    "item": 54,
+    "name": "A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD",
+    "chCode": "CH-7220",
+    "meaning": "A page of older messages doesn’t load as the reader scrolls up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70655,
+    "page": "P007",
+    "category": 6,
+    "item": 55,
+    "name": "SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE",
+    "chCode": "CH-7036",
+    "meaning": "Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70656,
+    "page": "P007",
+    "category": 6,
+    "item": 56,
+    "name": "A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE",
+    "chCode": "CH-7037",
+    "meaning": "A message waits for signal and the signal returns while the person is on any page, not only Messages",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
@@ -15651,7 +15728,7 @@
     "name": "A_SUBMIT_COULDNT_REACH_THE_SERVER_AND",
     "chCode": "CH-11905",
     "meaning": "A submit couldn't reach the server, and the round is saved on the device",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -23563,6 +23640,28 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160428,
+    "page": "P016",
+    "category": 4,
+    "item": 28,
+    "name": "LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR",
+    "chCode": "CH-16384",
+    "meaning": "Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160429,
+    "page": "P016",
+    "category": 4,
+    "item": 29,
+    "name": "LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS",
+    "chCode": "CH-16385",
+    "meaning": "Lineup builder: the linked qualifier’s read fails (`errors.qualifier`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160480,
     "page": "P016",
     "category": 4,
@@ -23822,7 +23921,7 @@
     "item": 17,
     "name": "HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED",
     "chCode": "CH-16253",
-    "meaning": "Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5)",
+    "meaning": "The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
@@ -24377,6 +24476,39 @@
     "name": "LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS",
     "chCode": "CH-16691",
     "meaning": "Live round: a score changes who counts (MO-14)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161605,
+    "page": "P016",
+    "category": 16,
+    "item": 5,
+    "name": "PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE",
+    "chCode": "CH-16686",
+    "meaning": "Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161606,
+    "page": "P016",
+    "category": 16,
+    "item": 6,
+    "name": "PLAYER_HOME_A_ROUND_FROM_AN_EARLIER",
+    "chCode": "CH-16687",
+    "meaning": "Player Home: a round from an earlier day with some holes in, not posted (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161607,
+    "page": "P016",
+    "category": 16,
+    "item": 7,
+    "name": "THE_LINE_UNDER_THE_COURSE_ON_EITHER",
+    "chCode": "CH-16688",
+    "meaning": "The line under the course on either card (home-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

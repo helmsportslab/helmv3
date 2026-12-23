@@ -8,16 +8,18 @@ import type { Database } from '@/lib/types/database';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
-import { parseSemesterDates } from '@/lib/golf/semester';
+import {
+  buildDateTimeString,
+  classWindow,
+  meetingDates,
+  normalizeTimeOfDay,
+  offsetMinutesFor,
+  weekdayOf,
+  NO_TEAM_DATES,
+  type TeamClassDates,
+} from '@/lib/golf/class-calendar';
+import { readTeamClassDates } from '@/lib/golf/class-calendar-rebuild';
 import { CLASS_EVENT_TYPE, classTag } from '@/lib/calendar/class-events';
-
-/**
- * Hard ceiling on occurrences generated for one class sync. ~400 covers a full
- * calendar year of daily meetings — far above any real semester — while
- * stopping a crafted semester range from filling golf_events through the
- * service-role client. Audit DS-B4.
- */
-const MAX_GENERATED_OCCURRENCES = 400;
 
 // ============================================================================
 // TYPES
@@ -105,98 +107,6 @@ interface ExistingClassEventRow {
 // ============================================================================
 
 /**
- * Build an ISO 8601 offset string ("-06:00") from `Date.getTimezoneOffset()`
- * minutes (positive = behind UTC). Mirrors golf.ts:formatTimezoneOffset so
- * class events land on the same wall-clock instant as coach-created events.
- */
-function formatTimezoneOffset(offsetMinutes: number): string {
-  const sign = offsetMinutes <= 0 ? '+' : '-';
-  const absMinutes = Math.abs(offsetMinutes);
-  const hours = Math.floor(absMinutes / 60);
-  const minutes = absMinutes % 60;
-  return `${sign}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
-/**
- * Normalize a wall-clock time to strict `HH:MM:SS`.
- *
- * `golf_player_classes.start_time` is a Postgres `time` column, so PostgREST
- * hands it back as "10:50:00" — while the class form emits "10:50". The sync
- * used to append ":00" unconditionally, so every RE-sync of an already-saved
- * class built "10:50:00:00" and Postgres rejected the entire batch:
- *
- *   invalid input syntax for type timestamp with time zone:
- *   "2026-06-01T10:50:00:00-04:00"
- *
- * Three real players hit that on 2026-08-06 — editing a saved class failed
- * outright. Accept either shape, and refuse anything else rather than hand
- * Postgres a string it will reject.
- */
-function normalizeTimeOfDay(value: string | null | undefined): string | null {
-  const match = (value ?? '').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  const seconds = Number(match[3] ?? '0');
-  if (hours > 23 || minutes > 59 || seconds > 59) return null;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-}
-
-/**
- * Mirrors golf.ts:buildDateTimeString — date + time + explicit offset.
- * `time` must already be normalized; callers use normalizeTimeOfDay and
- * surface an error rather than let an unparseable value become midnight (a
- * fabricated 12:00 AM meeting is exactly what the class form avoids by
- * storing NULL for "no time set").
- */
-function buildDateTimeString(date: string, time: string, timezoneOffset?: number): string {
-  const tz = timezoneOffset !== undefined ? formatTimezoneOffset(timezoneOffset) : '+00:00';
-  return `${date}T${time}${tz}`;
-}
-
-/**
- * The UTC offset, in minutes west of UTC (the `getTimezoneOffset()` sign
- * convention), that `timeZone` was actually at on a given local date+time.
- *
- * This is what makes a semester-long series survive daylight saving: it is
- * evaluated per occurrence rather than once at save time. Returns null for an
- * unknown zone so the caller can fall back rather than silently guess.
- */
-function offsetMinutesFor(date: string, time: string, timeZone: string): number | null {
-  try {
-    // Interpret the wall-clock reading as if it were UTC, then ask what that
-    // instant looks like in the target zone. The difference between the two is
-    // the zone's offset near that date — correct on both sides of a DST change.
-    const asUtc = new Date(`${date}T${time}Z`);
-    if (Number.isNaN(asUtc.getTime())) return null;
-
-    const dtf = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour12: false,
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
-    const p: Record<string, string> = {};
-    for (const part of dtf.formatToParts(asUtc)) p[part.type] = part.value;
-    // Intl renders midnight as hour 24 in some locales/zones.
-    const hour = p.hour === '24' ? '00' : p.hour;
-
-    const localAsUtc = Date.UTC(
-      Number(p.year), Number(p.month) - 1, Number(p.day),
-      Number(hour), Number(p.minute), Number(p.second),
-    );
-    if (Number.isNaN(localAsUtc)) return null;
-
-    // Positive west of UTC, matching Date.getTimezoneOffset().
-    return Math.round((asUtc.getTime() - localAsUtc) / 60_000);
-  } catch {
-    // Invalid IANA name — the caller falls back to the fixed offset.
-    return null;
-  }
-}
-
-/**
  * Recover the caller-local calendar date (YYYY-MM-DD) of a stored timestamptz.
  * PostgREST returns timestamps UTC-normalized, so the raw date portion can be
  * off by a day relative to the date the occurrence was generated for.
@@ -274,41 +184,35 @@ async function authorizeClassSync(
   return { supabase, playerRowId: player.id };
 }
 
+interface TeamClassContext {
+  /** The team's zone, never the device's: null when the team has set none, and the caller's own is kept. */
+  zone: string | null;
+  dates: TeamClassDates;
+}
+
 /**
- * The team's zone, never the device's: a player saving a class from a tournament in another zone re-stamped every
- * meeting hours off, which also broke class status and push holds (audit 2026-10-31). The term's zone first, then
- * the team's setting; null when neither is set. A failed read is "no team zone": the caller's own zone is kept.
- * Read once per batch.
+ * What every class of a team is written with, read once per batch: its zone, term dates and breaks.
+ *
+ * Zone: a player saving a class from a tournament in another zone re-stamped every meeting hours off, which also broke class
+ * status and push holds (audit 2026-10-31). The newest term's zone first, then the team's setting; a failed read of the setting is
+ * "no team zone". Dates: one that can't be read fails the sync, because writing without it would put classes back on every
+ * break and after the last day of classes.
  */
-async function resolveTeamZone(admin: ReturnType<typeof createAdminClient>, teamId: string): Promise<string | null> {
-  try {
-    const { data: term, error: termError } = await admin
-      .from('golf_team_terms')
-      .select('time_zone, classes_start')
-      .eq('team_id', teamId)
-      .order('classes_start', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const termZone = termError ? null : (term as { time_zone?: string | null } | null)?.time_zone;
-    if (termZone) return termZone;
-    const { data: settings, error: settingsError } = await admin.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
-    return settingsError ? null : ((settings as { timezone?: string | null } | null)?.timezone ?? null);
-  } catch (error) {
-    // The caller's own zone is kept, but the lost read leaves a trace: a team whose events land in the wrong zone starts here.
-    void logServerError(`resolveTeamZone: ${error instanceof Error ? error.message : String(error)}`, {
-      action: 'resolveTeamZone',
-      feature: 'academics_classes',
-      sport: 'golf',
-      source: 'server_action',
-      teamId,
-    });
-    return null;
+async function readTeamClassContext(admin: ReturnType<typeof createAdminClient>, teamId: string): Promise<TeamClassContext | { failure: string }> {
+  const { dates, error } = await readTeamClassDates(admin, [teamId]);
+  if (error) {
+    await logServerError(`readTeamClassContext: ${error}`, { action: 'readTeamClassContext', feature: 'academics_classes', sport: 'golf', source: 'server_action', teamId });
+    return { failure: 'Could not read the team’s term dates. Try again.' };
   }
+  const termZone = dates.terms[0]?.timeZone;
+  if (termZone) return { zone: termZone, dates };
+  const { data: settings, error: settingsError } = await admin.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
+  return { zone: settingsError ? null : ((settings as { timezone?: string | null } | null)?.timezone ?? null), dates };
 }
 
 /**
  * One class: prove the row is the caller's, then the diff. The caller has already passed `authorizeClassSync`.
- * `teamZone` is the batch's single zone read (undefined: read it here). Revalidating the calendar is the caller's, once.
+ * `team` is the batch's single read of the team's zone and dates (undefined: read it here). Revalidating the calendar is the caller's, once.
  */
 async function syncClassCore(
   supabase: ServerClient,
@@ -317,7 +221,7 @@ async function syncClassCore(
   classId: string,
   playerId: string,
   teamId: string,
-  teamZone?: string | null,
+  team?: TeamClassContext,
 ): Promise<CalendarSyncResult> {
   // Verify the class row BELONGS to the calling player (PR #259 review,
   // verified real): without this, any teammate could pass another player's
@@ -341,13 +245,9 @@ async function syncClassCore(
     // with the service-role client. Prefer the semester persisted on the class
     // row; the import path never writes one, so fall back to the submitted
     // value and let parseSemesterDates' range validation plus the hard cap
-    // below bound the generation.
-    const semesterDates = parseSemesterDates(
-      ownedClass.semester ?? classData.semester,
-      classData.semesterStartDate,
-    );
-
-    if (!semesterDates) {
+    // in `meetingDates` bound the generation.
+    const semester = ownedClass.semester ?? classData.semester;
+    if (!classWindow(semester, NO_TEAM_DATES, classData.semesterStartDate)) {
       return { success: false, error: 'Could not determine semester dates. Please set a semester start date.' };
     }
 
@@ -363,8 +263,11 @@ async function syncClassCore(
 
     const tag = classTag(classId);
     const tzOffset = classData.timezoneOffset;
-    const zone = teamZone === undefined ? await resolveTeamZone(admin, teamId) : teamZone;
-    if (zone) classData = { ...classData, timezone: zone };
+    const context = team ?? (await readTeamClassContext(admin, teamId));
+    if ('failure' in context) return { success: false, error: context.failure };
+    if (context.zone) classData = { ...classData, timezone: context.zone };
+    // The team's own term dates, or the usual window when it has saved none (CAL-C04, classes-02).
+    const semesterDates = classWindow(semester, context.dates, classData.semesterStartDate)!;
 
     // Logged at most once per sync call (see offsetForDate below) — a bad
     // IANA name is a per-sync condition, not a per-occurrence one, and this
@@ -425,16 +328,15 @@ async function syncClassCore(
     // getUTC*/setUTC* methods) so occurrence dates don't shift by a day
     // depending on the SERVER's timezone. The caller's wall-clock time enters
     // only through buildDateTimeString's explicit offset.
-    const semesterEnd = new Date(semesterDates.end + 'T23:59:59Z');
     const desiredByDate = new Map<string, GolfEventInsert>();
 
     // DS-B4: distinct weekday numbers only. `classData.days` is caller-supplied
-    // and unbounded, and getDayOfWeek collapses unknown codes onto Monday, so
+    // and unbounded, and weekdayOf collapses unknown codes onto Monday, so
     // the raw array could otherwise drive the same weekly walk thousands of
     // times over.
     const dayNumbers = new Set<number>();
     for (const day of Array.isArray(classData.days) ? classData.days : []) {
-      dayNumbers.add(getDayOfWeek(day));
+      dayNumbers.add(weekdayOf(day));
     }
 
     // Resolve the meeting times ONCE, before generating anything. An absent
@@ -446,38 +348,28 @@ async function syncClassCore(
       return { success: false, error: 'Class start and end times must look like HH:MM.' };
     }
 
-    for (const dayOfWeek of dayNumbers) {
-      const firstDateStr = getFirstOccurrenceDate(semesterDates.start, dayOfWeek);
-      const cursor = new Date(firstDateStr + 'T00:00:00Z');
-
-      while (cursor <= semesterEnd) {
-        const dateStr = cursor.toISOString().slice(0, 10);
-        desiredByDate.set(dateStr, {
-          team_id: teamId,
-          title,
-          // A class meeting is NOT a team event. Typing it makes every
-          // team-scoped query able to say so in SQL instead of LIKE-scanning
-          // the description — see lib/calendar/class-events.ts.
-          event_type: CLASS_EVENT_TYPE,
-          // start_time/end_time are timestamptz — date + class time + the
-          // offset THAT DATE was actually at, resolved per occurrence from the
-          // caller's IANA zone. A single save-time offset applied to a whole
-          // semester put every meeting after the DST change an hour early.
-          start_time: buildDateTimeString(dateStr, startTimeOfDay, offsetForDate(dateStr, startTimeOfDay)),
-          end_time: buildDateTimeString(dateStr, endTimeOfDay, offsetForDate(dateStr, endTimeOfDay)),
-          all_day: false,
-          location,
-          description,
-          status: 'confirmed',
-        });
-        // DS-B4: refuse rather than generate — a range that produces more than
-        // a year of daily meetings is crafted, not a semester.
-        if (desiredByDate.size > MAX_GENERATED_OCCURRENCES) {
-          return { success: false, error: 'Semester range too large' };
-        }
-        // Advance by 7 days for next weekly occurrence (UTC — see note above)
-        cursor.setUTCDate(cursor.getUTCDate() + 7);
-      }
+    // DS-B4: refuse rather than generate. A range with more than a year of daily meetings is crafted, not a semester.
+    const dates = meetingDates(dayNumbers, semesterDates, context.dates.breaks);
+    if (!dates) return { success: false, error: 'Semester range too large' };
+    for (const dateStr of dates) {
+      desiredByDate.set(dateStr, {
+        team_id: teamId,
+        title,
+        // A class meeting is NOT a team event. Typing it makes every
+        // team-scoped query able to say so in SQL instead of LIKE-scanning
+        // the description — see lib/calendar/class-events.ts.
+        event_type: CLASS_EVENT_TYPE,
+        // start_time/end_time are timestamptz — date + class time + the
+        // offset THAT DATE was actually at, resolved per occurrence from the
+        // caller's IANA zone. A single save-time offset applied to a whole
+        // semester put every meeting after the DST change an hour early.
+        start_time: buildDateTimeString(dateStr, startTimeOfDay, offsetForDate(dateStr, startTimeOfDay)),
+        end_time: buildDateTimeString(dateStr, endTimeOfDay, offsetForDate(dateStr, endTimeOfDay)),
+        all_day: false,
+        location,
+        description,
+        status: 'confirmed',
+      });
     }
 
     // Fetch existing calendar rows for this class (paginated — a multi-semester
@@ -672,10 +564,11 @@ async function syncClassesToCalendarImpl(
   const auth = await authorizeClassSync(playerId, teamId);
   if ('failure' in auth) return failAll(auth.failure.error ?? 'Not authorized to sync this calendar');
 
-  const teamZone = await resolveTeamZone(createAdminClient(), teamId);
+  const team = await readTeamClassContext(createAdminClient(), teamId);
+  if ('failure' in team) return failAll(team.failure);
   const results = await runPool(items, BATCH_CONCURRENCY, async ({ classData, classId }): Promise<ClassBatchResult> => {
     try {
-      return { classId, ...(await syncClassCore(auth.supabase, auth.playerRowId, classData, classId, playerId, teamId, teamZone)) };
+      return { classId, ...(await syncClassCore(auth.supabase, auth.playerRowId, classData, classId, playerId, teamId, team)) };
     } catch (error) {
       const message = `Failed to sync class to calendar: ${describeError(error)}`;
       await logServerError(message, { action: 'syncClassesToCalendar', feature: 'academics_classes', sport: 'golf', source: 'server_action', playerId, teamId });
@@ -882,62 +775,4 @@ const observedRemoveClassesFromCalendar = withAdminObserved(
 /** Several classes off the team calendar in one call: see `removeClassesFromCalendarImpl`. Results come back in the order given. */
 export async function removeClassesFromCalendar(classIds: string[], teamId?: string): Promise<ClassBatchResult[]> {
   return observedRemoveClassesFromCalendar(classIds, teamId);
-}
-
-/**
- * Convert day code to day of week number (0 = Sunday, 6 = Saturday)
- * Supports both short codes (M, T, W, Th, F) and full names
- */
-function getDayOfWeek(day: string): number {
-  // Handle short day codes (what's stored in database)
-  const shortCodes: Record<string, number> = {
-    'M': 1,   // Monday
-    'T': 2,   // Tuesday
-    'W': 3,   // Wednesday
-    'Th': 4,  // Thursday
-    'F': 5,   // Friday
-    'Sa': 6,  // Saturday
-    'Su': 0,  // Sunday ('in' check below — 0 is falsy)
-  };
-
-  // Check short codes first
-  if (day in shortCodes) {
-    return shortCodes[day] ?? 1;
-  }
-
-  // Fallback to full day names
-  const fullNames: Record<string, number> = {
-    'sunday': 0,
-    'monday': 1,
-    'tuesday': 2,
-    'wednesday': 3,
-    'thursday': 4,
-    'friday': 5,
-    'saturday': 6,
-  };
-  return fullNames[day.toLowerCase()] ?? 1; // Default to Monday if unknown
-}
-
-/**
- * Get the first occurrence of a day of week on or after the start date.
- *
- * UTC-consistent: `new Date('YYYY-MM-DD')` parses as UTC midnight, so the
- * day-of-week and date arithmetic MUST use the getUTC / setUTC methods.
- * The previous local-time mix (getDay/setDate) shifted the result by one
- * day whenever the server's timezone wasn't UTC.
- */
-function getFirstOccurrenceDate(startDate: string, dayOfWeek: number): string {
-  const date = new Date(startDate + 'T00:00:00Z');
-  const currentDay = date.getUTCDay();
-
-  // Calculate days to add to get to the target day
-  let daysToAdd = dayOfWeek - currentDay;
-  if (daysToAdd < 0) {
-    daysToAdd += 7;
-  }
-
-  date.setUTCDate(date.getUTCDate() + daysToAdd);
-
-  // Return in YYYY-MM-DD format
-  return date.toISOString().split('T')[0] || startDate;
 }

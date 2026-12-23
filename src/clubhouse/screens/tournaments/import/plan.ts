@@ -181,12 +181,32 @@ const teamKey = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const STATES =
+  'alabama alaska arizona arkansas california carolina colorado connecticut dakota delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada hampshire jersey mexico york ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming';
+const PLACE_WORDS = new Set(`north south east west central northern southern eastern western northeast northwest southeast southwest northeastern northwestern southeastern southwestern college university ${STATES}`.split(' '));
+
+/** Two names that each hold a place word the other doesn't (North and South Carolina) are two schools, however close. */
+function differentPlaces(a: string, b: string): boolean {
+  const words = (s: string) => new Set(keyOf(s).replace(/\buniv\b/g, 'university').split(' ').filter((w) => PLACE_WORDS.has(w)));
+  const [x, y] = [words(a), words(b)];
+  return [...x].some((w) => !y.has(w)) && [...y].some((w) => !x.has(w));
+}
+
+const nearTeam = (x: string, y: string) => Math.min(x.length, y.length) >= 4 && 1 - editDistance(x, y) / Math.max(x.length, y.length) >= 0.85;
+
 /** Whether a file's team name is a field team's ("Demo Univ." and "Demo University"). */
 export function sameTeam(a: string, b: string): boolean {
+  if (keyOf(a) === keyOf(b)) return true;
   const x = teamKey(a);
   const y = teamKey(b);
-  if (!x || !y) return keyOf(a) === keyOf(b);
-  return x === y || (Math.min(x.length, y.length) >= 4 && 1 - editDistance(x, y) / Math.max(x.length, y.length) >= 0.85);
+  if (!x || !y || differentPlaces(a, b)) return false;
+  return x === y || nearTeam(x, y);
+}
+
+/** The field team a file's name is: the same name first, then the same school written another way, then a close spelling. */
+function fieldTeamOf<F extends { name: string }>(name: string, field: readonly F[]): F | null {
+  const near = field.filter((f) => sameTeam(f.name, name));
+  return near.find((f) => keyOf(f.name) === keyOf(name)) ?? near.find((f) => teamKey(f.name) === teamKey(name)) ?? near[0] ?? null;
 }
 
 const isBTeam = (name: string) => /(?:^|\s)(?:b|b team|\(b\)|ii)$/i.test(name.trim()) || /\bb[- ]team\b/i.test(name);
@@ -352,6 +372,11 @@ export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanC
     const one = crowded.size === 1;
     warnings.push(`${listOf([...crowded])} ${one ? 'has' : 'have'} more players than a lineup and no team total in the file, so ${one ? 'its' : 'their'} score is left blank. Type it on the field if you have it.`);
   }
+  for (const t of teams) {
+    if (t.us || t.fieldTeamId) continue;
+    const like = (ev.field?.teams ?? []).find((f) => !f.us && differentPlaces(f.name, t.name) && nearTeam(teamKey(f.name), teamKey(t.name)));
+    if (like) warnings.push(`${t.name} is added as a new team, apart from ${like.name} on the field. If they are the same school, give both the same name first.`);
+  }
   const places = placesOf(read, ctx, teams, usKey, pickRound, benched);
   if (places.places !== 'none') for (const t of teams) t.place = places.byKey.get(t.key) ?? t.place;
   return { players, teams, pickRound, places: places.places, warnings };
@@ -395,9 +420,11 @@ function planTeams(read: ChResultsRead, ctx: ChPlanContext, usKey: string | null
       const tr = teamRound(scores, format, r.par);
       return tr.kind === 'complete' ? tr.total : null;
     });
-    const complete = rounds.length > 0 && rounds.every((v) => v != null);
-    const total = complete ? rounds.reduce<number>((a, b) => a + (b ?? 0), 0) : (fileTeam?.total ?? null);
-    const fieldRow = us ? (field.find((f) => f.us) ?? null) : (field.find((f) => !f.us && sameTeam(f.name, name)) ?? null);
+    // A cancelled round's scores are kept in place as a record, and never asked for or added.
+    const played = rounds.filter((_, i) => !ev.rounds[i]?.cancelled);
+    const complete = played.length > 0 && played.every((v) => v != null);
+    const total = complete ? played.reduce<number>((a, b) => a + (b ?? 0), 0) : (fileTeam?.total ?? null);
+    const fieldRow = us ? (field.find((f) => f.us) ?? null) : fieldTeamOf(name, field.filter((f) => !f.us));
     const pos = fileTeam?.pos ?? null;
     return { key, name, us, fieldTeamId: fieldRow?.id ?? null, bTeam: fieldRow ? fieldRow.squad === 'B' : isBTeam(name), rounds, total, place: pos, from, keep: true };
   });
@@ -414,9 +441,12 @@ function placesOf(
 ): { places: ChImportPlan['places']; byKey: Map<string, ChPlace> } {
   const none = { places: 'none' as const, byKey: new Map<string, ChPlace>() };
   const ev = ctx.event;
-  if (teams.length < 2 || !teams.every((t) => t.rounds.every((v) => v != null))) return none;
-  if (teams.every((t) => t.place != null)) return { places: 'file', byKey: new Map(teams.map((t) => [t.key, t.place!])) };
-  if (ev.tiebreak !== 'ncaa') return none;
+  const played = ev.rounds.filter((r) => !r.cancelled);
+  const finished = (t: ChPlanTeam) => played.length > 0 && t.rounds.every((v, i) => v != null || !!ev.rounds[i]?.cancelled);
+  if (teams.length < 2) return none;
+  // Places written in the file stand as written, a team that is a round short included, once the event has been played out.
+  if (teams.some(finished) && teams.every((t) => t.place != null)) return { places: 'file', byKey: new Map(teams.map((t) => [t.key, t.place!])) };
+  if (ev.tiebreak !== 'ncaa' || !teams.every(finished)) return none;
   // The ladder needs every team's players: dropped scores and each round's counting scores.
   const format = formatOf(ev.format.kind, ev.format.players, ev.format.counting, ev.format.holes);
   const rows: ChTourTeamTieInput[] = [];
@@ -425,7 +455,7 @@ function placesOf(
     if (!squad.length) return none;
     let dropped = 0;
     const countingByRound: number[][] = [];
-    for (const r of ev.rounds) {
+    for (const r of played) {
       const scores = playerScores(squad, r.number, pick, t.key === usKey ? benched : undefined);
       const tr = teamRound(scores, format, r.par);
       if (tr.kind !== 'complete') return none;

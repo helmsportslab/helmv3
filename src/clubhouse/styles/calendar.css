@@ -2706,6 +2706,14 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-ed__title[aria-invalid='true'] {
   box-shadow: var(--ch-input-ring-warning);
 }
+/* One line per thing a newer version of the event changed, inside the notice (calendar-04). */
+.ch-ed__newer {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ch-ed__newer + .ch-btn {
+  margin-top: 8px;
+}
 .ch-ed__lbl {
   display: block;
   margin-bottom: 6px;
