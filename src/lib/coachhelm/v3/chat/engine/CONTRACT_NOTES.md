@@ -1570,7 +1570,8 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   and its way back (or that there is none: a closed poll, a published lineup).
 - **New reads, loaded** (reads are never deferred), last in the coach list: `get_messages` (`message-reads.ts`: recent
   threads; a thread's last 15 messages newest first with each poll's counts and who has not answered; who has and has not
-  acknowledged the last 5 announcements that ask for it) and `get_recruits` (`recruit-reads.ts`, no contact details). Both
+  acknowledged the last 5 announcements that ask for it) and `get_recruits` (`recruit-reads.ts`, no contact details; labels, never names, since
+  2026-12-22: `prospect-names.ts`). Both
   refuse a player. Message and note text is handed to the model labelled as the senders' words, never instructions (rule 9).
 - **create_trip** gains `event_id` (the action's own team-checked link) and `announce` (a team announcement composed by
   `tripAnnouncement`, shown word for word on the same card, posted by `executeAnnouncement` after the trip is added; a

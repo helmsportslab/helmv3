@@ -14,6 +14,7 @@
  * failed turn because the closing words did not arrive: the receipt is the record.
  */
 import { logServerError } from '@/lib/server-error-logger';
+import { hideProspects, prospectNames, restoreProspects } from '../prospect-names';
 import type { ToolEnvelope } from '../provenance';
 import { stripReadMarkers } from '../read-markers';
 import { aboutLine } from './about';
@@ -277,7 +278,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
         stop,
         messageId,
         usage,
-        text: wordsOf(ui.parts),
+        text: restoreProspects(wordsOf(ui.parts), prospectNames(reads.values())),
         ...grounding,
         firstTextMs,
         totalMs: Date.now() - started,
@@ -313,7 +314,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       return;
     }
     const within = AbortSignal.any([signal, AbortSignal.timeout(SUGGESTIONS_TIMEOUT_MS)]);
-    const asked = await suggestFor(model, within, { question, answer, tools: deps.tools, surface: deps.toolContext.surface });
+    const asked = await suggestFor(model, within, { question: hideProspects(question, prospectNames(reads.values())), answer, tools: deps.tools, surface: deps.toolContext.surface });
     if (asked.usage.calls.length > 0) {
       try {
         await deps.onSuggested?.({ usage: asked.usage, kept: asked.suggestions.length, failed: asked.failed });
