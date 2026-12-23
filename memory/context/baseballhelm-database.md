@@ -921,7 +921,7 @@ identity model (`helm_lifting_coaches`/`helm_lifting_athletes`, NOT FK'd to `bas
 well as BaseballHelm's own `src/app/baseball/(dashboard)/dashboard/performance/*` — both now
 read `helm_lifting_*` (see `src/lib/baseball/read-models/live-weight-room.ts` and
 `decision-room/lift.ts`, both cited in §2d).
-`supabase/migrations/20260625000080_helm_lifting_backfill_from_baseball.sql` did a **one-time,
+Migration `20260625000080` (no production ledger row; file deleted 2026-12-23) was written as a **one-time,
 one-directional** copy of existing `baseball_lift_*` data into `helm_lifting_*` (idempotent via
 a `legacy_baseball_id` unique key), which is why that was a completed cutover rather than an
 ongoing split. Also: `src/lib/supabase/untyped.ts` allowlists every `helm_lifting_*` table

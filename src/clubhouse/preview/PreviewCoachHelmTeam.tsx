@@ -1,5 +1,6 @@
 'use client';
 
+import { CoachHelmSwitchStrip } from '../screens/coachhelm/SwitchStrip';
 import type { ChStation, ChTeamBoardData, ChTeamPlayer } from '../data/coachhelm-team-shape';
 import { courseReads, STATIONS, stationFigures, storiesOf } from '../data/coachhelm-team-shape';
 import { TeamBoard, type TeamBoardOpen, type TeamStation } from '../screens/coachhelm/team/TeamBoard';
@@ -121,9 +122,16 @@ function openOf(data: ChTeamBoardData, station: TeamStation, open: string | unde
 
 /** The team board with fixture data; names match the capture script's (02-PLAN 11). Nothing reaches the server. */
 export function PreviewCoachHelmTeam({ state, station, open, read, all }: { state?: string; station?: string; open?: string; read?: string; all?: boolean }) {
-  if (state === 'loading') return <TeamBoardSkeleton />;
+  // The route's switch, so the preview's top bar is the app's (routes/coachhelm.tsx).
+  const strip = <CoachHelmSwitchStrip who="coach" active="board" />;
+  if (state === 'loading') return <>{strip}<TeamBoardSkeleton /></>;
   const data = stateData(state);
   const first = station ? STATION_KEY[station] : undefined;
   const initialStation = first ?? (read === 'course' ? 'course' : undefined);
-  return <TeamBoard data={data} onRetry={() => {}} initialStation={initialStation} initialAll={all} initialOpen={openOf(data, initialStation ?? 'approach', open, read)} />;
+  return (
+    <>
+      {strip}
+      <TeamBoard data={data} onRetry={() => {}} initialStation={initialStation} initialAll={all} initialOpen={openOf(data, initialStation ?? 'approach', open, read)} />
+    </>
+  );
 }

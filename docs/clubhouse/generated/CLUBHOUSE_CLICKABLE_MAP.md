@@ -2671,10 +2671,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/SignInForm.tsx`
 
-- CTL-P015-031 326 `Link` "Forgot password?" (link, onClick, href)
-- CTL-P015-032 332 `form` "Sign in to GolfHelm" (onPointerDown)
-- CTL-P015-033 408 `button` "{Hide password|Show password}" (button, onClick)
-- CTL-P015-034 436 `button` "Sign in (ledger)" (button)
+- CTL-P015-031 336 `Link` "Forgot password?" (link, onClick, href)
+- CTL-P015-032 342 `form` "Sign in to GolfHelm" (onPointerDown)
+- CTL-P015-033 418 `button` "{Hide password|Show password}" (button, onClick)
+- CTL-P015-034 446 `button` "Sign in (ledger)" (button)
 
 ### `src/clubhouse/screens/auth/StaffInvite.tsx`
 

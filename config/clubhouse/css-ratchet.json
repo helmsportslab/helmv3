@@ -15,10 +15,10 @@
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 15,
+    "raw-shadow": 14,
     "raw-type": 30,
     "raw-space": 113,
-    "raw-motion": 3,
+    "raw-motion": 2,
     "keyframes": 15
   },
   "src/clubhouse/styles/base.css": {
