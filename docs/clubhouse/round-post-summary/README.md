@@ -20,7 +20,7 @@ Posting finishes on the save alone (round + shots + qualifier entry). Stats and 
 | [STATES.md](STATES.md) | Exact copy for every state, including slow, failed, offline, late stats and the round read |
 | [DATA-CONTRACT.md](DATA-CONTRACT.md) | Wiring to today's shot tracking post code and backend; what exists and what is new |
 | [OPEN-DECISIONS.md](OPEN-DECISIONS.md) | Calls for Nick, each with my recommendation |
-| [BUILD.md](BUILD.md) | Stacked draft PRs behind `clubhouse_round_post_v2` (off) |
+| [BUILD.md](BUILD.md) | Stacked draft PRs; no flag, the new flow replaces the old |
 | [prototype/index.html](prototype/index.html) | Self-contained prototype of the two picked options, every state, light and dark |
 | [renders/](renders/) | WebKit renders of every state at 390 pt |
 

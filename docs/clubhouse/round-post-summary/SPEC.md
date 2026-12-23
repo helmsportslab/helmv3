@@ -8,7 +8,7 @@ The sheet keeps today's layout from `round-sheets.tsx` (`RoundCompleteSheet`): g
 
 What changes:
 
-- **No overlay.** `SubmitOverlay` (the "Posting round" and "Round posted" boxes) is not shown when the flag is on. The sheet stays fully visible during the save.
+- **No overlay.** `SubmitOverlay` (the "Posting round" and "Round posted" boxes) is removed. The sheet stays fully visible during the save.
 - **The primary button carries the state.** One 54 pt pill, min width 176, radius 27, primary green fill, white 17 pt semibold label. Its label swaps in place between Post round, Posting (spinner), Posted (check), Try again, and Saved on phone. A 3 pt bar along its bottom edge moves while posting.
 - **The note line under the scorecard** is a single slot, 15 pt, secondary ink. It shows one of: the pre-post line, the three results, the slow card, the failed card, or the no-signal card. Only one shows at a time and they cross-fade in place, so the sheet never jumps.
 - **The three results** are 15.5 pt medium, each with a 22 pt round green check. Each line is a fact that is true once the save lands:

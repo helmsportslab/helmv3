@@ -37,11 +37,11 @@ From the session (exists):
 
 **New:** an `offlineQueued` flag on the session. Today, offline at submit goes through the failure path: `persistFailedSubmission` writes the round to IndexedDB with `submissionIntent: 'submit'` and a `terminalSubmission` payload (plus the `emergencySave` localStorage copy). The button needs to tell "failed with signal" from "saved, no signal". Set `offlineQueued = true` when the submit is refused because `!navigator.onLine && !connectionStatus.isConnected` (the same WKWebView-safe test the start path uses) and `persistFailedSubmission` resolved.
 
-## 3. Dropping the two boxes (new, flag-gated)
+## 3. Dropping the two boxes (new)
 
 In `src/clubhouse/screens/rounds/entry/RoundRuntime.tsx`:
 
-- `overlayOpen` (line ~125) is forced `false` when `clubhouse_round_post_v2` is on. `SubmitOverlay` stays in the tree for the flag-off path.
+- `overlayOpen` (line ~125), its state and `SubmitOverlay` are removed. No flag: the new flow replaces the old one.
 - `RoundCompleteSheet` gets a new `postState: 'ready' | 'posting' | 'posted' | 'slow' | 'failed' | 'offline'` prop, built from the same expression as `overlayState` (line ~129) plus `slow` and `offlineQueued`, and a `results` prop (below). It renders the button and note slot from STATES.md.
 - The `completedRoundId` effect (lines ~273–313) keeps `hapticPrepare('posted')` / `haptic('posted')`, `invalidatePrefetchTabs()` and `fetchAhead(router, href)`. The open timer changes from `POSTED_OPEN_MS` (2500) to **1300 ms**, and instead of `chPushTo(document.querySelector('.ch-rt-subm'), …)` it adds a `grow` class to the sheet and calls `router.replace(href)` when the grow transition ends (620 ms). The review route is already prefetched by `fetchAhead`, so the replace lands under a full-screen sheet with the same background and the swap is invisible.
 - `REVIEW_STUCK_MS` (4 s) fallback stays: if the route hasn't committed, the sheet shrinks back and the button shows Posted with an "Open review" link.
@@ -102,16 +102,15 @@ Checked in code, not on a device:
 
 ## 7. Analytics
 
-Reuse today's submit events. Add `round_post_v2_shown` (flag on), `round_post_v2_summary_row_failed` with `{ row: 'average' | 'read' }`, and `round_post_v2_retry` with `{ row }`.
+Reuse today's submit events. Add `round_post_v2_shown`, `round_post_v2_summary_row_failed` with `{ row: 'average' | 'read' }`, and `round_post_v2_retry` with `{ row }`.
 
 ## Summary of new work
 
-1. Flag `clubhouse_round_post_v2` (off).
-2. Button and note slot states on `RoundCompleteSheet`; overlay off under the flag.
-3. 1.3 s hold and sheet grow in place of the 2.5 s box and `chPushTo`.
-4. `offlineQueued` on the session and the "posted" toast from the sync engine.
-5. Coach name read.
-6. Qualifier place before (snapshot) and after (`getQualifierLeaderboard`).
-7. Season average before (snapshot) and after (poll the cache).
-8. `useRoundRecap` status and retry.
-9. Summary arrival motion gated on `just=submitted`.
+1. Button and note slot states on `RoundCompleteSheet`; `SubmitOverlay` removed.
+2. 1.3 s hold and sheet grow in place of the 2.5 s box and `chPushTo`.
+3. `offlineQueued` on the session and the "posted" toast from the sync engine.
+4. Coach name read.
+5. Qualifier place before (snapshot) and after (`getQualifierLeaderboard`).
+6. Season average before (snapshot) and after (poll the cache).
+7. `useRoundRecap` status and retry.
+8. Summary arrival motion gated on `just=submitted`.
