@@ -210,18 +210,18 @@ describe('the landing', () => {
 describe('New plan (CH-13395)', () => {
   const events = [
     { id: 'e1', label: 'Thursday, Nov 5', detail: '2:00 to 5:00 PM · Lakeside', title: 'Thursday practice', place: 'Lakeside', allDay: false },
-    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true },
+    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true, severalDays: true, date: '2026-11-09' },
   ];
   const sheet = () => render(<NewPlanSheet open onClose={vi.fn()} events={events} copies={[]} roster={ROSTER.map((r) => r.id)} zone="America/New_York" />);
 
-  it('CH-13181 an all-day practice is listed and can’t be picked', () => {
+  it('CH-13181 an all-day entry over several days is listed and can’t be picked', () => {
     sheet();
     // The next timed practice is picked (RULES R1); the others are behind Change.
     expect(screen.getByText('Thursday, Nov 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
     const row = screen.getByRole('radio', { name: /Monday, Nov 9/, hidden: true }) as HTMLButtonElement;
     expect(row.disabled).toBe(true);
-    expect(row.textContent).toContain('Give this practice a start and end time');
+    expect(row.textContent).toContain('Set its times on the calendar');
   });
   it('Ask CoachHelm saves an empty plan and opens the builder filling', async () => {
     save.mockResolvedValue({ success: true, planId: 'p', version: 1, updatedAt: null });

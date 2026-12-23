@@ -35,8 +35,10 @@ export interface ChPracticeEvent {
   detail: string;
   title: string;
   place: string;
-  /** An all-day practice can't be planned until it has times (CH-13181). */
+  /** An all-day practice has no times yet: New plan asks for them and saves them with the plan (CH-13181). */
   allDay: boolean;
+  /** An all-day entry over more than one day: one start and end can't stand for it, so its times are set on the calendar. */
+  severalDays?: boolean;
   /** The calendar's window in minutes, when the practice has an end: what "How long" offers when CoachHelm drafts it. */
   minutes?: number | null;
   /** Its day and start on the team's wall clock (`YYYY-MM-DD`, `HH:mm`): New plan extends a practice to fit a longer plan (RULES R4). */

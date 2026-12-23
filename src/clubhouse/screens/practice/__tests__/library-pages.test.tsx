@@ -10,6 +10,7 @@ vi.mock('@/app/golf/actions/practice-library', () => ({ createTeamDrill: vi.fn()
 import { ToastProvider } from '../../../ui/Toast';
 import { DrillPage, DrillsPage, TemplatesPage } from '../LibraryPages';
 import { tabsFitOneRow } from '../PracticeTabs';
+import { markAppRunning, RouteScope } from '../../../lib/session-state';
 import type { ChDrillDetail, ChDrillRow } from '../../../data/practice-library-shape';
 
 afterEach(() => {
@@ -32,6 +33,19 @@ describe('Practice library', () => {
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
     expect(screen.getByText('No drills match “zzz”')).toBeTruthy();
+  });
+  it('keeps the search and the area when a coach opens a drill and comes back (PRAC-C26)', async () => {
+    sessionStorage.clear();
+    markAppRunning();
+    const page = () => render(<RouteScope value={'/practice/drills\u0000t1'}><ToastProvider><DrillsPage preview teamId="t" team={[detail(team)]} library={[detail(lib)]} /></ToastProvider></RouteScope>);
+    const first = page();
+    await userEvent.click(screen.getByRole('button', { name: 'Short game' }));
+    await userEvent.type(screen.getByRole('searchbox'), 'gate');
+    first.unmount();
+    page();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('gate');
+    expect(screen.getByRole('button', { name: 'Short game' }).getAttribute('aria-pressed')).toBe('true');
+    sessionStorage.clear();
   });
   it('the areas are one row that shows its clipped edge, and each list is a shelf of drills', () => {
     render(<ToastProvider><DrillsPage preview teamId="t" team={[detail(team)]} library={[detail(lib)]} /></ToastProvider>);

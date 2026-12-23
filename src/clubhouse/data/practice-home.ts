@@ -307,7 +307,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const open: ChPracticeEvent[] = events
     .filter((e) => !byEvent.has(e.id) && !isOver(e, now, zone) && Date.parse(e.start_time) <= now.getTime() + 14 * DAY)
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
-    .map((e) => ({ id: e.id, label: dayWords(e, zone, dayLong), detail: [span(e, zone), e.location].filter(Boolean).join(' · '), title: e.title, place: e.location ?? '', allDay: !!e.all_day, minutes: minutesOf(e), date: eventDay(e, zone), clock: e.all_day ? undefined : formatWith(new Date(e.start_time), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }) }));
+    .map((e) => ({ id: e.id, label: dayWords(e, zone, dayLong), detail: [span(e, zone), e.location].filter(Boolean).join(' · '), title: e.title, place: e.location ?? '', allDay: !!e.all_day, ...(e.all_day && e.end_time && e.end_time.slice(0, 10) > e.start_time.slice(0, 10) ? { severalDays: true } : {}), minutes: minutesOf(e), date: eventDay(e, zone), clock: e.all_day ? undefined : formatWith(new Date(e.start_time), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }) }));
 
   // Up next is chosen by the time each practice actually runs: a plan's own time (O-2) when it has one, the event's
   // otherwise. The calendar strip above keeps the event's own times.

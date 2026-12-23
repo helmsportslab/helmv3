@@ -128,7 +128,7 @@ restoring it) are inside the action, so a toast's Retry completes them.
 | --- | --- | --- | --- | --- |
 | CH-13120 | Ask: Send while an action card waits for Confirm or Cancel | Send is off, Enter sends nothing, and the box says to confirm or cancel first; a pill or a follow-up sent over a waiting card is not sent either | `Composer`, `Ask` | coachhelm-ask.test › CH-13120 |
 | CH-13180 | Practice: a drill runs past its turn | "Drill runs 25 min; turn is 20." A warning, never a block | `Builder` | practice-screens |
-| CH-13181 | Practice: an all-day practice in New plan | Listed, disabled: "Give this practice a start and end time to plan it." | `NewPlanSheet` | practice-screens |
+| CH-13181 | Practice: an all-day practice in New plan | Can be picked: the sheet asks for its start and end, and Create saves them with the plan. Over several days: disabled, "This runs over several days. Set its times on the calendar to plan it." | `NewPlanSheet` | practice-screens |
 
 ## 132xx Didn't load
 

@@ -9,6 +9,7 @@ import type { DrillKind, PlanArea, PlanBodyV2 } from '@/lib/coachhelm/v3/practic
 import type { ChDrillDetail, ChDrillRow, ChPracticeGroup, ChPracticeTemplate, ChRosterRow } from '../../data/practice-library-shape';
 import { useRefresh } from '../../lib/use-refresh';
 import { useChPhone } from '../../lib/use-phone';
+import { useChSessionState } from '../../lib/session-state';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { plural, pluralWord } from '../../lib/plural';
@@ -211,8 +212,9 @@ function DrillPane({ drill, preview }: { drill: ChDrillDetail; preview: boolean 
 /** Drills (N-00 4.1): search, area chips, the team's bank, then GolfHelm's library. */
 export function DrillsPage({ teamId, team, library, preview = false }: { teamId: string; team: ChDrillDetail[]; library: ChDrillDetail[]; preview?: boolean }) {
   const { refresh } = useRefresh();
-  const [q, setQ] = useState('');
-  const [area, setArea] = useState<PlanArea | 'all'>('all');
+  // Kept for the visit, so opening a drill and coming back keeps the search and the area (PRAC-C26).
+  const [q, setQ] = useChSessionState('q', '');
+  const [area, setArea] = useChSessionState<PlanArea | 'all'>('area', 'all');
   // An area chip ticks only when the area changes (Article XX: a choice, only when its value changed).
   const pickArea = (v: PlanArea | 'all') => {
     if (v !== area) haptic('select');

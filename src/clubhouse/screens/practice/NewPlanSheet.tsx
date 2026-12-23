@@ -35,6 +35,9 @@ const WORK_ON = ['Putting', TERMS.shortGame.long, 'Approach', 'Off the tee', 'On
 export type NewPlanStart = 'blank' | 'copy' | 'ask' | 'template';
 /** "Which practice" set to one the sheet makes. */
 const NEW = 'new';
+/** An all-day practice whose times the sheet can ask for; one over several days, or with no day, is set on the calendar. */
+const canTime = (e: ChPracticeEvent) => e.allDay && !e.severalDays && !!e.date;
+const locked = (e: ChPracticeEvent) => e.allDay && !canTime(e);
 /** A template handed over by the Templates page's Use. */
 const PASSED = 'passed';
 
@@ -112,7 +115,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const ids = useId();
   const [today] = useState(() => isoDay(now ?? new Date(), zone));
   // R1: the next practice that has no plan, first; "A new practice" only when there is none.
-  const firstOpen = events.find((e) => !e.allDay)?.id ?? null;
+  const firstOpen = events.find((e) => !locked(e))?.id ?? null;
   const [eventId, setEventId] = useState<string>(initialEvent ?? firstOpen ?? NEW);
   const [changing, setChanging] = useState(false);
   const [draft, setDraft] = useState<NewPractice>(() => defaultNewPractice(now ?? new Date(), zone));
@@ -120,6 +123,9 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
 
   const isNew = eventId === NEW;
   const event = isNew ? null : (events.find((e) => e.id === eventId) ?? null);
+  // An all-day practice has no times: the sheet asks for them and Create puts them on the calendar with the plan (PRAC-C2).
+  const timing = !!event && canTime(event);
+  const asksTimes = isNew || timing;
   const day = isNew ? draft.date : (event?.date ?? null);
 
   // The sources (R3), in their order.
@@ -146,7 +152,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const [starterId, setStarterId] = useState<string | null>(passedStarter?.id ?? null);
   const copy = copies.find((c) => c.id === copyId) ?? repeatDefault;
   const teamTemplate = teamTemplates.find((t) => t.id === templateId) ?? teamTemplates[0] ?? null;
-  const practiceWindow = isNew ? newPracticeMinutes(draft) : event?.minutes;
+  const practiceWindow = asksTimes ? newPracticeMinutes(draft) : event?.minutes;
   const starter = PLAN_STARTERS.find((s) => s.id === starterId) ?? closestStarter(practiceWindow);
 
   // Ask CoachHelm's two questions. The length starts on the practice's window; what to work on starts empty.
@@ -156,15 +162,16 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const length = askMin != null && lengths.includes(askMin) ? askMin : practiceWindow ? lengths[lengths.length - 1]! : null;
 
   // The source's length and name (R4, R5).
-  const sourceMin = start === 'repeat' ? (copy?.minutes ?? null) : start === 'template' ? (teamTemplate?.minutes ?? null) : start === 'starter' ? starter.minutes : start === 'ask' && isNew ? length : null;
+  const sourceMin = start === 'repeat' ? (copy?.minutes ?? null) : start === 'template' ? (teamTemplate?.minutes ?? null) : start === 'starter' ? starter.minutes : start === 'ask' && asksTimes ? length : null;
   const sourceName = start === 'repeat' ? (copy?.title ?? copy?.label.split(' · ')[0] ?? null) : start === 'template' ? (teamTemplate?.name ?? null) : start === 'starter' ? starter.name : null;
   const title = planTitle(start, { name: sourceName, areas: start === 'ask' ? areas : [] });
 
-  // A new practice's end follows the source until the coach sets it (R4).
-  const practice = isNew && !endSet ? withLength(draft, sourceMin) : draft;
+  // The end follows the source until the coach sets it (R4). An all-day practice keeps its own day and place.
+  const asked = timing ? { ...draft, date: event?.date ?? '', place: event?.place ?? '' } : draft;
+  const practice = asksTimes && !endSet ? withLength(asked, sourceMin) : asked;
   const words = newPracticeWords(practice);
-  const problem = isNew ? newPracticeProblem(practice) : null;
-  const gap = !isNew && start !== 'ask' && start !== 'blank' ? lengthGap(sourceMin, event?.minutes, event?.clock ? { clock: event.clock } : null) : null;
+  const problem = asksTimes ? newPracticeProblem(practice) : null;
+  const gap = !asksTimes && start !== 'ask' && start !== 'blank' ? lengthGap(sourceMin, event?.minutes, event?.clock ? { clock: event.clock } : null) : null;
   const [fit, setFit] = useState<'extend' | 'later'>('later');
 
   const [busy, setBusy] = useState(false);
@@ -199,7 +206,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   };
 
   const create = async () => {
-    if (!isNew && (!event || event.allDay)) return;
+    if (!isNew && (!event || locked(event))) return;
     if (preview) return onClose();
     if (problem) return setError(problem);
     setBusy(true);
@@ -210,7 +217,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
       if ('error' in made) return setError(made.error);
       const extend = gap?.over && gap.extendTo && fit === 'extend' && event?.date && event.clock ? { startDate: event.date, startTime: event.clock, endTime: gap.extendTo, timezoneOffset: offsetMinutesFor(event.date, event.clock, zone) ?? undefined } : undefined;
       const single = isNew ? newPracticeEvent(practice, zone) : null;
-      const on = single ? { practice: single, requestId: requestIdFor(single) } : { eventId: event!.id, ...(extend ? { extend } : {}) };
+      const on = single ? { practice: single, requestId: requestIdFor(single) } : { eventId: event!.id, ...(extend ? { extend } : {}), ...(timing ? { times: { startDate: practice.date, startTime: practice.start, endTime: practice.end, timezoneOffset: offsetMinutesFor(practice.date, practice.start, zone) ?? undefined } } : {}) };
       const res = await createPracticePlan({ on, title, body: made.body, roster });
       if (!res.success) {
         if (res.stale) {
@@ -235,9 +242,39 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   };
 
   const help = `${ids}-help`;
-  const pickLine = isNew ? `${words.time}${practice.place.trim() ? ` · ${practice.place.trim()}` : ''} · New practice` : (event?.detail ?? '');
+  const pickLine = isNew ? `${words.time}${practice.place.trim() ? ` · ${practice.place.trim()}` : ''} · New practice` : timing ? [words.time, event?.place].filter(Boolean).join(' · ') : (event?.detail ?? '');
   const pickDay = isNew ? words.day : (event?.label ?? '');
-  const disabled = (isNew ? !!problem : !event || event.allDay) || (start === 'repeat' && !copy) || (start === 'template' && !teamTemplate);
+  const disabled = (isNew ? !!problem : !event || locked(event) || !!problem) || (start === 'repeat' && !copy) || (start === 'template' && !teamTemplate);
+  /** The times, and for a new practice its day and place too. */
+  const whenFields = (
+    <div className="ch-prc-when" role="group" aria-label="When">
+      {isNew && (
+        <div className="ch-field ch-prc-when__day">
+          <span className="ch-field__label">Day</span>
+          <DateField label="Day" row value={draft.date} min={today} today={today} onChange={(v) => v && set({ date: v })} />
+        </div>
+      )}
+      <div className="ch-field">
+        <span className="ch-field__label">Starts</span>
+        <TimeField label="Starts" value={practice.start} onChange={(v) => v && setDraft((d) => withStart(d, v))} />
+      </div>
+      <div className="ch-field">
+        <span className="ch-field__label">Ends</span>
+        <TimeField label="Ends" value={practice.end} aria-invalid={problem ? true : undefined} aria-describedby={help} onChange={(v) => { if (!v) return; setEndSet(true); setDraft((d) => ({ ...d, end: v })); }} />
+      </div>
+      <p id={help} className={'ch-field__help ch-prc-when__wide ch-num' + (problem ? ' is-error' : '')}>
+        {problem ?? `${fmtMinutes(newPracticeMinutes(practice) ?? 0)}. ${isNew ? 'It goes' : 'These times go'} on the calendar with the plan.`}
+      </p>
+      {isNew && (
+        <div className="ch-field ch-prc-when__wide">
+          <label htmlFor={`${ids}-where`} className="ch-field__label">
+            Place <span className="ch-field__opt">Optional</span>
+          </label>
+          <Input kind="text" id={`${ids}-where`} className="ch-input" value={draft.place} maxLength={200} placeholder="e.g. Lakeside range" onChange={(e) => set({ place: e.target.value })} />
+        </div>
+      )}
+    </div>
+  );
   return (
     <PracticeSheet open={open} onClose={onClose} title="New plan" actionLabel={start === 'ask' ? 'Build plan' : 'Create plan'} full onAction={() => void create()} actionDisabled={disabled} busy={busy} code="CH-13395">
       <div className="ch-prc-new">
@@ -263,38 +300,15 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
                 {events.length > 0 && (
                   <div className="ch-prc-grp" role="radiogroup" aria-label="Which practice">
                     {events.map((e) => (
-                      <Option key={e.id} on={e.id === eventId} title={e.label} line={e.allDay ? 'Give this practice a start and end time to plan it.' : `${e.detail} · no plan yet`} disabled={e.allDay} onPick={() => { setEventId(e.id); setChanging(false); }} />
+                      <Option key={e.id} on={e.id === eventId} title={e.label} line={locked(e) ? 'This runs over several days. Set its times on the calendar to plan it.' : e.allDay ? 'No times yet. You set them here.' : `${e.detail} · no plan yet`} disabled={locked(e)} onPick={() => { setEventId(e.id); setChanging(false); }} />
                     ))}
                     <Option on={isNew} title="A new practice" line="Pick the day and time. It goes on the calendar." onPick={() => setEventId(NEW)} />
                   </div>
                 )}
-                {isNew && (
-                  <div className="ch-prc-when" role="group" aria-label="When">
-                    <div className="ch-field ch-prc-when__day">
-                      <span className="ch-field__label">Day</span>
-                      <DateField label="Day" row value={draft.date} min={today} today={today} onChange={(v) => v && set({ date: v })} />
-                    </div>
-                    <div className="ch-field">
-                      <span className="ch-field__label">Starts</span>
-                      <TimeField label="Starts" value={practice.start} onChange={(v) => v && setDraft((d) => withStart(d, v))} />
-                    </div>
-                    <div className="ch-field">
-                      <span className="ch-field__label">Ends</span>
-                      <TimeField label="Ends" value={practice.end} aria-invalid={problem ? true : undefined} aria-describedby={help} onChange={(v) => { if (!v) return; setEndSet(true); setDraft((d) => ({ ...d, end: v })); }} />
-                    </div>
-                    <p id={help} className={'ch-field__help ch-prc-when__wide ch-num' + (problem ? ' is-error' : '')}>
-                      {problem ?? `${fmtMinutes(newPracticeMinutes(practice) ?? 0)}. It goes on the calendar with the plan.`}
-                    </p>
-                    <div className="ch-field ch-prc-when__wide">
-                      <label htmlFor={`${ids}-where`} className="ch-field__label">
-                        Place <span className="ch-field__opt">Optional</span>
-                      </label>
-                      <Input kind="text" id={`${ids}-where`} className="ch-input" value={draft.place} maxLength={200} placeholder="e.g. Lakeside range" onChange={(e) => set({ place: e.target.value })} />
-                    </div>
-                  </div>
-                )}
+                {isNew && whenFields}
               </div>
             )}
+            {timing && !changing && <div className="ch-prc-pick__more">{whenFields}</div>}
           </div>
         </section>
 
@@ -321,7 +335,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
                   <div className="ch-prc-ask__q">
                     <span>How long</span>
                     <Segmented label="How long" block value={length != null ? String(length) : ''} options={lengths.map((m) => ({ value: String(m), label: fmtMinutes(m) }))} onChange={(v) => setAskMin(Number(v))} />
-                    <small className="ch-num">{isNew ? `The practice runs ${words.time}.` : event?.minutes ? `Your calendar has ${event.detail.split(' · ')[0]}.` : 'This practice has no end time on the calendar.'}</small>
+                    <small className="ch-num">{asksTimes ? `The practice runs ${words.time}.` : event?.minutes ? `Your calendar has ${event.detail.split(' · ')[0]}.` : 'This practice has no end time on the calendar.'}</small>
                   </div>
                   <div className="ch-prc-ask__q">
                     <span>Work on · pick any</span>

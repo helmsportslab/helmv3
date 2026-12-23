@@ -3016,37 +3016,37 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/LibraryPages.tsx`
 
-- CTL-P017-008 128 `PhoneIconAction` "{actionLabel}" (onClick)
-- CTL-P017-009 133 `Button` "{actionLabel}" (button, onClick)
-- CTL-P017-010 166 `button` "{inner}" (button, onClick)
-- CTL-P017-113 170 `Link` "{inner}" (link, href)
-- CTL-P017-147 199 `Button` "Restore" (button, onClick)
-- CTL-P017-148 203 `Button` "Open drill" (button, href)
-- CTL-P017-011 246 `button` "All" (button, onClick, onPointerDown)
-- CTL-P017-012 250 `button` "{label}" (button, onClick, onPointerDown)
-- CTL-P017-013 262 `Button` "New drill" (button, onClick)
-- CTL-P017-014 275 `DrillRowLink` "(no label)" (link) CH-13204
-- CTL-P017-015 283 `DrillRowLink` "(no label)" (link) CH-13204
-- CTL-P017-149 288 `summary` "Archived {length}" (button)
-- CTL-P017-106 292 `DrillRowLink` "Re-apply my changes (ledger)" (link)
-- CTL-P017-150 384 `Button` "Restore" (button, onClick)
-- CTL-P017-016 389 `Button` "Archive" (button, onClick)
-- CTL-P017-017 390 `Button` "Edit" (button, onClick)
-- CTL-P017-018 395 `Button` "Add to your drills" (button, onClick)
-- CTL-P017-019 454 `Button` "Keep" (button, onClick)
-- CTL-P017-020 457 `Button` "Archive" (button, onClick)
-- CTL-P017-021 541 `Button` "New group" (button, onClick)
-- CTL-P017-022 553 `button` "{name} {plural}" (button, onClick) CH-13204
-- CTL-P017-023 586 `input` "{name}" (type=checkbox)
-- CTL-P017-024 597 `Button` "Delete group" (button, onClick)
-- CTL-P017-025 611 `Button` "Keep" (button, onClick)
-- CTL-P017-026 614 `Button` "Delete" (button, onClick)
-- CTL-P017-027 712 `button` "{name} Session · {fmtM…" (button, onClick) CH-13204
-- CTL-P017-028 718 `IconButton` "{name}: more" (button) CH-13204
-- CTL-P017-029 739 `button` "{name} {Block|{Week|Se…" (button, onClick) CH-13204
-- CTL-P017-030 753 `IconButton` "{name}: more" (button) CH-13204
-- CTL-P017-031 795 `Button` "Keep" (button, onClick)
-- CTL-P017-032 798 `Button` "Delete" (button, onClick)
+- CTL-P017-008 129 `PhoneIconAction` "{actionLabel}" (onClick)
+- CTL-P017-009 134 `Button` "{actionLabel}" (button, onClick)
+- CTL-P017-010 167 `button` "{inner}" (button, onClick)
+- CTL-P017-113 171 `Link` "{inner}" (link, href)
+- CTL-P017-147 200 `Button` "Restore" (button, onClick)
+- CTL-P017-148 204 `Button` "Open drill" (button, href)
+- CTL-P017-011 248 `button` "All" (button, onClick, onPointerDown)
+- CTL-P017-012 252 `button` "{label}" (button, onClick, onPointerDown)
+- CTL-P017-013 264 `Button` "New drill" (button, onClick)
+- CTL-P017-014 277 `DrillRowLink` "(no label)" (link) CH-13204
+- CTL-P017-015 285 `DrillRowLink` "(no label)" (link) CH-13204
+- CTL-P017-149 290 `summary` "Archived {length}" (button)
+- CTL-P017-106 294 `DrillRowLink` "Re-apply my changes (ledger)" (link)
+- CTL-P017-150 386 `Button` "Restore" (button, onClick)
+- CTL-P017-016 391 `Button` "Archive" (button, onClick)
+- CTL-P017-017 392 `Button` "Edit" (button, onClick)
+- CTL-P017-018 397 `Button` "Add to your drills" (button, onClick)
+- CTL-P017-019 456 `Button` "Keep" (button, onClick)
+- CTL-P017-020 459 `Button` "Archive" (button, onClick)
+- CTL-P017-021 543 `Button` "New group" (button, onClick)
+- CTL-P017-022 555 `button` "{name} {plural}" (button, onClick) CH-13204
+- CTL-P017-023 588 `input` "{name}" (type=checkbox)
+- CTL-P017-024 599 `Button` "Delete group" (button, onClick)
+- CTL-P017-025 613 `Button` "Keep" (button, onClick)
+- CTL-P017-026 616 `Button` "Delete" (button, onClick)
+- CTL-P017-027 714 `button` "{name} Session · {fmtM…" (button, onClick) CH-13204
+- CTL-P017-028 720 `IconButton` "{name}: more" (button) CH-13204
+- CTL-P017-029 741 `button` "{name} {Block|{Week|Se…" (button, onClick) CH-13204
+- CTL-P017-030 755 `IconButton` "{name}: more" (button) CH-13204
+- CTL-P017-031 797 `Button` "Keep" (button, onClick)
+- CTL-P017-032 800 `Button` "Delete" (button, onClick)
 
 ### `src/clubhouse/screens/practice/MakeupCard.tsx`
 
@@ -3055,9 +3055,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/NewPlanSheet.tsx`
 
-- CTL-P017-033 51 `button` "{title} {{wholeFa…" (button, onClick, onPointerDown)
-- CTL-P017-151 257 `button` "{Done|Change}" (button, onClick) CH-13395
-- CTL-P017-034 332 `button` "{a}" (button, onClick, onPointerDown) CH-13395
+- CTL-P017-033 54 `button` "{title} {{wholeFa…" (button, onClick, onPointerDown)
+- CTL-P017-151 294 `button` "{Done|Change}" (button, onClick) CH-13395
+- CTL-P017-034 346 `button` "{a}" (button, onClick, onPointerDown) CH-13395
 
 ### `src/clubhouse/screens/practice/OnNowCard.tsx`
 
