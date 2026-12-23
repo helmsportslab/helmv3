@@ -1,7 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const getSession = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { getSession } }) }));
+
 import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, clearAllKeptScores, dropKept, isNoSignal, keepScore, keptKey, readKept, refusedScores, sendKeptScores, sendStaleScore, staleScores, type KeptScore } from '../kept-scores';
 
 /** PRAC-5 (owner pick A, 3 Dec 2026): a score saved with no signal is kept on the phone and sent when the signal returns. */
@@ -10,6 +14,11 @@ const key = keptKey('user-1', 'plan-1')!;
 const T = Date.now() - 60_000;
 const score = (playerId: string, value = 5) => ({ blockId: 'b1', drillId: 'd1', playerId, value });
 
+const signedInAs = (id: string | null) => ({ data: { session: id ? { user: { id } } : null }, error: null });
+
+beforeEach(() => {
+  getSession.mockReset().mockResolvedValue(signedInAs('user-1'));
+});
 afterEach(() => {
   clearAllKeptScores();
   window.localStorage.clear();
@@ -151,7 +160,7 @@ describe('kept scores', () => {
     };
     Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
     try {
-      const key = keptKey('u1', 'pl');
+      const key = keptKey('user-1', 'pl');
       keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 });
       held.add(`${key}`); // the other tab is sending
       const send = vi.fn(async () => ({ status: 'sent' as const, id: 'r1' }));
@@ -167,7 +176,7 @@ describe('kept scores', () => {
   });
 
   it('are sent without the lock when the browser refuses it, and never twice when the send itself fails', async () => {
-    const key = keptKey('u1', 'pl');
+    const key = keptKey('user-1', 'pl');
     const send = vi.fn(async () => ({ status: 'sent' as const, id: 'r1' }));
     const lockWith = (request: unknown) => Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
     try {
@@ -187,6 +196,24 @@ describe('kept scores', () => {
     } finally {
       delete (navigator as unknown as { locks?: unknown }).locks;
     }
+  });
+
+  it.each([
+    ['another person has signed in', 'user-2'],
+    ['nobody is signed in any more', null],
+  ])('when %s: none is sent, and each waits for the person who entered it', async (_when, id) => {
+    keepScore(key, score('p1'), T + 1);
+    keepScore(key, score('p2'), T + 2);
+    getSession.mockResolvedValue(signedInAs(id));
+    const send = vi.fn(async (_s: KeptScore) => ({ status: 'sent' as const, id: 'x' }));
+    await expect(sendKeptScores(key, send)).resolves.toEqual([]);
+    expect(send).not.toHaveBeenCalled();
+    expect(readKept(key)).toHaveLength(2);
+    expect(refusedScores(key)).toEqual([]);
+    // A change part way through stops the rest.
+    getSession.mockResolvedValueOnce(signedInAs('user-1'));
+    await expect(sendKeptScores(key, send)).resolves.toHaveLength(1);
+    expect(readKept(key).map((k) => k.playerId)).toEqual(['p2']);
   });
 
   it('tell no signal from a server failure', () => {

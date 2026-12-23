@@ -56,13 +56,13 @@ function usePress(press: readonly string[] | undefined, type: string | undefined
  * `coachhelm-ask-v2?id=&scene=&stage=&viewer=` (05, AK0): the page's scene at its stage, so `capture.mjs` shoots the new Ask. `[data-ch-ak-ready]` tells it the page is up.
  * `id` is the state's own route (05). Without `scene` or `id` it takes today's `?state=`.
  */
-export function PreviewAskV2({ id, state, kind, scene, stage, viewer, look }: { id?: string; state?: string; kind?: string; scene?: string; stage?: string; viewer?: string; look?: string }) {
+export function PreviewAskV2({ id, state, kind, scene, stage, viewer }: { id?: string; state?: string; kind?: string; scene?: string; stage?: string; viewer?: string }) {
   const route = askIdRoute(id);
   usePress(route?.press, route?.type);
   useFakeActions();
   const flow = route?.flow ?? (scene && stage ? askFlowMessages(scene, stage) : null);
   const mapped = !state && stage ? ASK_STAGE_STATE[stage] : undefined;
-  const page = <PreviewAsk state={flow ? undefined : (state ?? (stage === 'home' ? undefined : mapped))} kind={kind} messages={flow?.messages} busy={flow?.busy} role={viewer === 'player' ? 'player' : undefined} look={look} />;
+  const page = <PreviewAsk state={flow ? undefined : (state ?? (stage === 'home' ? undefined : mapped))} kind={kind} messages={flow?.messages} busy={flow?.busy} role={viewer === 'player' ? 'player' : undefined} />;
   return (
     <div data-ch-ak-ready="1" style={{ display: 'contents' }}>
       <QcSeam.Provider value={{ week: ASK_PREVIEW_WEEK }}>{route?.plan ? <PlanPreview.Provider value={route.plan}>{page}</PlanPreview.Provider> : page}</QcSeam.Provider>

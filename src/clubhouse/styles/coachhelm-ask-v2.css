@@ -218,231 +218,9 @@ html[data-fw-theme='dark'] .ch-ak-th {
   font-weight:var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
-.ch-ak-home {
-  display: grid;
-  gap: 16px;
-  width: 100%;
-  max-width: 680px;
-  margin-inline: auto;
-  padding: 8px 16px 16px;
-}
-.ch-ak-home .hi {
-  display: grid;
-  gap: 4px;
-}
-/* The chat's mark at rest (BallMark, styles/coachhelm-ball.css), a step clear of the greeting so its rings have room. */
-.ch-ak-home .hi .ch-ball {
-  margin-bottom: var(--ch-space-2);
-}
-.ch-ak-home .hi h2 {
-  margin: 0;
-  font: var(--ch-type-display);
-  letter-spacing: var(--ch-track-28);
-  color: var(--ch-text-primary);
-}
-.ch-ak-home .hi p {
-  margin: 0;
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
-}
-.ch-ak-home .pulse {
-  display: grid;
-  gap: 2px;
-  padding: 16px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-feature-bg);
-  color: var(--ch-feature-ink);
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-}
-.ch-ak-home .pulse b {
-  font-weight:var(--ch-fw-600);
-}
-/* L-074: rows are 44px targets with no extra gap; the title keeps a little air above the first. */
-.ch-ak-home .pulse > b:first-child {
-  margin-bottom: 6px;
-}
-.ch-ak-home .pulse .rw {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-}
-.ch-ak-home .pulse .rw:disabled {
-  opacity: 1;
-}
-.ch-ak-home .pulse i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.ch-ak-home .pulse .is-warn { background: var(--ch-chart-loss-fill); }
-.ch-ak-home .pulse .is-fine { background: #8fd3aa; }
-.ch-ak-home .pulse .is-flat { background: #d3d9cb; }
-.ch-ak-home .pulse small {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-feature-ink-2);
-}
-.ch-ak-home .sugg {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-card-bg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-.ch-ak-home .sugg li + li {
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
-}
-.ch-ak-home .sugg button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 46px;
-  padding: 12px;
-  border: 0;
-  background: none;
-  text-align: left;
-  color: var(--ch-text-primary);
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-}
-.ch-ak-home .sugg svg {
-  flex: none;
-  color: var(--ch-ask-accent);
-}
-.ch-ak-home .sugg span {
-  flex: 1;
-}
-.ch-ak-home .sugg small {
-  flex: none;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
-}
-
-/* Q2 A, the question first (owner's pick, 12 Nov 2026: "Cramped, basic, not airy or premium"). On a desk the new chat's home
-   fills the pane: auto margins above the greeting and above the foot share the free height, so the greeting and the box sit
-   in its middle and what moved since Monday sits at its foot (Home.tsx draws them in that order). On a short window the
-   margins fall to zero and the page scrolls with the box still under the greeting. The phone keeps its own home. */
-.ch-ak-home:not(.is-phone) {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ch-space-4);
-  max-width: var(--ch-measure-reading);
-  padding: var(--ch-space-3) 0 0;
-}
-.ch-ak-home:not(.is-phone) .hi {
-  justify-items: center;
-  gap: var(--ch-space-2);
-  margin-top: auto;
-  text-align: center;
-}
-.ch-ak-home:not(.is-phone) .hi .ch-ball {
-  margin-bottom: var(--ch-space-3);
-}
-.ch-ak-home:not(.is-phone) .hi h2 {
-  font: var(--ch-type-display-xl);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-34);
-  text-wrap: balance;
-}
-.ch-ak-home:not(.is-phone) .hi p {
-  font: var(--ch-type-body);
-  letter-spacing: var(--ch-track-16);
-}
-.ch-ak-home:not(.is-phone) > .ch-ask-cmp {
-  margin-top: var(--ch-space-1);
-}
-.ch-ak-home:not(.is-phone) > .ch-ask-nothing {
-  width: 100%;
-}
-/* The starters: quiet chips in a centred row under the box, the question alone (no arrow, no tag), each a 44 target. */
-.ch-ak-home:not(.is-phone) .sugg {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--ch-space-2);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-ak-home:not(.is-phone) .sugg li + li {
-  border-top: 0;
-}
-.ch-ak-home:not(.is-phone) .sugg button {
-  width: auto;
-  min-height: 44px;
-  gap: var(--ch-space-2);
-  padding: 0 var(--ch-space-4);
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-card-bg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-control);
-  font: var(--ch-type-detail);
-  color: var(--ch-text-secondary);
-  cursor: pointer;
-  transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out), color var(--ch-dur-quick) var(--ch-ease-out);
-}
 /* The press controller's mark (B6): the pressed look on touch, where :active is not read. */
-.ch-ak-home:not(.is-phone) .sugg button[data-ch-pressed] {
-  background-image: linear-gradient(var(--ch-sel), var(--ch-sel));
-}
-@media (hover: hover) {
-  .ch-ak-home:not(.is-phone) .sugg button:hover {
-    box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-strong);
-    color: var(--ch-text-primary);
-  }
-  .ch-ak-home:not(.is-phone) .sugg button:active {
-    background-image: linear-gradient(var(--ch-sel), var(--ch-sel));
-  }
-}
 /* The foot: what moved since Monday (a player's focus, and their meter), a quiet ruled list in the page's ink rather than
    the dark feature panel. Its rows keep their 44 target (ASK-10). */
-.ch-ak-home:not(.is-phone) > .foot {
-  display: grid;
-  gap: var(--ch-space-3);
-  width: 100%;
-  max-width: 680px;
-  margin-top: auto;
-}
-.ch-ak-home:not(.is-phone) .pulse {
-  gap: 0;
-  padding: var(--ch-space-3) 0 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-separator);
-  color: var(--ch-text-primary);
-}
-.ch-ak-home:not(.is-phone) .pulse b {
-  margin-bottom: var(--ch-space-1);
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-ak-home:not(.is-phone) .pulse .rw {
-  gap: var(--ch-space-3);
-}
-.ch-ak-home:not(.is-phone) .pulse .is-fine {
-  background: var(--ch-green-500);
-}
-.ch-ak-home:not(.is-phone) .pulse .is-flat {
-  background: var(--ch-ink-300);
-}
-.ch-ak-home:not(.is-phone) .pulse small {
-  margin-top: var(--ch-space-2);
-  color: var(--ch-text-tertiary);
-}
 .ch-ak-th .work .sum.is-live {
   display: flex;
   justify-content: space-between;
@@ -562,9 +340,6 @@ html[data-fw-theme='dark'] .ch-ak-th {
   background: none;
   box-shadow: none;
 }
-.ch-ak-root.is-phone .ch-ak-home {
-  padding-inline: 0;
-}
 .ch-ak-th .conf .btns .ch-btn--primary, .ch-ak-th .conf .btns .p.cap {
   width: 100%;
 }
@@ -591,13 +366,6 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-th .opt[aria-pressed='true'] .bx path { stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: reduce) {
   .ch-ak-th .qdots i, .ch-ak-th .opt, .ch-ak-th .opt .bx, .ch-ak-th .opt .bx path { transition: none; }
-}
-
-/* ASK-10: a pulse row is a 44 target. */
-.ch-ak-home .pulse .rw {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
 }
 /* ASK-22: the phone's 12 floor. */
 .ch-ak-hs .hs-h small {
@@ -792,9 +560,6 @@ html[data-fw-theme='dark'] .ch-ak-th {
 /* MOB-ASK-15: it wraps at XXL rather than cutting off the window. */
 .ch-ak-scope { white-space: normal; text-wrap: balance; }
 /* MOB-ASK-10: with a keyboard up on a small phone, the thread keeps the height. */
-@media (pointer: coarse) and (max-height: 700px) {
-  .ch-ak-root:has(.ch-ask-dock textarea:focus) :is(.ch-ak-top, .ch-ak-scope) { display: none; }
-}
 /* MOB-ASK-12 */
 .ch-ak-push :is(.apb, .apdock) { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 /* MOB-ASK-13: one line of placeholder, whatever the width. */
@@ -1145,7 +910,7 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 [data-motion='off'] .ch-isl :is(.pm, .pb, .bc, .bd, .sh::after) { transition: none; }
 
 /* ── Direction A, "the yardage book" (docs/clubhouse/coachhelm-chat-v3/LOOK.md; owner-approved 11 Nov) ────────────────
-   The real thread's look, ported from the preview (coachhelm-ask-look.css, `.ch-look-*`): the coach's question is an ivory
+   The real thread's look, ported from the look study of Nov 2026: the coach's question is an ivory
    slip; the activity island sits in the flow under it; an answer that read the team's data is a leaf (paper under a running
    head with a printed double rule, its figures ruled sections, its sources pencilled numerals); nothing stands beside an
    answer (no mark, no name). Tokens only: spacing, radii, type roles and hairlines are Clubhouse's. */
@@ -1383,102 +1148,6 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
   }
 }
 
-/* The leaf: yardage-book paper under a running head with a printed double rule. */
-.ch-ak-leaf {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-5);
-  box-sizing: border-box;
-  min-width: 0;
-  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-chart-paper);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-ak-leaf:has(> .ch-ak-src) {
-  padding-bottom: var(--ch-space-2);
-}
-.ch-ak-leaf__head {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ch-space-3);
-  margin-bottom: var(--ch-space-1);
-  padding-bottom: var(--ch-space-3);
-  border-bottom: var(--ch-hairline-w) solid var(--ch-ink-rule);
-  color: var(--ch-text-tertiary);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-}
-.ch-ak-leaf__head::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: calc(-1 * var(--ch-space-1));
-  left: 0;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
-}
-.ch-ak-leaf__head > :first-child {
-  color: var(--ch-text-primary);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-}
-.ch-ak-leaf__head > :last-child:not(:first-child) {
-  text-align: right;
-}
-/* A verified answer: a quiet mark before the window, the same figures as the page it names (Ask depth, 11 Dec 2026). */
-.ch-ak-leaf__meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-}
-.ch-ak-verified {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ch-space-1);
-  color: var(--ch-text-secondary);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-500);
-  white-space: nowrap;
-}
-.ch-ak-verified > svg {
-  align-self: center;
-  flex: none;
-}
-/* The lead: the leaf's first paragraph, set larger. It is the first paragraph from its first word, so it never changes size. */
-.ch-ak-leaf > .ch-ak-leaf__head + .prose .ch-th-prose > .ch-th-p:first-child {
-  font: var(--ch-type-title);
-  font-weight: var(--ch-fw-500);
-  letter-spacing: var(--ch-track-20);
-}
-/* A figure in a leaf is a ruled section of it, flat on the paper: no card inside the card. */
-.ch-ak-leaf > .ch-ak-vis {
-  padding-top: var(--ch-space-4);
-  border-top: var(--ch-hairline-w) solid var(--ch-separator-strong);
-}
-.ch-ak-leaf > .ch-ak-vis:first-child,
-.ch-ak-leaf > .ch-ak-leaf__head + .ch-ak-vis {
-  padding-top: 0;
-  border-top: 0;
-}
-/* The studio in a leaf (coachhelm-ask-studio.css). A visual that opens with its figure hangs from the lead with no rule
-   between them. And its finding is not set twice: where the lead stands over it, the visual's own title and takeaway are
-   kept for a screen reader only. */
-.ch-ak-leaf > .ch-ak-vis:has(> .ch-aks-cv[data-opens='figure']) {
-  padding-top: 0;
-  border-top: 0;
-}
-.ch-ak-leaf > .prose ~ .ch-ak-vis .ch-aks-cv__head {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  margin: -2px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* A pencilled source mark: a raised numeral after what it supports, the same numeral as its row at the foot. */
 .ch-ak-th .cite-wrap {
   position: relative;
@@ -1583,9 +1252,6 @@ button.ch-ak-src__row {
   justify-content: flex-end;
   min-height: 32px;
 }
-.ch-ak-leaf > .ch-ak-src.is-bare {
-  margin-top: calc(-1 * var(--ch-space-3));
-}
 /* The copy key. */
 .ch-ak-th .sb {
   position: relative;
@@ -1687,19 +1353,6 @@ button.ch-ak-src__row[data-ch-pressed] {
 }
 
 /* A desk: the leaf has a wider margin, and its lead is a step larger. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-ak-th:not(.ch-th--phone, .is-compact) .ch-ak-leaf {
-    padding: var(--ch-space-5) var(--ch-space-8) var(--ch-space-6);
-  }
-  .ch-ak-th:not(.ch-th--phone, .is-compact) .ch-ak-leaf:has(> .ch-ak-src) {
-    padding-bottom: var(--ch-space-3);
-  }
-  .ch-ak-th:not(.ch-th--phone, .is-compact) .ch-ak-leaf > .ch-ak-leaf__head + .prose .ch-th-prose > .ch-th-p:first-child {
-    font: var(--ch-type-title);
-    font-weight: var(--ch-fw-500);
-    letter-spacing: var(--ch-track-22);
-  }
-}
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
@@ -1709,7 +1362,6 @@ button.ch-ak-src__row[data-ch-pressed] {
   .ch-isl .sh,
   .ch-isl .sh::after,
   .ch-ak-isl,
-  .ch-ak-leaf,
   .ch-ak-digest {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

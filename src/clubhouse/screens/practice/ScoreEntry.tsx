@@ -6,15 +6,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearDrillScore, recordDrillScore } from '@/app/golf/actions/practice-scores';
 import { checkScore, clampScore, formatWords, planScores, sameFormat, savedWords, scoreText, type DrillResult, type ScoredDrill, type ScoreFormat } from '@/lib/golf/practice-scores';
 import { haptic } from '../../lib/haptics';
-import { clearRefused, dropKept, isNoSignal, keepScore, keptKey as keyFor, useKeptScores, useRefusedScores, useSentScores } from '../../lib/kept-scores';
+import { clearRefused, dropKept, isNoSignal, keepScore, keptKey as keyFor, refusedScores, useKeptScores, useRefusedScores, useSentScores } from '../../lib/kept-scores';
 import { chipNames } from '../../lib/names';
 import { plural } from '../../lib/plural';
+import { sendPlanScores } from '../../lib/send-kept-scores';
 import { useNow } from '../../lib/use-now';
 import { chReport } from '../../lib/track';
 import { Button, IconButton } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
 import '../../styles/practice-scores.css';
-import { KeptLine, sendPlanScores, useWhenConnected } from './KeptSender';
+import { KeptLine, useWhenConnected } from './KeptSender';
 import { Input } from '../../ui/Input';
 
 /**
@@ -100,11 +101,13 @@ export function useKeptScoreSender(userId: string | null | undefined, planId: st
   const router = useRouter();
   const alive = useAlive();
   const drain = useCallback(() => {
+    const started = Date.now();
     void sendPlanScores(userId, planId).then((sent) => {
-      // A background send of scores kept offline lands silently: the tap that kept them already happened.
-      if (alive.current && sent.length) router.refresh();
+      // A background send of scores kept offline lands silently: the tap that kept them already happened. A refusal means
+      // the page is behind too: something was saved since it was read.
+      if (alive.current && (sent.length || refusedScores(key).some((r) => r.refusedAt >= started))) router.refresh();
     });
-  }, [userId, planId, router, alive]);
+  }, [userId, planId, key, router, alive]);
   useWhenConnected(drain);
   return key;
 }
@@ -136,14 +139,19 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
   // What the server has (it re-reads after kept scores send), under what this screen saved or cleared since (null: cleared).
   const server = useMemo(() => new Map(results.filter((r) => r.blockId === drill.blockId && r.drillId === drill.drillId).map((r) => [key(r.blockId, r.drillId, r.playerId), r])), [results, drill.blockId, drill.drillId]);
   const [local, setLocal] = useState<Map<string, DrillResult | null>>(() => new Map());
+  // PRAC-5: the scores kept on this phone that the server refused when they were sent. One saved here before a refusal gives way
+  // to what the page reads: something newer may be saved.
+  const allRefused = useRefusedScores(keptKey);
   const saved = useMemo(() => {
     const m = new Map(server);
+    const refusedAt = new Map(allRefused.map((r) => [key(r.blockId, r.drillId, r.playerId), r.refusedAt]));
     for (const [k, r] of local) {
+      if (r && Date.parse(r.enteredAt) <= (refusedAt.get(k) ?? 0)) continue;
       if (r) m.set(k, r);
       else m.delete(k);
     }
     return m;
-  }, [server, local]);
+  }, [server, local, allRefused]);
   const setSaved = (next: Map<string, DrillResult>) => {
     const changes = new Map(local);
     for (const k of new Set([...saved.keys(), ...next.keys()])) {
@@ -151,9 +159,9 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
     }
     setLocal(changes);
   };
-  // PRAC-5: this drill's scores kept on the phone, and any the server refused when they were sent.
+  // PRAC-5: this drill's scores kept on the phone, and the refused ones.
   const kept = useKeptScores(keptKey).filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
-  const refused = useRefusedScores(keptKey).filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
+  const refused = allRefused.filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
   const keptOf = (playerId: string) => kept.find((k) => k.playerId === playerId);
   const scoreOf = (playerId: string) => saved.get(key(drill.blockId, drill.drillId, playerId));
   const fieldFor = (playerId: string) => shown(keptOf(playerId)) || shownFor(drill.format, scoreOf(playerId));
@@ -312,11 +320,14 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, k
   const kept = useKeptScores(keptKey).find(mine);
   const refused = useRefusedScores(keptKey).find(mine);
   const [opened] = useState(() => Date.now());
-  const sent = useSentScores(keptKey).find((k) => mine(k) && k.sentAt >= opened);
+  // Saved here before a refusal is no longer known to be the saved score (a newer one may be), so the page's own read says it.
+  const since = refused?.refusedAt ?? 0;
+  const sent = useSentScores(keptKey).find((k) => mine(k) && k.sentAt >= opened && k.sentAt > since);
   const scoring = scoringOf(drill.format);
   const scoreNow = (v: number): Entered => ({ value: v, ...scoring });
   // What this page saved since it opened: entered here, or kept here and sent since. Only something saved is ever "Saved".
-  const [entered, setEntered] = useState<(Entered & { at: number }) | null>(null);
+  const [lastEntered, setEntered] = useState<(Entered & { at: number }) | null>(null);
+  const entered = lastEntered && lastEntered.at > since ? lastEntered : null;
   const landed = sent && (!entered || sent.sentAt >= entered.at) ? { value: sent.value, ...(sent.format ? { format: sent.format.type, attempts: sent.format.attempts } : scoring) } : entered;
   // The score as it is saved, with the scoring it was saved under: "Saved" needs both to match what is in the field.
   const saved: Entered | null = landed ?? today ?? null;

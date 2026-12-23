@@ -489,6 +489,15 @@
   margin: 0 auto;
   padding: 0 32px;
 }
+/* messages-01: the line above the oldest message loaded. One height while it loads and once it names the start. */
+.ch-ms-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-ms-day {
   display: flex;
   justify-content: center;
@@ -664,6 +673,23 @@
   filter: none;
   font-style: italic;
   color: var(--ch-text-tertiary);
+}
+/* A covered message (safety.ts): whose it is, and a tap to read it. The whole bubble is the button. */
+.ch-ms-bub.is-covered {
+  display: grid;
+  gap: 2px;
+  min-height: var(--ch-target-min);
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  filter: none;
+  color: var(--ch-text-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ms-bub.is-covered b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
 }
 /* A search hit the thread came to (useFocusMessage): a green ring that fades once the mark is lifted (FOUND_FOR_MS). A
    failed bubble stays as it was sent (MSG-216); its pill under it says what happened. */
@@ -1152,6 +1178,19 @@
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
   quotes: '\201C' '\201D';
+}
+/* The one choice above the people to add: what it does, then what happens without it. */
+.ch-ms-share {
+  display: grid;
+  gap: 2px;
+}
+.ch-ms-share > b {
+  font: var(--ch-type-body);
+  color: var(--ch-text-primary);
+}
+.ch-ms-share > span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
 }
 .ch-ms-pick {
   display: flex;

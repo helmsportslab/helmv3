@@ -1,5 +1,6 @@
 'use client';
 
+import { CoachHelmSwitchStrip } from '../screens/coachhelm/SwitchStrip';
 import { revealMode, setRevealMode } from '../screens/coachhelm/chat/reveal';
 import type { UIMessage } from 'ai';
 import { useEffect, useMemo, useState } from 'react';
@@ -226,7 +227,7 @@ function useScriptedChat(options: UseCoachHelmChatOptions = {}): UseCoachHelmCha
  * `&stop=<ms>` presses Stop, `&retry=<ms>` presses Try again, `&isl=<ms>` presses the activity island and `&islstep=<ms>` then its first openable step, `&until=<ms>` freezes the response at that instant (a still
  * frame of a moment). Without `auto` the page waits for a person to type or tap a start.
  */
-function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; look?: string }) {
+function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const at = new URLSearchParams(window.location.search);
@@ -254,7 +255,7 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
   // The shell around a preview asks for consent before anything is sent. Nothing is sent here: the page itself answers.
   return (
     <CoachHelmConsentContext.Provider value={null}>
-      <Ask load={load} chat={useScriptedChat} rate={previewRate} look={look === 'a' ? 'a' : undefined} />
+      <Ask load={load} chat={useScriptedChat} rate={previewRate} />
     </CoachHelmConsentContext.Provider>
   );
 }
@@ -265,17 +266,24 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
- * comparison) | thinking | working | asking and streaming (option A’s thinking list and its work line, with `look=a`) | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
+ * comparison) | thinking | working | asking and streaming (option A’s thinking list and its work line) | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
  * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
  * (the same reads for a player not on the team: no links) | the new answer shape of fixtures-ask-answers.ts: shape (verdict, why, this week) | few (points that
  * rest on two or three putts) | mixed (a read that failed beside ones that came back) | waiting and titled (the wait: a running step, and the model's live
  * title) | trend3 and trend20 (one player's trend at its shortest and longest) | worked, workedrank, workedbars, workedtable and
- * workedline (a stat Ask worked out itself, with how it was counted on the card). With `coachhelm-ask-v2?viewer=player&look=a`, the player's page: any
+ * workedline (a stat Ask worked out itself, with how it was counted on the card). With `coachhelm-ask-v2?viewer=player`, the player's page: any
  * of these, own and ownwait (their own question answered, and on its way), low, out and ownout (the week's Ask word, and out of it on the home and in a thread), nofocus. Nothing reaches the server.
  */
-export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
-  if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} look={props.look} />;
-  return <PreviewAskStill {...props} />;
+export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player' }) {
+  const ask = props.state === 'play' ? <PreviewAskPlay name={props.kind} role={props.role} /> : <PreviewAskStill {...props} />;
+  if (props.role === 'player') return ask;
+  // The route's switch, so the preview's top bar is the app's (routes/coachhelm.tsx).
+  return (
+    <>
+      <CoachHelmSwitchStrip who="coach" active="ask" />
+      {ask}
+    </>
+  );
 }
 
 /** What the player's route reads (`loadAskPlayer`): their own name, focus and allowance; no roster, pulse, digest, facts or chats. */
@@ -301,7 +309,7 @@ function playerPreview(data: ChAskData, allowance: ChAskData['allowance'] = 'ple
   };
 }
 
-function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
+function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player' }) {
   const offline = state === 'offline';
   useEffect(() => {
     if (!offline) return;
@@ -357,5 +365,5 @@ function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: 
   }, [state, kind, messages, busy, role]);
 
   if (state === 'loading') return <AskSkeleton player={role === 'player'} />;
-  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} look={look === 'a' ? 'a' : undefined} />;
+  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} />;
 }

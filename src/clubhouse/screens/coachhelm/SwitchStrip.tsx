@@ -19,12 +19,16 @@ export type CoachHelmSwitchStripProps =
  * so it sat in a different place on each (the player's at x 884, 822 and 66 on Board, Standing and Ask) and was drawn again on
  * every switch.
  *
+ * On the phone Ask has no row: a back arrow in its bar leads back instead (owner, 22 Dec 2026), and the chat takes the room.
+ *
  * `held`: drawn by the route's loading skeleton (loading.tsx), in the same place, inert and hidden from assistive tech, so the
  * switch does not move or change from a bar into itself when the page lands.
  */
 export function CoachHelmSwitchStrip(props: CoachHelmSwitchStripProps) {
   const phone = useChPhone();
   const held = props.held ?? false;
+  // On the phone Ask's bar has a back arrow in the switch's place (chat/AskBack.tsx).
+  if (phone && props.active === 'ask') return null;
   const tabs = props.who === 'coach' ? <CoachHelmTabs active={props.active} onGo={props.onGo} boardLabel="Team" held={held} /> : <PlayerHelmTabs active={props.active} onGo={props.onGo} held={held} />;
   const row = (
     <div className={'ch-hsw' + (phone ? ' is-phone' : '')} data-ch-switch={props.who} inert={held || undefined} aria-hidden={held || undefined}>

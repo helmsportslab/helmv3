@@ -22,7 +22,7 @@ import { codeOutputsOf, defaultGroundingCheck, type GroundingCheck } from './gro
 import { runModelLoop, toolResultsMessage, type LoopState, type LoopStop, type PendingDecision } from './loop';
 import { holdTurn, type Stoppable } from './running';
 import { emptyUsage, fallbackModelOf, profileFor, turnCostUsd, TURN_DEADLINE_MS, type ChatFeatures, type FeatureGroup, type ModelClient, type ModelMessage, type ModelProfile, type SystemPrompt, type ToolResultBlock, type UsageTotals } from './model';
-import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, receiptPart, textOfParts, TURN_INCOMPLETE_PART, TURN_LEFT_OUT_PART, TURN_MEASURE_PART, TURN_META_PART, TURN_STOPPED_NOTE, turnLeftOutOf, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
+import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, receiptPart, textOfParts, TURN_INCOMPLETE_PART, TURN_LEFT_OUT_PART, TURN_MEASURE_PART, TURN_WORDS_FROM_PART, TURN_META_PART, TURN_STOPPED_NOTE, turnLeftOutOf, turnWordsFrom, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
 import { suggestFor } from './suggestions';
 import { buildHistory, collectReads, findOpenDecision, leftOutNow, replayable, saveCardState, saveResumeToLedger, saveTurn, type LoadedConversation, type OpenDecision } from './store';
 import { lastRowNumberOf, lastSeqOf, workOf } from './steps';
@@ -383,6 +383,9 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     // Who this turn sent nothing about. A turn carried on by a Confirm keeps only those left out of every request that worked on it.
     const ids = leftOutBefore ? leftOutBefore.filter((id) => leftOut?.includes(id)) : (leftOut ?? []);
     if (ids.length > 0 || leftOutBefore?.length) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_LEFT_OUT_PART, id: 'turn-left-out', data: { ids } } });
+    // Whose messages it read, every request's together. One that read a thread before this was kept still can't say, so it isn't made to.
+    const words = [...new Set([...(wordsBefore ?? []), ...(state.wordsFrom ?? [])])];
+    if (wordsBefore !== null && (state.wordsFrom || words.length > 0)) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_WORDS_FROM_PART, id: 'turn-words-from', data: { ids: words } } });
     const finished = (p: ChatUIPart) => ['done', 'failed'].includes(String((p.data as { state?: unknown } | undefined)?.state));
     const reads = ui.parts.filter((p) => p.type === 'data-progress' && readNames.has(String((p.data as { tool?: unknown } | undefined)?.tool)) && finished(p)).length;
     // The steps are the turn's own rows, earlier requests' included, so these two need no adding up.
@@ -400,6 +403,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   const reads = shown === loaded ? storedReads : collectReads(shown).reads;
   /** A continued turn's own list, from the requests before this one. Null for a new turn. */
   let leftOutBefore: string[] | null = null;
+  /** Whose messages the requests before this one read. Null when one of them read a thread and did not say. */
+  let wordsBefore: string[] | null = [];
   const profile = deps.profile ?? profileFor('ask');
   // Once the API has refused a per-message effort in this conversation, no later turn sends one (nor replays the stored ones):
   // the refused request is paid once. What is stored is not changed.
@@ -479,6 +484,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     earlier = turnMetaOf(before);
     earlierMeasure = turnMeasureOf(before);
     leftOutBefore = turnLeftOutOf(before);
+    wordsBefore = turnWordsFrom(before);
     // This request's steps are numbered on from the turn's stored ones, and never take a stored step's id (which would replace it).
     state.seq = lastSeqOf(before);
     state.nextProgress = lastRowNumberOf(before);

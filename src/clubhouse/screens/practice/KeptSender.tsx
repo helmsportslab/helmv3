@@ -3,9 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { completePracticeMakeup, setOwnWorkDone } from '@/app/golf/actions/practice-makeups';
-import { recordDrillScore } from '@/app/golf/actions/practice-scores';
-import { isNoSignal, keptKey, keptPlans, refusedScores, sendKeptScores, type KeptScore, type KeptSend } from '../../lib/kept-scores';
+import { isNoSignal, keptKey, keptPlans, refusedScores } from '../../lib/kept-scores';
 import { sendKeptTicks, tickKey, type KeptTick, type RefusedTick, type TickSend } from '../../lib/kept-ticks';
+import { sendPlanScores } from '../../lib/send-kept-scores';
 import { chReport } from '../../lib/track';
 import { useToast } from '../../ui/Toast';
 import '../../styles/practice-scores.css';
@@ -37,32 +37,6 @@ export function useWhenConnected(drain: () => void): void {
       document.removeEventListener('visibilitychange', seen);
     };
   }, [drain]);
-}
-
-/**
- * Sends one plan's kept scores, oldest first. keptAt goes with each, so a score entered since (another coach, another phone)
- * is never overwritten by this older one; sentAt is this phone's clock as it sends, which lets the server read keptAt on its own.
- * writerId is who entered them: the server saves a score only while that person is the one signed in, whatever this page thinks,
- * and otherwise it and the rest wait here for them. Only a real refusal (CH-17112, the server's own reason) stops a score from
- * being sent again: any other failure keeps it for the next try.
- */
-export function sendPlanScores(writerId: string | null | undefined, planId: string): Promise<Array<KeptScore & { id: string }>> {
-  return sendKeptScores(keptKey(writerId, planId), scoreSender(writerId, planId));
-}
-
-/** The send itself, for one of a plan's kept scores. */
-export function scoreSender(writerId: string | null | undefined, planId: string): (score: KeptScore) => Promise<KeptSend> {
-  return async (k) => {
-    const r = await recordDrillScore({ planId, blockId: k.blockId, drillId: k.drillId, playerId: k.playerId, value: k.value, format: k.format, keptAt: k.keptAt, sentAt: Date.now(), writerId: writerId ?? '' }).catch((err: unknown) => {
-      if (isNoSignal(err)) throw err;
-      chReport(err, { surface: 'practice.scores', action: 'practice.sendKept', severity: 'medium' });
-      return null;
-    });
-    if (r?.success) return { status: 'sent', id: r.id };
-    // Someone else is signed in by now, or nobody: it stays here for its writer, like one with no signal.
-    if (r?.notWriter) return { status: 'offline' };
-    return r?.code === 'CH-17112' ? { status: 'refused', error: r.error ?? 'Couldn’t save the score.' } : { status: 'later' };
-  };
 }
 
 /**
@@ -112,18 +86,20 @@ export function KeptSender({ userId, planId = null }: { userId: string; planId?:
   const drain = useCallback(() => {
     void (async () => {
       let sent = 0;
+      let refusals = 0;
       for (const plan of keptPlans(userId)) {
         const key = keptKey(userId, plan);
         const started = Date.now();
         sent += (await sendPlanScores(userId, plan)).length;
         const refused = refusedScores(key).filter((r) => r.refusedAt >= started);
+        refusals += refused.length;
         if (plan !== planId && alive.current && refused[0]) latest.current({ tone: 'error', title: `A score kept on this phone wasn’t saved. ${refused[0].error}` });
       }
       const ticks = await sendKeptTicks(tickKey(userId), (t) => sendTick(userId, t));
       // Said even when the player has moved on to another page: the tick is gone from this phone.
       if (ticks.refused.length) latest.current({ tone: 'error', code: 'CH-17010', title: refusedWords(ticks.refused) });
       // A refusal means the page is behind too: something was marked since it was read.
-      if (alive.current && sent + ticks.sent + ticks.refused.length > 0) router.refresh();
+      if (alive.current && sent + refusals + ticks.sent + ticks.refused.length > 0) router.refresh();
     })();
   }, [userId, planId, router]);
   useWhenConnected(drain);

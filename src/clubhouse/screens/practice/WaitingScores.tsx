@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { isoDay, weekdayMonthDay } from '../../lib/dates';
 import { dropKept, keptKey, restoreScore, sendStaleScore, useStaleScores, type StaleScore } from '../../lib/kept-scores';
 import { dropTick, restoreTick, sendStaleTick, tickKey, useKeptTicks, type KeptTick } from '../../lib/kept-ticks';
+import { scoreSender } from '../../lib/send-kept-scores';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
-import { scoreSender, sendTick, tickSays } from './KeptSender';
+import { sendTick, tickSays } from './KeptSender';
 import '../../styles/practice-followup.css';
 import '../../styles/practice-scores.css';
 

@@ -1,11 +1,12 @@
 'use client';
 
-import type { ChMessagesApi } from '../api/types';
+import type { ChAddCandidates, ChMessagesApi } from '../api/types';
 import { type ChConv, type ChMember, firstName } from '../model';
 import { useState, useEffect } from 'react';
 import { Modal } from '../../../ui/Modal';
 import { LogOut, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { Button } from '../../../ui/Button';
+import { Checkbox } from '../../../ui/Checkbox';
 import { InlineNotice } from '../../../ui/Notices';
 import { Skeleton } from '../../../ui/States';
 import { Avatar } from '../../../ui/Avatar';
@@ -133,10 +134,13 @@ export function RemoveMemberModal({ api, conv, member, onClose }: { api: ChMessa
  * The group's creator adds teammates or coaches who aren't in it yet (D-47),
  * on desktop and phone: the candidates load when it opens (CH-7410), a failed
  * load says so with Try again (CH-7215), nobody left says so (CH-7307), and a
- * failed add is toasted (CH-7018).
+ * failed add is toasted (CH-7018). They start from now; one box shares the last 25 messages with whoever is added after
+ * it is ticked, and it is only there when the database can keep the choice.
  */
 export function AddMembersModal({ api, conv, open, onClose }: { api: ChMessagesApi; conv: ChConv; open: boolean; onClose: () => void }) {
-  const [people, setPeople] = useState<ChMember[] | null>(null);
+  const [found, setFound] = useState<ChAddCandidates | null>(null);
+  const people = found?.people;
+  const [shareLast, setShareLast] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [added, setAdded] = useState<string[]>([]);
@@ -145,11 +149,12 @@ export function AddMembersModal({ api, conv, open, onClose }: { api: ChMessagesA
   useEffect(() => {
     if (!open) return;
     let live = true;
-    setPeople(null);
+    setFound(null);
+    setShareLast(false);
     setFailed(false);
     setAdded([]);
     load()
-      .then((r) => live && (r ? setPeople(r) : setFailed(true)))
+      .then((r) => live && (r ? setFound(r) : setFailed(true)))
       .catch((err: unknown) => {
         // A null answer is reported where it is read; a throw is reported here.
         chReport(err, { surface: 'messages.addCandidates' });
@@ -190,34 +195,44 @@ export function AddMembersModal({ api, conv, open, onClose }: { api: ChMessagesA
           Everyone on the team is already in this group.
         </p>
       ) : (
-        <div role="group" className="ch-ms-pick" aria-label="People to add">
-          {people.map((p) => {
-            const done = added.includes(p.userId);
-            return (
-              <div key={p.userId} className="ch-pp__row">
-                <Avatar name={p.name} id={personOf(api, p.userId)?.playerId ?? p.userId} size="sm" />
-                <span className="ch-pp__name">
-                  <b>{p.name}</b>
-                  <span>{p.subtitle}</span>
-                </span>
-                <button data-ctl="CTL-P007-065"
-                  type="button"
-                  className={"ch-btn ch-btn--sm " + (done ? "ch-btn--ghost" : "ch-btn--secondary")}
-                  disabled={done || busy === p.userId}
-                  aria-label={done ? `${p.name} added` : `Add ${p.name}`}
-                  onClick={async () => {
-                    setBusy(p.userId);
-                    const ok = await api.addMember(p.userId, p.name);
-                    setBusy(null);
-                    if (ok) setAdded((a) => [...a, p.userId]);
-                  }}
-                >
-                  {done ? "Added" : busy === p.userId ? "Adding…" : "Add"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          {found?.mayShareLast && (
+            <Checkbox checked={shareLast} onChange={setShareLast} disabled={busy != null}>
+              <span className="ch-ms-share">
+                <b>Share the last 25 messages</b>
+                <span>Off, they see only what’s sent after they join.</span>
+              </span>
+            </Checkbox>
+          )}
+          <div role="group" className="ch-ms-pick" aria-label="People to add">
+            {people.map((p) => {
+              const done = added.includes(p.userId);
+              return (
+                <div key={p.userId} className="ch-pp__row">
+                  <Avatar name={p.name} id={personOf(api, p.userId)?.playerId ?? p.userId} size="sm" />
+                  <span className="ch-pp__name">
+                    <b>{p.name}</b>
+                    <span>{p.subtitle}</span>
+                  </span>
+                  <button data-ctl="CTL-P007-065"
+                    type="button"
+                    className={"ch-btn ch-btn--sm " + (done ? "ch-btn--ghost" : "ch-btn--secondary")}
+                    disabled={done || busy === p.userId}
+                    aria-label={done ? `${p.name} added` : `Add ${p.name}`}
+                    onClick={async () => {
+                      setBusy(p.userId);
+                      const ok = await api.addMember(p.userId, p.name, shareLast);
+                      setBusy(null);
+                      if (ok) setAdded((a) => [...a, p.userId]);
+                    }}
+                  >
+                    {done ? "Added" : busy === p.userId ? "Adding…" : "Add"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </Modal>
   );
