@@ -77,7 +77,7 @@ const addressOf = (coach: CoachOnFile) => known(coach.email)?.toLowerCase() ?? n
 const refTo = ({ id, name, school, is_archived }: CoachOnFile): CoachRef => ({ coach_id: id, name, school: trimmed(school), archived: is_archived });
 
 /** The job in the room there is for it, cut at a word. */
-const shortJob = (job: string) => (job.length <= JOB ? job : `${cutTo(job, JOB - 1).replace(/(?<=\S)\s+\S*$/, '')}…`);
+const shortJob = (job: string) => (job.length <= JOB ? job : `${cutTo(job, JOB - 1).replace(/(\S)\s+\S*$/, '$1')}…`);
 
 /** `crm`: every coach in it, archived ones too, because an address can be on file at another school. */
 export function findChanges(school: SchoolOnFile, read: SchoolRead, crm: readonly CoachOnFile[]): { changes: Change[]; checks: PageCheck[] } {
