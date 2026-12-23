@@ -13,8 +13,9 @@ vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSes
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
+// Both readers, or today's page still counts its hero figure up, and a slow run compares one page mid-count with one that has ended.
 const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
-vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode }));
+vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode, chMotionModeNow: () => motion.mode }));
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
