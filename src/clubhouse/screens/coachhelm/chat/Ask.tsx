@@ -3,7 +3,7 @@
 import { useQuickChatRun } from '../../../shell/quick-chat/QuickChatProvider';
 import { AnimatePresence } from 'motion/react';
 import { lastTurnIsGeneral, lastTurnWindow, scopeWho } from './ask-scope-window';
-import { AskKnowsPanel } from './parts/KnowsPanel';
+import { AskKnowsPanel, useAskKnows } from './parts/KnowsPanel';
 import { AllowanceMeter, PlayerOut } from './parts/Allowance';
 import { ArtifactBody, ArtifactView } from './parts/Artifact';
 import { askSlashCommands } from '../../../data/coachhelm-slash';
@@ -146,6 +146,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   );
   const [title, setTitle] = useState<string | null>(opened.title);
   const [openId, setOpenId] = useState<string | null>(opened.id);
+  const kept = useAskKnows(data.knows);
   // Choosing a saved chat is a page read (the thread's messages), so it is a switch too: the row takes the selected look on the
   // tap and the conversation dims until the next one lands. 'new' stands for no open chat.
   const chatSw = useViewSwitch<string>(openId ?? NEW_CHAT, (id) => (id === NEW_CHAT ? COACHHELM_HREF.ask : conversationHref(id)));
@@ -591,7 +592,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
       )}
       {data.knows && !player && (
         <Modal open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
-          <AskKnowsPanel knows={data.knows} conversationId={openId} />
+          <AskKnowsPanel knows={data.knows} kept={kept} conversationId={openId} />
         </Modal>
       )}
       {/* A player's Ask keeps no chats list (HM3), so on a desk its body has no chats column (`is-solo`). The coach's first
