@@ -15,12 +15,13 @@
  *
  * The other people in a thread decide about their own words (`readAiConsentForUsers`): a person with no current yes to
  * CoachHelm's AI is left out whole (messages, votes, name), the answer says how many are, and a one-to-one chat with
- * them is not read at all. The signed-in coach's own yes is checked by the route before any tool runs. A thread's answer also says
+ * them is not read at all. A message or poll that names a player who said no is left out too, whoever wrote it. The signed-in coach's own yes is checked by the route before any tool runs. A thread's answer also says
  * whose words it holds (`words_from`), so a turn that read it isn't sent to the model again once one of them has taken their yes back.
  */
 import 'server-only';
 import { z } from 'zod';
 import { readAiConsentForUsers } from '@/lib/coachhelm/ai-consent-admin';
+import { freeWriting } from './ai-left-out';
 import { pollState, pollWaiting, parsePollPayload, tallyPoll, type Poll } from '@/lib/golf/message-polls';
 import { isPlayerContext, type ReadTool, type ToolContext, type ToolResult } from './engine/tool';
 import { nowIso, type ToolEnvelope } from './provenance';
@@ -114,7 +115,17 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
   const recent = (msgs ?? []).slice(0, MESSAGES).filter((m) => !m.is_deleted);
   // Someone who has left the thread since is asked about too.
   const sendersOut = await notAllowed(ctx, recent.map((m) => m.sender_id).filter((id) => !members.includes(id)));
-  const live = recent.filter((m) => !membersOut.has(m.sender_id) && !sendersOut.has(m.sender_id));
+  // What anyone wrote about a player who said no is left out too, a poll with their name in it included.
+  const writing = freeWriting(ctx.who);
+  const wordsOf = (m: { kind: string | null; content: string | null; payload: unknown }): string => {
+    const poll = m.kind === 'poll' ? parsePollPayload(m.payload) : null;
+    return poll ? [poll.question, ...poll.options.map((o) => o.label)].join('\n') : (m.content ?? '');
+  };
+  const live = recent.filter((m) => {
+    if (membersOut.has(m.sender_id) || sendersOut.has(m.sender_id)) return false;
+    const words = wordsOf(m);
+    return words === '' || writing.said(words) !== null;
+  });
   const polls = live.flatMap((m) => {
     const poll = m.kind === 'poll' ? parsePollPayload(m.payload) : null;
     return poll ? [{ m, poll }] : [];
@@ -144,7 +155,7 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
     ...live.map((m) => `${String(m.created_at ?? '').slice(0, 16).replace('T', ' ')} ${who(m.sender_id)}: ${m.kind === 'poll' ? '(a poll, below)' : clip(m.content ?? '')}`),
     ...polled.map((p) => p.line),
   ];
-  const notes = [leftOutNote(out.size), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null].filter((n): n is string => n !== null);
+  const notes = [leftOutNote(out.size), writing.note(), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null].filter((n): n is string => n !== null);
   const words_from = [...new Set([...present, ...live.map((m) => m.sender_id), ...votes.map((v) => v.user_id)])].filter((id) => id !== ctx.who.user_id);
   return { ...envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, notes.length ? notes.join(' ') : null), words_from };
 }

@@ -4082,6 +4082,23 @@ describe('an older chat that read a thread, after someone in it says no to AI', 
     expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
   });
 
+  it('a second thread read after the card is answered adds its people to the first one’s', async () => {
+    let calls = 0;
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [`user-coach-${(calls += 1) + 1}`] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    // The turn that read the thread never tells the browser whose words it held.
+    expect(JSON.stringify(first.events)).not.toContain('user-coach-2');
+    script({ content: [toolUse('tu_2', 'get_messages', {})] }, { content: [text('Done.')] });
+    const { response } = await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } });
+    expect(response.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-coach-3'] });
+  });
+
   it('a chat that read no thread asks nobody', async () => {
     script({ content: [text('Hi.')] });
     const conversationId = conversationOf((await ask('Hi')).events);

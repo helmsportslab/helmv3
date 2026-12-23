@@ -5,7 +5,7 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
 import { offsetMinutesFor, todayIsoInZone } from '@/lib/golf/timezone';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { namesLeftOut } from './ai-left-out';
+import { freeWriting } from './ai-left-out';
 import { requireRosterPlayer, type CoachChatContext } from './context';
 import { nowIso, unavailableEnvelope, type ToolEnvelope } from './provenance';
 import { seasonStartDate } from './season-rule';
@@ -330,13 +330,8 @@ export async function getTournamentNotes(sb: Sb, ctx: CoachChatContext, input: {
     return unavailableEnvelope('Could not read tournament notes.', 'All three note queries failed.');
   }
   const who = names(ctx);
-  // Free writing can name anyone: what names a player who said no to AI is left out whole, whoever wrote it.
-  let unsaid = 0;
-  const said = (text: string | null | undefined): string | null => {
-    if (!text || !namesLeftOut(ctx, text)) return clip(text);
-    unsaid += 1;
-    return null;
-  };
+  const writing = freeWriting(ctx);
+  const said = (text: string | null | undefined): string | null => clip(writing.said(text));
   const rows = list.map((t) => {
     const review = (reviews.data ?? []).find((r) => r.tournament_id === t.id);
     return {
@@ -354,7 +349,7 @@ export async function getTournamentNotes(sb: Sb, ctx: CoachChatContext, input: {
   const note =
     [
       failedParts.length ? `The ${failedParts.join(' and ')} could not be read.` : null,
-      unsaid === 0 ? null : `${unsaid === 1 ? '1 piece of writing isn’t included: it names' : `${unsaid} pieces of writing aren’t included: they name`} a player whose data CoachHelm’s AI doesn’t use.`,
+      writing.note(),
     ]
       .filter(Boolean)
       .join(' ') || null;

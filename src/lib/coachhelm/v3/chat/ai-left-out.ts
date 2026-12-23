@@ -86,6 +86,26 @@ export function namesLeftOut(who: CoachChatContext, text: string): boolean {
   });
 }
 
+/**
+ * Free writing read for one answer (a message, a note, a review): it can name anyone, so what names a left-out player is left out
+ * whole, whoever wrote it. `said` gives the text back or null, and `note` says how many pieces were left out, or null for none.
+ */
+export function freeWriting(who: CoachChatContext) {
+  let unsaid = 0;
+  return {
+    said(text: string | null | undefined): string | null {
+      if (!text) return null;
+      if (!namesLeftOut(who, text)) return text;
+      unsaid += 1;
+      return null;
+    },
+    note(): string | null {
+      if (unsaid === 0) return null;
+      return `${unsaid === 1 ? '1 piece of writing isn’t included: it names' : `${unsaid} pieces of writing aren’t included: they name`} a player whose data CoachHelm’s AI doesn’t use.`;
+    },
+  };
+}
+
 /** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
 function withNote(result: ToolResult, note: string): ToolResult {
   const cut = result.coverage === 'complete';

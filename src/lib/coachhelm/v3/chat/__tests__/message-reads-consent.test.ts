@@ -45,7 +45,7 @@ const message = (id: string, sender: string, content: string, minute: number, ex
 
 const poll = { v: 1, question: 'Van or cars?', options: [{ id: 'o1', label: 'Van' }, { id: 'o2', label: 'Cars' }], closes_at: null, multi: false };
 
-function run(members: string[], messages: unknown[], votes: unknown[] = []) {
+function run(members: string[], messages: unknown[], votes: unknown[] = [], leftOut?: Array<{ id: string; name: string }>) {
   const touched: string[] = [];
   const sb = fakeDb(
     {
@@ -58,7 +58,7 @@ function run(members: string[], messages: unknown[], votes: unknown[] = []) {
     touched,
   );
   const roster = [{ id: 'p-yes', name: 'Avery Yes' }, { id: 'p-no', name: 'Blair No' }];
-  const ctx = { sb, who: { team_id: TEAM, user_id: COACH, coach_id: 'c1', roster }, loaders: {}, reads: new Map() } as unknown as ToolContext;
+  const ctx = { sb, who: { team_id: TEAM, user_id: COACH, coach_id: 'c1', roster, ...(leftOut ? { ai_left_out: leftOut } : {}) }, loaders: {}, reads: new Map() } as unknown as ToolContext;
   return { touched, result: getMessages.run(ctx, { thread_id: THREAD, announcements: false }) };
 }
 
@@ -132,5 +132,37 @@ describe('get_messages: a sender who has not allowed the AI', () => {
     allowed.add(YES);
     await run([COACH, YES], [chat[1], chat[2]]).result;
     expect(readAiConsentForUsers.mock.calls.flatMap(([ids]) => ids)).not.toContain(COACH);
+  });
+
+  describe('someone else’s words about a player who said no', () => {
+    const BLAIR = [{ id: 'p-no', name: 'Blair No' }];
+    const about = [message('m3', YES, 'Blair shot 82 today', 3), message('m2', YES, 'I can drive', 2), message('m1', COACH, 'Nice 82, Blair', 1)];
+
+    it('leaves out a message that names them, whoever wrote it, and says so', async () => {
+      allowed.add(YES);
+      const out = await run([COACH, YES], about, [], BLAIR).result;
+      expect(JSON.stringify(out)).toContain('I can drive');
+      expect(JSON.stringify(out)).not.toMatch(/Blair|82/);
+      expect(out.summary).toBe('1 recent messages in Travel.');
+      expect(out.coverage).toBe('partial');
+      expect(out.coverage_note).toContain('2 pieces of writing aren’t included: they name a player whose data CoachHelm’s AI doesn’t use.');
+      expect((out as { model_text: string }).model_text).toContain('2 pieces of writing aren’t included');
+    });
+
+    it('leaves out a poll that names them, in its question or in a choice', async () => {
+      allowed.add(YES);
+      const named = { ...poll, question: 'Who played best?', options: [{ id: 'o1', label: 'Blair, 68' }, { id: 'o2', label: 'Avery' }] };
+      const out = await run([COACH, YES], [message('m5', COACH, '', 5, { kind: 'poll', payload: named }), message('m4', COACH, '', 4, { kind: 'poll', payload: poll })], [], BLAIR).result;
+      expect(JSON.stringify(out)).toContain('Van or cars?');
+      expect(JSON.stringify(out)).not.toMatch(/Blair|68|played best/);
+      expect(out.coverage_note).toContain('1 piece of writing isn’t included');
+    });
+
+    it('sends every message when nobody on the team has said no', async () => {
+      allowed.add(YES);
+      const out = await run([COACH, YES], about).result;
+      expect(JSON.stringify(out)).toContain('Blair shot 82 today');
+      expect(out.coverage).toBe('complete');
+    });
   });
 });
