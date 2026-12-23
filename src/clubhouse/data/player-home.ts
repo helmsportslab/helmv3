@@ -20,7 +20,7 @@ import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTou
 import { formatFixed } from '../lib/format';
 import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
 import { dayMonth } from './home-trips';
-import { firstAsk } from '../screens/home/asks-parts';
+import { firstAsk, keepInView } from '../screens/home/asks-parts';
 
 export { legRows } from './leg-rows';
 export type { ChLegKey, ChPlayerLeg } from './leg-rows';
@@ -121,8 +121,8 @@ export interface ChPlayerAsks {
   tasksDue: number;
   /**
    * HOME-6 (owner pick A, 3 Dec 2026): the asks themselves, by the rules the counts use, so the player answers them on Home:
-   * replies soonest first, then posts to acknowledge (newest first), then tasks (soonest due). At most `ASK_ITEMS_READ`; the
-   * page draws three. Absent (fixtures): the row of counts.
+   * replies soonest first, then posts to acknowledge (newest first), then tasks (soonest due); `first` moves
+   * to the top when it would not be drawn. At most `ASK_ITEMS_READ`; the page draws three. Absent (fixtures): the row of counts.
    */
   items?: ChAskItem[];
   /** The ask to answer first (asks-parts.ts `firstAsk`), chosen from all of them, not only the `items` sent. */
@@ -387,7 +387,8 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));
   const all = [...replies, ...posts, ...todo];
-  return { rsvps, acks, tasksDue, items: all.slice(0, ASK_ITEMS_READ), first: firstAsk(all, await input.today) };
+  const first = firstAsk(all, await input.today);
+  return { rsvps, acks, tasksDue, items: keepInView(all, first, ASK_ITEMS_READ - 1).slice(0, ASK_ITEMS_READ), first };
 }
 
 /** A post's first line, cut to a phone row ("Bus leaves the lot Sunday at 7:00 AM"); null with no body. */
