@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A chat holds other people's words. The coach's own yes to CoachHelm's AI covers what the coach wrote, not what anyone else in the
@@ -61,6 +61,10 @@ function run(members: string[], messages: unknown[], votes: unknown[] = [], left
   const ctx = { sb, who: { team_id: TEAM, user_id: COACH, coach_id: 'c1', roster, ...(leftOut ? { ai_left_out: leftOut } : {}) }, loaders: {}, reads: new Map() } as unknown as ToolContext;
   return { touched, result: getMessages.run(ctx, { thread_id: THREAD, announcements: false }) };
 }
+
+// A read says when it was made. On the real clock its milliseconds held a "68" or an "82" now and then, which some tests below look for.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00.000Z') }));
+afterEach(() => void vi.useRealTimers());
 
 beforeEach(() => {
   allowed.clear();
