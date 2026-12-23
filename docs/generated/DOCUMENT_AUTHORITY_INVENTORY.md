@@ -1617,6 +1617,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-rd009-dark-up-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-round-not-posted.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-replies.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-23-brief-whole-and-round-arrows.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-close-ended-qualifier.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-home-words-and-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-loading-stands-still.md` | current | - | - | - | - |

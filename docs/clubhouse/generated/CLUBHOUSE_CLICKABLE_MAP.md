@@ -275,9 +275,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/RoundsTile.tsx`
 
-- CTL-P002-006 44 `Link` "{join}. Open recap" (link, onClick, href)
-- CTL-P002-098 83 `Link` "{join}. Open recap" (link, onClick, href)
-- CTL-P002-099 136 `HomeTile` "{{map}|}" (href)
+- CTL-P002-006 50 `Link` "{join}. Open recap" (link, onClick, href)
+- CTL-P002-098 90 `Link` "{join}. Open recap" (link, onClick, href)
+- CTL-P002-099 143 `HomeTile` "{{map}|}" (href)
 
 ### `src/clubhouse/screens/home/ScoringTile.tsx`
 

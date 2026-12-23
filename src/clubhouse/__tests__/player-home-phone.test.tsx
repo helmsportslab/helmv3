@@ -89,6 +89,12 @@ describe('Scoring, on the phone', () => {
 });
 
 describe('spacing the base reset can’t take away', () => {
+  it('draws the brief under the greeting whole, never cut to two lines', () => {
+    const rule = css.match(/\.ch-hm > \.ch-h-bhead > p,[^{]*{([^}]*)}/)![1]!;
+    expect(rule).toContain('margin: var(--ch-space-1) 0 0');
+    expect(rule).not.toMatch(/line-clamp|overflow/);
+  });
+
   // base.css's `.ch-root p, h1, h2 { margin: 0 }` is two selectors deep: one class loses to it and two tie it, so load order decided.
   it('sets the head’s greeting and Up next’s title above the reset, with the card’s own ink three deep', () => {
     expect(css).toMatch(/\.ch-hm > \.ch-h-bhead > h1\s*{\s*margin: 0;/);
