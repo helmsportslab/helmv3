@@ -187,6 +187,18 @@ describe('R-1: an auto-save that did not reach the server says so', () => {
     expect(hook.result.current.signedOut).toBe(false);
   });
 
+  it('RND-C12: three saves lost to the signal are counted with the next good one, once', async () => {
+    mocks.savePartialRound.mockRejectedValue(new TypeError('Failed to fetch'));
+    const hook = render();
+    for (let i = 0; i < 3; i++) await autoSave(hook, [shot(1)]);
+    mocks.savePartialRound.mockResolvedValue(saved);
+    await autoSave(hook, [shot(1)]);
+    const calls = mocks.savePartialRound.mock.calls;
+    expect(calls.at(-1)![2]).toMatchObject({ missed: { saves: 3 } });
+    await autoSave(hook, [shot(1), shot(2)]);
+    expect(calls.at(-1)![2]).toBeUndefined();
+  });
+
   it('queued behind a save in flight: held, not resolved as saved', async () => {
     let release: (value: unknown) => void = () => {};
     mocks.savePartialRound.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));

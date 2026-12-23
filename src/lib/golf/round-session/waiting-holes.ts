@@ -63,6 +63,8 @@ export interface WaitingHoles {
   landed: (sent: RoundHoles, current: RoundHoles) => void;
   /** Whether any hole is waiting, read at call time. */
   any: () => boolean;
+  /** How many holes are waiting, read at call time. */
+  count: () => number;
 }
 
 /**
@@ -106,6 +108,7 @@ export function useWaitingHoles({
   }, [publish]);
 
   const any = useCallback(() => held.current.size > 0, []);
+  const count = useCallback(() => held.current.size, []);
 
   const resend = useCallback(async () => {
     if (held.current.size === 0 || sending.current || refused.current || !latest.current.canSend()) return;
@@ -137,5 +140,5 @@ export function useWaitingHoles({
     wasConnected.current = connected;
   }, [connected, resend]);
 
-  return { waiting, hold, landed, any };
+  return { waiting, hold, landed, any, count };
 }

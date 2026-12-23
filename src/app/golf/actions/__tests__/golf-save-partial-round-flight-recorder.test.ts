@@ -183,6 +183,20 @@ describe('savePartialRound — flight recorder trace payload', () => {
 });
 
 describe('savePartialRound — flight recorder never fails or blocks the save', () => {
+  it('logs the saves the signal cost when the phone reports them, as counts only (RND-C12)', async () => {
+    seed(async () => ({ data: { success: true, updated_at: '2026-08-25T10:05:00Z' }, error: null }));
+    const { logServerEvent } = await import('@/lib/server-error-logger');
+    await savePartialRound(partialData, ROUND_ID);
+    expect(logServerEvent).not.toHaveBeenCalled();
+    const result = await savePartialRound(partialData, ROUND_ID, { missed: { saves: 3, gapSeconds: 60, holesWaited: 1 } });
+    expect(result).toMatchObject({ success: true });
+    expect(logServerEvent).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(logServerEvent).mock.calls[0]![1]).toMatchObject({
+      action: 'savePartialRound.missedSaves',
+      extra: { saves: 3, gapSeconds: 60, holesWaited: 1 },
+    });
+  });
+
   it('still succeeds when createHelmFlightRecorder itself rejects', async () => {
     recorderShouldReject = true;
     seed(async () => ({ data: { success: true, updated_at: '2026-08-25T10:00:01Z' }, error: null }));

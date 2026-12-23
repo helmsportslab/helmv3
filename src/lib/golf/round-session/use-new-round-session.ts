@@ -49,6 +49,7 @@ import {
 } from '@/lib/golf/round-session/routes';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
 import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
+import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
 import { HOLE_ANSWER_WAIT_MS, useWaitingHoles, withinTryLimit, type HoleHandoff, type HoleSaveOutcome } from '@/lib/golf/round-session/waiting-holes';
 import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from '@/lib/golf/round-session/play-order';
 import {
@@ -531,7 +532,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // RND-C10: the server's last answer was that nobody is signed in. Every round write goes through `savePartialRoundTracked`,
   // which sets it, and the next save that lands clears it.
   const [signedOut, setSignedOut] = useState(false);
-  const { waiting: waitingHoles, hold: holdHole, landed: holesLanded } = useWaitingHoles({
+  const { waiting: waitingHoles, hold: holdHole, landed: holesLanded, count: holesWaitingCount } = useWaitingHoles({
     send: () => resendWaitingRef.current(),
     canSend: () => canSendRoundRef.current(),
     connected: connectionStatus.isConnected,
@@ -543,6 +544,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
    * phone lock — see round-write-outcome.ts) is recorded as a possibly-landed
    * write under the current token, exactly like a beacon.
    */
+  const missedSaves = useRef(createMissedSaveCounter());
   const savePartialRoundTracked = useCallback(async (
     data: PartialRoundData,
     targetRoundId: string | undefined,
@@ -551,9 +553,13 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       // RND-C6: a save that never comes back would hold the save lock, and every later save behind it. Only a save that
       // carries the lock token is given up on: if it lands late, the server turns the older of the two away. A create
       // has no token, and giving up on one could make the round twice.
-      const sending = savePartialRound(data, targetRoundId);
+      // RND-C12: the saves a dropped signal cost go along with the next one, so the team can see how often it happens.
+      const missed = targetRoundId ? missedSaves.current.report() : undefined;
+      const sending = missed ? savePartialRound(data, targetRoundId, { missed }) : savePartialRound(data, targetRoundId);
       const result = await (targetRoundId && data.expectedUpdatedAt ? withinTryLimit(sending) : sending);
       setSignedOut(!result.success && isSignedOutError(result.error));
+      if (result.success) missedSaves.current.landed();
+      else if (result.error === 'retry') missedSaves.current.missed(holesWaitingCount());
       if (result.success) holesLanded(data.holes, completedHoleStatsRef.current);
       // Discarded (here or on another device): this device stops saving it and never offers it back.
       if (!result.success && result.error === 'round_discarded' && targetRoundId) {
@@ -562,10 +568,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       }
       return result;
     } catch (err) {
+      missedSaves.current.missed(holesWaitingCount());
       if (targetRoundId && isUnreadableWriteFailure(err)) pendingUnreadableWriteRef.current = true;
       throw err;
     }
-  }, [holesLanded, playerId]);
+  }, [holesLanded, holesWaitingCount, playerId]);
 
   // Check for the freshest emergency save on mount. Restore always persists
   // through savePartialRound before reopening Continue Round. A recovery
