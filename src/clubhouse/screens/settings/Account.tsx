@@ -1,6 +1,6 @@
 'use client';
 
-import { DeleteWords } from './DeleteWords';
+import { DeleteWords, DownloadFirst } from './DeleteWords';
 import { SoleCoachQuestion } from './SoleCoachQuestion';
 import { BlockedPeopleCard } from './BlockedPeople';
 import { UsageShareRow } from './UsageShare';
@@ -11,38 +11,37 @@ import { privacyWords } from './privacy-words';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { openInAppBrowser } from '../../lib/in-app-browser';
 import { chTrail } from '../../lib/track';
-import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
-import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
+import { EMAIL_WAITING, emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
+import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut, useWaitingEmail } from './hooks';
 import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
 
 export function AccountSection({
   data,
   writes,
   onDeleted,
-  onInvite,
+  onTeam,
 }: {
   data: ChSettingsData;
   writes: ChSettingsWrites;
   onDeleted: () => void;
-  /** Opens the Team section, where a coach invites another coach. */
-  onInvite: () => void;
+  /** Opens the Team section, where a coach invites another coach and finds the team's downloads. */
+  onTeam: () => void;
 }) {
   return (
     <>
       {data.profile.error ? <ReadFailed what="Your profile" code="CH-8201" onRetry={writes.refresh} title="Profile" description={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'} /> : <ProfileCard data={data} profile={data.profile.value} writes={writes} />}
-      <EmailCard email={data.email} writes={writes} />
+      <EmailCard data={data} writes={writes} />
       <PasswordCard writes={writes} hasEmail={!!data.email} />
       <HelpCard />
       <PrivacyCard />
       <BlockedPeopleCard />
       <SessionCard writes={writes} />
-      <DangerCard role={data.role} writes={writes} onDeleted={onDeleted} onInvite={onInvite} />
+      <DangerCard role={data.role} writes={writes} onDeleted={onDeleted} onTeam={onTeam} />
     </>
   );
 }
@@ -135,7 +134,8 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
   );
 }
 
-function EmailCard({ email, writes }: { email: string | null; writes: ChSettingsWrites }) {
+function EmailCard({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+  const { email } = data;
   const [next, setNext] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -152,6 +152,7 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
       setSentAt(Date.now());
     },
   );
+  const { waiting, sending, sendAgain } = useWaitingEmail(data, writes, sentTo);
   const problem = next.trim() ? emailProblem(next, email) : null;
   return (
     <Card
@@ -181,8 +182,12 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
       <Row label="Current email" stack>
         <span className="ch-set-value">{email ?? 'No email on file'}</span>
       </Row>
-      {sentTo && (
-        <InlineNotice title={`Check ${sentTo}`} body="Open the link in that inbox to finish the change. If a link also arrives at your current address, open that one too. Your current email works until then." />
+      {waiting && (
+        <Row label={`Waiting for you to confirm ${waiting}`} help={EMAIL_WAITING}>
+          <Button data-ctl="CTL-P008-142" size="sm" disabled={send.pending} busy={sending} onClick={sendAgain}>
+            {sending ? 'Sending…' : 'Send again'}
+          </Button>
+        </Row>
       )}
       <div className="ch-set-grid">
         <Field
@@ -378,7 +383,7 @@ function SessionCard({ writes }: { writes: ChSettingsWrites }) {
 }
 
 /** Last in the section, on its own: what can't be undone. Red is for this (D-42); the confirm below is unchanged. */
-function DangerCard({ role, writes, onDeleted, onInvite }: { role: ChSettingsData['role']; writes: ChSettingsWrites; onDeleted: () => void; onInvite: () => void }) {
+function DangerCard({ role, writes, onDeleted, onTeam }: { role: ChSettingsData['role']; writes: ChSettingsWrites; onDeleted: () => void; onTeam: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
   const del = useDeleteAccount(writes, () => {
@@ -428,7 +433,7 @@ function DangerCard({ role, writes, onDeleted, onInvite }: { role: ChSettingsDat
                 disabled={del.pending}
                 onClick={() => {
                   close();
-                  onInvite();
+                  onTeam();
                 }}
               >
                 Invite another coach
@@ -455,6 +460,7 @@ function DangerCard({ role, writes, onDeleted, onInvite }: { role: ChSettingsDat
         ) : (
           <>
             <DeleteWords role={role} />
+            {role === 'coach' && <DownloadFirst data-ctl="CTL-P008-143" onOpen={() => { close(); onTeam(); }} />}
             <Field id="set-delete-type" kind="text" label="Type delete to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </>
         )}

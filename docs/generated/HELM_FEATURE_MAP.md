@@ -212,7 +212,7 @@ is a second thing to keep true.
 **Auth Onboarding And Join** · active · criticality high · owner platform
 
 - **Behaviour:** `memory/features/auth-onboarding-join.md`
-- **Code:** `src/app/golf/(auth)/**`, `src/app/golf/(onboarding)/**`, `src/app/golf/join/**`, `src/clubhouse/screens/auth/**`, `src/app/api/golf/auth/**`, `src/app/golf/actions/auth.ts` … and 19 more in the registry
+- **Code:** `src/app/golf/(auth)/**`, `src/app/golf/(onboarding)/**`, `src/app/golf/join/**`, `src/clubhouse/screens/auth/**`, `src/app/api/golf/auth/**`, `src/app/golf/actions/auth.ts` … and 20 more in the registry
 - **Telemetry:** `auth_onboarding` (golfhelm, med), `join_team_flow` (golfhelm, med)
 - **Incidents:** `memory/incidents/auth_onboarding_join/INC-2026-09-27-presence-webkit-abort-noise.md`, `memory/incidents/auth_onboarding_join/INC-2026-12-10-presence-transport-failure.md`
 - **Repair units:** `presence-webkit-abort-2026-09-27` (verified), `presence-transport-failure-2026-12-10` (verified)

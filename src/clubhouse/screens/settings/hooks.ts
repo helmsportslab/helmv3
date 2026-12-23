@@ -69,6 +69,13 @@ export const SAVE_COPY = {
   delete: { done: 'Your account was deleted', failed: "Couldn’t delete your account", code: 'CH-8023', destructive: true },
 } as const;
 
+/** The new email still waiting on its link: the one just sent, or the account's own record of it; and Send again. */
+export function useWaitingEmail(data: Pick<ChSettingsData, 'email' | 'newEmail'>, writes: ChSettingsWrites, justSent: string | null) {
+  const to = justSent ?? data.newEmail ?? null;
+  const again = useSaveAction('settings.changeEmail', writes.changeEmail, SAVE_COPY.email, () => {});
+  return { waiting: to && to.toLowerCase() !== data.email?.toLowerCase() ? to : null, sending: again.pending, sendAgain: () => void (to && again.run(to)) };
+}
+
 /** Email and push switches, quiet mode and the weekly team email: each flips at once and goes back if the save fails (CH-8005, CH-8006). */
 export function useDelivery(prefs: Record<string, boolean>, digest: ChSettingsData['digest'], writes: ChSettingsWrites) {
   const [p, setP] = useState(prefs);

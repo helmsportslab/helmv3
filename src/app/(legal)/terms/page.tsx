@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
 import { QUESTION_REPLY_PROMISE, SAFETY_REPLY_PROMISE } from '@/lib/legal/reply-times';
+import { TERMS } from '@/lib/legal/versions';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
@@ -23,7 +24,7 @@ export default function TermsPage() {
 
         <div className="space-y-10 text-warm-700 leading-relaxed">
           <section className="space-y-3">
-            <p className="text-sm text-warm-500">Last updated: December 16, 2026</p>
+            <p className="text-sm text-warm-500">Last updated: {TERMS.shown}</p>
             <p>
               These Terms of Service govern your access to and use of the Helm Sports Labs
               Services. By using the Services, you agree to these Terms.

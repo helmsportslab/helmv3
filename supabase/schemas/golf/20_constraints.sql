@@ -1642,3 +1642,9 @@ ALTER TABLE ONLY "public"."golf_trip_travelers"
 
 ALTER TABLE ONLY "public"."golf_trip_travelers"
     ADD CONSTRAINT "golf_trip_travelers_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_terms_agreements"
+    ADD CONSTRAINT "golf_terms_agreements_pkey" PRIMARY KEY ("user_id", "terms_version", "privacy_version");
+
+ALTER TABLE ONLY "public"."golf_terms_agreements"
+    ADD CONSTRAINT "golf_terms_agreements_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
+import { PRIVACY_POLICY } from '@/lib/legal/versions';
 import { DELETE_DAYS } from '@/lib/golf/delete-words';
 import { KEPT_DATA } from '@/lib/legal/kept-data';
 
@@ -24,7 +25,7 @@ export default function PrivacyPage() {
 
         <div className="space-y-10 text-warm-700 leading-relaxed">
           <section className="space-y-3">
-            <p className="text-sm text-warm-500">Last updated: December 23, 2026</p>
+            <p className="text-sm text-warm-500">Last updated: {PRIVACY_POLICY.shown}</p>
             <p>
               This Privacy Policy explains how Helm Sports Labs collects, uses, and protects your
               information when you use our websites, products, and services (collectively, the

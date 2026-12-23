@@ -7,7 +7,8 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { observeAuthResult } from '@/lib/observability/supabase/observe-auth';
 import { observeStorageResult } from '@/lib/observability/supabase/observe-storage';
-import { teamsOnlyCoachedBy } from '@/lib/golf/coachless-teams';
+import { teamsCoachedBy, teamsOnlyCoachedBy } from '@/lib/golf/coachless-teams';
+import { tellOtherCoaches } from '@/lib/golf/coach-notices';
 import { soleCoachLine } from '@/lib/golf/sole-coach';
 import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
@@ -78,6 +79,7 @@ const WARNING_LABELS = {
   engagementDelete: 'engagement_events_delete',
   bridgeForget: 'bridge_signal_counts',
   avatarFiles: 'avatar_files',
+  staffTeams: 'golf_staff_teams_lookup',
 } as const;
 type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
 
@@ -265,6 +267,11 @@ export async function DELETE(request?: Request) {
       }
     }
 
+    // The staff rows go with the account, so the teams are read now. A failed read costs their coaches a line in the
+    // bell, never the delete.
+    const staffTeams = await teamsCoachedBy(admin, user.id);
+    if (staffTeams.error) warn(WARNING_LABELS.staffTeams, describeError(staffTeams.error));
+
     // The one destructive statement. Atomic: either the whole account goes
     // (auth.users -> public.users -> profiles and everything below them), or
     // nothing does.
@@ -306,6 +313,19 @@ export async function DELETE(request?: Request) {
         break;
       }
     }
+
+    // Each team's other coaches hear that its staff changed. No name: the person has just asked for their details to go.
+    await Promise.all(
+      (staffTeams.data ?? []).map((team) =>
+        tellOtherCoaches(admin, {
+          team,
+          except: [user.id],
+          title: 'A coach left the staff',
+          body: `A coach closed their account and is no longer on the staff of ${team.name}.`,
+          action: 'route.DELETE',
+        }),
+      ),
+    );
 
     // The Bridge's hourly counts keep the ids of who sent each signal, with no foreign key to cascade: forget this one.
     // PGRST202: the Bridge migration (20261124090000) isn't applied, so there is nothing to forget.

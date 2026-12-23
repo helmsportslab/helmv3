@@ -675,3 +675,5 @@ ALTER TABLE "public"."golf_content_reports" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."golf_user_blocks" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_trip_travelers" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."golf_terms_agreements" ENABLE ROW LEVEL SECURITY;

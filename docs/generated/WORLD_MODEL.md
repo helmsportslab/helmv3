@@ -77,7 +77,7 @@ Admin SLO Center · active · criticality high · owner platform
 Auth Onboarding And Join · active · criticality high · owner platform
 
 - **Relations:** 1 doc/structurally-evidenced, 35 import-graph-only (weak)
-- **Tables:** none
+- **Tables:** `golf_terms_agreements`
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `auth_onboarding`, `join_team_flow`

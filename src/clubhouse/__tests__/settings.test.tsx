@@ -2402,7 +2402,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.type(within(sheet).getByLabelText('New email'), 'new@unc.edu{Enter}');
       await waitFor(() => expect(writes.changeEmail).toHaveBeenCalledWith('new@unc.edu'));
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change email' })).toBeNull());
-      expect(screen.getByText(/Check new@unc\.edu/)).toBeTruthy();
+      expect(screen.getByText(/Waiting for you to confirm new@unc\.edu/)).toBeTruthy();
     });
 
     it('81901 CH-8004 CH-8107 Change password: a mismatch warns and sends nothing; a wrong current password says so', async () => {
