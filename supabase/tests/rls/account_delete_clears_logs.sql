@@ -1,10 +1,10 @@
 -- Deleting an account empties the person out of the logs and leaves one
--- request for each outside company (settings-06).
+-- request for each outside company and one for our own logs (settings-06).
 -- Run: npm run test:rls
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(20);
+SELECT plan(26);
 
 INSERT INTO auth.users (id, email) VALUES
   ('5e060000-0000-4000-8000-000000000001', 'leaver+x@example.test'),
@@ -56,6 +56,57 @@ INSERT INTO public.login_attempts (email, failed_attempts, last_ip, last_user_ag
 SELECT lives_ok(
   $$DELETE FROM auth.users WHERE id = '5e060000-0000-4000-8000-000000000001'$$,
   'the account deletes'
+);
+
+SELECT results_eq(
+  $$SELECT company FROM public.account_deletion_requests
+    WHERE user_id = '5e060000-0000-4000-8000-000000000001' AND done_at IS NULL
+      AND email = 'leaver+x@example.test' AND due_at = requested_at + interval '30 days'
+    ORDER BY company$$,
+  $$VALUES ('datadog'), ('own_logs'), ('posthog'), ('resend'), ('sentry')$$,
+  'five requests wait, one for each outside company and one for our own logs, due in 30 days'
+);
+
+-- Rows tied to the account are clear at once.
+SELECT is(
+  (SELECT count(*)::int FROM public.admin_events e
+   WHERE e.id IN ('5e060000-0000-4000-8000-0000000000a1', '5e060000-0000-4000-8000-0000000000a4')
+     AND row_to_json(e)::text ~* 'leaver|203\.0\.113\.9"|5e060000-0000-4000-8000-000000000001')
+  + (SELECT count(*)::int FROM public.error_logs e
+     WHERE e.id = '5e060000-0000-4000-8000-0000000000b1'
+       AND row_to_json(e)::text ~* 'leaver|203\.0\.113\.9"|5e060000-0000-4000-8000-000000000001'),
+  0, 'rows tied to the account are clear as soon as it is deleted'
+);
+
+-- The same email signs up again before the nightly job: the new account's own
+-- row stays, a row from before the delete does not.
+INSERT INTO auth.users (id, email) VALUES ('5e060000-0000-4000-8000-000000000004', 'leaver+x@example.test');
+INSERT INTO public.users (id, email, role)
+VALUES ('5e060000-0000-4000-8000-000000000004', 'leaver+x@example.test', 'coach')
+ON CONFLICT (id) DO UPDATE SET email = excluded.email;
+INSERT INTO public.admin_events (id, event_type, severity, title, message, metadata, user_id, user_email, created_at) VALUES
+  ('5e060000-0000-4000-8000-0000000000a7', 'auth', 'info', 'Back', 'hello',
+   '{"userEmail":"leaver+x@example.test"}', '5e060000-0000-4000-8000-000000000004', 'leaver+x@example.test',
+   now() + interval '1 hour');
+
+SELECT results_eq(
+  $$SELECT public.clear_deleted_person_from_logs(r.id) FROM public.account_deletion_requests r
+    WHERE r.user_id = '5e060000-0000-4000-8000-000000000001' AND r.company = 'own_logs'$$,
+  $$VALUES (4)$$,
+  'the nightly job clears the rows tied to nobody'
+);
+SELECT results_eq(
+  $$SELECT user_id, user_email, metadata->>'userEmail' FROM public.admin_events
+    WHERE id = '5e060000-0000-4000-8000-0000000000a7'$$,
+  $$VALUES ('5e060000-0000-4000-8000-000000000004'::uuid, 'leaver+x@example.test', 'leaver+x@example.test')$$,
+  'a new account with the same email keeps its rows'
+);
+DELETE FROM public.admin_events WHERE id = '5e060000-0000-4000-8000-0000000000a7';
+SELECT results_eq(
+  $$SELECT user_id, email, answer, public.clear_deleted_person_from_logs(id)
+    FROM public.account_deletion_requests WHERE company = 'own_logs' AND requested_at = now()$$,
+  $$VALUES (NULL::uuid, NULL::text, '4 log rows cleared', 0)$$,
+  'its request is finished and forgets the person; a second run does nothing'
 );
 
 SELECT is(
@@ -122,15 +173,6 @@ SELECT results_eq(
   'their failed sign-ins go; another person''s stay'
 );
 
-SELECT results_eq(
-  $$SELECT company FROM public.account_deletion_requests
-    WHERE user_id = '5e060000-0000-4000-8000-000000000001' AND done_at IS NULL
-      AND email = 'leaver+x@example.test' AND due_at = requested_at + interval '30 days'
-    ORDER BY company$$,
-  $$VALUES ('datadog'), ('posthog'), ('resend'), ('sentry')$$,
-  'four requests wait, one for each outside company, due in 30 days'
-);
-
 SELECT lives_ok(
   $$SELECT public.finish_account_deletion_request(r.id, 'Confirmed by the company')
     FROM public.account_deletion_requests r
@@ -138,7 +180,7 @@ SELECT lives_ok(
   'a request can be finished'
 );
 SELECT results_eq(
-  $$SELECT user_id, email, answer FROM public.account_deletion_requests WHERE done_at IS NOT NULL$$,
+  $$SELECT user_id, email, answer FROM public.account_deletion_requests WHERE company = 'sentry'$$,
   $$VALUES (NULL::uuid, NULL::text, 'Confirmed by the company')$$,
   'a finished request keeps the answer and forgets the person'
 );
@@ -163,6 +205,12 @@ SELECT ok(
   AND NOT has_function_privilege('anon', 'public.finish_account_deletion_request(uuid, text)', 'execute'),
   'nor finish one'
 );
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.clear_deleted_person_from_logs(uuid)', 'execute')
+  AND NOT has_function_privilege('anon', 'public.clear_deleted_person_from_logs(uuid)', 'execute')
+  AND has_function_privilege('service_role', 'public.clear_deleted_person_from_logs(uuid)', 'execute'),
+  'nor clear the logs; only the server can'
+);
 
 -- A person with no email still deletes.
 INSERT INTO auth.users (id, email) VALUES ('5e060000-0000-4000-8000-000000000003', 'blank@example.test');
@@ -172,6 +220,11 @@ ON CONFLICT (id) DO UPDATE SET email = '';
 SELECT lives_ok(
   $$DELETE FROM auth.users WHERE id = '5e060000-0000-4000-8000-000000000003'$$,
   'an account with an empty email deletes'
+);
+SELECT lives_ok(
+  $$SELECT public.clear_deleted_person_from_logs(id) FROM public.account_deletion_requests
+    WHERE user_id = '5e060000-0000-4000-8000-000000000003' AND company = 'own_logs'$$,
+  'and its logs clear'
 );
 
 SELECT * FROM finish();

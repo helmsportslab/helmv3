@@ -939,6 +939,74 @@ ALTER FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revisio
 
 COMMENT ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) IS 'Atomic conditional claim for golf_round_recap_locks: claims iff no row exists for (round_id, revision, kind) or the existing row is expired. Returns zero rows when a live, unexpired lease is already held by someone else. service_role only — called by round-recap.ts''s and the round-review narrative''s admin clients, each passing their own kind.';
 
+CREATE OR REPLACE FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    SET "statement_timeout" TO '60s'
+    AS $_$
+declare
+  v_user text;
+  v_email text;
+  v_asked timestamptz;
+  v_pattern text;
+  v_rows integer;
+  v_cleared integer;
+begin
+  select r.user_id::text, r.email, r.requested_at
+  into v_user, v_email, v_asked
+  from public.account_deletion_requests as r
+  where r.id = p_request and r.company = 'own_logs' and r.done_at is null
+  for update;
+  if not found then
+    return 0;
+  end if;
+  v_pattern := helm_private.email_pattern(v_email);
+
+  update public.admin_events as e
+  set
+    user_id = null,
+    user_email = null,
+    browser_info = null,
+    session_id = null,
+    url = regexp_replace(e.url, '[?#].*$', ''),
+    title = helm_private.without_email(e.title, v_pattern),
+    message = helm_private.without_email(e.message, v_pattern),
+    stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
+  where (e.user_id is null or e.created_at <= v_asked)
+    and (lower(e.user_email) = v_email
+      or helm_private.log_details_hold(e.metadata, 'email', v_email)
+      or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
+      or (e.user_id is null
+        and helm_private.log_details_hold(e.metadata, 'userId', v_user)));
+  get diagnostics v_cleared = row_count;
+
+  update public.error_logs as l
+  set
+    user_id = null,
+    user_agent = null,
+    ip = null,
+    url = regexp_replace(l.url, '[?#].*$', ''),
+    message = helm_private.without_email(l.message, v_pattern),
+    stack = helm_private.without_email(l.stack, v_pattern),
+    context = helm_private.log_details_without_person(l.context, v_pattern)
+  where (l.user_id is null or l.created_at <= v_asked)
+    and (helm_private.log_details_hold(l.context, 'email', v_email)
+      or helm_private.log_details_hold(l.context, 'userEmail', v_email)
+      or (l.user_id is null
+        and helm_private.log_details_hold(l.context, 'userId', v_user)));
+  get diagnostics v_rows = row_count;
+  v_cleared := v_cleared + v_rows;
+
+  perform public.finish_account_deletion_request(
+    p_request, format('%s log rows cleared', v_cleared)
+  );
+  return v_cleared;
+end;
+$_$;
+
+ALTER FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."coach_id_for_team"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS "uuid"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
