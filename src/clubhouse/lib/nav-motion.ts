@@ -2,6 +2,7 @@
 
 import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { CH_EASE_IOS, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS, CH_POP_BACK_MS, CH_PUSH_MS, chBezier } from './motion';
+import { chNavPath } from './nav-path';
 import { chMotionModeNow } from './reduced-motion';
 import { markHandPop, poppedByUA } from './ua-pop';
 import { CH_SECTION_LINK, chSectionRoots } from './section-links';
@@ -15,30 +16,8 @@ import { captureShare, endShare, flyShare, forgetShare } from './share-morph';
  * an attribute on <html> restyled the whole document three to five times a navigation). Desktop never pushes.
  */
 export type ChNavKind = 'push' | 'pop' | 'fade';
+export { chNavPath };
 
-const STATS = '/golf/dashboard/stats';
-
-/**
- * A page's identity for page motion: its path, plus `?view=` where a query value is a page of its own. CoachHelm's read and a
- * player's page live on the section's one route, and are pushed screens all the same.
- */
-export function chNavPath(pathname: string, search: string = ''): string {
-  const base = pathname.replace(/\/$/, '') || '/';
-  if (base === STATS) return statsNavPath(base, search);
-  if (base !== '/golf/dashboard/coachhelm') return base;
-  const view = new URLSearchParams(search).get('view');
-  return view === 'read' || view === 'player' ? `${base}?view=${view}` : base;
-}
-
-/**
- * MO-7 (owner pick B, 2026-12-03): a player's stats (`?player=`) is a page of its own on Stats' one route, so opening one
- * from Team stats, Home or Roster pushes and its Back pops, as every other drill-in does. Which player is not part of it
- * (CoachHelm's `?view=player` leaves the id out too), nor the window, the filter or the tab. `has`, not `get`: the identity
- * is read again from itself (`strip`), and `?player` carries no value.
- */
-function statsNavPath(base: string, search: string): string {
-  return new URLSearchParams(search).has('player') ? `${base}?player` : base;
-}
 const strip = (p: string) => {
   const [path = p, search = ''] = (p.split('#')[0] ?? p).split('?');
   return chNavPath(path, search);

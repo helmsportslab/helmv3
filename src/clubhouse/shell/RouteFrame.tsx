@@ -5,6 +5,7 @@ import { CH_DUR, CH_EASE } from '../lib/motion';
 import { useChPress } from '../lib/press';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { markAppRunning, RouteScope } from '../lib/session-state';
+import { chTrailLeft, chTrailShown } from '../lib/back-to';
 import { chReturning } from '../lib/pop-mark';
 import { canvasScrollNow } from '../lib/smooth-scroll';
 import { noteSectionsChanged, sectionsChangedAt, takeSectionSwitch } from '../lib/section-scroll';
@@ -193,7 +194,12 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
     const crossfade = chNavCrossfades();
     setMotion({ route: routeKey, boundary: crossfade ? routeKey : motion.boundary, crossfade });
   }
-  useLayoutEffect(() => chNavShown(routeKey.split('\u0000')[0] ?? routeKey, routeKey), [routeKey]);
+  useLayoutEffect(() => {
+    const page = routeKey.split('\u0000')[0] ?? routeKey;
+    chTrailShown(page);
+    chNavShown(page, routeKey);
+  }, [routeKey]);
+  useLayoutEffect(() => chTrailLeft, []);
   // A pushed page can be dragged back from the left edge, a push in flight included (C1, use-route-swipe.ts).
   useRouteSwipe(mode === 'full', routeKey);
   useSkeletonReveal(frame, routeKey, (cameByNavigation || navigated) && !reduced, motion.crossfade);

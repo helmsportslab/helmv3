@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1974 controls in 450 files; 20 forward their caller's id.
+1975 controls in 451 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -90,7 +90,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/MenuButton.tsx`
 
-- forwards 17 `button` "{Close menu|Menu, som…" (button, onClick, onPointerDown)
+- forwards 25 `button` "{Close menu|Menu, som…" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/shell/NotFound.tsx`
 
@@ -121,7 +121,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-060 355 `Link` "{name}" (link, onClick, href)
 - CTL-P001-061 373 `button` "{Less|More} {{length}|}" (button, onClick)
 - CTL-P001-083 380 `button` "Account" (button, onClick)
-- CTL-P001-062 428 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+- CTL-P001-062 432 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
@@ -168,10 +168,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P001-049 348 `button` "{ask} {does}" (button, onClick)
 - CTL-P001-050 445 `button` "Remove" (button, onClick)
-- CTL-P001-051 466 `button` "Add to your question" (button)
-- CTL-P001-052 498 `button` "{Stop dictating|Dictate}" (button, onClick)
-- CTL-P001-053 503 `button` "Stop" (button, onClick)
-- CTL-P001-054 507 `button` "Send" (button, onClick)
+- CTL-P001-051 469 `button` "Add to your question" (button)
+- CTL-P001-052 501 `button` "{Stop dictating|Dictate}" (button, onClick)
+- CTL-P001-053 506 `button` "Stop" (button, onClick)
+- CTL-P001-054 510 `button` "Send" (button, onClick)
 
 ## P002 Home
 
@@ -1101,10 +1101,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/ui/SwipeRow.tsx`
 
 - CTL-P007-149 156 `PresenceRow` "{children}" (onPointerDown)
-- CTL-P007-150 257 `SwipeButton` "(no label)" (button)
-- CTL-P007-151 258 `SwipeButton` "(no label)" (button)
-- forwards 286 `button` "{label}" (button, onClick)
-- CTL-P007-152 298 `button` "{label}" (button, onClick)
+- CTL-P007-150 258 `SwipeButton` "(no label)" (button)
+- CTL-P007-151 259 `SwipeButton` "(no label)" (button)
+- forwards 287 `button` "{label}" (button, onClick)
+- CTL-P007-152 299 `button` "{label}" (button, onClick)
 
 ## P008 Settings
 
@@ -3251,7 +3251,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## Shared (no page manifest claims these files)
 
-77 controls.
+78 controls.
+
+### `src/clubhouse/ui/BackStep.tsx`
+
+- forwards 10 `Link` "{children}" (link, onClick, href)
 
 ### `src/clubhouse/ui/Button.tsx`
 
@@ -3302,12 +3306,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P000-011 124 `header` "Cancel {title} {actionLabel}" (onPointerDown)
 - CTL-P000-012 125 `button` "Cancel" (button, onClick)
 - CTL-P000-013 131 `button` "{actionLabel}" (button)
-- CTL-P000-014 195 `div` "Form sheet drag handle (ledger)" (onPointerDown)
-- CTL-P000-015 196 `header` "{title} {{subtitle}|} Done" (onPointerDown)
-- CTL-P000-016 201 `button` "Done" (button, onClick)
-- CTL-P000-017 251 `dialog` "{retainContent}" (onClick, onPointerDown)
-- CTL-P000-018 273 `button` "{label}" (button, onClick)
-- CTL-P000-019 290 `button` "{cancelLabel}" (button, onClick)
+- CTL-P000-014 196 `div` "Form sheet drag handle (ledger)" (onPointerDown)
+- CTL-P000-015 197 `header` "{title} {{subtitle}|} Done" (onPointerDown)
+- CTL-P000-016 202 `button` "Done" (button, onClick)
+- CTL-P000-017 253 `dialog` "{retainContent}" (onClick, onPointerDown)
+- CTL-P000-018 275 `button` "{label}" (button, onClick)
+- CTL-P000-019 292 `button` "{cancelLabel}" (button, onClick)
 
 ### `src/clubhouse/ui/HeaderToolbar.tsx`
 
@@ -3373,7 +3377,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Section.tsx`
 
-- forwards 58 `Link` "{body}" (link, href)
+- forwards 58 `BackStep` "{body}" (href)
 - forwards 62 `button` "{body}" (button, onClick)
 
 ### `src/clubhouse/ui/Segmented.tsx`
