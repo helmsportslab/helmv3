@@ -9,6 +9,7 @@ import { loadCoachHome } from '@/clubhouse/data/home';
 import { startHome, type ChHomeFirst } from '@/clubhouse/data/home-first';
 import { loadLiveRounds, loadPlayerLive } from '@/clubhouse/data/live-rounds';
 import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
+import { NewEventHost } from '@/clubhouse/screens/home/NewEventHost';
 import { HomeFirst } from '@/clubhouse/screens/home/HomeFirst';
 import { HomeSkeleton } from '@/clubhouse/screens/home/HomeSkeleton';
 import { loadPlayerHome } from '@/clubhouse/data/player-home';
@@ -68,7 +69,11 @@ export default async function GolfDashboardPage({
         const board = Promise.all([full, loadLiveRounds({ teamId, viewer: { role: 'coach', playerId: null } }), loadCoachPracticeHome(teamId, at)]).then(([home, live, practice]) => (
             <CoachHome data={home} live={live} practice={practice} practiceAt={at.getTime()} />
         ));
-        return <HomeInTwo first={first} board={board} who="coach" at={at.getTime()} />;
+        return (
+            <NewEventHost>
+                <HomeInTwo first={first} board={board} who="coach" at={at.getTime()} />
+            </NewEventHost>
+        );
     }
 
     // ── Player Home ──

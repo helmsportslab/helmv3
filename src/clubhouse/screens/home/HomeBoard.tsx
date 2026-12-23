@@ -11,21 +11,20 @@ import { useNow } from '../../lib/use-now';
 import { rebuiltHref } from '../../shell/nav';
 import { usePhoneHero } from '../../shell/phone-chrome';
 import { OFFLINE_LINE } from '../../ui/Retry';
-import { CALENDAR } from './event-links';
+import { useNewEventLink } from './NewEventHost';
 import { postRoundHref } from './player-links';
 import '../../styles/home.css';
 
 /** What Home's board draws, and in which role: the coach's and the player's share one board (RD-002, the Tile board). */
 export type BoardWho = 'coach' | 'player';
 
-/** Where each coach action goes (the same places SetupRows used): the event editor, and Roster's invite sheet. */
-export const NEW_EVENT_HREF = `${CALENDAR}?new=1`;
+/** Roster's invite sheet. */
 export const inviteHref = () => rebuiltHref('/golf/dashboard/roster?invite=1');
 
-/** A coach's New event, on an empty card: the primary button, 44 pt on the phone. */
+/** A coach's New event, on an empty card: the primary button, 44 pt on the phone. Its form opens over Home (EAR-C88). */
 export function NewEventButton() {
   return (
-    <Button data-ctl="CTL-P002-091" variant="primary" size="md" leftIcon={Plus} href={NEW_EVENT_HREF}>
+    <Button data-ctl="CTL-P002-091" variant="primary" size="md" leftIcon={Plus} {...useNewEventLink()}>
       New event
     </Button>
   );
