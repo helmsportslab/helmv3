@@ -55,7 +55,7 @@ In `src/clubhouse/screens/rounds/entry/RoundRuntime.tsx`:
 | "Round {n} of the {qualifier}" | `setupData.roundType === 'qualifier'`, `selectedRoundNumber`, qualifier name from the session's qualifier list | Exists in the session; new prop |
 | "{Coach} can see it now" | Coach display name for the player's team | **New**: `SubmitOverlay` is called with `coach={null}` today, so this line has never shown. Read the head coach's display name with the team (one select on the team's staff, cached with the session start). Fall back to "Your coach" when a coach exists but has no name; drop the line with no coach. |
 
-Only show lines that are true after the action resolves. The qualifier line requires `updateQualifierEntryStats` to have succeeded inside the action (it is blocking, so a resolved action means it did).
+Only show lines that are true after the action resolves. A resolved action does not prove the qualifier update worked: `submitGolfRoundComprehensive` catches a failure in `updateQualifierEntryStats` (around line 1493), logs a warning and still returns success. **New:** the action returns `qualifierStatsUpdated: boolean` (true only when that call completed without throwing; omitted when the round is not a qualifier round). The round stays posted either way. Show the qualifier line only when it is true. When it is false, leave the line out and start the summary's qualifier row in its loading state, so it reads the standings itself and lands or shows Try again.
 
 ## 5. Summary rows
 
@@ -108,9 +108,10 @@ Reuse today's submit events. Add `round_post_v2_shown`, `round_post_v2_summary_r
 
 1. Button and note slot states on `RoundCompleteSheet`; `SubmitOverlay` removed.
 2. 1.3 s hold and sheet grow in place of the 2.5 s box and `chPushTo`.
-3. `offlineQueued` on the session and the "posted" toast from the sync engine.
-4. Coach name read.
-5. Qualifier place before (snapshot) and after (`getQualifierLeaderboard`).
-6. Season average before (snapshot) and after (poll the cache).
-7. `useRoundRecap` status and retry.
-8. Summary arrival motion gated on `just=submitted`.
+3. `qualifierStatsUpdated` on the submit result; qualifier line only when true.
+4. `offlineQueued` on the session and the "posted" toast from the sync engine.
+5. Coach name read.
+6. Qualifier place before (snapshot) and after (`getQualifierLeaderboard`).
+7. Season average before (snapshot) and after (poll the cache).
+8. `useRoundRecap` status and retry.
+9. Summary arrival motion gated on `just=submitted`.
