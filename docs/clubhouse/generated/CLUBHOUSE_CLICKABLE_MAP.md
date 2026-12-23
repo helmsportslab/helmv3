@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1973 controls in 448 files; 20 forward their caller's id.
+1977 controls in 448 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1495,7 +1495,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P011 Rounds
 
-189 controls.
+193 controls.
 
 ### `src/clubhouse/live/FreshnessChip.tsx`
 
@@ -1581,7 +1581,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/LiveEventCard.tsx`
 
-- CTL-P011-190 114 `Link` "{seeAll}" (link, href) CH-16606
+- CTL-P011-194 134 `Link` "{{firstName}|{name}} {thruText} {toPar…" (link, href)
+- CTL-P011-190 143 `Link` "{seeAll}" (link, href) CH-16606
 
 ### `src/clubhouse/screens/rounds/PlayerForm.tsx`
 
@@ -1596,9 +1597,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-037 295 `Link` "Hole {n} at {course}" (link, href)
 - CTL-P011-038 376 `Button` "Change round type" (button, onClick) CH-11522
 - CTL-P011-039 451 `Link` "Why?" (link, href)
-- CTL-P011-040 618 `Link` "{label}" (link, onClick, href)
-- CTL-P011-041 647 `CourseLink` "(no label)" (link)
-- CTL-P011-042 801 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
+- CTL-P011-040 628 `Link` "{label}" (link, onClick, href)
+- CTL-P011-041 657 `CourseLink` "(no label)" (link)
+- CTL-P011-042 811 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/RoundSays.tsx`
 
@@ -1606,7 +1607,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/RoundZones.tsx`
 
-- CTL-P011-044 176 `svg` "Running score to par" (onClick)
+- CTL-P011-044 178 `svg` "Running score to par" (onClick)
 
 ### `src/clubhouse/screens/rounds/RoundsHere.tsx`
 
@@ -1630,16 +1631,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/TeamRounds.tsx`
 
-- CTL-P011-058 157 `LedgerRow` "{player|…}" (onClick, href)
-- CTL-P011-059 228 `Link` "{label}" (link, onClick, href)
-- CTL-P011-182 369 `LedgerRow` "{course}" (onClick, href)
-- CTL-P011-060 635 `Button` "Clear all filters" (button, onClick) CH-11324
-- CTL-P011-061 737 `Button` "Show all players" (button, onClick) CH-11323
-- CTL-P011-186 755 `Button` "Show all {length}" (button, onClick)
-- CTL-P011-192 851 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
-- CTL-P011-183 880 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-184 897 `Button` "Open roster" (button, href) CH-11320
-- CTL-P011-193 902 `Button` "Invite players" (button, href) CH-11320
+- CTL-P011-058 158 `LedgerRow` "{player|…}" (onClick, href)
+- CTL-P011-059 229 `Link` "{label}" (link, onClick, href)
+- CTL-P011-196 355 `LedgerRow` "{player}" (onClick, href)
+- CTL-P011-182 392 `LedgerRow` "{title}" (onClick, href)
+- CTL-P011-195 395 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
+- CTL-P011-197 418 `LedgerRow` "{course}" (onClick, href)
+- CTL-P011-060 683 `Button` "Clear all filters" (button, onClick) CH-11324
+- CTL-P011-061 786 `Button` "Show all players" (button, onClick) CH-11323
+- CTL-P011-186 804 `Button` "Show all {length}" (button, onClick)
+- CTL-P011-192 900 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
+- CTL-P011-183 929 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-184 946 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-193 951 `Button` "Invite players" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 
@@ -1700,11 +1704,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/parts.tsx`
 
-- CTL-P011-090 183 `button` "Sharing: {label}. Chan…" (button, onClick) CH-16631
-- CTL-P011-091 211 `button` "Discard the round at {course}" (button, onClick)
-- CTL-P011-092 222 `Link` "{cta}" (link, href)
-- CTL-P011-089 306 `Link` "New round" (link, href) CH-11304
-- CTL-P011-093 758 `Link` "{body}" (link, onClick, onPointerDown, href)
+- CTL-P011-090 184 `button` "Sharing: {label}. Chan…" (button, onClick) CH-16631
+- CTL-P011-091 212 `button` "Discard the round at {course}" (button, onClick)
+- CTL-P011-092 223 `Link` "{cta}" (link, href)
+- CTL-P011-089 307 `Link` "New round" (link, href) CH-11304
+- CTL-P011-093 767 `Link` "{body}" (link, onClick, onPointerDown, href)
 
 ### `src/clubhouse/screens/rounds/recover/RoundRecover.tsx`
 
@@ -1739,7 +1743,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P011-174 59 `Link` "Rounds" (link, href) CH-11407
 - CTL-P011-175 87 `button` "Browse courses" (button) CH-11407
-- CTL-P011-176 157 `button` "Start round" (button) CH-11407
+- CTL-P011-176 158 `button` "Start round" (button) CH-11407
 
 ### `src/clubhouse/screens/rounds/setup/RoundSetup.tsx`
 
@@ -1747,9 +1751,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-113 327 `button` "Change course" (button, onClick)
 - CTL-P011-114 341 `button` "Browse courses" (button, onClick)
 - CTL-P011-115 360 `button` "Open qualifier {name} {join} Pl…" (button, onClick)
-- CTL-P011-116 464 `button` "{name} {Round {nextRound} of {r…" (button, onClick)
-- CTL-P011-117 559 `button` "{Starting…|Start round}" (button, onClick)
-- CTL-P011-118 620 `Link` "See hole by hole" (link, href)
+- CTL-P011-116 465 `button` "{name} {Round {nextRound} of {r…" (button, onClick)
+- CTL-P011-117 560 `button` "{Starting…|Start round}" (button, onClick)
+- CTL-P011-118 621 `Link` "See hole by hole" (link, href)
 
 ### `src/clubhouse/screens/rounds/track/CourseView.tsx`
 
@@ -1811,12 +1815,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-153 203 `button` "Change round type {lab…" (button, onClick) CH-11506
 - CTL-P011-154 212 `button` "Sharing {label} now. W…" (button, onClick) CH-11506
 - CTL-P011-155 220 `button` "Discard round Deletes …" (button, onClick) CH-11506
-- CTL-P011-156 290 `Button` "Back to hole {backHole}" (button, onClick) CH-11508
-- CTL-P011-157 291 `button` "Post round" (button, onClick) CH-11508
-- CTL-P011-158 385 `a` "Rounds" (link, href) CH-11909
-- CTL-P011-159 431 `a` "View round review" (link, onClick, href)
-- CTL-P011-160 460 `Button` "Try again" (button, onClick)
-- CTL-P011-161 462 `Button` "Go back" (button, onClick)
+- CTL-P011-156 293 `Button` "Back to hole {backHole}" (button, onClick) CH-11508
+- CTL-P011-157 294 `button` "Post round" (button, onClick) CH-11508
+- CTL-P011-158 388 `a` "Rounds" (link, href) CH-11909
+- CTL-P011-159 434 `a` "View round review" (link, onClick, href)
+- CTL-P011-160 463 `Button` "Try again" (button, onClick)
+- CTL-P011-161 465 `Button` "Go back" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/track/sheets.tsx`
 

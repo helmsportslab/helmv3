@@ -38,7 +38,7 @@ export type ChReviewViewer = { role: 'player'; playerId: string; teamId?: string
 export type ChRoundReviewResult = { kind: 'ok'; review: ChRoundReview; typeEdit: ChReviewTypeEdit; historyFrom: ChReviewHistoryInput } | { kind: 'notFound' } | { kind: 'inProgress'; playerId: string } | { kind: 'error' };
 
 const ROUND_COLUMNS =
-  'id, player_id, status, course_name, tees_played, tee_id, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_fairways_hit, total_fairways, total_gir, total_gir_possible, course_rating, course_slope, ai_recap, notes, is_test, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, team_id, qualifier_id, qualifier_round_number, course_id';
+  'id, player_id, status, course_name, tees_played, tee_id, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_fairways_hit, total_fairways, total_gir, total_gir_possible, course_rating, course_slope, ai_recap, notes, is_test, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, team_id, qualifier_id, qualifier_round_number, course_id, created_at';
 const SHOT_COLUMNS =
   'hole_number, shot_number, shot_type, club_type, result, lie_after, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, miss_direction, putt_break, putt_slope, is_penalty';
 
@@ -141,6 +141,8 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
       front_nine: round.front_nine,
       back_nine: round.back_nine,
       total_putts: round.total_putts,
+      qualifier_round_number: row.qualifier_round_number ?? null,
+      created_at: row.created_at ?? null,
     },
   };
   // CoachHelm chs-30: the player's 30-second debrief on their own round (a coach's view reads nothing for it).

@@ -7,11 +7,11 @@ const r = (score: number, over: Partial<ChTeamRound> = {}) => ({ score, holes: 1
 
 describe('groupMetaText', () => {
   it('names the basis when practice or nine-hole rounds are left out of the average', () => {
-    expect(groupMetaText({ rounds: [r(72), r(76), r(70, { type: 'practice' }), r(38, { holes: 9 })] })).toBe('4 rounds · avg 74.0 over 2');
+    expect(groupMetaText({ rounds: [r(72), r(76), r(70, { type: 'practice' }), r(38, { holes: 9 })] })).toBe('4 rounds · average 74.0 over 2');
   });
 
   it('says only the count and average when every round is in it', () => {
-    expect(groupMetaText({ rounds: [r(72), r(76)] })).toBe('2 rounds · avg 74.0');
+    expect(groupMetaText({ rounds: [r(72), r(76)] })).toBe('2 rounds · average 74.0');
   });
 
   it('says only the count when no round is averaged', () => {

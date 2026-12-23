@@ -617,6 +617,12 @@ describe('Round tracking: the round sheets', () => {
     expect(onSubmit).toHaveBeenCalled();
   });
 
+  it('RND-C20 a practice round is told apart before it is posted', () => {
+    const holes = [{ number: 1, par: 4, score: 4, putts: 2, fairwayHit: true, gir: true }];
+    render(<RoundCompleteSheet open practice heading="Finley GC · Blue · Oct 14" holes={holes} onBack={vi.fn()} onSubmit={vi.fn()} />);
+    expect(code('CH-11508')).toHaveTextContent('It is not in your scoring average.');
+  });
+
   it('111403 110902 CH-11603 submitting names the real shot count; CH-11005 a failed submit offers Try again', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

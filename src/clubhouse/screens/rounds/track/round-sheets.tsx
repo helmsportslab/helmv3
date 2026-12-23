@@ -252,6 +252,7 @@ export function RoundCompleteSheet({
   heading,
   holes,
   backHole,
+  practice = false,
   onBack,
   onSubmit,
   notice,
@@ -264,6 +265,8 @@ export function RoundCompleteSheet({
   notice?: ReactNode;
   /** The hole Back returns to (the one the player is on: with a shotgun start, not the card's last). Omitted, the card's last. */
   backHole?: number;
+  /** A practice round: the sheet says it stays out of the scoring average (RND-C20). */
+  practice?: boolean;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -313,7 +316,7 @@ export function RoundCompleteSheet({
       <Scorecard holes={holes} current={null} />
       {notice}
       {/* R-11: no promise of edits the round review doesn't offer, or of a coach the player may not have. */}
-      <p className="ch-rt-sum__n">Posting adds this round to your stats.</p>
+      <p className="ch-rt-sum__n">{practice ? 'Posting adds this practice round to your stats. It is not in your scoring average.' : 'Posting adds this round to your stats.'}</p>
     </Modal>
   );
 }

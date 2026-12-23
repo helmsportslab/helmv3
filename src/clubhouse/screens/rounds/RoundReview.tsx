@@ -457,6 +457,16 @@ function RoundDebrief({ debrief: d }: { debrief: ChDebrief }) {
   );
 }
 
+/**
+ * What the other round drawn as the best here is to this one (RND-C26): it leaves this round out, so when this round beat or tied it
+ * the words say so instead of naming a best that isn't.
+ */
+export function bestHereWord(best: { score: number; earlier: boolean }, score: number | null): string {
+  if (score == null || score > best.score) return 'Best here';
+  if (score === best.score) return 'Equals best here';
+  return best.earlier ? 'Previous best' : 'Next best here';
+}
+
 export function RoundReview({
   review: given,
   history: historyIn,
@@ -543,9 +553,9 @@ export function RoundReview({
   const ghostOptions = useMemo(() => {
     const out: Array<{ value: 'none' | 'average' | 'best'; label: string }> = [{ value: 'none', label: 'None' }];
     if (ghosts?.average) out.push({ value: 'average', label: 'Average here' });
-    if (ghosts?.best) out.push({ value: 'best', label: `Best here · ${ghosts.best.score}` });
+    if (ghosts?.best) out.push({ value: 'best', label: `${bestHereWord(ghosts.best, r.score)} · ${ghosts.best.score}` });
     return out;
-  }, [ghosts]);
+  }, [ghosts, r.score]);
   const [ghostPref, setGhostPref] = useState<'none' | 'average' | 'best'>('none');
   useEffect(() => {
     try {
@@ -569,7 +579,7 @@ export function RoundReview({
     ghostChoice === 'average' && ghosts?.average
       ? { cum: ghosts.average, label: 'Average here', spoken: 'average here', legend: 'Average here' }
       : ghostChoice === 'best' && ghosts?.best
-        ? { cum: ghosts.best.cum, label: `Best here · ${ghosts.best.score}`, spoken: 'best here', legend: `Best here, ${shortDate(ghosts.best.date)}` }
+        ? { cum: ghosts.best.cum, label: `${bestHereWord(ghosts.best, r.score)} · ${ghosts.best.score}`, spoken: bestHereWord(ghosts.best, r.score).toLowerCase(), legend: `${bestHereWord(ghosts.best, r.score)}, ${shortDate(ghosts.best.date)}` }
         : null;
   const says = useMemo(
     () => saysFigures({ holes: r.holes, startHole: null, usual: r.history?.usual ?? null, nine: r.holesPlayed === 9, who: coach ? (r.playerName?.split(' ')[0] ?? null) : null }),
@@ -794,7 +804,7 @@ export function RoundReview({
             <StrokesGained review={r} onRetry={refresh} retrying={refreshing} />
           </SectionBoundary>
           {costly.length > 0 && (
-            <ZoneBlock title="Where the strokes were lost">
+            <ZoneBlock title="Holes over par">
               <div className="ch-rzcost">
                 {costly.map((c) => (
                   <div key={c.n} className="ch-rzcost__r">

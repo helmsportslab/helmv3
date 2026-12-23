@@ -282,6 +282,8 @@ export type ChReviewRoundRow = {
   team_id?: string | null;
   qualifier_id?: string | null;
   qualifier_round_number?: number | null;
+  /** When the round was started: it orders rounds of one date; absent in older fixtures. */
+  created_at?: string | null;
   /** golf_rounds.status; absent in older fixtures. Only a completed round asks for its recap. */
   status?: string | null;
 };
