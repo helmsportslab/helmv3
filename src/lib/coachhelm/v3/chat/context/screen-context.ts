@@ -158,7 +158,9 @@ export async function resolveScreenContext(sb: Sb, who: Who, input: ScreenContex
 
   let resolvedRound: ResolvedScreen['round'] = null;
   if (input.round_id) {
-    const owner = round ? (me ? (round.player_id === me ? onRoster(me) : null) : onRoster(round.player_id)) : null;
+    // A player who said no to the AI: their page can still be named, their round (its score among it) is not.
+    const left = round ? who.ai_left_out?.some((p) => p.id === round.player_id) : false;
+    const owner = round && !left ? (me ? (round.player_id === me ? onRoster(me) : null) : onRoster(round.player_id)) : null;
     // A round filed under another team is not this team's to name, even for a player on both rosters.
     if (round && owner && (round.team_id === null || round.team_id === who.team_id)) {
       resolvedRound = { id: round.id, player_id: round.player_id, player_name: owner.name, date: round.round_date, course: clean(round.course_name, 48), score: typeof round.total_score === 'number' ? round.total_score : null };

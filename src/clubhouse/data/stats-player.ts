@@ -348,6 +348,8 @@ export async function loadPlayerProfile(input: {
    * Omitted: the membership is read here, as before.
    */
   ownMembership?: { status: 'active' | 'inactive' };
+  /** Teammates to leave out of the team's averages: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
+  excludePlayerIds?: readonly string[];
 }): Promise<ChPlayerProfile | null> {
   const f = input.filter ?? filterFor(input.window);
   // With the redesign on, the figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
@@ -428,7 +430,7 @@ export async function loadPlayerProfile(input: {
   const teamIdsRead = (teamMembersRead ?? Promise.resolve(null)).then((res) => {
     if (!res) return { ids: [input.playerId], error: false };
     if (res.error) chLogServer('stats', 'teamMembers', res.error, 'teams');
-    return { ids: [...new Set([input.playerId, ...(res.data ?? []).map((m) => m.player_id)])], error: !!res.error };
+    return { ids: [...new Set([input.playerId, ...(res.data ?? []).map((m) => m.player_id).filter((id) => !input.excludePlayerIds?.includes(id))])], error: !!res.error };
   });
   const othersRoundsRead = withSgPolicy(
     teamIdsRead.then(({ ids }) => {

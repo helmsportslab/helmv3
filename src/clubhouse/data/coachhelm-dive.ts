@@ -6,7 +6,7 @@ import type { Goal } from '@/lib/coachhelm/v3/goals/types';
 import type { AssembledThemes } from '@/lib/coachhelm/v3/themes/types';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { assignedByInsight, countCountableRounds, drillTextByInsight, earliestStaleFloor, handled, loadPlayerDismissed, loadVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
+import { assignedByInsight, countCountableRounds, drillTextByInsight, earliestStaleFloor, handled, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
 import { kindOf } from './coachhelm-classify';
 import { boardMissing } from './coachhelm-shape';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, roundWindowOf, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepDive, type ChDeepInsight, type DiveFocusRow, type DiveRoundRow } from './coachhelm-dive-shape';
@@ -192,7 +192,7 @@ async function playerDiveLoad(input: { playerId: string }, opts: { drawn?: (list
     const team = await teamRead;
     const tourName: ChDeepDive['tour'] = team.tour?.tour === 'lpga' ? 'LPGA Tour' : 'Tour';
     if (feed.length === 0) {
-      const [visible, dismissed] = await Promise.all([loadVisible(supabase, [playerId]), loadPlayerDismissed(supabase, playerId)]);
+      const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, playerId), loadPlayerDismissed(supabase, playerId)]);
       if (visible.error || dismissed.error) return done({ status: 'failed' });
       // Reads the player has not dismissed that the feed could draw: the feed failed without saying so (visible and dismissed report their own).
       const undrawn = visible.rows.filter((r) => !dismissed.ids.has(r.id)).length;

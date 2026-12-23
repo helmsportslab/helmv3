@@ -382,7 +382,7 @@ export function RoundEditor({
             </fieldset>
           )}
           <button data-ctl="CTL-P006-061" type="submit" hidden />
-          <span className="ch-sr-only" role="status" aria-live="polite">
+          <span className="ch-sr-only" role="status" aria-live="polite" data-ch-says-saving="">
             {said}
           </span>
         </form>

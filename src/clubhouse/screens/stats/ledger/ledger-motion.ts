@@ -4,7 +4,7 @@
  * The Strokes ledger's first view (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md,
  * CH_STATS_LEDGER in lib/motion.ts). The body is drawn whole on the server and on the first client render; before the first
  * paint the root decides once whether this view plays, then runs Web Animations on the marks the parts carry
- * (data-ch-ledger-card, -line, -pin, -end, -ring, -bar, -heat-row), all held at their start with fill "backwards" and finishing on
+ * (data-ch-ledger-card, -line, -pin, -end, -bar, -heat-row), all held at their start with fill "backwards" and finishing on
  * the drawn frame, so nothing depends on the animation to be right. Compositor properties only (transform, opacity) plus
  * stroke-dashoffset. Reduce Motion: one fade of the body. Animations off: nothing runs; the frame is final.
  * It plays once per session: a window switch, a return to the page or a re-render shows the final frame.
@@ -46,10 +46,6 @@ export function playLedger(root: HTMLElement, mode: 'full' | 'fade'): void {
     run(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], M.lineStartMs, M.lineMs),
   );
   root.querySelectorAll('[data-ch-ledger-pin], [data-ch-ledger-end]').forEach((el) => run(el, [{ opacity: 0 }, { opacity: 1 }], M.pinStartMs, M.pinMs));
-  root.querySelectorAll<SVGCircleElement>('[data-ch-ledger-ring]').forEach((el) => {
-    const len = parseFloat(el.getAttribute('stroke-dasharray') ?? '0');
-    if (len > 0) run(el, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], M.ringStartMs, M.ringMs);
-  });
   root.querySelectorAll<HTMLElement>('[data-ch-ledger-bar]').forEach((el) => {
     const j = Number(el.dataset.chLedgerBar) || 0;
     run(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], M.barStartMs + j * M.barStepMs, M.barMs);

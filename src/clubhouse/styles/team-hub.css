@@ -3,8 +3,10 @@
  * bodies (screens/hub/next/**) read these; the head, tab bar and sheets keep hub.css. Tokens only (--ch-hn-* in
  * tokens.css); no keyframes: the rise and the figures move in script (CH_HUB_NEXT), rows through ui/ListPresence.
  */
+/* One column that may be narrower than its widest line: without it, large text pushed the cards past the page edge. */
 .ch-hn {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-5);
   color: var(--ch-hn-ink);
   max-inline-size: 1120px;
@@ -14,6 +16,7 @@
 }
 .ch-hn-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-5);
   align-content: start;
   min-inline-size: 0;

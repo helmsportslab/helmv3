@@ -16565,6 +16565,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/engine-owner.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -16923,6 +16928,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/auth/verify-player-access"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/delivery/pinned-reads.ts",
           "anchor": "src/lib/supabase/chunk-ids"
         },
@@ -17006,6 +17016,23 @@
           "kind": "rpc_call",
           "path": "src/lib/coachhelm/round-single-flight-lock.ts",
           "anchor": "claim_round_recap_lock"
+        }
+      ]
+    },
+    {
+      "source": "coachhelm_ai",
+      "target": "clubhouse",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/clubhouse/data/section-menu-reads"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/clubhouse/data/coachhelm"
         }
       ]
     },
@@ -17698,6 +17725,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/lib/coachhelm/v3/chat/player-reads"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/coachhelm/v3/insight-visibility"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/delivery/player-feed.ts",
           "anchor": "src/lib/coachhelm/v3/goals/loader"
         },
@@ -17889,6 +17926,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-practice-plans.ts",
           "anchor": "src/app/actions/messages"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/app/golf/actions/unified-notifications"
         }
       ]
     },
@@ -23777,6 +23819,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/message-reads.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
           "anchor": "src/lib/coachhelm/reads/player-cause"
         },
@@ -28908,6 +28960,18 @@
     },
     {
       "source": "team_communications",
+      "target": "coachhelm_ai",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
       "target": "components:src/clubhouse/screens/messages/**",
       "kind": "feature_component",
       "evidence": [
@@ -29200,11 +29264,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/unified-notifications-model.ts",
           "anchor": "src/lib/coachhelm/v3/notifications/types"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/unified-notifications.ts",
-          "anchor": "src/lib/coachhelm/v3/insight-visibility"
         }
       ]
     },

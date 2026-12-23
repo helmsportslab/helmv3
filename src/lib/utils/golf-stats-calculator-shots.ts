@@ -1048,6 +1048,8 @@ interface CalculatedHoleStats {
   approachDistance: number | null;
   approachLie: string | null;
   approachRawLie: string | null; // un-remapped lie (tee NOT folded into fairway) — GIR-by-lie split
+  /** The approach shot itself finished on the green or in the hole; null with no approach shot. Not `greenInRegulation`, which is about the hole. */
+  approachHitGreen: boolean | null;
   approachProximity: number | null; // GREEN-HIT ONLY, feet
   /**
    * Miss twin of `approachProximity`: the GIR-attempt approach's finish
@@ -1113,6 +1115,7 @@ function createHoleStatsFromKnownHole(hole: HoleInfo): CalculatedHoleStats {
     approachDistance: null,
     approachLie: null,
     approachRawLie: null,
+    approachHitGreen: null,
     approachProximity: null,
     approachProximityMiss: null,
     approachMissDirection: null,
@@ -1412,6 +1415,7 @@ export function calculateHoleStatsFromShots(
     approachDistance,
     approachLie,
     approachRawLie: rawLie,
+    approachHitGreen: approachShot ? approachHitGreen : null,
     approachProximity,
     approachProximityMiss,
     approachMissDirection,
@@ -2266,36 +2270,21 @@ function aggregateRoundStats(rounds: Array<{
         if (hole.greenInRegulation) girPar5.made++;
       }
 
-      // GIR by approach distance
-      if (hole.approachDistance !== null) {
-        // Route through the shared bucketer so a given approach yardage lands in
-        // the SAME band as the proximity/efficiency/miss charts on this surface
-        // (single source of band edges — no per-chart boundary drift, and the
-        // 30-50yd shots previously dropped by the inline 50yd floor are kept).
-        const bucket = getApproachDistanceBucket(hole.approachDistance);
+      // Greens hit by distance and by lie: did the approach shot itself finish on the green? (`approachHitGreen`, never
+      // `greenInRegulation`: a full shot onto the green after a punch out or a penalty is a green hit, and read as a miss.) Both
+      // splits cover the same shots: from AROUND_GREEN_THRESHOLD_YARDS out, through the shared bucketer, so a yardage lands in the
+      // same band as the proximity, efficiency and miss charts.
+      const bucket = hole.approachDistance !== null ? getApproachDistanceBucket(hole.approachDistance) : '';
+      if (bucket) {
+        const band = (girByDistance[bucket] ??= { made: 0, total: 0 });
+        band.total++;
+        if (hole.approachHitGreen) band.made++;
 
-        if (bucket) {
-          if (!girByDistance[bucket]) {
-            girByDistance[bucket] = { made: 0, total: 0 };
-          }
-          girByDistance[bucket]!.total++;
-          if (hole.greenInRegulation) {
-            girByDistance[bucket]!.made++;
-          }
-        }
-      }
-
-      // GIR by approach lie — use the UN-remapped lie so par-3 tee shots (which
-      // line 918 folds into 'fairway' for proximity) are NOT counted as fairway
-      // approaches. "GIR from the fairway" must mean an approach genuinely played
-      // from the fairway, else par-3 tee shots inflate the fairway denominator.
-      if (hole.approachRawLie) {
+        // The UN-remapped lie, so par-3 tee shots (folded into 'fairway' for proximity) never count as fairway approaches.
         const girLie = hole.approachRawLie;
         if (girLie === 'fairway' || girLie === 'rough' || girLie === 'sand') {
           girByLie[girLie].total++;
-          if (hole.greenInRegulation) {
-            girByLie[girLie].made++;
-          }
+          if (hole.approachHitGreen) girByLie[girLie].made++;
         }
       }
 

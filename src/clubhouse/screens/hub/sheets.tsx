@@ -7,6 +7,7 @@ import { tripWindow } from '../../data/hub-shape';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { ActionSheet } from '../../ui/FormSheet';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -437,10 +438,15 @@ export function ComposeSheet({
     }
     void create.run({ title, body, requiresAck: ack, playerIds: aud === 'all' ? null : aud === 'travel' && travel ? travel.ids : picked, documentIds: attached });
   };
+  // An edit is dropped on close (the next opening starts from the post), so it asks first. A new post's draft is kept.
+  const dirty = !!edit && !!target && (title !== target.title || body !== target.body || ack !== target.needAck || (canAskAgain && again === 'ask'));
+  const guard = useDiscardGuard({ open, dirty, busy: !!edit && save.pending, onClose });
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={!!edit && save.pending}
       icon={edit ? Pencil : Megaphone}
       title={edit ? 'Edit announcement' : 'New announcement'}
       // A new post starts on its headline on desktop; an edit, and the phone (whose keyboard would rise over the sheet), keep the heading first.
@@ -448,7 +454,7 @@ export function ComposeSheet({
       description={edit ? 'Players see the new wording in Team Hub. Who it went to and its attachments stay as posted.' : 'Players see it in Team Hub and the bell.'}
       footer={
         <>
-          <Button data-ctl="CTL-P010-031" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P010-031" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P010-032" variant="primary" busy={pending} feel={null} onClick={() => void submit()}>
@@ -536,6 +542,8 @@ export function ComposeSheet({
         )}
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 

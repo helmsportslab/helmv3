@@ -4172,9 +4172,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);
 }
-.ch-msv-votes .ch-modal__panel {
-  max-height: 82%;
-}
 /* The poll tick and face (M-MSG-15a, b, d). */
 /* The toast pill (MSG-TOAST-01), while the redesigned page is up. */
 .ch-toasts.is-pill {

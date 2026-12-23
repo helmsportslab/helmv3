@@ -52,7 +52,8 @@ export const TournamentSection = forwardRef<HTMLElement, {
   const hint = block === 'series' ? TRACK_HINT.series : block === 'cancelled' ? TRACK_HINT.cancelled : track ? TRACK_HINT.on : legacy ? TRACK_HINT.legacy : TRACK_HINT.off;
   const hintCode = block === 'series' ? 'CH-6148' : block === 'cancelled' ? 'CH-6149' : undefined;
   return (
-    <section ref={ref} className="ch-tfx" role="group" aria-labelledby="ch-tfx-title" data-ch-code="CH-6640" inert={disabled || undefined}>
+    // The editor keeps itself open while it creates the tournament, and says so (CH-6842).
+    <section ref={ref} className="ch-tfx" role="group" aria-labelledby="ch-tfx-title" data-ch-code="CH-6640" data-ch-says-saving={track ? '' : undefined} inert={disabled || undefined}>
       <div className="ch-tfx__head">
         <h3 id="ch-tfx-title" className="ch-tfx__title">
           <Icon icon={CH_SECTION_ICON.tournaments} size={18} />
