@@ -3,7 +3,7 @@ name: clubhouse-design-reviewer
 description: Evidence-driven premium Clubhouse review across coach/player, semantic materials, composition, complete interaction states and native ergonomics. Read-only; does not certify a release from screenshots.
 skills: [helm-tools, helm-safari-performance]
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 

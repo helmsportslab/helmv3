@@ -1,5 +1,12 @@
 # P010 — Team Hub: verification
 
+> 2026-12-23 (RD-003, PR 2): the tab well and Home are gone. Team Hub is a
+> board of six tiles that each open a workspace. Where this page says "tab",
+> read "workspace" (opened from its tile; `?tab=` still names it); Home, Waiting
+> on, Your queue, Updates and the latest post card no longer exist. See
+> [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md)
+> and [team-hub/MOTION.md](../../team-hub/MOTION.md) section 8.
+
 <!-- clubhouse:release-audit:start -->
 ## Current release evidence — 2026-10-06
 

@@ -81,7 +81,7 @@ Logistics first.
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-10201 | RSVPs don't load | Home's week tile (Next 7 days): "The next 7 days didn’t load."; a player's queue: "Your events didn’t load." + Try again; never an empty week. With another read failed too, the page's one notice carries Try again (the shell's CH-1209: "Some of this page didn’t load" naming the parts) and each failed section keeps only its title under its heading (`covered`); this applies to CH-10201 to CH-10204, CH-10206 and CH-10207 | `WeekTile`, `QueueTile`, `RefreshNotice`, `PageRefreshNotice` in `TeamHub` | hub.test › CH-10201, CH-1209 |
-| CH-10202 | Updates don't load | "Updates didn’t load." + "Your notifications are safe; the bell may still have them. Try again." Any read the feed rests on that fails (either table's rows or an unread count), and a missing session, is this, never CH-10302 "Nothing new" (placeholders 2026-12-03 #2) | `Updates` | hub.test › CH-10202; notification-teams.test › CH-10202 |
+| CH-10202 | (retired 2026-12-23, with Home's Updates list) Updates don't load | Retired: the Updates list left the hub with Home (RD-003); the bell keeps the notifications | (none) | (none) |
 | CH-10203 | Tasks don't load | "Your tasks didn’t load." (coach: "Tasks didn’t load.") | `Tasks` | hub.test › CH-10203 |
 | CH-10204 | Documents don't load | "Documents didn’t load." + "Your files are safe." | `Documents` | hub.test › CH-10204 |
 | CH-10205 | A section crashes while drawing | "RSVPs couldn't be shown." (or the section's name); the rest of the page stays | `SectionBoundary hub.*` | hub.test › CH-10205 |
@@ -92,17 +92,18 @@ Logistics first.
 | CH-10210 | Plan a trip: upcoming events didn't load | "Upcoming events didn’t load. You can still plan the trip without one, or close and try again." | `TripSheet` | hub.test › CH-10210 |
 | CH-10211 | Plan a trip: who is invited to the chosen event didn't load | "Who is invited to <event> didn't load, so travelers can't be chosen now. Publish keeps the event's invitees as they are." | `TripSheet` | hub.test › CH-10211 |
 | CH-10212 | Plan a trip: the travelers' classes didn't load | "Couldn't check the travelers' classes, so one may clash. Publishing still works." + Try again (asks again, for the same travelers and days). When classes were found and some reads failed: "Some classes couldn’t be checked, so one more may clash." beside the warning. Never "No class meets…". A browser that is offline is this too, with nothing sent. The trip can always be published; the failure is reported at low severity | `ClassClashes` (`useClassCheck`) | hub.test › CH-10212 |
+| CH-10213 | Recent rounds don't load | The Recent rounds tile and its workspace: "Rounds didn’t load." + "Everything else on this page is up to date." under the title, with the failed icon in the warn tone; never an empty tray. With another read failed too, the page's one notice carries Try again (CH-1209) | `RoundsTile`, `RoundsWorkspace` | hub-board.test › CH-10213 |
 
 ## 103xx Empty
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-10301 | No events in the next 7 days | Home's week tile (Next 7 days, W21): "Nothing on the calendar in the next 7 days" + "Events you add show here, with who has replied." (coach, with Create event) or "Team events show here as your coaches add them." (player) | `WeekTile` | hub.test › CH-10301 |
+| CH-10301 | (retired 2026-12-23, with Home) No events in the next 7 days | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
 | CH-10302 | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" | Retired: Team Hub "Next up" folds the newest updates into Latest post and draws no updates empty state (docs/clubhouse/team-hub SPEC 3.4) | (none) | (none) |
 | CH-10303 | No tasks | Player: "No tasks right now" (Tasks tab); Home's queue with nothing asked: "Nothing is asked of you". Coach: "No tasks assigned" + "Assign a task and see who has done it." | `Tasks`, `QueueTile`, `TasksTile` | hub.test › CH-10303 |
 | CH-10304 | No documents | "No documents yet" + who fills it, flush at the panel's edge under the drop zone (no card) | `Documents` | hub.test › CH-10304 |
-| CH-10305 | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) | "Nothing posted yet" + Plan a trip; New announcement stays the head's one primary action, not repeated in the empty (states audit b9, 2026-10-08). Only when every read answered and was empty, Updates included; a failed Updates read shows CH-10202 instead | `TeamHub` | hub.test › CH-10305 |
-| CH-10306 | A player with nothing from their coaches (EMPTY.hub.player) | "No team updates yet" + "Announcements, trips and documents from your coaches will show up here." Only when every read answered and was empty, Updates included; a failed Updates read shows CH-10202 instead | `TeamHub` | hub.test › CH-10306 |
+| CH-10305 | (retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
+| CH-10306 | (retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player) | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
 | CH-10307 | No announcements | "No announcements yet", flush at the panel's edge under the composer line (no card) | `TeamHub` | hub.test › CH-10307 |
 | CH-10308 | No trips | "No trips planned" + who fills it, flush at the panel's edge under Plan a trip (no card) | `TeamHub` | hub.test › CH-10308 |
 | CH-10309 | No team | "You aren’t on a team yet" + the role's next step + Open team settings (a coach's Team, a player's Golf profile) | `ClubhouseHubRoute` | hub.test › CH-10309 |
