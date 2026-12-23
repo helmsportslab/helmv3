@@ -234,6 +234,40 @@ describe('Settings · 80xx error toasts', () => {
     expect(screen.getByRole('switch', { name: 'CoachHelm AI by push' })).toBeTruthy();
   });
 
+  it('SET-C9 each role is offered only the switches something sent to them reads, and says which way is missing', () => {
+    const names = () => screen.getAllByRole('switch', { name: / by (email|push)$/ }).map((s) => s.getAttribute('aria-label') ?? s.closest('label')?.textContent);
+    const coach = setup({ section: 'notifications' });
+    expect(names()).toHaveLength(4);
+    expect(screen.getByRole('switch', { name: 'Finished rounds by push' })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Finished rounds by email' })).toBeNull();
+    expect(screen.getAllByText('Push only')).toHaveLength(2);
+    expect(screen.queryByText('Tasks')).toBeNull();
+    // The one a coach looks for and has no switch for.
+    expect(screen.getByText(/Requests to join your team show in the bell\./)).toBeTruthy();
+    coach.unmount();
+    setup({ data: playerData(true), section: 'notifications' });
+    expect(names()).toHaveLength(7);
+    expect(screen.getByRole('switch', { name: 'Tasks by email' })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Tasks by push' })).toBeNull();
+    expect(screen.getAllByText('Email only')).toHaveLength(1);
+    expect(screen.queryByText(/Requests to join your team show in the bell/)).toBeNull();
+  });
+
+  it('SET-C9 with no phone on the account the push column says so; a phone, or a read that failed, does not', () => {
+    const none = setup({ data: { ...coachData(), phoneSetUp: false }, section: 'notifications', device: makeDevice({ status: 'subscribed' }) });
+    expect(screen.getByRole('columnheader', { name: /Push No phone set up yet/ })).toBeTruthy();
+    none.unmount();
+    for (const phoneSetUp of [true, null]) {
+      const { unmount } = setup({ data: { ...coachData(), phoneSetUp }, section: 'notifications' });
+      expect(screen.getByRole('columnheader', { name: /Push Off on this device/ })).toBeTruthy();
+      expect(screen.queryByText('No phone set up yet')).toBeNull();
+      unmount();
+    }
+    // The app on this phone has push on: it is the phone, whatever the saved list has caught up with.
+    setup({ data: { ...coachData(), phoneSetUp: false }, section: 'notifications', device: nativeDevice('granted') });
+    expect(screen.queryByText('No phone set up yet')).toBeNull();
+  });
+
   it('CH-8008 a CoachHelm update switch fails (player)', async () => {
     const { user } = setup({ data: playerData(true), section: 'notifications', writes: { setRoutingCell: vi.fn(() => fail()) } });
     await user.click(screen.getByRole('switch', { name: 'New insight, push' }));
@@ -611,8 +645,8 @@ describe('Settings · 84xx loading', () => {
   it('CH-8403 a saving switch holds and cannot be flipped again', async () => {
     let resolve: (v: ChResult) => void = () => {};
     const { user } = setup({ section: 'notifications', writes: { setDelivery: vi.fn(() => new Promise<ChResult>((r) => (resolve = r))) } });
-    await user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
-    const sw = screen.getByRole('switch', { name: 'Tasks by push' });
+    await user.click(screen.getByRole('switch', { name: 'Messages by push' }));
+    const sw = screen.getByRole('switch', { name: 'Messages by push' });
     expect(sw).toBeDisabled();
     expect(sw).not.toBeChecked();
     expect(code('CH-8403')).not.toBeNull();
@@ -767,7 +801,7 @@ describe('Settings · motion, haptics, accessibility', () => {
   it('CH-8701 CH-8702 CH-8703 80902 a switch ticks, a save that lands is silent, a failure has the error pattern (D-70)', async () => {
     const setDelivery = vi.fn().mockImplementationOnce(okw).mockImplementationOnce(() => fail());
     const { user } = setup({ section: 'notifications', writes: { setDelivery } });
-    await user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
+    await user.click(screen.getByRole('switch', { name: 'Messages by push' }));
     await waitFor(() => expect(setDelivery).toHaveBeenCalledTimes(1));
     // Let the landed save finish before asserting it stayed silent.
     await act(async () => {
@@ -779,7 +813,7 @@ describe('Settings · motion, haptics, accessibility', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('commit');
     // ... and no toast: the switch already showed the new position.
     expect(document.querySelector('.ch-toast')).toBeNull();
-    await user.click(screen.getByRole('switch', { name: 'Tasks by email' }));
+    await user.click(screen.getByRole('switch', { name: 'Messages by email' }));
     await waitFor(() => expect(hapticSpy).toHaveBeenCalledWith('error'));
   });
 
@@ -1133,13 +1167,13 @@ describe('Settings · saving', () => {
   it('81402 Retry on a switch that failed flips it again and sends the same value', async () => {
     const setDelivery = vi.fn().mockImplementationOnce(() => fail()).mockImplementation(okw);
     const { user } = setup({ section: 'notifications', writes: { setDelivery } });
-    await user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
+    await user.click(screen.getByRole('switch', { name: 'Messages by push' }));
     await expectCode('CH-8005');
-    expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Messages by push' })).toBeChecked();
     await user.click(within(code('CH-8005') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(setDelivery).toHaveBeenCalledTimes(2));
     expect(setDelivery.mock.calls[1]).toEqual(setDelivery.mock.calls[0]);
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Tasks by push' })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Messages by push' })).not.toBeChecked());
   });
 
   it('81302 a switch that fails goes back on its own, without undoing another one flipped meanwhile', async () => {
@@ -1330,7 +1364,7 @@ describe('Settings · Account › Profile · the coach’s title (P008)', () => 
 
 describe('Settings · what the person is told about standing conditions', () => {
   it.each([
-    ['notifications', 'switch', 'Tasks by push', 'setDelivery'],
+    ['notifications', 'switch', 'Messages by push', 'setDelivery'],
     ['coachhelm', 'radio', 'More alerts', 'savePhilosophy'],
   ] as const)('CH-1902 %s progress notice ends when its independent save finishes', async (section, role, label, write) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -1359,10 +1393,10 @@ describe('Settings · what the person is told about standing conditions', () => 
     try {
       const setDelivery = vi.fn(okw);
       const notifications = setup({ section: 'notifications', writes: { setDelivery } });
-      await notifications.user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
+      await notifications.user.click(screen.getByRole('switch', { name: 'Messages by push' }));
       await expectCode('CH-1903', /you’re offline/);
       expect(setDelivery).not.toHaveBeenCalled();
-      expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Messages by push' })).toBeChecked();
       expect(hapticSpy).toHaveBeenCalledWith('warning');
       notifications.unmount();
 
@@ -1392,8 +1426,9 @@ describe('Settings · what the person is told about standing conditions', () => 
     const coach = coachData();
     const delivery = { value: { ...(coach.delivery.value as Record<string, boolean>), quiet_mode: true }, error: false as const };
     const first = setup({ data: { ...coach, delivery }, section: 'notifications' });
-    expect(screen.getAllByText('Paused by quiet mode')).toHaveLength(4);
-    expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeDisabled();
+    expect(screen.getAllByText('Paused by quiet mode')).toHaveLength(2);
+    expect(screen.getByRole('switch', { name: 'CoachHelm AI by push' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Finished rounds by push' })).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Messages by push' })).toBeEnabled();
     first.unmount();
 
@@ -1417,7 +1452,7 @@ describe('Settings · email paused for everyone (CH-8901)', () => {
     const email = screen.getAllByRole('switch', { name: / by email$/ });
     expect(email.length).toBeGreaterThan(0);
     for (const s of email) expect(s).toBeDisabled();
-    expect(screen.getByRole('switch', { name: 'Tasks by push' })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Messages by push' })).not.toBeDisabled();
   });
 
   it('CH-8901 with email on, nothing is said and the email switches work', async () => {
@@ -1541,13 +1576,13 @@ describe('Settings · what a saved value does when the person leaves the section
 
   it('81204 a switch that saved stays where it was put after leaving Notifications and coming back', async () => {
     const { user } = setup({ section: 'notifications' });
-    await user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeEnabled());
-    expect(screen.getByRole('switch', { name: 'Tasks by push' })).not.toBeChecked();
+    await user.click(screen.getByRole('switch', { name: 'Messages by push' }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Messages by push' })).toBeEnabled());
+    expect(screen.getByRole('switch', { name: 'Messages by push' })).not.toBeChecked();
     await openSection(user, /^Account/);
     await screen.findByLabelText('Full name');
     await openSection(user, /^Notifications/);
-    expect(await screen.findByRole('switch', { name: 'Tasks by push' })).not.toBeChecked();
+    expect(await screen.findByRole('switch', { name: 'Messages by push' })).not.toBeChecked();
   });
 
   it('81204 CoachHelm keeps the row its first save created, so the next save updates it instead of making a second', async () => {
@@ -1723,10 +1758,10 @@ describe('Settings · what is reported', () => {
 
   it('82301 a switch that fails is reported under its section, and every intent leaves a breadcrumb', async () => {
     const { user } = setup({ section: 'notifications', writes: { setDelivery: vi.fn(() => fail('nope')) } });
-    await user.click(screen.getByRole('switch', { name: 'Tasks by push' }));
+    await user.click(screen.getByRole('switch', { name: 'Messages by push' }));
     await expectCode('CH-8005');
-    expect(track.trail).toHaveBeenCalledWith('settings notifications push_task_reminders');
-    expect(track.report).toHaveBeenCalledWith(expect.any(Error), { surface: 'settings.notifications', action: 'push_task_reminders', severity: 'low' });
+    expect(track.trail).toHaveBeenCalledWith('settings notifications push_messages');
+    expect(track.report).toHaveBeenCalledWith(expect.any(Error), { surface: 'settings.notifications', action: 'push_messages', severity: 'low' });
     await openSection(user, /^Team/);
     expect(track.trail).toHaveBeenCalledWith('settings section team');
   });
@@ -2028,7 +2063,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     await openRow(user, /^Notifications/);
     const mail = await screen.findByRole('region', { name: 'Email and push' });
     expect(within(mail).getByRole('button', { name: /^Messages/ }).querySelector('.ch-setm-row__v')?.textContent).toBe('Email, push');
-    expect(within(mail).getByRole('button', { name: /^Events & reminders/ }).querySelector('.ch-setm-row__v')?.textContent).toBe('Email');
+    expect(within(mail).getByRole('button', { name: /^Finished rounds/ }).querySelector('.ch-setm-row__v')?.textContent).toBe('Off');
     await user.click(within(mail).getByRole('button', { name: /^Messages/ }));
     const sheet = dialog('Messages');
     expect(within(sheet).getByRole('switch', { name: 'Push' })).toBeChecked();
@@ -2094,11 +2129,26 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     await openRow(user, /^Notifications/);
     await expectCode('CH-8901', /Email is paused for everyone right now/);
     expect(screen.getByRole('switch', { name: 'Weekly team email' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /^Tasks/ }));
-    const sheet = dialog('Tasks');
+    await user.click(screen.getByRole('button', { name: /^Messages/ }));
+    const sheet = dialog('Messages');
     expect(within(sheet).getByRole('switch', { name: 'Email' })).toBeDisabled();
     expect(within(sheet).getByRole('switch', { name: 'Push' })).not.toBeDisabled();
     expect(within(sheet).getByText(/Email is paused for everyone right now/)).toBeTruthy();
+  });
+
+  it('SET-C9 on the phone: a push only kind has one switch and says so; no phone set up is said once under the rows', async () => {
+    const { user } = phone({ data: { ...coachData(), phoneSetUp: false, emailPaused: true } });
+    await openRow(user, /^Notifications/);
+    expect(screen.getByText(/^No phone set up yet\. Push starts once you sign in to the app on your phone/)).toBeTruthy();
+    expect(screen.queryByText(/Push is off on this device/)).toBeNull();
+    expect(screen.getByText(/Requests to join your team show in the bell\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Finished rounds/ }));
+    const sheet = dialog('Finished rounds');
+    expect(within(sheet).queryByRole('switch', { name: 'Email' })).toBeNull();
+    expect(within(sheet).getByRole('switch', { name: 'Push' })).toBeEnabled();
+    expect(within(sheet).getByText(/This one is push only\./)).toBeTruthy();
+    // Nothing about email being paused on a kind that never goes by email.
+    expect(within(sheet).queryByText(/Email is paused/)).toBeNull();
   });
 
   it('81901 CH-8010 quiet mode pauses the kinds it silences, and the sheet says so instead of offering switches', async () => {

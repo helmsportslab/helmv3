@@ -39,7 +39,7 @@ import { holdOrPass } from './class-hold';
  * `null` means there's no dedicated push preference for this type — it
  * always sends (matches the pre-existing default fall-through below).
  */
-function pushDeliveryKeyFor(type: NotificationType): DeliveryNotificationKey | null {
+export function pushDeliveryKeyFor(type: NotificationType): DeliveryNotificationKey | null {
   switch (type) {
     case 'practice_plan':
     case 'tournament_lineup':

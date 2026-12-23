@@ -134,6 +134,8 @@ export interface ChSettingsData {
   seasonLabel: string;
   profile: Section<ChProfileInput>;
   delivery: Section<ChDeliveryPrefs>;
+  /** Whether any phone is signed in to the app for push. Null or absent when that could not be read, and then nothing is said. */
+  phoneSetUp?: boolean | null;
   /** Players only: the CoachHelm updates matrix (golf_player_notification_state). */
   playerRouting: Section<{ prefs: PrefsByCategory; quiet: boolean }> | null;
   /** Coaches only: the weekly team email. */

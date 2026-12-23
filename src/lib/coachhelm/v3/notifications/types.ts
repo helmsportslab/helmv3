@@ -63,8 +63,9 @@ export interface DeliveryNotificationGroup {
 }
 
 /**
- * The category rows rendered in the general settings notifications panel,
- * for BOTH coaches and players. Every key here exists in the delivery gate.
+ * Every kind of notice with its email and push keys, in the order they are
+ * listed. Every key here exists in the delivery gate. Which of them a coach or
+ * a player can really get, and so sees in Settings, is ./notice-rows.ts.
  */
 export const DELIVERY_NOTIFICATION_GROUPS: readonly DeliveryNotificationGroup[] = [
   {

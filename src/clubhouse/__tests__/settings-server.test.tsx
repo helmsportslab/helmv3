@@ -276,6 +276,18 @@ describe('Settings · the server loader', () => {
     expect((await loadSettings(coachSession, 't1')).delivery.value).toMatchObject({ push_events: true });
   });
 
+  it('SET-C9 whether a phone is set up comes from this account’s own active phones; a failed read says nothing and is logged', async () => {
+    const phones = vi.fn((_: Array<[string, unknown[]]>) => ({ data: [] as unknown[] }));
+    tables.current = coachTables({ device_tokens: phones });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBe(false);
+    expect(phones.mock.calls[0]![0]).toEqual(expect.arrayContaining([['eq', ['user_id', coachSession.userId]], ['eq', ['active', true]]]));
+    tables.current = coachTables({ device_tokens: { data: [{ id: 'd1' }] } });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBe(true);
+    tables.current = coachTables({ device_tokens: { error: { message: 'boom' } } });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBeNull();
+    expect(logServer).toHaveBeenCalledWith('settings', 'phones', { message: 'boom' }, 'notifications');
+  });
+
   it('82101 a failed read of the saved keys keeps the action’s values and is logged', async () => {
     actions.getNotificationPreferences.mockResolvedValue({ data: { push_events: false } });
     tables.current = coachTables({ users: { error: { message: 'boom' } } });

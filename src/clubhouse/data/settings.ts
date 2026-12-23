@@ -111,7 +111,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             supabase.from('golf_team_coach_staff').select('team:golf_teams(id, name, gender, join_code)').eq('coach_id', coachId!),
           ]),
         );
-  const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes] = await Promise.all([
+  const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes, phonesRes] = await Promise.all([
     supabase.auth.getUser(),
     getNotificationPreferences().catch((e: unknown) => ({ data: null, error: String(e) })),
     // Which switches this account has saved, to tell a saved "off" from one never touched (see withDeliveryDefaults).
@@ -124,7 +124,10 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
           .eq('id', playerId!)
           .maybeSingle(),
     role === 'player' && playerId ? readPlayerPrivateFields(supabase, [playerId]) : Promise.resolve(null),
+    // The phones push is sent to (`push.ts` reads the same rows): with none, Settings says so beside the push switches.
+    supabase.from('device_tokens').select('id').eq('user_id', session.userId).eq('active', true).limit(1),
   ]);
+  if (phonesRes.error) log('phones', phonesRes.error, 'notifications');
   if (contactRes?.error) log('contact', contactRes.error);
   if (userRes.error) log('user', userRes.error, 'auth');
   if (deliveryRes.error || !deliveryRes.data) log('deliveryPrefs', deliveryRes.error ?? 'no data', 'notifications');
@@ -160,6 +163,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
       deliveryRes.error || !deliveryRes.data
         ? failed
         : ok(savedPrefsRes.error ? (deliveryRes.data as Record<string, boolean>) : withDeliveryDefaults(deliveryRes.data as Record<string, boolean>, (savedPrefsRes.data?.notification_preferences as Record<string, unknown> | null) ?? null)),
+    phoneSetUp: phonesRes.error ? null : (phonesRes.data ?? []).length > 0,
     playerRouting: null,
     digest: null,
     // CH-8901: no customer email leaves while the outbound gate is off, so the email switches would control nothing.

@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { channelsFor, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
-import { deliveryGroupsFor } from '../Notifications';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
 import { ListSheet } from './sheets';
@@ -26,7 +26,7 @@ export function NotificationsPhone({ data, writes, device }: { data: ChSettingsD
   return (
     <>
       <p className="ch-setm-lead">
-        Which updates reach you, and how. Changes save as you make them.{data.emailPaused && <> <EmailPaused /></>}
+        Which updates reach you, and how. Changes save as you make them.{data.role === 'coach' && !data.delivery.error && ` ${BELL_ONLY_FOR_COACH}`}{data.emailPaused && <> <EmailPaused /></>}
       </p>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       {data.delivery.error ? (
@@ -69,16 +69,23 @@ function DeliveryPhone({
   const togglePush = usePushToggle(push);
   const test = useTestPush(push);
   const [kind, setKind] = useState<string | null>(null);
-  const groups = deliveryGroupsFor(!!data.playerRouting);
+  const groups = noticeRowsFor(data.role);
   const open = groups.find((g) => g.id === kind);
   const denied = push.status === 'denied';
   const native = device.nativePush;
   // Push is off on this device: the app's own push in the iOS app, the browser's elsewhere.
   const offHere = native ? native.status !== 'granted' : push.status !== 'unsupported' && push.status !== 'subscribed';
+  // Push goes to the phones signed in to the app: with none on the account, that comes before anything about this device.
+  const pushNote =
+    data.phoneSetUp === false && native?.status !== 'granted'
+      ? 'No phone set up yet. Push starts once you sign in to the app on your phone and allow notifications.'
+      : offHere
+        ? 'Push is off on this device; push choices still apply to your other devices.'
+        : null;
   const silenced = (exempt: boolean) => quiet && !exempt;
   const summary = (g: (typeof groups)[number]) => {
     if (silenced(g.quietExempt)) return 'Paused';
-    const on = [p[g.emailKey] && 'Email', g.pushKey && p[g.pushKey] && 'Push'].filter((l): l is string => !!l);
+    const on = [g.emailKey && p[g.emailKey] && 'Email', g.pushKey && p[g.pushKey] && 'Push'].filter((l): l is string => !!l);
     return onList(on);
   };
 
@@ -112,7 +119,7 @@ function DeliveryPhone({
         </Group>
       )}
 
-      <Group title="Email and push" note={offHere ? 'Push is off on this device; push choices still apply to your other devices.' : undefined}>
+      <Group title="Email and push" note={pushNote}>
         {groups.map((g) => (
           <NavRow data-ctl="CTL-P008-065" key={g.id} label={g.label} value={summary(g)} onClick={() => setKind(g.id)} />
         ))}
@@ -145,7 +152,8 @@ function DeliveryPhone({
             ? [
                 silenced(open.quietExempt) ? 'Paused by quiet mode. Turn it off to change these.' : open.quietExempt ? `${open.label} always reach you, even in quiet mode.` : null,
                 open.pushKey ? null : 'This one is email only.',
-                emailPaused ? 'Email is paused for everyone right now.' : null,
+                open.emailKey ? null : 'This one is push only.',
+                emailPaused && open.emailKey ? 'Email is paused for everyone right now.' : null,
                 'Each switch saves as you flip it.',
               ]
                 .filter(Boolean)
@@ -155,13 +163,15 @@ function DeliveryPhone({
       >
         {open && (
           <div className="ch-setm-card">
-            <SwitchRow
-              label="Email"
-              checked={!!p[open.emailKey]}
-              disabled={silenced(open.quietExempt) || emailPaused}
-              busy={pending.has(open.emailKey)}
-              onChange={flip(open.emailKey, `${open.label.toLowerCase()} email`)}
-            />
+            {open.emailKey && (
+              <SwitchRow
+                label="Email"
+                checked={!!p[open.emailKey]}
+                disabled={silenced(open.quietExempt) || emailPaused}
+                busy={pending.has(open.emailKey)}
+                onChange={flip(open.emailKey, `${open.label.toLowerCase()} email`)}
+              />
+            )}
             {open.pushKey && (
               <SwitchRow
                 label="Push"
