@@ -72,18 +72,7 @@
     "raw-radius": 0,
     "raw-shadow": 3,
     "raw-type": 0,
-    "raw-space": 128,
-    "raw-motion": 0,
-    "keyframes": 0
-  },
-  "src/clubhouse/styles/coachhelm-ask-look.css": {
-    "hex": 0,
-    "svg-overflow-visible": 0,
-    "crh-negative-margin": 0,
-    "raw-radius": 0,
-    "raw-shadow": 1,
-    "raw-type": 0,
-    "raw-space": 2,
+    "raw-space": 123,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -99,13 +88,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/coachhelm-ask-v2.css": {
-    "hex": 6,
+    "hex": 4,
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 27,
+    "raw-shadow": 23,
     "raw-type": 0,
-    "raw-space": 211,
+    "raw-space": 201,
     "raw-motion": 3,
     "keyframes": 0
   },
@@ -114,9 +103,9 @@
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 17,
+    "raw-shadow": 13,
     "raw-type": 0,
-    "raw-space": 76,
+    "raw-space": 62,
     "raw-motion": 0,
     "keyframes": 0
   },

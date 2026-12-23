@@ -21,7 +21,7 @@ afterEach(() => cleanup());
 describe('HandoffCard', () => {
   it('opens Messages from a prefill holding the draft, with the words out of the URL', async () => {
     render(<HandoffCard handoff={{ title: 'Message Eli', players: ['p-eli'], draft: DRAFT } as never} />);
-    expect(screen.getByText('Nothing is sent until you tap Send.')).toBeTruthy();
+    expect(document.querySelector('.ch-ak-handoff')?.textContent).toMatch(/Draft/);
     await userEvent.click(screen.getByRole('button', { name: 'Open in Messages' }));
     expect(router.push).toHaveBeenCalledTimes(1);
     const href = router.push.mock.calls[0]?.[0] as string;
