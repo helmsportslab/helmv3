@@ -138,6 +138,18 @@ describe('setPushOwner', () => {
     expect(m.registerDeviceToken).toHaveBeenCalledExactlyOnceWith('phone', 'ios');
   });
 
+  it('a late answer just as the next person signs in still leaves the phone asked for them', async () => {
+    const mod = await launch();
+    await mod.initPushListeners();
+    await mod.setPushOwner('ana');
+    await mod.setPushOwner(null);
+    const signedIn = mod.setPushOwner('ben');
+    await Promise.all([m.onToken?.({ value: 'late' }), signedIn]);
+    expect(m.calls).toEqual(['register', 'unregister', 'register']);
+    await mod.setPushOwner(null);
+    expect(m.calls.at(-1)).toBe('unregister');
+  });
+
   it('keeps the address for the next person when the phone can’t stop pushes', async () => {
     m.failUnregister = true;
     const mod = await launch();

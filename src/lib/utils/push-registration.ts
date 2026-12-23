@@ -311,7 +311,7 @@ async function applyPushOwner(userId: string | null): Promise<void> {
     }
     return;
   }
-  if (askPhoneAgain) {
+  if (askPhoneAgain || phoneStopped) {
     const { PushNotifications } = await import('@capacitor/push-notifications');
     phoneStopped = false;
     await registerWithApple(PushNotifications);
