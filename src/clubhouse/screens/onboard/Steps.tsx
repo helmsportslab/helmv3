@@ -1024,7 +1024,7 @@ function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
   if (place === 'iphone') {
     return (
       <li>
-        <a data-ctl="CTL-P015-095" className="ch-ox-nextstep" href={APP_STORE_URL}>
+        <a data-ctl="CTL-P015-100" className="ch-ox-nextstep" href={APP_STORE_URL}>
           {words('In the App Store as Helm Sports Labs')}
           <Icon icon={ArrowUpRight} size={15} />
         </a>
@@ -1130,7 +1130,7 @@ function AskToJoin({ ask }: { ask: Ask }) {
 
 function AskButton({ ask }: { ask: Ask }) {
   return (
-    <Button type="submit" variant="primary" size="lg" rightIcon={Send} busy={ask.busy} disabled={!codeCanSubmit(ask.code)}>
+    <Button data-ctl="CTL-P015-101" type="submit" variant="primary" size="lg" rightIcon={Send} busy={ask.busy} disabled={!codeCanSubmit(ask.code)}>
       {ask.busy ? 'Sending…' : 'Ask to join'}
     </Button>
   );
@@ -1180,7 +1180,7 @@ export function Done({ d, finish, dir }: StepProps) {
                   Enter a team code
                 </Button>
               )}
-              {native && !ask.sent && <AskButton ask={ask} />}
+              {native && !ask.sent && <AskButton data-ctl="CTL-P015-102" ask={ask} />}
               <Button data-ctl="CTL-P015-081" variant={native && ask.sent ? 'primary' : 'ghost'} size="lg" rightIcon={native && ask.sent ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
                 Go to your dashboard
               </Button>
@@ -1218,7 +1218,7 @@ export function Done({ d, finish, dir }: StepProps) {
               Enter a team code
             </Button>
           )}
-          {native && !ask.sent && <AskButton ask={ask} />}
+          {native && !ask.sent && <AskButton data-ctl="CTL-P015-103" ask={ask} />}
           <Button data-ctl="CTL-P015-083" variant={native && ask.sent ? 'primary' : 'ghost'} size="lg" rightIcon={native && ask.sent ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
             Go to your dashboard
           </Button>

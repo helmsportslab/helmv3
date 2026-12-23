@@ -165,14 +165,14 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 7 | 15 | 48 | 3 | 10 | 3 | 3 | 10 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 148 |
+| P008 | 2 | 1 | 3 | 7 | 15 | 48 | 3 | 10 | 3 | 3 | 11 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 149 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
-| P015 | — | 7 | 2 | 3 | 12 | 24 | 28 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 122 |
+| P015 | — | 8 | 2 | 3 | 14 | 24 | 31 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 128 |
 | P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
@@ -1095,7 +1095,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80619 | CH-8019 | 06 Server / system error | `CANCELLING_A_JOIN_REQUEST_FAILS` | implemented | Cancelling a join request fails (player) |
 | 80620 | CH-8020 | 06 Server / system error | `A_COACHHELM_DASHBOARD_SWITCH_DOESNT_SAVE` | implemented | A CoachHelm dashboard switch doesn't save (coach) |
 | 80621 | CH-8021 | 06 Server / system error | `THE_TEAM_COACHHELM_SWITCH_DOESNT_SAVE` | implemented | The team CoachHelm switch doesn't save (head coach) |
-| 80622 | CH-8022 | 06 Server / system error | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | implemented | A CoachHelm priority, threshold, alert or display change doesn't save |
+| 80622 | CH-8022 | 06 Server / system error | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | implemented | A CoachHelm confidence, window or display change doesn't save |
 | 80623 | CH-8023 | 06 Server / system error | `DELETING_THE_ACCOUNT_FAILS` | implemented | Deleting the account fails |
 | 80624 | CH-8024 | 06 Server / system error | `SIGNING_OUT_FAILS` | implemented | Signing out fails |
 | 80625 | CH-8201 | 06 Server / system error | `THE_PROFILE_READ_FAILS` | implemented | The profile read fails |
@@ -1151,6 +1151,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81108 | CH-8511 | 11 Destructive | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | implemented | Decline an assistant coach request (Team, head coach) |
 | 81109 | CH-8512 | 11 Destructive | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | implemented | Delete account, when the person is the only coach of a team with players |
 | 81110 | CH-8513 | 11 Destructive | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | implemented | Save a new team timezone while events are coming (Team, head coach) |
+| 81111 | CH-8514 | 11 Destructive | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | implemented | Leave team while a round is still open (player) |
 | 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |
@@ -1167,7 +1168,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81603 | CH-8603 | 16 Micro animation | `FLIPPING_A_SWITCH` | implemented | Flipping a switch |
 | 81604 | CH-8604 | 16 Micro animation | `A_CONFIRM_OPENS` | implemented | A confirm opens |
 | 81605 | CH-8605 | 16 Micro animation | `A_TOAST_APPEARS_OR_LEAVES` | implemented | A toast appears or leaves |
-| 81606 | CH-8606 | 16 Micro animation | `MOVING_A_COACHHELM_PRIORITY` | implemented | Moving a CoachHelm priority |
+| 81606 | CH-8606 | 16 Micro animation | `MOVING_A_COACHHELM_PRIORITY` | deprecated | Retired 2026-12-23: moving a CoachHelm priority |
 | 81607 | CH-8607 | 16 Micro animation | `PRESSING_A_SECTION_OR_BUTTON` | implemented | Pressing a section or button |
 | 81608 | CH-8608 | 16 Micro animation | `ANIMATIONS_TURNED_OFF_IN_PREFERENCES` | implemented | Animations turned off in Preferences |
 | 81609 | CH-8609 | 16 Micro animation | `PHONE_OPENING_A_SECTION_FROM_THE_LIST` | implemented | Phone: opening a section from the list, and Back |
@@ -2142,6 +2143,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150206 | CH-15433 | 02 Initial loading / skeleton | `A_STAFF_INVITATION_IS_READING_THE_SESSION` | implemented | A staff invitation is reading the session, or the accept or sign-up is in flight |
 | 150207 | CH-15435 | 02 Initial loading / skeleton | `THE_DEMO_IS_CHECKING_WHO_IS_SIGNED` | implemented | The demo is checking who is signed in, or entering |
 | 150208 | CH-15436 | 02 Initial loading / skeleton | `A_TEAM_CODE_IS_BEING_TAKEN_TO` | implemented | A team code is being taken to its team |
+| 150209 | CH-15437 | 02 Initial loading / skeleton | `THE_EMAIL_CHANGE_LINK_HAS_LANDED_AND` | implemented | The email-change link has landed and this browser’s session is being read |
 | 150301 | CH-15402 | 03 Background loading / refresh | `A_SIGN_IN_IS_IN_FLIGHT` | implemented | A sign-in is in flight (and stays so while it navigates away) |
 | 150302 | CH-15420 | 03 Background loading / refresh | `RESET_PASSWORD_A_LINK_IS_BEING_ASKED` | implemented | Reset password: a link is being asked for |
 | 150401 | CH-15301 | 04 Empty | `THERE_IS_AN_EARLIER_VISIT_AND_NOTHING` | implemented | There is an earlier visit and nothing new since |
@@ -2159,6 +2161,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150510 | CH-15141 | 05 Validation | `JOIN_A_TEAM_FEWER_THAN_FOUR_CHARACTERS` | implemented | Join a team: fewer than four characters |
 | 150511 | CH-15142 | 05 Validation | `STAFF_INVITATION_THE_ACCOUNT_FORM_IS_MISSING` | implemented | Staff invitation: the account form is missing something |
 | 150512 | CH-15143 | 05 Validation | `DEMO_ENTRY_AND_THE_NEW_COACHS_QUESTIONS` | implemented | Demo entry and the new coach's questions: an answer is missing |
+| 150513 | CH-15122 | 05 Validation | `SIGN_UP_LAST_STEP_IN_THE_IPHONE` | implemented | Sign up, last step, in the iPhone app: the request to join a team was sent |
+| 150514 | CH-15123 | 05 Validation | `THE_SAME_REQUEST_WAS_REFUSED_OR_DID` | implemented | The same request was refused or did not send |
 | 150601 | CH-15001 | 06 Server / system error | `THE_SERVER_REFUSES_THE_CREDENTIALS` | implemented | The server refuses the credentials ("Invalid login credentials") |
 | 150602 | CH-15002 | 06 Server / system error | `THE_EMAIL_IS_NOT_CONFIRMED` | implemented | The email is not confirmed |
 | 150603 | CH-15003 | 06 Server / system error | `TOO_MANY_SIGN_IN_ATTEMPTS` | implemented | Too many sign-in attempts |
@@ -2211,9 +2215,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150729 | CH-15971 | 07 Network / offline | `THE_DEMO_IS_OPENED_BY_SOMEONE_ALREADY` | implemented | The demo is opened by someone already signed in |
 | 150730 | CH-15972 | 07 Network / offline | `MESSAGE_DEMO_SESSION_EXPIRED` | implemented | `?message=demo_session_expired` |
 | 150731 | CH-15973 | 07 Network / offline | `GOLF_DEMO_C_NAMES_A_COACH_IN` | implemented | `/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`) |
+| 150732 | CH-15980 | 07 Network / offline | `GOLF_CONFIRM_EMAIL_THE_LINK_WAS_GOOD` | implemented | `/golf/confirm-email`: the link was good and the change is made, on any device |
+| 150733 | CH-15981 | 07 Network / offline | `THE_FIRST_OF_THE_TWO_LINKS_WAS` | implemented | The first of the two links was opened (both addresses must agree) |
+| 150734 | CH-15982 | 07 Network / offline | `THE_LINK_WAS_USED_IS_OVER_AN` | implemented | The link was used, is over an hour old, or brought no answer |
 | 150801 | CH-15902 | 08 Permission / authorization | `WHERE_A_SIGN_IN_GOES` | implemented | Where a sign-in goes |
 | 150802 | CH-15903 | 08 Permission / authorization | `THE_WELCOME_IS_OPENED_WITH_A_SESSION` | implemented | The welcome is opened with a session the auth server has ruled invalid |
-| 150901 | CH-15904 | 09 Success | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | implemented | `/golf/login?message=` names a notice |
+| 150901 | CH-15904 | 09 Success | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | implemented | `/golf/login?message=` names a notice, or `?error=` says a link could not finish |
 | 150902 | CH-15921 | 09 Success | `A_RESET_LINK_IS_ASKED_FOR_AND_2` | implemented | A reset link is asked for and the server accepts (its answer is the same whether or not the address has an account) |
 | 151201 | CH-15901 | 12 State preservation | `THE_PERSON_CAME_FROM_AN_INVITE_LINK` | implemented | The person came from an invite link or a demo link |
 | 151202 | CH-15920 | 12 State preservation | `FORGOT_PASSWORD_IS_CLICKED` | implemented | "Forgot password?" is clicked |

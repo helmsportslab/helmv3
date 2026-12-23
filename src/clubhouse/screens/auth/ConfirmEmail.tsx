@@ -105,7 +105,7 @@ function Result({ result, here, focusOnMount, onGo }: { result: ConfirmEmailResu
           {line}
         </p>
       ))}
-      <GateKey
+      <GateKey data-ctl="CTL-P015-099"
         idle={here ? 'Continue to GolfHelm' : 'Sign in'}
         working="Opening…"
         busy={busy}

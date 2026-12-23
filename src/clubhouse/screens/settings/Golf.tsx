@@ -113,10 +113,10 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           description={FINISH_ROUND_FIRST}
           footer={
             <>
-              <Button variant="secondary" onClick={clearOpenRound}>
+              <Button data-ctl="CTL-P008-110" variant="secondary" onClick={clearOpenRound}>
                 Not now
               </Button>
-              <Button href={continueRoundHref(openRound?.id ?? '')}>Open the round</Button>
+              <Button data-ctl="CTL-P008-111" href={continueRoundHref(openRound?.id ?? '')}>Open the round</Button>
             </>
           }
         />

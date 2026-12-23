@@ -14574,6 +14574,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/calendar/rsvp.ts",
+          "anchor": "src/lib/golf/coachless-teams"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/calendar/rsvp.ts",
           "anchor": "src/lib/golf/player-profiles"
         }
       ]
@@ -18588,6 +18593,18 @@
           "kind": "import_graph",
           "path": "src/app/lifting/actions/invites.ts",
           "anchor": "src/lib/lifting/invite-email"
+        }
+      ]
+    },
+    {
+      "source": "email_outbound",
+      "target": "player_coachhelm_development",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/notifications/email.ts",
+          "anchor": "src/lib/coachhelm/v3/notifications/types"
         }
       ]
     },
@@ -24049,6 +24066,11 @@
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/__tests__/notice-rows.test.ts",
+          "anchor": "src/lib/notifications/email"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/notifications/dispatch.ts",
           "anchor": "src/lib/notifications/email"
         }
@@ -26820,6 +26842,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/teams.ts",
           "anchor": "src/lib/golf/own-inactive-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/leave-team-words"
         },
         {
           "kind": "import_graph",

@@ -365,6 +365,7 @@ count. Unsaved edits have their own confirms (category 12).
 | 81108 | CH-8511 | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | Decline an assistant coach request (Team, head coach) |
 | 81109 | CH-8512 | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | Delete account, when the person is the only coach of a team with players |
 | 81110 | CH-8513 | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | Save a new team timezone while events are coming (Team, head coach) |
+| 81111 | CH-8514 | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | Leave team while a round is still open (player) |
 
 ## 12 — State preservation
 

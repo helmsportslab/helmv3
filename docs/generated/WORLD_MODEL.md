@@ -146,7 +146,7 @@ CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
 Outbound Customer Email (kill switch) · active · criticality high · owner founder
 
-- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 12 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -216,7 +216,7 @@ Supabase Database Observability — Zero-Cost Error/Health Control Plane · acti
 
 Player CoachHelm And Development · active · criticality high · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 28 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_focus_area_criteria`, `golf_focus_area_practice_sessions`
 - **RPCs:** `get_player_hub_announcements`, `golf_team_class_day`, `ingest_external_round_atomic`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -458,6 +458,7 @@ Team Operations · active · criticality high · owner product
 | `email_outbound` | `admin_platform` | import_graph (weak) |
 | `email_outbound` | `auth_onboarding_join` | import_graph (weak) |
 | `email_outbound` | `lift_lab` | import_graph (weak) |
+| `email_outbound` | `player_coachhelm_development` | import_graph (weak) |
 | `feature_awareness_system` | `admin_incidents` | feature_doc_contract |
 | `feature_awareness_system` | `admin_platform` | feature_doc_contract |
 | `feature_awareness_system` | `admin_reliability_collector` | feature_doc_contract |

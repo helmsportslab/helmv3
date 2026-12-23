@@ -54,6 +54,7 @@ The welcome draws its frame and the painted course at once and streams the greet
 | 150206 | CH-15433 | `A_STAFF_INVITATION_IS_READING_THE_SESSION` | A staff invitation is reading the session, or the accept or sign-up is in flight |
 | 150207 | CH-15435 | `THE_DEMO_IS_CHECKING_WHO_IS_SIGNED` | The demo is checking who is signed in, or entering |
 | 150208 | CH-15436 | `A_TEAM_CODE_IS_BEING_TAKEN_TO` | A team code is being taken to its team |
+| 150209 | CH-15437 | `THE_EMAIL_CHANGE_LINK_HAS_LANDED_AND` | The email-change link has landed and this browser’s session is being read |
 
 ## 03 — Background loading / refresh
 
@@ -109,6 +110,8 @@ today's page does; editing clears it.
 | 150510 | CH-15141 | `JOIN_A_TEAM_FEWER_THAN_FOUR_CHARACTERS` | Join a team: fewer than four characters |
 | 150511 | CH-15142 | `STAFF_INVITATION_THE_ACCOUNT_FORM_IS_MISSING` | Staff invitation: the account form is missing something |
 | 150512 | CH-15143 | `DEMO_ENTRY_AND_THE_NEW_COACHS_QUESTIONS` | Demo entry and the new coach's questions: an answer is missing |
+| 150513 | CH-15122 | `SIGN_UP_LAST_STEP_IN_THE_IPHONE` | Sign up, last step, in the iPhone app: the request to join a team was sent |
+| 150514 | CH-15123 | `THE_SAME_REQUEST_WAS_REFUSED_OR_DID` | The same request was refused or did not send |
 
 ## 06 — Server / system error
 
@@ -191,6 +194,9 @@ A sign-in that cannot reach the server says so (CH-15004).
 | 150729 | CH-15971 | `THE_DEMO_IS_OPENED_BY_SOMEONE_ALREADY` | The demo is opened by someone already signed in |
 | 150730 | CH-15972 | `MESSAGE_DEMO_SESSION_EXPIRED` | `?message=demo_session_expired` |
 | 150731 | CH-15973 | `GOLF_DEMO_C_NAMES_A_COACH_IN` | `/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`) |
+| 150732 | CH-15980 | `GOLF_CONFIRM_EMAIL_THE_LINK_WAS_GOOD` | `/golf/confirm-email`: the link was good and the change is made, on any device |
+| 150733 | CH-15981 | `THE_FIRST_OF_THE_TWO_LINKS_WAS` | The first of the two links was opened (both addresses must agree) |
+| 150734 | CH-15982 | `THE_LINK_WAS_USED_IS_OVER_AN` | The link was used, is over an hour old, or brought no answer |
 
 ## 08 — Permission / authorization
 
@@ -222,7 +228,7 @@ address has an account, so the page never says one exists.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 150901 | CH-15904 | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | `/golf/login?message=` names a notice |
+| 150901 | CH-15904 | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | `/golf/login?message=` names a notice, or `?error=` says a link could not finish |
 | 150902 | CH-15921 | `A_RESET_LINK_IS_ASKED_FOR_AND_2` | A reset link is asked for and the server accepts (its answer is the same whether or not the address has an account) |
 
 ## 10 — Warning
