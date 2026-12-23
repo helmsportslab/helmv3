@@ -32,7 +32,7 @@ describe('Team Hub "Next up" tab rules (docs/clubhouse/team-hub SPEC 2)', () => 
     });
     expect(b).toEqual({
       ann: { count: 1, late: false },
-      tasks: { count: 1, late: true },
+      tasks: { count: 1, late: false },
     });
   });
 

@@ -37,15 +37,15 @@ function Board({ p }: { p: HubNextProps }) {
     <HubCard title="This season’s tasks" id="ch-hn-board">
       <div className="ch-hn-sum">
         <span>
-          <HubFigure value={f.open} />
+          <HubFigure value={f.open} order={0} />
           <span>open</span>
         </span>
         <span className={f.overdue ? 'is-warn' : undefined}>
-          <HubFigure value={f.overdue} />
+          <HubFigure value={f.overdue} order={0} />
           <span>overdue</span>
         </span>
         <span>
-          <HubFigure value={f.complete} />
+          <HubFigure value={f.complete} order={0} />
           <span>complete</span>
         </span>
       </div>

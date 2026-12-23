@@ -15,7 +15,7 @@ export function hubTabDir(from: ChHubTab, to: ChHubTab, role: ChTeamHub['role'])
 
 export interface HubTabBadge {
   count: number;
-  /** In the warning color, and only then: something on the tab is overdue. */
+  /** Brass: a player's Tasks badge when any open task is overdue. */
   late: boolean;
 }
 
@@ -45,7 +45,7 @@ export function hubTabBadges(i: {
     const open = i.tasks.filter((t) => !i.isDone(t));
     const late = open.filter((t) => t.status === 'overdue').length;
     if (i.role === 'coach') {
-      if (late) out.tasks = { count: late, late: true };
+      if (late) out.tasks = { count: late, late: false };
     } else if (open.length) {
       out.tasks = { count: open.length, late: late > 0 };
     }

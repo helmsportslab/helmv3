@@ -44,13 +44,14 @@ widen `SLIDE` with a `distance` and `tween` option or accept 12px and the spring
 | Motion | Full | Token | Fade / Off |
 | ------ | ---- | ----- | ---------- |
 | Cards enter | Each card (`.ch-hub-step`, order in `--i`) rises from `translateY(10px)` with opacity 0 → 1, 460ms, starting 60ms after the panel, 40ms apart, at most 8 steps (card 9 onward shares step 8) | `--ch-hub-cascade-start` 60ms, `--ch-hub-cascade-step` 40ms, `--ch-hub-cascade-dur` 460ms | none: cards are simply there with the panel |
-| When | The first time a tab is shown in a visit. Not on the tab the page opens on, a return to a tab already shown, a refresh, or a Try again that succeeds on one card (that card alone rises) | — | — |
+| When | On a tab switch and on first paint after loading. Not on a refresh, a Try again that succeeds on one card (that card alone rises), or a return within the same tab | — | — |
 
 ## 4. Count-ups (exception)
 
 | Motion | Full | Token | Fade / Off |
 | -------- | ------ | ------- | ------------ |
-| Change | what is on screen → new over 360ms when the value changes in place by 3 or more (acknowledge, tick, delete); a smaller change is set at once | `--ch-dur-marks` 360ms | at once |
+| Entrance | 0 → value over 520ms when the tab opens, timed with the card's cascade step | `--ch-dur-reveal` 520ms | final value at once |
+| Change | old → new over 360ms when the value changes in place (acknowledge, tick, delete) | `--ch-dur-marks` 360ms | at once |
 | Easing | Solved on `CH_EASE_IOS` (a cubic-bezier solver, not a linear tick), rounded to whole numbers, tabular figures so nothing shifts | — | — |
 | Where | Waiting on figures, read margin "X of 10", Tasks board figures, Travelers "8 of 10", countdown days | — | — |
 | A11y | The element carries the final value in `aria-label` from the first frame; the counting text is `aria-hidden` | — | — |
@@ -90,3 +91,32 @@ Hub's figures count (Nick's word). See `components/use-count-up.ts`.
 | `--ch-hub-pane-dx` | 14px | proposed |
 | `--ch-hub-cascade-start` / `step` / `dur` / `max` | 60ms / 40ms / 460ms / 8 | proposed (exception) |
 | `--ch-hub-menu-in` / `out` | 220 / 140ms | proposed |
+
+## 8. The board of score slips (RD-003, option C)
+
+This replaces sections 1 to 3 (the thumb, the panel swap and the in-tab
+cascade) for the page: they have nothing left to move. The numbers are
+`CH_HUB_SLIPS` in `lib/motion.ts`. Only transform, opacity and clip-path move.
+In **fade** every row below is one 180 ms crossfade; in **off** each lands on
+its final frame.
+
+| Motion | Trigger | Full | Notes |
+| -------- | --------- | ------ | ------- |
+| Tiles rise | First view of the session | 10px up and in, 520ms iOS curve; tile i starts 150 + 35 x i ms, held at six steps | Never on a revisit or over server HTML |
+| Counts | with the tiles | From +120ms of a tile's rise, 520ms ease-out | `HubFigure` |
+| Greens strip | with its tile | Hole h fills at +260 + 20 x h ms | hits only |
+| Meters, papers | with their tiles | From +260ms | grow from the axis; fan out |
+| Press | pointer down | scale .97 in 110ms, back in 280ms | Reduce Motion: pressed tint, no scale |
+| Open | Tile pressed | The workspace grows from the tile's own box (clip-path, the tile's radius to the full area), 520ms iOS curve; the tile's face fades over the first 180ms; the scrim fades in over 260ms | Desktop clamps the tile's box into the panel |
+| Rise inside | with the open | Title, line and rows rise 10px from +120ms, 40ms apart, 260ms each, at most eight | |
+| Back | Close, Esc, scrim, Back | Shrinks to the tile over 312ms, its face fading from 156ms; the scrim fades with it | Phone edge swipe slides off instead, no shrink |
+| Back, no tile | tile moved, breakpoint changed | One 180ms fade | |
+| Deep link | `?tab=` | The workspace at once, with a 180ms fade | |
+
+Interruptions: a scroll, a press or new data finishes what is moving. Back
+while it opens reverses the grow over the share of the 312ms that is left. A
+second tile press waits for the settle. Leaving the page cancels everything.
+Focus goes to the title on open and back to the tile on settle.
+
+The arrival and the workspace are Web Animations, not `motion/react`
+components, because they animate over server-drawn tiles and a native dialog.
