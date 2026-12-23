@@ -1,9 +1,11 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import { useState, type ReactNode } from 'react';
 import type { ChPlayerPracticeHome } from '../../data/practice-home-shape';
-import { formatWith } from '../../lib/dates';
+import { clockBare } from '../../data/practice-home-time';
+import { listInWords } from '../../lib/hub-tab-logic';
 import { useNow } from '../../lib/use-now';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
@@ -34,7 +36,7 @@ const HOME_STOPS = 3;
 export function NowStop({ stop, now, zone, nextTime, score = null }: { /** The drill's own score entry (PRAC-C15). */ score?: ReactNode; stop: PlayerStop; now: number; zone?: string; nextTime?: string }) {
   if (stop.startsAt == null || stop.endsAt == null) return null;
   const minLeft = Math.max(1, Math.ceil((stop.endsAt - now) / 60_000));
-  const until = zone ? formatWith(new Date(stop.endsAt), { hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(/\s?[AP]M$/, '') : nextTime;
+  const until = zone ? clockBare(new Date(stop.endsAt), zone) : nextTime;
   const left = Math.max(0, Math.min(1, (stop.endsAt - now) / Math.max(60_000, stop.endsAt - stop.startsAt)));
   return (
     <div className="ch-prc-plynow" data-ch="player-now">
@@ -119,8 +121,8 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
                   ))}
                 </span>
                 <span>
-                  <b>Group {next.group.name}</b>
-                  {next.group.mates.length > 0 && ` · with ${next.group.mates.join(' and ')}`}
+                  <b>{groupLabel(next.group.name)}</b>
+                  {next.group.mates.length > 0 && ` · with ${listInWords(next.group.mates)}`}
                 </span>
               </div>
             )}
@@ -135,8 +137,8 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
           {ownWork}
           {stops.length > 0 && (
             <section className="art" aria-label="Your stops">
-              {(ticking && stops[0]?.now && stops[0].endsAt != null ? stops.slice(1) : stops).map((s) => (
-                <div className="stop" key={s.time + s.place} aria-current={s.now ? 'step' : undefined}>
+              {(ticking && stops[0]?.now && stops[0].endsAt != null ? stops.slice(1) : stops).map((s, i) => (
+                <div className="stop" key={`${s.startsAt ?? s.time}:${i}`} aria-current={s.now ? 'step' : undefined}>
                   <span className="tm ch-num">{s.time}</span>
                   <div>
                     <div className="pl">{s.place}</div>
@@ -161,7 +163,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
         <EmptyState
           compact
           kind="first-run"
-          title="No practice coming up"
+          title="No practices coming up"
           body="When your coach adds one, its time and place show here, then its plan."
           code="CH-13397"
           action={

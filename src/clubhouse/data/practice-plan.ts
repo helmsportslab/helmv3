@@ -1,6 +1,7 @@
 import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { formatWith } from '../lib/dates';
+import { clockAt, clockBare, clockRange } from './practice-home-time';
 import { createClient } from '@/lib/supabase/server';
 import { activeBody, arriveAt, parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillDrift, drillKey, layoutDrillRefs, rosterGaps, rosterOut, shortenedOverrun, versionDrills, versionEventEnd, type DrillCard, type DrillDrift, type DrillSnapshot, type Overrun } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
@@ -279,7 +280,6 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
   const start = new Date(ctx.event.start_time);
   const zone = ctx.zone;
   const mine = toPlayerPlan(body, playerId, start);
-  const clockOf = (d: Date) => formatWith(d, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }).replace(/\s?[AP]M$/, '');
   const group = body.groups.find((g) => g.players.includes(playerId)) ?? null;
   const nowAt = mine.stops.findIndex((s) => s.start <= now && now < s.end);
   const nextAt = nowAt >= 0 ? nowAt + 1 : mine.stops.findIndex((s) => s.start > now);
@@ -294,7 +294,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
       context: day,
       starts: { at: +start, time: formatWith(start, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }) },
       title: row.title || 'Practice plan',
-      when: [end ? `${clockOf(start)} to ${clockOf(end)}` : clockOf(start), arrive && `Be there at ${clockOf(arrive)}`, body.place || ctx.event.location].filter(Boolean).join(' · '),
+      when: [clockRange(start, end, zone), arrive && `Be there at ${clockAt(arrive, zone)}`, body.place || ctx.event.location].filter(Boolean).join(' · '),
       focus: body.focus,
       group: group ? { name: group.name, me: (ctx.names.get(playerId) ?? '').split(' ')[0] || undefined, mates: group.players.filter((p) => p !== playerId).map((p) => (ctx.names.get(p) ?? '').split(' ')[0]!).filter(Boolean) } : null,
       stops: mine.stops.map((s, i) => {
@@ -302,11 +302,10 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
         // R12: the drill as it was published, from the version's own freeze, never the bank as it is today.
         const ref = stopDrillRef(body, s);
         const card = (ref && frozen?.[drillKey(ref)]) ?? null;
-        return { startsAt: +s.start, endsAt: +s.end, time: clockOf(s.start), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, blockId: s.blockId, ...(ref ? { drillId: ref.id } : {}), ...(card ? { drill: playerDrill(card) } : {}) };
+        return { startsAt: +s.start, endsAt: +s.end, time: clockBare(s.start, zone), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, blockId: s.blockId, ...(ref ? { drillId: ref.id } : {}), ...(card ? { drill: playerDrill(card) } : {}) };
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,
-      documents: { label: 'Team Hub › Documents › Practice plans', href: '/golf/dashboard/team-hub?tab=docs' },
       planHref: `/golf/dashboard/practice/plan/${planId}?view=sheet`,
     },
   };

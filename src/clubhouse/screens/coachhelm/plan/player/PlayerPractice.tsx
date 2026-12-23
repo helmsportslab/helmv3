@@ -1,8 +1,9 @@
 'use client';
 
-import { Button } from '../../../../ui/Button';
+import { groupLabel } from '@/lib/golf/group-label';
 
 import { Avatar } from '../../../../ui/Avatar';
+import { listInWords } from '../../../../lib/hub-tab-logic';
 
 import { CH_SECTION_ICON } from '../../../../shell/nav';
 import { useSearchParams } from 'next/navigation';
@@ -49,7 +50,6 @@ export interface PlayerPracticeData {
   notes?: string | null;
   group: { name: string; mates: string[]; me?: string } | null;
   stops: PlayerStop[];
-  documents: { label: string; href: string } | null;
   planHref: string | null;
 }
 
@@ -116,8 +116,8 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
               ))}
             </span>
             <span>
-              <b>Group {data.group.name}</b>
-              {data.group.mates.length > 0 && ` · with ${data.group.mates.join(' and ')}`}
+              <b>{groupLabel(data.group.name)}</b>
+              {data.group.mates.length > 0 && ` · with ${listInWords(data.group.mates)}`}
             </span>
           </div>
         )}
@@ -136,7 +136,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
       {tab === 'mine' && stops.length === 0 ? (
         <EmptyState kind="first-run" title="No stops for you in this one" body="Your coach hasn’t put you in a group on this plan yet." />
       ) : tab === 'mine' ? (
-        // Each view fails on its own (GAP-S-10, CH-13204): the head, the switch and Documents stay.
+        // Each view fails on its own (GAP-S-10, CH-13204): the head and the switch stay.
         <SectionBoundary surface="practice.plan.stops" label="Your stops" code="CH-13204">
           {!phone ? (
             <div className="ch-cpv-ply__cols">
@@ -145,7 +145,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
           ) : (
             <section className="art" aria-label="Your stops">
               {stops.map((s, i) => (
-                <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={s.time + s.place} data-kind={s.kind}>
+                <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={`${s.startsAt ?? s.time}:${i}`} data-kind={s.kind}>
                   <span className="tm ch-num">{s.time}</span>
                   <div>
                     <div className="pl">{s.place}</div>
@@ -168,17 +168,6 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
         <SectionBoundary surface="practice.plan.sheet" label="Your sheet" code="CH-13204">
           {everyone}
         </SectionBoundary>
-      )}
-      {data.documents && (
-        <section className="art is-docs">
-          <a data-ctl="CTL-P013-219" className="docrow" href={data.documents.href}>
-            <span className="t">In Documents</span>
-            <span className="m">{data.documents.label}</span>
-          </a>
-          <Button data-ctl="CTL-P013-220" variant="secondary" size="sm" onClick={() => setTab('all')}>
-            Open the plan
-          </Button>
-        </section>
       )}
     </main>
   );

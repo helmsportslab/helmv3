@@ -3105,8 +3105,10 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-a-kept-score-saves-for-its-writer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-an-old-score-waits-for-its-player.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-called-off-plans-templates-and-arrival.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-drills-groups-templates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-no-practice-in-the-past.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-one-practice-time.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-practice-says-what-is-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-print-pairings-and-past-practices.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-scores-at-the-drill.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-signing-out-asks-about-old-scores.md` | current | - | - | - | - |

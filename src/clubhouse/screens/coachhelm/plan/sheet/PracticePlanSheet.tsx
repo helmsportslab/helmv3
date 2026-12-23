@@ -1,3 +1,4 @@
+import { groupLabel } from '@/lib/golf/group-label';
 import { Fragment } from 'react';
 import type { PlanSheetModel, PlanSheetSection, SheetStation } from './plan-sheet-model';
 
@@ -41,7 +42,7 @@ export function PracticePlanSheet({ plan, density = 'phone', part = 'all', draft
               <div key={g.letter} className={`pp-g g-${g.letter}`}>
                 <span className="gh">
                   <Gd letter={g.letter} />
-                  Group {g.letter}
+                  {groupLabel(g.letter)}
                 </span>
                 <ul>
                   {g.names.map((n, i) => (

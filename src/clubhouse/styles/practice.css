@@ -203,6 +203,9 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
   letter-spacing: var(--ch-track-12);
   color: var(--ch-text-tertiary);
 }
+.ch-prc-tile__none.is-away {
+  color: var(--ch-text-secondary);
+}
 .ch-prc-tile__it {
   display: grid;
   gap: 4px;
@@ -2515,7 +2518,22 @@ main.ch-prc-planpage > .ch-backlink {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* Finding a drill: the search, then the areas. */
+/* A press inside a line of words ("You already have a group with that name. Open it"): the line's own ink, with a full finger's height around it. */
+.ch-prc-inlinelink {
+  margin: 0;
+  margin-block: -12px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Finding a drill: the search, then the areas, then how long it runs and whether it takes a score. */
 .ch-prc-find {
   display: grid;
   gap: 12px;
@@ -2525,10 +2543,15 @@ main.ch-prc-planpage > .ch-backlink {
   gap: 8px;
   min-width: 0;
 }
+.ch-prc-find__more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* One line on a Mac: the search at a field's width, the areas beside it. */
+  /* One line on a Mac: the search at a field's width, the areas beside it, the length and Scored at the end. */
   .ch-prc-find {
-    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) auto;
     align-items: center;
   }
   /* The drills as a shelf, each its own card, three across at the page's width; every card in a row is as tall as its tallest. */

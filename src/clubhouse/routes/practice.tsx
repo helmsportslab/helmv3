@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/States';
 import { RefreshNotice } from '../ui/RefreshNotice';
+import { ClubhouseNotFound } from '../shell/NotFound';
 import { notFound, redirect } from 'next/navigation';
 import { isUuid } from '@/lib/utils/uuid';
 import { createClient } from '@/lib/supabase/server';
@@ -26,7 +27,7 @@ import { PracticeHome } from '../screens/practice/PracticeHome';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { Builder } from '../screens/practice/builder/Builder';
 import { activeBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
-import { loadDrill, loadDrills, loadGroups, loadTemplates } from '../data/practice-library';
+import { loadDrill, loadDrills, loadGroups, loadSavedGroups, loadTemplates } from '../data/practice-library';
 import { DrillPage, DrillsPage, GroupsPage, TemplatesPage } from '../screens/practice/LibraryPages';
 import { PLAN_STARTERS } from '../screens/practice/starters';
 import { loadPracticeInsights } from '../data/practice-insights';
@@ -270,30 +271,40 @@ export async function PracticeBuilderRoute({ planId, fill, step }: { planId: str
   if (team?.role === 'player' || (!team && pickGolfDashboardRole(session) === 'player')) redirect(`/golf/dashboard/practice/plan/${planId}`);
   if (!team) return NO_TEAM;
   // R12's drift is its own read beside the builder's: it never fails the builder, and says nothing when it can't see.
-  const [load, drift] = await Promise.all([loadPlanForBuilder(planId), loadPlanDrift(planId)]);
+  const [load, drift, savedGroups] = await Promise.all([loadPlanForBuilder(planId), loadPlanDrift(planId), loadSavedGroups(team.teamId)]);
   if (load.status === 'unavailable') return OFF;
   if (load.status === 'failed') return failed('This plan', 'ch-page ch-prc-planpage');
   if (load.status !== 'ready') notFound();
   // Another team's plan, by its address, is not found here: a coach edits in their active team (audit 1 Dec 2026, P1).
   if (load.data.teamId !== team.teamId) notFound();
-  return <Builder key={`${planId}:${load.data.version}`} data={load.data} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
+  return <Builder key={`${planId}:${load.data.version}`} data={{ ...load.data, savedGroups }} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
 }
 
+/**
+ * PRAC-C46: what a player sees at a plan they can't open. A draft, a plan taken down and an address that was never one read the same,
+ * so the page neither says a plan was deleted when it is only being written nor tells a player there is a draft.
+ */
+const PLAN_NOT_UP = <ClubhouseNotFound title="This plan isn’t up right now" body="Your coach may not have posted it yet, or took it down. Your practices are all in Practice." back={{ href: '/golf/dashboard/practice', label: 'Back to Practice' }} />;
+
 export async function PracticePlanRoute({ planId }: { planId: string }) {
-  idOrNotFound(planId);
   const session = await getGolfSessionProfile();
   if (!session) redirect('/golf/dashboard/calendar');
   // The dashboard's role and active team (resolveClubhouseTeam), the rule Home and the shell use (audit 1 Dec 2026, P1).
   const team = await resolveClubhouseTeam(session);
   if (!team) return NO_TEAM;
   const player = team.role === 'player' ? { id: team.playerId } : null;
+  if (player && !isUuid(planId)) return PLAN_NOT_UP;
+  idOrNotFound(planId);
   const load = player ? await playerPlanOnce(planId, player.id) : await coachPlanOnce(planId);
   // Practice not on this database yet is its own state, the one the tab shows: never "it may have been removed".
   if (load.status === 'unavailable') return OFF;
   // A failed read is "didn't load" with Try again (GAP-S-03); only an answer of no plan (deleted, another team's, or not
   // published yet for a player) is the not-found page.
   if (load.status === 'failed') return failed('This plan', 'ch-page ch-prc-planpage');
-  if (load.status !== 'ready') notFound();
+  if (load.status !== 'ready') {
+    if (player) return PLAN_NOT_UP;
+    notFound();
+  }
   // Another team's plan, by its address, is not found: a coach works in their active team (audit 1 Dec 2026, P1).
   if (!player && load.coach?.teamId !== team.teamId) notFound();
   if (player) {

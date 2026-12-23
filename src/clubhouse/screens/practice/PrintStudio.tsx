@@ -1,5 +1,6 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { Printer } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { useRouter } from 'next/navigation';
@@ -201,7 +202,7 @@ function PocketCard({ plan, group, qr, draft }: { plan: PlanSheetModel; group: P
     <article className="ch-prt-card">
       <header>
         <span>
-          Group {group.letter} · {group.names.join(', ')}
+          {groupLabel(group.letter)} · {group.names.join(', ')}
         </span>
         <span className="ch-num">
           {draft ? 'Draft · ' : ''}

@@ -53,6 +53,8 @@ export interface ChPracticeTile {
   day: string;
   date: string;
   today: boolean;
+  /** The team is on a trip that day (EAR-C51): its name, as Team Hub calls it. */
+  away?: string;
   /** `hasPlan`, `title` and `place` come on a player's tiles only: a practice with no plan yet is one of the day's, and Home names it. */
   items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null; hasPlan?: boolean; title?: string; place?: string }>;
 }
@@ -85,6 +87,11 @@ export interface ChPracticeUpNext {
   minutes?: number;
   /** PRAC-C8: a published plan has edits players don't have yet: how long the plan is with them. The blocks above are never these. */
   draftMinutes?: number;
+  /** PRAC-C33: the draft's blocks, and what the builder says is wrong with it: they choose the lead key. On a draft only. */
+  blocks?: number;
+  errors?: number;
+  /** PRAC-C34: minutes left open between the plan's last block and the practice's end, from OPEN_FROM up. */
+  openMin?: number;
   /** The live version of an edited plan didn't read: the card says so and draws no blocks, never the edits. */
   liveUnread?: boolean;
   planHref: string | null;
@@ -204,6 +211,8 @@ export interface ChBuilderData {
   liveBody?: PlanBodyV2 | null;
   /** This practice is one of a series: moving it says only this one moves. */
   inSeries?: boolean;
+  /** The team's saved groups, for "Use saved groups" (PRAC-C40). None when they didn't read. */
+  savedGroups?: Array<{ id: string; name: string; playerIds: string[] }>;
   title: string;
   /** "Thu, Nov 5 · 2:00 to 5:00 PM · Lakeside". */
   meta: string;

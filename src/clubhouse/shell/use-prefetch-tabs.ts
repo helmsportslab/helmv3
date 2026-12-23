@@ -79,6 +79,16 @@ export function whenIdle(run: () => void, timeout = 2000): () => void {
   };
 }
 
+/** The page showing, fetched again where it stands. It drops every page Next held, so all but this one count as not held. */
+function refreshInPlace(router: Router, current: string): void {
+  router.refresh();
+  const at = Date.now();
+  for (const href of fetchedAt.keys()) fetchedAt.set(href, null);
+  shownAt.clear();
+  fetchedAt.set(current, at);
+  shownAt.set(current, at);
+}
+
 /** Whether the document's first page is still to be seen: a hook mounted after it (a remount) did not load the page. */
 let documentPage = true;
 
@@ -146,12 +156,7 @@ export function usePrefetchTabs(hrefs: readonly string[], current: string, secti
       // which drops every page Next held and empties its back/forward cache.
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
-          router.refresh();
-          const at = Date.now();
-          for (const href of fetchedAt.keys()) fetchedAt.set(href, null);
-          shownAt.clear();
-          fetchedAt.set(current, at);
-          shownAt.set(current, at);
+          refreshInPlace(router, current);
           const later = window.setTimeout(() => {
             cancel = whenIdle(fetchOthers);
           }, 1000);
@@ -431,6 +436,43 @@ export function useIdleFetchAhead(hrefs: readonly string[]): void {
       for (const href of key.split('|')) prefetchOnPress(router, href, now);
     });
   }, [key, router]);
+}
+
+/**
+ * A page's own tabs where each is an address of its own (Practice's Plans, Drills, Groups and Templates; EAR-C1). The others are fetched
+ * whole once this one has settled, and again as a finger lands on one, so a switch swaps the page under the bar instead of drawing the
+ * route's outline first. The strip's contract holds: a page held for more than 30s is shown at once and brought up to date in place.
+ * `strip`: this address is one of the strip's own, which already keeps it (usePrefetchTabs). Returns the press for a tab.
+ */
+export function useSideTabs(hrefs: readonly string[], current: string, { strip = false, off = false }: { strip?: boolean; off?: boolean } = {}): (href: string) => void {
+  const router = useContext(AppRouterContext) as Router | null;
+  const key = hrefs.join('|');
+  useEffect(() => {
+    if (!router || off) return;
+    const others = () => {
+      for (const href of key.split('|')) if (href !== current) prefetchOnPress(router, href, Date.now());
+    };
+    if (strip) return whenIdle(others);
+    const now = Date.now();
+    const at = fetchedAt.get(current);
+    const shown = shownAt.get(current);
+    const stale = needsRefresh(at, shown, now);
+    if (!held(at, shown, now)) fetchedAt.set(current, now);
+    shownAt.set(current, now);
+    if (!stale) return whenIdle(others);
+    let cancel = whenIdle(() => {
+      refreshInPlace(router, current);
+      // Behind the refresh, which drops every page Next held.
+      const later = window.setTimeout(() => {
+        cancel = whenIdle(others);
+      }, 1000);
+      cancel = () => window.clearTimeout(later);
+    });
+    return () => cancel();
+  }, [key, current, router, strip, off]);
+  return (href) => {
+    if (router && href !== current) prefetchOnPress(router, href, Date.now());
+  };
 }
 
 /** Tests only: forget what was fetched. */

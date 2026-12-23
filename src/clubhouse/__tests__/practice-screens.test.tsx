@@ -123,8 +123,8 @@ describe('the landing', () => {
   it('CH-13396 a coach with plans and no practice coming is told what to do about it, and the plans still list', async () => {
     const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, past: [{ id: 'a', day: 'Tue', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/x' }] }} />);
     // W13, W52 (owner's preview, 11 Nov 2026): New plan was the page's primary and led to a sheet that could create nothing.
-    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary; the
-    // empty state's own key is New plan too, and the calendar is a quiet link, never a second primary.
+    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary, and the
+    // calendar is a quiet link, never a second primary. EAR-C33: it is on the page once, in the empty state, not in the head too.
     expect(screen.getByText('No practice on the calendar in the next two weeks')).toBeTruthy();
     expect(screen.getByText('New plan puts one on the calendar and plans it.')).toBeTruthy();
     expect(screen.queryByText(/No practices? this week/)).toBeNull();
@@ -135,7 +135,8 @@ describe('the landing', () => {
     expect(calendar.className).toMatch(/ghost/);
     const empty = container.querySelector('[data-ch-code="CH-13396"]') as HTMLElement;
     const own = within(empty).getByRole('button', { name: /New plan/ });
-    expect(own.className).not.toMatch(/primary/);
+    expect(own.className).toMatch(/primary/);
+    expect(screen.getAllByRole('button', { name: /New plan/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Past plans \(1\)/ })).toBeTruthy();
     // And it leads somewhere: the sheet starts a new practice on the next weekday (RULES R1), and Change asks when.
     fireEvent.click(own);
@@ -162,14 +163,15 @@ describe('the landing', () => {
     const states: Array<[string, ChPracticeHome, string[]]> = [
       ['first run, a practice to plan', { ...HOME, open }, []],
       ['first run, nothing on the calendar', HOME, []],
-      ['nothing coming', { ...HOME, firstRun: false }, []],
+      // EAR-C33: with nothing ahead the empty state's New plan is the only one, on the desk and the phone.
+      ['nothing coming', { ...HOME, firstRun: false }, ['New plan']],
       ['up next without a plan', { ...HOME, firstRun: false, open, upNext: up }, ['Build plan']],
       ['up next, a draft', { ...HOME, firstRun: false, upNext: { ...up, state: 'Draft', editHref: '/e', eventId: null } }, ['Review and publish']],
       ['up next, published', { ...HOME, firstRun: false, upNext: { ...up, state: 'Published', planHref: '/p', editHref: '/e', eventId: null } }, ['Open plan']],
     ];
     for (const [name, d, lead] of states) {
       const { container, unmount } = render(<PracticeHome data={d} />);
-      expect(primaries(container).sort(), name).toEqual(['New plan', ...lead].sort());
+      expect(primaries(container).sort(), name).toEqual((lead[0] === 'New plan' ? lead : ['New plan', ...lead]).sort());
       unmount();
     }
     // On a phone New plan is the bar's plus (PhoneTop portals it into the shell's bar, which this harness has none of): the card's
@@ -184,6 +186,18 @@ describe('the landing', () => {
     } finally {
       device.phone = false;
     }
+  });
+  it('EAR-C51 a day the team is away says so, with the trip, and is not called a day with no practice', () => {
+    const week = [
+      { key: 'thu', day: 'Thu', date: '5', today: false, items: [], away: 'Coastal Invitational' },
+      { key: 'fri', day: 'Fri', date: '6', today: false, items: [] },
+    ];
+    const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, week }} />);
+    const away = screen.getAllByText('Away');
+    expect(away).toHaveLength(1);
+    expect(away[0]!.closest('.ch-prc-tile')!.textContent).toContain('Coastal Invitational');
+    expect(away[0]!.closest('.ch-prc-tile')!.className).not.toContain('is-off');
+    expect(within(container).getAllByText('No practice')).toHaveLength(1);
   });
   it('W15 a day with no practice is a quiet dash that still says so to a reader', () => {
     const week = [
@@ -202,7 +216,7 @@ describe('the landing', () => {
   });
   it('CH-13397 a player with no practice coming up is told so, with no New plan', () => {
     render(<PlayerPracticeHome data={{ next: null, waiting: null, week: [], upcoming: [], past: [] }} />);
-    expect(screen.getByText('No practice coming up')).toBeTruthy();
+    expect(screen.getByText('No practices coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New plan/ })).toBeNull();
   });
 });

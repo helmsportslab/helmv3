@@ -36,7 +36,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from, rpc
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_n: string, _o: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/coachhelm/v3/practice-plan/flag', () => ({ isPracticeTabEnabled: () => true, isPracticePlansEnabled: () => true }));
 vi.mock('@/lib/golf/practice-fanout', () => ({ fanOutPracticePlan: vi.fn() }));
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+const revalidated = vi.hoisted(() => [] as string[]);
+vi.mock('next/cache', () => ({ revalidatePath: (path: string) => revalidated.push(path) }));
 vi.mock('next/server', () => ({ after: (fn: () => void) => fn() }));
 
 import { publishPracticePlan } from '../practice-publish';
@@ -64,6 +65,15 @@ describe('publishPracticePlan', () => {
     expect(res).toMatchObject({ success: true, version: 1, recipients: 1, firstPublish: true });
     expect(rpc).toHaveBeenCalledWith('golf_practice_plan_publish', expect.objectContaining({ p_plan_id: 'plan-1', p_expected_version: 1, p_changes: [], p_notified: true }));
     expect(vi.mocked(fanOutPracticePlan).mock.calls[0]![2]).toBe('published');
+  });
+
+  it('refreshes every page that shows the plan, so a coach’s next look is the published one (EAR-C73)', async () => {
+    revalidated.length = 0;
+    rpc.mockResolvedValue(published(1, true));
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' });
+    for (const path of ['/golf/dashboard', '/golf/dashboard/practice', '/golf/dashboard/practice/plan/plan-1', '/golf/dashboard/calendar']) expect(revalidated).toContain(path);
+    // The old address only redirects: refreshing it did nothing.
+    expect(revalidated).not.toContain('/golf/dashboard/team');
   });
 
   it('the first alert says when to be there, not only when it starts (PRAC-C5)', async () => {

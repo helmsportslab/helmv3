@@ -186,8 +186,6 @@ describe('the player plan read', () => {
     const page = await loadPlayerPractice('plan-1', 'me', new Date('2026-11-05T19:10:00Z'));
     if (page.status !== 'ready') throw new Error('not ready');
     expect(page.data.title).toBe('Thursday practice');
-    // ALL-C34: the Documents tab's own address, not the coach's settings.
-    expect(page.data.documents?.href).toBe('/golf/dashboard/team-hub?tab=docs');
     expect(page.data.group).toEqual({ name: 'B', me: 'Maya', mates: ['Jonah'] });
     // The line under the title is the day alone: the group is said once, by `group`.
     expect(page.data.context).toBe('Thursday');
@@ -282,7 +280,7 @@ describe('a cancelled practice and the team’s clock (DF-P-09, DF-C-07)', () =>
     if (page.status !== 'ready') throw new Error('not ready');
     expect(page.data.context).toBe('Thursday');
     // PRAC-C5: the header a player reads first says when to be there; the plan asks for 15 minutes early.
-    expect(page.data.when).toBe('10:00 to 12:00 · Be there at 9:45 · Lakeside');
+    expect(page.data.when).toBe('10:00 PM to 12:00 AM · Be there at 9:45 PM · Lakeside');
     expect(reads.some((r) => r.table === 'golf_teams' && r.cols.includes('timezone'))).toBe(false);
   });
 });

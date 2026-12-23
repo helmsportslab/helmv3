@@ -485,7 +485,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           onDone={(done) => doneBlock(editing, done)}
           onRemove={() => deleteBlock(editing.block.id)}
           onDuplicate={duplicate}
-          renderGroups={({ body: b, setBody: set }) => <WhoPanel body={b} roster={data.roster} setBody={(fn) => set(fn)} />}
+          renderGroups={({ body: b, setBody: set }) => <WhoPanel body={b} roster={data.roster} saved={data.savedGroups} setBody={(fn) => set(fn)} />}
         />
       )}
       <NewDrillSheet

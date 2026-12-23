@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoGrid, diffVersions, parsePlanBody, pathFor, splitEvenly, stationsLen, toPlayerPlan, toSaveBody, validatePlan, type PlanBodyV2, type StationsBlock } from '../model';
+import { NO_GROUP_STOP, autoGrid, diffVersions, parsePlanBody, pathFor, splitEvenly, stationsLen, toPlayerPlan, toSaveBody, validatePlan, type PlanBodyV2, type StationsBlock } from '../model';
 
 const body = (over: Partial<PlanBodyV2> = {}): PlanBodyV2 => ({
   v: 2,
@@ -113,6 +113,17 @@ describe('plan model', () => {
     const copy = toPlayerPlan(body(), 'p1', start);
     expect(JSON.stringify(copy)).not.toMatch(/why|aim|because/i);
     expect(copy.group).toBe('A');
+  });
+  it('a player in no group is told so where the stations are, and nobody else’s notice says it (PRAC-C47)', () => {
+    const b = body();
+    const at = b.variants.main.blocks.findIndex((x) => x.kind === 'stations');
+    const copy = toPlayerPlan({ ...b, players: [...b.players, 'loose'] }, 'loose', start);
+    const gap = copy.stops.filter((s) => s.unassigned);
+    expect(gap.map((s) => s.place)).toEqual([NO_GROUP_STOP]);
+    expect(gap[0]!.blockId).toBe(b.variants.main.blocks[at]!.id);
+    expect(copy.stops).toHaveLength(b.variants.main.blocks.length);
+    expect(pathFor(b, 'loose', start).some((s) => s.unassigned)).toBe(false);
+    expect(toPlayerPlan(b, 'p1', start).stops.some((s) => s.unassigned)).toBe(false);
   });
 });
 

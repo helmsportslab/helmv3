@@ -6,6 +6,7 @@ import { practiceTables, type TeamDrillRow } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
+import { escapeLikePattern } from '@/lib/utils/escape-like';
 import type { PracticeResult } from './practice-plans';
 import { parsePlanBody, totalMinutes, type PlanBlock, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { libraryDrillCopy } from '@/lib/coachhelm/v3/practice-plan/library-kinds';
@@ -31,6 +32,19 @@ const NOT_CHANGED = 'Nothing changed. It may have been removed, or it isn’t yo
 /** The bank keeps one active drill to a name, whatever its case (`golf_team_drills_team_name_uniq`): trying again can never work. */
 const NAME_TAKEN = { success: false as const, error: 'You already have a drill with that name.', code: 'CH-17112' };
 const nameTaken = (e: { code?: string; message?: string } | null) => e?.code === '23505' && !!e.message?.includes('golf_team_drills_team_name_uniq');
+
+/**
+ * The item on the team that already has this name, whatever its case, so the message can offer Open (PRAC-C37). A look that fails or finds
+ * nothing leaves the id out: the coach still hears the name is taken.
+ */
+async function named<T extends object>(taken: T, sb: Awaited<ReturnType<typeof createClient>>, table: 'golf_team_drills' | 'golf_practice_groups' | 'golf_practice_templates', teamId: string, name: string, kind?: string): Promise<T & { existingId?: string }> {
+  let look = practiceTables(sb).from(table).select('id').eq('team_id', teamId).ilike('name', escapeLikePattern(name.trim()));
+  if (table === 'golf_team_drills') look = look.is('archived_at', null);
+  if (kind) look = look.eq('kind', kind);
+  const { data, error } = await look.limit(1).maybeSingle();
+  if (error) await logServerError(`practice library: the item with a taken name didn't read: ${describeError(error)}`, { action: 'practiceLibrary.named', featureArea: 'practice' }, 'warning');
+  return data ? { ...taken, existingId: (data as { id: string }).id } : taken;
+}
 
 const REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -60,7 +74,7 @@ async function createTeamDrillImpl(input: DrillInput): Promise<PracticeResult<{ 
     if (firstError) await logServerError(`practice library: request lookup failed after a duplicate drill: ${describeError(firstError)}`, { action: 'practiceLibrary.createTeamDrill.requestLookup', featureArea: 'practice' }, 'warning');
     if (first) return { success: true, id: (first as { id: string }).id };
   }
-  if (nameTaken(error)) return NAME_TAKEN;
+  if (nameTaken(error)) return named(NAME_TAKEN, sb, 'golf_team_drills', input.teamId, input.name);
   if (error || !data) return { success: false, error: 'Couldn’t save the drill. It wasn’t added to the plan.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: data.id };
 }
@@ -75,7 +89,7 @@ async function copyLibraryDrillImpl(input: { teamId: string; drillId: string }):
   // Its area and kind come from its category, as the bank shows it, and a drill with no length gets one inside the table's 1 to 180 (audit 1 Dec 2026, P2).
   const copy = libraryDrillCopy(src);
   const { data, error } = await db.from('golf_team_drills').insert({ team_id: input.teamId, name: copy.name, area: copy.area, kind: copy.kind, minutes: copy.minutes, setup: copy.setup, copied_from_drill_id: input.drillId, created_by: userId } as never).select('id').maybeSingle();
-  if (nameTaken(error)) return NAME_TAKEN;
+  if (nameTaken(error)) return named(NAME_TAKEN, sb, 'golf_team_drills', input.teamId, copy.name);
   if (error || !data) return { success: false, error: 'Couldn’t copy the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: data.id };
 }
@@ -84,7 +98,12 @@ async function archiveTeamDrillImpl(input: { drillId: string; archived: boolean 
   const { sb } = await who();
   const { data, error } = await practiceTables(sb).from('golf_team_drills').update({ archived_at: input.archived ? new Date().toISOString() : null }).eq('id', input.drillId).select('id');
   // Brought back out of the archive while another drill has its name.
-  if (nameTaken(error)) return NAME_TAKEN;
+  if (nameTaken(error)) {
+    const { data: drill, error: drillError } = await practiceTables(sb).from('golf_team_drills').select('team_id, name').eq('id', input.drillId).maybeSingle();
+    if (drillError || !drill) return NAME_TAKEN;
+    const row = drill as { team_id: string; name: string };
+    return named(NAME_TAKEN, sb, 'golf_team_drills', row.team_id, row.name);
+  }
   if (error) return { success: false, error: 'Couldn’t save the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   // No row changed: no such drill, or not this coach's to change. Never a quiet success (audit 1 Dec 2026, P2).
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
@@ -97,7 +116,7 @@ async function updateTeamDrillImpl(input: DrillInput & { drillId: string }): Pro
   const { sb, userId } = await who();
   if (!userId) return { success: false, error: 'Not signed in.' };
   const { data, error } = await practiceTables(sb).from('golf_team_drills').update({ name: input.name.trim(), area: input.area, kind: input.kind, minutes: input.minutes, setup: input.setup ?? '', goal: input.goal ?? '', updated_by: userId }).eq('id', input.drillId).eq('team_id', input.teamId).select('id');
-  if (nameTaken(error)) return NAME_TAKEN;
+  if (nameTaken(error)) return named(NAME_TAKEN, sb, 'golf_team_drills', input.teamId, input.name);
   if (error) return { success: false, error: 'Couldn’t save the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }
@@ -119,7 +138,7 @@ async function saveGroupImpl(input: GroupInput): Promise<PracticeResult<{ id: st
     ? await db.update({ name, player_ids: input.playerIds }).eq('id', input.groupId).eq('team_id', input.teamId).select('id').single()
     : await db.insert({ team_id: input.teamId, name, player_ids: input.playerIds, created_by: userId }).select('id').single();
   if (res.error || !res.data) {
-    if (res.error?.code === '23505') return { success: false, error: 'You already have a group with that name.', code: 'CH-17113' };
+    if (res.error?.code === '23505') return named({ success: false as const, error: 'You already have a group with that name.', code: 'CH-17113' }, sb, 'golf_practice_groups', input.teamId, name);
     return { success: false, error: 'Couldn’t save the group.', code: 'CH-17006', unavailable: isPracticeMissing(res.error?.code) };
   }
   return { success: true, id: (res.data as { id: string }).id };
@@ -170,7 +189,7 @@ async function saveTemplateImpl(input: { teamId: string; name: string; kind: 'se
   const { sb, userId } = await who();
   if (!userId) return { success: false, error: 'Not signed in.' };
   const { data, error } = await practiceTables(sb).from('golf_practice_templates').insert({ team_id: input.teamId, name, kind: input.kind, minutes, body, created_by: userId }).select('id').single();
-  if (error?.code === '23505') return TEMPLATE_NAME_TAKEN;
+  if (error?.code === '23505') return named(TEMPLATE_NAME_TAKEN, sb, 'golf_practice_templates', input.teamId, name, input.kind);
   if (error || !data) return { success: false, error: 'Couldn’t save the template.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: (data as { id: string }).id };
 }
@@ -179,7 +198,11 @@ async function renameTemplateImpl(input: { teamId: string; templateId: string; n
   if (!name || name.length > 60) return { success: false, error: 'Name it, up to 60 characters.', code: 'CH-17112' };
   const { sb } = await who();
   const { data, error } = await practiceTables(sb).from('golf_practice_templates').update({ name }).eq('id', input.templateId).eq('team_id', input.teamId).select('id');
-  if (error?.code === '23505') return TEMPLATE_NAME_TAKEN;
+  if (error?.code === '23505') {
+    // A name is taken within its kind, so the one that has it is looked for there.
+    const { data: own } = await practiceTables(sb).from('golf_practice_templates').select('kind').eq('id', input.templateId).eq('team_id', input.teamId).maybeSingle();
+    return own ? named(TEMPLATE_NAME_TAKEN, sb, 'golf_practice_templates', input.teamId, name, own.kind) : TEMPLATE_NAME_TAKEN;
+  }
   if (error) return { success: false, error: 'Couldn’t rename the template.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }

@@ -1,4 +1,5 @@
 /** The plan body (N-00 §8.1) and its pure functions. No React and no database, so both the chat tools and the screens import it. */
+import { groupLabel } from '@/lib/golf/group-label';
 export type PlanArea = 'putting' | 'short_game' | 'bunker' | 'approach' | 'tee' | 'course' | 'fitness' | 'mental';
 export type DrillKind = 'skill' | 'random' | 'pressure';
 export type BlockKind = 'team' | 'stations' | 'course' | 'own' | 'break';
@@ -295,15 +296,23 @@ export interface PathStop {
   note: string;
   /** A Stations block's stop: the station the rotation puts the group at. Its place and note need not be unique, so this says which. */
   stationId?: string;
+  /** PRAC-C47: a Stations block for a player in no group: there is no station to send them to, and their copy says so. */
+  unassigned?: true;
 }
+
+/** What a player in no group reads where their station would be (PRAC-C47). */
+export const NO_GROUP_STOP = 'You’re not in a group yet. Ask your coach.';
 
 /** What a player left out of a course block's pairings reads, where their tee would be. */
 export const NO_PAIRING = 'No pairing yet';
 /** On a course block that has pairings, a player in none of them. A player's own copy keeps every pairing (the others empty), so this reads the same there. */
 export const leftOutOfPairings = (b: PlanBlock | undefined, playerId: string): boolean => b?.kind === 'course' && b.pairings.length > 0 && !b.pairings.some((p) => p.players.includes(playerId));
 
-/** A player's stops: the only thing a player's copy is built from. */
-export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, layout: PlanLayout = body.variants.main): PathStop[] {
+/**
+ * A player's stops: the only thing a player's copy is built from. `gaps` keeps a Stations block for a player in no group, as a stop
+ * marked unassigned (PRAC-C47); the publish notices and Run, which name where someone starts, leave it out.
+ */
+export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, layout: PlanLayout = body.variants.main, gaps = false): PathStop[] {
   const group = body.groups.find((g) => g.players.includes(playerId)) ?? null;
   const out: PathStop[] = [];
   let at = eventStart.getTime();
@@ -325,7 +334,7 @@ export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, la
         const s = start + turnStart(b, t) * 60_000;
         out.push({ ...stop(station.place, s, s + (turnLens(b)[t] ?? b.turnMin) * 60_000, station.note), stationId: station.id });
       });
-    }
+    } else if (gaps) out.push({ ...stop(NO_GROUP_STOP), unassigned: true });
   }
   return out;
 }
@@ -386,7 +395,7 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
       else {
         // Every group rotates through the block: a group left out of the rotation has no stop for it (R7).
         const rotating = new Set(gridOf(b).flat().filter(Boolean));
-        for (const g of body.groups) if (!rotating.has(g.id)) errors.push({ code: 'CH-17103', message: `Group ${g.name} isn’t in ${b.title}. Add a station or take the group out.`, blockId: b.id });
+        for (const g of body.groups) if (!rotating.has(g.id)) errors.push({ code: 'CH-17103', message: `${groupLabel(g.name)} isn’t in ${b.title}. Add a station or take the group out.`, blockId: b.id });
       }
       for (const id of b.groupIds) if (!body.groups.some((g) => g.id === id)) errors.push({ code: 'CH-17104', message: `${groupName(id)} has no players.`, blockId: b.id });
       gridOf(b).forEach((row, t) => {
@@ -417,7 +426,7 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
   // R7: with a Stations block, every group has players and every plan player is in a group, or someone has no stops: errors.
   // Without one, a player outside the groups still follows every Team block, so it stays a warning.
   const firstStations = blocks.find((b) => b.kind === 'stations');
-  if (firstStations) for (const g of body.groups) if (!g.players.length) errors.push({ code: 'CH-17104', message: `Group ${g.name} has no players.`, blockId: firstStations.id });
+  if (firstStations) for (const g of body.groups) if (!g.players.length) errors.push({ code: 'CH-17104', message: `${groupLabel(g.name)} has no players.`, blockId: firstStations.id });
   if (body.groups.length || firstStations) {
     for (const p of body.players)
       if (!body.groups.some((g) => g.players.includes(p))) (firstStations ? errors : warnings).push({ code: 'CH-17105', message: `${ctx.names?.get(p) ?? 'A player'} isn’t in a group.`, ...(firstStations ? { blockId: firstStations.id } : {}) });
@@ -517,7 +526,7 @@ function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventSt
   const was = prev.groups.find((g) => g.players.includes(player));
   const now = next.groups.find((g) => g.players.includes(player));
   // A group remade with the same name, or renamed with the same players, is the same group to a player.
-  if (now && was && now.id !== was.id && now.name !== was.name) lines.push(`You’re in Group ${now.name} now`);
+  if (now && was && now.id !== was.id && now.name !== was.name) lines.push(`You’re in ${groupLabel(now.name)} now`);
   const before = pathFor(prev, player, eventStart);
   const after = pathFor(next, player, eventStart);
   const swapped = otherLayout(prev, next);
@@ -595,5 +604,5 @@ export function changeLines(diff: Pick<PlanDiff, 'changes'>): string[] {
 
 /** A player's copy: no Why, no Aim, and no other group's assignments (02 §2.2). */
 export function toPlayerPlan(body: PlanBodyV2, playerId: string, eventStart: Date): { focus: string; group: string | null; stops: PathStop[] } {
-  return { focus: body.focus, group: body.groups.find((g) => g.players.includes(playerId))?.name ?? null, stops: pathFor(body, playerId, eventStart) };
+  return { focus: body.focus, group: body.groups.find((g) => g.players.includes(playerId))?.name ?? null, stops: pathFor(body, playerId, eventStart, body.variants.main, true) };
 }

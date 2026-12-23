@@ -39,6 +39,15 @@ describe('the plan page', () => {
     fireEvent.click(within(chip!).getByRole('button', { name: /^Save( |$)/ }));
     await waitFor(() => expect(record).toHaveBeenCalledWith({ planId: 'plan', blockId: 'b2', drillId: 'd2', playerId: 'me', value: 4 }));
   });
+  it('two stops at the same time and place both draw, and a block with no group for this player offers no score (EAR-C60, PRAC-C47)', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const twin = { ...data, stops: [stop('2:00'), stop('2:00'), stop('2:30', { place: 'You’re not in a group yet. Ask your coach.', blockId: 'b1' })] };
+    const { container } = render(<PlayerPractice data={twin} everyone={null} scoring={scoring([PUTT])} />);
+    expect(container.querySelectorAll('.stop')).toHaveLength(3);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+    errors.mockRestore();
+  });
   it('the keys count on from the last score, and nothing is saved until Save', () => {
     render(<PlayerPractice data={data} everyone={null} scoring={scoring([PUTT], [result(PUTT, 7)])} />);
     expect(field('Six-footers').value).toBe('');

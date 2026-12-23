@@ -31,6 +31,25 @@ describe('PRAC-7: the lead key is the step the plan is waiting for', () => {
     expect(keys()).toEqual(['Review and publish (filled)', 'Keep building']);
     expect(screen.getByRole('link', { name: 'Review and publish' }).getAttribute('href')).toBe('/golf/dashboard/practice/p1/edit?step=review');
   });
+  it('a draft with nothing in it leads with Add blocks, one the builder has a problem with leads with Finish the plan (PRAC-C33)', () => {
+    const draft = { state: 'Draft' as const, editHref: '/p/1/edit' };
+    expect(upNextKeys(up({ ...draft, blocks: 0, errors: 1 })).lead).toBe('blocks');
+    expect(upNextKeys(up({ ...draft, blocks: 3, errors: 2 })).lead).toBe('finish');
+    expect(upNextKeys(up({ ...draft, blocks: 3, errors: 0 })).lead).toBe('review');
+    const { unmount } = render(<PracticeHome data={home(up({ ...draft, blocks: 0, errors: 1, rows: [] }))} />);
+    expect(keys()).toEqual(['Add blocks (filled)']);
+    expect(screen.getByRole('link', { name: 'Add blocks' }).getAttribute('href')).toBe('/p/1/edit');
+    unmount();
+    render(<PracticeHome data={home(up({ ...draft, blocks: 3, errors: 2 }))} />);
+    expect(keys()).toEqual(['Finish the plan (filled)']);
+  });
+  it('time left open after the last block is said once, with the way to fill it (PRAC-C34)', () => {
+    const { unmount } = render(<PracticeHome data={home(up({ state: 'Draft', editHref: '/p/1/edit', blocks: 3, errors: 0, openMin: 80 }))} />);
+    expect(screen.getByRole('link', { name: /1 h 20 still open\. Add a block/ }).getAttribute('href')).toBe('/p/1/edit');
+    unmount();
+    render(<PracticeHome data={home(up({ state: 'Draft', editHref: '/p/1/edit', blocks: 3, errors: 0 }))} />);
+    expect(screen.queryByText(/still open/)).toBeNull();
+  });
   it('unpublished edits lead with Publish edits, and Open plan steps down', () => {
     render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/golf/dashboard/practice/p1', editHref: '/golf/dashboard/practice/p1/edit' }))} />);
     expect(keys()).toEqual(['Publish edits (filled)', 'Open plan']);
@@ -152,7 +171,7 @@ describe('PRAC-C3: a player sees a practice that has no plan yet', () => {
     expect(card).toContain('8:00 to 10:00 PM');
     expect(card).toContain('Lakeside');
     expect(card).toContain('No plan yet. You’ll get an alert when your coach posts it.');
-    expect(screen.queryByText('No practice coming up')).toBeNull();
+    expect(screen.queryByText('No practices coming up')).toBeNull();
     expect(screen.queryByRole('link', { name: /Open plan/ })).toBeNull();
   });
   it('a later plan under it says its own day, so it isn’t read as tonight’s', () => {

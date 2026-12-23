@@ -1,5 +1,6 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, Target, Trash2, TriangleAlert, User, Users } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { autoGrid, evenTurns, stationsLen, turnStart, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
@@ -620,7 +621,7 @@ export function BlockEditor(props: BlockEditorProps) {
                 <td />
                 {cols.map((g) => (
                   <th key={g.id} scope="col">
-                    Group {g.name}
+                    {groupLabel(g.name)}
                   </th>
                 ))}
               </tr>
@@ -636,7 +637,7 @@ export function BlockEditor(props: BlockEditorProps) {
                     const at = row.indexOf(g.id);
                     const st = at >= 0 ? b.stations[at] : undefined;
                     return (
-                      <td key={g.id} aria-label={st ? `Group ${g.name}: station ${letterOf(at)}, ${st.place}` : `Group ${g.name}: no station`}>
+                      <td key={g.id} aria-label={st ? `${groupLabel(g.name)}: station ${letterOf(at)}, ${st.place}` : `${groupLabel(g.name)}: no station`}>
                         {st ? (
                           <span className="ch-prb-ed-grid__c" aria-hidden="true">
                             {tile(at)}
