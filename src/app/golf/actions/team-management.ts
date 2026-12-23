@@ -20,6 +20,7 @@ import { gateUserAction } from '@/lib/auth/action-rate-limit';
 import { isInviteEmail, MAX_INVITE_EMAILS, normalizeInviteEmail } from '@/lib/golf/invite-emails';
 import { canEmailPlayerInvites, sendGolfPlayerInviteEmails } from '@/lib/golf/player-invite-email';
 import { getCoachTeamId } from './golf-action-shared';
+import { isOpenRoundHold, openRoundReason } from '@/lib/golf/open-round-hold';
 import { readTeamRemovalSubject, tellPlayerOffTeam } from '@/lib/golf/team-removal-notice';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import type { ActionResult } from './golf-action-shared';
@@ -293,7 +294,7 @@ async function updatePlayerStatusImpl(
   // remain in the param type as a no-op for any stale caller but can no longer
   // be selected from the UI.
   status: 'active' | 'injured' | 'redshirt' | 'inactive'
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   try {
     const supabase = await createClient();
 
@@ -352,6 +353,9 @@ async function updatePlayerStatusImpl(
       .eq('team_id', teamId);
 
     if (error) {
+      if (isOpenRoundHold(error)) {
+        return { success: false, error: await openRoundReason(supabase, playerId, teamId), code: 'active_round_in_progress' };
+      }
       return { success: false, error: 'Failed to update player status' };
     }
     if (leaving) await tellPlayerOffTeam({ ...leaving, teamId });
@@ -376,7 +380,7 @@ const observedUpdatePlayerStatus = withAdminObserved(
 export async function updatePlayerStatus(
   playerId: string,
   status: 'active' | 'injured' | 'redshirt' | 'inactive'
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   return observedUpdatePlayerStatus(playerId, status);
 }
 

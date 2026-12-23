@@ -24,3 +24,6 @@ Held items:     the player page half of the strokes gained window (handed to Sta
 - A player's desktop roster fills the page, and Role stands over Class.
 - On a player's profile the handicap says "Self-reported". It said "Index", but
   the player types the number and nothing checks it.
+- Marking a player inactive while they have a round open now says so and names the
+  round. The database still refuses it on purpose: a player who is not active can
+  no longer save a round that belongs to the team.
