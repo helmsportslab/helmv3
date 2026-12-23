@@ -642,15 +642,22 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
     keep({ form: found.value.form, over });
   };
 
+  // A logged round's nines are on its own card, so the two fields wait until the coach types another total.
+  const showNines = !linked || form.total.trim() !== opening.total;
+
   // Only what the coach changed goes up, with the score the sheet opened on: a newer save, or a logged round, comes back
   // as a question instead of being written over. `yes` is the coach's answer to it.
   const write = useAction<[boolean, ScoreQuestion?], unknown>(
     'tournaments.score',
     async (clear, yes) => {
       if (!lane) return { success: false as const };
-      const changes = clear ? {} : changedScore(opening, form);
+      // Nines the sheet no longer shows (a logged round's total typed back) are not part of the change.
+      const shown = showNines ? form : { ...form, front: opening.front, back: opening.back };
+      const changes = clear ? {} : changedScore(opening, shown);
       if (!clear) {
-        const checked = validateScore(form);
+        const checked = validateScore(shown);
+        // A yes to a newer save puts the coach's nines in with the total they add up to.
+        if (yes && checked.ok && changes.total === undefined && (changes.front != null || changes.back != null)) changes.total = checked.input.total;
         // Emptying a logged round's total does nothing on its own: the coach unlinks it, or types another.
         const errs: ScoreErrors = checked.ok ? (linked && changes.total === null ? { total: 'This total comes from a logged round. Choose Unlink round to take it off.' } : {}) : checked.errors;
         if (Object.keys(errs).length) {
@@ -702,8 +709,6 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
       : { body: `This score changed while you had it open. It now says ${nowWords(ask.now)}.`, keep: 'Keep the saved score', use: ask.clear ? 'Clear it anyway' : form.total.trim() && form.total !== opening.total ? `Save ${form.total.trim()} instead` : 'Save my change' };
 
   const hasScore = saved != null && (saved.total != null || saved.roundId != null || saved.status !== 'ok');
-  // A logged round's nines are on its own card, so the two fields wait until the coach types another total.
-  const showNines = !linked || form.total.trim() !== opening.total;
   return (
     <Modal
       open={!!lane}

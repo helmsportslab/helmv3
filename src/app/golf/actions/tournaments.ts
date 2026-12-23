@@ -353,9 +353,25 @@ async function writeScoreRow(
     if (!error) return null;
     if (error.code !== '23505') return refused(action, error);
   }
+  return movedOn(c, action, key);
+}
+
+/** The refusal for a row that changed between the read and the write: what it says now. */
+async function movedOn(c: Coach, action: string, key: { roundEventId: string; playerId: string }): Promise<TourScoreResult> {
   const now = await scoreNow(c, key.roundEventId, key.playerId);
   if ('error' in now) return refused(action, now.error);
   return scoreRefusal('score_changed', now.row ?? { total: null, status: 'ok', roundId: null });
+}
+
+/** Takes the player's row off, on the same terms as `writeScoreRow`: only while it still holds what was read. */
+async function clearScoreRow(c: Coach, action: string, key: { roundEventId: string; playerId: string }, was: TourScoreNow | null): Promise<TourScoreResult | null> {
+  if (!was) return null;
+  let q = tourTable(c.supabase, 'golf_tournament_player_rounds').delete().eq('round_event_id', key.roundEventId).eq('player_id', key.playerId).eq('status', was.status);
+  q = was.roundId ? q.eq('round_id', was.roundId) : q.is('round_id', null);
+  if (!was.roundId) q = was.total != null ? q.eq('entered_total', was.total) : q.is('entered_total', null);
+  const { data, error } = await q.select('player_id');
+  if (error) return refused(action, error);
+  return data?.length ? null : movedOn(c, action, key);
 }
 
 /**
@@ -443,13 +459,15 @@ async function enterTournamentScoreImpl(roundEventId: string, playerId: string, 
     }
     const figures = [s.total, s.front, s.back].some((n) => n != null);
     if (now.row?.roundId && figures && !clear && !replaceLinked) return scoreRefusal('score_linked', now.row);
+    // The link goes only for a total: nines alone would leave the player with no score.
+    if (now.row?.roundId && figures && !clear && s.total == null) return refuse('invalid');
     const {
       data: { user },
     } = await c.supabase.auth.getUser();
     const by = user?.id ?? null;
     if (clear) {
-      const gone = await tourTable(c.supabase, 'golf_tournament_player_rounds').delete().eq('round_event_id', roundEventId).eq('player_id', playerId);
-      if (gone.error) return refused('enterTournamentScore', gone.error);
+      const failed = await clearScoreRow(c, 'enterTournamentScore', { roundEventId, playerId }, now.row);
+      if (failed) return failed;
     } else {
       const patch: Partial<TourPlayerRoundRow & { updated_by: string | null }> = {
         ...(s.total !== undefined ? { entered_total: s.total } : {}),
