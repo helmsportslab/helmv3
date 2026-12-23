@@ -80,7 +80,7 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
     setLoadingMore(false);
     if (!r) {
       haptic("error");
-      toast({ tone: "error", title: "Couldn’t load more files", body: "Try again.", code: "CH-7214" });
+      toast({ tone: "error", title: "More files didn’t load", body: "Try again.", code: "CH-7214" });
       return;
     }
     // A file sent meanwhile pushes one down onto the next page: it is listed once.

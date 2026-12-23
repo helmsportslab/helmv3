@@ -85,7 +85,7 @@
 [data-ch-ms-v2] :is(.ch-ms-thread, .ch-msp-thread) .ch-ms-newline > div::after {
   content: '';
   flex: 1;
-  height: 1px;
+  height: var(--ch-hairline-w);
   background: currentColor;
   opacity: 0.35;
 }
