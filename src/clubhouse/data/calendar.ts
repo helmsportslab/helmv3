@@ -7,6 +7,7 @@ import { classIdFromDescription, isClassEvent, stripClassTag } from '@/lib/calen
 import { describeRecurrenceRule, parseRecurrenceRule } from '@/lib/golf/recurrence';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { spanDaysInWindow, type ChCalPlan } from '../screens/calendar/model';
+import type { ChClassTerms } from '../screens/calendar/free-check';
 import { chLogServer } from '../lib/track-server';
 import type { MarkEntries } from '../lib/marks-cookie';
 import { whenPhrase } from '@/lib/calendar/change-mark';
@@ -51,6 +52,8 @@ export interface ChCalendarData {
   firstRun: boolean;
   rsvpError: boolean;
   classesError: boolean;
+  /** Coach only: the terms each player has classes saved for. A player with none is not "free", they are unknown (CAL-C08). */
+  classTerms?: ChClassTerms;
   settingsError: boolean;
   /** The roster didn't load: `people` is unknown, not an empty team (C-21). */
   membersError?: boolean;
@@ -365,6 +368,14 @@ export async function loadCalendar(input: {
     for (const c of (data ?? []) as ClassRow[]) classById.set(c.id, c);
   }
   const classesRead = !classesRes.error && !classesByIdFailed;
+  // Whose classes are saved, and for which terms, so the editor never calls a player free it knows nothing about (CAL-C08).
+  const classTerms: ChClassTerms = {};
+  if (input.role === 'coach') {
+    for (const c of classById.values()) {
+      const terms = (classTerms[c.player_id] ??= []);
+      if (!terms.includes(c.semester)) terms.push(c.semester);
+    }
+  }
   const ids = rows.filter((r) => !isClassEvent(r)).map((r) => r.id);
 
   const rsvp = new Map<string, Record<string, ChRsvp>>();
@@ -640,6 +651,7 @@ export async function loadCalendar(input: {
     firstRun,
     rsvpError,
     classesError: !!classesRes.error,
+    classTerms,
     plansError,
     settingsError: !!settingsRes.error,
     membersError: !!membersRes.error,

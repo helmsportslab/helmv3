@@ -73,6 +73,7 @@ import {
   type ChCalType,
   type ChRsvp,
 } from './model';
+import { freeCheck } from './free-check';
 import type { ChNow } from './views';
 import { messageCoachHref } from '../home/player-links';
 import { BusyDetail, EventFiles, LinkedTrip, TripLink } from './extras';
@@ -1194,6 +1195,8 @@ export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
   const w = o ? find(ctx.events, o.withId) : undefined;
   const len = e && e.start != null && e.end != null ? e.end - e.start : 1;
   const sugg = useMemo(() => (e ? openTimes(ctx.events, e.people, e.date, len, e.id, e.start ?? 15) : []), [ctx.events, e, len]);
+  // Open times look at timed events only: someone away for the day is away at every one of them (CAL-C07).
+  const away = e ? freeCheck({ events: ctx.events, terms: null, invited: e.people, date: e.date, win: [0, 24], ignoreId: e.id }).away.length : 0;
   const [pick, setPick] = useState(0);
   if (!o || !e || !w) {
     return (
@@ -1250,7 +1253,7 @@ export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
           <b>Open times</b>
-          <span>Everyone invited is free</span>
+          <span>{away ? `${away} away all day` : 'No clash found'}</span>
         </div>
         {sugg.length ? (
           <PillGroup<string>

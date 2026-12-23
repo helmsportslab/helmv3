@@ -1,7 +1,7 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Trash2, TriangleAlert, CircleX } from 'lucide-react';
+import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Info, Trash2, TriangleAlert, CircleX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { readPracticeOnEvent, type PracticeOnEventResult } from '@/app/golf/actions/practice-event';
 import { createRecurringEvent, deleteRecurringEvent, editRecurringEvent } from '@/app/golf/actions/recurring-events';
 import { createCalendarFeed, deleteCalendarFeed, getCalendarFeeds, regenerateCalendarFeed } from '@/app/golf/actions/calendar-feeds';
-import { serializeRecurrenceRule } from '@/lib/golf/recurrence';
+import { generateOccurrences, serializeRecurrenceRule, type RecurrenceRule } from '@/lib/golf/recurrence';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import { Avatar } from '../../ui/Avatar';
 import { AVAILABILITY_WORD } from '../roster/format';
@@ -31,6 +31,9 @@ import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
 import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
+import { useFreeDates } from './use-free-dates';
+import type { checkFreeDates } from '../../data/free-dates';
 import { useLinkedTrip } from './extras';
 import { TYPE_ICON } from './views';
 import { tournamentSavedToast, TournamentSaveNotice, TournamentSection, type TrackBlock } from './editor-tournament';
@@ -80,6 +83,12 @@ function runOf(e: ChCalEvent): { date: string; win: [number, number]; extra: num
 }
 
 type Repeat = 'none' | 'weekly' | 'weekdays';
+/** The rule a repeating event is saved with, and the one its dates are checked with: one definition, so they are the same dates. */
+const repeatRule = (repeat: Exclude<Repeat, 'none'>, date: string, until: string): RecurrenceRule => ({
+  frequency: 'weekly',
+  weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [new Date(`${date}T12:00:00Z`).getUTCDay()],
+  until,
+});
 
 /** P-5: a tournament made from the editor, for the calendar's optimistic blocks (4.2). */
 export interface ChTournamentSaved {
@@ -283,6 +292,9 @@ export function EventEditor({
   courseWrites = LIVE_WRITES,
   onTournamentSaved,
   provisional,
+  range = null,
+  classTerms = null,
+  checkDates,
 }: {
   seed: EditorSeed | null;
   onClose: () => void;
@@ -308,6 +320,12 @@ export function EventEditor({
   courseWrites?: Pick<ChQWrites, 'courses' | 'tees'>;
   /** P-5: a tournament landed: its rounds, for the calendar's optimistic blocks. */
   onTournamentSaved?: (saved: ChTournamentSaved) => void;
+  /** The days `events` holds. A date outside them is asked of the server, never called free (CAL-C09). Null: all of them. */
+  range?: { from: string; to: string } | null;
+  /** The terms each player has classes saved for (CAL-C08); null when the classes didn't load. */
+  classTerms?: ChClassTerms | null;
+  /** The read for later dates; tests pass their own. */
+  checkDates?: typeof checkFreeDates;
 }) {
   // calendar-04: once the server refuses a save because the event changed, the version it changed to is what this edit
   // is of. `caught` belongs to one opening, so the next event never starts from it.
@@ -440,7 +458,25 @@ export function EventEditor({
   const baseRun = base ? runOf(base) : null;
   const runKept = multiTimed && !!baseRun && date === baseRun.date && win[0] === baseRun.win[0] && win[1] === baseRun.win[1] && extraDays === baseRun.extra;
   // A run over several days isn't checked against one day's classes, as an all-day event isn't.
-  const clashes = allDay || multiTimed ? [] : invited.filter((pid) => busyFor(events, pid, date, base?.id).some((b) => overlaps(win, [b.start!, b.end!])));
+  const checked = open && !allDay && !multiTimed && invited.length > 0 && win[1] > win[0];
+  const repeating = !base && repeat !== 'none';
+  // Every date a repeating event will land on is checked, by the rule it is saved with; the ones not loaded, on the server.
+  const dates = useMemo(() => (repeating ? generateOccurrences(date, repeatRule(repeat, date, until)) : [date]), [repeating, repeat, date, until]);
+  const { here, later } = useMemo(() => splitDates(dates, range), [dates, range]);
+  const asked = useFreeDates(checked ? later : [], invited, win, base?.id, checkDates);
+  const checks = [...here.map((d) => freeCheck({ events, terms: classTerms, invited, date: d, win, ignoreId: base?.id })), ...asked.checks];
+  const verify = ((): ChFreeWords => {
+    if (!invited.length) return { tone: 'quiet', text: 'Invite players to check their schedules.' };
+    if (allDay) return { tone: 'quiet', text: 'All-day events aren’t checked against classes.' };
+    if (multiTimed) return { tone: 'quiet', text: 'Events over several days aren’t checked against classes.' };
+    if (!checked) return { tone: 'quiet', text: 'Pick an end after the start to check schedules.' };
+    const classesRead = classTerms != null || !here.length;
+    if (dates.length > 1) return seriesWords(checks, dates.length, { invited: invited.length, classesRead, pending: asked.pending, failed: asked.failed });
+    if (!checks[0]) return { tone: 'quiet', text: asked.failed ? 'Schedules for this date couldn’t be checked.' : dates.length ? 'Checking schedules for this date.' : 'No dates to check. Pick a later end date.' };
+    const words = freeWords(checks[0], invited.length, byId, classesRead);
+    // An edit to more of a series is checked on the date in the form only, so it never reads as clear for the rest.
+    return series && scope !== 'this' ? { tone: words.tone === 'ok' ? 'quiet' : words.tone, text: `${words.text} Only this date was checked.` } : words;
+  })();
   // The coach's own blocked time is part of the check too (only a coach's calendar carries it): it was left out, so an
   // event could be published over a block the coach had set with no word (calendar audit F13).
   const blockedAt = allDay || multiTimed ? [] : coachBlocksOn(events, date, base?.id).filter((b) => overlaps(win, [b.start!, b.end!]));
@@ -494,7 +530,6 @@ export function EventEditor({
     const end = endTime && endDate !== date && tz != null ? shiftWall(endDate, endTime, (offsetMinutesFor(endDate, endTime, timezone) ?? tz) - tz) : { date: endDate, time: endTime };
     if (!base) {
       if (repeat !== 'none') {
-        const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
         const series = {
           title: title.trim(),
           eventType: type,
@@ -504,7 +539,7 @@ export function EventEditor({
           allDay,
           location: loc.trim() || undefined,
           description: notes.trim() || undefined,
-          recurrenceRule: serializeRecurrenceRule({ frequency: 'weekly', weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [weekday], until }),
+          recurrenceRule: serializeRecurrenceRule(repeatRule(repeat, date, until)),
           attendeeIds: invited.length ? invited : undefined,
           requiresRsvp: rsvp,
           timezoneOffset: tz,
@@ -973,21 +1008,11 @@ export function EventEditor({
               <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => v && setWin([win[0], multiTimed ? snap(fromHHMM(v)) : Math.min(snap(fromHHMM(v)), DAY_END)])} />
             </div>
             {/* The clash line sits right under the time it checks ("Jonah is busy at this time"). */}
-            <div className={'ch-verify ' + (allDay || multiTimed || !invited.length ? 'is-quiet' : clashes.length ? 'is-warn' : 'is-ok')} role="status">
+            <div className={`ch-verify is-${verify.tone}`} role="status">
               <span className="ch-verify__ic">
-                <Icon icon={clashes.length ? TriangleAlert : Check} size={14} />
+                <Icon icon={verify.tone === 'warn' ? TriangleAlert : verify.tone === 'ok' ? Check : Info} size={14} />
               </span>
-              <span>
-                {!invited.length
-                  ? 'Invite players to check their schedules.'
-                  : allDay
-                    ? 'All-day events aren’t checked against classes.'
-                    : multiTimed
-                      ? 'Events over several days aren’t checked against classes.'
-                    : clashes.length
-                      ? `${clashes.map((p) => byId.get(p)?.name.split(' ')[0]).join(', ')} ${clashes.length > 1 ? 'are' : 'is'} busy at this time.`
-                      : 'Everyone invited is free. Checked against classes and team events.'}
-              </span>
+              <span>{verify.text}</span>
             </div>
             {blockedAt.length > 0 && (
               <div className="ch-verify is-warn" role="status">
@@ -1091,7 +1116,7 @@ export function EventEditor({
                     <Avatar name={p.name} size={22} />
                     <span>
                       {p.name}
-                      {clashes.includes(p.id) ? <small>Busy at this time</small> : p.availability && p.availability !== 'available' ? <small>{AVAILABILITY_WORD[p.availability]}</small> : null}
+                      {checked && playerWord(checks, p.id, dates.length) ? <small>{playerWord(checks, p.id, dates.length)}</small> : p.availability && p.availability !== 'available' ? <small>{AVAILABILITY_WORD[p.availability]}</small> : null}
                     </span>
                   </label>
                 ))}

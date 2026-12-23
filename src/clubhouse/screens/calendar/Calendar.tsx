@@ -127,6 +127,8 @@ const COMPOSITE = '[role="radiogroup"], [role="tablist"], [role="menu"], [role="
  */
 /** `preview`: the dev preview keeps a move on screen and writes nothing. */
 export type ChMoveOpts = { kind?: ChMoveKind; scope?: ChMoveScope };
+/** A range no date falls in: nothing was read, so nothing can be called free. */
+const NOTHING_LOADED = { from: '', to: '' };
 /** P-5: a round's version is its tournament's, so a save of R1 is the version R2's next move must send. */
 const tokenKey = (x: ChCalEvent) => (x.round ? `tour:${x.round.tournamentId}` : x.id);
 function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onSaved: () => void, preview: boolean, people: Map<string, ChCalPerson>) {
@@ -1205,6 +1207,9 @@ function CalendarBody({
           tournamentsEnabled={!!data.tournamentsEnabled}
           teamId={data.teamId}
           onTournamentSaved={onTournamentSaved}
+          // With the events unread there is nothing here to check against, so every date is asked of the server.
+          range={data.eventsError ? NOTHING_LOADED : data.range}
+          classTerms={data.classesError ? null : (data.classTerms ?? {})}
         />
       )}
       {coach && (

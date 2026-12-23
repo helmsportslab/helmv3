@@ -684,17 +684,26 @@ export function rsvpCounts(e: Pick<ChCalEvent, 'people' | 'rsvp'>): Record<ChRsv
   return c;
 }
 
-/** A player's timed commitments on a date: their classes and the events they haven't declined. A cancelled event holds no time. */
+/**
+ * A player's commitments on a date: their classes and the events they haven't declined. A cancelled event holds no time.
+ * An all-day one (a tournament, a trip) holds the whole day, so its hours read as 0 to 24: it used to be skipped, and a
+ * player away at a tournament counted as free (CAL-C07).
+ */
 export function busyFor(events: ChCalEvent[], playerId: string, date: string, ignoreId?: string): ChCalEvent[] {
-  return events.filter(
-    (e) =>
-      e.date === date &&
-      !e.allDay &&
-      !e.cancelled &&
-      e.id !== ignoreId &&
-      ((e.type === 'class' && e.owner === playerId) || (e.type !== 'class' && e.people.includes(playerId) && e.rsvp[playerId] !== 'declined')),
-  );
+  return events
+    .filter(
+      (e) =>
+        e.date === date &&
+        !e.cancelled &&
+        e.id !== ignoreId &&
+        (e.allDay || (e.start != null && e.end != null)) &&
+        ((e.type === 'class' && e.owner === playerId) || (e.type !== 'class' && e.people.includes(playerId) && e.rsvp[playerId] !== 'declined')),
+    )
+    .map((e) => (e.allDay ? { ...e, start: 0, end: 24 } : e));
 }
+
+/** The timed ones only, for a check whose answer an all-day event can't change: a time on its own day, or two events that clash. */
+const timedFor = (...a: Parameters<typeof busyFor>) => busyFor(...a).filter((e) => !e.allDay);
 
 export const overlaps = (a: [number, number], b: [number, number]) => a[0] < b[1] && a[1] > b[0];
 
@@ -733,7 +742,7 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
     }
     for (const pid of e.people) {
       if (e.rsvp[pid] === 'declined') continue;
-      for (const b of busyFor(events, pid, e.date, e.id)) {
+      for (const b of timedFor(events, pid, e.date, e.id)) {
         if (b.start == null || b.end == null || !overlaps([e.start, e.end], [b.start, b.end])) continue;
         // Report each pair once, on the later-starting event (the one to move); a class doesn't move, so a clash with a
         // class that starts later is reported on the team event (a 3:30 practice over a 4:00 class was missed).
@@ -769,13 +778,13 @@ export function overlapLines(overlaps: ChCalOverlap[], events: ChCalEvent[], nam
 }
 
 /**
- * Open windows of `len` hours on a date where none of `people` is busy,
+ * Open windows of `len` hours on a date where none of `people` has something timed,
  * between 7 AM and 8 PM on the quarter hour, closest to `near` first (the
  * event's current start), so a suggestion moves the event as little as possible.
  */
 export function openTimes(events: ChCalEvent[], people: string[], date: string, len: number, ignoreId?: string, near = 15, max = 3): Array<[number, number]> {
   // The coach's own blocked time is not an open time either (audit F13).
-  const busy = [...people.flatMap((p) => busyFor(events, p, date, ignoreId)), ...coachBlocksOn(events, date, ignoreId)].map((b) => [b.start!, b.end!] as [number, number]);
+  const busy = [...people.flatMap((p) => timedFor(events, p, date, ignoreId)), ...coachBlocksOn(events, date, ignoreId)].map((b) => [b.start!, b.end!] as [number, number]);
   const free: Array<[number, number]> = [];
   for (let s = 7; s + len <= 20; s += 0.25) {
     const w: [number, number] = [s, s + len];
@@ -798,7 +807,7 @@ export function openTimes(events: ChCalEvent[], people: string[], date: string, 
  */
 export function seedWindow(events: ChCalEvent[], people: string[], date: string, now: { date: string; hour: number }): [number, number] {
   const len = 2;
-  const busy = [...people.flatMap((p) => busyFor(events, p, date)), ...coachBlocksOn(events, date)].map((b) => [b.start!, b.end!] as [number, number]);
+  const busy = [...people.flatMap((p) => timedFor(events, p, date)), ...coachBlocksOn(events, date)].map((b) => [b.start!, b.end!] as [number, number]);
   const firstFree = (from: number): [number, number] | null => {
     for (let s = Math.max(7, Math.ceil(from * 4) / 4); s + len <= 20; s += 0.25) {
       if (!busy.some((b) => overlaps([s, s + len], b))) return [s, s + len];
