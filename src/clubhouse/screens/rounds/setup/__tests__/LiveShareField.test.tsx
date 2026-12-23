@@ -18,7 +18,7 @@ const ports = (over: Partial<LiveSharePorts> = {}): LiveSharePorts => ({
   loadRoundShare: vi.fn(async () => 'off' as const),
   setNext: vi.fn(async (share) => ({ success: true as const, data: { share, seq: null, clamped: false } })),
   setShare: vi.fn(),
-  setPrefs: vi.fn(),
+  setPrefs: vi.fn(async (practiceShare) => ({ success: true as const, data: { practiceShare } })),
   ...over,
 });
 
@@ -214,6 +214,29 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 
+  it('Start pressed again straight after a refusal, before the screen has gone back, never sends the refused level', async () => {
+    const user = userEvent.setup();
+    let land: (v: unknown) => void = () => {};
+    const setNext = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((r) => (land = r)))
+      .mockResolvedValue({ success: true, data: { share: 'team', seq: null, clamped: false } });
+    const p = ports({
+      setNext: setNext as unknown as LiveSharePorts['setNext'],
+      loadPrefs: vi.fn(async () => ({ practiceShare: 'off' as const, pendingNext: 'off' as const })),
+    });
+    const flush = flushRef();
+    render(<LiveShareField type="practice" ports={p} flush={flush} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
+    await waitFor(() => expect(setNext).toHaveBeenCalledWith('team', true));
+    const started = flush.current!();
+    land({ success: false, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664', retryable: true });
+    await started;
+    expect(screen.getByRole('radio', { name: 'Coaches and team' }).getAttribute('aria-checked')).toBe('true');
+    await expect(flush.current!()).resolves.toEqual({ success: true });
+    expect(setNext).toHaveBeenCalledTimes(1);
+  });
+
   it('a choice made here more than 20 minutes before Start is sent again: the database forgets a held choice after 30', async () => {
     const user = userEvent.setup();
     const p = ports();
@@ -253,5 +276,90 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await waitFor(() => expect(flush.current).not.toBeNull());
     await flush.current!();
     expect(p.setNext).not.toHaveBeenCalled();
+  });
+
+  it('Not live is picked and the request is lost: Start sends it before the round begins, so a team default never shares it', async () => {
+    const user = userEvent.setup();
+    const setNext = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValue({ success: true, data: { share: 'off', seq: null, clamped: false } });
+    const p = ports({ setNext, loadPrefs: vi.fn(async () => ({ practiceShare: 'team' as const, pendingNext: null })) });
+    const flush = flushRef();
+    render(<LiveShareField type="practice" ports={p} flush={flush} />);
+    await user.click(await screen.findByRole('radio', { name: 'Not live' }));
+    await waitFor(() => expect(setNext).toHaveBeenCalledExactlyOnceWith('off', true));
+    // Still no connection: Start stops and says why.
+    expect((await flush.current!()).success).toBe(false);
+    expect(setNext).toHaveBeenLastCalledWith('off', false);
+    // The connection is back: the level lands, and only then does Start go on.
+    await expect(flush.current!()).resolves.toEqual({ success: true });
+    expect(setNext).toHaveBeenCalledTimes(3);
+    expect(setNext).toHaveBeenLastCalledWith('off', false);
+    // Known again: nothing more to send.
+    await flush.current!();
+    expect(setNext).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('Round setup: "Use this for future practice rounds" switched off', () => {
+  const flushRef = (): MutableRefObject<LiveShareFlush | null> => ({ current: null });
+  const REMEMBER = { name: 'Use this for future practice rounds' };
+
+  it('puts back the default the choice had just replaced, and keeps the choice for this round', async () => {
+    const user = userEvent.setup();
+    const p = ports({ loadPrefs: vi.fn(async () => ({ practiceShare: 'off' as const, pendingNext: null })) });
+    render(<LiveShareField type="practice" ports={p} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
+    await waitFor(() => expect(p.setNext).toHaveBeenLastCalledWith('team', true));
+    expect(p.setPrefs).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('switch', REMEMBER));
+    await waitFor(() => expect(p.setNext).toHaveBeenLastCalledWith('team', false));
+    expect(p.setPrefs).toHaveBeenCalledExactlyOnceWith('off');
+    expect(screen.getByRole('radio', { name: 'Coaches and team' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('switched off while the choice is still on its way: the default goes back only after the choice has landed', async () => {
+    const user = userEvent.setup();
+    let land: (v: unknown) => void = () => {};
+    const ok = { success: true, data: { share: 'team', seq: null, clamped: false } };
+    const setNext = vi.fn().mockImplementationOnce(() => new Promise((r) => (land = r))).mockResolvedValue(ok);
+    const p = ports({ setNext });
+    render(<LiveShareField type="practice" ports={p} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
+    await user.click(await screen.findByRole('switch', REMEMBER));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(p.setPrefs).not.toHaveBeenCalled();
+    land(ok);
+    await waitFor(() => expect(p.setPrefs).toHaveBeenCalledExactlyOnceWith('off'));
+    await waitFor(() => expect(setNext).toHaveBeenLastCalledWith('team', false));
+  });
+
+  it('the default can’t be put back: the switch goes on again and says why', async () => {
+    const user = userEvent.setup();
+    const setPrefs = vi.fn(async () => ({ success: false as const, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664' as const, retryable: true }));
+    render(<LiveShareField type="practice" ports={ports({ setPrefs })} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches' }));
+    await user.click(await screen.findByRole('switch', REMEMBER));
+    expect((await screen.findByRole('alert')).textContent).toBe('Couldn’t change sharing. Try again.');
+    expect((screen.getByRole('switch', REMEMBER) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Coaches' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('the request to put it back is lost: Start puts it back first', async () => {
+    const user = userEvent.setup();
+    const setPrefs = vi.fn().mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue({ success: true, data: { practiceShare: 'off' } });
+    const p = ports({ setPrefs });
+    const flush = flushRef();
+    render(<LiveShareField type="practice" ports={p} flush={flush} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
+    await waitFor(() => expect(p.setNext).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole('switch', REMEMBER));
+    await waitFor(() => expect(setPrefs).toHaveBeenCalledTimes(1));
+    await expect(flush.current!()).resolves.toEqual({ success: true });
+    expect(setPrefs).toHaveBeenCalledTimes(2);
+    expect(setPrefs).toHaveBeenLastCalledWith('off');
+    expect(p.setNext).toHaveBeenLastCalledWith('team', false);
   });
 });

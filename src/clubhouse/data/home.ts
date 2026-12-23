@@ -1031,7 +1031,7 @@ export async function loadHomeWeek(
   const mineOf = (e: WeekRow): ChHomeEvent['mine'] => {
     if (!own || e.requires_rsvp !== true) return null;
     const open = attendanceError ? null : countsByEvent ? (countsByEvent.get(e.id)?.coachInvited ?? 0) === 0 : (coachInvited.get(e.id) ?? 0) === 0;
-    return playerMine(own.get(e.id), replyClosedAt(e, now.getTime()), open);
+    return playerMine(own.get(e.id), replyClosedAt(e, now.getTime(), tz), open);
   };
   const toPhone = (e: WeekRow): ChHomeEvent => {
     if (e.trip) return unasked(e);
@@ -1066,7 +1066,7 @@ export async function loadHomeWeek(
       inviteeIds: ids,
       invitedCount,
       // The coach's: whether the event still takes a reply (the server's rule), for the desktop Next row's Nudge.
-      ...(input.viewer !== 'player' ? { replyOpen: asks && !replyClosedAt(e, now.getTime()) } : {}),
+      ...(input.viewer !== 'player' ? { replyOpen: asks && !replyClosedAt(e, now.getTime(), tz) } : {}),
       ...(playerId ? { mine: mineOf(e) } : {}),
       conflict: runsOn(e, today) && overlaps(e),
     };
