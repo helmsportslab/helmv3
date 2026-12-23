@@ -1522,6 +1522,8 @@ export default function CRMPage() {
         lists={lists}
         onOpenList={(id) => { const list = lists.find((l) => l.id === id); if (list) openList(list.filters); }}
         onCompose={() => {
+          // An email is open under the palette. Its coaches must not change while it is being written.
+          if (showBulkEmailModal) return;
           // Only ever the coaches the operator picked. This used to open the
           // bulk composer addressed to the whole CRM.
           if (selectedIds.size === 0) {

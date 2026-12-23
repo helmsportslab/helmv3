@@ -77,7 +77,7 @@ describe('Templates', () => {
     await open([template('good')]);
     fireEvent.click(screen.getByRole('button', { name: 'New' }));
     const dialog = screen.getByRole('dialog', { name: 'New template' });
-    fireEvent.change(within(dialog).getByLabelText('Start from a design'), { target: { value: 'letter' } });
+    fireEvent.change(within(dialog).getByLabelText('Start from a design'), { target: { value: 'questions' } });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Winter letter' } });
     fireEvent.change(within(dialog).getByLabelText('Button'), { target: { value: 'Have a look' } });
     // Looking at the code saves nothing.
@@ -98,12 +98,12 @@ describe('Templates', () => {
 
   it('has the designed ones on the shelf too, to copy or to send to many', async () => {
     await open([template('good')]);
-    fireEvent.click(screen.getByRole('button', { name: /^Before the season\s*Designed/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^The scorecard\s*Designed/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Write to many' }));
-    expect(writeMany).toHaveBeenCalledWith('design:season');
+    expect(writeMany).toHaveBeenCalledWith('design:scorecard');
     fireEvent.click(screen.getByRole('button', { name: 'Copy and edit' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'New template' })).getByRole('button', { name: 'Add template' }));
-    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Before the season', format: 'html' })));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'The scorecard', format: 'html' })));
   });
 
   it('doesn’t call a template without results a failure, or a failed read no results', async () => {

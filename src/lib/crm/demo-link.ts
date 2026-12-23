@@ -6,3 +6,6 @@ export const DEMO_IN_EMAIL = `${DEMO_LINK}?ref={email}`;
 
 /** Our demo's address, however it was pasted: with or without https, www, or anything after it. */
 export const isDemoLink = (text: string): boolean => /^(?:https?:\/\/)?(?:www\.)?helmsportslabs\.com\/(?:golf\/)?demo(?:[/?#]|$)/i.test(text.trim());
+
+/** The link for an email many people share, which can't name one of them. */
+export const withoutTheirAddress = (text: string): string => text.replaceAll(DEMO_IN_EMAIL, DEMO_LINK);

@@ -28,6 +28,16 @@ describe('who a mass email goes to', () => {
   it('never sends twice to one address', () => {
     expect(ids(pickGroup([coach('a', { email: 'Golf@x.edu' }), coach('b', { email: 'golf@x.edu' })], ask, {}, NOW).gets)).toEqual(['a']);
   });
+  it('knows a coach by their address and a customer by their school', () => {
+    const everybody = [
+      coach('won', { status: 'won', school: 'State U' }), coach('assistant', { school: ' state u', is_primary_contact: false }),
+      coach('old', { email: 'same@x.edu', last_contacted_at: daysAgo(1) }), coach('new', { email: 'Same@x.edu' }),
+      coach('stopped', { email: 'no@x.edu', email_status: 'unsubscribed' }), coach('again', { email: 'no@x.edu' }), coach('ok'),
+    ];
+    // The list itself may not have the record that says no.
+    const from = everybody.filter((c) => ['assistant', 'new', 'again', 'ok'].includes(c.id));
+    expect(ids(pickGroup(from, { ...ask, mainOnly: false }, { everybody }, NOW).fits)).toEqual(['ok']);
+  });
   it('keeps to one division', () => {
     expect(ids(pickGroup([coach('a'), coach('b', { division: 'D1' })], { ...ask, division: 'D1' }, {}, NOW).gets)).toEqual(['b']);
   });

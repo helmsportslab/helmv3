@@ -22,7 +22,7 @@ export async function saveCrmSettings(input: CrmSettings): Promise<{ settings: C
     postalAddress: input.postalAddress.trim().replace(/\s*\n\s*/g, ', '),
     dailyGoal: input.dailyGoal ?? DAILY_GOAL,
   };
-  if (isDemoLink(settings.bookingUrl)) return { error: 'That’s the link to the live demo, and your emails already carry it. This is for the page where coaches pick a time with you. Leave it empty to keep the one you have.' };
+  if (isDemoLink(settings.bookingUrl)) return { error: 'That’s the link to the live demo, and your emails already carry it. This is for the page where coaches pick a time with you. Put your booking link back, or leave it empty for the usual one.' };
   // Our own link sends people there, so a page it wouldn't use can't be saved.
   if (settings.bookingUrl && bookingPage(settings.bookingUrl) !== settings.bookingUrl) return { error: 'That isn’t a booking page we can send people to. Use a whole https:// link from Google Calendar, Calendly, Cal.com or HubSpot.' };
   if (settings.signOff.length > 200 || settings.postalAddress.length > 200) return { error: 'That’s too long. Keep each under 200 characters.' };

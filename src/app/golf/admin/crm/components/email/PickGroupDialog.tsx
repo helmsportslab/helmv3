@@ -33,7 +33,7 @@ export function PickGroupDialog({ coaches, lists, onPick, onClose }: {
   const divisions = useMemo(() => [...new Set(coaches.map((c) => c.division))].filter(Boolean).sort(), [coaches]);
   const list = lists.find((l) => l.id === listId);
   const from = listId === CUSTOMERS ? coaches.filter((c) => c.status === 'won') : list ? list.coaches ?? [] : coaches;
-  const { fits, gets } = pickGroup(from, { division, restDays, mainOnly, most }, { customers: listId === CUSTOMERS || list?.filters.status === 'won' });
+  const { fits, gets } = pickGroup(from, { division, restDays, mainOnly, most }, { customers: listId === CUSTOMERS || list?.filters.status === 'won', everybody: coaches });
   const waiting = list !== undefined && list.coaches === null;
 
   return (
@@ -51,7 +51,7 @@ export function PickGroupDialog({ coaches, lists, onPick, onClose }: {
       <div className="space-y-4">
         <CrmField label="Coaches" htmlFor="group-list">
           <NativeSelect id="group-list" value={listId} onChange={(e) => setListId(e.target.value)}>
-            <option value={EVERYONE}>Everyone who isn’t a customer</option>
+            <option value={EVERYONE}>Everyone at a school that isn’t a customer</option>
             <option value={CUSTOMERS}>Customers</option>
             <optgroup label="Your lists">{lists.map((l) => <option key={l.id} value={l.id}>{l.name}{l.count === null ? '' : `, ${l.count.toLocaleString()}`}</option>)}</optgroup>
           </NativeSelect>

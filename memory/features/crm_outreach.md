@@ -127,7 +127,9 @@ address ("new.person") is greeted "Hi Coach,". The checks before sending and the
 one-press fixes are `spam-compliance.ts`; the ready-written emails are
 `starter-templates.ts`. An HTML template is changed by its words
 (`email-words.ts`, `WordsEditor`), which leaves every other byte alone, and a new one
-can start from a design (`email-designs.ts`). The sign-off, booking link and postal address are written
+can start from a design (`email-designs.ts`). Each design is built round something a
+golf coach handles (a scorecard, a guest pass, a tee sheet), carries Clubhouse's brass
+wheel, and has its pictures drawn by `scripts/crm/email-art.mjs` into `public/email/`. The sign-off, booking link and postal address are written
 once, in Settings (`crm_settings`), and never in code.
 
 **Templates is one shelf by moment**: own ones, then the ready-written ones, then
@@ -137,11 +139,13 @@ brought back, and one that a sequence sends can't be put away.
 **A mass email is one email each, never a shared one.** "Who gets it?"
 (`email/PickGroupDialog.tsx`, rules in `pick-group.ts`) takes a list, a division
 and how long to leave people alone, and puts whoever has waited longest first.
-Customers, people who unsubscribed and second records of one address are left out.
+What we know about an address or a school holds for every record of it, so a
+customer's assistant, or a second record of someone who unsubscribed, is left out.
 The email window then shows how each coach's email starts (`email/greeting.ts`).
 Helm sends up to 500 a day through Resend; Gmail sends one every few seconds
 (`sendOneByOne` in `send-mail.ts`), only as many as the day still allows, and stops
-at the first failure. Both need `CRM_UNSUB_SECRET`: without it the window says so
+at the first failure or when you leave the page. It is always a cold send, whatever
+it starts from, so the server's own refusals apply. Both need `CRM_UNSUB_SECRET`: without it the window says so
 and Send is off. One Gmail draft with everyone in BCC remains only while the CRM
 can't send from Gmail itself.
 

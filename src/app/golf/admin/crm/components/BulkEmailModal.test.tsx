@@ -190,8 +190,8 @@ describe('BulkEmailModal, one email each', () => {
   });
 
   it('opens a design as words to change, not as code', async () => {
-    open({ start: 'design:season', sorted: true });
-    expect(await screen.findByLabelText('Button')).toHaveValue('Open the live demo');
+    open({ start: 'design:scorecard', sorted: true });
+    expect(await screen.findByLabelText('Button')).toHaveValue('See it for a whole team');
     expect(screen.queryByLabelText('Code')).toBeNull();
   });
 
@@ -227,5 +227,45 @@ describe('BulkEmailModal, one email each', () => {
     await user.click(screen.getByRole('button', { name: 'Send to 1 coach' }));
     expect(await screen.findByRole('dialog', { name: '1 email sent' })).toBeInTheDocument();
     expect(sending.one).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends once to an address two records share, and says so', async () => {
+    const { user } = open({ coaches: [two[0]!, makeCoach({ id: 'c', name: 'Alex Again', email: 'A@example.edu' })], start: 'ready:first-email', sorted: true });
+    expect(await screen.findByRole('button', { name: 'Send to 1 coach' })).toBeInTheDocument();
+    expect(screen.getByText(/Alex Again shares an address/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+  });
+
+  it('is never a personal answer, whatever it starts from', async () => {
+    sending.one.mockResolvedValue({ status: 'sent' });
+    const { user } = open({ coaches: [two[0]!], start: 'ready:after-tour', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    await user.click(await screen.findByRole('button', { name: 'Send to 1 coach' }));
+    await screen.findByRole('dialog', { name: '1 email sent' });
+    expect(sending.one).toHaveBeenCalledWith(expect.objectContaining({ cold: true }));
+  });
+
+  it('stops when you leave the page', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      sending.one.mockResolvedValue({ status: 'sent' });
+      const { user, unmount } = open({ start: 'ready:first-email', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
+      await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+      await user.click(await screen.findByRole('button', { name: 'Send to 2 coaches' }));
+      await waitFor(() => expect(sending.one).toHaveBeenCalledTimes(1));
+      unmount();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(sending.one).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never puts a raw tag in a link that everyone shares', async () => {
+    const { user } = open({ start: 'ready:first-email', sorted: true });
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    const link = await screen.findByRole('link', { name: /Open Gmail for 2 coaches/ });
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('helmsportslabs.com/golf/demo');
+    expect(decodeURIComponent(link.getAttribute('href')!)).not.toContain('ref=');
   });
 });

@@ -4,7 +4,7 @@
  * Sends one email to each of several coaches from Gmail, one at a time with a pause, the way a person would. The browser
  * runs it, so it can be watched and stopped, and the server checks each coach again before it sends.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sendCoachViaGmail, type GmailResult } from '@/app/golf/actions/crm-gmail-send';
 import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
 import { Button } from '@/components/ui/button';
@@ -123,6 +123,8 @@ export function SendBatchDialog({ people, wordsTo, subjectOf, send, templateFor,
   const [report, setReport] = useState<SendReport | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const stop = useRef(false);
+  // Leaving the page takes the Stop button with it, so it stops too.
+  useEffect(() => () => { stop.current = true; }, []);
 
   const holes = new Map(people.map((c) => [c.id, missingFor(wordsTo(c), c)] as const));
   const going = people.filter((c) => !without.has(c.id) && holes.get(c.id)!.length === 0);

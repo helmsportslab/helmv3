@@ -40,6 +40,7 @@ export async function sendFromHelm(
     format: TemplateFormat;
   },
   onProgress: (done: number) => void,
+  stopped: () => boolean = () => false,
 ): Promise<SendReport> {
   const outside = chosen.filter(isOutsider);
   const coaches = chosen.filter((c) => !isOutsider(c));
@@ -57,6 +58,7 @@ export async function sendFromHelm(
   };
   let done = outside.length;
   for (const [i, { to, draft }] of jobs.entries()) {
+    if (stopped()) break;
     let stop = false;
     try {
       const res = await post({ recipients: to.map(recipientOf), subject: draft.subject.trim(), body: draft.body.trim(), templateId, format });
