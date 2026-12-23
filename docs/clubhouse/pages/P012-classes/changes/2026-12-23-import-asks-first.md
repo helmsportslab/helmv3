@@ -6,7 +6,7 @@
 Design package: none (fixes from the December audits)
 PR/commit:      agent/calendar-majors
 Contract IDs:   CH-12115, CH-12116 (new)
-Actions:        ACT-P012-IMPORT-SCHEDULE (waits for rows with a problem); CTL-P012-068 to CTL-P012-070 (new)
+Actions:        ACT-P012-IMPORT-SCHEDULE (waits for rows with a problem); CTL-P012-068, CTL-P012-069 (new)
 Data impact:    a class whose end is before its start is refused by the page's save and by the calendar sync; no migration
 Held items:     none
 ```
