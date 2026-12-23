@@ -263,6 +263,7 @@ export async function loadCoachTeamBoard(input: { coachId: string; teamId: strin
       first,
       classYear: classYearLabel(p.graduationYear, undefined, zone) || null,
       rounds: leg?.rounds ?? 0,
+      since: leg?.since ?? null,
       early: leg?.early ?? true,
       legs: seasonRounds.error ? noLegs() : (leg?.legs ?? noLegs()),
       total: seasonRounds.error ? null : (leg?.total ?? null),

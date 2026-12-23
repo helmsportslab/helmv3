@@ -1,28 +1,32 @@
 'use client';
 import { pluralWord } from '../../../lib/plural';
 
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { formatSigned } from '../../../lib/format';
 import { patternAt, readsAt, stationOrder, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { STATION_NAME } from './hole-geometry';
 import { Coin, Notice, ReadRow } from './parts';
 import { useContentIn, useRowFlip } from './team-motion';
 
-const ZERO_AT = 84;
 const LOSS_SCALE = 1.3;
 const GAIN_SCALE = 0.25;
 
-/**
- * A loss fills the 84% to the left of Tour and a gain the 16% to the right (AC-SPOT-03). The full length is the card's own
- * largest loss (or gain), never less than 1.30 (0.25): with a fixed 1.30, a real team at −2.0 to −4.4 drew every bar the same
- * length, so the card said nothing (owner's preview, 11 Nov 2026).
- */
+/** How much of its own side of Tour a bar fills. The side is as wide as its largest figure on the card's one ruler (`zeroAt`). */
 export const barScale = (v: number, lossScale = LOSS_SCALE, gainScale = GAIN_SCALE): number => (v < 0 ? Math.min(Math.abs(v) / lossScale, 1) : Math.min(v / gainScale, 1));
 
-/** The two full lengths for one card: its largest loss and gain, team average included, floored at the design's 1.30 and 0.25. */
+/**
+ * The strokes the track has to hold on each side of Tour: the card's largest loss and gain, team average included, never less than
+ * the design's 1.30 and 0.25. With a fixed 1.30, a real team at −2.0 to −4.4 drew every bar the same length (owner's preview, 11 Nov 2026).
+ */
 export function spotScales(values: number[]): { loss: number; gain: number } {
   return { loss: Math.max(LOSS_SCALE, ...values.map((v) => -v)), gain: Math.max(GAIN_SCALE, ...values) };
 }
+
+/**
+ * Where Tour sits along the track, in percent. One stroke is one length on both sides (CH-C44): the line stands where the largest
+ * loss and the largest gain both fit, as the roster's fingerprints do. At the design's 1.30 and 0.25 that is its 84% (AC-SPOT-03).
+ */
+export const zeroAt = (scales: { loss: number; gain: number }): number => (100 * scales.loss) / (scales.loss + scales.gain);
 
 function BarRow({ player, station, teamValue, scales, onPlayer }: { player: ChTeamPlayer; station: ChStation; teamValue: number | null; scales: { loss: number; gain: number }; onPlayer: (id: string) => void }) {
   const leg = player.legs[station];
@@ -46,13 +50,14 @@ function BarRow({ player, station, teamValue, scales, onPlayer }: { player: ChTe
       </button>
     );
   const loss = v < 0;
+  const zero = zeroAt(scales);
   return (
     <button data-ctl="CTL-P013-247" type="button" className="br tapp is-row" data-p={player.id} data-early={player.early || undefined} onClick={() => onPlayer(player.id)}>
       {name}{' '}
       <span className="bt">
         <i className="z" />
         {/* On the fills' own scale, either side of Tour (TEAM-9). */}
-        {teamValue != null && <i className="avg" style={{ left: `${teamValue < 0 ? ZERO_AT - barScale(teamValue, scales.loss, scales.gain) * ZERO_AT : ZERO_AT + barScale(teamValue, scales.loss, scales.gain) * (100 - ZERO_AT)}%` }} />}
+        {teamValue != null && <i className="avg" style={{ left: `${teamValue < 0 ? zero - barScale(teamValue, scales.loss, scales.gain) * zero : zero + barScale(teamValue, scales.loss, scales.gain) * (100 - zero)}%` }} />}
         <i className={`bf ${loss ? 'l' : 'g'}${player.early ? ' early' : ''}`} style={{ transform: `scaleX(${barScale(v, scales.loss, scales.gain)})` }} />
       </span>{' '}
       <span className={'bv ch-num' + (loss ? '' : Math.abs(v) < 0.05 ? ' is-even' : ' g')}>{formatSigned(v)}</span>
@@ -96,7 +101,7 @@ export function SpotCard({
         </span>
       </div>
       <div className="spl">
-        <div className="spl-l">
+        <div className="spl-l" style={{ '--spot-zero': zeroAt(scales) / 100 } as CSSProperties}>
           {!rows.length && <p className="nordss">No player has enough rounds here yet.</p>}
           <div className="bars">
             {rows.map((p) => (
@@ -104,7 +109,8 @@ export function SpotCard({
             ))}
           </div>
           {rows.length > 0 && (
-            <div className="axis">
+            // With Tour near the left, the average's key moves to the right end, so the two never print over each other.
+            <div className={'axis' + (zeroAt(scales) < 60 ? ' is-left' : '')}>
               <span className="axis__team">
                 <i aria-hidden="true" />
                 Team average

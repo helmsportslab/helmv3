@@ -32,11 +32,11 @@
   }
 }
 
-/* A drawer a tap opens from the leading edge (Ask's chat history), on `translate`, which lib/sheet-drag.ts reads to catch
-   it mid-flight. */
+/* A drawer a tap opens from the leading edge (Ask's chat history), on `transform` like its exit (lib/dialog-lifetime.ts),
+   so closing it half open starts from half open (CH-C13). `translate` is the drag's own (lib/sheet-drag.ts). */
 @keyframes ch-drawer-in {
   from {
-    translate: -100% 0;
+    transform: translateX(-100%);
   }
 }
 

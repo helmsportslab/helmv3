@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { Badge } from '../../../ui/Badge';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 
 import { STATIONS, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import type { ChBriefWorking } from '../../../data/coachhelm-coach-brief-shape';
@@ -72,7 +72,7 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
     <section className={'card' + (phone ? '' : ' rost')} data-ch-team-card="roster" aria-label="Roster">
       <div className="ch">
         <h4>Roster</h4>
-        <span className="meta">{phone ? 'T · A · S · P' : 'Fingerprint: off the tee, approach, around the green, putting'}</span>
+        <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'Fingerprint: off the tee, approach, around the green, putting'}</span>
       </div>
       {sorted.map((p) => {
         const open = p.reads.needs.length + p.reads.working.length;
@@ -82,7 +82,7 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
             <span>
               <b>{p.name}</b>
               <span className="m">
-                {[phone ? shortYear(p.classYear) : p.classYear, p.rounds ? `${p.rounds} rounds` : 'no rounds yet'].filter(Boolean).join(' · ')}
+                {[phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · ')}
                 {p.early && p.rounds ? ' · early' : ''}
                 {p.total != null && sgIsEstimate(p.sgMix) ? ' · estimated' : ''}
                 {p.heldBack ? ` · ${p.heldBack} ${pluralWord(p.heldBack, 'read', 'reads')} not firm yet` : ''}
@@ -280,6 +280,12 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
       </div>
     </section>
   );
+}
+
+/** The stretch a row's figures cover (CH-C46): "last 10 rounds, since Sep 21". The figures read a player's newest ten, whatever season they were in. */
+export function stretchWords(p: Pick<ChTeamPlayer, 'rounds' | 'since'>): string {
+  if (p.rounds < 2) return [plural(p.rounds, 'round'), p.since].filter(Boolean).join(', ');
+  return [`last ${p.rounds} rounds`, p.since && `since ${p.since}`].filter(Boolean).join(', ');
 }
 
 /** The roster's short years on a phone (S-TEAM.roster): Fr, So, Jr, Sr. */
