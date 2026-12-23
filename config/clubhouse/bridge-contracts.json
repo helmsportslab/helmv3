@@ -3959,7 +3959,7 @@
     "item": 10,
     "name": "NO_COUNTABLE_ROUND_ALL_SEASON",
     "chCode": "CH-4310",
-    "meaning": "No countable round all season, of either length (D-71)",
+    "meaning": "No counted round all season, of either length (D-71)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
