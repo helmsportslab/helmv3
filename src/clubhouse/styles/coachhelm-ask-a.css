@@ -818,6 +818,43 @@
   inset: calc(-1 * var(--ch-space-2)) 0;
   content: '';
 }
+/* A desk's +, date and @ popovers, as drawn: 300 wide, near-solid, 44px rows. Under a new chat's box they hang from the box,
+   not the key, and the rest of the home goes soft behind them. */
+.ch-root:has(.ch-ask-a:not(.qc)) .ch-menu.ch-ask-menu.is-compose {
+  padding-block: var(--ch-space-2);
+  background: var(--ch-ask-a-menu-fill);
+  box-shadow: var(--ch-ask-a-menu-shadow);
+}
+.ch-root:has(.ch-ask-a:not(.qc)):has(.ch-ask-cmp.is-hero) .ch-menu.ch-ask-menu.is-compose[style*='transform-origin: top'] {
+  margin-block-start: var(--ch-space-3);
+}
+.ch-root:has(.ch-ask-a:not(.qc)) .ch-menu.ch-ask-menu.is-compose .ch-menu__item {
+  block-size: auto;
+  min-block-size: var(--ch-target-min);
+  padding: var(--ch-space-1) var(--ch-space-4);
+  border-radius: 0;
+  font-size: calc(15 * var(--ch-type-k));
+}
+.ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home > :not(.ch-aka-home__hi, .ch-aka-home__box),
+.ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-scroll.is-thread,
+.ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-aka-home > :not(.ch-aka-home__hi, .ch-aka-home__box),
+.ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-ask-scroll.is-thread {
+  filter: blur(7px);
+}
+/* The Chats sheet: the same grabber and title as the rest. */
+.ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-grab {
+  display: block;
+  inline-size: 36px;
+  block-size: 5px;
+  margin: var(--ch-space-2) auto var(--ch-space-1);
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-ask-a-ink) 18%, transparent);
+}
+.ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-ask-hist__title {
+  font-size: calc(19 * var(--ch-type-k));
+  font-weight: var(--ch-fw-600);
+  letter-spacing: -0.015em;
+}
 /* A desk's line panel is a popover under the box it answers (HomeA measures it): the window keeps its light, and only the
    home behind it goes soft. */
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line {

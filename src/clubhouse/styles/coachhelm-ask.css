@@ -853,7 +853,7 @@
   display: none;
 }
 
-/* The phone's History drawer: a left drawer on the native dialog */
+/* The phone's History: a tall bottom sheet on the native dialog (RD-010) */
 .ch-ask-drawer {
   position: fixed;
   inset: 0;
@@ -874,21 +874,27 @@
   transition: opacity var(--ch-scrim-dur, var(--ch-dur-base)) var(--ch-scrim-ease, var(--ch-ease-out));
 }
 .ch-ask-hist.is-drawer {
-  width: min(330px, 86vw);
-  height: 100%;
-  padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 16px);
+  position: fixed;
+  inset: auto var(--ch-space-2) var(--ch-space-2);
+  width: auto;
+  height: 90dvh;
+  border-radius: var(--ch-radius-sheet);
+  padding: 0 var(--ch-space-3) calc(env(safe-area-inset-bottom) + var(--ch-space-4));
   box-shadow: var(--ch-elevation-raised);
-  touch-action: pan-y;
 }
 body.keyboard-open .ch-ask-hist.is-drawer {
-  height: calc(100dvh - var(--keyboard-height, 0px));
+  bottom: var(--keyboard-height, 0px);
+  height: calc(90dvh - var(--keyboard-height, 0px));
+}
+.ch-ask-hist__drag {
+  touch-action: none;
 }
 /* In and out on the same property (OVL-13): the exit (useDialogLifetime) animates transform from where the rise has it, so
    a close mid-open, or a reopen mid-close, turns round where it stands; a rise on translate added to it and jumped. The
    drag keeps translate. */
 .ch-ask-drawer[open] .ch-ask-hist.is-drawer {
-  /* In from the leading edge like a sheet, over the reveal beat on the iOS curve (motion.css ch-drawer-in; 3.4, 3.12). */
-  animation: ch-drawer-in var(--ch-dur-reveal) var(--ch-ease-ios);
+  /* Up like every sheet, over the reveal beat on the iOS curve (controls.css ch-rise). */
+  animation: ch-rise var(--ch-dur-reveal) var(--ch-ease-ios);
 }
 .ch-ask-drawer .ch-ask-hist__head :is(b, h2) {
   font-size: calc(20 * var(--ch-type-k));

@@ -1899,6 +1899,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-ask-a-pop-filter: none;
     --ch-ask-a-pop-filter-desk: none;
     --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+    --ch-ask-a-menu-fill: var(--ch-ask-a-card);
     --ch-ask-a-sheet-filter: none;
   }
   [data-ui='clubhouse'] {
@@ -1945,6 +1946,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-ask-a-pop-filter: none;
   --ch-ask-a-pop-filter-desk: none;
   --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+    --ch-ask-a-menu-fill: var(--ch-ask-a-card);
   --ch-ask-a-sheet-filter: none;
 }
 :root[data-reduce-transparency] [data-ui='clubhouse'],
@@ -2004,6 +2006,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-ask-a-pop-filter: none;
     --ch-ask-a-pop-filter-desk: none;
     --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+    --ch-ask-a-menu-fill: var(--ch-ask-a-card);
     --ch-ask-a-sheet-filter: none;
   }
   [data-ui='clubhouse'] {
@@ -2487,6 +2490,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* Where the title's words start (the menu button, then the mark), and the space between the menu button's lines. */
   --ch-ask-a-title-x: 94px;
   --ch-ask-a-menu-step: 4.6px;
+  --ch-ask-a-menu-fill: rgb(253 251 244 / 0.985);
+  --ch-ask-a-menu-shadow: 0 24px 48px -16px rgb(10 51 31 / 0.4), 0 0 0 1px rgb(28 27 24 / 0.1);
   /* The second avatar tint in the mention sheet: sand with deep green initials. */
   --ch-ask-a-av-sand: #dccda6;
   --ch-ask-a-av-sand-ink: #0c3822;
@@ -2585,6 +2590,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-bar-mark: #f6d08f;
   --ch-ask-a-av-sand: #dccda6;
   --ch-ask-a-av-sand-ink: #0c3822;
+  --ch-ask-a-menu-fill: var(--ch-ask-a-card);
 }
 
 /* Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md).

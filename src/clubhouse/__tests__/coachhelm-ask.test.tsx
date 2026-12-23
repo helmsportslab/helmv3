@@ -728,7 +728,7 @@ describe('History: the standing panel (desktop)', () => {
   });
 });
 
-describe('History: the phone drawer', () => {
+describe('History: the phone sheet', () => {
   beforeEach(() => {
     phoneState.on = true;
   });
@@ -765,18 +765,18 @@ describe('History: the phone drawer', () => {
     expect(row).not.toMatch(/white-space: nowrap/);
   });
 
-  it('CH-13621 a drag to the left past 80px closes it; a nudge of a few pixels leaves it open', async () => {
+  it('CH-13621 a drag down on its head past 80px closes it (RD-010); a nudge of a few pixels leaves it open', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
-    const aside = drawer().querySelector('aside') as HTMLElement;
-    const drag = (dx: number) => {
-      fireEvent.pointerDown(aside, { button: 0, clientX: 300, pointerId: 1, isPrimary: true });
-      fireEvent.pointerMove(window, { clientX: 300 + dx, pointerId: 1, isPrimary: true });
-      fireEvent.pointerUp(window, { clientX: 300 + dx, pointerId: 1, isPrimary: true });
+    const head = drawer().querySelector('.ch-ask-hist__drag') as HTMLElement;
+    const drag = (dy: number) => {
+      fireEvent.pointerDown(head, { button: 0, clientY: 300, pointerId: 1, isPrimary: true });
+      fireEvent.pointerMove(window, { clientY: 300 + dy, pointerId: 1, isPrimary: true });
+      fireEvent.pointerUp(window, { clientY: 300 + dy, pointerId: 1, isPrimary: true });
     };
-    drag(-5);
+    drag(5);
     expect(drawer().open).toBe(true);
-    drag(-120);
+    drag(120);
     await waitFor(() => expect(drawer().open).toBe(false));
   });
 

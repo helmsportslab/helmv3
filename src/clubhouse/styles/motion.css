@@ -32,14 +32,6 @@
   }
 }
 
-/* A drawer a tap opens from the leading edge (Ask's chat history), on `translate`, which lib/sheet-drag.ts reads to catch
-   it mid-flight. */
-@keyframes ch-drawer-in {
-  from {
-    translate: -100% 0;
-  }
-}
-
 /* A countdown that is a real clock (Ask's Undo window): the ring drains over the time left. Its length is the ring's own
    dash length, `--ch-drain` (100 for a pathLength of 100). */
 @keyframes ch-drain {

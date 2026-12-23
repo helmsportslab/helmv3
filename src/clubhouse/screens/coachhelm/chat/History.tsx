@@ -9,6 +9,7 @@ import { CHAT_TITLE_MAX } from '../../../data/coachhelm-chat-manage';
 import { filterConversations, groupConversations, type ChAskConversation } from '../../../data/coachhelm-chat-shape';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { useSheetDrag } from '../../../lib/sheet-drag';
+import { useSheetBack } from '../../../lib/sheet-back';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
@@ -259,17 +260,18 @@ export function HistoryPanel(props: AskHistoryProps & { open: boolean; onHide: (
 }
 
 /**
- * The phone's History: a left drawer on the native dialog (focus trap, Esc, and the backdrop for free). It closes on the
- * scrim, on Esc, on a drag or flick to the left (back to rest when let go sooner), and on choosing a chat (CH-13621, CH-13822).
+ * The phone's History: a tall bottom sheet on the native dialog (focus trap, Esc, and the backdrop for free; RD-010). It
+ * closes on the scrim, on Esc or Back, on a drag or flick down (back to rest when let go sooner), and on choosing a chat (CH-13621, CH-13822).
  * Reduced motion draws it without the slide and without the drag.
  */
 export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose: () => void }) {
   const { open, onClose, onNew, newWaits } = props;
   // The title takes focus as it opens, as a Modal's does: on the first focusable (New chat) WebKit drew a focus ring and its
   // tooltip on a tap-opened drawer, the tip pinned over the search field mid-slide (iPhone WebKit, 12 Nov).
-  const { ref, reduced, retainContent } = useDialogLifetime(open, { direction: 'left', surfaceSelector: '.ch-ask-hist', focusSelector: '.ch-ask-hist__title' });
+  const { ref, reduced, retainContent } = useDialogLifetime(open, { direction: 'bottom', surfaceSelector: '.ch-ask-hist', focusSelector: '.ch-ask-hist__title' });
   const aside = useRef<HTMLElement>(null);
-  const drag = useSheetDrag(aside, onClose, { direction: 'left', reduced });
+  const drag = useSheetDrag(aside, onClose, { reduced });
+  useSheetBack(open, onClose);
 
   return (
     // The click is the scrim's dismiss; the keyboard path is Esc, which <dialog> reports through onCancel.
@@ -292,7 +294,10 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
     >
       {retainContent(open && (
         // The dialog is named by its title; a second "Chats" on the panel inside it was said twice (review of #2723, item 5).
-        <aside data-ctl="CTL-P013-030" ref={aside} className="ch-ask-hist is-drawer" onPointerDown={drag.onPointerDown}>
+        <aside ref={aside} className="ch-ask-hist is-drawer">
+          {/* Dragged by its grabber and head; the list under them scrolls. */}
+          <div data-ctl="CTL-P013-030" className="ch-ask-hist__drag" onPointerDown={drag.onPointerDown}>
+          <div className="ch-grab" aria-hidden="true" />
           <div className="ch-ask-hist__head">
             <h2 id="ch-ask-drawer-title" className="ch-ask-hist__title" tabIndex={-1}>
               Chats
@@ -313,6 +318,7 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
                 <Icon icon={AskCompose} size={21} />
               </button>
             </Tooltip>
+          </div>
           </div>
           <HistoryList {...props} onNavigate={onClose} />
         </aside>

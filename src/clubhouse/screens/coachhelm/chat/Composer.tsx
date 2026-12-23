@@ -414,7 +414,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   ) : (
     <Menu
       label="Add to your question"
-      className="ch-ask-menu"
+      className="ch-ask-menu is-compose"
+      width={300}
       align="start"
       keepFocus
       items={ASK_STARTERS.map((s) => ({
@@ -567,7 +568,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
           {hero && !phone && (
             <Menu
               label="Date range"
-              className="ch-ask-menu"
+              className="ch-ask-menu is-compose"
+      width={300}
               align="start"
               items={[
                 { label: 'Any dates', checked: range === null, onSelect: () => setRange(null) },
