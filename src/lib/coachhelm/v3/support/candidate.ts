@@ -450,11 +450,6 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         const pB = num(detail?.level_pct);
         if (nA !== null && pA !== null) kA = Math.round((pA / 100) * nA);
         if (nB !== null && pB !== null) kB = Math.round((pB / 100) * nB);
-      } else if (def.family === 'tee_strategy') {
-        nA = num(detail?.driver_n);
-        nB = num(detail?.non_driver_n);
-        kA = num(detail?.driver_fairway_hits);
-        kB = num(detail?.non_driver_fairway_hits);
       } else if (def.family === 'putt_break') {
         // Only the thin branch stores per-side counts (ltr = your_value side).
         nA = num(detail?.ltr_n);
@@ -496,6 +491,17 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
           n = attempts;
           df = Math.max(1, attempts - 1);
         }
+      }
+      // Rows written before CH-C51 compared fairway percents and carry no spread: untestable, never guessed.
+      const teeGapSe = def.family === 'tee_strategy' ? num(detail?.gap_se) : null;
+      const nonDriverMean = num(evidence.comparison_value);
+      if (teeGapSe !== null && nonDriverMean !== null) {
+        se = teeGapSe;
+        df = Math.max(1, num(detail?.gap_df) ?? 1);
+        n = Math.min(num(detail?.driver_n) ?? 0, num(detail?.non_driver_n) ?? 0);
+        // The player's own other tee shots, so the honest starting point is no difference between the two.
+        usedBenchmark = { source: 'self', value: nonDriverMean, basis: 'self' };
+        prior = { source: 'no_difference', value: nonDriverMean };
       }
       if (se === null || !(se > 0) || yourValue === null || !usedBenchmark) {
         untestableReason = 'no_standard_error';

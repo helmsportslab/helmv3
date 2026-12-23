@@ -138,7 +138,7 @@ function contrastFloors(key: string, sides: readonly [string, string], perSide: 
   };
 }
 
-/** Tee strategy: driver shots to the family floor, non-driver to its arm floor. */
+/** Tee strategy: driver tee shots to the family floor, non-driver ones to its arm floor. */
 function teeFloors(): Floors {
   const f = shared('tee_strategy');
   const nonDriver = Math.max(MIN_ARM, f.arms?.min_each ?? f.say_n!);
@@ -383,10 +383,10 @@ const DEFS: readonly MatchedDef[] = [
   {
     family: 'tee_strategy',
     match: (t) => t === 'tee_strategy',
-    shape: 'two_proportion',
+    // Strokes gained a tee shot, driver against non-driver on like holes (CH-C51): 20 of each.
+    shape: 'mean',
+    shrinkByArms: true,
     nUnit: 'attempts',
-    // 20 driver tee shots (the family's `sample_n` floor) and 12 non-driver
-    // (its arm floor), 02 §7 #19; the smaller side is held to 12.
     ...teeFloors(),
     kappa: KAPPA.attempts,
     cap: 'likely',

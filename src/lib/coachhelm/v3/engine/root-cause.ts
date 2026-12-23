@@ -170,7 +170,7 @@ const BAND_LABEL: Record<string, string> = {
  *  `null` for metrics no shot sequence describes (practice-vs-tournament
  *  delta, putt break bias, …) — those always take the hypothesis branch. */
 export function sequenceTargetFor(metric: string): SequenceTarget | null {
-  if (metric === 'sg_ott') {
+  if (metric === 'sg_ott' || metric === 'driver_sg_per_shot') {
     return {
       family: 'tee',
       rollup: 'tee_to_next',

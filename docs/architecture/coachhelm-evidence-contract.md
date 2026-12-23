@@ -846,7 +846,7 @@ callers left in `src/`/`e2e`/`scripts` — a dead-code finding, left in place
 | Miss-axis share | diagnosis driver `approach_miss_{short,long,left,right}_share` | percent | misses on the dominant pole of one axis | misses with a read on that axis (`n` in the observation) | ≥ 5 directional misses and share ≥ 0.55 (`dominantAxis`) | descriptive | none — an observation; the reading's `check` names what is not recorded (intent, club, wind, target) | `v3/engine/diagnosis.ts` `approachAxisReading` |
 | Rough/sand recovery leave | `recovery_proximity_rough_sand` (composite; was `short_side_proximity`) | feet | sum of leave (yards ×3 normalised) | short-game shots from rough/sand (≥ 10) | shot record only — short-sidedness is **not** measured (needs pin position + miss side) | lower_better | Tour ~10 ft (approx), `strokes_impact_method: rough_estimate` | `composite/rules/short-side-scrambling-chain.ts` |
 | Sand save % | `scrambling_pct_sand` | percent | up-and-downs from sand | sand attempts | 90-day shot window | higher_better | `cohortAnchor`; women's labelled `target (est.)` with `estimated_target` | `v3/generators/scrambling.ts` |
-| Tee distance | `TeeStrategyShot.shot_distance` + `distance_method` | yards | — | — | `recorded` = logged travel; `derived_progress` = hole yardage − remaining (progress toward the hole, never carry) | — | driver vs non-driver averages; prose discloses the derived count when > 0 (0 of 7653 in production 2026-09-12) | `engine/shot-source.ts` → `generators/tee-strategy.ts` |
+| Driver vs non-driver | `openingTeeShots` (first tee shot of each par 4 and 5, with the penalties right after it) | strokes gained per tee shot | — | — | holes matched on par and length (40-yard groups), 20 or more of each | higher_better | the player's own non-driver tee shots; written only when the 95% range excludes zero and the gap is 0.05 or more | `engine/opening-tee-shots.ts` → `generators/tee-strategy.ts` |
 | Specific-hole scoring | `worst_holes[]` keyed by (`course_id`, `hole_number`) | strokes over par per play | sum of score − par | plays of that course-hole (≥ 3) | rounds with a `course_id`; rounds without one are excluded and the round count is stated in `worst_holes_excluded_rounds` (223 of 566 completed rounds on 2026-09-12 — a hole count would read as thousands). A course name is display metadata, never an identity | lower_better | none | `v3/generators/course-mgmt.ts` via `hole-diagnosis.ts` `DiagnosisHole.course_id` |
 | Ordinal-hole scoring | `opening_hole_delta` | strokes | hole-1 score − par | rounds | grouped by hole **number** on purpose (an ordinal position, distinct signature and wording) | lower_better | DB `pga_value` | `v3/generators/warmup-hole.ts` |
 
@@ -1089,12 +1089,10 @@ row, reconciled onto the shared shape once #1990 landed a shared
   attempts carry a non-null direction reading; it is a data-quality/support
   metric, not a directional-bias read (that's `diagnosis.ts`'s
   `approachAxisReading`).
-- **Recorded travel distance vs. derived progress.** `TeeStrategyShot`
-  (`engine/shot-source.ts`) has a real `distance_method: 'recorded' |
-  'derived_progress' | null` split — when its own distance is unrecorded it
-  falls back to `hole.yardage - distance_to_hole_after`, an ESTIMATE of
-  progress toward the hole, and its doc comment bans describing that
-  estimate as carry or travel distance. `ShotFact`'s distance fields have
+- **Recorded travel distance vs. derived progress.** A tee shot's distance
+  can be recorded, or worked out as `hole.yardage - distance_to_hole_after`,
+  an ESTIMATE of progress toward the hole that is never described as carry
+  or travel distance. `ShotFact`'s distance fields have
   no such fallback — `normalizeShot` only converts a recorded value's unit,
   never substitutes hole yardage — so every `MetricResult.distanceMethod`
   here is `'recorded'`, never `'derived_progress'`; that second mode cannot
