@@ -381,6 +381,35 @@ describe('/api/account/delete', () => {
       expect(logServerError).toHaveBeenCalledTimes(1);
     });
 
+    it('asks who else names the files in lists short enough for one web address, however long the names are', async () => {
+      chatFilePaths = Array.from(
+        { length: 300 },
+        (_, i) => `conversations/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/1766500000000_${i}_${'n'.repeat(i % 3 ? 5 : 200)}.jpg`,
+      );
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      const lists = calls.filter((c) => c.kind === 'page' && c.table === 'golf_message_attachments' && c.column === 'storage_path').map((c) => c.value as string[]);
+      expect(lists.flat()).toEqual(chatFilePaths);
+      // The database's web address limit is about 22.8 KB for the whole request, filters included.
+      for (const list of lists) expect(encodeURIComponent(list.map((path) => `"${path}"`).join(',')).length).toBeLessThan(16_000);
+      expect(removed('golf-attachments').flatMap((c) => c.values as string[])).toEqual(chatFilePaths);
+    });
+
+    it('removes a file whose name has two dots in a row', async () => {
+      chatFilePaths = ['conversations/conv-1/m1/1_team..photo.jpg'];
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([chatFilePaths]);
+    });
+
+    it('leaves a path longer than any stored file can have, and the account still goes', async () => {
+      chatFilePaths = [`conversations/conv-1/m1/${'n'.repeat(30_000)}.jpg`];
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments')).toEqual([]);
+      expect(calls.some((c) => c.kind === 'page' && c.column === 'storage_path')).toBe(false);
+    });
+
     it('leaves a file in another chat’s folder, and one whose path climbs out of its folder', async () => {
       chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-9/theirs.jpg', 'messages/conv-1/../conv-9/theirs.jpg'];
       chatOfPath = { 'messages/conv-9/theirs.jpg': 'conv-1' };

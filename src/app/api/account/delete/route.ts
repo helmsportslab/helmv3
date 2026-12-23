@@ -78,6 +78,34 @@ type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
 
 const CHAT_FILES_BUCKET = 'golf-attachments';
 
+/** Storage holds no file under a longer path, so a row with one names nothing. */
+const LONGEST_STORAGE_PATH = 1024;
+/** How much of one read's web address the paths may take. The whole address fails at about 22.8 KB. */
+const PATHS_PER_ADDRESS = 8_000;
+
+/**
+ * Paths in lists that each fit in one web address. `chunkIds` counts items and is sized for 36-character ids; a chat
+ * file's path is three times that and more, so 200 of them would not fit.
+ */
+function pathBatches(paths: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  let left = 0;
+  for (const path of paths) {
+    // The quotes and the comma around it, written out for an address, take up to 9 more.
+    const size = encodeURIComponent(path).length + 9;
+    if (!batches.length || size > left) {
+      batches.push([]);
+      left = PATHS_PER_ADDRESS;
+    }
+    batches[batches.length - 1]!.push(path);
+    left -= size;
+  }
+  return batches;
+}
+
+/** Whether a path goes nowhere but down: a name may hold two dots in a row, a folder may not be them. */
+const staysInFolder = (path: string): boolean => path.length <= LONGEST_STORAGE_PATH && !path.split('/').some((part) => part === '..' || part === '.');
+
 type ChatFileRow = { id: string; storage_path: string; golf_messages: { sender_id: string | null; conversation_id: string } };
 type ChatFiles = { paths: string[]; kept: number; error: unknown };
 
@@ -100,12 +128,12 @@ async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, user
   const named = new Set((mine.data ?? []).map((row) => row.storage_path));
   const own = new Set(
     (mine.data ?? [])
-      .filter((row) => row.storage_path.split('/')[1] === row.golf_messages.conversation_id && !row.storage_path.includes('..'))
+      .filter((row) => row.storage_path.split('/')[1] === row.golf_messages.conversation_id && staysInFolder(row.storage_path))
       .map((row) => row.storage_path),
   );
 
   const paths = new Set(own);
-  for (const batch of chunkIds([...own])) {
+  for (const batch of pathBatches([...own])) {
     const naming = await fetchAllRowsResult<ChatFileRow>((from, to) =>
       rows().in('storage_path', batch).order('id', { ascending: true }).range(from, to),
     );
