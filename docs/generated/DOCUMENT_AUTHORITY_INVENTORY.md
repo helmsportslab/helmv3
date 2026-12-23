@@ -1200,6 +1200,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-autofill-keeps-the-outline.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -2898,6 +2899,8 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-autofill-outline-and-session-notice.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-sign-in-glass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |

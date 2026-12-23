@@ -1,8 +1,10 @@
 # #379 Legacy Stats Backfill — Runbook
 
-> **Status: RETIRED. Kept as a record.** The migration this describes (`20260715141727`, legacy stats backfill) was
-> never applied. It was retired on 2026-11-27 because no team was eligible, and its file was deleted on 2026-12-23.
-> See its row in `supabase/migrations/HELD.md`, and `docs/baseball/stats-migration-plan.md` / `stats-architecture.md`.
+> **Status: RETIRED. Kept as a record.** The migration this describes
+> (`20260715141727`, legacy stats backfill) was never applied. It was retired
+> on 2026-11-27 because no team was eligible, and its file was deleted on
+> 2026-12-23. See its row in `supabase/migrations/HELD.md`, and
+> `docs/baseball/stats-migration-plan.md` / `stats-architecture.md`.
 
 ## What it does
 
