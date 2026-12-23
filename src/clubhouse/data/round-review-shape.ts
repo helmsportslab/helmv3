@@ -4,6 +4,7 @@ import type { ChSgTour } from '../lib/sg';
 import type { ChDebrief } from './round-debrief-shape';
 import type { ChReviewHistory } from './round-history-shape';
 import type { EditableRoundType } from '@/lib/golf/round-type-options';
+import type { RoundCorrection } from '@/lib/golf/round-correction/types';
 import type { ChRoundTypeCurrent, ChRoundTypeOptions, ChRoundTypeViewer } from '../screens/rounds/entry/round-type';
 import { roundType, teeColorFor, teeLabel, type ChRoundType, type ChTeeColor } from './rounds-shape';
 
@@ -140,6 +141,10 @@ export interface ChRoundReview {
   debrief?: ChDebrief | null;
   /** P-7: the round against the player's other rounds (`round-history-shape.ts`); null when that read failed, absent in a fixture. */
   history?: ChReviewHistory | null;
+  /** RND-C18: holes the player asked to change after posting, oldest first; absent when there are none (or the read failed). */
+  corrections?: RoundCorrection[];
+  /** A change to this round waits for the coach's yes (it counts in a qualifier or a tournament). The database decides; this words the button. */
+  correctionWaits?: boolean;
 }
 
 /**
@@ -314,6 +319,8 @@ export function toReview(
     coachNoteError?: boolean;
     /** The round's golf_round_reviews row was read and there is none (a failed read is not "none"). */
     reviewRowMissing?: boolean;
+    corrections?: RoundCorrection[];
+    correctionWaits?: boolean;
   },
 ): ChRoundReview {
   // F-0003: the round's card when every hole is in, else its nines, else the stored total (round-scope `roundTotals`), so the header,
@@ -357,5 +364,7 @@ export function toReview(
     ...(input.teeError ? { teeError: true } : {}),
     ...(input.playerError ? { playerError: true } : {}),
     ...(input.tourError ? { tourError: true } : {}),
+    ...(input.corrections?.length ? { corrections: input.corrections } : {}),
+    ...(input.correctionWaits ? { correctionWaits: true } : {}),
   };
 }

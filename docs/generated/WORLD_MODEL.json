@@ -3739,6 +3739,12 @@
         ]
       },
       {
+        "id": "golf_round_corrections",
+        "definedIn": [
+          "supabase/migrations/20261223170000_golf_round_corrections.sql"
+        ]
+      },
+      {
         "id": "golf_round_discards",
         "definedIn": [
           "supabase/migrations/20261031141000_golf_round_discards.sql"
@@ -4324,6 +4330,10 @@
       {
         "id": "crm_school_key",
         "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
+      },
+      {
+        "id": "decide_golf_round_correction",
+        "definedIn": "supabase/migrations/20261223170000_golf_round_corrections.sql"
       },
       {
         "id": "find_baseball_player_by_email_for_roster",
@@ -5404,6 +5414,10 @@
       {
         "id": "release_round_recap_lock",
         "definedIn": "supabase/migrations/20260923100000_round_recap_single_flight_lock.sql"
+      },
+      {
+        "id": "request_golf_round_correction",
+        "definedIn": "supabase/migrations/20261223170000_golf_round_corrections.sql"
       },
       {
         "id": "resolve_admin_event",
@@ -19545,6 +19559,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/round-correction.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-correction.ts",
+          "anchor": "src/lib/admin/server-codes"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/round-partial.ts",
           "anchor": "src/lib/admin/observed-action"
         },
@@ -19748,6 +19772,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-coach-note.ts",
           "anchor": "src/lib/auth/verify-player-access"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-correction.ts",
+          "anchor": "src/lib/supabase/server"
         },
         {
           "kind": "import_graph",
@@ -20171,6 +20200,17 @@
     },
     {
       "source": "golf_round_lifecycle",
+      "target": "golf_round_corrections",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223170000_golf_round_corrections.sql"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
       "target": "golf_round_discards",
       "kind": "feature_table",
       "evidence": [
@@ -20366,6 +20406,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-coach-note.ts",
           "anchor": "src/lib/coachhelm/v3/notifications/notify"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-correction.ts",
+          "anchor": "src/lib/coachhelm/v3/standing/refresh-queue"
         },
         {
           "kind": "import_graph",
@@ -20724,6 +20769,11 @@
       "target": "stats_analytics",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-correction.ts",
+          "anchor": "src/lib/cache/golf-stats-calculator"
+        },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-submit.ts",

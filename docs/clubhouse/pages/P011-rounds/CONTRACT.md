@@ -155,6 +155,7 @@ a course's tees (CH-11404), the scorecard (CH-11405), and a hole saving
 | 110214 | CH-11413 | `TEAM_ROUNDS_IS_LOADING` | Team rounds is loading |
 | 110215 | CH-11421 | `THE_COURSE_PAGE_DIDNT_LOAD` | The course page didn't load (P-7) |
 | 110216 | CH-11414 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | Team rounds: a player is picked or cleared |
+| 110217 | CH-11415 | `CORRECT_THIS_HOLE_IS_LOADING_THE_HOLES` | Correct this hole is loading the hole's shots (RND-C18) |
 | 110280 | CH-11480 | `EXPORT_IS_READING_THE_HOLES_OF_THE` | Export is reading the holes of the rounds it holds (F-02) |
 
 ## 03 — Background loading / refresh
@@ -317,6 +318,10 @@ Fairway's too.
 | 110644 | CH-11222 | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
+| 110649 | CH-11024 | `SAVING_A_CORRECTION_TO_A_POSTED_HOLE` | Saving a correction to a posted hole fails (RND-C18) |
+| 110650 | CH-11025 | `A_COACHS_ANSWER_TO_A_CORRECTION_OR` | A coach's answer to a correction, or the player's Take back, doesn't save (RND-C18) |
+| 110651 | CH-11225 | `CORRECT_THIS_HOLE_THE_HOLES_SHOTS_DONT` | Correct this hole: the hole's shots don't load (RND-C18) |
+| 110652 | CH-11226 | `TEAM_ROUNDS_THE_CORRECTIONS_WAITING_FOR_THE` | Team rounds: the corrections waiting for the coach don't load (RND-C18) |
 | 110680 | CH-11080 | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
@@ -373,6 +378,10 @@ load, with Try again (CH-11208 to CH-11210).
 | 110733 | CH-11938 | `MAKE_THE_EVENT_FAILED` | Make the event failed |
 | 110734 | CH-11939 | `MAKE_THE_EVENT_WORKED` | Make the event worked |
 | 110735 | CH-11940 | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | A save is refused because the player is signed out mid-round |
+| 110738 | CH-11943 | `CORRECT_THIS_HOLE_THE_LAST_SHOT_IS` | Correct this hole: the last shot is not in the hole (RND-C18) |
+| 110739 | CH-11944 | `ADD_A_MISSED_PENALTY_NO_SHOT_ON` | Add a missed penalty: no shot on the hole can have the kind picked (RND-C18) |
+| 110740 | CH-11945 | `A_POSTED_ROUND_WITH_A_CORRECTED_HOLE` | A posted round with a corrected hole (RND-C18) |
+| 110741 | CH-11946 | `TEAM_ROUNDS_A_PLAYER_ASKED_TO_CORRECT` | Team rounds: a player asked to correct a hole of a posted qualifier or tournament round (RND-C18) |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -515,6 +524,8 @@ unchanged when the flag is off.
 | 111123 | CH-11523 | `THE_COACH_NOTE_CARD_ON_A_ROUNDS` | The Coach note card on a round's review |
 | 111124 | CH-11530 | `COMPARE_TWO_ROUNDS_AT_A_COURSE` | Compare two rounds at a course (P-7) |
 | 111125 | CH-11524 | `FINISH_AS_NINE_HOLES_FROM_EXIT` | Finish as nine holes, from Exit |
+| 111126 | CH-11525 | `CORRECT_THIS_HOLE_ON_THE_PLAYERS_OWN` | Correct this hole, on the player's own posted round (RND-C18) |
+| 111127 | CH-11526 | `ADD_A_MISSED_PENALTY_FROM_CORRECT_THIS` | Add a missed penalty, from Correct this hole (RND-C18) |
 
 ## 12 — State preservation
 

@@ -11,6 +11,8 @@ import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { roundTypeFailure, savedLine, type ChRoundTypeChoice } from './entry/round-type';
 import { CoachNote } from './CoachNote';
+import { CorrectHole } from './CorrectHole';
+import { RoundCorrections } from './RoundCorrections';
 import { RoundTypeSheet } from './entry/RoundTypeSheet';
 import { scoreName } from './track/labels';
 import { changeTone, changeVerdict, formatFixed, formatSigned, formatToPar, NO_DATA } from '../../lib/format';
@@ -245,11 +247,14 @@ function HoleCard({
   retrying,
   dir,
   before = null,
+  correct = null,
 }: {
   hole: ChReviewHole;
   dir: 1 | -1;
   /** P-7 4.5.4: earlier plays of this hole at this course, and where its history is; null under two plays. */
   before?: { avg: number; n: number; href: string | null; course: string; who: string | null } | null;
+  /** RND-C18: the player's own posted round, whose tracked holes can be corrected; null for everyone else. */
+  correct?: { roundId: string; waits: boolean } | null;
   count: number;
   shotsError: boolean;
   onStep: (d: -1 | 1) => void;
@@ -328,6 +333,7 @@ function HoleCard({
           </ol>
         )}
       </Swap>
+      {correct && !shotsError && hole.shots.length > 0 && <CorrectHole key={hole.n} roundId={correct.roundId} hole={hole.n} waits={correct.waits} />}
     </section>
   );
 }
@@ -707,6 +713,7 @@ export function RoundReview({
       )}
 
       {typeEdit && <ChangeRoundType roundId={r.id} edit={typeEdit} />}
+      {r.corrections && <RoundCorrections corrections={r.corrections} viewer={typeEdit?.viewer ?? null} />}
 
       {(r.teeError || r.playerError) && (
         <InlineNotice
@@ -987,6 +994,7 @@ export function RoundReview({
                     onStep={step}
                     onRetry={refresh}
                     retrying={refreshing}
+                    correct={typeEdit?.viewer === 'player' ? { roundId: r.id, waits: !!r.correctionWaits } : null}
                     before={(() => {
                       const b = r.history?.hereBefore[hole.n];
                       const c = r.history?.course;

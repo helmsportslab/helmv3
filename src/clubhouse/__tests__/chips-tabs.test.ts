@@ -34,7 +34,7 @@ const ALLOW: Record<keyof typeof GROUPS, Record<string, number>> = {
     'screens/rounds/setup/RoundSetup.tsx': 1,
     'screens/rounds/track/ShotEntry.tsx': 1,
     'screens/rounds/track/parts.tsx': 1,
-    'screens/rounds/track/sheets.tsx': 4,
+    'screens/rounds/track/sheets.tsx': 2,
     'styles/recruiting.css': 1,
     'styles/rounds-setup.css': 24,
     'styles/rounds-track.css': 32,

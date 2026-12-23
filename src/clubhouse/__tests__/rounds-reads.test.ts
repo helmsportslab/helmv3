@@ -115,8 +115,18 @@ describe('Round review reads', () => {
     );
     // The round-type options' first read (CH-11522) rides in the same wave; its taken-slot read follows only when the player has entries (none here).
     // The coach's note on the round (golf_round_reviews, CH-11523) is one more read in the same wave, and the team's strokes gained baseline (golf_team_settings) another.
-    expect(depth).toEqual([['golf_rounds'], ['golf_course_tees', 'golf_holes', 'golf_qualifier_entries', 'golf_round_reviews', 'golf_shots', 'golf_team_settings', 'golf_teams']]);
+    expect(depth).toEqual([['golf_rounds'], ['golf_course_tees', 'golf_holes', 'golf_qualifier_entries', 'golf_round_corrections', 'golf_round_reviews', 'golf_shots', 'golf_team_settings', 'golf_teams']]);
     expect(result.kind).toBe('ok');
+  });
+
+  it('RND-C18: the round’s corrections come with it; a database without them reads as none', async () => {
+    const player = Promise.resolve({ role: 'player' as const, playerId: 'p1', teamId: 't1' });
+    tables.current = { ...reviewTables, golf_round_corrections: { data: [{ id: 'c1', hole_number: 7, status: 'waiting', score_before: 5, score_after: 6, created_at: '2026-12-20T10:00:00Z', decided_at: null }] } };
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).toMatchObject({ kind: 'ok', review: { corrections: [{ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6 }] } });
+    tables.current = { ...reviewTables, golf_round_corrections: { error: { code: 'PGRST205', message: 'no table' } } };
+    const without = await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player);
+    expect(without.kind).toBe('ok');
+    expect(without).not.toHaveProperty('review.corrections');
   });
 
   it('a viewer with no standing is "not found" whatever the round read says, and the answer does not depend on the round existing', async () => {

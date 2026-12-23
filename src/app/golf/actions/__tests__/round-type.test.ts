@@ -345,6 +345,14 @@ describe('updateRoundType — guards', () => {
     expect(state.entryDeleted).toBe(true);
   });
 
+  it('RND-C18: sends a player who corrected the round to their coach', async () => {
+    state.updateError = { message: 'corrected_round', code: 'P0001' } as { message: string };
+
+    const res = await updateRoundType({ roundId: 'round-1', roundType: 'qualifier', qualifierId: 'qual-1' });
+
+    expect(res).toEqual({ success: false, error: 'You corrected a hole on this round, so your coach has to change what it counts for.' });
+  });
+
   it('does not enter the player when one already exists', async () => {
     state.ownPlayer = null;
     state.coachRow = { id: 'coach-1' };

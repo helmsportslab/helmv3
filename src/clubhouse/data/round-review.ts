@@ -1,6 +1,9 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { heldTable } from '@/lib/supabase/held-table';
+import { isMigrationMissingCode } from '@/lib/admin/server-codes';
+import { CORRECTION_COLUMNS, correctionWaitsForCoach, toRoundCorrection } from '@/lib/golf/round-correction/types';
 import { chLogServer } from '../lib/track-server';
 import { fullName } from './season';
 import { tourForGender } from './stats-common';
@@ -79,7 +82,7 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
   if (round.status === 'in_progress') return { kind: 'inProgress', playerId: round.player_id };
 
   const row = round as ChReviewRoundRow;
-  const [holesRes, shotsRes, teeRes, playerRes, teamRes, settingsRes, typeOptions, noteRes] = await Promise.all([
+  const [holesRes, shotsRes, teeRes, playerRes, teamRes, settingsRes, typeOptions, noteRes, correctionsRes] = await Promise.all([
     supabase.from('golf_holes').select('hole_number, par, yardage, score, putts, fairway_hit, gir, penalty_strokes').eq('round_id', roundId).order('hole_number', { ascending: true }),
     fetchAllRowsResult<ChShotRow>(
       (from, to) => supabase.from('golf_shots').select(SHOT_COLUMNS).eq('round_id', roundId).order('hole_number', { ascending: true }).order('shot_number', { ascending: true }).range(from, to),
@@ -95,6 +98,8 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
     readRoundTypeOptions(supabase, { playerId: round.player_id, roundId, roundTeamId: row.team_id ?? null, coach: viewer.role === 'coach' }),
     // The coach's note lives on the round's CoachHelm review row (one per round); a round with no review row has no note.
     supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', roundId).maybeSingle(),
+    // RND-C18: the holes changed after posting. Held table (20261223170000): not there yet reads as none.
+    heldTable(supabase, 'golf_round_corrections').select(CORRECTION_COLUMNS).eq('round_id', roundId).order('created_at', { ascending: true }),
   ]);
   if (holesRes.error) log('holes', holesRes.error);
   if (shotsRes.error) log('shots', shotsRes.error);
@@ -104,6 +109,7 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
   // A failed settings read leaves the gender's Tour (the default), logged: the label is then only wrong for a team that picked the other Tour.
   if (settingsRes.error) log('sg-baseline', settingsRes.error);
   if (noteRes.error) log('coach-note', noteRes.error);
+  if (correctionsRes.error && !isMigrationMissingCode(correctionsRes.error.code)) log('corrections', correctionsRes.error);
 
   const holes = holesRes.error ? [] : toHoles((holesRes.data ?? []) as ChHoleRow[], shotsRes.error ? [] : (shotsRes.data ?? []));
   const review = toReview(row, {
@@ -125,6 +131,8 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
     coachNoteError: !!noteRes.error,
     // No review row at all: the round's CoachHelm review was never written (Fairway's review page wrote it on open).
     reviewRowMissing: !former && !noteRes.error && !noteRes.data,
+    corrections: (correctionsRes.data ?? []).flatMap((c) => toRoundCorrection(c) ?? []),
+    correctionWaits: correctionWaitsForCoach({ teamId: row.team_id ?? null, roundType: round.round_type ?? null, qualifierId: row.qualifier_id ?? null }),
   });
   // P-7 stage 3 reads the player's other rounds and then their holes (two reads in a row): the route streams it after the review,
   // from what is known here, so the review does not wait for it.

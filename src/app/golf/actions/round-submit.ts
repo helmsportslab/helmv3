@@ -32,7 +32,6 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { updateQualifierEntryStats } from '@/lib/golf/qualifier-standings';
 import { expectRows } from '@/lib/supabase/expect-rows';
-import { deriveLieAfter } from '@/lib/utils/shot-helpers';
 import type { Json } from '@/lib/types/database';
 import { getQualifierAutomaticTransition } from '@/lib/golf/qualifier-lifecycle';
 import { assertHolesPlayedMatchesPayload } from '@/lib/golf/holes-played-assert';
@@ -40,8 +39,8 @@ import { validateRoundEntry, validateHolesPlayed } from '@/lib/golf/round-entry-
 import { recordRescuedStepOutcome } from '@/lib/observability/helm-flight-recorder';
 import { describeError } from '@/lib/utils/describe-error';
 import { markTeamStandingDirty } from '@/lib/coachhelm/v3/standing/refresh-queue';
-import { lieAfterRecoveryPayload } from '@/lib/golf/data-prompts/recovery';
-import { comprehensiveShotSchema, createSafeFlightRecorder, derivePuttDistanceFeet, derivePuttMade, getPlayerTeamId, helmTracePayload, qualifierTeamIdFor, roundWasDiscarded, humanizeHoleFieldIssue, isRealApproachShot, isTransientAuthCheckFailure, resolveCourseId, toDbLieType } from './golf-action-shared';
+import { comprehensiveShotSchema, createSafeFlightRecorder, getPlayerTeamId, helmTracePayload, qualifierTeamIdFor, roundWasDiscarded, humanizeHoleFieldIssue, isTransientAuthCheckFailure, resolveCourseId } from './golf-action-shared';
+import { approachDetailPayload, calculateGirFromShots, holeRowPayload, puttDetailPayload, shotGroupPayload } from './round-hole-payload';
 import type { ActionResult, CompletedRoundUpdatePayload, RoundApproachDetailPayload, RoundHolePayload, RoundPuttDetailPayload, RoundShotGroupPayload, RoundSubmissionBackupPayload } from './golf-action-shared';
 
 const comprehensiveHoleSchema = z.object({
@@ -144,26 +143,6 @@ interface GolfRoundInputComprehensive {
 function expectedUpdatedAtPayload(value: unknown): { expected_updated_at?: string } {
   if (typeof value !== 'string' || value.length === 0 || value.length > 64) return {};
   return Number.isFinite(Date.parse(value)) ? { expected_updated_at: value } : {};
-}
-/**
- * Calculate GIR (Green in Regulation) from shot data
- * GIR = reaching the green in (par - 2) strokes or fewer
- * Par 3: 1 shot, Par 4: 2 shots, Par 5: 3 shots
- */
-/** Source of truth for GIR calculation on stored rounds. Client-side calculateHoleStats() in shot-helpers.ts mirrors this logic. */
-function calculateGirFromShots(
-  shots: Array<{ shotNumber: number; result: string | null }>,
-  par: number
-): boolean {
-  const greenHitResults = ['green', 'hole', 'gir'];
-  const shotToGreen = shots.find(s =>
-    greenHitResults.includes((s.result || '').toLowerCase())
-  );
-
-  if (!shotToGreen) return false;
-
-  // GIR means reaching green in (par - 2) strokes or fewer
-  return shotToGreen.shotNumber <= (par - 2);
 }
 function buildRoundSubmissionBackup(
   roundData: CompletedRoundUpdatePayload,
@@ -874,18 +853,7 @@ async function submitGolfRoundComprehensiveImpl(
     };
 
     // Build hole/shot/detail payloads for RPC or manual insert
-    const holesPayload = data.holes.map(hole => ({
-      hole_number: hole.holeNumber,
-      par: hole.par,
-      yardage: hole.yardage ?? null,
-      score: hole.score,
-      putts: hole.putts,
-      fairway_hit: hole.fairwayHit ?? null,
-      gir: calculateGirFromShots(hole.shots, hole.par),
-      penalty_strokes: hole.penaltyStrokes ?? null,
-      up_and_down: hole.scrambleAttempt ? hole.scrambleMade : null,
-      sand_save: hole.sandSaveAttempt ? hole.sandSaveMade : null,
-    }));
+    const holesPayload = data.holes.map(holeRowPayload);
 
     // A4: the RPC treats a missing/mismatched holes_played as trust-the-
     // payload ("accepts any count when holes_played is omitted") rather than
@@ -908,80 +876,9 @@ async function submitGolfRoundComprehensiveImpl(
       return { success: false, error: holesPlayedCheck.error };
     }
 
-    const shotsPayload = data.holes.map(hole => ({
-      hole_number: hole.holeNumber,
-      shots: hole.shots.map(shot => ({
-        shot_number: shot.shotNumber,
-        shot_type: shot.shotType,
-        club_type: shot.clubType,
-        lie_before: shot.lieBefore,
-        lie_after: deriveLieAfter(shot),
-        distance_to_hole_before: shot.distanceToHoleBefore,
-        distance_unit_before: shot.distanceUnitBefore,
-        result: shot.result,
-        distance_to_hole_after: shot.distanceToHoleAfter,
-        distance_unit_after: shot.distanceUnitAfter,
-        shot_distance: shot.shotDistance,
-        miss_direction: shot.missDirection || null,
-        putt_break: shot.puttBreak || null,
-        putt_slope: shot.puttSlope || null,
-        putt_distance_feet: derivePuttDistanceFeet(shot),
-        putt_made: derivePuttMade(shot),
-        is_penalty: shot.isPenalty,
-        penalty_type: shot.penaltyType || null,
-        ...lieAfterRecoveryPayload(shot),
-      })),
-    }));
-
-    // Build putt and approach detail payloads keyed by (hole_number, shot_number)
-    const puttDetailsPayload: Array<{
-      hole_number: number;
-      shot_number: number;
-      miss_tags: string[];
-      break_direction: string | null;
-      distance_feet: number | null;
-      made: boolean;
-    }> = [];
-    const approachDetailsPayload: Array<{
-      hole_number: number;
-      shot_number: number;
-      miss_direction: string | null;
-      lie_type: string | null;
-      distance_from_green_yards: number | null;
-    }> = [];
-
-    for (const hole of data.holes) {
-      for (const shot of hole.shots) {
-        if (shot.shotType === 'putting') {
-          const rawDist = shot.puttDistanceFeet ?? derivePuttDistanceFeet(shot);
-          puttDetailsPayload.push({
-            hole_number: hole.holeNumber,
-            shot_number: shot.shotNumber,
-            miss_tags: shot.puttMissTags || [],
-            break_direction: shot.puttBreak || null,
-            distance_feet: rawDist != null ? Math.min(rawDist, 500) : null,
-            made: shot.result === 'hole',
-          });
-        }
-
-        // Tee shots on par 3s ARE the approach; layups and post-penalty tee
-        // shots are NOT, even though they carry shot_type='approach'.
-        if (isRealApproachShot(shot, hole.par) &&
-            shot.result !== 'green' && shot.result !== 'hole') {
-          approachDetailsPayload.push({
-            hole_number: hole.holeNumber,
-            shot_number: shot.shotNumber,
-            miss_direction: shot.approachMissDirection || null,
-            lie_type: toDbLieType(shot.approachMissLieType),
-            distance_from_green_yards: shot.distanceToHoleAfter != null
-              ? (shot.distanceUnitAfter === 'feet'
-                ? Math.round(shot.distanceToHoleAfter / 3)
-                : shot.distanceToHoleAfter)
-              : null,
-          });
-        }
-      }
-    }
+    const shotsPayload = data.holes.map(shotGroupPayload);
+    const puttDetailsPayload = data.holes.flatMap(puttDetailPayload);
+    const approachDetailsPayload = data.holes.flatMap(approachDetailPayload);
 
     const submissionBackup = buildRoundSubmissionBackup(
       roundData,

@@ -1,0 +1,634 @@
+-- STATUS: WRITTEN, NOT APPLIED (HOLD, see HELD.md).
+-- Written 23 Dec 2026 for the Rounds fixes (RND-C18): a player who spots a
+--   missed penalty after posting a round can change nothing but the round
+--   type. Not run on staging or live: only on a throwaway local copy built
+--   from supabase/schemas, with
+--   supabase/tests/rls/golf_round_corrections.sql.
+--
+-- Why: a completed round refuses every shot change, so nobody can alter a
+--   qualifier score after the fact. That is right for a qualifier and wrong
+--   for a practice round, and in both cases there was no way to ask.
+--
+-- What:
+--   golf_round_corrections: one row per corrected hole, with the hole and its
+--     shots as they were and as they should be, and the score either side.
+--   request_golf_round_correction(round, hole, after): the round's own player.
+--     A practice round changes at once. A qualifier or tournament round of a
+--     team waits for a coach and its score does not move. A second request for
+--     the same hole replaces the one that is waiting.
+--   decide_golf_round_correction(correction, yes): a coach of the team says
+--     yes or no; the player can take their own waiting request back. A yes is
+--     refused when the hole has changed since it was asked.
+--   Either way the hole's shots are replaced, the hole's figures follow them,
+--     and the round's totals, strokes gained and stats are worked out again.
+--   guard_golf_corrected_round_type: a practice round a player corrected on
+--     their own cannot then be turned into a qualifier or tournament round
+--     except by a coach.
+--
+-- RLS:
+--   SELECT: the round's player and the coaches of its team.
+--   No INSERT, UPDATE or DELETE for signed-in accounts: the two functions
+--   write. anon holds nothing.
+--   No existing policy, grant or function changes.
+--
+-- Demo: the table has team_id, so it carries
+--   helm_private.golf_demo_write_guard().
+--
+-- Risk: MEDIUM. The functions rewrite one hole of a completed round under the
+--   same transaction-local mark the round submit uses. One new trigger on
+--   golf_rounds, on round_type and qualifier_id only. The foreign keys and the
+--   trigger take brief locks on golf_rounds and golf_players (lock_timeout 3s).
+--
+-- Code: src/lib/golf/round-correction/ (shapes and reads),
+--   src/app/golf/actions/round-correction.ts (write). Everything runs WITHOUT
+--   this migration: a missing table reads as no corrections and the player is
+--   told corrections are not available yet.
+--
+-- ROLLBACK:
+-- supabase/rollbacks/20261223170000_golf_round_corrections.rollback.sql
+--   (drops the trigger, functions and table. Corrected scores stay corrected;
+--   the record of what they were goes with the table).
+--
+-- VERIFY: select 1 where to_regclass('public.golf_round_corrections') is not null;
+-- VERIFY: select 1 where (select relrowsecurity from pg_class where oid = 'public.golf_round_corrections'::regclass);
+-- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_round_corrections') = 1;
+-- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_round_corrections', 'SELECT');
+-- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_round_corrections', 'INSERT, UPDATE, DELETE');
+-- VERIFY: select 1 where not has_function_privilege('anon', 'public.request_golf_round_correction(uuid, integer, jsonb)', 'EXECUTE');
+-- VERIFY: select 1 where not has_function_privilege('anon', 'public.decide_golf_round_correction(uuid, boolean)', 'EXECUTE');
+-- VERIFY: select 1 where not has_function_privilege('authenticated', 'helm_private.apply_golf_round_correction(uuid, integer, jsonb)', 'EXECUTE');
+-- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_rounds'::regclass and tgname = 'guard_golf_corrected_round_type' and not tgisinternal;
+
+set local lock_timeout = '3s';
+
+create table if not exists public.golf_round_corrections (
+    id uuid primary key default gen_random_uuid(),
+    round_id uuid not null references public.golf_rounds (
+        id
+    ) on delete cascade,
+    player_id uuid not null references public.golf_players (
+        id
+    ) on delete cascade,
+    team_id uuid references public.golf_teams (id) on delete set null,
+    hole_number integer not null check (hole_number between 1 and 18),
+    status text not null check (
+        status in ('applied', 'waiting', 'declined', 'withdrawn')
+    ),
+    -- {hole, shots, putt_details, approach_details}, as the round submit sends.
+    before jsonb not null,
+    after jsonb not null,
+    score_before integer not null check (score_before between 1 and 30),
+    score_after integer not null check (score_after between 1 and 20),
+    requested_by uuid references auth.users (id) on delete set null,
+    decided_by uuid references auth.users (id) on delete set null,
+    created_at timestamptz not null default now(),
+    decided_at timestamptz
+);
+
+comment on table public.golf_round_corrections is
+'Corrections to one hole of a posted round: the hole before and after, who '
+'asked and who decided. Written only by request_golf_round_correction and '
+'decide_golf_round_correction.';
+
+create unique index if not exists golf_round_corrections_one_waiting_idx
+on public.golf_round_corrections (round_id, hole_number)
+where status = 'waiting';
+create index if not exists golf_round_corrections_round_idx
+on public.golf_round_corrections (round_id, created_at desc);
+create index if not exists golf_round_corrections_team_waiting_idx
+on public.golf_round_corrections (team_id, created_at desc)
+where status = 'waiting';
+create index if not exists golf_round_corrections_player_idx
+on public.golf_round_corrections (player_id);
+create index if not exists golf_round_corrections_requested_by_idx
+on public.golf_round_corrections (requested_by);
+create index if not exists golf_round_corrections_decided_by_idx
+on public.golf_round_corrections (decided_by);
+
+alter table public.golf_round_corrections enable row level security;
+
+drop policy if exists golf_round_corrections_select
+on public.golf_round_corrections;
+create policy golf_round_corrections_select
+on public.golf_round_corrections
+for select to authenticated
+using (
+    exists (
+        select 1
+        from public.golf_players as p
+        where
+            p.id = golf_round_corrections.player_id
+            and p.user_id = (select auth.uid())
+    )
+    or (team_id is not null and public.is_golf_team_coach(team_id))
+);
+
+revoke all on public.golf_round_corrections from anon;
+revoke all on public.golf_round_corrections from authenticated;
+grant select on public.golf_round_corrections to authenticated;
+grant all on public.golf_round_corrections to service_role;
+
+drop trigger if exists golf_demo_write_guard on public.golf_round_corrections;
+create trigger golf_demo_write_guard
+before insert or update or delete on public.golf_round_corrections
+for each row execute function helm_private.golf_demo_write_guard();
+
+-- One hole of a round as the correction stores it. Null when the hole is not
+-- on the round or has no shots.
+create or replace function helm_private.golf_hole_snapshot(
+    p_round_id uuid, p_hole_number integer
+) returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'hole', jsonb_build_object(
+      'hole_number', h.hole_number, 'par', h.par, 'yardage', h.yardage,
+      'score', h.score, 'putts', h.putts, 'fairway_hit', h.fairway_hit,
+      'gir', h.gir, 'penalty_strokes', h.penalty_strokes,
+      'up_and_down', h.up_and_down, 'sand_save', h.sand_save
+    ),
+    'shots', s.shots,
+    'putt_details', coalesce(s.putts, '[]'::jsonb),
+    'approach_details', coalesce(s.approaches, '[]'::jsonb)
+  )
+  from public.golf_holes as h
+  cross join lateral (
+    select
+      jsonb_agg(jsonb_build_object(
+        'shot_number', g.shot_number, 'shot_type', g.shot_type,
+        'club_type', g.club_type, 'lie_before', g.lie_before,
+        'lie_after', g.lie_after,
+        'distance_to_hole_before', g.distance_to_hole_before,
+        'distance_unit_before', g.distance_unit_before, 'result', g.result,
+        'distance_to_hole_after', g.distance_to_hole_after,
+        'distance_unit_after', g.distance_unit_after,
+        'shot_distance', g.shot_distance, 'miss_direction', g.miss_direction,
+        'putt_break', g.putt_break, 'putt_slope', g.putt_slope,
+        'putt_distance_feet', g.putt_distance_feet, 'putt_made', g.putt_made,
+        'is_penalty', g.is_penalty, 'penalty_type', g.penalty_type,
+        'lie_after_recovery', g.lie_after_recovery
+      ) order by g.shot_number) as shots,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_tags', to_jsonb(coalesce(d.miss_tags, '{}'::text[])),
+        'break_direction', d.break_direction,
+        'estimated_break_inches', d.estimated_break_inches,
+        'distance_feet', d.distance_feet, 'made', d.made
+      ) order by g.shot_number) filter (where d.shot_id is not null) as putts,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_direction', a.miss_direction, 'lie_type', a.lie_type,
+        'distance_from_green_yards', a.distance_from_green_yards
+      ) order by g.shot_number) filter (where a.shot_id is not null)
+        as approaches
+    from public.golf_shots as g
+    left join public.putt_details as d on d.shot_id = g.id
+    left join public.approach_miss_details as a on a.shot_id = g.id
+    where g.round_id = h.round_id and g.hole_number = h.hole_number
+  ) as s
+  where h.round_id = p_round_id
+    and h.hole_number = p_hole_number
+    and s.shots is not null
+$$;
+
+alter function helm_private.golf_hole_snapshot(uuid, integer)
+owner to postgres;
+revoke all on function helm_private.golf_hole_snapshot(uuid, integer)
+from public, anon, authenticated;
+
+-- Replace one hole's shots, then everything counted from them. The caller has
+-- locked the round and checked who is asking.
+create or replace function helm_private.apply_golf_round_correction(
+    p_round_id uuid, p_hole_number integer, p_after jsonb
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+DECLARE
+  v_hole_id uuid;
+BEGIN
+  SELECT h.id INTO STRICT v_hole_id
+  FROM public.golf_holes AS h
+  WHERE h.round_id = p_round_id AND h.hole_number = p_hole_number;
+
+  -- Transaction-local, as submit_round_atomic sets it: the guards on a
+  -- completed round's rows let postgres through under this mark only.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+  -- The totals are written once, after the hole is whole again.
+  PERFORM set_config('helm.defer_round_totals', 'on', true);
+
+  -- Putt and approach details go with their shot (ON DELETE CASCADE).
+  DELETE FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
+
+  INSERT INTO public.golf_shots (
+    round_id, hole_id, hole_number, shot_number,
+    shot_type, club_type, lie_before, lie_after, lie_after_recovery,
+    distance_to_hole_before, distance_unit_before,
+    result, distance_to_hole_after, distance_unit_after,
+    shot_distance, miss_direction,
+    putt_break, putt_slope, putt_distance_feet, putt_made,
+    is_penalty, penalty_type
+  )
+  SELECT
+    p_round_id, v_hole_id, p_hole_number, (s.shot ->> 'shot_number')::integer,
+    s.shot ->> 'shot_type', s.shot ->> 'club_type',
+    s.shot ->> 'lie_before', s.shot ->> 'lie_after',
+    (s.shot ->> 'lie_after_recovery')::boolean,
+    (s.shot ->> 'distance_to_hole_before')::numeric,
+    s.shot ->> 'distance_unit_before',
+    s.shot ->> 'result',
+    (s.shot ->> 'distance_to_hole_after')::numeric,
+    s.shot ->> 'distance_unit_after',
+    (s.shot ->> 'shot_distance')::numeric, s.shot ->> 'miss_direction',
+    s.shot ->> 'putt_break', s.shot ->> 'putt_slope',
+    (s.shot ->> 'putt_distance_feet')::numeric,
+    (s.shot ->> 'putt_made')::boolean,
+    coalesce((s.shot ->> 'is_penalty')::boolean, false),
+    s.shot ->> 'penalty_type'
+  FROM jsonb_array_elements(p_after -> 'shots') AS s (shot)
+  ORDER BY (s.shot ->> 'shot_number')::integer;
+
+  -- The same limits submit_round_atomic puts on the details.
+  INSERT INTO public.putt_details (
+    shot_id, miss_tags, break_direction, estimated_break_inches,
+    distance_feet, made
+  )
+  SELECT
+    g.id,
+    ARRAY(SELECT jsonb_array_elements_text(coalesce(d.putt -> 'miss_tags', '[]'::jsonb))),
+    CASE WHEN d.putt ->> 'break_direction' IN ('left_to_right', 'right_to_left', 'straight', 'multiple')
+      THEN d.putt ->> 'break_direction' END,
+    -- greatest() and least() skip nulls, so "not recorded" is kept apart.
+    CASE WHEN d.putt ->> 'estimated_break_inches' IS NOT NULL
+      THEN greatest(0, least(120, (d.putt ->> 'estimated_break_inches')::integer)) END,
+    CASE WHEN d.putt ->> 'distance_feet' IS NOT NULL
+      THEN greatest(0, least(500, (d.putt ->> 'distance_feet')::numeric)) END,
+    coalesce((d.putt ->> 'made')::boolean, false)
+  FROM jsonb_array_elements(coalesce(p_after -> 'putt_details', '[]'::jsonb)) AS d (putt)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.putt ->> 'shot_number')::integer;
+
+  INSERT INTO public.approach_miss_details (
+    shot_id, miss_direction, lie_type, distance_from_green_yards
+  )
+  SELECT
+    g.id,
+    CASE WHEN d.miss ->> 'miss_direction' IN ('short', 'long', 'left', 'right', 'short_left', 'short_right', 'long_left', 'long_right')
+      THEN d.miss ->> 'miss_direction' END,
+    CASE WHEN d.miss ->> 'lie_type' IN ('fairway', 'rough', 'sand', 'bunker', 'recovery', 'hazard', 'green', 'tee', 'other', 'penalty', 'deep_rough')
+      THEN d.miss ->> 'lie_type' END,
+    CASE WHEN d.miss ->> 'distance_from_green_yards' IS NOT NULL
+      THEN greatest(0, (d.miss ->> 'distance_from_green_yards')::numeric) END
+  FROM jsonb_array_elements(coalesce(p_after -> 'approach_details', '[]'::jsonb)) AS d (miss)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.miss ->> 'shot_number')::integer;
+
+  -- Score, putts and penalties are counted from the shots, never taken from
+  -- the caller. Par and yardage stay. The gir flag is the hole's own trigger's.
+  UPDATE public.golf_holes AS h
+  SET
+    score = c.strokes,
+    putts = c.putts,
+    penalty_strokes = c.penalties,
+    fairway_hit = (p_after #>> '{hole,fairway_hit}')::boolean,
+    up_and_down = (p_after #>> '{hole,up_and_down}')::boolean,
+    sand_save = (p_after #>> '{hole,sand_save}')::boolean
+  FROM (
+    SELECT
+      count(*)::integer AS strokes,
+      (count(*) FILTER (WHERE s.shot_type = 'putting' AND s.is_penalty IS NOT TRUE))::integer AS putts,
+      (count(*) FILTER (WHERE s.is_penalty))::integer AS penalties
+    FROM public.golf_shots AS s
+    WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number
+  ) AS c
+  WHERE h.id = v_hole_id;
+
+  PERFORM set_config('helm.defer_round_totals', '', true);
+  PERFORM public.recompute_golf_round_totals(p_round_id);
+  PERFORM public.recalculate_round_strokes_gained(p_round_id);
+
+  -- Both calls above end the mark they set, so it is set again here.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+
+  -- The figures recompute_golf_round_totals leaves alone. Naming status fires
+  -- the stats cache even when only a sand save or a penalty changed.
+  UPDATE public.golf_rounds AS r
+  SET
+    status = r.status,
+    front_nine = t.front_nine,
+    back_nine = t.back_nine,
+    total_penalties = t.penalties
+  FROM (
+    SELECT
+      sum(h.score) FILTER (WHERE h.hole_number <= 9) AS front_nine,
+      sum(h.score) FILTER (WHERE h.hole_number > 9) AS back_nine,
+      coalesce(sum(h.penalty_strokes), 0) AS penalties
+    FROM public.golf_holes AS h
+    WHERE h.round_id = p_round_id
+  ) AS t
+  WHERE r.id = p_round_id;
+
+  PERFORM set_config('helm.golf_lifecycle_write', '', true);
+END;
+$$;
+
+alter function helm_private.apply_golf_round_correction(uuid, integer, jsonb)
+owner to postgres;
+revoke all on function helm_private.apply_golf_round_correction(
+    uuid, integer, jsonb
+) from public, anon, authenticated;
+
+-- Is this hole one that can be stored? Every stroke is a shot row, in order,
+-- and the last one goes in.
+create or replace function helm_private.golf_correction_is_whole(
+    p_hole_number integer, p_after jsonb
+) returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    jsonb_typeof(p_after) = 'object'
+    and jsonb_typeof(p_after -> 'hole') = 'object'
+    and jsonb_typeof(p_after -> 'shots') = 'array'
+    and (p_after #>> '{hole,hole_number}')::integer = p_hole_number
+    and jsonb_array_length(p_after -> 'shots') between 1 and 20
+    and (p_after #>> '{hole,score}')::integer
+      = jsonb_array_length(p_after -> 'shots')
+    and p_after -> 'shots' -> -1 ->> 'result' = 'hole'
+    and not exists (
+      select 1
+      from jsonb_array_elements(p_after -> 'shots')
+        with ordinality as s (shot, place)
+      where (s.shot ->> 'shot_number')::integer is distinct from s.place
+        or (s.shot ->> 'result' = 'hole'
+          and s.place < jsonb_array_length(p_after -> 'shots'))
+    ),
+    false
+  )
+$$;
+
+alter function helm_private.golf_correction_is_whole(integer, jsonb)
+owner to postgres;
+revoke all on function helm_private.golf_correction_is_whole(integer, jsonb)
+from public, anon, authenticated;
+
+create or replace function public.request_golf_round_correction(
+    p_round_id uuid, p_hole_number integer, p_after jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_round public.golf_rounds%ROWTYPE;
+  v_before jsonb;
+  v_waits boolean;
+  v_id uuid;
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+
+  PERFORM set_config('lock_timeout', '3s', true);
+  BEGIN
+    SELECT r.* INTO v_round
+    FROM public.golf_rounds AS r
+    WHERE r.id = p_round_id
+    FOR UPDATE;
+  EXCEPTION WHEN lock_not_available THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'busy');
+  END;
+
+  -- Someone else's round answers as a missing one does.
+  IF v_round.id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.golf_players AS p
+    WHERE p.id = v_round.player_id AND p.user_id = v_uid
+  ) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+  IF v_round.status IS DISTINCT FROM 'completed' THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_finished');
+  END IF;
+
+  v_before := helm_private.golf_hole_snapshot(p_round_id, p_hole_number);
+  IF v_before IS NULL OR v_before #>> '{hole,score}' IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'no_shots');
+  END IF;
+  -- recompute_golf_round_totals leaves the score alone on a card that is not
+  -- whole, and a hole that moves under a score that does not is worse than none.
+  IF (
+    SELECT count(*) FILTER (WHERE h.score IS NOT NULL)
+    FROM public.golf_holes AS h WHERE h.round_id = p_round_id
+  ) IS DISTINCT FROM v_round.holes_played::bigint
+  OR EXISTS (
+    SELECT 1 FROM public.golf_holes AS h
+    WHERE h.round_id = p_round_id AND h.score IS NULL
+  ) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'card_not_whole');
+  END IF;
+  IF NOT helm_private.golf_correction_is_whole(p_hole_number, p_after) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_whole');
+  END IF;
+
+  v_waits := v_round.team_id IS NOT NULL AND (
+    v_round.round_type IN ('qualifier', 'qualifying', 'tournament')
+    OR v_round.qualifier_id IS NOT NULL
+    OR EXISTS (
+      SELECT 1 FROM public.golf_tournament_player_rounds AS pr
+      WHERE pr.round_id = p_round_id
+    )
+  );
+
+  UPDATE public.golf_round_corrections AS c
+  SET status = 'withdrawn', decided_at = now(), decided_by = v_uid
+  WHERE c.round_id = p_round_id
+    AND c.hole_number = p_hole_number
+    AND c.status = 'waiting';
+
+  INSERT INTO public.golf_round_corrections (
+    round_id, player_id, team_id, hole_number, status, before, after,
+    score_before, score_after, requested_by, decided_at
+  ) VALUES (
+    p_round_id, v_round.player_id, v_round.team_id, p_hole_number,
+    CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
+    v_before, p_after,
+    (v_before #>> '{hole,score}')::integer,
+    jsonb_array_length(p_after -> 'shots'),
+    v_uid,
+    CASE WHEN v_waits THEN NULL ELSE now() END
+  )
+  RETURNING id INTO v_id;
+
+  IF NOT v_waits THEN
+    PERFORM helm_private.apply_golf_round_correction(
+      p_round_id, p_hole_number, p_after
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'result', CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
+    'correction_id', v_id,
+    'score_before', (v_before #>> '{hole,score}')::integer,
+    'score_after', jsonb_array_length(p_after -> 'shots')
+  );
+END;
+$$;
+
+alter function public.request_golf_round_correction(uuid, integer, jsonb)
+owner to postgres;
+revoke all on function public.request_golf_round_correction(
+    uuid, integer, jsonb
+) from public, anon;
+grant execute on function public.request_golf_round_correction(
+    uuid, integer, jsonb
+) to authenticated, service_role;
+
+create or replace function public.decide_golf_round_correction(
+    p_correction_id uuid, p_approve boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_row public.golf_round_corrections%ROWTYPE;
+  v_round public.golf_rounds%ROWTYPE;
+  v_is_coach boolean;
+  v_is_owner boolean;
+  v_status text;
+BEGIN
+  SELECT c.* INTO v_row
+  FROM public.golf_round_corrections AS c
+  WHERE c.id = p_correction_id;
+  IF v_uid IS NULL OR v_row.id IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+
+  PERFORM set_config('lock_timeout', '3s', true);
+  BEGIN
+    SELECT r.* INTO v_round
+    FROM public.golf_rounds AS r
+    WHERE r.id = v_row.round_id
+    FOR UPDATE;
+    -- Read again under the lock: another coach may have answered.
+    SELECT c.* INTO v_row
+    FROM public.golf_round_corrections AS c
+    WHERE c.id = p_correction_id
+    FOR UPDATE;
+  EXCEPTION WHEN lock_not_available THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'busy');
+  END;
+
+  -- The coaches of the team the round belongs to now.
+  v_is_coach := v_round.team_id IS NOT NULL
+    AND coalesce(public.is_golf_team_coach(v_round.team_id), false);
+  v_is_owner := EXISTS (
+    SELECT 1 FROM public.golf_players AS p
+    WHERE p.id = v_row.player_id AND p.user_id = v_uid
+  );
+  -- A player never answers their own request, a coach's hat included.
+  IF p_approve IS NULL
+    OR NOT (v_is_coach OR v_is_owner)
+    OR (p_approve AND (v_is_owner OR NOT v_is_coach)) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+  IF v_row.status IS DISTINCT FROM 'waiting' THEN
+    RETURN jsonb_build_object(
+      'result', 'refused', 'reason', 'already_decided', 'status', v_row.status
+    );
+  END IF;
+
+  IF NOT p_approve THEN
+    v_status := CASE WHEN v_is_owner THEN 'withdrawn' ELSE 'declined' END;
+  ELSIF v_round.status IS DISTINCT FROM 'completed'
+    OR helm_private.golf_hole_snapshot(v_row.round_id, v_row.hole_number)
+      IS DISTINCT FROM v_row.before THEN
+    -- The coach would be saying yes to a hole that is no longer there.
+    UPDATE public.golf_round_corrections AS c
+    SET status = 'withdrawn', decided_at = now(), decided_by = v_uid
+    WHERE c.id = p_correction_id;
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'hole_changed');
+  ELSE
+    v_status := 'applied';
+    PERFORM helm_private.apply_golf_round_correction(
+      v_row.round_id, v_row.hole_number, v_row.after
+    );
+  END IF;
+
+  UPDATE public.golf_round_corrections AS c
+  SET status = v_status, decided_at = now(), decided_by = v_uid
+  WHERE c.id = p_correction_id;
+
+  RETURN jsonb_build_object(
+    'result', v_status,
+    'correction_id', p_correction_id,
+    'round_id', v_row.round_id,
+    'player_id', v_row.player_id,
+    'qualifier_id', v_round.qualifier_id,
+    'score_before', v_row.score_before,
+    'score_after', v_row.score_after
+  );
+END;
+$$;
+
+alter function public.decide_golf_round_correction(uuid, boolean)
+owner to postgres;
+revoke all on function public.decide_golf_round_correction(uuid, boolean)
+from public, anon;
+grant execute on function public.decide_golf_round_correction(uuid, boolean)
+to authenticated, service_role;
+
+-- A practice round changes on the player's word alone, so it cannot then be
+-- counted in an event on the player's word alone.
+create or replace function helm_private.guard_golf_corrected_round_type()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+BEGIN
+  IF auth.uid() IS NULL OR NEW.team_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NOT (NEW.round_type IN ('qualifier', 'qualifying', 'tournament') OR NEW.qualifier_id IS NOT NULL) THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.round_type IS NOT DISTINCT FROM OLD.round_type
+    AND NEW.qualifier_id IS NOT DISTINCT FROM OLD.qualifier_id THEN
+    RETURN NEW;
+  END IF;
+  IF coalesce(public.is_golf_team_coach(NEW.team_id), false) THEN
+    RETURN NEW;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.golf_round_corrections AS c
+    WHERE c.round_id = NEW.id AND c.status = 'applied' AND c.decided_by IS NULL
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+alter function helm_private.guard_golf_corrected_round_type()
+owner to postgres;
+revoke all on function helm_private.guard_golf_corrected_round_type()
+from public, anon, authenticated;
+
+drop trigger if exists guard_golf_corrected_round_type on public.golf_rounds;
+create trigger guard_golf_corrected_round_type
+before update of round_type, qualifier_id on public.golf_rounds
+for each row execute function helm_private.guard_golf_corrected_round_type();
