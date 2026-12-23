@@ -1641,18 +1641,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/rounds/TeamRounds.tsx`
 
 - CTL-P011-058 160 `LedgerRow` "{player|…}" (onClick, href)
-- CTL-P011-059 231 `Link` "{label}" (link, onClick, href)
-- CTL-P011-196 357 `LedgerRow` "{player}" (onClick, href)
-- CTL-P011-182 394 `LedgerRow` "{title}" (onClick, href)
-- CTL-P011-195 397 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
-- CTL-P011-197 420 `LedgerRow` "{course}" (onClick, href)
-- CTL-P011-060 688 `Button` "Clear all filters" (button, onClick) CH-11324
-- CTL-P011-061 791 `Button` "Show all players" (button, onClick) CH-11323
-- CTL-P011-186 809 `Button` "Show all {length}" (button, onClick)
-- CTL-P011-192 905 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
-- CTL-P011-183 934 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-184 953 `Button` "Open roster" (button, href) CH-11320
-- CTL-P011-193 958 `Button` "Invite players" (button, href) CH-11320
+- CTL-P011-059 232 `Link` "{label}" (link, onClick, href)
+- CTL-P011-196 358 `LedgerRow` "{player}" (onClick, href)
+- CTL-P011-182 395 `LedgerRow` "{title}" (onClick, href)
+- CTL-P011-195 398 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
+- CTL-P011-197 421 `LedgerRow` "{course}" (onClick, href)
+- CTL-P011-060 689 `Button` "Clear all filters" (button, onClick) CH-11324
+- CTL-P011-061 792 `Button` "Show all players" (button, onClick) CH-11323
+- CTL-P011-186 810 `Button` "Show all {length}" (button, onClick)
+- CTL-P011-192 906 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
+- CTL-P011-183 935 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-184 954 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-193 959 `Button` "Invite players" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 
