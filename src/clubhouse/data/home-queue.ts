@@ -4,6 +4,7 @@ import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { chLogServer } from '../lib/track-server';
+import { endedLive, parseStatus } from '../screens/qualifiers/model';
 import { assignmentsFor, attendanceFor, HUB_TASK_CAP, notAckedFor, overdueTaskCount, replyIsClosed, rsvpCounts, rsvpQueue, taskStatus, unackedPostCount } from './hub';
 import { ymd } from './home-clock';
 
@@ -11,7 +12,7 @@ import { ymd } from './home-clock';
  * Coach Home's "Waiting on you" (P002, spec B §2): what is waiting on the coach, each part counted by the read and the
  * rule the screen that holds it uses, so Home and that screen show one number. Join requests are the sidebar badge's
  * count (Roster); replies, tasks and posts are Team Hub's reads with its pure counts (`rsvpQueue`, `overdueTaskCount`,
- * `unackedPostCount` in data/hub.ts). Each part reads on its own (Promise.allSettled): a part that fails is null and
+ * `unackedPostCount` in data/hub.ts); a qualifier has ended when Qualifiers says so (`endedLive`). Each part reads on its own (Promise.allSettled): a part that fails is null and
  * logged, never 0, and the rest still count.
  */
 export interface ChCoachQueue {
@@ -23,6 +24,8 @@ export interface ChCoachQueue {
   overdueTasks: number | null;
   /** Posts asking for an acknowledgement someone hasn't given; null when it failed. */
   unackedPosts: number | null;
+  /** QUAL-C13: qualifiers still open past their last day, each one the coach's to close; null when it failed. Optional for fixtures. */
+  endedQualifiers?: Array<{ id: string; name: string }> | null;
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -65,8 +68,9 @@ export async function loadCoachQueue(
       .neq('event_type', CLASS_EVENT_TYPE)
       .eq('requires_rsvp', true)
       .is('cancelled_at', null)
-      // A day back for an all-day event (stored at UTC midnight, open for replies all day); replyIsClosed below decides.
-      .gte('start_time', new Date(now.getTime() - 86400000).toISOString())
+      // Two days back for an all-day event (stored at UTC midnight, open for replies until its day ends in the team's zone);
+      // replyIsClosed below decides.
+      .gte('start_time', new Date(now.getTime() - 2 * 86400000).toISOString())
       .lt('start_time', `${wideEnd}T23:59:59Z`)
       .order('start_time', { ascending: true })
       .limit(50);
@@ -80,7 +84,7 @@ export async function loadCoachQueue(
     const attendance = await attendanceFor(supabase, events.map((e) => e.id), new Set(members.keys()));
     if (attendance.error) throw new Error('attendance did not load');
     const nowMs = now.getTime();
-    const queue = rsvpQueue(events.map((e) => ({ eventId: e.id, counts: rsvpCounts(attendance.byEvent.get(e.id) ?? []), open: !replyIsClosed(e, nowMs) })));
+    const queue = rsvpQueue(events.map((e) => ({ eventId: e.id, counts: rsvpCounts(attendance.byEvent.get(e.id) ?? []), open: !replyIsClosed(e, nowMs, tz) })));
     if (!queue) throw new Error('replies did not load');
     const byId = new Map(events.map((e) => [e.id, e]));
     return {
@@ -127,7 +131,25 @@ export async function loadCoachQueue(
     return unackedPostCount(asking.map((a) => ({ needAck: true, notAcked: waiting.get(a.id) ?? [] })));
   })();
 
-  const [j, r, t, p] = await Promise.allSettled([joins, replies, tasks, posts]);
+  // A qualifier past its last day stays open until the coach closes it. The day is the team's, and the rule Qualifiers' own.
+  const ended = (async () => {
+    const read = supabase
+      .from('golf_qualifiers')
+      .select('id, name, status, start_date, end_date')
+      .eq('team_id', teamId)
+      .eq('status', 'in_progress')
+      .eq('is_test', false)
+      .order('start_date', { ascending: true });
+    const [res, tz] = await Promise.all([read, input.tz]);
+    if (res.error) throw res.error;
+    const today = ymd(now, tz);
+    // Only whether it has ended is asked here, so the round counts aren't read.
+    const over = (q: { status: string | null; start_date: string; end_date: string | null }) =>
+      endedLive({ status: parseStatus(q.status), startDate: q.start_date, endDate: q.end_date, today, entrants: 0, numRounds: 0, submitted: null }) != null;
+    return (res.data ?? []).filter(over).map((q) => ({ id: q.id, name: q.name }));
+  })();
+
+  const [j, r, t, p, e] = await Promise.allSettled([joins, replies, tasks, posts, ended]);
   const value = <T,>(s: PromiseSettledResult<T>, part: string): T | null => (s.status === 'fulfilled' ? s.value : fail(part)(s.reason));
-  return { joinRequests: value(j, 'joinRequests'), replies: value(r, 'replies'), overdueTasks: value(t, 'tasks'), unackedPosts: value(p, 'posts') };
+  return { joinRequests: value(j, 'joinRequests'), replies: value(r, 'replies'), overdueTasks: value(t, 'tasks'), unackedPosts: value(p, 'posts'), endedQualifiers: value(e, 'qualifiers') };
 }

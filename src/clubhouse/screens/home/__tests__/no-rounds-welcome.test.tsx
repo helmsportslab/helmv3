@@ -43,7 +43,7 @@ describe('a player with no rounds yet', () => {
     expect(rounds.getAttribute('data-ch-mode')).toBe('empty');
     expect(within(rounds).getByRole('heading', { level: 2, name: 'Your rounds' })).toBeTruthy();
     expect(rounds.textContent).toContain('No rounds posted yet this season');
-    expect(rounds.textContent).toContain('Your newest 18-hole round appears here, hole by hole, as soon as you post it.');
+    expect(rounds.textContent).toContain('Your newest round appears here as soon as you post it, hole by hole when it’s 18.');
     // Its outline is the real strip, empty: 18 hollow marks and no figure that isn't "No data".
     expect(rounds.querySelectorAll('.ch-h-strip.is-empty .ch-h-strip__m[data-mark="open"]')).toHaveLength(18);
     // A player's empty card has no button or link: New round is in the head.

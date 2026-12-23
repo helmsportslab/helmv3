@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Sign Up',
+  title: 'Sign up',
   description: 'Create your GolfHelm account to join your team and start tracking performance.',
 };
 

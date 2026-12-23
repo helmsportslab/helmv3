@@ -90,9 +90,16 @@ describe('WhatsNew', () => {
     expect(phone.querySelector('.ch-wn-who')!.textContent).toBe('1:42 PM · Jonah Okafor · Insight resolved');
   });
 
-  it('opens a focus area on the player’s Development tab and the rest on their stats', () => {
+  it('opens an insight on itself, a focus area on the player’s Development tab and the rest on their stats', () => {
+    expect(whatsNewLink({ playerId: 'p1', kind: 'insights', insightId: 'in-7' })).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=in-7');
+    expect(whatsNewLink({ playerId: 'p1', kind: 'patterns' })).toBe('/golf/dashboard/stats?player=p1');
     expect(whatsNewLink({ playerId: 'p1', kind: 'focus' })).toBe('/golf/dashboard/stats?player=p1&tab=dev');
     expect(whatsNewLink({ playerId: 'p1', kind: 'insights' })).toBe('/golf/dashboard/stats?player=p1');
+  });
+
+  it('CH-13285 names that didn’t load are said as names, not as a missing kind', () => {
+    render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', playerName: 'A player' })], { nowMs: NOW, failed: ['names'] })} />);
+    expect(screen.getByText('Player names couldn’t be read just now, so these updates say “A player”. Try again.')).toBeTruthy();
   });
 
   // Owner-approved, 18 Nov 2026: a kind that loaded with nothing this week is not offered ("Patterns 0" filtered to an

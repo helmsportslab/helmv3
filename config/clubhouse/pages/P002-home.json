@@ -96,7 +96,8 @@
         "golf_task_assignments",
         "golf_announcements",
         "golf_announcement_recipients",
-        "golf_announcement_acknowledgements"
+        "golf_announcement_acknowledgements",
+        "golf_qualifiers"
       ],
       "bridge": {
         "ready": 20101,
@@ -380,6 +381,26 @@
         "src/clubhouse/__tests__/home.test.tsx",
         "src/clubhouse/__tests__/home-coach-parity.test.tsx",
         "src/clubhouse/__tests__/home-data-completeness.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P002-QUEUE-CLOSE",
+      "label": "Open a qualifier that has ended, to close it (Waiting on you)",
+      "component": "src/clubhouse/screens/home/QueueTile.tsx#QueueTile",
+      "handler": "the \"Close Fall Qualifier\" link (that qualifier's page)",
+      "service": "src/clubhouse/data/home-queue.ts#loadCoachQueue",
+      "data": [
+        "golf_qualifiers",
+        "golf_team_settings"
+      ],
+      "bridge": {
+        "links": 20103,
+        "count": 20104,
+        "partial": 20621
+      },
+      "tests": [
+        "src/clubhouse/__tests__/home-data-completeness.test.ts",
+        "src/clubhouse/screens/home/__tests__/board-model.test.ts"
       ]
     },
     {

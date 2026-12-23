@@ -14,6 +14,8 @@ import { CH_LONG_PRESS_MS, CH_LONG_PRESS_SLOP_PX } from '../lib/gesture-rules';
 
 const W = 232;
 const EDGE = 8;
+/** Between a row and the menu it opened. */
+const ROW_GAP = 4;
 /** Where a right-click menu is for: a pointer that hovers, on the desktop layout. A phone's long press and a touch keep their own gestures. */
 const DESKTOP = '(hover: hover) and (min-width: 821px)';
 /** Text the person can edit keeps the browser's own menu (cut, paste, spelling). */
@@ -45,6 +47,8 @@ interface Open<T> {
   target: T;
   x: number;
   y: number;
+  /** Opened for a row rather than at a pointer: where the menu's foot stands when it opens above, clear of the row's top edge. */
+  above?: number;
   /** Opened from the keyboard: the first row takes focus, as in a button's menu. */
   keyboard: boolean;
   /** What had focus, so Escape and a pick give it back. */
@@ -88,8 +92,8 @@ export function useContextMenu<T>({
   const [used, setUsed] = useState(false);
   // The same value as `open`, for `close`, which reads it without being a state updater (those run twice under StrictMode).
   const current = useRef<Open<T> | null>(null);
-  const place = useCallback((target: T, x: number, y: number, keyboard: boolean, from: HTMLElement) => {
-    const next: Open<T> = { target, x, y, keyboard, opener: document.activeElement instanceof HTMLElement ? document.activeElement : null, host: from.closest('dialog[open]') ?? document.querySelector('.ch-root') ?? document.body };
+  const place = useCallback((target: T, x: number, y: number, keyboard: boolean, from: HTMLElement, above?: number) => {
+    const next: Open<T> = { target, x, y, above, keyboard, opener: document.activeElement instanceof HTMLElement ? document.activeElement : null, host: from.closest('dialog[open]') ?? document.querySelector('.ch-root') ?? document.body };
     current.current = next;
     setUsed(true);
     setOpen(next);
@@ -149,7 +153,7 @@ export function useContextMenu<T>({
                 haptic('lift');
                 if (anchored && rowEl) {
                   const r = rowEl.getBoundingClientRect();
-                  place(target, r.left + 16, r.bottom + 4, false, rowEl);
+                  place(target, r.left + 16, r.bottom + ROW_GAP, false, rowEl, r.top - ROW_GAP);
                 } else openSheet(target);
               }, CTX_HOLD_MS);
             },
@@ -189,7 +193,7 @@ export function useContextMenu<T>({
         }
         e.preventDefault();
         const r = (e.target instanceof HTMLElement ? e.target : e.currentTarget).getBoundingClientRect();
-        place(target, r.left + Math.min(r.width / 2, 28), r.bottom - 4, true, e.currentTarget);
+        place(target, r.left + Math.min(r.width / 2, 28), r.bottom - ROW_GAP, true, e.currentTarget, r.top + ROW_GAP);
       },
     }),
     [place, touchHold, anchored, cancelHold, openSheet],
@@ -216,7 +220,7 @@ export function useContextMenu<T>({
     openSheet,
     openAt: (target: T, el: HTMLElement) => {
       const r = el.getBoundingClientRect();
-      place(target, r.left + 16, r.bottom + 4, false, el);
+      place(target, r.left + 16, r.bottom + ROW_GAP, false, el, r.top - ROW_GAP);
     },
   };
 }
@@ -260,19 +264,21 @@ function ContextMenuSurface<T>({ at, label, items, onClose }: { at: Open<T>; lab
       const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
       const h = el.scrollHeight || el.offsetHeight || 200;
       const left = Math.max(EDGE, Math.min(at.x, window.innerWidth - W - EDGE));
-      // Opens down from the pointer; flips up when it would run off the bottom and there is more room above.
+      // Opens down from the pointer; flips up when it would run off the bottom and there is more room above. Opened for a
+      // row, it flips to the row's top edge, so it never lands on the row it is about.
+      const foot = at.above ?? at.y;
       const below = Math.max(0, bottom - at.y - EDGE);
-      const above = Math.max(0, at.y - EDGE);
+      const above = Math.max(0, foot - EDGE);
       const up = h > below && above > below;
       const maxHeight = up ? above : below;
-      const top = Math.max(EDGE, up ? at.y - Math.min(h, maxHeight) : at.y);
+      const top = Math.max(EDGE, up ? foot - Math.min(h, maxHeight) : at.y);
       // B16: it grows from the pointer's corner, the bottom one when it flipped up (and the right when pushed in from the edge).
       setPos({ left, top, maxHeight, origin: `${up ? 'bottom' : 'top'} ${left < at.x - W / 2 ? 'right' : 'left'}` });
     };
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [at.x, at.y, items.length]);
+  }, [at.x, at.y, at.above, items.length]);
 
   useEffect(() => {
     const away = (e: Event) => {
