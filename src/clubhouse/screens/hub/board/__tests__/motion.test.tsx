@@ -18,27 +18,25 @@ import '../../../../__tests__/dialog-polyfill';
 import { closeWorkspace, openWorkspace } from '../../../../__tests__/hub-board-helpers';
 import { PREVIEW_HUB_COACH } from '../../../../preview/fixtures-hub';
 import { CH_DUR_MS, CH_FADE_MS, CH_HUB_SLIPS, CH_POP_BACK_MS } from '../../../../lib/motion';
-import { holeStart, tileStart } from '../arrival';
+import { resetFirstViews } from '../../../../lib/motion-glide';
 
-describe('the arrival’s clock', () => {
-  it('tile i starts 150 ms in and each next one 35 ms later, held at six steps', () => {
-    expect(tileStart(0)).toBe(150);
-    expect(tileStart(1)).toBe(185);
-    expect(tileStart(5)).toBe(150 + 5 * 35);
-    expect(tileStart(9)).toBe(tileStart(5));
-  });
-
-  it('a hole fills 260 ms after its tile rises and 20 ms after the hole before it', () => {
-    expect(holeStart(0, 0)).toBe(150 + 260);
-    expect(holeStart(0, 3)).toBe(150 + 260 + 60);
-    expect(holeStart(1, 0)).toBe(185 + 260);
-  });
-
-  it('keeps the numbers the package names', () => {
-    expect(CH_HUB_SLIPS).toMatchObject({ tileStartMs: 150, tileStepMs: 35, tileRisePx: 10, countStartMs: 120, greensStartMs: 260, greensStepMs: 20, stepStartMs: 120, stepGapMs: 40, stepMaxSteps: 8, stepRisePx: 10 });
+describe('the first view', () => {
+  it('keeps the numbers the package names for the counts and the workspace', () => {
+    expect(CH_HUB_SLIPS).toMatchObject({ tileStartMs: 150, tileStepMs: 35, countStartMs: 120, stepStartMs: 120, stepGapMs: 40, stepMaxSteps: 8, stepRisePx: 10 });
     expect(CH_DUR_MS.reveal).toBe(520);
     expect(CH_POP_BACK_MS).toBe(312);
     expect(CH_FADE_MS).toBe(180);
+  });
+
+  it('hides nothing on the first view: the tiles are on screen from the first frame, so nothing on the board animates in', () => {
+    mediaQueries(false);
+    stubAnimations();
+    window.history.replaceState(null, '', '/golf/dashboard/team-hub');
+    // A genuine first view: nothing seen this session yet.
+    sessionStorage.clear();
+    resetFirstViews();
+    show();
+    expect(calls.filter((c) => (c.el as HTMLElement).closest('.ch-sl-board') && c.keyframes.some((k) => k.opacity === 0 || k.transform !== undefined))).toHaveLength(0);
   });
 });
 

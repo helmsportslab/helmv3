@@ -686,6 +686,12 @@ GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "authenticat
 
 GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") FROM PUBLIC, "anon";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "authenticated";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_qualifier_board_rounds"("p_qualifier_ids" "uuid"[]) FROM PUBLIC, "anon";
 
 GRANT EXECUTE ON FUNCTION "public"."golf_qualifier_board_rounds"("p_qualifier_ids" "uuid"[]) TO "authenticated", "service_role";
@@ -2054,6 +2060,8 @@ REVOKE ALL ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") F
 GRANT EXECUTE ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") TO "authenticated", "service_role";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_documents_mark_posts"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_players_server_marks"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "helm_private"."golf_announcements_mark_edited"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") FROM PUBLIC, "anon";
@@ -2074,3 +2082,5 @@ GRANT ALL ON FUNCTION "public"."golf_participants_seat_start"() TO "service_role
 REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";

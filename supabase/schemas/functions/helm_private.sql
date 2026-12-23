@@ -2911,6 +2911,56 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_players_server_marks"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.is_test IS TRUE OR NEW.anonymized_at IS NOT NULL THEN
+      RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.is_test IS DISTINCT FROM OLD.is_test
+    OR NEW.anonymized_at IS DISTINCT FROM OLD.anonymized_at THEN
+    RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_players_server_marks"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- No signed-in person: the server's own work.
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM auth.users AS u
+    WHERE u.id = auth.uid()
+      AND pg_catalog.lower(pg_catalog.btrim(u.email))
+        = pg_catalog.lower(pg_catalog.btrim(OLD.email))
+  ) THEN
+    RAISE EXCEPTION 'staff_invite_wrong_email' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_messages_sync_bell"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -2971,3 +3021,28 @@ $$;
 ALTER FUNCTION "helm_private"."golf_content_reports_seat_start"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_content_reports_seat_start"() IS 'Before insert on golf_content_reports: a message from before the reporter''s own start in the conversation (sees_from) cannot be reported, so its text is never copied into a report they can read.';
+
+-- An edit follows where the alert's owner starts to read (HELD 20261223221000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = OLD.message_id
+      AND p.user_id = OLD.user_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    NEW.message := OLD.message;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() IS 'Before update of golf_calendar_notifications.message: an alert about a message from before its owner''s own start in the conversation (sees_from) keeps the words it had, so an edit they cannot read never reaches them.';

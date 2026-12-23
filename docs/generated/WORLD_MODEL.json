@@ -4706,6 +4706,10 @@
         "definedIn": "supabase/migrations/20260613160100_course_library_normalize_fix.sql"
       },
       {
+        "id": "golf_organization_is_current",
+        "definedIn": "supabase/migrations/20261223231000_golf_reads_end_with_the_team.sql"
+      },
+      {
         "id": "golf_participants_identity_guard",
         "definedIn": "supabase/migrations/20261107090000_golf_participants_column_grants.sql"
       },
@@ -10817,7 +10821,7 @@
         {
           "kind": "import_graph",
           "path": "src/lib/supabase/middleware.ts",
-          "anchor": "src/lib/golf/player-redirects"
+          "anchor": "src/lib/golf/old-addresses"
         }
       ]
     },
@@ -19919,8 +19923,18 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/dashboard-request-cache.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/data-prompts/canary.ts",
           "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/old-addresses.ts",
+          "anchor": "src/lib/auth/golf-dashboard-role"
         },
         {
           "kind": "import_graph",
@@ -19961,6 +19975,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/stats-action-context.ts",
           "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/stats-action-context.ts",
+          "anchor": "src/lib/auth/resilient-get-user"
         },
         {
           "kind": "import_graph",
@@ -27432,9 +27451,26 @@
     },
     {
       "source": "shot_tracking",
+      "target": "calendar_events",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-drafts.ts",
+          "anchor": "src/lib/calendar/availability"
+        }
+      ]
+    },
+    {
+      "source": "shot_tracking",
       "target": "golf_round_lifecycle",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-drafts.ts",
+          "anchor": "src/lib/golf/timezone"
+        },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/shot-actions.ts",
