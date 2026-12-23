@@ -218,6 +218,49 @@ async function resolveRecipient(
 
 // ── In-app receipt ──────────────────────────────────────────────────────────
 
+/**
+ * The unread receipt a new one replaces: the same kind of notice about the same thing. A notice about one round or one
+ * goal only replaces another about that round or goal; the rest (goal suggestions, team standing, the weekly summary, new
+ * insights) stand for "the latest", so an unread one is brought up to date rather than repeated down the bell.
+ */
+function sameNoticeKeys(category: NotificationCategory, data: Record<string, unknown> | undefined): Record<string, string> {
+  const keys: Record<string, string> = { coachhelm_category: category };
+  for (const key of ['roundId', 'goalId', 'kind'] as const) {
+    const value = data?.[key];
+    if (typeof value === 'string') keys[key] = value;
+  }
+  return keys;
+}
+
+/** Bring the player's unread receipt of the same kind up to date. False when there is none (or it can't be read). */
+async function refreshUnreadReceipt(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+  keys: Record<string, string>,
+  values: { title: string; body: string; action_url: string | null; data: Json },
+): Promise<boolean> {
+  const { data: unread, error } = await admin
+    .from('notifications')
+    .select('id')
+    .eq('user_id', userId)
+    .is('read_at', null)
+    .contains('data', keys)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`unread receipt lookup failed: ${error.message}`);
+  const id = unread?.[0]?.id;
+  if (!id) return false;
+  // Still unread at the moment of the write: one opened in between stays as it was read, and a new line is added.
+  const { data: updated, error: updateError } = await admin
+    .from('notifications')
+    .update({ ...values, created_at: new Date().toISOString() })
+    .eq('id', id)
+    .is('read_at', null)
+    .select('id');
+  if (updateError) throw new Error(`unread receipt update failed: ${updateError.message}`);
+  return (updated?.length ?? 0) > 0;
+}
+
 async function createInAppReceipt(args: {
   userId: string;
   category: NotificationCategory;
@@ -228,14 +271,27 @@ async function createInAppReceipt(args: {
 }): Promise<boolean> {
   try {
     const admin = createAdminClient();
-    const { error } = await admin.from('notifications').insert({
-      user_id: args.userId,
-      type: inAppTypeFor(args.category),
+    const values = {
       title: args.title,
       body: args.body,
       action_url: args.action_url ?? null,
       // Preserve the true semantic category + any extra payload.
       data: { ...(args.data ?? {}), coachhelm_category: args.category } as Json,
+    };
+    try {
+      if (await refreshUnreadReceipt(admin, args.userId, sameNoticeKeys(args.category, args.data), values)) return true;
+    } catch (err) {
+      // A repeated line is better than a missed notice: say so, then add it as before.
+      await logServerError(
+        `coachhelm dispatch: ${describeError(err)}`,
+        { action: 'v3.notifications.dispatch.in_app_refresh', handled: true },
+        'warning',
+      );
+    }
+    const { error } = await admin.from('notifications').insert({
+      user_id: args.userId,
+      type: inAppTypeFor(args.category),
+      ...values,
       read: false,
     });
     if (error) {

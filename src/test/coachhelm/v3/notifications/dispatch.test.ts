@@ -48,7 +48,11 @@ vi.mock('@/lib/supabase/admin', () => ({
         };
       }
       if (table === 'notifications') {
+        // No unread receipt of the same kind; the ones that find one are in unread-receipt.test.ts.
+        const none = { data: [], error: null };
+        const lookup = { eq: () => lookup, is: () => lookup, contains: () => lookup, order: () => lookup, limit: async () => none };
         return {
+          select: () => lookup,
           insert: async (row: Record<string, unknown>) => {
             inAppInserts.push(row);
             return { error: null };
