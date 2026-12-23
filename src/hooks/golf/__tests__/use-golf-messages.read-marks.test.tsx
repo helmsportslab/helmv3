@@ -80,6 +80,8 @@ const T2 = '2026-10-24T19:00:00.000Z';
 
 beforeEach(() => {
   __resetCachedResourcesForTests();
+  // The reset leaves sessionStorage, where one test's marks would open the next one's thread already "ready".
+  window.sessionStorage.clear();
   mock.participants = [
     { user_id: 'viewer', last_read_at: T2 },
     { user_id: 'ava', last_read_at: T1 },
