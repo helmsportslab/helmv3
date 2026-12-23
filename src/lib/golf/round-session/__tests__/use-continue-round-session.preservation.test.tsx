@@ -2,7 +2,7 @@
  * Round preservation on the continue engine (swap audit §9, findings R-1, R-2, R-4, R-7, R-8, R-9), through the real
  * hook with every server action and browser store stubbed (harness as `use-continue-round-session.ports.test.tsx`).
  */
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HoleStats, ShotRecord } from '@/lib/types/golf';
 
@@ -443,6 +443,48 @@ describe('journey: a shot entered, the connection cut, the screen left and reope
     expect(await autoSave(second, second.result.current.activeHoleShots)).toBeNull();
     expect(mocks.savePartialRound).toHaveBeenCalledTimes(2);
     expect(sentShots(1).map((s) => s.shotNumber)).toEqual([1, 2]);
+  });
+});
+
+describe('RND-C6: a finished hole whose save never lands', () => {
+  it('the player goes on, the hole waits on this device, and it is sent when the connection is back', async () => {
+    const hook = render();
+    await flush();
+    mocks.savePartialRound.mockClear();
+    mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+    let done: boolean | undefined;
+    await act(async () => {
+      done = await hook.result.current.handleHoleComplete(0, statsFor(1, 5));
+    });
+    expect(done).toBe(true);
+    expect(hook.result.current.currentHoleIndex).toBe(1);
+    expect(hook.result.current.waitingHoles).toEqual([0]);
+    expect(loadEmergencySave('round-1', 'player-1')?.holes[0]?.score).toBe(5);
+
+    mocks.savePartialRound.mockReset();
+    mocks.savePartialRound.mockResolvedValue(saved);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(hook.result.current.waitingHoles).toEqual([]));
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    expect(mocks.savePartialRound.mock.calls[0]![0].holes[0]).toMatchObject({ holeNumber: 1, score: 5 });
+    expect(loadEmergencySave('round-1', 'player-1')).toBeNull();
+  });
+
+  it('a round that changed on another device still stops the player on the hole', async () => {
+    const hook = render();
+    await flush();
+    mocks.savePartialRound.mockResolvedValue({ success: false, error: 'conflict' });
+    staleness.check.mockResolvedValue({ success: true, data: { isStale: true, currentUpdatedAt: '2026-09-30T12:05:00.000Z', status: 'in_progress' } });
+    let done: boolean | undefined;
+    await act(async () => {
+      done = await hook.result.current.handleHoleComplete(0, statsFor(1, 5));
+    });
+    expect(done).toBe(false);
+    expect(hook.result.current.currentHoleIndex).toBe(0);
+    expect(hook.result.current.waitingHoles).toEqual([]);
+    expect(hook.result.current.roundConflictBlocked).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@
  * Round preservation on the new-round engine (swap audit §9, findings R-1, R-3, R-4, R-8), through the real hook with
  * every server action and browser store stubbed (harness as `use-new-round-session.start.test.tsx`).
  */
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShotRecord } from '@/lib/types/golf';
 
@@ -79,6 +79,7 @@ vi.mock('@/lib/golf/round-start-guard-signal', () => ({
 
 import { useNewRoundSession, type NewRoundStartForm } from '@/lib/golf/round-session/use-new-round-session';
 import { isAutoSaveHeld, type AutoSaveHeldError } from '@/hooks/golf/use-shot-state-machine';
+import { HOLE_ANSWER_WAIT_MS } from '@/lib/golf/round-session/waiting-holes';
 import { loadEmergencySave, wasRoundDiscarded } from '@/lib/utils/emergency-save';
 import { submitGolfRoundComprehensive } from '@/app/golf/actions/round-submit';
 import type { HoleStats } from '@/lib/types/golf';
@@ -336,7 +337,7 @@ describe('111201 111202 110702: a start, a hole or a discard that did not reach 
     expect(hook.result.current.step).toBe('tracking');
   });
 
-  it('111202 a hole whose save never lands stays on this device with its score and shots; Try again sends it, and only then is the copy cleared', async () => {
+  it('111202 a hole whose save never lands stays on this device while the player goes on; it is sent when the connection is back, and only then is the copy cleared', async () => {
     const hook = await started();
     // The connection drops: every attempt of the bounded checkpoint loop throws, as Safari's "Load failed" does.
     mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
@@ -344,29 +345,99 @@ describe('111201 111202 110702: a start, a hole or a discard that did not reach 
     await act(async () => {
       saved = await hook.result.current.handleHoleComplete(0, holeOne);
     });
-    expect(saved).toBe(false);
-    expect(mocks.savePartialRound).toHaveBeenCalledTimes(3);
-    expect(hook.result.current.error).toBe('This hole has not saved yet. Keep this screen open and try again.');
-    // The player is held on the hole, and the device copy holds the hole as played.
-    expect(hook.result.current.currentHoleIndex).toBe(0);
+    // This phone holds the hole, so the player is on hole 2, nothing reads as an error, and the hole is known to wait.
+    expect(saved).toBe(true);
+    expect(hook.result.current.currentHoleIndex).toBe(1);
+    expect(hook.result.current.error).toBe('');
+    expect(hook.result.current.waitingHoles).toEqual([0]);
     const kept = loadEmergencySave('round-1', 'player-1');
     expect(kept?.holes[0]?.score).toBe(5);
     expect(kept?.completedHoleStats[0]).toMatchObject({ holeNumber: 1, score: 5, putts: 2, shots: [TEE] });
     expect(wasRoundDiscarded('round-1', 'player-1')).toBe(false);
 
-    // The connection is back: Try again runs the same hole's checkpoint, which carries the hole to the server.
+    // The connection is back: the hole goes out on its own, with the whole round as it stands now.
     mocks.savePartialRound.mockReset();
     mocks.savePartialRound.mockResolvedValue(created);
     await act(async () => {
-      saved = await hook.result.current.handleHoleComplete(0, holeOne);
+      window.dispatchEvent(new Event('online'));
     });
-    expect(saved).toBe(true);
+    await waitFor(() => expect(hook.result.current.waitingHoles).toEqual([]));
     expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
     const [payload, roundId] = mocks.savePartialRound.mock.calls[0]!;
     expect(roundId).toBe('round-1');
     expect(payload.holes[0]).toMatchObject({ holeNumber: 1, score: 5, shots: [TEE] });
+    expect(payload.currentHole).toBe(2);
     expect(hook.result.current.currentHoleIndex).toBe(1);
     expect(loadEmergencySave('round-1', 'player-1')).toBeNull();
+  });
+
+  it('111202 offline, the hole is kept and the player goes on without a request', async () => {
+    const hook = await started();
+    mocks.connected = false;
+    Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
+    hook.rerender();
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await hook.result.current.handleHoleComplete(0, holeOne);
+    });
+    expect(saved).toBe(true);
+    expect(mocks.savePartialRound).not.toHaveBeenCalled();
+    expect(hook.result.current.currentHoleIndex).toBe(1);
+    expect(hook.result.current.waitingHoles).toEqual([0]);
+    expect(loadEmergencySave('round-1', 'player-1')?.holes[0]?.score).toBe(5);
+  });
+
+  it('111202 a save that hangs holds the player for a moment, not until it answers, and its late landing clears the hole', async () => {
+    const hook = await started();
+    vi.useFakeTimers();
+    try {
+      let land: (value: typeof created) => void = () => {};
+      mocks.savePartialRound.mockImplementation(() => new Promise((resolve) => { land = resolve; }));
+      let saved: boolean | undefined;
+      await act(async () => {
+        void hook.result.current.handleHoleComplete(0, holeOne).then((value) => { saved = value; });
+        await vi.advanceTimersByTimeAsync(HOLE_ANSWER_WAIT_MS + 1);
+      });
+      expect(saved).toBe(true);
+      expect(hook.result.current.currentHoleIndex).toBe(1);
+      expect(hook.result.current.waitingHoles).toEqual([0]);
+      await act(async () => {
+        land(created);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(hook.result.current.waitingHoles).toEqual([]);
+      expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('111202 a phone that cannot keep a copy still holds the player on the hole, and Try again sends it', async () => {
+    const hook = await started();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    try {
+      mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await hook.result.current.handleHoleComplete(0, holeOne);
+      });
+      expect(saved).toBe(false);
+      expect(mocks.savePartialRound).toHaveBeenCalledTimes(3);
+      expect(hook.result.current.error).toBe('This hole has not saved yet. Keep this screen open and try again.');
+      expect(hook.result.current.currentHoleIndex).toBe(0);
+
+      mocks.savePartialRound.mockReset();
+      mocks.savePartialRound.mockResolvedValue(created);
+      await act(async () => {
+        saved = await hook.result.current.handleHoleComplete(0, holeOne);
+      });
+      expect(saved).toBe(true);
+      expect(hook.result.current.currentHoleIndex).toBe(1);
+    } finally {
+      full.mockRestore();
+    }
   });
 
   it('110702 a discard that never reaches the server keeps the device copy and the round, and the round keeps saving', async () => {

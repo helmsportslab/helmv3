@@ -59,6 +59,8 @@ export type RoundTrackingProps = ShotTrackingProps & {
   recoveryPrompt?: boolean;
   /** Drawn first in the entry card at the round's start only (first hole in play order, no shot yet): the course nudge, CH-11962. */
   startPrompt?: ReactNode;
+  /** Finished holes kept on this phone that the server doesn't have yet (RND-C6): the player has gone on from them. */
+  waitingHoles?: readonly number[];
 };
 
 // CH-11706: going to another hole is a selection tick. Module-level, so the
@@ -78,6 +80,15 @@ const SAVE_WORDS = {
   // Offline the shell's banner steps aside on this immersive screen (F-0011), so the line says it.
   offline: 'Offline · saved on this phone',
 } as const;
+
+/** The hole the player just finished, as the next hole names it. */
+interface HoleNote {
+  index: number;
+  number: number;
+  score: string;
+}
+const noteWords = (note: HoleNote, waiting: readonly number[]) =>
+  `Hole ${note.number} ${waiting.includes(note.index) ? 'kept on this phone' : 'saved'} · ${note.score}`;
 
 /** Whether the phone is offline, following the online and offline events. */
 function useOffline(): boolean {
@@ -104,8 +115,19 @@ function useOffline(): boolean {
  * scorecard and submitting (see `round-sheets.tsx`).
  */
 export function RoundTracking(props: RoundTrackingProps) {
-  const { round, holes, currentHoleIndex, onExit, onNavigateToHole, onOpenScorecard, onAutoSave, statusSlot, holeShots, onReviewRound, startHole = 1, dataGapAsks, recoveryPrompt = false, startPrompt } = props;
-  const t = useShotTracking(props, PORTS);
+  const { round, holes, currentHoleIndex, onExit, onNavigateToHole, onOpenScorecard, onAutoSave, statusSlot, holeShots, onReviewRound, startHole = 1, dataGapAsks, recoveryPrompt = false, startPrompt, waitingHoles = [] } = props;
+  // The hole just holed out, from the moment it is handed to the round screen. That screen moves on once the save has landed
+  // or this phone holds the hole, so a move away from it that the player didn't make (`jump` below clears it) says which:
+  // the new hole reads "Hole 4 saved · Birdie", or "Hole 4 kept on this phone · Birdie" while the server doesn't have it,
+  // in place of "No shots yet" for a few seconds, or until its first shot.
+  const [savingHole, setSavingHole] = useState<HoleNote | null>(null);
+  const [savedNote, setSavedNote] = useState<(HoleNote & { on: number }) | null>(null);
+  const onHoleComplete: typeof props.onHoleComplete = (index, stats) => {
+    const done = holes[index];
+    if (done) setSavingHole({ index, number: done.number, score: scoreName(stats.score, done.par) });
+    return props.onHoleComplete(index, stats);
+  };
+  const t = useShotTracking({ ...props, onHoleComplete }, PORTS);
   const offline = useOffline();
   // The one-tap data prompts (CoachHelm Slice 8a, 8b): their session state lives here, beside the engine, so it survives the
   // entry's re-key on every shot and the move between holes. Each is null when it has nothing to ask.
@@ -157,14 +179,6 @@ export function RoundTracking(props: RoundTrackingProps) {
   if (t.autoSaveStatus === 'saved' && hole && (acked?.hole !== hole.number || acked.shots !== t.shotHistory)) {
     setAcked({ hole: hole.number, shots: t.shotHistory });
   }
-  // The hole just holed out, while its save runs. The round screen moves on to the next hole only once that save has
-  // landed (the shared engine navigates after the checkpoint), so a move away from it that the player didn't make
-  // (`jump` below clears it) is the save succeeding: the new hole says so ("Hole 4 saved · Birdie") in place of "No
-  // shots yet" for a few seconds, or until its first shot.
-  const [savingHole, setSavingHole] = useState<{ index: number; words: string } | null>(null);
-  const [savedNote, setSavedNote] = useState<{ index: number; words: string } | null>(null);
-  // The hole the player asked to leave (the strip, Back to hole): its save, if it lands, is not announced.
-  const [leftHole, setLeftHole] = useState<number | null>(null);
   // Which way the round just moved (owner, 2026-10-31: the move on after a hole was "very off"): a later hole turns in
   // from the right, an earlier one from the left. Read during the render that changes the hole, before the effect.
   const lastHole = useRef(viewIndex);
@@ -182,7 +196,6 @@ export function RoundTracking(props: RoundTrackingProps) {
     ? (index: number) => {
         // The player's own move to another hole says nothing about the save, even when the move lands a render later
         // (the unsaved-shots sheet asks first).
-        setLeftHole(viewIndex);
         setSavingHole(null);
         setSavedNote(null);
         t.handleNavigateToHole(index);
@@ -235,20 +248,18 @@ export function RoundTracking(props: RoundTrackingProps) {
   // Not while the screen is catching up with a move the round screen has made: that render is about to turn the hole.
   const backTo = holedOut && !catchingUp && !!onNavigateToHole && frontier >= 0 && frontier !== viewIndex ? { index: frontier, number: holes[frontier]!.number } : null;
   const stats = holedOut ? calculateHoleStats(t.shotHistory, hole) : null;
-  if (leftHole !== null && leftHole !== viewIndex) setLeftHole(null);
-  if (stats && t.holeCheckpointStatus === 'saving' && leftHole !== viewIndex) {
-    const words = `Hole ${hole.number} saved · ${scoreName(stats.score, hole.par)}`;
-    if (savingHole?.index !== viewIndex || savingHole.words !== words) setSavingHole({ index: viewIndex, words });
-  } else if (savingHole && savingHole.index !== viewIndex) {
+  if (savingHole && savingHole.index !== viewIndex) {
     setSavingHole(null);
-    setSavedNote({ index: viewIndex, words: savingHole.words });
+    setSavedNote({ ...savingHole, on: viewIndex });
   }
   const far = heroDistance(t.distanceToHole, t.distanceUnit, distancePref);
   const liveState = t.autoSaveStatus !== 'idle' ? t.autoSaveStatus : t.autoSaveHeldOnDevice ? 'device' : t.autoSaveSyncing ? 'syncing' : 'idle';
   const heldSaved = liveState === 'idle' && acked?.hole === hole.number && acked.shots === t.shotHistory ? 'saved' : liveState;
   // While a holed hole is being saved, or after that save failed ("kept on this device", CH-11003), the line never says
   // "Round saved": the hole's own save is the truth then. Device, syncing and retrying still agree with it, so they stay.
-  const saveState = heldSaved === 'saved' && t.holeCheckpointStatus !== 'idle' ? 'idle' : heldSaved;
+  // Nor while a finished hole is still waiting on this phone: then the round is on the phone, whatever this shot's save said.
+  const quiet = heldSaved === 'saved' && t.holeCheckpointStatus !== 'idle' ? 'idle' : heldSaved;
+  const saveState = waitingHoles.length > 0 && (quiet === 'idle' || quiet === 'saved') ? 'device' : quiet;
   const meta = [round.teeLabel && `${round.teeLabel} tees`, round.type && TYPE_LABEL[round.type]].filter(Boolean).join(' · ');
   const atStart = !!startPrompt && isRoundStartMoment({ holeScores: holes.map((h) => h.score), currentHoleIndex: viewIndex, startHole, shotCount: t.shotHistory.length });
   const asking = !!(puttAsk || recoveryAsk || atStart);
@@ -297,7 +308,8 @@ export function RoundTracking(props: RoundTrackingProps) {
         score: stats.score,
         busy: saving || t.undoSaving,
         action: backTo
-          ? { label: `Back to hole ${backTo.number}`, icon: ArrowRight, disabled: saving, onClick: () => go(backTo.index) }
+          ? { // A hole still saving, or that couldn't be kept, was just finished: the next one hasn't been played, so nothing to go back to.
+              label: `${t.holeCheckpointStatus === 'idle' ? 'Back' : 'Go'} to hole ${backTo.number}`, icon: ArrowRight, disabled: saving, onClick: () => go(backTo.index) }
           : reviewRound
             ? { label: 'Review and post', icon: Send, disabled: saving || t.undoSaving, onClick: reviewRound }
             : null,
@@ -425,7 +437,7 @@ export function RoundTracking(props: RoundTrackingProps) {
               pref={distancePref}
               onEdit={holedOut ? undefined : t.handleEditShot}
               editDisabled={t.undoSaving || t.editSaving}
-              saved={savedNote?.index === viewIndex ? savedNote.words : null}
+              saved={savedNote?.on === viewIndex ? noteWords(savedNote, waitingHoles) : null}
             />
             </SectionBoundary>
           </section>

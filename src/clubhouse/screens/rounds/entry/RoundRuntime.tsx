@@ -379,6 +379,7 @@ export function RoundRuntime({
         startPrompt={nudge ? <CourseNudge nudge={nudge} ports={SETUP_READ_PORTS} /> : undefined}
         autoSaveInterval={15000}
         autoSaveDisabled={session.autoSaveDisabled}
+        waitingHoles={session.waitingHoles}
         statusSlot={
           banner || ready ? (
             <>

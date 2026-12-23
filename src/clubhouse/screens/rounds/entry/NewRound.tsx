@@ -199,6 +199,7 @@ export function NewRound({
     onSaveShot: engine.handleSaveShot,
     onAutoSave: engine.handleAutoSave,
     autoSaveDisabled: engine.step === 'submitting' || !!engine.completedRoundId,
+    waitingHoles: engine.waitingHoles,
     error: engine.error,
     setError: engine.setError,
     roundConflictBlocked: engine.roundConflictBlocked,

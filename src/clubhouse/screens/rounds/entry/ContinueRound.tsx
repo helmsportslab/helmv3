@@ -141,6 +141,7 @@ export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRound
     onSaveShot: engine.handleSaveShot,
     onAutoSave: engine.handleAutoSave,
     autoSaveDisabled: engine.submitting || !!engine.completedRoundId || typeOpen || held != null,
+    waitingHoles: engine.waitingHoles,
     error: engine.error,
     setError: engine.setError,
     roundConflictBlocked: engine.roundConflictBlocked,

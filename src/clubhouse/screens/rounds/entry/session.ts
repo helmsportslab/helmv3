@@ -41,6 +41,8 @@ export interface ChRoundSession {
   onSaveShot: (shot: ShotRecord) => boolean | void;
   onAutoSave: (shots: ShotRecord[], holeIndex: number) => Promise<void>;
   autoSaveDisabled: boolean;
+  /** Finished holes kept on this phone that the server doesn't have yet, as positions in the round (RND-C6). */
+  waitingHoles?: readonly number[];
 
   /** The engine's one error sentence (it is shared by every step; `setError('')` clears it). */
   error: string;

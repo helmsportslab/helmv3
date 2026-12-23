@@ -415,6 +415,34 @@ describe('Round tracking: holing out', () => {
     expect(code('CH-11308')).toBeNull();
   });
 
+  it('RND-C6: moved on with the hole still on this phone, the next hole and the save line say so until the server has it', async () => {
+    let land: () => void = () => {};
+    function Round() {
+      const [index, setIndex] = useState(2);
+      const [waiting, setWaiting] = useState<number[]>([]);
+      land = () => setWaiting([]);
+      const onHoleComplete = async () => {
+        setWaiting([2]);
+        setIndex(0);
+        return true;
+      };
+      return <RoundTracking round={ROUND} holes={HOLES} currentHoleIndex={index} onHoleComplete={onHoleComplete} onNavigateToHole={setIndex} onAutoSave={async () => {}} waitingHoles={waiting} />;
+    }
+    render(
+      <ToastProvider>
+        <Round />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(pick(/^Holed/));
+    await user.click(next());
+    expect(await screen.findByText('Hole 3 kept on this phone · Hole in one')).toBeInTheDocument();
+    expect(code('CH-11901')).toHaveTextContent('Saved on this phone');
+    await act(async () => land());
+    expect(screen.getByText('Hole 3 saved · Hole in one')).toBeInTheDocument();
+    expect(screen.queryByText('Saved on this phone')).toBeNull();
+  });
+
   it('a hole the player leaves on the strip while it saves is not announced when the save lands', async () => {
     let finish: (ok: boolean) => void = () => {};
     function Round() {
