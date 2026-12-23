@@ -25,6 +25,20 @@ describe('matchScore', () => {
     expect(matchScore(will, 'player')).toBeGreaterThan(matchScore(will, 'wgr'));
     expect(matchScore(will, 'wgr')).toBeLessThan(1);
   });
+
+  it('finds a name typed last name first, under the same name typed in order (SET-C33)', () => {
+    const john = { label: 'John Paul Smith', keywords: ['player'] };
+    expect(matchScore(john, 'smith john')).toBeGreaterThan(matchScore(john, 'player'));
+    expect(matchScore(john, 'paul smith')).toBeGreaterThan(matchScore(john, 'smith john'));
+    // A word of the name answers one typed word only.
+    expect(matchScore({ label: 'John Smith', keywords: [] }, 'john john')).toBeLessThan(1);
+  });
+
+  it('reads letters with and without their accents as the same (SET-C33)', () => {
+    expect(matchScore({ label: 'José Ruiz', keywords: [] }, 'jose')).toBe(matchScore({ label: 'Jose Ruiz', keywords: [] }, 'jose'));
+    expect(matchScore({ label: 'José Ruiz', keywords: [] }, 'ruiz jose')).toBeGreaterThan(1);
+    expect(matchScore({ label: 'Jose Ruiz', keywords: [] }, 'José')).toBeGreaterThan(1);
+  });
 });
 
 describe('rankCommands', () => {

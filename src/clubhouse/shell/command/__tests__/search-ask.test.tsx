@@ -3,11 +3,16 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
-import { CommandLayer } from '../CommandLayer';
+import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
 import { SearchPill } from '../SearchPill';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
 import { QcCtx, type Ctx } from '../../quick-chat/qc-context';
+
+// Both are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(async () => {
+  await Promise.all([glassSearch.load(), shortcutsSheet.load()]);
+});
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }), usePathname: () => '/golf/dashboard' }));
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));

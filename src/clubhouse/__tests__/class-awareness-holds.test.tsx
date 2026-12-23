@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Class awareness (P-10), held pushes on the player's side: the Bell's held row (CH-1270, CH-1271) and the pure words behind
@@ -43,6 +43,10 @@ import { heldLine, pushesRow } from '../screens/classes/panel-model';
 import { Bell, BellSourceProvider, type ChBellApi } from '../shell/Bell';
 import { ClubhouseMarker } from '../shell/context';
 import { ToastProvider } from '../ui/Toast';
+import { bellCards } from '../shell/BellPane';
+
+// The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(() => bellCards.load());
 
 const TODAY = '2026-10-14';
 const day = (over: Partial<ChMyClassDay> = {}): ChMyClassDay => ({

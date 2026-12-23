@@ -134,6 +134,13 @@
   opacity: 1;
   transition: opacity var(--ch-dur-press) var(--ch-ease-out);
 }
+/* Narrowed to the crossfade under Reduce Motion, in and out, wherever a key is drawn (a pop up in a portal included). */
+@media (prefers-reduced-motion: reduce) {
+  .ch-press-well,
+  :root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
+    transition: opacity var(--ch-dur-quick) linear;
+  }
+}
 /* A key with the well steps its elevation down while pressed: the ring stays, the cast and the lit top edge go, and the
    well draws the inset the pressed token used to (so it fades in instead of arriving at once). `:root` lifts these
    over the later mouse-hover rules, which tie on specificity, so the step-down holds under a mouse too. */
@@ -336,6 +343,20 @@
   .ch-avatar {
     --ch-av-floor: 12px;
   }
+}
+/* The person's photo over their initials (ui/AvatarPhoto): both sit in the grid's one cell. Once it is drawn it takes the
+   coin's fill, so a see-through picture never shows the initials behind it. */
+.ch-avatar[data-mark]::before,
+.ch-avatar__photo {
+  grid-area: 1 / 1;
+}
+.ch-avatar__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ch-avatar__photo[data-drawn] {
+  background: var(--ch-av-bg);
 }
 /* A coin under 22px (ui/Avatar `data-small`) holds one initial at half its width: the floor would clip it. */
 .ch-avatar[data-small] {

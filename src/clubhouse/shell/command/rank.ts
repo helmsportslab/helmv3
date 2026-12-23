@@ -14,23 +14,35 @@ import type { ChCmdGroup, ChCommand } from './commands';
 const NAME_WHOLE = 4;
 const NAME_START = 3;
 const NAME_WORD = 2.5;
+/** Every word typed is a word of the name, but not in the name's order ("smith john"): under the in-order match. */
+const NAME_ANY_ORDER = 2;
 const OTHER_WORD = 1.5;
 
-const words = (s: string) => s.toLowerCase().split(/[\s·,/()\-–—]+/).filter(Boolean);
+/** Lower case with accents taken off, so "jose" finds José and "josé" finds Jose (SET-C33). */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const words = (s: string) => fold(s).split(/[\s·,/()\-–—]+/).filter(Boolean);
+
+/** Whether each typed word starts a word of the name, each word of the name used once, in any order. */
+function eachWordFound(typed: readonly string[], name: readonly string[]): boolean {
+  const [first, ...rest] = typed;
+  if (first === undefined) return true;
+  return name.some((w, i) => w.startsWith(first) && eachWordFound(rest, name.filter((_, k) => k !== i)));
+}
 
 export function matchScore(c: Pick<ChCommand, 'label' | 'keywords'>, query: string): number {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (!q) return 0;
-  const name = c.label.toLowerCase();
+  const name = fold(c.label);
   if (name === q) return NAME_WHOLE;
   if (name.startsWith(q)) return NAME_START;
   // A search of more than one word matches words in order from any word of the name ("heel shoot").
   const nameWords = words(c.label);
   const qWords = words(q);
   if (qWords.length && nameWords.some((_, i) => qWords.every((w, k) => nameWords[i + k]?.startsWith(w)))) return NAME_WORD;
-  if (c.keywords.some((k) => words(k).some((w) => w.startsWith(q)) || k.toLowerCase().startsWith(q))) return OTHER_WORD;
+  if (qWords.length > 1 && eachWordFound(qWords, nameWords)) return NAME_ANY_ORDER;
+  if (c.keywords.some((k) => words(k).some((w) => w.startsWith(q)) || fold(k).startsWith(q))) return OTHER_WORD;
   // Under 1, so a fuzzy match never outranks a word match.
-  return Math.min(0.99, defaultFilter([c.label, ...c.keywords].join(' '), q));
+  return Math.min(0.99, defaultFilter(fold([c.label, ...c.keywords].join(' ')), q));
 }
 
 export interface ChRankedGroup {
