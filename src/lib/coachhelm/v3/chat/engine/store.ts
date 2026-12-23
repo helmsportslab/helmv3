@@ -17,13 +17,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { fromUntyped } from '@/lib/supabase/untyped';
+import { mayTell } from '../ai-left-out';
 import { isStoredProposal, readRun, updateProposedInput } from '../action-runs';
 import type { ActionProposal, ActionReceipt } from '../action-types';
 import type { CoachChatContext } from '../context';
 import { ToolEnvelope } from '../provenance';
 import type { PendingDecision } from './loop';
 import type { ModelMessage } from './model';
-import { isPlayerContext, type PlayerChatContext } from './tool';
+import { isPlayerContext, type PlayerChatContext, type ToolContext } from './tool';
 import { inTurnOrder } from '../turn-order';
 import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, turnLeftOutOf, turnWordsFrom, wasStopped, type ChatUIPart } from './protocol';
 
@@ -119,9 +120,10 @@ export async function stopWasAsked(sb: Sb, turn: { conversationId: string; clien
 /**
  * An earlier turn as text, for a row that has no stored model messages. The cards are named in a line each, from parts
  * this server wrote, so the model knows what was proposed and what was done without being shown a tool call it cannot
- * answer.
+ * answer. A card's sentence that names a player left out now is not said: only what became of the card.
  */
-function replayText(row: TurnRow): string {
+function replayText(row: TurnRow, who?: ToolContext['who']): string {
+  const said = (sentence: string) => (!who || mayTell(who, sentence) ? sentence : 'it names a player whose data CoachHelm’s AI doesn’t use, so it isn’t included.');
   const lines: string[] = [];
   if (row.content?.trim()) lines.push(row.content.trim());
   const receipts = new Set<string>();
@@ -130,12 +132,12 @@ function replayText(row: TurnRow): string {
     const receipt = part.data as ActionReceipt | undefined;
     if (!receipt) continue;
     receipts.add(String(part.id ?? '').replace(/^receipt-/, ''));
-    lines.push(`[Action ${receipt.status}: ${receipt.summary}]`);
+    lines.push(`[Action ${receipt.status}: ${said(receipt.summary)}]`);
   }
   for (const part of row.ui_parts ?? []) {
     if (part.type !== 'data-action-proposal') continue;
     const proposal = part.data as ActionProposal | undefined;
-    if (proposal && !receipts.has(proposal.idempotency_key)) lines.push(`[Proposed, not confirmed: ${proposal.summary}]`);
+    if (proposal && !receipts.has(proposal.idempotency_key)) lines.push(`[Proposed, not confirmed: ${said(proposal.summary)}]`);
   }
   return lines.join('\n');
 }
@@ -175,9 +177,10 @@ export function answeredCallsOnly(messages: readonly ModelMessage[]): ModelMessa
 /**
  * The messages the model is shown for the turns before this one. A turn the engine stored is replayed exactly; any
  * other turn is replayed as text. `withoutTurn` leaves out one turn's rows (the turn being retried or continued, whose
- * messages the caller supplies itself); `before` stops at a row.
+ * messages the caller supplies itself); `before` stops at a row; `who` is whose chat it is, so a
+ * card that names a left-out player is replayed without its words.
  */
-export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow } = {}): ModelMessage[] {
+export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow; who?: ToolContext['who'] } = {}): ModelMessage[] {
   const rows = opts.before ? loaded.rows.slice(0, loaded.rows.indexOf(opts.before)) : loaded.rows;
   const skip = opts.withoutTurn ?? opts.before?.client_turn_id ?? null;
   // A stored turn's first model message IS the coach's question, so its user row is not replayed a second time.
@@ -192,7 +195,7 @@ export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: s
       // A turn still waiting on a card keeps its unanswered call: the coach's next message answers it.
       if (row.model_messages) history.push(...(row.pending_decision ? row.model_messages : answeredCallsOnly(row.model_messages)));
       else if (row.status !== 'failed') {
-        const text = replayText(row);
+        const text = replayText(row, opts.who);
         if (text) history.push({ role: 'assistant', content: text });
       }
     }

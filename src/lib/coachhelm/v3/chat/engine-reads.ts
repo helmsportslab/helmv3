@@ -42,7 +42,7 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
     event_type: e.event_type,
     start_time: e.start_time,
     end_time: e.end_time,
-    location: writing.said(e.location),
+    location: writing.place(e.location),
     status: e.status,
     // Where a row has a screen of its own, the row carries its address (CAPABILITIES E-34). Never read out to the model.
     href: `/golf/dashboard/calendar?event=${e.id}`,

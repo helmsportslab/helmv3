@@ -69,7 +69,9 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   own cards keep it; a request to change something by its title still names it
   in the chat's own record of that change. A typed place that names them (an
   event's location, a trip's destination, start or hotel, a tournament's host)
-  is left empty and counted; a golf course's name is sent as it is. A name
+  is sent as "Place not included" and counted; a golf course's name is sent as
+  it is. When an action's own sentence names them, the model is told only what
+  became of it, and the coach reads the sentence on the card (`mayTell`). A name
   that is also an everyday word, or a short half of a hyphenated one (Ji-Won),
   counts only with its capital. A thread read keeps whose
   words it held on the stored turn (`data-turn-words-from`, account ids, never

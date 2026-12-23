@@ -26,7 +26,7 @@ import { describeRoundLines, queryRoundLines, ROUND_LINES } from './team-round-l
 
 /** The columns a person types a thing's name into, in every table on the allowlist. */
 const TYPED: ReadonlySet<string> = new Set(['title', 'name', 'label']);
-/** The columns a person types a place or a host into: left empty, not replaced, when it names a left-out player. */
+/** The columns a person types a place or a host into. */
 const TYPED_PLACE: ReadonlySet<string> = new Set(['location', 'host']);
 export const QUERY_ROW_LIMIT = 200;
 export const QUERY_FILTER_OPS = ['eq', 'in', 'gte', 'lte', 'is'] as const;
@@ -146,7 +146,7 @@ export async function queryTeamData(sb: Sb, ctx: CoachChatContext, input: TeamQu
   const cell = (k: string, v: unknown): unknown => {
     if (pooled.has(k)) return null;
     if (typeof v !== 'string') return v;
-    return TYPED.has(k) ? writing.title(v) : TYPED_PLACE.has(k) ? writing.said(v) : v;
+    return TYPED.has(k) ? writing.title(v) : TYPED_PLACE.has(k) ? writing.place(v) : v;
   };
   // Only what was asked for leaves this function, whatever the server sent back.
   const keep = new Set([...columns, ...(rule.scope === 'player' ? ['player_id'] : [])]);

@@ -10,6 +10,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { logServerError } from '@/lib/server-error-logger';
 import { getServiceRoleKey } from '@/lib/supabase/admin';
 import type { ActionProposal, ActionReceipt } from '../action-types';
+import { mayTell } from '../ai-left-out';
 import { claimForExecution, interruptedReceipt, isStoredProposal, PLAYER_LEDGER_MISSING, readRun, recordDenial, recordOutcome, recordProposal, releaseClaim, replaceProposal, type RunOwner, type StoredProposal } from '../action-runs';
 import { CoachContextError } from '../context';
 import { holdForExecution, releaseHeld, runTaken, takeHeldMany, windowOver } from '../undo-hold';
@@ -129,6 +130,12 @@ const UNDONE_RESULT = 'The coach pressed Undo before it was written. Nothing was
 
 export type ProposeResult = { ok: true; proposal: CardProposal } | { ok: false; message: string };
 
+/** What stands in for the app's own sentence about an action when it names a player whose data CoachHelm's AI doesn't use. */
+const UNTOLD = {
+  receipt: 'What it says is on the receipt the coach sees; it isn’t included here, because it names a player whose data CoachHelm’s AI doesn’t use.',
+  reason: 'the reason isn’t included, because it names a player whose data CoachHelm’s AI doesn’t use. Say so, and that the coach can make this change on its own screen. Nothing was written.',
+} as const;
+
 /** Build the plan and record it. No card is shown unless the ledger holds the proposal: a Confirm with nothing to claim could only fail. */
 export async function proposeTask(deps: TaskDeps, tool: TaskTool<unknown>, ctx: ToolContext, input: unknown, toolUseId: string, resume?: unknown): Promise<ProposeResult> {
   let planned: ActionProposal;
@@ -136,7 +143,9 @@ export async function proposeTask(deps: TaskDeps, tool: TaskTool<unknown>, ctx: 
     planned = await tool.plan(ctx, input);
   } catch (err) {
     void logServerError(`coachhelm task plan failed: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true, skipSentry: true }, 'warning');
-    return { ok: false, message: err instanceof Error && err.message ? err.message : 'That could not be prepared.' };
+    const why = err instanceof Error && err.message ? err.message : 'That could not be prepared.';
+    // No card shows this reason, so the coach is told where to look instead.
+    return { ok: false, message: mayTell(ctx.who, why, input) ? why : UNTOLD.reason };
   }
   const proposal: CardProposal = { ...planned, idempotency_key: scopedKey(planned.idempotency_key, ctx.conversationId, toolUseId), tool: tool.name };
   const seal = proposalSeal(sealOwnerOf(deps), proposal.idempotency_key, proposal);
@@ -172,8 +181,14 @@ export interface DecisionOutcome {
   isError: boolean;
 }
 
-/** What the model is told about a receipt. A failed commit's own sentence is passed on as written: it says whether anything was saved. */
-function outcomeOf(receipt: ActionReceipt): DecisionOutcome {
+/**
+ * What the model is told about a receipt. A failed commit's own sentence is passed on as written: it says whether anything was saved.
+ * One that names a player whose data CoachHelm's AI doesn't use stays on the receipt, where the coach reads it.
+ */
+function outcomeOf(who: ToolContext['who'], receipt: ActionReceipt): DecisionOutcome {
+  if (!mayTell(who, [receipt.summary, ...receipt.partial_failures].join('\n'))) {
+    return { ...outcomeOf(who, { ...receipt, summary: UNTOLD.receipt, partial_failures: [] }), receipt };
+  }
   if (receipt.status === 'completed') return { receipt, result: `Committed. ${receipt.summary}`, isError: false };
   if (receipt.status === 'partial') return { receipt, result: `Partly done. ${receipt.summary} Not done: ${receipt.partial_failures.join('; ') || 'see the receipt'}.`, isError: false };
   // Nobody could look, so the model is not told "Failed", which its rules read as "it did not go through".
@@ -235,9 +250,9 @@ async function prepareConfirm(deps: TaskDeps, tool: TaskTool<unknown> | undefine
   if (run.status === 'proposed' && revisionOf(proposal) !== (seen ?? 0)) return { kind: 'changed', proposal };
 
   const claim = await claimForExecution(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
-  if (claim.kind === 'already_completed') return done({ receipt: claim.receipt, result: `Already done earlier: ${claim.receipt.summary} Nothing new was written.`, isError: false });
+  if (claim.kind === 'already_completed') return done({ receipt: claim.receipt, result: `Already done earlier: ${mayTell(ctx.who, claim.receipt.summary) ? claim.receipt.summary : UNTOLD.receipt} Nothing new was written.`, isError: false });
   if (claim.kind === 'in_flight') return { kind: 'in_flight' };
-  if (claim.kind === 'stale_failed') return done(outcomeOf(interruptedReceipt(proposal.action)));
+  if (claim.kind === 'stale_failed') return done(outcomeOf(ctx.who, interruptedReceipt(proposal.action)));
   if (claim.kind === 'error') {
     return done({ receipt: failedReceipt(proposal.action, 'That didn’t go through. Nothing was saved.', undefined, true), result: 'Failed: the action could not be started safely. Nothing was written.', isError: true });
   }
@@ -281,7 +296,7 @@ const heldReceipt = (proposal: CardProposal, until: string): ActionReceipt => ({
 async function notTaken(deps: TaskDeps, ctx: ToolContext, key: string, proposal: CardProposal): Promise<DecisionOutcome> {
   const after = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (after?.status === 'cancelled') return { receipt: undoneReceipt(proposal.action), result: UNDONE_RESULT, isError: false };
-  if (after?.result) return outcomeOf(after.result);
+  if (after?.result) return outcomeOf(ctx.who, after.result);
   return { receipt: null, result: `It is being written by another request (opened early at ${clock(new Date().toISOString(), deps.timezone)}). The card shows the outcome; do not say it is done.`, isError: false };
 }
 
@@ -304,7 +319,7 @@ export async function startConfirm(deps: TaskDeps, tool: TaskTool<unknown> | und
         // Waits until `run_at`, then takes the row only if it is still held; the write starts only after the take.
         const written = await releaseHeld(ctx.sb, { run_id: claim.run_id, run_at: held.run_at, run: commit });
         // Not held any more: the coach pressed Undo, or opened it early (which wrote it from the card's own request).
-        return written ? outcomeOf(written) : notTaken(deps, ctx, key, proposal);
+        return written ? outcomeOf(ctx.who, written) : notTaken(deps, ctx, key, proposal);
       };
       return { kind: 'held', receipt: heldReceipt(proposal, held.run_at), finish };
     }
@@ -317,7 +332,7 @@ export async function startConfirm(deps: TaskDeps, tool: TaskTool<unknown> | und
     noUndo = true;
   }
 
-  return done(outcomeOf(await writeNow(deps, ctx, prepared, noUndo)));
+  return done(outcomeOf(ctx.who, await writeNow(deps, ctx, prepared, noUndo)));
 }
 
 /** Write a claimed card that has no Undo window, and record what happened. */
@@ -457,7 +472,7 @@ export async function startConfirmAll(deps: TaskDeps, ctx: ToolContext, wanted: 
         continue;
       }
       const receipt = card.state === 'held' ? await runTaken(ctx.sb, { run_id: taken.run_id, run: taken.commit }) : await writeNow(deps, ctx, taken, noUndo && !taken.immediate);
-      ends.push({ key: card.key, outcome: outcomeOf(receipt) });
+      ends.push({ key: card.key, outcome: outcomeOf(ctx.who, receipt) });
       if (receipt.status === 'failed') stopped = true;
     }
     return ends;
@@ -514,12 +529,12 @@ export async function reviseTask(deps: TaskDeps, tool: TaskTool<unknown> | undef
 export async function settleAbandonedTask(deps: TaskDeps, ctx: ToolContext, key: string): Promise<DecisionOutcome & { declined: boolean }> {
   const run = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (run && run.status !== 'proposed') {
-    if (run.status === 'completed' && run.result) return { ...outcomeOf(run.result), declined: false };
+    if (run.status === 'completed' && run.result) return { ...outcomeOf(ctx.who, run.result), declined: false };
     const action = isStoredProposal(run.proposed_input) ? String((run.proposed_input.proposal as { action?: unknown } | null)?.action ?? run.tool_name) : run.tool_name;
     if (run.status === 'cancelled') return { receipt: undoneReceipt(action), result: UNDONE_RESULT, isError: false, declined: false };
     if (run.status === 'held' || run.status === 'approved') return { receipt: null, result: 'The coach confirmed this and it is being written now. The card shows the outcome; do not say whether it is done.', isError: false, declined: false };
     // Failed with nothing recorded is a run that was cut off and later marked failed (`claimForExecution`): it may have landed.
-    if (run.status === 'failed') return { ...outcomeOf(run.result ?? interruptedReceipt(action)), declined: false };
+    if (run.status === 'failed') return { ...outcomeOf(ctx.who, run.result ?? interruptedReceipt(action)), declined: false };
   }
   return { ...(await declineTask(deps, ctx, key, 'superseded')), declined: true };
 }

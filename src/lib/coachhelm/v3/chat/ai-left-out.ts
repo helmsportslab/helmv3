@@ -133,9 +133,24 @@ export function namesLeftOut(who: CoachChatContext, text: string): boolean {
 /** What stands in for a title that names a left-out player: the row stays, and is still found by its id. */
 export const TITLE_LEFT_OUT = 'Title not included';
 
+/** What stands in for a place or a host that names one, so an answer never says that none is set. */
+export const PLACE_LEFT_OUT = 'Place not included';
+
+/**
+ * Whether a sentence the app wrote about an action may be read by the model: its own words, with a title, a place or a reason a person
+ * typed in it. The coach reads it whole on the card. `asked` is what the action was asked for: a player it is about may be called by
+ * their full name, as the app calls them ("Maya Ortiz is not entered"), and anything else that names them is somebody's writing.
+ */
+export function mayTell(who: ToolContext['who'], sentence: string, asked?: unknown): boolean {
+  if (isPlayerContext(who) || !who.ai_left_out?.length) return true;
+  const about = asked === undefined ? '' : (JSON.stringify(asked) ?? '');
+  const spared = who.ai_left_out.filter((p) => about.includes(p.id)).map((p) => who.roster.find((r) => r.id === p.id)?.name ?? p.name);
+  return !namesLeftOut(who, spared.reduce((text, name) => text.split(name).join(' '), sentence));
+}
+
 /**
  * Free writing read for one answer (a message, a note, a review, a title): it can name anyone, so what names a left-out player is left
- * out whole, whoever wrote it. `said` gives the text back or null, `title` gives it back or `TITLE_LEFT_OUT`, and `note` says how many
+ * out whole, whoever wrote it. `said` gives the text back or null, `title` and `place` give it back or what stands in for it, and `note` says how many
  * pieces were left out, or null for none.
  */
 export function freeWriting(who: CoachChatContext) {
@@ -153,6 +168,12 @@ export function freeWriting(who: CoachChatContext) {
       if (!text || (!aboutThem && !namesLeftOut(who, text))) return text;
       unsaid += 1;
       return TITLE_LEFT_OUT;
+    },
+    /** Where something is, or who hosts it: "Maya’s house" says where she lives. */
+    place<T extends string | null | undefined>(text: T): T | typeof PLACE_LEFT_OUT {
+      if (!text || !namesLeftOut(who, text)) return text;
+      unsaid += 1;
+      return PLACE_LEFT_OUT;
     },
     note(): string | null {
       if (unsaid === 0) return null;

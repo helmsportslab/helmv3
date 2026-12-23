@@ -22,7 +22,7 @@ export async function getClassTimes(sb: Sb, ctx: CoachChatContext, input: { date
   const nextTerm = day.nextTerm && { ...day.nextTerm, label: writing.title(day.nextTerm.label) };
   // One class, or one trip’s destination, is one piece of writing, however many players it is said of.
   const classes = new Map([...new Set(day.players.flatMap((p) => p.blocks.map((b) => b.label)))].map((label) => [label, writing.title(label)]));
-  const places = new Map([...new Set(day.players.map((p) => p.away?.destination ?? null))].map((place) => [place, writing.said(place)]));
+  const places = new Map([...new Set(day.players.map((p) => p.away?.destination ?? null))].map((place) => [place, writing.place(place)]));
   const players = day.players.map((p) => ({ ...p, away: p.away && { ...p.away, destination: places.get(p.away.destination) ?? null }, blocks: p.blocks.map((b) => ({ ...b, label: classes.get(b.label) ?? b.label })) }));
   return env(`Class times on ${input.date}.`, { day: { ...day, term, nextTerm, players } }, writing.note() ? 'partial' : 'complete', writing.note());
 }

@@ -188,6 +188,8 @@ describe('a place that names a left-out player is not sent', () => {
     const sent = JSON.stringify(out);
     expect(sent).not.toContain(HERS);
     expect(sent).toContain(CLUB);
+    // Said to be there and not included: an empty one would read as a place nobody has set.
+    expect(sent).toContain('Place not included');
     expect([out.coverage, out.coverage_note]).toEqual(['partial', expect.stringContaining(note)]);
     const whole = (await read(base)) as Read;
     expect(JSON.stringify(whole)).toContain(HERS);
@@ -207,6 +209,11 @@ describe('a place that names a left-out player is not sent', () => {
   });
 
   it('a location asked of a table', () => places((who) => ask(who, 'query_team_data', { table: 'golf_events', columns: ['title', 'location'], filters: [], limit: 10 }, events), NOTE));
+
+  it('who hosts a tournament, asked of a table', () => {
+    const hosted: Tables = { golf_tournaments: { rows: [HERS, CLUB].map((host, i) => ({ id: `t${i}`, name: PLAIN, host, start_date: day, ...mine })) } };
+    return places((who) => ask(who, 'query_team_data', { table: 'golf_tournaments', columns: ['name', 'host'], filters: [], limit: 10 }, hosted), NOTE);
+  });
 });
 
 describe('a title that names a left-out player, through Ask’s own tools', () => {
