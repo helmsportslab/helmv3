@@ -3,7 +3,8 @@ import type { ShotRecord, HoleStats, RoundHole } from '@/lib/types/golf';
 import { updateShot, deleteShot, type ShotUpdateData } from '@/app/golf/actions/shot-actions';
 import { deriveLieAfter, calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
-import { relinkAfterDelete, relinkAfterEdit } from '@/lib/golf/shot-chain-relink';
+import { AROUND_GREEN_THRESHOLD_YARDS } from '@/lib/utils/golf-stats-calculator-shots';
+import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert } from '@/lib/golf/shot-chain-relink';
 import { recordHelmBreadcrumb } from '@/lib/observability/client-breadcrumbs';
 import type { ShotTrackingState, ShotAction, EditFormData } from './use-shot-state-machine';
 
@@ -35,6 +36,27 @@ function persistRelinkedShots(history: readonly ShotRecord[], changed: readonly 
       return id ? [refusedPointWrite(() => updateShot(id, relinkUpdateData(shot)))] : [];
     }),
   );
+}
+
+/** A new shot that starts where `at` starts, typed by that spot the way live entry types a shot (getShotTypeFromState). */
+function forgottenShot(at: ShotRecord): ShotRecord {
+  const { shotNumber, lieBefore, distanceToHoleBefore, distanceUnitBefore } = at;
+  const putting = lieBefore === 'green';
+  const yards = distanceUnitBefore === 'feet' ? distanceToHoleBefore / 3 : distanceToHoleBefore;
+  return {
+    shotNumber,
+    shotType: putting ? 'putting' : yards < AROUND_GREEN_THRESHOLD_YARDS ? 'around_green' : 'approach',
+    clubType: putting ? 'putter' : 'non_driver',
+    lieBefore,
+    distanceToHoleBefore,
+    distanceUnitBefore,
+    result: putting ? 'green' : 'rough',
+    distanceToHoleAfter: distanceToHoleBefore,
+    distanceUnitAfter: distanceUnitBefore,
+    shotDistance: 0,
+    isPenalty: false,
+    puttDistanceFeet: putting ? Math.min(500, distanceUnitBefore === 'yards' ? distanceToHoleBefore * 3 : distanceToHoleBefore) : undefined,
+  };
 }
 
 interface UseEditShotModalParams {
@@ -93,12 +115,77 @@ export function useEditShotModal({
     dispatch({ type: 'OPEN_EDIT_MODAL', payload: { shot, formData } });
   }, [dispatch]);
 
+  /**
+   * Add a forgotten shot before a recorded one (RND-C13): the sheet opens on a new shot that starts where the recorded one
+   * starts today, with its result and distance still to answer.
+   */
+  const handleInsertBefore = useCallback((next: ShotRecord) => {
+    const { lieBefore, distanceToHoleBefore, distanceUnitBefore } = next;
+    const putting = lieBefore === 'green';
+    const shot = forgottenShot(next);
+    dispatch({
+      type: 'OPEN_EDIT_MODAL',
+      payload: {
+        shot,
+        inserting: true,
+        formData: {
+          clubType: shot.clubType,
+          lieBefore,
+          result: shot.result,
+          resultPicked: false,
+          distanceToHoleBefore: String(distanceToHoleBefore),
+          distanceUnitBefore,
+          distanceToHoleAfter: '',
+          distanceUnitAfter: putting ? 'feet' : 'yards',
+          missDirection: null,
+          puttBreak: null,
+          puttSlope: null,
+          isPenalty: false,
+          penaltyType: null,
+          puttMissTags: [],
+          approachMissDirection: null,
+          approachMissLieType: undefined,
+        },
+      },
+    });
+  }, [dispatch]);
+
   const handleCloseEditModal = useCallback(() => {
     dispatch({ type: 'CLOSE_EDIT_MODAL' });
   }, [dispatch]);
 
+  /** After a shot was changed or added: the hole's score, then the full save. */
+  const carryHole = useCallback(async (updatedHistory: ShotRecord[]) => {
+    // Keep the parent scorecard coherent for BOTH outcomes. An edit can turn
+    // the final holed shot back into an in-progress shot; retaining the old
+    // completed stat in that case would make a partial save contain a
+    // contradictory score and shot map for one hole.
+    const isStillComplete = updatedHistory.length > 0 && updatedHistory[updatedHistory.length - 1]?.result === 'hole';
+    if (onHoleStatsUpdateRef.current) {
+      const holeStats = isStillComplete
+        ? calculateHoleStats(updatedHistory, currentHoleRef.current)
+        : null;
+      await onHoleStatsUpdateRef.current(currentHoleIndexRef.current, holeStats);
+    }
+
+    if (onAutoSaveRef.current) {
+      try {
+        await onAutoSaveRef.current(updatedHistory, currentHoleIndexRef.current);
+      } catch {
+        // `onAutoSave` (Continue Round's `handleAutoSave`) now awaits its
+        // server save and rethrows an unhandled failure so
+        // `useShotStateMachine`'s own circuit breaker can retry it (B3).
+        // That rejection reaches here too, but the edit itself and its
+        // synchronous device snapshot already succeeded by this point —
+        // only the background network save failed, and the state machine
+        // is already tracking and retrying it. Do not reopen or error a
+        // shot edit the player already completed successfully.
+      }
+    }
+  }, [calculateHoleStats]);
+
   const handleSaveEditedShot = useCallback(async () => {
-    const { editingShot, editFormData } = stateRef.current;
+    const { editingShot, editFormData, insertingShot } = stateRef.current;
     if (!editingShot || !editFormData) return;
     if (shotMutationInFlightRef.current) return;
 
@@ -148,6 +235,22 @@ export function useEditShotModal({
         approachMissDirection: isApproachType ? (editFormData.approachMissDirection || undefined) : undefined,
         approachMissLieType: isApproachType ? editFormData.approachMissLieType : undefined,
       };
+
+      if (insertingShot) {
+        // The miss is filed on the shot the way live entry files it (handleNextShot).
+        const missDirection = (isPuttingShot ? updatedShot.puttMissTags?.join('_') : updatedShot.approachMissDirection) || undefined;
+        const added: ShotRecord = {
+          ...updatedShot,
+          missDirection,
+          shotDistance: Math.round(calculateShotDistanceWithDirection(beforeInYards, afterInYards, isPuttingShot ? null : missDirection ?? null)),
+        };
+        // No row on the server yet, and every later number moves: the full save below writes the hole as it now stands.
+        const { history } = relinkAfterInsert(stateRef.current.shotHistory, editingShot.shotNumber - 1, added);
+        dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: history } });
+        recordHelmBreadcrumb('golf.shot', 'shot-insert', { action: 'insert', result: 'success' });
+        await carryHole(history);
+        return;
+      }
 
       // Update in database if shot has an ID
       if (editingShot.id) {
@@ -227,39 +330,14 @@ export function useEditShotModal({
       dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory } });
       recordHelmBreadcrumb('golf.shot', 'shot-edit-save', { action: 'edit', result: 'success' });
 
-      // Keep the parent scorecard coherent for BOTH outcomes. An edit can turn
-      // the final holed shot back into an in-progress shot; retaining the old
-      // completed stat in that case would make a partial save contain a
-      // contradictory score and shot map for one hole.
-      const isStillComplete = updatedHistory.length > 0 && updatedHistory[updatedHistory.length - 1]?.result === 'hole';
-      if (onHoleStatsUpdateRef.current) {
-        const holeStats = isStillComplete
-          ? calculateHoleStats(updatedHistory, currentHoleRef.current)
-          : null;
-        await onHoleStatsUpdateRef.current(currentHoleIndexRef.current, holeStats);
-      }
-
-      if (onAutoSaveRef.current) {
-        try {
-          await onAutoSaveRef.current(updatedHistory, currentHoleIndexRef.current);
-        } catch {
-          // `onAutoSave` (Continue Round's `handleAutoSave`) now awaits its
-          // server save and rethrows an unhandled failure so
-          // `useShotStateMachine`'s own circuit breaker can retry it (B3).
-          // That rejection reaches here too, but the edit itself and its
-          // synchronous device snapshot already succeeded by this point —
-          // only the background network save failed, and the state machine
-          // is already tracking and retrying it. Do not reopen or error a
-          // shot edit the player already completed successfully.
-        }
-      }
+      await carryHole(updatedHistory);
     } catch (error) {
       console.error('Error updating shot:', error instanceof Error ? error.message : String(error));
       dispatch({ type: 'EDIT_SAVE_ERROR', payload: 'An unexpected error occurred' });
     } finally {
       shotMutationInFlightRef.current = false;
     }
-  }, [dispatch, calculateHoleStats, shotMutationInFlightRef]);
+  }, [dispatch, carryHole, shotMutationInFlightRef]);
 
   const handleDeleteShot = useCallback(async () => {
     const { editingShot } = stateRef.current;
@@ -329,6 +407,7 @@ export function useEditShotModal({
   return {
     handleEditShot,
     handleCloseEditModal,
+    handleInsertBefore,
     handleSaveEditedShot,
     handleDeleteShot,
   };

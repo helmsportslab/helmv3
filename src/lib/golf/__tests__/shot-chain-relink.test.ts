@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ShotRecord } from '@/lib/types/golf';
-import { relinkAfterDelete, relinkAfterEdit } from '@/lib/golf/shot-chain-relink';
+import { canInsertBefore, relinkAfterDelete, relinkAfterEdit, relinkAfterInsert } from '@/lib/golf/shot-chain-relink';
 import { findShotChainDiscontinuities } from '@/lib/golf/shot-ledger-continuity';
 import { deriveLieAfter } from '@/lib/utils/shot-helpers';
 import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
@@ -323,5 +323,50 @@ describe('relinkAfterDelete', () => {
   it('leaves a new first shot as it is', () => {
     const before = PAR4();
     expect(relinkAfterDelete([before[1]!, before[2]!], 0).changed).toEqual([]);
+  });
+});
+
+describe('relinkAfterInsert (RND-C13)', () => {
+  /** Drive to 150, approach short in the rough at 20 yd, then one shot from there onto the green, then the putt. */
+  const FORGOT_A_CHIP = (): ShotRecord[] => [
+    PAR4()[0]!,
+    shot(2, { result: 'rough', distanceToHoleAfter: 20, distanceUnitAfter: 'yards', shotDistance: 130 }),
+    shot(3, { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 20, result: 'green', distanceToHoleAfter: 6, distanceUnitAfter: 'feet', shotDistance: 18 }),
+    shot(4, { shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2, puttDistanceFeet: 6 }),
+  ];
+  const chip = (o: Partial<ShotRecord> = {}) =>
+    shot(3, { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 20, result: 'rough', distanceToHoleAfter: 8, distanceUnitAfter: 'yards', shotDistance: 12, ...o });
+
+  it('puts the forgotten chip in: later numbers go up by one and each start is the end before it', () => {
+    const before = FORGOT_A_CHIP();
+    const { history, changed } = relinkAfterInsert(before, 2, chip());
+    expect(history.map((s) => s.shotNumber)).toEqual([1, 2, 3, 4, 5]);
+    expect(history[2]).toMatchObject({ distanceToHoleBefore: 20, distanceToHoleAfter: 8 });
+    expect(history[3]).toMatchObject({ lieBefore: 'rough', distanceToHoleBefore: 8, distanceToHoleAfter: 6, shotType: 'around_green' });
+    expect(history[4]).toMatchObject({ distanceToHoleBefore: 6, result: 'hole' });
+    expect(changed).toEqual([3]);
+    expect(chainBreaks(history)).toEqual([]);
+    expect(deriveHoleCounts(history).score).toBe(deriveHoleCounts(before).score + 1);
+    // The rows handed in are left alone.
+    expect(before.map((s) => s.shotNumber)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('makes the next shot a putt when the forgotten one reached the green', () => {
+    const { history } = relinkAfterInsert(FORGOT_A_CHIP(), 2, chip({ result: 'green', distanceToHoleAfter: 30, distanceUnitAfter: 'feet' }));
+    expect(history[3]).toMatchObject({ shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 30, puttDistanceFeet: 30 });
+    expect(chainBreaks(history)).toEqual([]);
+  });
+
+  it('keeps a stroke that went out of bounds, its penalty and its replay together', () => {
+    const { history } = relinkAfterInsert(OB_PAIR(), 1, shot(2, { result: 'fairway', distanceToHoleAfter: 100, distanceUnitAfter: 'yards', shotDistance: 50 }));
+    expect(history.slice(2).map((s) => [s.shotNumber, s.distanceToHoleBefore])).toEqual([[3, 100], [4, 100], [5, 100]]);
+    expect(chainBreaks(history)).toEqual([]);
+  });
+
+  it('is offered before any played shot but the one from the tee, and never between a stroke and its penalty', () => {
+    const rows = OB_PAIR();
+    expect(rows.map(canInsertBefore)).toEqual([false, true, false, true]);
+    const teeReplay = [shot(1, { lieBefore: 'tee', result: 'other' }), penalty(2, 'ob', { lieBefore: 'tee' }), shot(3, { lieBefore: 'tee' })];
+    expect(teeReplay.map(canInsertBefore)).toEqual([false, false, false]);
   });
 });

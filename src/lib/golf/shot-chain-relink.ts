@@ -283,3 +283,22 @@ export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: 
   }
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
+
+/**
+ * Whether a forgotten shot can go in before this one. Not before a shot from the tee (nothing was played before it), and
+ * not before a penalty row, which belongs to the stroke above it.
+ */
+export function canInsertBefore(shot: ShotRecord): boolean {
+  return shot.shotNumber > 1 && !isPenaltyRow(shot) && shot.lieBefore !== 'tee';
+}
+
+/**
+ * Put a forgotten shot in at `index` (RND-C13): every later shot's number goes up by one, and the shot that follows now
+ * starts where the new one ended. The new shot starts where the one before it ended, so nothing before it moves.
+ */
+export function relinkAfterInsert(history: readonly ShotRecord[], index: number, inserted: ShotRecord): RelinkResult {
+  const next = [...history.slice(0, index), inserted, ...history.slice(index)].map((s, i) => ({ ...s, shotNumber: i + 1 }));
+  const changed = new Set<number>();
+  if (inserted.result !== 'hole') relinkForward(next, index, changed);
+  return { history: next, changed: [...changed].sort((a, b) => a - b) };
+}

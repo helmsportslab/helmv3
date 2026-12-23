@@ -25,6 +25,8 @@ export interface EditFormData {
   puttMissTags: PuttMissTag[];
   approachMissDirection: ApproachMissDirection | null;
   approachMissLieType: 'fairway' | 'rough' | 'bunker' | 'hazard' | undefined;
+  /** False on a forgotten shot being added until the player says where it finished: nothing is guessed for them. */
+  resultPicked?: boolean;
 }
 
 export interface ShotTrackingState {
@@ -88,6 +90,8 @@ export interface ShotTrackingState {
   undoError: string | null;
   // Edit modal
   editingShot: ShotRecord | null;
+  /** The open sheet adds a forgotten shot at editingShot's number (RND-C13) instead of changing a recorded one. */
+  insertingShot: boolean;
   showEditModal: boolean;
   showDeleteConfirm: boolean;
   editFormData: EditFormData | null;
@@ -152,7 +156,7 @@ export type ShotAction =
   | { type: 'UNDO_COMPLETE'; payload: { newHistory: ShotRecord[] } }
   | { type: 'UNDO_FAIL'; payload?: string }
   // Edit modal
-  | { type: 'OPEN_EDIT_MODAL'; payload: { shot: ShotRecord; formData: EditFormData } }
+  | { type: 'OPEN_EDIT_MODAL'; payload: { shot: ShotRecord; formData: EditFormData; inserting?: boolean } }
   | { type: 'CLOSE_EDIT_MODAL' }
   | { type: 'SET_EDIT_FORM_DATA'; payload: EditFormData }
   | { type: 'EDIT_SAVE_START' }
@@ -469,6 +473,7 @@ export function shotReducer(state: ShotTrackingState, action: ShotAction): ShotT
       return {
         ...state,
         editingShot: action.payload.shot,
+        insertingShot: action.payload.inserting ?? false,
         editFormData: action.payload.formData,
         editError: null,
         showEditModal: true,
@@ -644,6 +649,7 @@ function computeInitialState(
     undoSaving: false,
     undoError: null,
     editingShot: null,
+    insertingShot: false,
     showEditModal: false,
     showDeleteConfirm: false,
     editFormData: null,

@@ -138,8 +138,8 @@ export function RoundTracking(props: RoundTrackingProps) {
   const puttAsk = useChPuttPrompt({ asks: dataGapAsks, holeNumber: t.currentHole?.number, shotHistory: t.shotHistory, onTag: t.handleTagPuttMiss });
   const recoveryAsk = useChRecoveryPrompt({ enabled: recoveryPrompt, holeNumber: t.currentHole?.number, shotHistory: t.shotHistory, onTag: t.handleTagRecovery });
   const editOpen = !!(t.showEditModal && t.editingShot && t.editFormData);
-  const [lastEdit, setLastEdit] = useState<{ shot: NonNullable<typeof t.editingShot>; form: NonNullable<typeof t.editFormData> } | null>(null);
-  if (editOpen && (lastEdit?.shot !== t.editingShot || lastEdit?.form !== t.editFormData)) setLastEdit({ shot: t.editingShot!, form: t.editFormData! });
+  const [lastEdit, setLastEdit] = useState<{ shot: NonNullable<typeof t.editingShot>; form: NonNullable<typeof t.editFormData>; inserting: boolean } | null>(null);
+  if (editOpen && (lastEdit?.shot !== t.editingShot || lastEdit?.form !== t.editFormData)) setLastEdit({ shot: t.editingShot!, form: t.editFormData!, inserting: t.insertingShot });
   // A round is a full-screen flow on the phone (P011-D1): Exit and Scorecard are in its own top bar, so the shell's top
   // bar and bell go (rounds-track.css hides them while this is up) and the tab bar goes.
   usePhoneTabsHidden(true);
@@ -521,6 +521,7 @@ export function RoundTracking(props: RoundTrackingProps) {
         {lastEdit && (
           <EditShotSheet
             open={editOpen}
+            inserting={lastEdit.inserting}
             shot={lastEdit.shot}
             form={lastEdit.form}
             hole={{ holeNumber: hole.number, par: hole.par, yardage: hole.yardage }}
@@ -532,6 +533,7 @@ export function RoundTracking(props: RoundTrackingProps) {
             onClose={t.handleCloseEditModal}
             onSave={t.handleSaveEditedShot}
             onDelete={t.handleDeleteShot}
+            onInsertBefore={t.handleInsertBefore}
           />
         )}
       </main>
