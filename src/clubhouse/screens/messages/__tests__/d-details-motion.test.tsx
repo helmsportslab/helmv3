@@ -1,14 +1,16 @@
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { domAnimation, LazyMotion } from 'motion/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pollReminderLine } from '@/lib/golf/message-polls';
+import { chMenuMotion } from '../../../lib/menu-motion';
 import { chSpringCurve } from '../../../lib/motion';
 import { MUTE_CHOICES, MuteMenu, detailsLine, forgetSigned, muteToast, signedOnce, tokenBeat, usePopIn } from '../details-v2';
 import { durationLabel, fileSubline, fileTypeLabel } from '../files';
 import { faceOrder, pollHeadWords, soleLeader } from '../polls';
-import { MS_BEATS } from '../motion/messages-motion';
 import { cssValue } from '@/test/css-value';
 
 /**
@@ -34,33 +36,27 @@ afterEach(() => {
 const css = readFileSync(resolve(process.cwd(), 'src/clubhouse/styles/messages-details.css'), 'utf8');
 
 describe('MOT-DET-3: the mute menu and the quick action', () => {
-  it('the menu grows 0.8 > 1 with opacity on the settle spring from its corner (3.12: lift retired); Reduce Motion is a fade', () => {
-    render(<MuteMenu anchor={{ left: 10, top: 20, above: true }} onPick={vi.fn()} onClose={vi.fn()} />);
-    const [frames, opts] = animate.mock.calls[0]!;
-    expect(frames).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
-    expect(opts.duration).toBe(chSpringCurve('settle').ms);
-    expect(opts.easing).toBe(chSpringCurve('settle').linear);
-    expect(screen.getByRole('menu').style.transformOrigin).toBe(cssValue('transform-origin', '0 100%'));
+  // Item 47: the mute menu opened with a motion of its own (.8 on a spring); it now opens as every other menu does.
+  const menuOn = (ui: ReactElement) => render(<LazyMotion features={domAnimation}>{ui}</LazyMotion>);
+  it('opens with the shared menu motion from its corner; Reduce Motion is a fade', () => {
+    menuOn(<MuteMenu anchor={{ left: 10, top: 20, above: true }} onPick={vi.fn()} onClose={vi.fn()} />);
+    const menu = screen.getByRole('menu');
+    expect(menu.style.transform).toBe((chMenuMotion(false).initial as { transform: string }).transform);
+    expect(menu.style.transformOrigin).toBe(cssValue('transform-origin', '0 100%'));
     cleanup();
-    animate.mockClear();
     reduce.current = true;
-    render(<MuteMenu onPick={vi.fn()} onClose={vi.fn()} />);
-    const [rf, ro] = animate.mock.calls[0]!;
-    expect(rf).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(ro.easing).toBe('linear');
+    menuOn(<MuteMenu onPick={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole('menu').style.transform).toBe('');
   });
 
-  it('offers the three lengths as drawn and leaves on a 160 ms fade before it picks', async () => {
+  it('offers the three lengths as drawn and leaves before it picks', async () => {
     expect(MUTE_CHOICES.map((c) => c.label)).toEqual(['For 8 hours', 'For a week', 'Until I turn it on']);
     const onPick = vi.fn();
-    render(<MuteMenu onPick={onPick} onClose={vi.fn()} />);
-    animate.mockClear();
+    menuOn(<MuteMenu onPick={onPick} onClose={vi.fn()} />);
     await userEvent.setup().click(screen.getByRole('menuitem', { name: 'For a week' }));
-    const [frames, opts] = animate.mock.calls[0]!;
-    expect(frames[1]).toEqual({ opacity: 0 });
-    expect(opts.duration).toBe(MS_BEATS.fillInk);
-    expect(MS_BEATS.fillInk).toBe(160);
-    await act(async () => void (await new Promise((r) => setTimeout(r, 260))));
+    // It leaves first: the pick is said when the exit ends (or a beat after it, where none is reported, as here).
+    expect(onPick).not.toHaveBeenCalled();
+    await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
     expect(onPick).toHaveBeenCalledWith(24 * 7);
   });
 

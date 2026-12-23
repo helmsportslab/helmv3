@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const reduced = vi.hoisted(() => ({ on: false }));
@@ -21,7 +21,9 @@ vi.mock('../../motion/messages-motion', async (orig) => {
 import { HoldLift, useLiftPick, atRestBox, placeLift, type LiftGeometry } from '../../hold-lift';
 import { menuOpenCurve } from '../../motion/messages-motion';
 import { HoldReactKeys } from '../HoldKeys';
-import { ComposerPlusV2, ATTACH_IN, ATTACH_OUT } from '../../ComposerPlusV2';
+import { ComposerPlusV2 } from '../../ComposerPlusV2';
+import { chMenuMotion } from '../../../../lib/menu-motion';
+import { domAnimation, LazyMotion } from 'motion/react';
 import { layerReactions } from '../../api/use-overlay-api';
 import { popBadge } from '../bubble-actions';
 
@@ -237,46 +239,37 @@ describe('MSG-406 reaction badges layered on the server (optimistic, RX order)',
   });
 });
 
-describe('MOT-ATT-2 / MC-06 the attach menu', () => {
+// Item 47: the + menu opened with a motion of its own (.4 on a spring); it now opens as every other menu does.
+describe('the attach menu opens with the shared menu motion', () => {
   const api = { polls: undefined } as never;
   const conv = { id: 'c1', group: false } as never;
-  const show = () => render(<ComposerPlusV2 api={api} conv={conv} onPick={() => {}} />);
+  const show = () =>
+    render(
+      <LazyMotion features={domAnimation}>
+        <ComposerPlusV2 api={api} conv={conv} onPick={() => {}} />
+      </LazyMotion>,
+    );
   const key = () => screen.getByRole('button', { name: /Add a photo|Close/ });
+  const opening = chMenuMotion(false).initial as { transform: string };
 
-  it('grows 0.4 to 1 on settle (3.12: lift retired) from the +; exactly Photos and File in a DM', () => {
+  it('grows from .96 and clear, with no animation of its own; exactly Photos and File in a DM', () => {
     show();
     fireEvent.click(key());
-    expect(ATTACH_IN[0]).toEqual({ transform: 'scale(.4)', opacity: 0 });
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
-    expect(calls()[0]!.keyframes).toEqual([...ATTACH_IN]);
+    const menu = screen.getByRole('menu');
+    expect(menu.style.transform).toBe(opening.transform);
+    expect(Number(menu.style.opacity)).toBeLessThan(0.1);
+    expect(calls()).toHaveLength(0);
     expect(screen.getAllByRole('menuitem').map((r) => r.textContent)).toEqual(['Photos', 'File']);
   });
 
-  it('closes 1 to 0.7 over 160 ms from the live frame, and unmounts when it ends', () => {
-    show();
-    fireEvent.click(key());
-    played.calls.length = 0;
-    fireEvent.click(key());
-    expect(calls()[0]!.keyframes).toEqual([...ATTACH_OUT]);
-    expect(calls()[0]!.opts).toMatchObject({ live: true, fill: 'forwards', timing: { ms: 160 } });
-    expect(screen.queryByRole('menu')).not.toBeNull();
-    act(() => calls()[0]!.anim.onfinish?.());
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('reopened while it closes, it unfolds again from the live frame and the old fade is cancelled (no second menu)', () => {
+  it('closes and unmounts; pressed again while it leaves, there is still only one menu', async () => {
     show();
     fireEvent.click(key());
     fireEvent.click(key());
-    const out = calls()[calls().length - 1]!;
-    played.calls.length = 0;
-    fireEvent.click(screen.getByRole('button', { name: /Add a photo|Close/ }));
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
-    expect(calls()[0]!.opts).toMatchObject({ live: true });
-    expect(out.anim.cancel).toHaveBeenCalled();
+    fireEvent.click(key());
     expect(screen.getAllByRole('menu')).toHaveLength(1);
-    act(() => out.anim.onfinish?.());
-    expect(screen.queryByRole('menu')).not.toBeNull();
+    fireEvent.click(key());
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('Escape closes it and focus returns to the + key', () => {
@@ -286,10 +279,10 @@ describe('MOT-ATT-2 / MC-06 the attach menu', () => {
     expect(document.activeElement).toBe(key());
   });
 
-  it('Reduce Motion: handed over reduced (the engine crossfades)', () => {
+  it('Reduce Motion: a fade, nothing grows', () => {
     reduced.on = true;
     show();
     fireEvent.click(key());
-    expect(calls()[0]!.opts).toMatchObject({ reduced: true });
+    expect(screen.getByRole('menu').style.transform).toBe('');
   });
 });

@@ -498,8 +498,8 @@
   outline: 2px solid var(--ch-ring-own);
   outline-offset: 2px;
 }
-/* The attach glass menu (MSG-312): Photos, File, Poll. It grows and leaves by Web Animations (ComposerPlusV2), so it carries no
-   keyframes of its own and a reopen can start from the live frame. */
+/* The attach glass menu (MSG-312): Photos, File, Poll. It opens and leaves with the shared menu motion (ComposerPlusV2,
+   lib/menu-motion.ts), growing from the + at its corner. */
 .ch-msv-attach {
   position: absolute;
   left: -5px;
@@ -517,9 +517,6 @@
   -webkit-backdrop-filter: var(--ch-glass-filter);
   backdrop-filter: var(--ch-glass-filter);
   transform-origin: 18px 100%;
-}
-.ch-msv-attach.is-closing {
-  pointer-events: none;
 }
 /* On desktop the menu's left edge is the + key's own. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {

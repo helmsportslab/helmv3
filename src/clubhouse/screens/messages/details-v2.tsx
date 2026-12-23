@@ -3,8 +3,11 @@
 import { Bell, BellOff, FileText, LogOut, Search, UserMinus, UserPlus, UserRound, ImageOff } from 'lucide-react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
+import { chMenuMotion } from '../../lib/menu-motion';
+import { CH_DUR } from '../../lib/motion';
 import { MS_BEATS, chSpringCurve, msAnimate } from './motion/messages-motion';
 import '../../styles/messages-overlays.css';
 import { haptic } from '../../lib/haptics';
@@ -116,35 +119,24 @@ export function useMuteAction(api: ChMessagesApi) {
 }
 
 /**
- * The mute menu (MSG-410, MOT-DET-3): grows from the key's corner (`scale .8 opacity 0` to rest on `lift`) and leaves on a 160 ms
- * fade. Reduce Motion: the fade alone.
+ * The mute menu (MSG-410, MOT-DET-3): opens and leaves as every Clubhouse menu does (lib/menu-motion.ts), from the key's
+ * corner. A pick or a close is said once it has left, so the menu never vanishes from under a finger.
  */
 export function MuteMenu({ onPick, onClose, anchor }: { onPick: (hours: number | null) => void; onClose: () => void; anchor?: { left: number; top: number; above?: boolean } | null }) {
   const reduced = useChReducedMotion();
-  const menu = useRef<HTMLDivElement | null>(null);
-  const leaving = useRef(false);
-  useLayoutEffect(() => {
-    const el = menu.current;
-    if (!el) return;
-    el.style.transformOrigin = anchor?.above ? '0 100%' : '0 0';
-    msAnimate(el, [{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 'settle', { reduced });
-  }, [reduced, anchor]);
-  /** Fade out, then say so: the menu never vanishes from under a finger. */
+  const [shown, setShown] = useState(true);
+  const after = useRef<(() => void) | null>(null);
+  const done = () => {
+    const then = after.current;
+    after.current = null;
+    then?.();
+  };
   const leave = (then: () => void) => {
-    if (leaving.current) return;
-    leaving.current = true;
-    const el = menu.current;
-    const a = el ? msAnimate(el, [{ opacity: 1 }, { opacity: 0 }], null, { live: true, fill: 'forwards', timing: { ms: MS_BEATS.fillInk, easing: 'linear' } }) : null;
-    if (!a) return then();
-    // The fade's end, or a beat after it where the animation never reports one.
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      then();
-    };
-    a.onfinish = once;
-    window.setTimeout(once, MS_BEATS.fillInk + 40);
+    if (after.current) return;
+    after.current = then;
+    setShown(false);
+    // The exit's end, or a beat after it where the animation never reports one.
+    window.setTimeout(done, CH_DUR.press * 1000 + 80);
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -158,13 +150,17 @@ export function MuteMenu({ onPick, onClose, anchor }: { onPick: (hours: number |
     <div className="ch-mso-pop ch-msd-lift" data-ch-ms-v2="on">
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Esc is the keyboard's way out */}
       <div data-ctl="CTL-P007-025" className="ch-mso-pop__scrim" onClick={() => leave(onClose)} />
-      <div ref={menu} className="ch-mso-menu ch-msd-menu" role="menu" aria-label="Mute this conversation" style={anchor ? { left: anchor.left, top: anchor.top } : undefined}>
-        {MUTE_CHOICES.map((c) => (
-          <button data-ctl="CTL-P007-026" key={c.label} type="button" role="menuitem" onClick={() => leave(() => onPick(c.hours))}>
-            <span className="ch-mso-menu__t">{c.label}</span>
-          </button>
-        ))}
-      </div>
+      <AnimatePresence onExitComplete={done}>
+        {shown && (
+          <m.div key="mute" className="ch-mso-menu ch-msd-menu" role="menu" aria-label="Mute this conversation" style={{ ...(anchor ? { left: anchor.left, top: anchor.top } : null), transformOrigin: anchor?.above ? '0 100%' : '0 0' }} {...chMenuMotion(reduced)}>
+            {MUTE_CHOICES.map((c) => (
+              <button data-ctl="CTL-P007-026" key={c.label} type="button" role="menuitem" onClick={() => leave(() => onPick(c.hours))}>
+                <span className="ch-mso-menu__t">{c.label}</span>
+              </button>
+            ))}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>,
     // Portaled like the message menu: a row in a scrolling list must not clip or offset it.
     document.querySelector('.ch-root') ?? document.body,

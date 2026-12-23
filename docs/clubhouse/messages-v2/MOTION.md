@@ -145,7 +145,7 @@ flashes `opacity .4 > 1` over 260 ms `--ch-ease` (MOT-X-9); the field's
 | ID | Trigger | What moves | Spring / timing | Reduce Motion | Test note |
 | --- | --- | --- | --- | --- | --- |
 | MOT-ATT-1 | Tap + | "Rotates 45 degrees." Code: CSS `transform .3s cubic-bezier(.34,1.3,.64,1)` on the icon (the table names `pop`; ~300 ms). | pop | Swaps | Replay `attach`. |
-| MOT-ATT-2 | Tap + | "Grows from the + button, 0.4 > 1." `scale(.4) opacity 0 > none`, origin `18px 100%`. Close: 160 ms `opacity 1 > 0, scale .7`; reopening while closing resumes from the live frame (`lift`). | lift | Fade 120 ms | Replay `attach`. MC-06 (close and reopen fast, then closed at once). |
+| MOT-ATT-2 | Tap + | The menu opens and leaves with the shared menu motion (`lib/menu-motion.ts`: in from scale .96 and clear over 180 ms, out to .98 over 110 ms) from the + at its corner (origin `18px 100%`); pressed again while it leaves, the same menu comes back. Its own .4 spring was retired on 23 Dec 2026. | menu | Fade | Replay `attach`. |
 | MOT-ATT-3 | A file is picked | "The picked file rises 12 px above the field." Chip `translateY(12px) opacity 0 > none`. The same for reply and edit chips. | smooth | Appears | Replay `file`. |
 
 ## Details and mute (MOT-DET)
@@ -154,7 +154,7 @@ flashes `opacity .4 > 1` over 260 ms `--ch-ease` (MOT-X-9); the field's
 | --- | --- | --- | --- | --- | --- |
 | MOT-DET-1 | Tap the header (phone) | "Details push in like a conversation." Same as MOT-LIST-1 without an avatar flight. | smooth | Crossfade 120 ms | Replay `details`. |
 | MOT-DET-2 | Tap the header (desktop) | Default per Q-27: implement as drawn with one owner-approved exception to `clubhouse/no-layout-motion` recorded in the css baseline; if declined, slide the panel by transform and let the thread snap width. "The 300 px column itself opens on the smooth spring, so the thread narrows with it and stays on the latest message. The one layout animation in Messages: a column can't appear by transform without the thread snapping width. Close mid-open and it turns around where it is." Code: CSS `transition: grid-template-columns 462ms <smooth linear()>` on the canvas grid (a CSS transition retargets from where it is); the panel content is pinned to its right edge; the thread is re-pinned to the latest message every frame for `462 + 40` ms. | smooth | Opens at once; panel crossfades 120 ms | Replay `details`. MC-10 (close at 150 ms, reopen at 120 ms later, close again: details panel, latest message and composer boxes must not teleport). |
-| MOT-DET-3 | Choose a mute length | "A menu with For 8 hours, For a week and Until I turn it on. The quick action turns green." Menu `scale .8 opacity 0 > none` from its anchor, out by 160 ms fade; the quick action `scale .92 > none` on pop. | lift | Fade 120 ms | Replay `mute`. |
+| MOT-DET-3 | Choose a mute length | "A menu with For 8 hours, For a week and Until I turn it on. The quick action turns green." The menu opens and leaves with the shared menu motion from its anchor (23 Dec 2026); the quick action `scale .92 > none` on pop. | menu | Fade | Replay `mute`. |
 
 ## Empty states and new message (MOT-EMP)
 
