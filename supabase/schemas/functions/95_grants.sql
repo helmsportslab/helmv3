@@ -1953,6 +1953,8 @@ REVOKE ALL ON FUNCTION "public"."golf_events_shift_practice_plan_time"() FROM PU
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_own_time"() FROM PUBLIC, "anon", "authenticated";
 
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_score_format"() FROM PUBLIC, "anon", "authenticated";
+
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) TO "authenticated", "service_role";
 
@@ -1970,6 +1972,9 @@ GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_scored_drills"(uuid) TO "
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) TO "authenticated", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;
 
