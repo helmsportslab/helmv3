@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowUpRight, Check, ChevronDown, FileText, FolderClosed } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { askArtifactFolders, saveAskArtifact, undoAskArtifact } from '@/app/golf/actions/coachhelm-ask-artifacts';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
@@ -238,10 +239,10 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
             <b>Draft saved · Documents{phase.folder ? ` · ${phase.folder}` : ''}</b>
             <span className="sub">{problem ?? phase.note ?? 'Only you can see it. Players are told when you publish.'}</span>
           </div>
-          <a data-ctl="CTL-P013-102" className="lk" href="/golf/dashboard/documents">
+          <Link data-ctl="CTL-P013-102" className="lk" href="/golf/dashboard/team-hub?tab=docs">
             Open
             <Icon icon={ArrowUpRight} size={14} />
-          </a>
+          </Link>
           {phase.id && undoOpen && (
             <button data-ctl="CTL-P013-103" type="button" className="lk undo" data-ch-ask-undo="" disabled={undoing} aria-label="Undo, 8 seconds" onClick={undo}>
               <svg viewBox="0 0 24 24" fill="none" strokeWidth="2.4" aria-hidden="true">
