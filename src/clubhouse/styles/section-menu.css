@@ -498,7 +498,7 @@
     background: var(--ch-topbar-group-press);
   }
   .ch-topbar[data-phone='page'] .ch-menubtn:focus-visible {
-    outline: 2px solid var(--ch-on-green-ink);
+    outline: 2px solid var(--ch-border-focus-on-dark);
     outline-offset: 2px;
   }
 

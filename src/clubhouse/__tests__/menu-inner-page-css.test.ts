@@ -18,8 +18,8 @@ describe("the menu button on a pushed page's bar", () => {
     expect(rest).not.toContain('--ch-text-secondary');
   });
 
-  it('lightens while pressed and draws a cream ring on keyboard focus', () => {
+  it('lightens while pressed and draws the focus ring on keyboard focus', () => {
     expect(rule(".ch-topbar[data-phone='page'] .ch-menubtn[data-ch-pressed]")).toContain('var(--ch-topbar-group-press)');
-    expect(rule(".ch-topbar[data-phone='page'] .ch-menubtn:focus-visible")).toContain('2px solid var(--ch-on-green-ink)');
+    expect(rule(".ch-topbar[data-phone='page'] .ch-menubtn:focus-visible")).toContain('2px solid var(--ch-border-focus-on-dark)');
   });
 });
