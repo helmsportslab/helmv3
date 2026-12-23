@@ -43,7 +43,7 @@ export const PUTT_MISS_LABEL: Record<PuttMissTag, string> = {
 
 /** The shot filter Slice 2 writes for a putt family read
  *  (`shotFilterFor`, `root-cause.ts`): missed first putts from
- *  Over `min`, up to and including `max`, in feet (a range from 0 holds 0); `max` null means open-ended. */
+ *  over `min`, up to and including `max`, in feet (a range from 0 holds 0); `max` null means open-ended. */
 export interface PuttGapFilter {
   shot_type: 'putting';
   first_putt: true;
