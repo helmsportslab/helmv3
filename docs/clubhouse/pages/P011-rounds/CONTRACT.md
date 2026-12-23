@@ -367,6 +367,12 @@ load, with Try again (CH-11208 to CH-11210).
 | 110727 | CH-11932 | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
 | 110728 | CH-11933 | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | The live card's second line and rows |
 | 110729 | CH-11934 | `THE_LIVE_CARDS_FOOT` | The live card's foot |
+| 110730 | CH-11935 | `TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER` | Team rounds: a player started a qualifier or tournament round and has not posted it |
+| 110731 | CH-11936 | `THE_READ_OF_ROUNDS_NOT_SENT_IN` | The read of rounds not sent in failed |
+| 110732 | CH-11937 | `TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE` | Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days |
+| 110733 | CH-11938 | `MAKE_THE_EVENT_FAILED` | Make the event failed |
+| 110734 | CH-11939 | `MAKE_THE_EVENT_WORKED` | Make the event worked |
+| 110735 | CH-11940 | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | A save is refused because the player is signed out mid-round |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -454,7 +460,8 @@ Status: DEFINED
 Discarding an unfinished round asks first, with the warning haptic before the
 question, and says what goes with it: every shot, and that it can't be undone
 (CH-11501, CH-11701). On the shot screen, Undo asks first (CH-11502), Delete
-shot asks inside the change sheet (CH-11505; a recorded shot opens it from the
+shot asks inside the change sheet (CH-11505, which also adds a forgotten shot
+before the one opened; a recorded shot opens it from the
 open shot log before the hole is holed, as Fairway's shot pills do, and from the
 hole review after), leaving a hole with a result picked but not recorded asks
 (CH-11504), and Exit's Discard round asks again (CH-11507). Nothing is
@@ -515,8 +522,9 @@ Status: DEFINED
 The library keeps its search and grouping while the page is open, and the review
 keeps the picked hole; neither is in the address, so a reload starts again from
 By month with no search, and on the first hole over par. A Start that fails
-leaves the setup as it was (111201), and a hole that does not save keeps its
-shots on the review with Try again (111202); both are tested in
+leaves the setup as it was (111201). A finished hole this phone holds lets the
+player go on, and it is sent when signal returns; only a hole held nowhere keeps
+its shots on the review with Try again (111202). Both are tested in
 `rounds-contracts.test.tsx`, and on the engine both renderers share
 (`use-new-round-session.preservation.test`: a start that never lands adopts
 nothing, and a hole that never saves keeps its device copy until Try again

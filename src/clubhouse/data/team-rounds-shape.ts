@@ -1,5 +1,8 @@
 import { countsTowardAverage, toLibraryRound, type ChLibraryRound, type ChRoundListRow } from './rounds-shape';
+import { FORMER_MEMBER } from '../lib/person-fallback';
 import { mean } from '../lib/stats-signal';
+import type { TourEventSuggestion } from '@/lib/golf/tournaments/suggest-event';
+import type { ChUnsentRound } from './unsent-rounds';
 
 /**
  * The coach's Team rounds list: the data shapes and the pure steps that build them, kept apart from the server loader
@@ -29,8 +32,10 @@ export interface ChRoundEvent {
 
 export interface ChTeamRound extends ChLibraryRound {
   playerId: string;
-  /** The player's name as the roster shows it. */
+  /** The player's name as the roster shows it; "Former member" for one who left, whose name the team can no longer read. */
   player: string;
+  /** The player is off the active roster (RND-C37): their round stays in the history and out of the season's figures. */
+  former?: boolean;
   /** The event this round belongs to this season; null for practice and for rounds linked to none. Set once the links are read. */
   event: ChRoundEvent | null;
   /** golf_rounds.qualifier_id and qualifier_round_number: what links a round to a qualifier. Absent in older fixtures. */
@@ -116,9 +121,15 @@ export interface ChTeamRounds {
   events: ChTeamEvent[];
   /** The events read failed: `events` is not "none played", and the Events tab says so and points to All. */
   eventsError: boolean;
+  /** Qualifier and tournament rounds started and never posted (RND-C19); null when that read failed. Absent in older fixtures: none. */
+  unsent?: ChUnsentRound[] | null;
+  /** Unlinked tournament rounds that look like one event (RND-C36), with who played them; absent when there are none. */
+  suggestion?: ChEventSuggestion | null;
 }
 
-/** Newest first, as the loader reads them; a round whose player is not on the roster read is left out and counted. */
+export type ChEventSuggestion = TourEventSuggestion & { players: string[] };
+
+/** Newest first, as the loader reads them. `names` is the active roster: a round of a player not on it is a former member's. */
 export function toTeamRounds(rows: readonly ChTeamRoundRow[], names: ReadonlyMap<string, string>): { list: ChTeamRound[]; unscored: number } {
   const list: ChTeamRound[] = [];
   const raw = new Map(rows.map((row) => [row.id, row]));
@@ -132,7 +143,8 @@ export function toTeamRounds(rows: readonly ChTeamRoundRow[], names: ReadonlyMap
     list.push({
       ...round,
       playerId: row.player_id,
-      player: names.get(row.player_id) ?? 'Unnamed player',
+      player: names.get(row.player_id) ?? FORMER_MEMBER,
+      ...(names.has(row.player_id) ? {} : { former: true }),
       // The links are read after the rounds (data/team-rounds.ts), which then fills this in.
       event: null,
       qualifierId: row.qualifier_id ?? null,
@@ -149,7 +161,8 @@ export function toTeamRounds(rows: readonly ChTeamRoundRow[], names: ReadonlyMap
 
 /** The team's season figures from the listed rounds: countable, 18 holes, since `since` (the rule the player's Rounds season uses). */
 export function teamSeasonFrom(list: readonly ChTeamRound[], since: string): ChTeamSeason {
-  const s = list.filter((r) => r.countable && r.holes === 18 && r.date >= since);
+  // The current team's figures, as on Home, Stats and Roster: a former member's rounds are history, not this season's average.
+  const s = list.filter((r) => !r.former && r.countable && r.holes === 18 && r.date >= since);
   // Practice stays out of the figures, as on Roster, Home and Stats (`countsForScoring`) and on the player's own Rounds (`seasonFrom`).
   const scored = s.filter(countsTowardAverage);
   const withPar = scored.filter((r): r is ChTeamRound & { toPar: number } => r.toPar != null);

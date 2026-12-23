@@ -172,5 +172,7 @@ it('opens the round when the phone had already sent it by itself, so it is never
   await submit(hook);
   expect(mocks.submitGolfRoundComprehensive.mock.calls.map((call) => call[1])).toEqual(['round-1', 'round-1']);
   expect(mocks.router.replace).toHaveBeenCalledWith(LEGACY_ROUND_ROUTES.round('round-1'));
+  // Nothing is left for the sender to try again and call unsaved.
+  expect(mocks.deleteOfflineRound).toHaveBeenCalledWith('round-1');
   expect(hook.result.current.completedRoundId).toBeNull();
 });

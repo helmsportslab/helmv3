@@ -119,7 +119,8 @@
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
-.ch-rt-sync.is-error {
+.ch-rt-sync.is-error,
+.ch-rt-sync.is-signin {
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
@@ -2580,7 +2581,8 @@ path.ch-rt-map__shot {
     margin-top: 1px;
   }
   .ch-rt-sync.is-saving,
-  .ch-rt-sync.is-error {
+  .ch-rt-sync.is-error,
+  .ch-rt-sync.is-signin {
     background: none;
     color: var(--ch-champagne-300);
   }

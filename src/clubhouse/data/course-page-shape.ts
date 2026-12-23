@@ -1,7 +1,7 @@
 import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey } from './course-key';
 import { formatDateOnly, formatDateOnlyShort } from '@/lib/golf/date-only';
 import { averageArc, holeStats, nineOf, ownHoleSd, playsCompared, stretches, type ChCardHole, type ChHolePlay, type ChHoleStats, type ChStretch } from './course-history-shape';
-import { holeCoverage, isScoreCountable, recordedPutts } from './round-scope';
+import { countsInAverages, holeCoverage, isScoreCountable, recordedPutts } from './round-scope';
 import { teeLabel, toLibraryRound, type ChLibraryRound } from './rounds-shape';
 import { formatFixed, formatSigned, formatToPar } from '../lib/format';
 import { plural } from '../lib/plural';
@@ -102,6 +102,15 @@ export type ChCourseShapeResult = { kind: 'ok'; data: ChCourseHistory } | { kind
 export const shortDate = (d: string) => formatDateOnlyShort(d);
 /** "Sep 2025". */
 const monthYear = (d: string) => formatDateOnly(d, { month: 'short', year: 'numeric' });
+/** The Putts figure: a round's own putts when there is one, the average from two; with only nines, theirs, said to be over 9 holes (RND-C24). */
+function puttsFigure(full: readonly number[], nines: readonly number[]): Pick<ChCourseFigure, 'value' | 'sub'> {
+  const of = full.length ? full : nines;
+  if (!of.length) return { value: null, sub: 'Putts not recorded' };
+  const value = of.length === 1 ? String(of[0]) : formatFixed(of.reduce((a, v) => a + v, 0) / of.length, 1);
+  if (full.length) return { value, sub: of.length === 1 ? '1 round' : `a round · ${plural(of.length, 'round')}` };
+  return { value, sub: of.length === 1 ? 'over 9 holes' : `over 9 holes · ${plural(of.length, 'nine')}` };
+}
+
 const signed = (v: number | null | undefined) => (v == null ? null : formatToPar(v));
 
 const countable = (r: ChCourseListRow) => isScoreCountable(r);
@@ -236,13 +245,21 @@ export function toCourseHistory(input: {
     figures.push({ label: 'Last time', value: String(lastScored.total_score), sub: [shortDate(lastScored.round_date.slice(0, 10)), signed(lastScored.score_to_par)].filter(Boolean).join(' · '), roundId: lastScored.id, toPar: lastScored.score_to_par });
   }
   const oldest = all[all.length - 1];
+  // The same rounds the kicker counts, and what they are: practice stays in, and a nine is not in the average (RND-C24).
+  const practice = scored.filter((r) => !countsInAverages(r)).length;
   figures.push({
     label: 'Rounds',
-    value: String(eighteens.length || scored.length),
-    sub: [oldest ? `Since ${monthYear(oldest.round_date.slice(0, 10))}` : null, nines.length && eighteens.length ? `plus ${plural(nines.length, 'nine')}` : null].filter(Boolean).join(' · '),
+    value: String(scored.length),
+    sub: [
+      oldest ? `Since ${monthYear(oldest.round_date.slice(0, 10))}` : null,
+      practice ? (practice === scored.length ? 'all practice' : `${practice} practice`) : null,
+      eighteens.length >= 2 && eighteens.length < scored.length ? `average of ${eighteens.length} full rounds` : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
   });
   const putts = eighteens.map((r) => recordedPutts(r.total_putts)).filter((v): v is number => v != null);
-  figures.push(putts.length >= 2 ? { label: 'Putts', value: formatFixed(putts.reduce((a, v) => a + v, 0) / putts.length, 1), sub: `a round · ${plural(putts.length, 'round')}` } : { label: 'Putts', value: null, sub: 'Putts not recorded' });
+  figures.push({ label: 'Putts', ...puttsFigure(putts, eighteens.length ? [] : nines.map((r) => recordedPutts(r.total_putts)).filter((v): v is number => v != null)) });
 
   const lastRow = newest;
   const lastTime =

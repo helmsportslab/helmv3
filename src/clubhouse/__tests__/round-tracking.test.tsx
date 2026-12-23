@@ -479,6 +479,43 @@ describe('Round tracking: holing out', () => {
     expect(code('CH-11308')).toBeNull();
   });
 
+  it('RND-C6: moved on with the hole still on this phone, the next hole and the save line say so until the server has it', async () => {
+    let land: () => void = () => {};
+    function Round() {
+      const [index, setIndex] = useState(2);
+      const [waiting, setWaiting] = useState<number[]>([]);
+      land = () => setWaiting([]);
+      const onHoleComplete = async () => {
+        setWaiting([2]);
+        setIndex(0);
+        return true;
+      };
+      return <RoundTracking round={ROUND} holes={HOLES} currentHoleIndex={index} onHoleComplete={onHoleComplete} onNavigateToHole={setIndex} onAutoSave={async () => {}} waitingHoles={waiting} />;
+    }
+    render(
+      <ToastProvider>
+        <Round />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(pick(/^Holed/));
+    await user.click(next());
+    expect(await screen.findByText('Hole 3 kept on this phone · Hole in one')).toBeInTheDocument();
+    expect(code('CH-11901')).toHaveTextContent('Saved on this phone');
+    await act(async () => land());
+    expect(screen.getByText('Hole 3 saved · Hole in one')).toBeInTheDocument();
+    expect(screen.queryByText('Saved on this phone')).toBeNull();
+  });
+
+  it('RND-C10: signed out, the save line says what the player has to do', () => {
+    render(
+      <ToastProvider>
+        <RoundTracking round={ROUND} holes={HOLES} currentHoleIndex={0} onHoleComplete={async () => true} onNavigateToHole={() => {}} onAutoSave={async () => {}} waitingHoles={[2]} signedOut />
+      </ToastProvider>,
+    );
+    expect(code('CH-11901')).toHaveTextContent('On this phone · sign in to save');
+  });
+
   it('a hole the player leaves on the strip while it saves is not announced when the save lands', async () => {
     let finish: (ok: boolean) => void = () => {};
     function Round() {
@@ -679,6 +716,12 @@ describe('Round tracking: the round sheets', () => {
     expect(within(sheet).queryByText('Front · Back')).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Post round' }));
     expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it('RND-C20 a practice round is told apart before it is posted', () => {
+    const holes = [{ number: 1, par: 4, score: 4, putts: 2, fairwayHit: true, gir: true }];
+    render(<RoundCompleteSheet open practice heading="Finley GC · Blue · Oct 14" holes={holes} onBack={vi.fn()} onSubmit={vi.fn()} />);
+    expect(code('CH-11508')).toHaveTextContent('It is not in your scoring average.');
   });
 
   it('111403 110902 CH-11603 submitting names the real shot count; CH-11005 a failed submit offers Try again', async () => {

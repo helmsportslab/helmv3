@@ -14,7 +14,7 @@ import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import type { LiveSnapshot } from '../live/model';
-import { LiveEventCard, liveEventLanes, liveLaneScope } from '../screens/rounds/LiveEventCard';
+import { LiveEventCard, liveEventLanes, liveLaneScope, liveLine } from '../screens/rounds/LiveEventCard';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 
 const page = (live: LiveSnapshot, initial?: Parameters<typeof TeamRounds>[0]['initial'], data = previewTeamRounds('live')) =>
@@ -42,9 +42,11 @@ describe('the live card in the feature slot', () => {
     expect(card.textContent).toContain('Live · Round 1 of 2');
     expect(card.textContent).toContain('Tournament');
     expect(card.querySelector('h2')!.textContent).toBe('Duke Winter Kickoff');
-    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course · team +1 counting four');
+    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course · team +1 counting four, thru 9 to 16');
     const rows = [...card.querySelectorAll('.ch-trb-lane')].map((r) => r.textContent);
-    expect(rows).toEqual(['Theothru 14−2', 'Owenthru 16E', 'Colethru 11+1', 'Dylanthru 9+2', 'Tylerthru 12+3']);
+    expect(rows).toEqual(['Theo thru 14 −2', 'Owen thru 16 E', 'Cole thru 11 +1', 'Dylan thru 9 +2', 'Tyler thru 12 +3']);
+    // Each name opens that player on Live.
+    expect([...card.querySelectorAll('a.ch-trb-lane')].map((a) => a.getAttribute('href'))).toEqual(['theo', 'owen', 'cole', 'dylan', 'tyler'].map((p) => `/golf/dashboard/live?player=${p}`));
     expect(card.querySelector('.ch-trb-lane__par.is-under')!.textContent).toBe('−2');
     expect(card.querySelector('[data-ch-code="CH-11934"]')!.textContent).toBe('Updates as each hole is posted');
     // The old shared band is not drawn beside it, and the event has no board of its own.
@@ -88,11 +90,34 @@ describe('scoping the card to one event', () => {
     const [a, b] = lanes.filter((l) => l.phase === 'on_course' && l.roundType !== 'practice');
     const other = { ...b!, roundType: 'qualifier' as const, qualifierId: 'q-other', qualifierRound: 1 };
     const snap: LiveSnapshot = { ...PREVIEW_TEAM_ROUNDS_LIVE, lanes: [{ ...a!, roundType: 'qualifier', qualifierId: 'q-main', qualifierRound: 1 }, other] };
-    expect(liveEventLanes(snap).map((l) => l.playerId)).toHaveLength(2);
-    expect(liveEventLanes(snap, 'q-main').map((l) => l.playerId)).toEqual([a!.playerId]);
-    expect(liveEventLanes(snap, 'q-other').map((l) => l.playerId)).toEqual([b!.playerId]);
-    expect(liveEventLanes(snap, 'tournament')).toEqual([]);
+    expect(liveEventLanes(snap, PREVIEW_TEAM_LIVE_NOW).map((l) => l.playerId)).toHaveLength(2);
+    expect(liveEventLanes(snap, PREVIEW_TEAM_LIVE_NOW, 'q-main').map((l) => l.playerId)).toEqual([a!.playerId]);
+    expect(liveEventLanes(snap, PREVIEW_TEAM_LIVE_NOW, 'q-other').map((l) => l.playerId)).toEqual([b!.playerId]);
+    expect(liveEventLanes(snap, PREVIEW_TEAM_LIVE_NOW, 'tournament')).toEqual([]);
     expect(liveLaneScope({ qualifierId: null, roundType: 'tournament' })).toBe('tournament');
+  });
+});
+
+describe('who the card counts and what it says (RND-C38)', () => {
+  const out = PREVIEW_TEAM_ROUNDS_LIVE.lanes.filter((l) => l.phase === 'on_course' && l.roundType !== 'practice');
+
+  it('drops a player not heard from for two hours, and goes when that was the last one', () => {
+    const old = new Date(PREVIEW_TEAM_LIVE_NOW - 2 * 3_600_000).toISOString();
+    const quiet = { ...out[0]!, heardAt: old, lastHoleAt: old };
+    const snap = (lanes: LiveSnapshot['lanes']): LiveSnapshot => ({ ...PREVIEW_TEAM_ROUNDS_LIVE, lanes });
+    expect(liveEventLanes(snap([quiet, ...out.slice(1)]), PREVIEW_TEAM_LIVE_NOW).map((l) => l.playerId)).not.toContain(quiet.playerId);
+    page(snap([quiet]));
+    expect(screen.queryByRole('region', { name: /live$/ })).toBeNull();
+  });
+
+  it('a qualifier has no team score: it names the low score still out there', () => {
+    const lane = (name: string, toPar: number | null, thru = 9) => ({ ...out[0]!, name, toPar, thru });
+    const four = [lane('Cole Reed', -2), lane('Theo Park', 0), lane('Owen Hall', 1), lane('Dylan Fox', 3)];
+    expect(liveLine(four, 'qualifier')).toBe('Low on the course: Cole, −2');
+    expect(liveLine([lane('Cole Reed', -2), lane('Theo Park', -2), lane('Owen Hall', 1)], 'qualifier')).toBe('Low on the course: Cole and Theo, −2');
+    expect(liveLine([lane('Cole Reed', null), lane('Theo Park', null)], 'qualifier')).toBe('2 players on the course');
+    expect(liveLine(four, 'tournament')).toBe('team +2 counting four, thru 9');
+    expect(liveLine(four.slice(0, 3), 'tournament')).toBe('3 players on the course');
   });
 });
 

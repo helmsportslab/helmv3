@@ -4,16 +4,19 @@ import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
 import { tourTable } from '@/lib/golf/tournaments/db';
+import { suggestTourEvent } from '@/lib/golf/tournaments/suggest-event';
+import type { TourLinkCandidateRow } from '@/lib/golf/tournaments-tables';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
-import { teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
+import { type ChEventSuggestion, teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
+import { readUnsentRows, toUnsentRounds } from './unsent-rounds';
 
 export type * from './team-rounds-shape';
 
 /**
  * Team rounds (Clubhouse P011; the coach's side of the Rounds page): every completed round the active players on the
- * coach's team have posted, newest first, in one server read. The Fairway page lists the same rounds
+ * coach's team have posted, and (RND-C37) the ones players who left posted for this team, newest first, in one server read. The Fairway page lists the same rounds
  * (`/dashboard/rounds`, coach); Clubhouse had aliased it to Team stats until now.
  *
  * Every posted round is listed, the same as the player's own library. Only countable 18-hole rounds since 1 August set the
@@ -32,12 +35,22 @@ const TOUR_LINK_COLUMNS =
   'round_id, player_id, status, wd_after_hole, entered_total, tround:golf_tournament_rounds(round_number, tournament_id, t:golf_tournaments(id, name, start_date, end_date, rounds_count, event_kind, tiebreak))';
 const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name';
 
+/** The longest roster sent as a "not these players" list. */
+const FORMER_FILTER_MAX = 200;
+
 const log = (what: string, err: unknown) => chLogServer('rounds.team', what, err, 'teams');
 
 export async function loadTeamRounds(input: {
   teamId: string;
   /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
+  /**
+   * Read the rounds players who left posted for this team too, marked `former` (RND-C37). The page asks for them; Ask does not, as a
+   * player who left can no longer be asked about CoachHelm's AI.
+   */
+  formerPlayers?: boolean;
+  /** Look for unlinked tournament rounds that were one event (RND-C36). Only the page can act on the answer. */
+  suggestEvent?: boolean;
 }): Promise<ChTeamRounds> {
   const supabase = await createClient();
   const now = new Date();
@@ -58,6 +71,10 @@ export async function loadTeamRounds(input: {
     .map((p) => ({ id: p.id, name: fullName(p), graduationYear: p.graduation_year ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map(roster.map((p) => [p.id, p.name]));
+
+  const onRoster = new Set(roster.map((p) => p.id));
+  const unsentRead = readUnsentRows(supabase, { teamId: input.teamId, now, since: seasonStart });
+  const suggestionRead = input.suggestEvent ? readSuggestion(supabase, input.teamId, seasonStart, names) : null;
 
   const rows: ChTeamRoundRow[] = [];
   let failed = false;
@@ -84,6 +101,25 @@ export async function loadTeamRounds(input: {
     }
     rows.push(...(res.data ?? []));
   }
+  // The history also keeps what players who left posted for this team. Without the roster nobody can be told apart, so none is read.
+  if (input.formerPlayers && !failed && !membersRes.error) {
+    const res = await fetchAllRowsResult<ChTeamRoundRow>(
+      (from, to) => {
+        let q = supabase.from('golf_rounds').select(LIST_COLUMNS).eq('team_id', input.teamId).eq('is_test', false).eq('status', 'completed');
+        // One id list only, for the URL's length; a longer roster is dropped below.
+        if (roster.length && roster.length <= FORMER_FILTER_MAX) q = q.not('player_id', 'in', `(${roster.map((p) => p.id).join(',')})`);
+        return q.order('round_date', { ascending: false }).order('id', { ascending: false }).range(from, to);
+      },
+      undefined,
+      { table: 'golf_rounds', action: 'clubhouse.rounds.team.former', feature: 'coach_dashboard', sport: 'golf' },
+    );
+    if (res.error) {
+      log('former', res.error);
+      failed = true;
+    } else {
+      rows.push(...(res.data ?? []).filter((r) => !onRoster.has(r.player_id) && !input.excludePlayerIds?.includes(r.player_id)));
+    }
+  }
 
   const { list, unscored } = failed ? { list: [], unscored: 0 } : toTeamRounds(rows, names);
 
@@ -92,23 +128,28 @@ export async function loadTeamRounds(input: {
   let eventsError = false;
   let events: ChTeamRounds['events'] = [];
   let linked = list;
+  let eventNames = new Map<string, string>();
   if (!failed) {
     // Every season round id, scored or not: a WD or DQ card with no score is a row of its own on the board.
     const ids = rows.filter((r) => r.round_date.slice(0, 10) >= seasonStart).map((r) => r.id);
     const [tourRes, statusRes, qualRes] = await Promise.all([
       readTourLinks(supabase, ids),
-      readStatusLinks(supabase, roster.map((p) => p.id)),
+      readStatusLinks(supabase, [...new Set([...onRoster, ...rows.map((r) => r.player_id)])]),
       readQualifiers(supabase, input.teamId, seasonStart),
     ]);
     if (tourRes.error || statusRes.error || qualRes.error) {
       eventsError = true;
       log('events', tourRes.error ?? statusRes.error ?? qualRes.error);
     } else {
+      eventNames = new Map(qualRes.data.flatMap((q) => (q.name?.trim() ? [[q.id, q.name.trim()] as const] : [])));
       const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: roster });
       events = season.events;
       linked = list.map((r) => ({ ...r, event: season.roundEvents.get(r.id) ?? null }));
     }
   }
+
+  const unsentRes = await unsentRead;
+  if (unsentRes.error) log('unsent', unsentRes.error);
 
   return {
     teamName: teamRes.error ? null : (teamRes.data?.name ?? null),
@@ -119,6 +160,8 @@ export async function loadTeamRounds(input: {
     season: teamSeasonFrom(list, seasonStart),
     events,
     eventsError,
+    unsent: unsentRes.error ? null : toUnsentRounds(unsentRes.data, { now, names, events: eventNames, posted: rows }),
+    ...(suggestionRead ? { suggestion: await suggestionRead } : {}),
   };
 }
 
@@ -147,6 +190,22 @@ async function readStatusLinks(supabase: Supabase, playerIds: readonly string[])
     data.push(...((res.data ?? []) as unknown as ChTourLinkRow[]));
   }
   return { data, error: null };
+}
+
+/** The event the coach is asked about: rounds of players on the roster now (one who left can't be entered). A failed read asks nothing. */
+async function readSuggestion(supabase: Supabase, teamId: string, seasonStart: string, names: ReadonlyMap<string, string>): Promise<ChEventSuggestion | null> {
+  const [rounds, tournaments] = await Promise.all([
+    supabase.rpc('golf_tournament_link_candidates' as never, { p_team_id: teamId } as never),
+    tourTable(supabase, 'golf_tournaments').select('start_date, end_date').eq('team_id', teamId).gte('end_date', seasonStart),
+  ]);
+  const error = rounds.error ?? tournaments.error;
+  if (error) {
+    if (!isTourSchemaMissing(error)) log('suggestion', error);
+    return null;
+  }
+  const candidates = ((rounds.data ?? []) as TourLinkCandidateRow[]).filter((r) => names.has(r.player_id));
+  const found = suggestTourEvent(candidates, { since: seasonStart, tournaments: (tournaments.data ?? []) as Array<{ start_date: string; end_date: string }> });
+  return found && { ...found, players: found.playerIds.map((id) => names.get(id)!) };
 }
 
 /** The two reads can return the same link (a WD on a completed round): keep one of each. */

@@ -390,6 +390,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                     set({ type: t, ...(t !== 'qualifier' ? { qualifierId: null, qualifierRound: null } : {}) });
                   }}
                 />
+                {form.type === 'practice' && <span className="ch-rsu-field__hint">Practice rounds are not in your scoring average.</span>}
                 {autoQualifier && chosenQ?.id === autoQualifier && form.type === 'qualifier' && (
                   <span className="ch-rsu-field__hint" role="status">
                     {/* The qualifier's name keeps to one line, so the sentence never breaks inside it. */}

@@ -14693,6 +14693,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/admin/observed-action"
         }
@@ -14761,6 +14766,21 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments-player.ts",
+          "anchor": "src/lib/auth/get-golf-dashboard-role"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/auth/session"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
           "anchor": "src/lib/auth/get-golf-dashboard-role"
         },
         {
@@ -15025,6 +15045,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/golf/dashboard-request-cache"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
         },
@@ -15175,6 +15200,16 @@
       "target": "golf_tournament_link_candidates",
       "kind": "feature_rpc",
       "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/data/team-rounds.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
         {
           "kind": "rpc_call",
           "path": "src/clubhouse/data/tournaments.ts",
@@ -20694,6 +20729,11 @@
       "target": "shot_tracking",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-partial.ts",
+          "anchor": "src/lib/golf/round-session/missed-saves"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/data-prompts/recovery.ts",
@@ -27413,6 +27453,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/round-session/__tests__/use-new-round-session.preservation.test.tsx",
           "anchor": "src/app/golf/actions/round-submit"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/round-session/point-write.ts",
+          "anchor": "src/app/golf/actions/golf-action-shared"
         },
         {
           "kind": "import_graph",
