@@ -17,7 +17,7 @@ import { DEFAULT_NOTIFICATION_PREFERENCES } from '@/lib/notifications/types';
 import { chLogServer } from '../lib/track-server';
 import { currentSeasonLabel } from './season';
 import { readPlayerPrivateFields } from '@/lib/golf/player-private-fields';
-import type { ChCoachHelmSettings, ChProgramCode, ChScoring, ChSettingsData } from '../screens/settings/model';
+import { waitingEmail, type ChCoachHelmSettings, type ChProgramCode, type ChScoring, type ChSettingsData } from '../screens/settings/model';
 
 /**
  * Settings (Clubhouse). Every read the page needs, in one server pass, each
@@ -156,6 +156,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
     role,
     userId: session.userId,
     email: userRes.data.user?.email ?? null,
+    newEmail: waitingEmail(userRes.data.user, Date.now()),
     coachId,
     playerId,
     teamId,

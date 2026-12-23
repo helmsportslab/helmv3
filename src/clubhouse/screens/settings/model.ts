@@ -129,6 +129,8 @@ export interface ChSettingsData {
   role: 'coach' | 'player';
   userId: string;
   email: string | null;
+  /** A new address asked for in the last day and not confirmed yet (`waitingEmail`); null or absent when there is none. */
+  newEmail?: string | null;
   coachId: string | null;
   playerId: string | null;
   teamId: string | null;
@@ -270,6 +272,21 @@ export function passwordProblem(current: string, next: string, confirm: string):
   if (next !== confirm) return problem('CH-8107', "The new passwords don’t match.", 'set-pw-confirm');
   return null;
 }
+
+/**
+ * The new address an email change is still waiting on, from the account's own record, so it shows after a reload and on
+ * every device (settings-80). The sign-in service keeps the address after its link has stopped working; no link lasts
+ * longer than a day, so an older request says nothing.
+ */
+export function waitingEmail(user: { email?: string; new_email?: string; email_change_sent_at?: string } | null | undefined, now: number): string | null {
+  const next = user?.new_email?.trim();
+  const sent = Date.parse(user?.email_change_sent_at ?? '');
+  if (!next || Number.isNaN(sent) || next.toLowerCase() === user?.email?.toLowerCase()) return null;
+  return now - sent < 24 * 60 * 60 * 1000 ? next : null;
+}
+
+/** What to do while a new email waits, on the desk and the phone. */
+export const EMAIL_WAITING = 'Open the link in that inbox to finish the change. If a link also arrives at your current address, open that one too. Your current email works until then. If you changed your mind, leave the link alone and nothing changes.';
 
 export function emailProblem(next: string, current: string | null): ChProblem | null {
   const v = next.trim();

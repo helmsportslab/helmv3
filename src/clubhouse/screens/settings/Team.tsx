@@ -1,5 +1,6 @@
 'use client';
 
+import { TeamDataCard } from './TeamData';
 import { CourseLocationCard } from './course-location';
 import { SchoolCalendarCard } from './school-calendar';
 import { Clock, Copy, Link2, RotateCw, Share } from 'lucide-react';
@@ -74,6 +75,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
       {/* The global light's place (P001-A1): drawn only once its columns exist (migration 20261008150000). */}
       <CourseLocationCard teamId={data.teamId} />
+      <TeamDataCard />
     </>
   );
 }

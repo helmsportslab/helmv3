@@ -27,6 +27,7 @@ import { TEES } from '../Team';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { DIVISIONS } from '../../onboard/logic';
 import { StaffPhone } from './StaffPhone';
+import { TeamDataGroup } from '../TeamData';
 import { CourseLocationPhone } from '../course-location';
 import { SchoolCalendarPhone } from '../school-calendar';
 import { FieldRow, Group, InfoRow, NavRow, PickerRow, Problem, SliderRow, SwitchRow } from './ui';
@@ -85,6 +86,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
       )}
       {data.teamId && <SchoolCalendarPhone teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />}
       {data.teamId && <CourseLocationPhone teamId={data.teamId} />}
+      <TeamDataGroup />
     </>
   );
 }

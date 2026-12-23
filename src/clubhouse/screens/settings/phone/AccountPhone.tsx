@@ -6,13 +6,13 @@ import { privacyWords } from '../privacy-words';
 import { initials } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
-import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from '../model';
-import { SAVE_COPY, useAvatarUpload, useDeleteAccount } from '../hooks';
+import { EMAIL_WAITING, emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from '../model';
+import { SAVE_COPY, useAvatarUpload, useDeleteAccount, useWaitingEmail } from '../hooks';
 import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
 import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
-import { FieldRow, Group, NavRow, Problem } from './ui';
-import { DeleteWords } from '../DeleteWords';
+import { ActionRow, FieldRow, Group, NavRow, Problem } from './ui';
+import { DeleteWords, DOWNLOAD_FIRST } from '../DeleteWords';
 import { SoleCoachQuestion } from '../SoleCoachQuestion';
 import { BlockedPeopleGroup } from '../BlockedPeople';
 import { UsageShareGroup } from '../UsageShare';
@@ -29,7 +29,7 @@ export function AccountPhone({
   onEmail,
   onPassword,
   onDeleted,
-  onInvite,
+  onTeam,
 }: {
   data: ChSettingsData;
   writes: ChSettingsWrites;
@@ -38,8 +38,8 @@ export function AccountPhone({
   onEmail: () => void;
   onPassword: () => void;
   onDeleted: () => void;
-  /** Opens the Team screen, where a coach invites another coach. */
-  onInvite: () => void;
+  /** Opens the Team screen, where a coach invites another coach and finds the team's downloads. */
+  onTeam: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -49,6 +49,7 @@ export function AccountPhone({
     onDeleted();
   });
   const alone = del.soleCoachOf;
+  const { waiting, sending, sendAgain } = useWaitingEmail(data, writes, sentTo);
   return (
     <>
       <Group title="Profile" note={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'}>
@@ -58,8 +59,9 @@ export function AccountPhone({
           <NavRow data-ctl="CTL-P008-053" label="Name and photo" value={data.profile.value.fullName} onClick={onProfile} />
         )}
       </Group>
-      <Group title="Sign in" note={sentTo ? `Check ${sentTo}. Open the link in that inbox to finish the change. If a link also arrives at your current address, open that one too. Your current email works until then.` : "Where GolfHelm sends sign-in links and email notifications. You’ll confirm your current password before changing it."}>
+      <Group title="Sign in" note={waiting ? `Waiting for you to confirm ${waiting}. ${EMAIL_WAITING}` : 'Where GolfHelm sends sign-in links and email notifications. You’ll confirm your current password before changing it.'}>
         <NavRow data-ctl="CTL-P008-054" label="Email" value={data.email ?? 'No email on file'} onClick={onEmail} />
+        {waiting && <ActionRow data-ctl="CTL-P008-144" label={sending ? 'Sending…' : 'Send the link again'} disabled={sending} onClick={sendAgain} />}
         <NavRow data-ctl="CTL-P008-055" label="Password" disabled={!data.email} onClick={onPassword} />
       </Group>
       <PrivacyGroup />
@@ -115,7 +117,7 @@ export function AccountPhone({
                 disabled={del.pending}
                 onClick={() => {
                   setTyping(false);
-                  onInvite();
+                  onTeam();
                 }}
               />
               <NavRow data-ctl="CTL-P008-107" label={del.pending ? 'Deleting…' : 'Delete anyway'} danger disabled={del.pending} onClick={() => void del.run(true)} />
@@ -124,6 +126,17 @@ export function AccountPhone({
         ) : (
           <>
           <DeleteWords role={data.role} />
+          {data.role === 'coach' && (
+            <Group>
+              <NavRow data-ctl="CTL-P008-145"
+                label={DOWNLOAD_FIRST}
+                onClick={() => {
+                  setTyping(false);
+                  onTeam();
+                }}
+              />
+            </Group>
+          )}
           <div className="ch-setm-card">
             <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </div>

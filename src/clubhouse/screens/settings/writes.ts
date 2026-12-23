@@ -151,6 +151,7 @@ export function createLiveWrites(ctx: {
         typeof window !== 'undefined' ? { emailRedirectTo: `${window.location.origin}/golf/confirm-email` } : undefined,
       );
       if (error && (error as { code?: string }).code === 'email_exists') return { success: false, error: 'That email is already on another GolfHelm account.' };
+      if (error && (error as { code?: string }).code === 'over_email_send_rate_limit') return { success: false, error: 'A link went out a moment ago. Wait a minute, then try again.' };
       return res(error);
     },
 
