@@ -4555,7 +4555,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 }
 .ch-h-plan__names {
   margin: 0;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 .ch-h-plan__strip {
@@ -4848,8 +4848,7 @@ button.ch-h-tile__go {
 .ch-h-up__more {
   align-self: center;
   margin-inline-start: var(--ch-space-1);
-  font: var(--ch-type-13-medium);
-  letter-spacing: var(--ch-track-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-on-green-ink);
 }
 .ch-h-up__going {
