@@ -13,6 +13,8 @@ import { HoleMap, mostToGain } from './HoleMap';
 import { CourseArc } from './CourseArc';
 import { HowItPlays } from './HowItPlays';
 import { RoundsHere } from './RoundsHere';
+import { CourseNames } from './CourseNames';
+import type { ChCoursePageNames } from '../../data/same-course';
 import { FadeNum, SwapFade } from './course-motion';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -30,7 +32,7 @@ import { SectionBoundary, SectionGroup, SectionGroupNotice } from '../../ui/Sect
 const reviewHref = (id: string) => `/golf/dashboard/rounds/${id}`;
 const toneOf = (toPar: number | null | undefined) => (toPar == null || toPar === 0 ? '' : toPar < 0 ? ' is-under' : ' is-over');
 
-export function CoursePage({ history: h, playerName, playerId, initialHole }: { history: ChCourseHistory; playerName: string | null; playerId: string | null; initialHole: number | null }) {
+export function CoursePage({ history: h, playerName, playerId, initialHole, names }: { history: ChCourseHistory; playerName: string | null; playerId: string | null; initialHole: number | null; names?: ChCoursePageNames }) {
   const coach = playerId != null;
   const who = coach ? (playerName ?? 'This player') : null;
   const router = useRouter();
@@ -140,6 +142,11 @@ export function CoursePage({ history: h, playerName, playerId, initialHole }: { 
         <SectionBoundary surface="rounds.course.rounds" label={who ? `${who}’s rounds here` : 'Your rounds here'} code="CH-11291">
           <RoundsHere rounds={h.rounds} cards={h.cards} title={who ? `${who}’s rounds here` : 'Your rounds here'} />
         </SectionBoundary>
+        {names && who && (names.offer || names.joined.length > 0) && (
+          <SectionBoundary surface="rounds.course.names" label="Course names" code="CH-11291">
+            <CourseNames names={names} who={who} />
+          </SectionBoundary>
+        )}
       </main>
     </SectionGroup>
   );

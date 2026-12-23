@@ -58,7 +58,8 @@ describe('Team stats reads', () => {
     tables.current = base();
     const { result, waves: depth } = await waves.run(loadTeamStats({ teamId: 't1', window: 'last10', filter: filterFor('last10') }));
     // The team's zone (the season's turn, owner decision 9) is read in the first wave, beside the team.
-    expect(depth).toEqual([['golf_team_members', 'golf_team_settings', 'golf_teams'], ['golf_pga_standards', 'golf_rounds'], ['golf_round_stats_cache', 'golf_shots', 'golf_shots', 'golf_shots']]);
+    // So is its list of names that mean one course (RND-C23).
+    expect(depth).toEqual([['golf_course_same_names', 'golf_team_members', 'golf_team_settings', 'golf_teams'], ['golf_pga_standards', 'golf_rounds'], ['golf_round_stats_cache', 'golf_shots', 'golf_shots', 'golf_shots']]);
     expect(result.roundCount).toBe(20);
     expect(result.sgMix).toEqual({ measured: 20, estimated: 0, estimatedCounted: true });
   });

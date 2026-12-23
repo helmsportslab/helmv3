@@ -15562,6 +15562,28 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110647,
+    "page": "P011",
+    "category": 6,
+    "item": 47,
+    "name": "A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE",
+    "chCode": "CH-11021",
+    "meaning": "A coach's Same course or Different course didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110648,
+    "page": "P011",
+    "category": 6,
+    "item": 48,
+    "name": "A_COACHS_SEPARATE_OR_THE_UNDO_OF",
+    "chCode": "CH-11022",
+    "meaning": "A coach's Separate, or the Undo of a join, didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110680,
     "page": "P011",
     "category": 6,
@@ -15981,6 +16003,28 @@
     "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
     "chCode": "CH-11940",
     "meaning": "A save is refused because the player is signed out mid-round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110736,
+    "page": "P011",
+    "category": 7,
+    "item": 36,
+    "name": "A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER",
+    "chCode": "CH-11941",
+    "meaning": "A coach answered about a course's other name, or took a joined one apart (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110737,
+    "page": "P011",
+    "category": 7,
+    "item": 37,
+    "name": "A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER",
+    "chCode": "CH-11942",
+    "meaning": "A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

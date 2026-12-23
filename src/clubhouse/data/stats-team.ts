@@ -1,5 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { filterUnderSameCourse, underSameCourse } from './same-course';
 import { chLogServer } from '../lib/track-server';
 import { formatFixed, formatSigned } from '../lib/format';
 import { sgBaseline, type ChSgTour } from '../lib/sg';
@@ -224,9 +226,8 @@ export async function loadTeamStats(input: {
   /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
 }): Promise<ChTeamStats> {
-  const f = input.filter ?? filterFor(input.window);
   const supabase = await createClient();
-  const [teamRes, membersRes, tz] = await Promise.all([
+  const [teamRes, membersRes, tz, names] = await Promise.all([
     supabase.from('golf_teams').select(`name, ${TEAM_TOUR_COLUMNS}`).eq('id', input.teamId).maybeSingle(),
     supabase
       .from('golf_team_members')
@@ -234,7 +235,9 @@ export async function loadTeamStats(input: {
       .eq('team_id', input.teamId)
       .eq('status', 'active'),
     loadTeamZone(supabase, input.teamId, 'stats'),
+    loadCourseNames(supabase, input.teamId, (err) => chLogServer('stats', 'course-names', err)),
   ]);
+  const f = filterUnderSameCourse(input.filter ?? filterFor(input.window), names.lines);
   // The season turns on 1 August in the team's zone (owner decision 9), never the server's.
   const start = seasonStartDate(new Date(), tz);
   if (teamRes.error) chLogServer('stats', 'team', teamRes.error, 'teams');
@@ -252,7 +255,7 @@ export async function loadTeamStats(input: {
     : { rounds: [], error: !!membersRes.error };
   // Estimated strokes gained (stats-sg-mix.ts): the policy is applied here, to the rounds as loaded, so every figure below follows it.
   const sgPolicyRead = await sgPolicyAtSource(supabase, seasonRead.rounds, 'stats');
-  const season = { ...seasonRead, rounds: sgPolicyRead.rounds };
+  const season = { ...seasonRead, rounds: underSameCourse(sgPolicyRead.rounds, names.lines) };
   // With the redesign on, the team's figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
   // All time (span.ts) is Fairway's basis: practice in, and no round posted as a total only (Fairway's isCountableRound reads none).
   const scoringRounds = practiceCut(f) ? season.rounds.filter(countsForScoring) : f.span === 'all' ? holeRounds(season.rounds) : season.rounds;
