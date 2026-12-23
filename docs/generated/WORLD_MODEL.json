@@ -3385,6 +3385,30 @@
         ]
       },
       {
+        "id": "crm_competitors",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_answers",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_evidence",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_names",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
         "id": "crm_school_pages",
         "definedIn": [
           "supabase/migrations/20261223030000_crm_coach_pages.sql"
@@ -4296,6 +4320,10 @@
       {
         "id": "crm_save_school_read",
         "definedIn": "supabase/migrations/20261223030000_crm_coach_pages.sql"
+      },
+      {
+        "id": "crm_school_key",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
       },
       {
         "id": "find_baseball_player_by_email_for_roster",
@@ -5228,6 +5256,10 @@
       {
         "id": "helm_private",
         "definedIn": "supabase/migrations/20261202130000_golf_tournament_results_integrity.sql"
+      },
+      {
+        "id": "import_crm_competitor_research",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
       },
       {
         "id": "ingest_external_round_atomic",
@@ -7568,6 +7600,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -8111,6 +8153,31 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitor-file"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitors"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/product-profile"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/school-key"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/crm/require-crm-admin"
         },
@@ -8123,6 +8190,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-email-results.ts",
           "anchor": "src/lib/crm/email-results"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/competitor-tag"
         },
         {
           "kind": "import_graph",
@@ -8637,6 +8709,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260704120000_helm_lifting_group_audit.sql"
+        }
+      ]
+    },
+    {
+      "source": "admin_platform",
+      "target": "import_crm_competitor_research",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "import_crm_competitor_research"
         }
       ]
     },
@@ -16459,6 +16543,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/engine-owner.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -16817,6 +16906,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/auth/verify-player-access"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/delivery/pinned-reads.ts",
           "anchor": "src/lib/supabase/chunk-ids"
         },
@@ -16900,6 +16994,23 @@
           "kind": "rpc_call",
           "path": "src/lib/coachhelm/round-single-flight-lock.ts",
           "anchor": "claim_round_recap_lock"
+        }
+      ]
+    },
+    {
+      "source": "coachhelm_ai",
+      "target": "clubhouse",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/clubhouse/data/section-menu-reads"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/clubhouse/data/coachhelm"
         }
       ]
     },
@@ -17592,6 +17703,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/lib/coachhelm/v3/chat/player-reads"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/own-reads-client.ts",
+          "anchor": "src/lib/coachhelm/v3/insight-visibility"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/delivery/player-feed.ts",
           "anchor": "src/lib/coachhelm/v3/goals/loader"
         },
@@ -17783,6 +17904,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-practice-plans.ts",
           "anchor": "src/app/actions/messages"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts",
+          "anchor": "src/app/golf/actions/unified-notifications"
         }
       ]
     },
@@ -18041,6 +18167,17 @@
     },
     {
       "source": "crm_outreach",
+      "target": "crm_competitors",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
       "target": "crm_recruiting_pipeline",
       "kind": "feature_signal",
       "evidence": [
@@ -18048,6 +18185,39 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_answers",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_evidence",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_names",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
         }
       ]
     },
@@ -23579,6 +23749,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/message-reads.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
           "anchor": "src/lib/coachhelm/reads/player-cause"
         },
@@ -28697,6 +28877,18 @@
     },
     {
       "source": "team_communications",
+      "target": "coachhelm_ai",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
       "target": "components:src/clubhouse/screens/messages/**",
       "kind": "feature_component",
       "evidence": [
@@ -28989,11 +29181,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/unified-notifications-model.ts",
           "anchor": "src/lib/coachhelm/v3/notifications/types"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/unified-notifications.ts",
-          "anchor": "src/lib/coachhelm/v3/insight-visibility"
         }
       ]
     },

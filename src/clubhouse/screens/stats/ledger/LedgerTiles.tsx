@@ -2,9 +2,10 @@
 
 import type { ReactElement } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Medal, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Medal, Users } from 'lucide-react';
+import type { ChLedgerMover } from '../../../data/stats-ledger';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatSigned } from '../../../lib/format';
+import { formatFixed, formatSigned } from '../../../lib/format';
 import { pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
@@ -15,13 +16,13 @@ import { LEDGER_LEG_PILLARS } from './ledger-pillars';
 import { daysUntil, focusLine, sgTone, shortDay } from './ledger-model';
 
 /**
- * The three tiles (SPEC 3, Tiles): Biggest mover, Best round this season, Up next. Each is from the page's own data, and a tile
+ * The three tiles (SPEC 3, Tiles): Biggest movers, Best round this season, Up next. Each is from the page's own data, and a tile
  * with nothing true to say is left out (SCREENS 11 and 12) rather than drawn empty. A failed tournaments read keeps Up next with
  * its quiet line (SCREENS 10).
  */
 export function LedgerTiles({ data, phone = false }: { data: ChTeamStats; phone?: boolean }) {
   const tiles = [
-    hasMover(data) && <MoverTile key="mover" data={data} />,
+    hasMovers(data) && <MoversTile key="movers" data={data} />,
     hasBest(data) && <BestTile key="best" data={data} />,
     hasNext(data) && <NextTile key="next" data={data} />,
   ].filter((t): t is ReactElement => !!t);
@@ -33,12 +34,12 @@ export function LedgerTiles({ data, phone = false }: { data: ChTeamStats; phone?
   );
 }
 
-const hasMover = (d: ChTeamStats) => !!d.mover;
+const hasMovers = (d: ChTeamStats) => !!d.movers;
 const lowRound = (d: ChTeamStats) => d.bests.find((b) => b.label === 'Low round') ?? null;
 const hasBest = (d: ChTeamStats) => !!lowRound(d);
 const hasNext = (d: ChTeamStats) => d.eventsError === true || !!d.nextEvent;
 
-function TileHead({ icon, title, tone }: { icon: typeof Medal; title: string; tone: 'green' | 'brass' }) {
+function TileHead({ icon, title, tone }: { icon: typeof Medal; title: string; tone: 'green' | 'brass' | 'quiet' }) {
   return (
     <span className="ch-stl-tile__head">
       <span className={`ch-stl-tile__ic is-${tone}`} aria-hidden="true">
@@ -49,25 +50,49 @@ function TileHead({ icon, title, tone }: { icon: typeof Medal; title: string; to
   );
 }
 
-function MoverTile({ data }: { data: ChTeamStats }) {
-  const m = data.mover!;
-  const leg = LEDGER_LEG_PILLARS.find((p) => p.kind.leg === m.leg);
-  const tone = sgTone(m.delta);
+/** The players whose newer rounds moved past their normal swing, slipping first; the arrow and ink come from the sign. */
+function MoversTile({ data }: { data: ChTeamStats }) {
+  const movers = data.movers!;
   return (
-    <Link data-ctl="CTL-P004-034" href={legDetailHref(m.playerId, data.filter, LEGS_LIST[m.leg]!)} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Biggest mover: ${m.name}, ${leg?.name ?? 'a leg'} ${formatSigned(m.delta)} a round, newer rounds against older. Open their ${leg?.name ?? ''} detail`}>
-      <TileHead icon={TrendingUp} title="Biggest mover" tone="green" />
-      <span className="ch-stl-tile__who" aria-hidden="true">
+    <section className="ch-stl-card ch-stl-tile ch-stl-tile--movers" data-ch-ledger-card="" aria-label="Biggest movers">
+      <TileHead icon={Users} title="Biggest movers" tone="quiet" />
+      {movers.length === 0 ? (
+        <p className="ch-stl-sub">No one has moved past their normal swing.</p>
+      ) : (
+        <ul className="ch-stl-mrows">
+          {movers.map((m) => (
+            <MoverRow key={m.playerId} mover={m} filter={data.filter} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function MoverRow({ mover: m, filter }: { mover: ChLedgerMover; filter: ChTeamStats['filter'] }) {
+  const leg = LEDGER_LEG_PILLARS.find((p) => p.kind.leg === m.leg)?.name ?? 'a leg';
+  const up = m.delta > 0;
+  return (
+    <li>
+      <Link
+        data-ctl="CTL-P004-034"
+        href={legDetailHref(m.playerId, filter, LEGS_LIST[m.leg]!)}
+        className="ch-stl-mrow"
+        data-ch-ledger-mover={up ? 'up' : 'down'}
+        aria-label={`${m.name}, ${leg}, ${up ? 'better' : 'worse'} by ${formatFixed(Math.abs(m.delta))} a round, newer rounds against older. Open their ${leg} detail`}
+      >
         <Avatar name={m.name} id={m.playerId} size="sm" />
-        <span>
+        <span className="ch-stl-mrow__who" aria-hidden="true">
           <b>{m.name}</b>
-          <span>{leg?.name}, newer rounds vs older</span>
+          <span>{leg}, newer rounds vs older</span>
         </span>
-      </span>
-      <span className={`ch-stl-tile__v ch-num is-${tone}`} aria-hidden="true">
-        {formatSigned(m.delta)}
-      </span>
-      <LinkPending />
-    </Link>
+        <span className={`ch-stl-mrow__v ch-num is-${sgTone(m.delta)}`} aria-hidden="true">
+          <Icon icon={up ? ArrowUp : ArrowDown} size={16} />
+          {formatSigned(m.delta)}
+        </span>
+        <LinkPending />
+      </Link>
+    </li>
   );
 }
 

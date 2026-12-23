@@ -479,6 +479,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10709,
+    "page": "P001",
+    "category": 7,
+    "item": 9,
+    "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
+    "chCode": "CH-1914",
+    "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -15640,7 +15651,7 @@
     "name": "A_SUBMIT_COULDNT_REACH_THE_SERVER_AND",
     "chCode": "CH-11905",
     "meaning": "A submit couldn't reach the server, and the round is saved on the device",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -24344,6 +24355,39 @@
     "name": "LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS",
     "chCode": "CH-16691",
     "meaning": "Live round: a score changes who counts (MO-14)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161605,
+    "page": "P016",
+    "category": 16,
+    "item": 5,
+    "name": "PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE",
+    "chCode": "CH-16686",
+    "meaning": "Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161606,
+    "page": "P016",
+    "category": 16,
+    "item": 6,
+    "name": "PLAYER_HOME_A_ROUND_FROM_AN_EARLIER",
+    "chCode": "CH-16687",
+    "meaning": "Player Home: a round from an earlier day with some holes in, not posted (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161607,
+    "page": "P016",
+    "category": 16,
+    "item": 7,
+    "name": "THE_LINE_UNDER_THE_COURSE_ON_EITHER",
+    "chCode": "CH-16688",
+    "meaning": "The line under the course on either card (home-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

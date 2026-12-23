@@ -1,8 +1,8 @@
 /**
  * Settings › Account › Privacy's words for CoachHelm's permission to send to Anthropic, by who is asked. A coach's
- * choice covers everything their CoachHelm sends. A player's covers only their own questions, uploads and recaps: their
- * coach's CoachHelm reads team data, the player's rounds included, under the coach's permission (security review of
- * #2988), so a player is never told "nothing" is sent. Matches the consent sheet (shell/CoachHelmConsent.tsx).
+ * choice covers everything their CoachHelm sends. A player's covers their own questions, uploads and recaps, and their no
+ * leaves their rounds, stats and direct messages out of their coach's CoachHelm. It still reads the rest of the team's data
+ * under the coach's permission (security review of #2988), so a player is never told "nothing" is sent. Matches the consent sheet (shell/CoachHelmConsent.tsx).
  */
 export interface PrivacyWords {
   allowed: string;
@@ -22,8 +22,8 @@ const COACH: PrivacyWords = {
 
 const PLAYER: PrivacyWords = {
   allowed: 'CoachHelm sends your questions, uploads and round recaps, and the data it needs, to Anthropic, which makes the AI model.',
-  notAllowed: 'Your own questions, uploads and recaps aren’t sent to Anthropic. Your coach’s CoachHelm can still read team data, including your rounds.',
-  confirm: 'Your own questions, uploads and recaps will stop going to Anthropic. Your coach’s CoachHelm can still read team data, including your rounds.',
+  notAllowed: 'Your own questions, uploads and recaps aren’t sent to Anthropic. Your coach’s CoachHelm leaves out your rounds, stats and direct messages, and can still read other team data.',
+  confirm: 'Your own questions, uploads and recaps will stop going to Anthropic. Your coach’s CoachHelm leaves out your rounds, stats and direct messages, and can still read other team data.',
   withdrawn: { title: 'Your questions and recaps won’t go to Anthropic', body: 'CoachHelm asks again before your next question.' },
 };
 

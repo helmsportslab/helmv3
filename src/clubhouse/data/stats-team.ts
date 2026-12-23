@@ -221,6 +221,8 @@ export async function loadTeamStats(input: {
   filter?: ChFilter;
   /** clubhouse_team_stats_ledger: derive the ledger's fields and read its tournaments. Off, the read is today's. */
   ledger?: boolean;
+  /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
+  excludePlayerIds?: readonly string[];
 }): Promise<ChTeamStats> {
   const f = input.filter ?? filterFor(input.window);
   const supabase = await createClient();
@@ -239,7 +241,7 @@ export async function loadTeamStats(input: {
   if (membersRes.error) chLogServer('stats', 'members', membersRes.error, 'teams');
 
   type P = { id: string; first_name: string | null; last_name: string | null };
-  const players = ((membersRes.data ?? []) as Array<{ player: P | null }>).map((m) => m.player).filter((p): p is P => !!p);
+  const players = ((membersRes.data ?? []) as Array<{ player: P | null }>).map((m) => m.player).filter((p): p is P => !!p && !input.excludePlayerIds?.includes(p.id));
   // CH-4210: without the team's row its tour is unknown, so no benchmark or baseline is claimed
   // (a women's team must never be graded against the men's Tour values; Q-88: the Tour is the only benchmark).
   const tour = teamRes.error ? null : teamTour(teamRes.data);
@@ -501,12 +503,12 @@ export async function loadTeamStats(input: {
         fairwayRows: cur,
         doubleRounds: holeWindow.map((r) => ({ holes_played: r.holes_played, doubles: doublesOf(cache.byRound.get(r.id)) })),
         teamSgWeeks: weekKeys.map((wk) => avgOf(inWeek(sgWindow, wk), sgOf)),
-        weekStarts: weekKeys,
+        sgWeekRounds: weekKeys.map((wk) => effectiveCount(inWeek(sgWindow, wk), sgOf)),
         legTotals: teamSg.legs,
         playerLegChanges: players.map((p) => {
           // Oldest first, as the grid's change reads a player's rounds.
           const mine = holeRounds(roundsInFilter(byPlayer.get(p.id) ?? [], f, start)).slice().sort((a, b) => a.round_date.localeCompare(b.round_date));
-          return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i])) };
+          return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i], i)) };
         }),
       }),
       ...(await events),

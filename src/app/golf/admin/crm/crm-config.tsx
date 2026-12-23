@@ -60,6 +60,8 @@ export interface Coach {
   tags: string[] | null;
   team_size: number | null;
   current_software: string | null;
+  /** The golf app their school is confirmed to use, for {competitor}. Worked out on the page, and never saved on the coach. */
+  competitor?: string | null;
   budget_range: string | null;
   decision_timeline: string | null;
   pain_points: string[] | null;

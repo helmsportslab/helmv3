@@ -117,6 +117,8 @@ export interface SegmentDefinition {
   noNextStep?: boolean;
   interest?: 'all' | 'interested' | 'opened';
   neverContacted?: boolean;
+  uses?: string;
+  usesUnsure?: boolean;
 }
 
 export interface CrmSegment {

@@ -5,7 +5,7 @@ import { frontierIndex, normalizeStartHole } from '@/lib/golf/round-session/play
 import { chLogServer } from '../lib/track-server';
 import { homeClock } from './home';
 import { seasonStartDate } from './season';
-import { courseName, roundType, seasonFrom, teeColorFor, teeLabel, toLibraryRound, type ChLibraryRound, type ChRoundListRow, type ChRoundsLibrary, type ChUnfinishedRound } from './rounds-shape';
+import { courseName, pickOpenRound, roundType, seasonFrom, teeColorFor, teeLabel, toLibraryRound, type ChLibraryRound, type ChRoundListRow, type ChRoundsLibrary, type ChUnfinishedRound } from './rounds-shape';
 import { isoDay } from '../lib/dates';
 
 export type * from './rounds-shape';
@@ -38,11 +38,14 @@ const UNFINISHED_COLUMNS = 'id, course_name, tees_played, round_date, round_type
 
 const log = (what: string, err: unknown) => chLogServer('rounds', what, err);
 
+/** The posted rounds a finished card is checked against, so the same course and day is never posted twice. */
+type PostedRounds = { list: Array<Pick<ChLibraryRound, 'course' | 'date'>>; error: boolean };
+
 /**
- * The in-progress cards. `completed` is the completed list still on its way (it is read beside this, not before it): it is needed
- * only to mark a finished card as not to be submitted twice, so it is awaited once the cards' own reads are in.
+ * The in-progress cards. `postedOn` answers the posted rounds of the finished cards' days: it is needed only to mark a finished card
+ * as not to be submitted twice, so it is asked once the cards' own reads are in, and only when a card is finished.
  */
-async function loadUnfinished(supabase: Supabase, playerId: string, completed: Promise<{ list: ChLibraryRound[]; error: boolean }>): Promise<{ list: ChUnfinishedRound[]; error: boolean }> {
+async function loadUnfinished(supabase: Supabase, playerId: string, postedOn: (dates: string[]) => Promise<PostedRounds>): Promise<{ list: ChUnfinishedRound[]; error: boolean }> {
   const res = await supabase
     .from('golf_rounds')
     .select(UNFINISHED_COLUMNS)
@@ -84,7 +87,9 @@ async function loadUnfinished(supabase: Supabase, playerId: string, completed: P
   }
   // Never nudge a player to submit a second finished round onto a course and day that already has one (legacy R8). With the posted
   // rounds unread nothing can be ruled out, so a finished card is not offered Submit (`submitUnchecked`), rather than assumed new.
-  const posted = await completed;
+  const every = (r: (typeof rows)[number]) => !holes.error && (r.holes_played ?? 18) > 0 && (byRound.get(r.id)?.length ?? 0) >= (r.holes_played ?? 18);
+  const days = [...new Set(rows.filter(every).map((r) => r.round_date.slice(0, 10)))];
+  const posted: PostedRounds = days.length ? await postedOn(days) : { list: [], error: false };
   const taken = new Set(posted.list.map((r) => `${r.course}|${r.date}`));
 
   return {
@@ -99,7 +104,7 @@ async function loadUnfinished(supabase: Supabase, playerId: string, completed: P
       const next: number | null = at >= 0 ? at + 1 : null;
       const course = courseName(r.course_name);
       const date = r.round_date.slice(0, 10);
-      const finished = !holes.error && total > 0 && played.length >= total;
+      const finished = every(r);
       return {
         id: r.id,
         course,
@@ -117,6 +122,22 @@ async function loadUnfinished(supabase: Supabase, playerId: string, completed: P
       };
     }),
   };
+}
+
+/**
+ * The one round Home keeps up, or null; `error`: the open rounds didn't load, which is never "no round". `held`: the finished
+ * rounds that must not be offered Post, since that course and day already has a posted round or the posted ones didn't load.
+ */
+export async function loadOpenRound(supabase: Supabase, playerId: string): Promise<{ round: ChUnfinishedRound | null; held: string[]; error: boolean }> {
+  const open = await loadUnfinished(supabase, playerId, async (dates) => {
+    const res = await supabase.from('golf_rounds').select('course_name, round_date').eq('player_id', playerId).eq('is_test', false).eq('status', 'completed').not('total_score', 'is', null).in('round_date', dates).limit(100);
+    if (res.error) log('open-posted', res.error);
+    return { list: (res.data ?? []).map((r) => ({ course: courseName(r.course_name), date: r.round_date.slice(0, 10) })), error: !!res.error };
+  });
+  const round = pickOpenRound(open.list);
+  // A finished round that couldn't be checked against the posted ones is a failed read, not "no round".
+  const held = open.list.filter((r) => !r.holesError && r.played.length >= r.holes && !r.readyToSubmit).map((r) => r.id);
+  return { round, held, error: open.error || (!round && open.list.some((r) => r.submitUnchecked)) };
 }
 
 /**
@@ -159,7 +180,8 @@ export async function loadRoundsLibrary(input: { playerId: string; teamId: strin
   const [clock, rounds, unfinished] = await Promise.all([
     clockOf(),
     completed,
-    loadUnfinished(supabase, input.playerId, completed),
+    // The completed list is read beside the cards, not after them.
+    loadUnfinished(supabase, input.playerId, () => completed),
   ]);
   const todayIso = isoDay(now, clock?.tz ?? 'America/New_York');
 
