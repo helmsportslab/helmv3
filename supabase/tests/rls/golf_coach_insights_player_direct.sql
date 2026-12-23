@@ -1,5 +1,5 @@
 -- A player's own sign-in reads and changes no row of golf_coach_insights
--- (20261223210000_coachhelm_player_reads_through_server.sql). The app serves a
+-- (20261223232000_coachhelm_player_reads_through_server.sql). The app serves a
 -- player's own open reads on the server. The player's coach, a coach of the
 -- player's active team and an admin keep what they had, and so does someone
 -- who is both a player and the coach of the read.

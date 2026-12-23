@@ -2,7 +2,7 @@
 -- (20261020121000_golf_coachhelm_corrections.sql). The author reads their
 -- own rows; a coach of a team the player is active on reads them (the row's
 -- own team_id grants nothing); super admins read all. Inserts only as
--- yourself, and only by a coach of the player's team: since 20261223210000 a
+-- yourself, and only by a coach of the player's team: since 20261223232000 a
 -- player's own sign-in can't look their read up, so the server writes a
 -- player's correction. No UPDATE or DELETE for authenticated; anon has
 -- nothing. The last six assertions are behavioural: a player cannot steer a
