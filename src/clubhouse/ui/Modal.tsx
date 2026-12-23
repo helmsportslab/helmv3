@@ -6,6 +6,7 @@ import { useId, type ReactNode } from 'react';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
 import { CH_PALETTE_MS } from '../lib/motion';
 import { useSheetKeyboardFit } from './sheet-keyboard';
+import { useSheetBack } from '../lib/sheet-back';
 import { useSheetDrag, useSheetMedium } from '../lib/sheet-drag';
 import { useSheetTitleFlight } from '../lib/sheet-title-flight';
 import { useChPhone } from '../lib/use-phone';
@@ -14,7 +15,7 @@ import { Tooltip } from './Tooltip';
 
 /**
  * Dialog on the native <dialog> top layer: focus is trapped and Esc closes
- * for free, and focus returns to the opener. Desktop: a centred sheet (radius
+ * for free, focus returns to the opener, and Back closes it (lib/sheet-back.ts). Desktop: a centred sheet (radius
  * 20). Phone: a bottom sheet with a grab handle (see ui-controls.css) that
  * follows the finger down from its grab or header and closes past the
  * threshold (CH-1611). With reduced motion it fades and doesn't drag.
@@ -125,6 +126,7 @@ export function Modal({
   const close = () => {
     if (!busy) onClose();
   };
+  useSheetBack(open, close);
   const dim = useBackdropDismiss(ref, close);
 
   return (

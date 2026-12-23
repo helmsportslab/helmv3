@@ -23,18 +23,6 @@ import { plural } from '../lib/plural';
 
 const BOARD = '/golf/dashboard/coachhelm';
 
-/**
- * Where an old `/intelligence` address goes in Clubhouse (swap audit §14 D6). `?view=chat` is Ask; `?player=` opens the board on
- * that player, as it always has; anything else is the board. The Brief tab is gone (Dashboard cuts, 2026-11-07), and these loaders feed the Team board.
- */
-export function intelligenceTarget(q: URLSearchParams, player: string | null): string {
-  const next = new URLSearchParams();
-  if (player) next.set('player', player);
-  if (q.get('view') === 'chat') next.set('view', 'ask');
-  const query = next.toString();
-  return query ? `${BOARD}?${query}` : BOARD;
-}
-
 /** One focus area as the loader reads it (stable `golf_player_focus_areas` columns only). */
 export interface BriefFocusRow {
   id: string;

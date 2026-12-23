@@ -264,6 +264,7 @@ Each has a label too, because some are reached by one role only:
   or player gets Clubhouse's reset form in the same room (`SignedInReset`). A
   signed-out visitor is sent to `/golf/login?view=forgot`
 
-Every error page and the 404 outside the dashboard are drawn in the same room
-too (`GateError`, `GateNotFound`), so no GolfHelm address outside admin draws
+Every front door error page and the 404 outside the dashboard are drawn in the
+same room too (`GateErrorRoom`, `GateNotFound`), and a crash of the shell itself
+on the one small error screen (`PlainRouteError`), so no GolfHelm address outside admin draws
 anything but Clubhouse. `clubhouse:check` holds that.
