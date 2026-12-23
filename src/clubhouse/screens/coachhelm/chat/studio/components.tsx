@@ -15,6 +15,7 @@ import { DataTable } from './table';
 import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
+import { askAboutWords, legInWords, statInWords } from './ask-words';
 import { FEW_ATTEMPTS } from '../../../../lib/few-sample';
 import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
 import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps, StudioRunSheet } from './types';
@@ -66,7 +67,7 @@ export function Figure(p: StudioProps<'figure'>) {
       <ul className="ch-aks-fig__list">
         {p.data.figures.map((f) => (
           <li key={f.key} className="ch-aks-row">
-            <AskKey target={t} id={f.key} className="ch-aks-fig__cell" words={`Ask about this: ${f.label}, ${f.value}${f.sub ? ` ${f.sub}` : ''}`}>
+            <AskKey target={t} id={f.key} className="ch-aks-fig__cell" words={askAboutWords(`${f.said ?? f.label}, ${f.value}${f.sub ? ` ${f.saidSub ?? f.sub}` : ''}`)}>
               <b className="ch-aks-fig__value ch-num" data-tone={f.tone === 'plain' ? undefined : f.tone}>
                 {f.value}
               </b>
@@ -129,7 +130,7 @@ export function RankingList(p: StudioProps<'ranking'>) {
           const tone = RANK_TONE[r.tone] ?? null;
           return (
             <li key={r.id} className="ch-aks-row" data-on={highlight === r.id ? '' : undefined}>
-              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={`Ask about this: ${r.label}, ${label} ${r.display}${r.of ? `${r.of.startsWith('of ') ? '' : ','} ${r.of}` : ''}`}>
+              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={askAboutWords(`${r.label}, ${statInWords(label)} ${r.display}${r.of ? `${r.of.startsWith('of ') ? '' : ','} ${r.of}` : ''}`)}>
                 <span className="ch-aks-rank__n ch-num">{r.rank}</span>
                 <span className="ch-aks-rank__who">{r.label}</span>
                 {r.of && !shared && <small className="ch-aks-rank__of ch-num">{r.of}</small>}
@@ -177,7 +178,7 @@ export function Comparison(p: StudioProps<'comparison'>) {
     const pl = team.players[pi]!;
     return (
       <span className="ch-aks-row">
-        <AskKey target={t} id={pl.id} className="ch-aks-cmp__who" words={`Ask about this: ${pl.label} against the others on ${team.metrics.map((m) => m.label).join(', ')}`}>
+        <AskKey target={t} id={pl.id} className="ch-aks-cmp__who" words={askAboutWords(`${pl.label} against the others on ${team.metrics.map((m) => statInWords(m.label)).join(', ')}`)}>
           <b>{pl.label}</b>
           {pl.sample && <small>{pl.sample}</small>}
         </AskKey>
@@ -249,7 +250,7 @@ export function TrendFigure(p: StudioProps<'trend'>) {
       <Head title={trend.title} aside={trendReference(trend)} />
       <RuledTrend block={trend} drawIn={p.drawIn} />
       {/* The drawing says its first and last figure itself; the key says what a press does, and the question it writes says the rest. */}
-      <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={`Ask about this: ${trend.title}, ${trend.summary}`}>
+      <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={askAboutWords(trend.said ?? trend.summary)}>
         Ask about this trend
       </AskKey>
     </div>
@@ -288,7 +289,7 @@ export function Round(p: StudioProps<'round'>) {
         <ul>
           {list.map(({ h, d }) => (
             <li key={h.n}>
-              <AskKey target={t} id={`hole:${h.n}`} className="ch-aks-round__hole" words={`Ask about this: hole ${h.n}, ${toParWords(d, { short: true })}`}>
+              <AskKey target={t} id={`hole:${h.n}`} className="ch-aks-round__hole" words={askAboutWords(`hole ${h.n}, ${toParWords(d, { short: true })}`)}>
                 <b className="ch-num">{h.n}</b>
                 <span>{toParWords(d, { short: true })}</span>
               </AskKey>
@@ -382,7 +383,7 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
           const { from, to } = axis.span(tone ? l.value : 0);
           return (
             <li key={l.key} className="ch-aks-row" data-total={isTotal(l) && parts.length > 0 ? '' : undefined} data-on={highlight === l.key ? '' : undefined}>
-              <AskKey target={target} id={l.key} className="ch-aks-sg__row" words={`Ask about this: strokes gained ${l.label.toLowerCase()}, ${l.display}`}>
+              <AskKey target={target} id={l.key} className="ch-aks-sg__row" words={askAboutWords(`${legInWords(l.label)}, ${l.display}`)}>
                 <span className="ch-aks-sg__label">{l.label}</span>
                 {l.sample && !shared && <small className="ch-aks-rank__of ch-num">{l.sample}</small>}
                 <b className="ch-aks-sg__val ch-num" data-tone={tone ?? undefined}>
@@ -464,7 +465,7 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
     target,
     id,
     label: `${band} yards ${where}: ${c.value}${c.sample ? `, ${c.sample}` : ''}. Ask which shots.`,
-    words: `Ask about this: ${around ? 'the chips and pitches' : 'the approach shots'} from ${band} yards ${where}, ${c.value}${c.sample ? ` over ${c.sample}` : ''}${scope}. Which shots were they?`,
+    words: askAboutWords(`${around ? 'the chips and pitches' : 'the approach shots'} from ${band} yards ${where}, ${c.value}${c.sample ? ` over ${c.sample}` : ''}${scope}. Which shots were they?`),
   });
   const head = (finish: boolean) => (
     <tr>
@@ -559,7 +560,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
             const few = b.rate != null && b.attempts < FEW_ATTEMPTS;
             return (
               <li key={b.id} className="ch-aks-row">
-                <AskKey target={t} id={b.id} className="ch-aks-dist__row" words={`Ask about this: putts from ${b.label}${b.rate == null ? '' : `, ${rate}`}`}>
+                <AskKey target={t} id={b.id} className="ch-aks-dist__row" words={askAboutWords(`putts from ${b.label}${b.rate == null ? '' : `, ${rate}`}`)}>
                   <span className="ch-aks-dist__band">{b.label}</span>
                   <b className="ch-aks-dist__val ch-num">{rate ?? <NoData label="No putts" />}</b>
                   <small className="ch-aks-rank__of ch-num"> {b.attempts === 0 ? 'No putts' : plural(b.attempts, 'putt')}{few ? ', too few to read' : ''}</small>
@@ -596,7 +597,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
               className="ch-aks-dist__row"
               // With references, the row is one sentence for a screen reader: the figure, then each of them by name.
               label={r.ticks?.length ? `${r.label}: ${r.display}. ${r.ticks.map((k) => k.text).join('. ')}` : undefined}
-              words={`Ask about this: ${bands.title}, ${r.label}, ${r.display}${r.of ? ` ${r.of}` : ''}`}
+              words={askAboutWords(`${statInWords(bands.title)}, ${r.label}, ${r.display}${r.of ? ` ${r.of}` : ''}`)}
             >
               <span className="ch-aks-dist__band">{r.label}</span>
               <b className="ch-aks-dist__val ch-num" data-tone={BAND_TONE[r.tone]}>
@@ -652,7 +653,7 @@ export function Schedule(p: StudioProps<'schedule'>) {
                 {d.events.length === 0 && <li className="ch-aks-none">Nothing on the calendar.</li>}
                 {d.events.map((e) => (
                   <li key={e.id} className="ch-aks-row">
-                    <AskKey target={t} id={e.id} className="ch-aks-sched__event" words={`Ask about this: ${e.title}, ${dayWords(d.date)}${e.time ? `, ${e.time}` : ''}`}>
+                    <AskKey target={t} id={e.id} className="ch-aks-sched__event" words={askAboutWords(`${e.title}, ${dayWords(d.date)}${e.time ? `, ${e.time}` : ''}`)}>
                       <b>{e.title}</b>
                       <small className="ch-num">{[e.kindLabel ?? EVENT_WORD[e.kind], e.time ?? 'All day', e.place].filter(Boolean).join('\u00a0· ')}</small>
                       {e.replies && <small className="ch-num">{repliesWords(e.replies)}</small>}
@@ -702,7 +703,7 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
           <li key={r.id} className="ch-aks-row" data-in={cut != null && i < cut ? '' : undefined} data-cut={cut != null && i === cut - 1 && i < rows.length - 1 ? '' : undefined}>
             {/* Named by its face, left to right, with the words a listener needs added unseen inside the cells (SWP-02, WCAG
                 2.5.3): "Place 1 Eli Brandt 69 70 139 −5 to par. Ask about it." The spaces between cells are not drawn in a grid. */}
-            <AskKey target={t} id={r.id} className="ch-aks-board__row" words={`Ask about this: ${r.name} in ${title}${r.toPar == null ? '' : `, ${r.toPar === 'E' ? 'level par' : r.toPar}`}`}>
+            <AskKey target={t} id={r.id} className="ch-aks-board__row" words={askAboutWords(`${r.name} in ${title}${r.toPar == null ? '' : `, ${r.toPar === 'E' ? 'level par' : r.toPar}`}`)}>
               <span className="ch-aks-rank__n ch-num">
                 <span className="ch-sr-only">Place</span> {i + 1}
               </span>{' '}
@@ -748,7 +749,7 @@ function RunSheet({ sheet, size, target }: { sheet: StudioRunSheet; size: Studio
       <ol className="ch-aks-rows" aria-label="Blocks">
         {sheet.blocks.map((b) => (
           <li key={b.id} className="ch-aks-row">
-            <AskKey target={target} id={b.id} className="ch-aks-run__block" words={`Ask about this: ${b.title}${b.starts ? ` at ${b.starts}` : ''}, ${plural(b.minutes, 'minute')}, in ${sheet.title}`}>
+            <AskKey target={target} id={b.id} className="ch-aks-run__block" words={askAboutWords(`${b.title}${b.starts ? ` at ${b.starts}` : ''}, ${plural(b.minutes, 'minute')}, in ${sheet.title}`)}>
               <small className="ch-num">{b.starts ?? b.id}</small>
               <span>
                 <b>{b.title}</b>
@@ -812,7 +813,7 @@ export function OnRecord(p: StudioProps<'on_record'>) {
       <ul className="ch-aks-rows">
         {p.data.rows.map((r) => (
           <li key={r.label} className="ch-aks-row">
-            <AskKey target={t} id={r.label} className="ch-aks-record__row" words={`Ask about this: ${r.label}, ${r.value}`}>
+            <AskKey target={t} id={r.label} className="ch-aks-record__row" words={askAboutWords(`${r.label}, ${r.value}`)}>
               <b>{r.label}</b>
               {r.value}
             </AskKey>

@@ -93,7 +93,8 @@ describe('asking about an element', () => {
     expect(asks).toHaveLength(1);
     expect(asks[0]).toMatchObject({ kind: 'qualifier_board', read: 'r9' });
     expect(key.getAttribute('data-ask-ref')).toBe(askRef(asks[0]!));
-    expect(asks[0]!.words.startsWith('Ask about this: ')).toBe(true);
+    expect(asks[0]!.words.startsWith('Ask about ')).toBe(true);
+    expect(asks[0]!.words.startsWith('Ask about this:')).toBe(false);
   });
 
   it('names a hole of a round by its number', () => {
@@ -101,7 +102,7 @@ describe('asking about an element', () => {
     const round = STUDIO_SPECIMENS.find((s) => s.id === 'round')!;
     const { getAllByText } = render(<Studio part={round.part} size="full" read="r5" onAsk={(a) => asks.push(a)} />);
     fireEvent.click(getAllByText('2 over')[0]!.closest('button')!);
-    expect(asks[0]).toMatchObject({ kind: 'round', key: 'hole:7', words: 'Ask about this: hole 7, 2 over' });
+    expect(asks[0]).toMatchObject({ kind: 'round', key: 'hole:7', words: 'Ask about hole 7, 2 over' });
   });
 
   it('looks tappable only where it is: with no way to ask, no element is a key', () => {

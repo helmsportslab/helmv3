@@ -43,7 +43,7 @@ export function AskEvidencePanel({ focus, messages, phone, onClose, open = true 
           {/* The same studio the answer draws with, so a figure reads the same here as in the leaf; nothing asks from under a sheet. */}
           {model.tiles.length > 0 && (
             <div className="ch-aks-sec">
-              <Studio part={{ kind: 'figure', data: { title: null, figures: model.tiles.map((t) => ({ key: t.label, label: t.label, value: t.value, sub: t.sub, tone: t.tone })) } }} size={phone ? 'compact' : 'full'} />
+              <Studio part={{ kind: 'figure', data: { title: null, figures: model.tiles.map((t) => ({ key: t.label, label: t.label, said: t.said, value: t.value, sub: t.sub, tone: t.tone })) } }} size={phone ? 'compact' : 'full'} />
             </div>
           )}
           {model.trend && (

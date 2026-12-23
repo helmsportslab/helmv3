@@ -1,11 +1,12 @@
 'use client';
 import { formatFixed } from '../../../../lib/format';
 
+import { askAboutWords } from '../studio/ask-words';
 import type { HoleStripBlock, MissPatternBlock, SeasonCompareBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 
 /** S-ASK.toolcard.ask-about: a mark fills the composer and never sends. */
 export function askAbout(label: string) {
-  window.dispatchEvent(new CustomEvent('ch-ask-fill', { detail: `Ask about this: ${label}` }));
+  window.dispatchEvent(new CustomEvent('ch-ask-fill', { detail: askAboutWords(label) }));
 }
 
 const ANGLE: Record<string, number> = { long: 0, long_right: 45, right: 90, short_right: 135, short: 180, short_left: 225, left: 270, long_left: 315 };

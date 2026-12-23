@@ -9,6 +9,7 @@ import { ChartTable } from '../../../../ui/charts/ChartTable';
 import { linePath, lineY } from '../../../../ui/charts/Line';
 import { sampleSd } from '../../../../lib/stats-signal';
 import { AskKey, type AskTarget } from './ask';
+import { askAboutWords, legInWords } from './ask-words';
 import type { StudioLeg } from './types';
 
 /**
@@ -155,7 +156,7 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
       <ul className="ch-aks-hole__keys">
         {placed.map(({ at, leg }) => (
           <li key={at} style={{ left: `${((STATIONS[at].x + 2) / 322) * 100}%` }}>
-            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={`Ask about this: strokes gained ${leg.label.toLowerCase()}, ${leg.display}`}>
+            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={askAboutWords(`${legInWords(leg.label)}, ${leg.display}`)}>
               <span className="ch-sr-only">{legSaid(leg)}</span>
             </AskKey>
           </li>
