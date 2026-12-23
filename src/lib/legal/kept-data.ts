@@ -52,7 +52,7 @@ export const KEPT_DATA: readonly KeptData[] = [
   {
     id: 'account',
     title: 'Account details',
-    holds: 'Your name, email address, phone number if you give one, role, team and profile photo.',
+    holds: 'Your name, email address, phone number if you give one, role, team and profile photo. Your password is kept only as a scrambled code that nobody can read back.',
     why: 'To sign you in, show your team who you are and send the emails and alerts you asked for.',
     seenBy: 'You, your coaches and your teammates.',
     keptFor: WITH_ACCOUNT,
