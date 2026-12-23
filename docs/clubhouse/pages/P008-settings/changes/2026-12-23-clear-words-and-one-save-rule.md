@@ -1,6 +1,6 @@
 # P008 Settings — Changelog
 
-## 2026-12-23 — Clear words before leaving or deleting, and saves that keep each other
+## 2026-12-23 — Clear words before leaving, and one save rule
 
 ```text
 Design package: none
@@ -18,15 +18,16 @@ Held items:     the delete words are true once the two account deletion fixes ar
   the same 30 days.
 - **Leave team** says the rounds are kept, what is lost right away, and that a
   coach approves the way back.
-- **Team page.** The team timezone is in Team details on desktop too, and Default
-  tees and the timezone save as they are picked, as on the phone. On the phone
-  the school has its own row, and Copy link sits beside Copy code and Share.
+- **Team page.** The team timezone is in Team details on desktop too, and
+  Default tees and the timezone save as they are picked, as on the phone. On the
+  phone the school has its own row, and Copy link sits beside Copy code and
+  Share.
 - **Two people saving at once** both keep theirs: a card sends only the fields
   that changed.
 - **Timezones** list Arizona, whose clocks don't change.
 - **Division** offers a list and still takes anything typed.
-- **Two teams on one side** (a varsity and a JV) show their own names on the code
-  cards.
+- **Two teams on one side** (a varsity and a JV) show their own names on the
+  code cards.
 - **CoachHelm updates.** The phone has Mute push, Mute email and Reset. A round
   review is named as the coach's. With nothing saved, Settings shows the same
   amount of detail the notes are written with.

@@ -19981,11 +19981,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/golf/coach-notices.ts",
-          "anchor": "src/lib/supabase/untyped"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/lib/golf/dashboard-request-cache.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -24089,6 +24084,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/llm/compose.ts",
           "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/__tests__/unread-receipt.test.ts",
+          "anchor": "src/app/api/cron/v3/goal-suggestions-write/route"
         },
         {
           "kind": "import_graph",

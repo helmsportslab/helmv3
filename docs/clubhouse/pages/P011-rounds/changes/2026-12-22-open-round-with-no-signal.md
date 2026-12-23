@@ -22,7 +22,7 @@ Held items:     scoring with no signal after a cold open (APP-C04, second step)
 
 ### Verification
 
-- `src/test/static/offline-open-round.test.ts`,
+- `src/lib/__tests__/offline-open-round.test.ts`,
   `src/lib/native/__tests__/open-round.test.ts` and
   `src/clubhouse/screens/rounds/entry/__tests__/use-open-round.test.tsx`.
 - Not seen on a real iPhone: it needs a new app build.

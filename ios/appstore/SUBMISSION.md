@@ -5,7 +5,7 @@ description, the privacy answers, the review notes, the age form and the
 picture list live here and nowhere else. `RELEASE_CANDIDATE_2.0-11.md` holds
 the build runbook, and `APPSTORE-READINESS-2026-12-16.md` (repo root) says what
 still blocks submission.
-`src/test/lib/app-store-page.test.ts` checks this page against the project.
+`src/lib/__tests__/app-store-page.test.ts` checks this page against the project.
 
 Nick's own steps are in §14: archive and upload, paste this page, add the
 pictures, enter the review sign-ins, and press Submit.
@@ -115,13 +115,14 @@ Four lines, each one a player would notice. Fixes and inside work stay out.
 networks, no data brokers, no cross-company linking, and no App Tracking
 Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
-One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`.
-Both follow the one list in `src/lib/legal/kept-data.ts`, which also draws the
-privacy page; `kept-data.test.ts` fails when any of the three drifts. The Android
-data safety form in the Play Console is filled in by hand: give it the same change. **Every type is
-linked to the user, none is used for tracking.** Linked is the safe answer for
-the two analytics types too: Sentry sets the user id, and Datadog's page
-addresses carry user and player ids, so neither is anonymous enough to call
+One answer for App Store Connect, the same as
+`ios/App/App/PrivacyInfo.xcprivacy`. Both follow the one list in
+`src/lib/legal/kept-data.ts`, which also draws the privacy page;
+`kept-data.test.ts` fails when any of the three drifts. The Android data safety
+form in the Play Console is filled in by hand: give it the same change. **Every
+type is linked to the user, none is used for tracking.** Linked is the safe
+answer for the two analytics types too: Sentry sets the user id, and Datadog's
+page addresses carry user and player ids, so neither is anonymous enough to call
 "not linked".
 
 | App Store Connect type | Specifics | Purpose | Source |

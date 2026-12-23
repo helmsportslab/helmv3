@@ -1280,7 +1280,9 @@ async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ rou
   if (open?.[0]) return { success: false, error: FINISH_ROUND_FIRST, data: { roundId: open[0].id } };
 
   // The team's name, while the player can still read it.
-  const { data: team } = await supabase.from('golf_teams').select('name').eq('id', teamId).maybeSingle();
+  const { data: team, error: teamError } = await supabase.from('golf_teams').select('name').eq('id', teamId).maybeSingle();
+  // Unread, the coaches' line says "your team": no reason to keep the player on it.
+  if (teamError) await logServerError(`team name unread before leaving: ${describeError(teamError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
 
   const { error, count } = await supabase.from('golf_team_members').delete({ count: 'exact' }).eq('player_id', player.id).eq('team_id', teamId);
   if (error) {
@@ -1336,8 +1338,9 @@ async function haveILeftGolfTeamImpl(teamId: string): Promise<boolean> {
   const supabase = await createClient();
   const { user } = await getUserResilient(supabase);
   if (!user) return false;
-  const { data: player } = await supabase.from('golf_players').select('id').eq('user_id', user.id).maybeSingle();
-  return !!player && hasLeft(player.id, teamId);
+  const { data: player, error } = await supabase.from('golf_players').select('id').eq('user_id', user.id).maybeSingle();
+  if (error) await logServerError(`player unread after a leave with no answer: ${describeError(error)}`, { action: 'teams.haveILeftGolfTeam', featureArea: 'teams' }, 'warning');
+  return !error && !!player && hasLeft(player.id, teamId);
 }
 
 const observedHaveILeftGolfTeam = withAdminObserved('haveILeftGolfTeam', { sport: 'golf', feature: 'join_team_flow' }, haveILeftGolfTeamImpl);

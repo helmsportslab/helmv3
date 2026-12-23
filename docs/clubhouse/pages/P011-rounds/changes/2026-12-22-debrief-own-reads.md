@@ -16,7 +16,6 @@ Held items:     none
 - A player's round debrief takes its CoachHelm read, and the drill under it,
   from the server, and only from that player's own open reads.
 
-
 ### Verification
 
 - `src/lib/coachhelm/delivery/__tests__/own-reads-wiring.test.ts`.

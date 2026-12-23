@@ -1,6 +1,6 @@
 /**
  * The App Store picture set, in the order of ios/appstore/SUBMISSION.md §10. Data only, so a unit test
- * (src/test/lib/app-store-shots.test.ts) can hold each entry to the app and to that page: every marker names the file that
+ * (src/lib/__tests__/app-store-shots.test.ts) can hold each entry to the app and to that page: every marker names the file that
  * draws it and the words in that file, and a screen that loses them fails the test long before anyone needs a picture.
  */
 

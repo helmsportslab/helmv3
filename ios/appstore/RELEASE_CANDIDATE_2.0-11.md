@@ -61,9 +61,9 @@ From the `app-reviewer` pass of 2026-12-13 (guidelines fetched that day).
 | 4.2 minimum functionality | Every screen is the website; native extras are push, haptics, edge swipe, offline page, universal links, appearance sync | Honest review notes now (`SUBMISSION.md` §8); a native tab bar or a Live Activity next | Notes done; native work not started |
 | 1.2 user content | Team messages have no report or block | Report, block, coach remove, word filter, admin queue, terms clause | PR open (2026-12-16); migration and merge wait for Nick's yes |
 
-Guideline 4.2 is the likeliest rejection. The notes in `SUBMISSION.md` §8 list only native
-behaviour that exists; the build 9 notes claimed native tab-bar haptics, but
-the tab bar is drawn by the page.
+Guideline 4.2 is the likeliest rejection. The notes in `SUBMISSION.md` §8 list
+only native behaviour that exists; the build 9 notes claimed native tab-bar
+haptics, but the tab bar is drawn by the page.
 
 ## 5. What to enter in App Store Connect
 

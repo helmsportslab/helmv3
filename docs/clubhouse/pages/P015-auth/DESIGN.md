@@ -131,8 +131,8 @@ How it stays inside the rest of the doctrine:
 - Reduced motion, and Animations off in Settings, move nothing: every loop
   pauses, the camera stops short, the ball is on the green and the hand-off is a
   quick fade (CH-15605). Under the phone's own Reduce Motion the views and the
-  welcome still fade in over the quick beat; Animations off makes them instant. The phone camera stays at its
-  resting scale.
+  welcome still fade in over the quick beat; Animations off makes them instant.
+  The phone camera stays at its resting scale.
 - Loops pause when the tab is hidden (CH-15606).
 
 ## Haptic intent

@@ -16,11 +16,12 @@ Held items:     opening a former player's rounds (needs a database rule)
 - Leave team stops while the player has a round in progress on that team, and
   offers Continue round. Before, they left and the round could not be finished.
 - The coaches get a notice that the player left, linked to the roster. It says
-  the player's rounds no longer show in that team's Rounds, because Clubhouse shows a coach
-  only the rounds of players on the team now.
+  the player's rounds no longer show in that team's Rounds, because Clubhouse
+  shows a coach only the rounds of players on the team now.
 - When the connection drops before the answer arrives, the app asks the server
-  whether they have already left (a place made inactive is still a place), and says "You left the team" when they have. Leaving
-  twice is not a failure and tells the coaches once.
+  whether they have already left (a place made inactive is still a place), and
+  says "You left the team" when they have. Leaving twice is not a failure and
+  tells the coaches once.
 - The question before leaving says they lose the team chat too.
 - A player's Email and push list no longer has a CoachHelm row. CoachHelm
   updates, kind by kind, is the only switch for those, and it alone decides
