@@ -11,7 +11,9 @@
  */
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { resolveInsightFraming } from '@/lib/coachhelm/v3/engine/root-cause';
 import { isWorthSaving } from '@/lib/coachhelm/v3/engine/weakness-gate';
+import { attachMatchingDrills } from '@/lib/coachhelm/v3/insights/attach-drills';
 import { upsertInsightV3, GATED_OUT } from '@/lib/coachhelm/v3/insights/upsert-v3';
 import { notifyCompositeInsight } from '@/lib/coachhelm/v3/notifications/notify';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
@@ -602,6 +604,9 @@ export async function synthesizeForPlayer(playerId: string): Promise<SynthesisRe
       });
       if (upsertResult !== GATED_OUT) {
         result.rule_emitted += 1;
+        if (resolveInsightFraming(undefined, evidence) === 'leak') {
+          await attachMatchingDrills(supabase, upsertResult, evidence);
+        }
         if (isNewComposite) {
           await notifyCompositeInsight({ player_id: playerId, insight_id: upsertResult });
         }

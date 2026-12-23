@@ -49,6 +49,7 @@ import {
 } from './root-cause';
 import { loadRootCauseContext } from './root-cause-context';
 import { isWorthSaving } from './weakness-gate';
+import { attachMatchingDrills } from '@/lib/coachhelm/v3/insights/attach-drills';
 import { attachTeamPool } from '@/lib/coachhelm/v3/team-pool/attach';
 
 import type { Diagnosis, DiagnosisDriver, InsightCause, InsightCoachCopy, InsightEvidence } from '@/lib/coachhelm/core/insights/types';
@@ -862,6 +863,8 @@ export abstract class BaseGenerator<A extends GeneratorAggregate = GeneratorAggr
         // ADD a row, not evidence the old rows are stale. No retraction.
         return { id: null, gated: true, status: 'gated' };
       }
+      // CH-C33: a weakness gets the library's matching drills; a strength needs none.
+      if (rooted) await attachMatchingDrills(supabase, result, evidence);
       // Fresh row written — retract siblings in scope it superseded (e.g.
       // a data-derived signature suffix moved: old band/pattern row goes).
       const retracted = await this.retractStaleInScope(

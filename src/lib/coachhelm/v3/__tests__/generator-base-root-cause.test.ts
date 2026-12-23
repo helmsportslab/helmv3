@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const upsertInsightV3Mock = vi.fn();
 const loadRootCauseContextMock = vi.fn();
+const attachMatchingDrillsMock = vi.fn();
 const logServerErrorMock = vi.fn();
 const logServerEventMock = vi.fn();
 
@@ -18,6 +19,7 @@ vi.mock('@/lib/coachhelm/v3/insights/upsert-v3', () => ({
   V3_SIGNATURE_PREFIX: 'v3:',
   GATED_OUT: '__gated_out__',
 }));
+vi.mock('@/lib/coachhelm/v3/insights/attach-drills', () => ({ attachMatchingDrills: (...a: unknown[]) => attachMatchingDrillsMock(...a) }));
 vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({ loadStandingForMetric: vi.fn(async () => null) }));
 vi.mock('@/lib/coachhelm/v3/counterfactual/compute', () => ({ computeCounterfactual: vi.fn(() => null) }));
 vi.mock('@/lib/coachhelm/v3/counterfactual/baseline-loader', () => ({ loadPlayerScoringBaseline: vi.fn(async () => 72) }));
@@ -144,6 +146,14 @@ describe('BaseGenerator.run() — root cause', () => {
     expect('diagnosis' in written().evidence).toBe(false);
     expect('cause' in written().evidence).toBe(false);
     expect(loadRootCauseContextMock).not.toHaveBeenCalled();
+  });
+
+  it('a saved weakness is given its drills; a strength is not (CH-C33)', async () => {
+    await new ApproachLikeGenerator().run();
+    expect(attachMatchingDrillsMock).toHaveBeenCalledWith(expect.anything(), 'row-1', expect.objectContaining({ metric: 'approach_proximity_50_125ft' }));
+    attachMatchingDrillsMock.mockClear();
+    await new ApproachLikeGenerator({ framing: 'strength' }).run();
+    expect(attachMatchingDrillsMock).not.toHaveBeenCalled();
   });
 
   it('a value-derived strength (at/above the benchmark) also ships no diagnosis', async () => {

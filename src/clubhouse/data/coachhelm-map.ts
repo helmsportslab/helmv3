@@ -253,8 +253,9 @@ function spanFor(ev: InsightEvidence): string | null {
   return since ? `${count} since ${since}` : count;
 }
 
-function weekFor(ins: EvidenceInsight, unit: ReturnType<typeof buildInsightUnit>, drillText: string | null | undefined, say: (text: string) => string, keep: (text: string | null | undefined) => string | null | undefined): ChHelmWeek | null {
-  const drill = ins.drills?.[0];
+function weekFor(ins: EvidenceInsight, kind: ChKind, unit: ReturnType<typeof buildInsightUnit>, drillText: string | null | undefined, say: (text: string) => string, keep: (text: string | null | undefined) => string | null | undefined): ChHelmWeek | null {
+  // A read can turn from a weakness into a strength and still hold its drills: there is nothing left to fix.
+  const drill = kind === 'strength' ? undefined : ins.drills?.[0];
   if (drill) {
     const minutes = num(drill.duration_min);
     const meta = [minutes != null && minutes > 0 ? `${minutes} min` : null, drill.difficulty?.trim() || null].filter(Boolean).join(' · ');
@@ -383,7 +384,7 @@ export function toChInsight(
       // The generators' Title Case label in the symptom is set in sentence case first, then in the viewer's voice.
       say: (text: string) => say(sentenceCase(text)),
     }),
-    week: kind === 'note' ? null : weekFor(ins, unit, extra.drillText, say, forCoach ? (t) => t : (t) => withoutGuessedCause(t, ev)),
+    week: kind === 'note' ? null : weekFor(ins, kind, unit, extra.drillText, say, forCoach ? (t) => t : (t) => withoutGuessedCause(t, ev)),
     lifecycle: (LIFECYCLES.includes(ins.lifecycle_state) ? ins.lifecycle_state : 'detected') as ChHelmLifecycle,
     metric: ev.metric,
     current: kind === 'note' ? null : you,
