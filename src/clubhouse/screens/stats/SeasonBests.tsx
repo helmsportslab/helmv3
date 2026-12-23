@@ -20,7 +20,7 @@ export function SeasonBests({ bests, filter, longestError, covered }: { bests: C
         </div>
       </div>
       {bests.length === 0 && !longestError ? (
-        <EmptyState code="CH-4307" compact title="No season bests yet." body="Low round, most birdies and the rest appear once rounds are posted." />
+        <EmptyState code="CH-4307" compact kind="first-run" title="No season bests yet." body="Low round, most birdies and the rest appear once rounds are posted." />
       ) : (
         bests.map((b) => (
           <div key={b.label} className="ch-best__r">
