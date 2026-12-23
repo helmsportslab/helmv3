@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1967 controls in 446 files; 21 forward their caller's id.
+1969 controls in 446 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -78,9 +78,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
-- CTL-P001-084 62 `Button` "Not now" (button, onClick)
-- CTL-P001-085 65 `Button` "Allow" (button, onClick)
-- CTL-P001-086 84 `a` "Read the privacy policy" (link, onClick, href)
+- CTL-P001-084 65 `Button` "Not now" (button, onClick)
+- CTL-P001-085 68 `Button` "Allow" (button, onClick)
+- CTL-P001-086 88 `a` "Read the privacy policy" (link, onClick, href)
 
 ### `src/clubhouse/shell/DemoTour.tsx`
 
@@ -1952,7 +1952,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-319 controls.
+321 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1982,12 +1982,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 406 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 567 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 571 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 601 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 607 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 623 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-345 409 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 570 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 574 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 604 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 610 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 626 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2295,16 +2295,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/file/cards.tsx`
 
-- CTL-P013-158 83 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
-- CTL-P013-159 103 `button` "Open the read: {title}" (button, onClick)
-- CTL-P013-160 186 `Button` "Message {first}" (button, href)
-- CTL-P013-161 213 `Button` "{Assigning|Assign as focus}" (button, onClick)
-- CTL-P013-162 428 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
-- CTL-P013-163 444 `button` "{word} {title} {join}" (button, onClick)
-- CTL-P013-164 491 `button` "{Undoing|Undo}" (button, onClick)
-- CTL-P013-165 527 `button` "Working {title} {meta}" (button, onClick)
-- CTL-P013-166 568 `button` "Edit plan" (button, onClick)
-- CTL-P013-167 578 `Button` "Set a plan" (button, onClick)
+- CTL-P013-158 84 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
+- CTL-P013-159 104 `button` "Open the read: {title}" (button, onClick)
+- CTL-P013-160 187 `Button` "Message {first}" (button, href)
+- CTL-P013-161 214 `Button` "{Assigning|Assign as focus}" (button, onClick)
+- CTL-P013-162 429 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
+- CTL-P013-163 445 `button` "{word} {title} {join}" (button, onClick)
+- CTL-P013-350 478 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
+- CTL-P013-351 487 `button` "{learningText}" (button, onClick)
+- CTL-P013-164 546 `button` "{Undoing|Undo}" (button, onClick)
+- CTL-P013-165 583 `button` "Working {title} {meta}" (button, onClick)
+- CTL-P013-166 624 `button` "Edit plan" (button, onClick)
+- CTL-P013-167 634 `Button` "Set a plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/parts.tsx`
 
