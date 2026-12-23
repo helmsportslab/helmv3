@@ -56,7 +56,7 @@ export function TasksTile({
           <b>{coach ? 'No tasks right now' : 'Nothing to do'}</b>
           {coach ? <span>Tasks you assign land on each player’s calendar as a deadline.</span> : null}
           {coach && onAssign ? (
-            <button data-ctl="CTL-P010-111" type="button" className="ch-sl-btn" data-slips-act onClick={onAssign}>
+            <button data-ctl="CTL-P010-113" type="button" className="ch-sl-btn" data-slips-act onClick={onAssign}>
               New task
             </button>
           ) : null}

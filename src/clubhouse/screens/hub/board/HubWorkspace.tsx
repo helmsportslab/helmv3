@@ -322,10 +322,10 @@ export function HubWorkspace({
         requestClose();
       }}
     >
-      <div data-ctl="CTL-P010-102" ref={scrim} className="ch-sl-ws__scrim" onClick={requestClose} aria-hidden="true" />
+      <div data-ctl="CTL-P010-104" ref={scrim} className="ch-sl-ws__scrim" onClick={requestClose} aria-hidden="true" />
       <div ref={panel} className="ch-sl-ws__panel">
         <header className="ch-sl-ws__head">
-          <button data-ctl="CTL-P010-103" type="button" className="ch-sl-ws__close" onClick={requestClose}>
+          <button data-ctl="CTL-P010-105" type="button" className="ch-sl-ws__close" onClick={requestClose}>
             <Icon icon={X} size={16} />
             <span>Close</span>
           </button>

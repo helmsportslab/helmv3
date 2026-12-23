@@ -56,7 +56,7 @@ export function PassTile({
           <b>No trips planned</b>
           {coach ? <span>Plan one and the team gets the itinerary.</span> : null}
           {coach && onPlan ? (
-            <button data-ctl="CTL-P010-107" type="button" className="ch-sl-btn is-wide" data-slips-act onClick={onPlan}>
+            <button data-ctl="CTL-P010-109" type="button" className="ch-sl-btn is-wide" data-slips-act onClick={onPlan}>
               Plan a trip
             </button>
           ) : null}
@@ -77,13 +77,13 @@ export function PassTile({
   const pager =
     trips.length > 1 ? (
       <span className="ch-sl-pager ch-num" data-slips-act>
-        <button data-ctl="CTL-P010-108" type="button" aria-label="Previous trip" disabled={i === 0} onClick={() => page(-1)}>
+        <button data-ctl="CTL-P010-110" type="button" aria-label="Previous trip" disabled={i === 0} onClick={() => page(-1)}>
           <Icon icon={ChevronLeft} size={16} />
         </button>
         <span>
           {i + 1} of {trips.length}
         </span>
-        <button data-ctl="CTL-P010-109" type="button" aria-label="Next trip" disabled={i >= trips.length - 1} onClick={() => page(1)}>
+        <button data-ctl="CTL-P010-111" type="button" aria-label="Next trip" disabled={i >= trips.length - 1} onClick={() => page(1)}>
           <Icon icon={ChevronRight} size={16} />
         </button>
         <span className="ch-sr-only" aria-live="polite">

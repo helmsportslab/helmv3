@@ -35,7 +35,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
           <b>No files yet</b>
           {coach ? <span>Practice plans you publish land here too.</span> : null}
           {coach && onAdd ? (
-            <button data-ctl="CTL-P010-104" type="button" className="ch-sl-btn" data-slips-act onClick={onAdd}>
+            <button data-ctl="CTL-P010-106" type="button" className="ch-sl-btn" data-slips-act onClick={onAdd}>
               Add files
             </button>
           ) : null}

@@ -110,7 +110,7 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
           <b>{coach ? 'No rounds posted yet' : 'No rounds posted yet'}</b>
           <span>{coach ? 'Rounds your players post show up here, newest first.' : 'Post a round and it shows up here.'}</span>
           {!coach && post ? (
-            <Link data-ctl="CTL-P010-110" href={post} className="ch-sl-btn" data-slips-act>
+            <Link data-ctl="CTL-P010-112" href={post} className="ch-sl-btn" data-slips-act>
               <Icon icon={Flag} size={16} />
               Post a round
             </Link>

@@ -44,7 +44,7 @@ export function RoundsWorkspace({ data, covered }: { data: ChTeamHub; covered: b
               return (
                 <li key={r.id}>
                   {href ? (
-                    <Link data-ctl="CTL-P010-114" href={href} className="ch-sl-ws__row">
+                    <Link data-ctl="CTL-P010-116" href={href} className="ch-sl-ws__row">
                       {inner}
                     </Link>
                   ) : (
@@ -56,7 +56,7 @@ export function RoundsWorkspace({ data, covered }: { data: ChTeamHub; covered: b
           </ul>
         )}
         {all ? (
-          <Link data-ctl="CTL-P010-115" href={all} className="ch-sl-ws__more">
+          <Link data-ctl="CTL-P010-117" href={all} className="ch-sl-ws__more">
             Open Team rounds
           </Link>
         ) : null}

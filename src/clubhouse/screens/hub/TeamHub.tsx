@@ -20,6 +20,7 @@ import { PhoneTop } from '../../shell/phone-chrome';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
+import { TripTravelersSheet } from './trip-travelers';
 import { HubNext, type HubNextProps } from './next/HubNext';
 import { HubBoard } from './board/HubBoard';
 import { CreateMenu, type CreateActions } from './board/CreateMenu';
@@ -67,6 +68,20 @@ async function optimistic<T>(apply: () => void, undo: () => void, write: () => P
  * done each. Every change is optimistic where it can be undone by a failure,
  * and every failure keeps what was typed (useAction's toasts, D-69).
  */
+/** What the delete question knows about the posts a file is attached to; `posts` null with `checking` off is a read that failed. */
+type FilePosts = { file: string; checking: boolean; posts: string[] | null };
+
+function deleteFileBody(used: FilePosts | null): string {
+  const plain = 'Players can no longer open it. This can’t be undone.';
+  if (!used) return plain;
+  if (used.checking) return `Checking which posts use it. ${plain}`;
+  if (!used.posts) return `We couldn’t check which posts use it. ${plain}`;
+  if (!used.posts.length) return plain;
+  const [first, second, ...more] = used.posts.map((t) => `“${t}”`);
+  const names = !second ? first : more.length ? `${first}, ${second} and ${plural(more.length, 'more post')}` : `${first} and ${second}`;
+  return `It’s attached to ${names}. Players can no longer open it there or in Documents. This can’t be undone.`;
+}
+
 export function TeamHub({
   data,
   writes = LIVE_HUB_WRITES,
@@ -119,6 +134,7 @@ export function TeamHub({
   const [tripOpen, setTripOpen] = useState(false);
   // The trip open in the edit sheet.
   const [editingTrip, setEditingTrip] = useState<ChHubTrip | null>(null);
+  const [editingTravelers, setEditingTravelers] = useState<ChHubTrip | null>(null);
   const [assign, setAssign] = useState(false);
   // A post or a task drawn the moment it is sent (F-0045), until the page's next read brings the real row.
   const [provAnns, setProvAnns] = useState<ChHubAnnouncement[]>([]);
@@ -128,8 +144,11 @@ export function TeamHub({
     setReadFor(data);
     setProvAnns([]);
     setProvTasks([]);
+    // The read says who acknowledged what, and a coach may have asked again since: only a Got it still saving outlives it.
+    setAcked((ids) => new Set([...ids].filter((id) => pendingWrites.has(`ack:${id}`))));
   }
   const [confirm, setConfirm] = useState<Pending>(null);
+  const [usedBy, setUsedBy] = useState<FilePosts | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -181,6 +200,7 @@ export function TeamHub({
       },
     ));
   const confirmedAck = useRef(new Set<string>());
+  useEffect(() => confirmedAck.current.clear(), [data]);
   const ack = (a: ChHubAnnouncement) => guarded(`ack:${a.id}`, () => optimistic(
     () => setAcked(withId(a.id)),
     () => setAcked(confirmedAck.current.has(a.id) ? withId(a.id) : withoutId(a.id)),
@@ -217,8 +237,12 @@ export function TeamHub({
   // The next trip whose travelers are known: the "<trip> travelers" audience in New announcement.
   // A trip deleted this visit leaves at once; the page's read follows.
   const tripRows = useMemo(() => data.trips.rows.filter((t) => !gone.has(t.id)), [data.trips.rows, gone]);
-  const travelTrip = tripRows.find((t) => t.upcoming && t.travelerIds && t.travelerIds.length > 0);
+  // A whole-team trip is left out: its travelers are the Whole team audience already.
+  const travelTrip = tripRows.find((t) => t.upcoming && !t.wholeTeam && t.travelerIds && t.travelerIds.length > 0);
   const travelAudience = travelTrip?.travelerIds ? { label: `${travelTrip.name} travelers`, ids: travelTrip.travelerIds } : undefined;
+  // Plan a trip opens on the next tournament nobody has planned a trip for (soonest first). With trips that didn't load,
+  // which one that is can't be told, so it opens on none.
+  const nextTournament = data.trips.error ? null : (data.tripEvents.rows.find((e) => e.tournament && !tripRows.some((t) => t.eventId === e.id))?.id ?? null);
   const taskDone = (t: ChHubTask) => (t.status === 'completed' || done.has(t.id)) && !undone.has(t.id);
   const open = useAction(
     'hub.openDocument',
@@ -353,7 +377,22 @@ export function TeamHub({
     if (confirm) void remove.run(confirm);
   };
   // CH-10702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
-  const askDelete = (p: NonNullable<Pending>) => setConfirm(p);
+  const askDelete = (p: NonNullable<Pending>) => {
+    setConfirm(p);
+    // A file can be attached to posts, and the delete takes it out of them: the question names them (HUB-C05).
+    setUsedBy(null);
+    if (p.kind !== 'file' || p.f.planId || !writes.documentPosts) return;
+    const file = p.f.id;
+    const know = (posts: string[] | null) => setUsedBy((u) => (u?.file === file ? { file, checking: false, posts } : u));
+    setUsedBy({ file, checking: true, posts: null });
+    void writes
+      .documentPosts(file)
+      .then((res) => know(res.success ? (res.data?.posts ?? []).map((x) => x.title) : null))
+      .catch((err: unknown) => {
+        chReport(err, { surface: 'hub.documents', action: 'documentPosts', severity: 'low' });
+        know(null);
+      });
+  };
 
   const anns = useMemo(
     () => [...provAnns, ...data.announcements.rows.filter((a) => !gone.has(a.id)).map((a) => (edited.has(a.id) ? { ...a, ...edited.get(a.id) } : a))],
@@ -543,6 +582,7 @@ export function TeamHub({
     tripGone,
     onPlanTrip: coach ? planTrip : undefined,
     onEditTrip: coach ? setEditingTrip : undefined,
+    onEditTravelers: coach && writes.setTripTravelers ? setEditingTravelers : undefined,
     onDeleteTrip: coach ? (t) => askDelete({ kind: 'trip', t }) : undefined,
     replies,
     replyPending,
@@ -623,7 +663,10 @@ export function TeamHub({
             onDone={refresh}
             edit={{ announcement: editing, write: writes.editAnnouncement, onSaved: (id, change) => setEdited((m) => new Map(m).set(id, change)) }}
           />
-          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} write={writes.planTrip} writeTravelers={writes.setTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} startEvent={nextTournament} write={writes.planTrip} writeTravelers={writes.setTravelers} writeTripTravelers={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          {writes.setTripTravelers && (
+            <TripTravelersSheet trip={editingTravelers} onClose={() => setEditingTravelers(null)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          )}
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
           <ConfirmDelete
@@ -637,11 +680,15 @@ export function TeamHub({
                   ? `${confirm.t.done ? `It leaves ${plural(confirm.t.done[1], 'player’s list', 'players’ lists')}` : 'It leaves every player’s list'}, done or not. This can’t be undone.`
                   : confirm?.kind === 'trip'
                     ? 'Players stop seeing the itinerary. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.'
-                    : 'Players can no longer open it. This can’t be undone.'
+                    : deleteFileBody(usedBy)
             }
             code={confirm?.kind === 'ann' ? 'CH-10501' : confirm?.kind === 'task' ? 'CH-10502' : confirm?.kind === 'trip' ? 'CH-10504' : 'CH-10503'}
             pending={remove.pending}
-            onCancel={() => setConfirm(null)}
+            checking={usedBy?.checking}
+            onCancel={() => {
+              setConfirm(null);
+              setUsedBy(null);
+            }}
             onConfirm={onConfirmDelete}
           />
         </>

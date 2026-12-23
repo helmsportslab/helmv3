@@ -81,7 +81,7 @@ export function NoticeTile({
           <b>Nothing posted yet</b>
           {coach ? <span>Pin pairings, tee times and changes here.</span> : null}
           {coach && onCompose ? (
-            <button data-ctl="CTL-P010-105" type="button" className="ch-sl-btn" data-slips-act onClick={onCompose}>
+            <button data-ctl="CTL-P010-107" type="button" className="ch-sl-btn" data-slips-act onClick={onCompose}>
               Post
             </button>
           ) : null}
@@ -108,7 +108,7 @@ export function NoticeTile({
       ) : null}
       {!coach && a.needAck ? (
         <>
-          <button data-ctl="CTL-P010-106"
+          <button data-ctl="CTL-P010-108"
             type="button"
             className={'ch-sl-btn' + (acked && !ackPending(a) ? ' is-done' : '')}
             data-slips-act

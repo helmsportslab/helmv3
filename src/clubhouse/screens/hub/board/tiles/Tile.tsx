@@ -54,7 +54,7 @@ export function Tile({
     setPressed(false);
   };
   return (
-    <section data-ctl="CTL-P010-112"
+    <section data-ctl="CTL-P010-114"
       ref={ref}
       className={'ch-sl-tile' + (pressed ? ' is-pressed' : '') + (className ? ` ${className}` : '')}
       data-slips-tile={index}
@@ -75,7 +75,7 @@ export function Tile({
     >
       <div className="ch-sl-h">
         <h2 id={`ch-sl-${tab}-t`} className="ch-sl-title">
-          <button data-ctl="CTL-P010-113" type="button" className="ch-sl-open" aria-label={label} onClick={() => ref.current && open(tab, ref.current)}>
+          <button data-ctl="CTL-P010-115" type="button" className="ch-sl-open" aria-label={label} onClick={() => ref.current && open(tab, ref.current)}>
             {title}
           </button>
         </h2>

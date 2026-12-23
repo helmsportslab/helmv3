@@ -294,3 +294,59 @@ describe('Team Hub board', () => {
     expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Second Invitational');
   });
 });
+
+// HUB-C05: a deleted file used to leave its posts without a word, for the coach asking and for the players reading.
+describe('Team Hub · a file that posts use', () => {
+  const askToDelete = async (user: ReturnType<typeof userEvent.setup>, file: string) => {
+    await user.click(screen.getByRole('button', { name: `More for ${file}` }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete file' }));
+    return screen.findByRole('alertdialog', { name: `Delete “${file}”?` });
+  };
+  const posts = (...titles: string[]) => vi.fn(() => Promise.resolve({ success: true, data: { posts: titles.map((title, i) => ({ id: `a${i}`, title })) } }));
+
+  it('the delete question names the post the file is attached to', async () => {
+    const w = { ...writes(), documentPosts: posts('Pairings are up') };
+    const { user } = show(PREVIEW_HUB_COACH, 'docs', w);
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(await within(ask).findByText(/It’s attached to “Pairings are up”\. Players can no longer open it there or in Documents\. This can’t be undone\./)).toBeTruthy();
+    expect(w.documentPosts).toHaveBeenCalledWith('d7');
+  });
+
+  it('names two posts and counts the rest', async () => {
+    const { user } = show(PREVIEW_HUB_COACH, 'docs', { ...writes(), documentPosts: posts('One', 'Two', 'Three', 'Four') });
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(await within(ask).findByText(/It’s attached to “One”, “Two” and 2 more posts\./)).toBeTruthy();
+  });
+
+  it('holds Delete until the posts are known, and says so when they can’t be read', async () => {
+    let answer: (v: { success: boolean }) => void = () => {};
+    const { user, w } = show(PREVIEW_HUB_COACH, 'docs', { ...writes(), documentPosts: vi.fn(() => new Promise<{ success: boolean }>((r) => (answer = r))) });
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(within(ask).getByText(/Checking which posts use it/)).toBeTruthy();
+    const del = within(ask).getByRole('button', { name: 'Delete file' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    answer({ success: false });
+    expect(await within(ask).findByText(/We couldn’t check which posts use it\./)).toBeTruthy();
+    expect(del.disabled).toBe(false);
+    await user.click(del);
+    expect(w.deleteDocument).toHaveBeenCalledWith('d7');
+  });
+
+  const withPost = (data: ChTeamHub, change: Partial<ChTeamHub['announcements']['rows'][number]>): ChTeamHub => ({
+    ...data,
+    announcements: { error: false, rows: data.announcements.rows.map((a, i) => (i === 0 ? { ...a, documentCount: 0, ...change } : a)) },
+  });
+
+  it('the post says an attachment was removed, for the player and the coach', () => {
+    show(withPost(PREVIEW_HUB_PLAYER, { removedFiles: 1 }), 'ann');
+    expect(screen.getByText('1 attachment was removed')).toBeTruthy();
+    cleanupAll();
+    show(withPost(PREVIEW_HUB_COACH, { removedFiles: 2 }), 'ann');
+    expect(screen.getByText('2 attachments were removed')).toBeTruthy();
+  });
+
+  it('an edited post says when', () => {
+    show(withPost(PREVIEW_HUB_PLAYER, { edited: 'Today 3:10 PM' }), 'ann');
+    expect(screen.getByText(/· Edited Today 3:10 PM/)).toBeTruthy();
+  });
+});
