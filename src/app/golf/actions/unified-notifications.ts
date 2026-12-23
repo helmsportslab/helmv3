@@ -38,7 +38,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
 import {
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
@@ -90,21 +90,6 @@ export interface UnifiedNotificationsResult {
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
-const INSIGHT_ID_CHUNK = 100;
-
-async function visibleInsightIds(supabase: ServerClient, ids: readonly string[]): Promise<Set<string> | null> {
-  const visible = new Set<string>();
-  for (let i = 0; i < ids.length; i += INSIGHT_ID_CHUNK) {
-    const chunk = ids.slice(i, i + INSIGHT_ID_CHUNK);
-    const { data, error } = await applyInsightVisibility(
-      supabase.from('golf_coach_insights').select('id').in('id', chunk),
-    );
-    if (error) return null;
-    for (const row of data ?? []) visible.add(row.id);
-  }
-  return visible;
-}
-
 /** Ids of the user's CoachHelm receipts whose insight is no longer visible,
  *  and how many of those are unread. */
 async function expiredReceipts(
@@ -127,7 +112,7 @@ async function expiredReceipts(
     const insightIds = [...new Set(rows.map((r) => insightIdOfReceipt(r.data)).filter((id): id is string => !!id))];
     if (insightIds.length === 0) return none;
 
-    const visible = await visibleInsightIds(supabase, insightIds);
+    const visible = await visibleReadIds(supabase, userId, insightIds);
     if (!visible) return none;
     return partitionExpiredReceipts(rows, visible);
   } catch {

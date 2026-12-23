@@ -5,6 +5,7 @@ import { Pencil } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import type { ChHubTrip } from '../../data/hub';
 import { Button } from '../../ui/Button';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { normalise, useAction } from '../../lib/use-action';
 import { Field, TRANSPORTS } from './sheets';
@@ -122,16 +123,30 @@ export function TripEditSheet({
     </Field>
   );
 
+  const guard = useDiscardGuard({
+    open,
+    dirty: JSON.stringify(v) !== JSON.stringify(draftOf(t)),
+    busy: save.pending,
+    // The same trip opened again keeps this form, so what was let go is put back to the trip as saved.
+    onClose: () => {
+      setV(draftOf(t));
+      setTried(false);
+      onClose();
+    },
+  });
+
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={save.pending}
       icon={Pencil}
       title="Edit trip"
       description={t ? `${t.name}${t.dates ? ` · ${t.dates}` : ''}` : undefined}
       footer={
         <>
-          <Button data-ctl="CTL-P010-047" variant="ghost" onClick={onClose} disabled={save.pending}>
+          <Button data-ctl="CTL-P010-047" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P010-048" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
@@ -163,5 +178,7 @@ export function TripEditSheet({
         <button data-ctl="CTL-P010-050" type="submit" hidden />
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }

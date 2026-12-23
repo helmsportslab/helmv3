@@ -15,6 +15,7 @@ type Fake = { currentTime: number; cancel: ReturnType<typeof vi.fn>; pause: Retu
 type Call = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions };
 let calls: Call[] = [];
 let anims: Fake[] = [];
+let refused: typeof import('../../lib/refused-move');
 
 beforeEach(() => {
   calls = [];
@@ -45,7 +46,8 @@ afterEach(() => {
 /** Fresh modules for each test (nav-motion keeps the copies beneath in module state), React included. */
 async function setup() {
   vi.resetModules();
-  const [{ render }, nav, { useRouteSwipe }] = await Promise.all([import('@testing-library/react'), import('../../lib/nav-motion'), import('../use-route-swipe')]);
+  const [{ render }, nav, { useRouteSwipe }, moves] = await Promise.all([import('@testing-library/react'), import('../../lib/nav-motion'), import('../use-route-swipe'), import('../../lib/refused-move')]);
+  refused = moves;
   nav.chNavShown('/golf/dashboard/roster');
   const go = document.getElementById('go')!;
   go.addEventListener('click', (e) => e.preventDefault());
@@ -123,5 +125,33 @@ describe('a pushed route page let go by the back swipe (MOTION-AND-VISUAL 3.3)',
     touch('touchmove', W() * 0.3, (t += 16));
     touch('touchmove', W() * 0.8, t + 16);
     expect(haptics.haptic).not.toHaveBeenCalled();
+  });
+});
+
+describe('a Back that is refused with no signal (every-page-01)', () => {
+  /** Lets the slide's timer press Back, then the two frames the finish waits. */
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r, 312 + 80 + 20));
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+  };
+  const tapBack = async (onPress: () => void) => {
+    await setup();
+    const back = document.querySelector<HTMLButtonElement>('.ch-pbar__back')!;
+    const pressed = vi.fn(onPress);
+    back.addEventListener('click', pressed);
+    back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    await settle();
+    expect(pressed).toHaveBeenCalledTimes(1);
+    return calls.filter((c) => c.el === page());
+  };
+
+  it('brings the page straight home instead of leaving the copy beneath up until the wait runs out', async () => {
+    const slides = await tapBack(() => void refused.noteRefusedMove());
+    expect(slides).toHaveLength(2);
+    expect(slides[1]!.keyframes.at(-1)).toMatchObject({ translate: '0px 0' });
+  });
+
+  it('a Back that was let through waits for its page, as before', async () => {
+    expect(await tapBack(() => {})).toHaveLength(1);
   });
 });

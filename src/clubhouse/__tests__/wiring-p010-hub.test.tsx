@@ -134,6 +134,30 @@ describe('a player’s trips: the event comes from the itinerary, not the aggreg
     ]);
   });
 
+  // team-hub-12: a player left off a trip read its rooms, flight, bus time and notes on Travel.
+  it('a trip the player is not on carries its name, dates and place only', async () => {
+    const full = {
+      ...summary([{ id: 'tr1' }]).trips[0]!, departure_time: '07:00:00', return_time: '18:30:00', departure_location: 'North lot', hotel_name: 'Harbor Inn',
+      gear_list: ['Rain gear'], room_assignments: { text: 'Room 1: two players' }, flight_info: { text: 'Gate 4' }, notes: 'Van keys with the captain', uniform_requirements: 'Navy polo',
+    };
+    actions.summary.mockResolvedValue({ ...summary([]), trips: [full, { ...full, id: 'tr2' }] });
+    tables.current = {
+      golf_teams: team,
+      golf_team_members: { data: [] },
+      golf_travel_itineraries: { data: [{ id: 'tr1', event_id: 'e1' }, { id: 'tr2', event_id: 'e2' }] },
+      golf_event_attendance: { data: [{ event_id: 'e1' }] },
+      golf_events: { data: [] },
+    };
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    const [on, off] = data.trips.rows;
+    expect(on).toMatchObject({ mine: true, hotel: 'Harbor Inn', rooms: 'Room 1: two players', departTime: '07:00' });
+    expect(off).toMatchObject({
+      mine: false, name: 'Seahawk', destination: 'Wilmington', departDate: soon(), returnDate: soon(),
+      hotel: null, rooms: null, flight: null, notes: null, uniform: null, gear: null, from: null, transport: null, departTime: null, returnTime: null,
+    });
+    expect(JSON.stringify(off)).not.toMatch(/7:00|6:30/);
+  });
+
   it('a failed read leaves every trip unknown, never “Not traveling”, and is logged', async () => {
     actions.summary.mockResolvedValue(summary([{ id: 'tr1' }]));
     tables.current = { golf_teams: team, golf_team_members: { data: [] }, golf_travel_itineraries: { error: { message: 'down' } }, golf_events: { data: [] } };

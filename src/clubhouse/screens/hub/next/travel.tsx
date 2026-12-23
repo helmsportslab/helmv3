@@ -228,7 +228,8 @@ export function HubTravel({ p }: { p: HubNextProps }) {
           <TripFocal key={trip.id} trips={[trip]} coach={coach} order={0} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
         </div>
       </HubStep>
-      <Itinerary t={trip} p={p} order={1} />
+      {/* The itinerary is the travelers' (team-hub-12): a player not on the trip has the line in the focal card instead. */}
+      {!coach && trip.mine === false ? null : <Itinerary t={trip} p={p} order={1} />}
     </>
   );
   const side = (

@@ -14,6 +14,7 @@ import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
 import { isCoachHelmCanaryOpen, withPlayerCoachHelmTeams } from '@/lib/coachhelm/canary';
+import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { logServerError } from '@/lib/server-error-logger';
 import {
@@ -45,8 +46,10 @@ export async function loadDataGapAsks(supabase: ServerClient, playerId: string):
     return [];
   };
 
+  const readsDb = await readsClientFor(supabase, playerId);
+  if (!readsDb) return fail('player', 'the signed-in player could not be looked up');
   const { data: reads, error: readsError } = await applyInsightVisibility(
-    supabase
+    readsDb
       .from('golf_coach_insights')
       .select('id, title, evidence, created_at')
       .eq('player_id', playerId)

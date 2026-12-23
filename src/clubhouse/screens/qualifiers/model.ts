@@ -218,6 +218,9 @@ export function parseSelectionState(s: string | null | undefined): ChQSelectionS
 /** Fewer rounds in than the most anyone on the board has: the group decision 10 ranks below the complete cards. */
 /** The rounds a row is ranked on: the counted ones (F-06 best N), else every scored round. */
 const countingOf = (r: Pick<ChQRow, 'played' | 'counting'>) => r.counting ?? r.played;
+/** Two totals can be measured in strokes only when both are known and the same number of rounds counts in each. */
+export const sameRounds = (a: Pick<ChQRow, 'toPar' | 'played' | 'counting'>, b: Pick<ChQRow, 'toPar' | 'played' | 'counting'>): boolean =>
+  a.toPar != null && b.toPar != null && countingOf(a) === countingOf(b);
 const shortOf = (rows: ReadonlyArray<Pick<ChQRow, 'played' | 'counting'>>) => {
   const short = boardOrder(rows.map((r) => ({ played: countingOf(r) }))).short;
   return (r: Pick<ChQRow, 'played' | 'counting'>) => short({ played: countingOf(r) });
@@ -488,7 +491,7 @@ export function viewerVsLines(
     if (cut <= 0 || cut >= b.rows.length) continue;
     const inside = i < cut;
     const against = b.rows[inside ? cut : cut - 1]!;
-    const comparable = against.played === me.played && me.toPar != null && against.toPar != null;
+    const comparable = sameRounds(me, against);
     const picks = line === 'travel' && inside && i >= b.topScore;
     gaps.push({ line, label, inside: inside && !picks, tie: line === 'score' && me.state === 'tie', picks, against, strokes: comparable ? Math.abs(me.toPar! - against.toPar!) : null });
   }

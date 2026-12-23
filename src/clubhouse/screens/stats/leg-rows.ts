@@ -11,6 +11,8 @@ export interface SgLegRow {
   means?: string;
   /** The window's mean a round; null when the window has none, or too few rounds to show one (see `needs`). */
   value: number | null;
+  /** The window's mean whatever its floor: what the legs are ranked by, so a leg too young for a bar can still be the one that costs most. */
+  raw?: number | null;
   /** The team's value for the same leg (a coach's view); null draws no mark. */
   team?: number | null;
   /** Rounds behind the figure. */
@@ -65,6 +67,7 @@ export function sgLegBars(data: ChPlayerProfile, coach: boolean): SgLegBar[] {
       label: leg.label,
       means: leg.means,
       value: state === 'none' ? null : raw,
+      raw,
       team: coach ? (cmp(leg.team)?.team ?? null) : null,
       n: rounds,
       se: state === 'none' ? null : standardError(spreadFor(s.values, 'sg'), s.n || rounds),
