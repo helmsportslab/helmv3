@@ -49,7 +49,7 @@ vi.mock('@/lib/observability/supabase/realtime', () => ({ observeRealtimeChannel
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 vi.mock('@/lib/storage/attachments', () => ({ uploadAttachment: mock.upload, STORAGE_BUCKET: 'golf-attachments' }));
 
-import { DRAIN_BACKOFF_MS, OFFLINE_SEND_ERROR, QUEUED, useGolfMessages } from '../use-golf-messages';
+import { DRAIN_BACKOFF_MS, drainMessageOutbox, OFFLINE_SEND_ERROR, QUEUED, useGolfMessages } from '../use-golf-messages';
 import { __resetCachedResourcesForTests, clearAllCachedResources } from '@/lib/golf/client-resource-cache';
 import { addToOutbox, outboxKey, readOutbox } from '@/lib/golf/message-outbox';
 
@@ -198,12 +198,22 @@ describe('70702 an offline send (MSG-1)', () => {
     expect(mock.send).not.toHaveBeenCalled();
   });
 
-  it('sign-out empties every outbox on the device', async () => {
+  it('a session that runs out clears the cached rows and keeps what each person has waiting (messages-15)', async () => {
     addToOutbox('viewer', { id: 'w1', conversationId: CONVERSATION, content: 'x', replyToId: null, createdAt: '2026-12-03T10:00:00.000Z' });
     addToOutbox('someone-else', { id: 'w2', conversationId: 'c2', content: 'y', replyToId: null, createdAt: '2026-12-03T10:00:00.000Z' });
     clearAllCachedResources();
-    expect(window.localStorage.getItem(outboxKey('viewer', CONVERSATION))).toBeNull();
-    expect(window.localStorage.getItem(outboxKey('someone-else', 'c2'))).toBeNull();
+    expect(window.localStorage.getItem(outboxKey('viewer', CONVERSATION))).not.toBeNull();
+    expect(window.localStorage.getItem(outboxKey('someone-else', 'c2'))).not.toBeNull();
+  });
+
+  it('a drain started elsewhere (the shell) still redraws the open thread', async () => {
+    const { result } = await loadedHook();
+    setOnline(false);
+    await act(async () => { await result.current.sendMessage('Bus at 6'); });
+    expect(result.current.messages[0]).toMatchObject({ waiting: true });
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    await act(async () => { await drainMessageOutbox('viewer'); });
+    expect(result.current.messages[0]).toMatchObject({ content: 'Bus at 6', waiting: false, pending: false });
   });
 
   it('only the signed-in user’s outbox ever sends', async () => {

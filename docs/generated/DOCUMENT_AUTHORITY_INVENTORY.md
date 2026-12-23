@@ -1200,6 +1200,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-22-unsent-work.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -1464,6 +1465,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-22-sign-out-asks-about-unsent-work.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
@@ -2171,11 +2173,13 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-report-block-remove.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-send-key-elevation.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P007-messages/changes/2026-12-22-blocked-and-reported-hidden.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-22-blocked-and-reported-hidden.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-22-group-members-and-deleted-files.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-older-messages.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-22-unsent-work-and-sign-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
@@ -2244,6 +2248,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-22-sign-out-can-be-kept-back.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
@@ -2900,6 +2905,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-22-unsent-work-is-kept.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |

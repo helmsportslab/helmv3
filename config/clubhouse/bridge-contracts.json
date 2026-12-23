@@ -8826,6 +8826,28 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70655,
+    "page": "P007",
+    "category": 6,
+    "item": 55,
+    "name": "SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE",
+    "chCode": "CH-7036",
+    "meaning": "Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70656,
+    "page": "P007",
+    "category": 6,
+    "item": 56,
+    "name": "A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE",
+    "chCode": "CH-7037",
+    "meaning": "A message waits for signal and the signal returns while the person is on any page, not only Messages",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,

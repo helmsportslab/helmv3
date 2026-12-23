@@ -688,8 +688,7 @@
   cursor: pointer;
 }
 .ch-ms-bub.is-covered b {
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
+  font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
 /* A search hit the thread came to (useFocusMessage): a green ring that fades once the mark is lifted (FOUND_FOR_MS). A
@@ -1186,12 +1185,11 @@
   gap: 2px;
 }
 .ch-ms-share > b {
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
+  font: var(--ch-type-body);
   color: var(--ch-text-primary);
 }
 .ch-ms-share > span {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
 }
 .ch-ms-pick {

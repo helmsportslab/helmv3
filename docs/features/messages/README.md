@@ -66,6 +66,25 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   `scripts/repair/remove-deleted-message-files.ts` takes what was left, dry run
   unless `--confirm`.
 
+## What has not sent, and signing out (2026-12-22)
+
+One rule for messages and kept Practice scores (`src/clubhouse/lib/unsent-work.ts`): what a person wrote is theirs.
+
+- **A waiting message sends from any page** (`shell/UnsentWork.tsx`), not only
+  while Messages is open.
+- **A sign-out they choose** sends what waits first, for up to 8 seconds, then
+  asks about the rest (CH-7036). Signing out anyway clears it, with every draft
+  they typed. The theme, clock, units and the sign-in email stay.
+- **A session that runs out** clears cached rows and deletes nothing unsent. It
+  stays under that person's id, is read and sent for nobody else, and sends when
+  they sign in again.
+- Offline rounds have their own queue and are not part of this.
+
+## While the block list is unknown (2026-12-22)
+
+Other people's words stay covered in the thread, and the inbox line reads
+"Message not shown yet" until the block list loads. Search waits for it too.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 

@@ -552,6 +552,11 @@ export type DrainOutcome = 'done' | 'offline' | 'stalled';
 /** MSG-1: the waits before draining again after a stalled drain; the last repeats. An `online` event starts over. */
 export const DRAIN_BACKOFF_MS = [2_000, 5_000, 15_000, 30_000] as const;
 
+type OutboxListener = (entry: OutboxEntry, phase: OutboxPhase) => void;
+/** Who redraws as a waiting message goes: the open thread, whichever part of the page started the drain. */
+const outboxListeners = new Set<OutboxListener>();
+const outboxPhase: OutboxListener = (entry, phase) => outboxListeners.forEach((l) => l(entry, phase));
+
 /** One drain at a time on this page: a second call (signal back, Send now, a new send) waits behind the one running. */
 let drainChain: Promise<unknown> = Promise.resolve();
 
@@ -570,11 +575,11 @@ function sendOutboxEntry(e: OutboxEntry) {
  * own row and answers success before any fan-out (sendMessage's 23505 path), so nothing is posted or pushed twice. That
  * is why a send that fails on the wire stays WAITING here (unlike a composer send, which reads "Couldn't confirm" and
  * leaves the retry to the person, 71501): the drain stops there, so nothing overtakes it, and the caller tries again
- * after a backoff. Only a refusal (the server answered no) is kept as Not delivered for its thread to show. `onPhase`
- * lets the open thread redraw each one. Only `userId`'s own outbox is read: a list another person left on this device
- * never sends.
+ * after a backoff. Only a refusal (the server answered no) is kept as Not delivered for its thread to show. The open
+ * thread hears of each one (`outboxListeners`), because the shell drains too, from any page. Only `userId`'s own outbox
+ * is read: a list another person left on this device never sends.
  */
-export function drainMessageOutbox(userId: string | null | undefined, onPhase?: (entry: OutboxEntry, phase: OutboxPhase) => void): Promise<DrainOutcome> {
+export function drainMessageOutbox(userId: string | null | undefined): Promise<DrainOutcome> {
   if (!userId) return Promise.resolve('done');
   const run = drainChain.then(async (): Promise<DrainOutcome> => {
     const tried = new Set<string>();
@@ -583,7 +588,7 @@ export function drainMessageOutbox(userId: string | null | undefined, onPhase?: 
       const next = waitingEntries(userId).find((e) => !tried.has(e.id));
       if (!next) return 'done';
       tried.add(next.id);
-      onPhase?.(next, 'sending');
+      outboxPhase(next, 'sending');
       let phase: OutboxPhase;
       try {
         const result = await withOneTransportRetry(() => sendOutboxEntry(next), SEND_TRANSPORT_RETRY_DELAY_MS);
@@ -601,7 +606,7 @@ export function drainMessageOutbox(userId: string | null | undefined, onPhase?: 
       }
       if (phase === 'sent') removeFromOutbox(userId, next.conversationId, next.id);
       else if (phase === 'refused') markOutboxEntry(userId, next.conversationId, next.id, 'refused');
-      onPhase?.(next, phase);
+      outboxPhase(next, phase);
       if (phase === 'waiting') return navigator.onLine === false ? 'offline' : 'stalled';
     }
   });
@@ -1402,7 +1407,7 @@ export function useGolfMessages(
     const retry = drainRetryRef.current;
     if (retry.timer) clearTimeout(retry.timer);
     retry.timer = null;
-    const outcome = await drainMessageOutbox(currentUserIdRef.current, (e, phase) => onOutboxPhaseRef.current(e, phase));
+    const outcome = await drainMessageOutbox(currentUserIdRef.current);
     if (outcome === 'stalled' && retry.timer === null) {
       const wait = DRAIN_BACKOFF_MS[Math.min(retry.step, DRAIN_BACKOFF_MS.length - 1)];
       retry.step += 1;
@@ -1422,6 +1427,8 @@ export function useGolfMessages(
   useEffect(() => {
     if (!currentUserId) return;
     const retry = drainRetryRef.current;
+    const redraw: OutboxListener = (e, phase) => onOutboxPhaseRef.current(e, phase);
+    outboxListeners.add(redraw);
     void sendWaitingNow();
     const back = () => {
       retry.step = 0;
@@ -1433,6 +1440,7 @@ export function useGolfMessages(
     window.addEventListener('online', back);
     document.addEventListener('visibilitychange', shown);
     return () => {
+      outboxListeners.delete(redraw);
       window.removeEventListener('online', back);
       document.removeEventListener('visibilitychange', shown);
       if (retry.timer) clearTimeout(retry.timer);

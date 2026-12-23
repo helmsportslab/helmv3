@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1970 controls in 447 files; 20 forward their caller's id.
+1972 controls in 448 files; 20 forward their caller's id.
 
 ## P001 Shell
 
-74 controls.
+76 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -28,12 +28,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/AccountSheet.tsx`
 
-- CTL-P001-002 96 `Link` "{name} {join}" (link, onClick, href) CH-1802
-- CTL-P001-003 109 `Link` "What’s new" (link, onClick, href) CH-1802
-- CTL-P001-004 116 `Link` "Help" (link, onClick, href) CH-1802
-- CTL-P001-056 122 `button` "Report a problem" (button, onClick) CH-1802
-- CTL-P001-057 128 `button` "Send a suggestion" (button, onClick) CH-1802
-- CTL-P001-005 134 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
+- CTL-P001-002 97 `Link` "{name} {join}" (link, onClick, href) CH-1802
+- CTL-P001-003 110 `Link` "What’s new" (link, onClick, href) CH-1802
+- CTL-P001-004 117 `Link` "Help" (link, onClick, href) CH-1802
+- CTL-P001-056 123 `button` "Report a problem" (button, onClick) CH-1802
+- CTL-P001-057 129 `button` "Send a suggestion" (button, onClick) CH-1802
+- CTL-P001-005 135 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
 
 ### `src/clubhouse/shell/Bell.tsx`
 
@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 218 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -135,6 +135,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-040 110 `Link` "{shown}" (link, href)
 - CTL-P001-063 130 `MenuButton` "Menu (ledger)" (button)
 - CTL-P001-041 145 `Link` "{label}" (link, href)
+
+### `src/clubhouse/shell/UnsentWork.tsx`
+
+- CTL-P001-090 111 `Button` "Stay signed in" (button, onClick) CH-7036
+- CTL-P001-091 114 `Button` "Sign out and lose {it}" (button, onClick) CH-7036
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
@@ -885,7 +890,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/Details.tsx`
 
-- CTL-P007-040 60 `IconButton` "Close details" (button, onClick)
+- CTL-P007-040 61 `IconButton` "Close details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/NewMessage.tsx`
 
@@ -918,14 +923,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/group-modals.tsx`
 
-- CTL-P007-058 28 `Button` "Stay" (button, onClick) CH-7502
-- CTL-P007-059 31 `Button` "{Leaving…|Leave group}" (button, onClick) CH-7502
-- CTL-P007-060 65 `Button` "Keep conversation" (button, onClick) CH-7503
-- CTL-P007-061 68 `Button` "{Deleting…|Delete conver…" (button, onClick) CH-7503
-- CTL-P007-062 108 `Button` "{keep}" (button, onClick) CH-7504
-- CTL-P007-063 111 `Button` "{Removing…|Remove}" (button, onClick) CH-7504
-- CTL-P007-064 170 `Button` "Done" (button, onClick)
-- CTL-P007-065 203 `button` "{{name} added|Add {name}}" (button, onClick)
+- CTL-P007-058 29 `Button` "Stay" (button, onClick) CH-7502
+- CTL-P007-059 32 `Button` "{Leaving…|Leave group}" (button, onClick) CH-7502
+- CTL-P007-060 66 `Button` "Keep conversation" (button, onClick) CH-7503
+- CTL-P007-061 69 `Button` "{Deleting…|Delete conver…" (button, onClick) CH-7503
+- CTL-P007-062 109 `Button` "{keep}" (button, onClick) CH-7504
+- CTL-P007-063 112 `Button` "{Removing…|Remove}" (button, onClick) CH-7504
+- CTL-P007-064 175 `Button` "Done" (button, onClick)
+- CTL-P007-065 217 `button` "{{name} added|Add {name}}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/hold-lift.tsx`
 

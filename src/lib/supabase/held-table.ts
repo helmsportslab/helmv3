@@ -51,7 +51,7 @@ export type HeldTables = {
   };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
-  /** The generated row plus the column 20261223040000 adds: the message a bell row is about. */
+  /** The generated row plus the column 20261223036000 adds: the message a bell row is about. */
   golf_calendar_notifications: Rows['golf_calendar_notifications']['Row'] & { message_id: string | null };
   /** The generated row plus the column 20261223050000 adds: the oldest message this seat can read. Null reads everything. */
   golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null };

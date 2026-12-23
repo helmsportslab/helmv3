@@ -19372,6 +19372,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/after-message-delete.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/coach-entry-path.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -28593,6 +28598,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/actions/messages.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/admin/actions/content-reports.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -28889,6 +28899,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/actions/messages.ts",
+          "anchor": "src/lib/golf/after-message-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/actions/messages.ts",
           "anchor": "src/lib/golf/resolve-team-server"
         },
         {
@@ -28920,6 +28935,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/communication.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-attachments.ts",
+          "anchor": "src/lib/golf/hidden-messages"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/golf/after-message-delete"
         },
         {
           "kind": "import_graph",

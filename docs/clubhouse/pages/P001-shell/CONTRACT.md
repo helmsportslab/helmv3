@@ -231,9 +231,13 @@ state (10702), and the pages own their partial-success warnings.
 
 ## 11 — Destructive
 
-Status: N/A — the frame has no destructive control. Sign out lives in Settings;
+Status: N/A — the frame has none of its own. It hosts one question that is Messages'
 
-every destructive action is a page's and asks first there.
+(CH-7036, P007): when a sign out would lose something, "Sign out and lose them"
+
+(CTL-P001-091) stands beside Stay signed in, which has the focus. Every other
+
+destructive action is a page's and asks first there.
 
 ## 12 — State preservation
 

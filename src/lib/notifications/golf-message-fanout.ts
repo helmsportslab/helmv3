@@ -248,7 +248,7 @@ const NO_MESSAGE_ID = new Set(['PGRST204', '42703', '42P10']);
 
 /**
  * Writes the bell and answers who still has to be emailed and pushed. With a message id that is exactly the people a row was written for. With
- * none, or before migration 20261223040000, a first send alerts everyone, as it always did, and a duplicate alerts nobody: the first try did.
+ * none, or before migration 20261223036000, a first send alerts everyone, as it always did, and a duplicate alerts nobody: the first try did.
  * A failed write is reported, and never silences a first send. Inserting rows for OTHER users needs the service role.
  */
 async function writeBell(admin: ReturnType<typeof createAdminClient>, rows: BellRow[], messageId: string | null, duplicate: boolean): Promise<Set<string>> {
