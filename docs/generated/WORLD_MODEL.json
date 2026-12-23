@@ -3001,12 +3001,6 @@
         ]
       },
       {
-        "id": "baseball_legacy_backfill_manifest",
-        "definedIn": [
-          "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
-        ]
-      },
-      {
         "id": "baseball_lift_assignments",
         "definedIn": [
           "supabase/migrations/20260624000061_baseball_lifting_performance.sql"
@@ -4496,10 +4490,6 @@
       {
         "id": "golf_class_holds_live",
         "definedIn": "supabase/migrations/20261025070200_golf_push_holds.sql"
-      },
-      {
-        "id": "golf_class_holds_release_tick",
-        "definedIn": "supabase/migrations/20261025070400_golf_push_holds_pg_cron_variant.sql"
       },
       {
         "id": "golf_class_in_term",
@@ -12531,17 +12521,6 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
-        }
-      ]
-    },
-    {
-      "source": "baseball_core",
-      "target": "baseball_legacy_backfill_manifest",
-      "kind": "feature_table",
-      "evidence": [
-        {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
         }
       ]
     },
@@ -27734,17 +27713,6 @@
           "kind": "import_graph",
           "path": "src/lib/cache/golf-stats-calculator.ts",
           "anchor": "src/lib/supabase/server"
-        }
-      ]
-    },
-    {
-      "source": "stats_analytics",
-      "target": "baseball_legacy_backfill_manifest",
-      "kind": "feature_table",
-      "evidence": [
-        {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
         }
       ]
     },
