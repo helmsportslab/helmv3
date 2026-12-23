@@ -548,6 +548,14 @@
   margin-right: 20px;
   margin-left: 20px;
 }
+/* Not sent in (CH-09913): its days line up, and Show all sits at the start of the list's own edge. */
+.ch-qf-side .ch-lgr__lead {
+  min-width: 52px;
+}
+.ch-qf-more {
+  align-self: flex-start;
+  margin-top: 12px;
+}
 /* "You vs the line" (CH-09908): the viewer's own row and its distance to the lines, flush under the board's head, on a
    hairline, as the board's own rows sit. */
 .ch-qf-you-line {

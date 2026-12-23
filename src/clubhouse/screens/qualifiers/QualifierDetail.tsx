@@ -4,6 +4,7 @@ import { ChevronDown, Lock, LockOpen, Flag, Pencil, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ChQDetailCore, ChQDetailSecondary } from '../../data/qualifiers';
+import type { ChUnsentRound } from '../../data/unsent-rounds';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
@@ -36,6 +37,7 @@ import { createOpenRow, PlayerRounds, type OpenRow } from './RoundsShowcase';
 import { QualifierDetailPhone } from './QualifierDetailPhone';
 import { ExportStandings } from './ExportStandings';
 import { LiveOnCourse } from './LiveOnCourse';
+import { RoundsNotSentIn } from './RoundsNotSentIn';
 import type { ChQOnCourse } from './on-course';
 import { LIST_HREF, noteIfSelectionLink, useStepBack } from './return-state';
 import { CardBodySkeleton, ParLineSkeleton, SecondaryProvider, Streamed, fulfilled, secondaryOf, settled, type ChQDetailView } from './streamed';
@@ -58,6 +60,7 @@ export function QualifierDetail({
   live = true,
   feed: forcedFeed,
   onCourse,
+  unsent,
   boardV2 = false,
   seenHint = null,
 }: {
@@ -70,6 +73,8 @@ export function QualifierDetail({
   feed?: { feed: ChLiveFeed; updatedAt: number };
   /** The live rounds of this qualifier (P-6): the coach's "On the course" section, and the held-back standings of a player mid-round. */
   onCourse?: ChQOnCourse;
+  /** A coach's: the rounds started for it and never sent in (RND-C19). Null when they could not be read. */
+  unsent?: readonly ChUnsentRound[] | null;
   /** Set by the route (server side) for a coach: the phone draws Zones + Race. A player's page is today's. */
   boardV2?: boolean;
   /** The server's read of the device's `ch_qv2_<qualifier>` cookie (last-seen.ts): whether a reload has a replay to hold back for. */
@@ -200,6 +205,7 @@ export function QualifierDetail({
           onReopen={reopenNow}
           reopenPending={reopen.pending}
           onCourse={onCourse}
+          unsent={unsent}
           boardV2={boardV2}
           seenHint={seenHint}
         />
@@ -290,6 +296,9 @@ export function QualifierDetail({
           <div className="ch-qf-col">
             <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
               <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone={false} />
+            </SectionBoundary>
+            <SectionBoundary surface="qualifiers.unsent" label="Rounds not sent in" code="CH-09227">
+              <RoundsNotSentIn rounds={unsent} settled={status === 'completed' && data.selectionState === 'selected'} />
             </SectionBoundary>
             <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
               <Leaderboard data={data} status={status} stale={stale} feed={feed} openRow={openRow} />

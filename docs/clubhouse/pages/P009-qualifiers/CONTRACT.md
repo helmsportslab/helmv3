@@ -244,6 +244,8 @@ page again (91402), and Retry runs the write again (91401).
 | 90638 | CH-09013 | `CORRECTING_A_SCORE_WITHDRAWING_OR_DISQUALIFYING_A` | Correcting a score, withdrawing or disqualifying a player, or putting one back fails |
 | 90639 | CH-09014 | `A_SCORE_IS_CORRECTED_BUT_THE_PLAYER` | A score is corrected but the player was not told |
 | 90640 | CH-09015 | `SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED` | Selecting starts, but an exempt player has no pick (F-06) |
+| 90641 | CH-09226 | `COACH_THE_READ_OF_ROUNDS_NOT_SENT` | Coach: the read of rounds not sent in fails (detail) |
+| 90642 | CH-09227 | `THE_ROUNDS_NOT_SENT_IN_CRASH` | The rounds not sent in crash |
 | 90680 | CH-09080 | `EXPORT_STANDINGS_FAILS_THE_BROWSER_REFUSED_THE` | Export standings fails: the browser refused the file (launch readiness F-02) |
 | 90681 | CH-09281 | `QUALIFIER_TIE_RULE_DID_NOT_LOAD` | Create or edit: the qualifier's tie rule doesn't load (launch readiness F-04) |
 | 90682 | CH-09282 | `QUALIFIER_EXEMPTIONS_DID_NOT_LOAD` | Edit: the qualifier's exemptions don't load (F-06) |
@@ -274,6 +276,7 @@ category only because its kind (network and UX) defaults here.
 | 90709 | CH-09910 | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | Coach, concluded, board v2: the winner |
 | 90710 | CH-09911 | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | Coach, concluded, board v2: who made the team |
 | 90711 | CH-09912 | `COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE` | Coach: a round number has a card from another course |
+| 90712 | CH-09913 | `COACH_A_PLAYER_STARTED_A_ROUND_FOR` | Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours) |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,

@@ -4,6 +4,7 @@ import { ChartColumn, Ellipsis, Flag, Lock, LockOpen, MessageSquare, Pencil, Use
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ChQDetailCore, ChQDetailSecondary } from '../../data/qualifiers';
+import type { ChUnsentRound } from '../../data/unsent-rounds';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { Icon } from '../../ui/Icon';
@@ -32,6 +33,7 @@ import { NinesSkeleton, Streamed } from './streamed';
 import { SerifText } from '../../ui/SerifText';
 import { createOpenRow, PlayerRounds as ShowcaseRounds } from './RoundsShowcase';
 import { LiveOnCourse } from './LiveOnCourse';
+import { RoundsNotSentIn } from './RoundsNotSentIn';
 import type { ChQOnCourse } from './on-course';
 import { RulesText } from './RulesText';
 import { ExportStandings } from './ExportStandings';
@@ -73,6 +75,7 @@ export function QualifierDetailPhone({
   onReopen,
   reopenPending,
   onCourse,
+  unsent,
   boardV2 = false,
   seenHint = null,
 }: {
@@ -91,6 +94,8 @@ export function QualifierDetailPhone({
   onReopen: () => Promise<{ success: boolean }>;
   reopenPending: boolean;
   onCourse?: ChQOnCourse;
+  /** A coach's: the rounds started for it and never sent in, null when they could not be read. */
+  unsent?: readonly ChUnsentRound[] | null;
   /** The coach's Zones + Race board: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
   boardV2?: boolean;
   /** The device's last-seen hint, as the route read it (last-seen.ts, replayPending). */
@@ -238,6 +243,10 @@ export function QualifierDetailPhone({
       {/* The coach's board leads with the standings (Zones + Race), so the squad and who is out on the course follow it. */}
       {boardV2 && squad}
       {boardV2 && live}
+
+      <SectionBoundary surface="qualifiers.unsent" label="Rounds not sent in" code="CH-09227">
+        <RoundsNotSentIn rounds={unsent} settled={status === 'completed' && !manage} />
+      </SectionBoundary>
 
       {coach && data.board && (
         <SectionBoundary surface="qualifiers.pairings" label="Next round groups" code="CH-09283">

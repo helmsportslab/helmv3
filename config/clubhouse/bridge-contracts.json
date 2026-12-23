@@ -12199,6 +12199,28 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90641,
+    "page": "P009",
+    "category": 6,
+    "item": 41,
+    "name": "COACH_THE_READ_OF_ROUNDS_NOT_SENT",
+    "chCode": "CH-09226",
+    "meaning": "Coach: the read of rounds not sent in fails (detail)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90642,
+    "page": "P009",
+    "category": 6,
+    "item": 42,
+    "name": "THE_ROUNDS_NOT_SENT_IN_CRASH",
+    "chCode": "CH-09227",
+    "meaning": "The rounds not sent in crash",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12362,6 +12384,17 @@
     "name": "COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE",
     "chCode": "CH-09912",
     "meaning": "Coach: a round number has a card from another course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90712,
+    "page": "P009",
+    "category": 7,
+    "item": 12,
+    "name": "COACH_A_PLAYER_STARTED_A_ROUND_FOR",
+    "chCode": "CH-09913",
+    "meaning": "Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
