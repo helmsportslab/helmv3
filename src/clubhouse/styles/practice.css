@@ -2468,7 +2468,7 @@ main.ch-prc-planpage > .ch-backlink {
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   text-decoration: underline;
   text-underline-offset: 3px;
