@@ -2,7 +2,7 @@ import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { loadRoster } from '../data/roster';
-import { loadPlayerRoster } from '../data/roster-player';
+import { loadNoTeamReason, loadPlayerRoster } from '../data/roster-player';
 import { Roster } from '../screens/roster/Roster';
 import { RosterNoTeam } from '../screens/roster/RosterNoTeam';
 import { TeamRoster } from '../screens/roster/TeamRoster';
@@ -25,5 +25,6 @@ export async function ClubhouseRosterRoute() {
   const team = await resolveClubhouseTeam(session);
   if (team?.role === 'coach') return <Roster data={await loadRoster({ teamId: team.teamId, coachId: team.coachId })} />;
   if (team?.role === 'player') return <TeamRoster data={await loadPlayerRoster({ teamId: team.teamId, playerId: team.playerId })} />;
-  return <RosterNoTeam viewer={pickGolfDashboardRole(session) === 'player' ? 'player' : 'coach'} />;
+  if (pickGolfDashboardRole(session) !== 'player' || !session.player) return <RosterNoTeam viewer="coach" />;
+  return <RosterNoTeam viewer="player" reason={await loadNoTeamReason(session.player.id)} />;
 }

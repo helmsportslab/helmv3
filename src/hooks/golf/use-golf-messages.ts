@@ -940,7 +940,8 @@ export function useGolfMessages(
           // its plain-text copy for everyone who opened the thread later.
           .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload')
           .eq('conversation_id', id)
-          .eq('is_deleted', false);
+          .eq('is_deleted', false)
+          .eq('is_test', false);
         return (before ? page.or(beforeFilter(before)) : page).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
       };
       // P-10: the caption's two columns ride along (untyped: the migration is held, so the generated types lack them). A load that fails only
@@ -948,7 +949,8 @@ export function useGolfMessages(
       const withCaption = heldTable(supabase, 'golf_messages')
         .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload, notify_anyway, notify_anyway_pushed_at')
         .eq('conversation_id', id)
-        .eq('is_deleted', false);
+        .eq('is_deleted', false)
+        .eq('is_test', false);
       const captioned = await (before ? withCaption.or(beforeFilter(before)) : withCaption).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
       const missingColumn = !!captioned.error && (captioned.error as { code?: string }).code === '42703';
       const { data, error: pageError } = missingColumn ? await readPlain() : captioned;
@@ -960,7 +962,7 @@ export function useGolfMessages(
   /** Where a message sits in the thread; null when it is gone, or was never in this conversation. */
   const locateMessage = useCallback(
     async (id: string, messageId: string): Promise<MessageCursor | null> => {
-      const { data } = await supabase.from('golf_messages').select('id, created_at').eq('conversation_id', id).eq('id', messageId).eq('is_deleted', false).maybeSingle();
+      const { data } = await supabase.from('golf_messages').select('id, created_at').eq('conversation_id', id).eq('id', messageId).eq('is_deleted', false).eq('is_test', false).maybeSingle();
       return data?.created_at ? { id: data.id, createdAt: data.created_at } : null;
     },
     [supabase],
@@ -1197,6 +1199,8 @@ export function useGolfMessages(
         },
         (payload) => {
           const newMessage = payload.new as MessageWithReadStatus;
+          // EAR-C64: a row marked as a test is not part of the conversation, here or in the reads above.
+          if (newMessage.is_test) return;
           // See applyRealtimeMessageInsert above: id-exact reconciliation
           // with our own optimistic row, in-order insertion otherwise.
           setMessages(prev => applyRealtimeMessageInsert(prev, newMessage));
@@ -1227,7 +1231,7 @@ export function useGolfMessages(
         },
         (payload) => {
           const updatedMessage = payload.new as MessageWithReadStatus;
-          setMessages(prev => applyRealtimeMessageUpdate<MessageWithReadStatus>(prev, updatedMessage));
+          setMessages(prev => applyRealtimeMessageUpdate<MessageWithReadStatus>(prev, updatedMessage.is_test ? { ...updatedMessage, is_deleted: true } : updatedMessage));
         }
       )
       // Listen for read receipt updates (when other participant reads messages)
@@ -2088,14 +2092,14 @@ export async function loadGolfConversationRail(
 
           // Latest message in this chat (single row, server-ordered).
           const lastMsgQuery = leaveOutHidden((hide) => {
-            const q = supabase.from('golf_messages').select('content, created_at, sender_id').eq('conversation_id', cid).eq('is_deleted', false);
+            const q = supabase.from('golf_messages').select('content, created_at, sender_id').eq('conversation_id', cid).eq('is_deleted', false).eq('is_test', false);
             return (hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q).order('created_at', { ascending: false }).limit(1).maybeSingle();
           });
 
           // Unread = others' messages newer than the user's last_read_at.
           // count-only (head) → no rows transferred, no 1000-row truncation.
           const unreadQuery = leaveOutHidden((hide) => {
-            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).eq('is_test', false).neq('sender_id', userId);
             if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
             return lastReadAt ? q.gt('created_at', lastReadAt) : q;
           });
@@ -2243,7 +2247,7 @@ export async function loadGolfConversationRail(
         perViewerTargets.map(async (cid) => {
           const lastReadAt = lastReadByConv.get(cid) ?? null;
           const unreadQuery = leaveOutHidden((hide) => {
-            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).eq('is_test', false).neq('sender_id', userId);
             if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
             return lastReadAt ? q.gt('created_at', lastReadAt) : q;
           });

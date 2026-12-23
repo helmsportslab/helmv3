@@ -89,21 +89,25 @@ export interface UnifiedNotificationsResult {
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
+/** SET-C7: a CoachHelm row older than the calendar's cutoff no longer counts as unread; every other kind still does. */
+const countsAsUnread = () => `data->>coachhelm_category.is.null,created_at.gte.${calendarUnreadCutoffIso()}`;
+
 const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
 /** Ids of the user's CoachHelm receipts whose insight is no longer visible,
  *  and how many of those are unread. */
 async function expiredReceipts(
   supabase: ServerClient,
   userId: string,
-  pageRows: ReadonlyArray<{ id: string; read_at: string | null; data: RawNotificationRow['data'] }>,
+  pageRows: ReadonlyArray<{ id: string; read_at: string | null; created_at: string | null; data: RawNotificationRow['data'] }>,
 ): Promise<{ expired: Set<string>; expiredUnread: number }> {
   const none = { expired: new Set<string>(), expiredUnread: 0 };
   try {
     const { data: unreadRows, error } = await supabase
       .from('notifications')
-      .select('id, read_at, data')
+      .select('id, read_at, created_at, data')
       .eq('user_id', userId)
       .is('read_at', null)
+      .or(countsAsUnread())
       .not('data->>insightId', 'is', null)
       .limit(RECEIPT_EXPIRY_SCAN_LIMIT);
     if (error) return none;
@@ -114,7 +118,7 @@ async function expiredReceipts(
 
     const visible = await visibleReadIds(supabase, userId, insightIds);
     if (!visible) return none;
-    return partitionExpiredReceipts(rows, visible);
+    return partitionExpiredReceipts(rows, visible, calendarUnreadCutoffIso());
   } catch {
     return none;
   }
@@ -209,7 +213,8 @@ async function getUnifiedNotificationsImpl(
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .is('read_at', null),
+        .is('read_at', null)
+        .or(countsAsUnread()),
       supabase
         .from('golf_calendar_notifications')
         .select('id', { count: 'exact', head: true })
@@ -320,7 +325,8 @@ async function getNotificationsUnreadCountImpl(): Promise<ActionResult<{ unread:
       .from('notifications')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
-      .is('read_at', null);
+      .is('read_at', null)
+      .or(countsAsUnread());
 
     if (error) {
       return { success: false, error: 'Failed to fetch unread count' };

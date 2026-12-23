@@ -159,6 +159,8 @@ export function categorizeNotificationRow(row: Pick<RawNotificationRow, 'type' |
   // migration lands) are CoachHelm by construction.
   if (row.type.startsWith('coachhelm_')) return 'coachhelm';
   if (data.task_type === 'task_reminder') return 'tasks';
+  // "You're no longer on this team" (team-removal-notice.ts) shares the `event_reminder` enum value too.
+  if (typeof data.team_notice === 'string') return 'pipeline';
   // Announcement fan-out rows (announcements.ts createEnrichedAnnouncement)
   // share the `event_reminder` enum value the same way task reminders do —
   // the `data.announcement_id` tag is the authoritative signal.
@@ -452,11 +454,13 @@ export function insightIdOfReceipt(data: Json | null): string | null {
 
 /**
  * Which receipts point at an insight the reader can no longer see. `rows` may
- * repeat an id (page rows + unread scan); each id counts once.
+ * repeat an id (page rows + unread scan); each id counts once. A CoachHelm row older than `unreadSinceIso` is already
+ * out of the unread count (SET-C7), so it expires without being taken off that count a second time.
  */
 export function partitionExpiredReceipts(
-  rows: ReadonlyArray<{ id: string; read_at: string | null; data: Json | null }>,
+  rows: ReadonlyArray<{ id: string; read_at: string | null; created_at?: string | null; data: Json | null }>,
   visibleInsightIds: ReadonlySet<string>,
+  unreadSinceIso?: string,
 ): { expired: Set<string>; expiredUnread: number } {
   const expired = new Set<string>();
   let expiredUnread = 0;
@@ -465,7 +469,9 @@ export function partitionExpiredReceipts(
     const insightId = insightIdOfReceipt(r.data);
     if (!insightId || visibleInsightIds.has(insightId)) continue;
     expired.add(r.id);
-    if (r.read_at == null) expiredUnread++;
+    const alreadyOut =
+      !!unreadSinceIso && !!r.created_at && Date.parse(r.created_at) < Date.parse(unreadSinceIso) && !!readJsonObject(r.data).coachhelm_category;
+    if (r.read_at == null && !alreadyOut) expiredUnread++;
   }
   return { expired, expiredUnread };
 }

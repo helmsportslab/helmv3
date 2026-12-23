@@ -1,4 +1,4 @@
-import type { ChConvFilter, ChConv, ChMsg, ChReaction, ChReactionKey, ChAttachment, ChMember, ChFile, ChPerson, ChSearchHit, ChMute, ChAnnouncement, ChAnnouncementDetail, ChReceipts } from '../model';
+import type { ChConvFilter, ChConv, ChMsg, ChReaction, ChReactionKey, ChAttachment, ChMember, ChFile, ChPerson, ChSearchHit, ChSearchPage, ChMute, ChAnnouncement, ChAnnouncementDetail, ChReceipts } from '../model';
 import type { OlderMessages } from '@/hooks/golf/use-older-messages';
 import type { ChPins } from '../pinned';
 import type { ChClock } from '../../../lib/clock-cookie';
@@ -132,7 +132,8 @@ export interface ChMessagesApi {
   prefill?: { to: string[]; draft: string; title: string } | null;
   clearPrefill?: () => void;
 
-  searchMessages: (q: string) => Promise<ChSearchHit[] | null>;
+  /** A page of messages that hold the words, newest first; one conversation's only when it is named. Null when it didn't load. */
+  searchMessages: (q: string, page?: { conversationId?: string; offset?: number }) => Promise<ChSearchPage | null>;
   openHit: (hit: ChSearchHit) => void;
   /** A search hit the open thread should go to (useFocusMessage); the end-anchor is paused while it is set. */
   focusMessageId?: string | null;

@@ -209,6 +209,13 @@ export interface ChSearchHit {
   at: string | null;
 }
 
+/** One page of a message search. `total` is every match there is; `next` is where the following page starts, null at the end. */
+export interface ChSearchPage {
+  hits: ChSearchHit[];
+  total: number;
+  next: number | null;
+}
+
 export interface ChAnnouncement {
   id: string;
   title: string;

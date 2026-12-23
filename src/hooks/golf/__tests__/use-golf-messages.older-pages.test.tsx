@@ -73,7 +73,7 @@ const thread = (count: number): Row[] =>
     sender_id: 'coach',
     content: `Message ${i + 1}`,
     created_at: new Date(Date.UTC(2026, 8, 1, 12, Math.floor(i / 10))).toISOString(),
-    is_deleted: false,
+    is_deleted: false, is_test: false,
   }));
 
 beforeEach(() => {

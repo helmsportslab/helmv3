@@ -303,6 +303,41 @@
   width: 32px;
   height: 32px;
 }
+/* MSG-C12: the unread count on the coin's lower corner, clear of the line above it. The card-colored ring lifts it off a face. */
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__face {
+  position: relative;
+  display: grid;
+}
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__n {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--ch-space-1_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-accent-ink);
+  box-shadow: 0 0 0 2px var(--ch-card-bg);
+  /* Rides a fixed-size face, so it keeps the XXL cap as the line above it does; VoiceOver reads the count at any size. */
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-on-accent);
+}
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__n.is-dot {
+  right: 2px;
+  bottom: 2px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0;
+}
+/* Muted: unread but asking for nothing, so it is drawn quiet (MSG-6). */
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__n.is-muted {
+  background: var(--ch-card-bg);
+  color: var(--ch-inb-ink-2);
+  box-shadow: 0 0 0 2px var(--ch-card-bg), var(--ch-ring-accent-inset);
+}
 [data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__l {
   max-width: 100%;
   font: var(--ch-type-footnote);

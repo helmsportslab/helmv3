@@ -13,6 +13,8 @@ export type NotificationType =
   | 'practice_plan'
   // P016: a published or changed tournament lineup (the caller's own words and link, like practice_plan).
   | 'tournament_lineup'
+  // A trip planned, changed or removed (the caller's own words and link, like practice_plan).
+  | 'trip_changed'
   | 'team_announcement'
   | 'qualifier_created'
   | 'qualifier_updated'

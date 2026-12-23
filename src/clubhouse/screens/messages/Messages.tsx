@@ -14,6 +14,7 @@ import { useMessageAttachments } from '@/hooks/golf/use-message-attachments';
 import { useMessageResponses } from '@/hooks/golf/use-message-responses';
 import { isPollFallbackText, parsePollPayload, pollHitOnlyInFooter, pollSearchSnippet } from '@/lib/golf/message-polls';
 import { addGolfGroupMember, createGolfConversation, createGolfTeamBroadcast, getGolfConversationParticipantIdentities, getGolfGroupAddCandidates, getGolfMessageAttachments, searchGolfMessages } from '@/app/golf/actions/messages';
+import type { MessageSearchResult } from '@/app/actions/messages';
 import { getGolfConversationFiles } from '@/app/golf/actions/message-attachments';
 import { canHideGolfConversations } from '@/app/golf/actions/conversation-hide';
 import { getGolfConversationMute, setGolfConversationMute } from '@/app/golf/actions/message-mute';
@@ -46,7 +47,7 @@ import { seedPollDraft } from './polls';
 import { attachmentKindOf, useAttachmentFacts } from './attachment-facts';
 import { useAnnouncementsRead } from './use-announcements-read';
 import { chAfterArrival } from '../../lib/nav-motion';
-import { directWith, firstName, FORMER_MEMBER, groupLacksPlayer, isDirect, isFormerMember, isGroupRow, isNamedForOneOfTwo, shownAnnouncements, type ChAnnouncementDetail, type ChConv, type ChFile, type ChMember, type ChMsg, type ChMute, type ChReaction, type ChReactionKey } from './model';
+import { directWith, firstName, FORMER_MEMBER, groupLacksPlayer, isDirect, isFormerMember, isGroupRow, isNamedForOneOfTwo, shownAnnouncements, type ChAnnouncementDetail, type ChConv, type ChFile, type ChMember, type ChMsg, type ChMute, type ChReaction, type ChReactionKey, type ChSearchHit } from './model';
 
 const isGroup = isGroupRow;
 
@@ -606,33 +607,45 @@ export function Messages({ data }: { data: ChMessagesData }) {
   safetyRef.current = safety.state;
   const safetyStatus = safety.state.status;
   const searchMessages = useCallback(
-    async (q: string) => {
+    async (q: string, page?: { conversationId?: string; offset?: number }) => {
       // Who is blocked isn't known yet, so nobody's words are found. The search runs again when it is: this callback changes
       // with the status. While the first read is out the search keeps loading; once it failed, it says so (MessageHits).
       if (safetyStatus === 'loading') return new Promise<never>(() => {});
       if (safetyStatus === 'failed') return null;
-      const res = await searchGolfMessages(q, data.teamId);
-      if ('error' in res) {
-        chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
-        return null;
+      const shown = (results: MessageSearchResult[]): ChSearchHit[] =>
+        results
+          .map((r) => ({ r, text: decodeMessageContent(r.content) }))
+          // A poll's hit reads as one line ("Poll: Q · A, B"), and one that matched only its "Vote in GolfHelm." footer is
+          // dropped, so "vote" doesn't find every poll (D24).
+          .filter(({ text }) => !(isPollFallbackText(text) && pollHitOnlyInFooter(text, q)))
+          // Redesign: a hidden conversation isn't in the list, so the hits leave it out too until a newer message brings it back.
+          .filter(({ r }) => convIdsRef.current.has(r.conversationId))
+          // App Store 1.2: a message from someone the viewer blocked, or one they reported, is not found either.
+          .filter(({ r }) => !hiddenForViewer({ id: r.messageId, senderId: r.senderId, mine: r.senderId === data.viewerUserId }, safetyRef.current))
+          .map(({ r, text }) => ({
+            messageId: r.messageId,
+            conversationId: r.conversationId,
+            conversationName: r.conversationName,
+            senderName: r.senderName,
+            text: isPollFallbackText(text) ? pollSearchSnippet(text) : text,
+            at: r.createdAt,
+          }));
+      // A page can hold nothing this viewer may see while an older one does (MSG-C13), so an empty page reads on, a few at most.
+      let offset = page?.offset ?? 0;
+      for (let tries = 0; ; tries++) {
+        const at = offset || page?.conversationId ? { conversationId: page?.conversationId, offset } : undefined;
+        const res = await (at ? searchGolfMessages(q, data.teamId, at) : searchGolfMessages(q, data.teamId));
+        if ('error' in res) {
+          chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
+          return null;
+        }
+        const hits = shown(res.results);
+        const reached = offset + res.results.length;
+        const total = Math.max(res.total ?? reached, reached);
+        const next = res.results.length > 0 && reached < total ? reached : null;
+        if (hits.length || next === null || tries >= 4) return { hits, total, next };
+        offset = next;
       }
-      // A poll's hit reads as one line ("Poll: Q · A, B"), and one that matched only its "Vote in GolfHelm." footer is
-      // dropped, so "vote" doesn't find every poll (D24).
-      return res.results
-        .map((r) => ({ r, text: decodeMessageContent(r.content) }))
-        .filter(({ text }) => !(isPollFallbackText(text) && pollHitOnlyInFooter(text, q)))
-        // Redesign: a hidden conversation isn't in the list, so the hits leave it out too until a newer message brings it back.
-        .filter(({ r }) => convIdsRef.current.has(r.conversationId))
-        // App Store 1.2: a message from someone the viewer blocked, or one they reported, is not found either.
-        .filter(({ r }) => !hiddenForViewer({ id: r.messageId, senderId: r.senderId, mine: r.senderId === data.viewerUserId }, safetyRef.current))
-        .map(({ r, text }) => ({
-          messageId: r.messageId,
-          conversationId: r.conversationId,
-          conversationName: r.conversationName,
-          senderName: r.senderName,
-          text: isPollFallbackText(text) ? pollSearchSnippet(text) : text,
-          at: r.createdAt,
-        }));
     },
     [data.teamId, data.viewerUserId, safetyStatus],
   );

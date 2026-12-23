@@ -7,12 +7,14 @@ import type { ChHubTrip } from '../../data/hub';
 import { Button } from '../../ui/Button';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
+import { Switch } from '../../ui/Switch';
 import { normalise, useAction } from '../../lib/use-action';
 import { Field, TRANSPORTS } from './sheets';
-import type { ChHubWrites, ChTripEdit, ChTripInput } from './writes';
+import { changedDetails, detailsOf, HotelDetails, PackDetails } from './trip-details';
+import type { ChHubWrites, ChTripDetails, ChTripEdit, ChTripInput } from './writes';
 import { Input, Textarea } from '../../ui/Input';
 
-type Draft = Omit<ChTripEdit, 'id'>;
+type Draft = Omit<ChTripEdit, 'id' | 'details'>;
 
 const asTransport = (t: string | null): ChTripInput['transport'] | null => TRANSPORTS.find(([k]) => k === t)?.[0] ?? null;
 
@@ -53,15 +55,21 @@ export function TripEditSheet({
   // Keep the last trip while the sheet closes, so it doesn't change shape on the way out.
   const [last, setLast] = useState<ChHubTrip | null>(trip);
   const [v, setV] = useState<Draft>(() => draftOf(trip));
+  const [more, setMore] = useState<ChTripDetails>(() => detailsOf(trip));
   const [tried, setTried] = useState(false);
+  const [tell, setTell] = useState(true);
   if (trip && trip !== last) {
     setLast(trip);
     setV(draftOf(trip));
+    setMore(detailsOf(trip));
     setTried(false);
+    setTell(true);
   }
   const t = trip ?? last;
 
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
+  const onMore = (k: keyof ChTripDetails, value: string) => setMore((cur) => ({ ...cur, [k]: value }));
+  const changed = changedDetails(more, detailsOf(t));
   const errs = {
     name: tried && v.name.trim().length < 3 ? 'Name the trip, at least three characters.' : null,
     destination: tried && !v.destination.trim() ? 'Where is the team going?' : null,
@@ -73,8 +81,8 @@ export function TripEditSheet({
   // What follows a landed save (the close and the page's re-read) is inside the action, so the toast's Retry does it too.
   const save = useAction(
     'hub.editTrip',
-    async (input: ChTripEdit) => {
-      const res = await write(input);
+    async ({ tell: tellThem, ...input }: ChTripEdit & { tell: boolean }) => {
+      const res = await write(input, tellThem);
       if (normalise(res).success) {
         onClose();
         onDone();
@@ -94,7 +102,7 @@ export function TripEditSheet({
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    void save.run({ id: t.id, ...v });
+    void save.run({ id: t.id, ...v, ...(changed && { details: changed }), tell: tell && t.upcoming });
   };
 
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return saves the trip
@@ -125,11 +133,12 @@ export function TripEditSheet({
 
   const guard = useDiscardGuard({
     open,
-    dirty: JSON.stringify(v) !== JSON.stringify(draftOf(t)),
+    dirty: !!changed || JSON.stringify(v) !== JSON.stringify(draftOf(t)),
     busy: save.pending,
     // The same trip opened again keeps this form, so what was let go is put back to the trip as saved.
     onClose: () => {
       setV(draftOf(t));
+      setMore(detailsOf(t));
       setTried(false);
       onClose();
     },
@@ -172,9 +181,17 @@ export function TripEditSheet({
           {input('returnTime', 'Return time', 'time')}
         </div>
         {input('hotel', 'Hotel', 'text', null, undefined, { optional: true })}
+        <HotelDetails id={id} v={more} onChange={onMore} />
         <Field label="Itinerary for the players" id={`${id}-notes`} optional>
           <Textarea kind="notes" id={`${id}-notes`} className="ch-textarea" rows={4} value={v.notes} onChange={set('notes')} />
         </Field>
+        <PackDetails id={id} v={more} onChange={onMore} byAir={v.transport === 'flight'} />
+        {t?.upcoming && (
+          <div className="ch-hb-opts">
+            <Switch checked={tell} onChange={setTell} label="Tell the travelers" />
+            <span className="ch-field__help">They get a notice when a day, time, place, ride or the hotel changes. Other edits send nothing.</span>
+          </div>
+        )}
         <button data-ctl="CTL-P010-050" type="submit" hidden />
       </form>
     </Modal>

@@ -29,7 +29,7 @@ import { Bubble } from './Bubble';
 import { Composer } from './Composer';
 import { TypingRows } from './TypingRows';
 import { useThreadLayers } from './use-thread-layers';
-import { HoldLift } from '../hold-lift';
+import { HoldLift, useLiftPick } from '../hold-lift';
 import { HoldReactKeys } from '../overlays/HoldKeys';
 import { PollSheetRows, SheetRow, SeenSheetRow } from '../overlays/sheet-rows';
 import { DeleteMessageModal } from '../overlays/message-modals';
@@ -126,12 +126,10 @@ function PhoneThreadContent({
     if (replyToId && !acting) composerRef.current?.querySelector("textarea")?.focus();
   }, [replyToId, acting]);
   const [editing, setEditing] = useState<ChMsg | null>(null);
-  // Redesign: a pick runs the dismiss first, then what was picked (07 M-MSG-11).
-  const [holdClose, setHoldClose] = useState(0);
-  const holdAfter = useRef<(() => void) | null>(null);
+  // A pick runs on the tap and the lift fades over it (MSG-C26).
+  const lift = useLiftPick(() => setActing(null));
   const pickHold = (then: () => void) => {
-    holdAfter.current = then;
-    setHoldClose((n) => n + 1);
+    if (acting) lift.pick(acting.id, then);
   };
   const [deleting, setDeleting] = useState<ChMsg | null>(null);
   // App Store 1.2: Report, Block and a coach's Remove message on someone else's message.
@@ -242,20 +240,15 @@ function PhoneThreadContent({
           key={acting.id}
           messageId={acting.id}
           mine={acting.mine}
-          closeSignal={holdClose}
-          onReopen={() => {
-            holdAfter.current = null;
-          }}
-          onClosed={() => {
-            const then = holdAfter.current;
-            holdAfter.current = null;
-            setActing(null);
-            then?.();
-          }}
+          closeSignal={lift.closeSignal}
+          onClosed={lift.onClosed}
           bar={<HoldReactKeys reacts={api.reactions.get(acting.id) ?? []} onPick={(key, on) => pickHold(() => api.react(acting.id, key, on))} />}
         >
           {acting.poll && <PollSheetRows hold id={acting.id} done={() => pickHold(() => undefined)} />}
-          <SheetRow data-ctl="CTL-P007-134" hold icon={Reply} label="Reply" disabled={replySending} onClick={() => pickHold(() => reply(acting))} />
+          <SheetRow data-ctl="CTL-P007-134" hold icon={Reply} label="Reply" disabled={replySending} onClick={() => pickHold(() => {
+            reply(acting);
+            composerRef.current?.querySelector("textarea")?.focus();
+          })} />
           {conv.group && !acting.mine && <SeenSheetRow hold api={api} m={acting} open={() => pickHold(() => seenList.open(acting, null))} />}
           {acting.text && <SheetRow data-ctl="CTL-P007-135" hold icon={Copy} label={acting.poll ? "Copy poll" : "Copy"} onClick={() => pickHold(() => void copy(acting))} />}
           {acting.mine && acting.text && !acting.poll && <SheetRow data-ctl="CTL-P007-136" hold icon={Pencil} label="Edit" onClick={() => pickHold(() => setEditing(acting))} />}

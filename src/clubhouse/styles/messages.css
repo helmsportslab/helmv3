@@ -1296,6 +1296,13 @@
   box-shadow: inset 0 0 0 1px rgb(148 96 14 / 0.22);
   color: var(--ch-warning-600);
 }
+/* "Newest 50 of 180" beside a message search's heading (MSG-C13). */
+.ch-ms-found {
+  margin-inline-start: 8px;
+  font: var(--ch-type-footnote);
+  letter-spacing: 0;
+  color: var(--ch-text-secondary);
+}
 .ch-ms-more {
   align-self: flex-start;
   margin: 6px 0 0 8px;

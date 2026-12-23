@@ -513,7 +513,7 @@ describe('Roster · availability (injured, away)', () => {
     wrap(PREVIEW_ROSTER_AVAILABILITY);
     await user.click(screen.getByRole('button', { name: 'Export' }));
     const lines = (await blob!.text()).split('\n');
-    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round,Handicap');
+    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round (last 10 rounds),Handicap');
     expect(lines.find((l) => l.startsWith('"Ava Lindqvist"'))).toMatch(/^"Ava Lindqvist","Junior","active","Injured","19"/);
     expect(lines.find((l) => l.startsWith('"Luca Ferraro"'))).toContain('"active","Away","2"');
     expect(lines.find((l) => l.startsWith('"Theo Marchetti"'))).toContain('"active","Available","24"');
@@ -1094,7 +1094,7 @@ describe('Roster · data truth', () => {
     // 21:00 Eastern on 14 Oct is 01:00 UTC on the 15th: the last round was on the 7th, so 7 team-local days.
     const now = new Date('2026-10-15T01:00:00Z');
     const quiet = summary({ lastRoundDate: '2026-10-07' });
-    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No rounds in 7 days' });
+    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No scoring round in 7 days' });
     // Six days is not quiet.
     expect(attentionFor(summary({ lastRoundDate: '2026-10-08' }), now, 'available', NY)).toBeNull();
     // A day earlier it is 6 team-local days.

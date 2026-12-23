@@ -10766,6 +10766,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/roster.ts",
+          "anchor": "src/lib/golf/team-removal-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/roster.ts",
           "anchor": "src/lib/golf/player-private-fields"
         },
         {
@@ -14612,6 +14617,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/calendar/**"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/calendar-events.ts",
+          "anchor": "src/lib/moderation/word-filter"
         }
       ]
     },
@@ -19938,6 +19955,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/trip-notice.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/upload-course-image.ts",
           "anchor": "src/lib/supabase/client"
         }
@@ -25152,6 +25174,21 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/travel.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice-words"
         }
       ]
     },
@@ -25572,6 +25609,23 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/player-hub-data.ts",
           "anchor": "src/app/golf/actions/player-notifications"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tasks.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "player_hub",
+      "target": "team_operations",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/practice-publish-core"
         }
       ]
     },
@@ -26360,6 +26414,18 @@
     },
     {
       "source": "recruiting",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recruiting.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "recruiting",
       "target": "tests:src/app/golf/actions/__tests__/recruiting-create-repeat.test.ts",
       "kind": "feature_test",
       "evidence": [
@@ -26732,6 +26798,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/team-management.ts",
           "anchor": "src/lib/golf/player-invite-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/golf/open-round-hold"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/golf/team-removal-notice"
         },
         {
           "kind": "import_graph",
@@ -30418,6 +30494,18 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "team_operations",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/documents.ts",
+          "anchor": "src/lib/moderation/word-filter"
         }
       ]
     },

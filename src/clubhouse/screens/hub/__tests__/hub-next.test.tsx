@@ -74,6 +74,8 @@ const writes = (): ChHubWrites =>
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
 
@@ -94,6 +96,22 @@ function show(data: ChTeamHub, tab: ChHubTab = 'home', w = writes()) {
 const tab = (name: RegExp) => screen.getByRole('tab', { name });
 
 describe('Team Hub "Next up"', () => {
+  it('last season’s tasks are listed apart and not counted, and one with nobody left says so (HUB-C26, HUB-C27)', async () => {
+    const d = PREVIEW_HUB_COACH;
+    const gone = { ...d.tasks.rows[1]!, id: 't8', title: 'Pay locker fee', done: [0, 0] as [number, number] };
+    const { user } = show({ ...d, tasks: { ...d.tasks, rows: [...d.tasks.rows, gone] } }, 'tasks');
+    const board = within(screen.getByRole('region', { name: 'This season’s tasks' }));
+    // Four with somebody to do them: three open, one of them late, one complete.
+    expect(board.getByText('Player assignments: 13 of 23 done')).toBeInTheDocument();
+    const older = within(screen.getByRole('region', { name: 'From last season' }));
+    expect(older.getByRole('button', { name: /Return the team rain suit/ })).toHaveTextContent('Was due Jun 5');
+    const row = screen.getByRole('button', { name: /Pay locker fee/ });
+    expect(row).toHaveTextContent('No one left to do this');
+    await user.click(row);
+    expect(screen.getByText('Everyone it was given to has left the team.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete task' })).toBeInTheDocument();
+  });
+
   it('is the Team Hub: "Next up" draws every tab, and the old strip under the title is gone', () => {
     show(PREVIEW_HUB_COACH);
     expect(document.querySelector('.ch-hb-strip')).toBeNull();
@@ -140,7 +158,7 @@ describe('Team Hub "Next up"', () => {
   it('the coach’s Announcements: Post to the team…, the lead post and its read margin', () => {
     show(PREVIEW_HUB_COACH, 'ann');
     expect(screen.getByRole('button', { name: /Post to the team/ })).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Who has read it' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Who has acknowledged it' })).toBeTruthy();
   });
 
   it('Travel draws the trip, its itinerary and the travelers; Tasks the board', () => {
@@ -151,6 +169,54 @@ describe('Team Hub "Next up"', () => {
     show(PREVIEW_HUB_COACH, 'tasks');
     expect(screen.getByText('overdue')).toBeTruthy();
     expect(screen.getByText(/Player assignments:/)).toBeTruthy();
+  });
+
+  describe('a trip says where it stands (HUB-C14) and what a traveler needs (HUB-C15)', () => {
+    const cfi = PREVIEW_HUB_PLAYER.trips.rows[0]!;
+    const only = (over: Partial<typeof cfi>) => show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [{ ...cfi, ...over }], error: false } }, 'travel');
+    const stops = () => [...document.querySelectorAll('.ch-hn-rail dt')].map((d) => d.textContent);
+    const plan = [
+      { id: 'a', title: 'Round 1', date: '2026-11-03', label: 'Mon Nov 3', time: '8:10 AM', through: null, location: 'No. 8' },
+      { id: 'b', title: 'Round 2', date: '2026-11-04', label: 'Tue Nov 4', time: '9:00 AM', through: null, location: null },
+    ];
+
+    it('on the road: the day it is on, "Left", and the days behind it', () => {
+      only({ phase: 'away', dayOf: [2, 3], inDays: null, toGo: null, plan });
+      expect(screen.getByText('On the road · Day 2 of 3')).toBeTruthy();
+      expect(stops()).toEqual(['Left', 'Stays', 'Home']);
+      expect(screen.getByText('Round 1')).toBeTruthy();
+      expect(screen.getByText('8:10 AM · No. 8')).toBeTruthy();
+      expect(screen.getByText('Round 2')).toBeTruthy();
+    });
+
+    it('over: "Past trip", with its days still there', () => {
+      only({ phase: 'past', upcoming: false, inDays: null, toGo: null, plan });
+      expect(screen.getByText('Past trip')).toBeTruthy();
+      expect(screen.queryByText('Next trip')).toBeNull();
+      expect(stops()).toEqual(['Left', 'Stayed', 'Back']);
+      expect(screen.getByText('Round 1')).toBeTruthy();
+    });
+
+    it('a plan that didn’t load says so', () => {
+      only({ plan: null });
+      expect(screen.getByText('The day by day didn’t load.')).toBeTruthy();
+    });
+
+    it('a van trip says "Van leaves" with a van, and a flight a plane', () => {
+      only({ transport: 'van' });
+      expect(screen.getByText(/^Van leaves /)).toBeTruthy();
+      expect(document.querySelector('.ch-hn-facts .lucide-van')).toBeTruthy();
+      expect(document.querySelector('.ch-hn-facts .lucide-bus')).toBeNull();
+      cleanupAll();
+      only({ transport: 'flight' });
+      expect(document.querySelector('.ch-hn-facts .lucide-plane')).toBeTruthy();
+    });
+
+    it('the hotel’s address opens a map and its number calls', () => {
+      only({ hotelAddress: '1 Main St, Southern Pines', hotelPhone: '(555) 010-0100' });
+      expect(screen.getByRole('link', { name: '1 Main St, Southern Pines' }).getAttribute('href')).toBe('https://maps.apple.com/?q=1%20Main%20St%2C%20Southern%20Pines');
+      expect(screen.getByRole('link', { name: '(555) 010-0100' }).getAttribute('href')).toBe('tel:5550100100');
+    });
   });
 
   // team-hub-12: Travel drew every team trip as the player's own, rooms and bus time included.
@@ -195,6 +261,93 @@ describe('Team Hub "Next up"', () => {
     expect(within(latest).getByText('Post owed1')).toBeTruthy();
     expect(within(latest).getByRole('button', { name: 'Got it' })).toBeTruthy();
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
+  });
+
+  // HUB-C21: with one post waiting and nothing else, Home said "Nothing is asked of you" under the post asking for a Got it.
+  it('a post still waiting leads a player’s Home, counts as something to do, and leaves once acknowledged', async () => {
+    const base = PREVIEW_HUB_PLAYER.announcements.rows[0]!;
+    const { user } = show({
+      ...PREVIEW_HUB_PLAYER,
+      rsvps: { ...PREVIEW_HUB_PLAYER.rsvps, rows: [] },
+      tasks: { ...PREVIEW_HUB_PLAYER.tasks, rows: [] },
+      announcements: { rows: [{ ...base, id: 'only', title: 'Bus moved', needAck: true, acked: false }], error: false },
+    });
+    const post = screen.getByRole('heading', { name: 'Latest post' });
+    const queue = screen.getByRole('heading', { name: 'Your queue' });
+    expect(post.compareDocumentPosition(queue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(queue.closest('section')!).getByText('1 to do')).toBeTruthy();
+    expect(screen.queryByText('Nothing is asked of you')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(await screen.findByText('Nothing is asked of you')).toBeTruthy();
+    // Got it moves nothing under the thumb: the card stays where it was.
+    expect(screen.getByRole('heading', { name: 'Latest post' }).compareDocumentPosition(screen.getByRole('heading', { name: 'Your queue' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // HUB-C19: "Up next" kept showing the morning's finished practice.
+  it('Up next passes over what has finished and says Now for what is on', () => {
+    const day = PREVIEW_HUB_PLAYER.week.days[0]!;
+    const ev = (id: string, title: string, phase?: 'now' | 'over') => ({ id, title, time: '9:00 AM', place: null, kind: 'practice', phase });
+    const week = (events: ReturnType<typeof ev>[]) => ({ ...PREVIEW_HUB_PLAYER, trips: { rows: [], error: false }, week: { days: [{ ...day, trip: null, events }], error: false } });
+    show(week([ev('a', 'Early range', 'over'), ev('b', 'Short game', 'now'), ev('c', 'Dinner')]));
+    expect(screen.getByText('Now').closest('.ch-hn-focal')!.textContent).toContain('Short game');
+    cleanupAll();
+    show(week([ev('a', 'Early range', 'over'), ev('c', 'Dinner')]));
+    expect(screen.getByText('Up next').closest('.ch-hn-focal')!.textContent).toContain('Dinner');
+  });
+
+  // HUB-C28 and HUB-C20: a queue row said neither what the task was nor which day the reply was for.
+  it('a queue row names the reply’s day and the task’s words, and opens the task', async () => {
+    const t = { ...PREVIEW_HUB_PLAYER.tasks.rows[0]!, id: 'tk', title: 'Send your transcript', category: 'Academics', description: 'Official copy only.\nEmail it to the registrar.', status: 'pending' as const };
+    const r = { ...PREVIEW_HUB_PLAYER.rsvps.rows[0]!, date: '2026-10-16', meta: '7:30 PM · Carolina Inn', mine: 'pending' as const };
+    const { user } = show({ ...PREVIEW_HUB_PLAYER, tasks: { ...PREVIEW_HUB_PLAYER.tasks, rows: [t] }, rsvps: { ...PREVIEW_HUB_PLAYER.rsvps, rows: [r] } });
+    expect(screen.getByText('Fri, Oct 16 · 7:30 PM · Carolina Inn')).toBeTruthy();
+    expect(screen.getByText('Official copy only.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Open Send your transcript' }));
+    expect(tab(/^Tasks/).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Academics')).toBeTruthy();
+    expect(screen.getByText(/Email it to the registrar\./)).toBeTruthy();
+  });
+
+  // HUB-C08: a post that asks for nothing said "0 of 6 read" though nothing records reading.
+  it('a post that asks for no sign off says how many it went to, never who read it', () => {
+    const base = PREVIEW_HUB_COACH.announcements.rows[0]!;
+    const plain = (id: string) => ({ ...base, id, title: `Post ${id}`, needAck: false, ackCount: 0, recipients: 6 });
+    show({ ...PREVIEW_HUB_COACH, announcements: { rows: [plain('one'), plain('two')], error: false } }, 'ann');
+    expect(within(screen.getByRole('complementary', { name: 'Who it went to' })).getByText('6 players')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/0 of 6|\bread\b/i);
+  });
+
+  // HUB-C24: an earlier post was two lines with no way to read the rest.
+  it('an earlier post opens in place to all of it, and Home’s latest post opens it', async () => {
+    const base = PREVIEW_HUB_COACH.announcements.rows[0]!;
+    const rows = [
+      { ...base, id: 'new', title: 'Newest', body: 'Short.' },
+      { ...base, id: 'old', title: 'Older', body: 'Line one.\nLine two.', needAck: true, notAcked: ['Ava Lindqvist'], ackCount: 5, recipients: 6 },
+    ];
+    const { user } = show({ ...PREVIEW_HUB_COACH, announcements: { rows, error: false } });
+    await user.click(screen.getByRole('button', { name: 'Open Newest' }));
+    expect(tab(/^Announcements/).getAttribute('aria-selected')).toBe('true');
+    const older = screen.getByRole('button', { name: 'Older' });
+    expect(older.getAttribute('aria-expanded')).toBe('false');
+    await user.click(older);
+    expect(older.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Still to acknowledge: Ava Lindqvist')).toBeTruthy();
+  });
+
+  // HUB-C29: a coach's private file read "Shared with players".
+  it('a file only coaches can open says so; one the team can see says its type and date', () => {
+    const folder = PREVIEW_HUB_COACH.documents.folders[0]!;
+    const file = { ...folder.files[0]!, planId: undefined, type: 'PDF', date: 'Oct 14' };
+    show({ ...PREVIEW_HUB_COACH, documents: { ...PREVIEW_HUB_COACH.documents, folders: [{ ...folder, files: [{ ...file, id: 'x', title: 'Budget', isPublic: false }, { ...file, id: 'y', title: 'Pairings', isPublic: true }] }] } }, 'docs');
+    expect(screen.getByRole('button', { name: 'Open Budget, Only coaches · PDF · Oct 14' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open Pairings, PDF · Oct 14' })).toBeTruthy();
+  });
+
+  // HUB-C04: a player who answered "can't go" was still counted as traveling.
+  it('a trip names who can’t go apart from who is traveling', () => {
+    const t = { ...PREVIEW_HUB_COACH.trips.rows[0]!, travelers: ['Theo Marchetti'], travelerIds: ['theo'], travelerCount: 1, cantGo: ['Ava Lindqvist'] };
+    show({ ...PREVIEW_HUB_COACH, trips: { rows: [t], error: false } }, 'travel');
+    expect(screen.getByText('Can’t go: Ava Lindqvist')).toBeTruthy();
   });
 
   // Codex on #2986 (P1): the tab the page opens on draws in place; only a tab change plays the rise (src/clubhouse/AGENTS.md:

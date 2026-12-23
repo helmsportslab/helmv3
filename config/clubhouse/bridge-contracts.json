@@ -13602,6 +13602,28 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100512,
+    "page": "P010",
+    "category": 5,
+    "item": 12,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10112",
+    "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "chCode": "CH-10113",
+    "meaning": "A new folder for a file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13884,6 +13906,17 @@
     "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
     "chCode": "CH-10014",
     "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10015",
+    "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -21237,6 +21270,17 @@
     "name": "A_FILE_IS_DRAGGED_OVER_A_PROSPECTS",
     "chCode": "CH-14917",
     "meaning": "A file is dragged over a prospect's documents (desktop)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/recruiting.md"
+  },
+  {
+    "id": 140705,
+    "page": "P014",
+    "category": 7,
+    "item": 5,
+    "name": "ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE",
+    "chCode": "CH-14918",
+    "meaning": "Another coach changed the same field while this coach had the edit form open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },
