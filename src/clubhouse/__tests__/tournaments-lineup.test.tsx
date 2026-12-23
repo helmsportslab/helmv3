@@ -101,6 +101,19 @@ describe('LineupBuilder', () => {
     expect(setEntries.mock.invocationCallOrder[0]).toBeLessThan(publish.mock.invocationCallOrder[0]!);
   });
 
+  it.each([
+    ['team', 'Lineup published. The team is told'],
+    ['changed', 'Lineup published. Players whose place changed are told'],
+    ['unchanged', 'Lineup published. No place changed, so nobody is told'],
+  ])('says who the publish told: %s', async (told, title) => {
+    setEntries.mockResolvedValue({ success: true, data: { version: 9 } });
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', told } });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title })));
+  });
+
   it('each failure says what failed, with the server’s words, under its own code (CH-16062, CH-16063, CH-16064)', async () => {
     setEntries.mockResolvedValueOnce({ success: false, error: 'The lineup is locked. Make a substitution instead.', code: 'locked' });
     draw();

@@ -2281,13 +2281,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/file/PlayerFile.tsx`
 
-- CTL-P013-150 216 `Button` "Accept" (button)
-- CTL-P013-151 219 `Button` "Decline" (button)
-- CTL-P013-152 255 `Button` "Message {first}" (button, href) CH-13386
-- CTL-P013-153 348 `PhoneIconAction` "More for {first}" (onClick)
-- CTL-P013-154 361 `Link` "{name} {{{line} ·|}Reads didn’t load|{…" (link, href)
-- CTL-P013-155 384 `button` "More for {first}" (button, onClick)
-- CTL-P013-156 422 `button` "Try again" (button, onClick) CH-13761
+- CTL-P013-150 209 `Button` "Accept" (button)
+- CTL-P013-151 212 `Button` "Decline" (button)
+- CTL-P013-152 248 `Button` "Message {first}" (button, href) CH-13386
+- CTL-P013-153 344 `PhoneIconAction` "More for {first}" (onClick)
+- CTL-P013-154 357 `Link` "{name} {{{line} ·|}Reads didn’t load|{…" (link, href)
+- CTL-P013-155 380 `button` "More for {first}" (button, onClick)
+- CTL-P013-156 418 `button` "Try again" (button, onClick) CH-13761
 
 ### `src/clubhouse/screens/coachhelm/file/YourWeek.tsx`
 
@@ -2819,19 +2819,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/LineupBuilder.tsx`
 
-- CTL-P016-054 203 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
-- CTL-P016-055 210 `Button` "Save draft" (button, onClick)
-- CTL-P016-056 214 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-057 225 `Button` "Save draft" (button, onClick)
-- CTL-P016-058 233 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-059 247 `TourCrumb` "{name}" (href)
-- CTL-P016-060 271 `Button` "Open the roster" (button, href) CH-16362
-- CTL-P016-061 330 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-062 356 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-063 402 `Button` "{Add|Full}" (button, onClick) CH-16294
-- CTL-P016-064 429 `Button` "Keep editing" (button, onClick) CH-16560
-- CTL-P016-065 432 `Button` "Lock lineup" (button, onClick) CH-16560
-- CTL-P016-066 495 `IconButton` "Take {name} out of B spot {…" (button, onClick)
+- CTL-P016-054 211 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
+- CTL-P016-055 218 `Button` "Save draft" (button, onClick)
+- CTL-P016-056 222 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-057 233 `Button` "Save draft" (button, onClick)
+- CTL-P016-058 241 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-059 255 `TourCrumb` "{name}" (href)
+- CTL-P016-060 279 `Button` "Open the roster" (button, href) CH-16362
+- CTL-P016-061 338 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-062 364 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-063 410 `Button` "{Add|Full}" (button, onClick) CH-16294
+- CTL-P016-064 437 `Button` "Keep editing" (button, onClick) CH-16560
+- CTL-P016-065 440 `Button` "Lock lineup" (button, onClick) CH-16560
+- CTL-P016-066 503 `IconButton` "Take {name} out of B spot {…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LinkInbox.tsx`
 

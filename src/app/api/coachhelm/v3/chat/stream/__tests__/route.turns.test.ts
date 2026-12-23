@@ -319,6 +319,16 @@ describe('a plain answer', () => {
     expect((request.tools as Array<{ name: string; input_schema?: unknown }>).find((t) => t.name === 'create_focus_area')!.input_schema).toEqual({ type: 'object', properties: { title: { type: 'string', minLength: 1 } }, required: ['title'] });
   });
 
+  it('a coach’s turn is built from the saved conversation only: earlier lines sent with the question, as a player’s chat sends them, never reach the model', async () => {
+    const model = script({ content: [text('71.4.')] });
+    const earlier = [{ role: 'user', text: 'EARLIER WORDS FROM THE PHONE' }, { role: 'assistant', text: 'You make 38.4% from 5 to 10 feet.' }];
+    const { events } = await post({ message: 'How is Avery scoring?', conversation_id: null, client_turn_id: 'turn-coach-earlier', earlier });
+    expect(done(events)?.status).toBe('complete');
+    const sent = JSON.stringify(model.requests[0]!.messages);
+    expect(sent).toContain('How is Avery scoring?');
+    for (const leaked of ['earlier_in_this_chat', 'EARLIER WORDS FROM THE PHONE', '38.4%']) expect(sent).not.toContain(leaked);
+  });
+
   it('the next question replays the stored messages, thinking included, and appends', async () => {
     script({ content: [thinking('sig-1'), text('71.4.')] });
     const first = await ask('How is Avery scoring?');

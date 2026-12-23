@@ -8,8 +8,20 @@
 -- counts; change that line to COMMIT to keep the change.
 --
 -- Which reads: the current engine's own (v3), open, saved as a weakness, with
--- no drill on them. Drills are matched as the app does it when it saves a
--- read: the library drill that practises the read's number, three at most.
+-- no drill on them. That includes reads somebody already acknowledged or
+-- addressed, since the drill still fits them. A read built from other reads
+-- counts as a weakness only when its number is worse than the one beside it.
+-- Drills are matched as the app does it when it saves a read: the library
+-- drill that practises the read's number, three at most.
+--
+-- RUN ORDER, for these four scripts:
+--   1 to 3  the retire scripts: retire-overstated-reads.sql,
+--           retire-old-approach-and-driver-reads.sql,
+--           retire-reads-with-no-cost.sql
+--   4       this one, last
+-- An added drill counts as acting on a read, so running this first would keep
+-- every read those scripts retire. A player's rating, or a note left with one,
+-- does not count as acting on a read there.
 
 BEGIN;
 
@@ -43,8 +55,24 @@ FROM (
   WHERE i.engine_version = 'v3'
     AND i.lifecycle_state IN ('tentative', 'detected', 'matured')
     AND coalesce(i.status, 'active') = 'active'
-    -- Only a weakness carries a diagnosis or is built from other reads.
-    AND (i.evidence ? 'diagnosis' OR i.insight_type = 'composite')
+    -- Only a weakness carries a diagnosis. A read built from other reads has
+    -- none, so its two numbers decide. Lower is better for all of them but
+    -- the ones that say otherwise and saves from the sand.
+    AND (
+      i.evidence ? 'diagnosis'
+      OR (
+        i.insight_type = 'composite'
+        AND CASE
+          WHEN i.evidence->>'polarity' = 'higher_better'
+            OR i.evidence->>'metric' = 'scrambling_pct_sand' THEN
+            (i.evidence->>'your_value')::numeric
+              < (i.evidence->>'comparison_value')::numeric
+          ELSE
+            (i.evidence->>'your_value')::numeric
+              > (i.evidence->>'comparison_value')::numeric
+        END
+      )
+    )
     AND coalesce((i.evidence->>'feed_exempt')::boolean, false) = false
     AND NOT EXISTS (
       SELECT 1 FROM public.golf_insight_drill_attachments a

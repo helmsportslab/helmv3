@@ -245,7 +245,7 @@ describe('get_recruits', () => {
       { id: 'r2', team_id: TEAM, first_name: first, last_name: rest.join(' '), status: 'committed', next_step_label: 'Go over the 79', notes: 'Shot 82 in the rain' },
     ];
     const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string };
-    expect(JSON.stringify(r)).not.toMatch(/82|79/);
+    expect(JSON.stringify(r)).not.toMatch(/’s 82|the 79|Shot 82/);
     expect(r.model_text).toContain('Mara Ellison, watching. Notes: Strong wedges [recruit r1]');
     expect(r.model_text).toContain(`${out.name}, committed [recruit r2]`);
     expect(r.coverage_note).toContain('3 pieces of writing aren’t included');

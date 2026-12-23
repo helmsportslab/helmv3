@@ -14999,6 +14999,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
+          "anchor": "src/lib/golf/lineup-audience"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/tournament-fanout"
         }
       ]
@@ -24228,6 +24233,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/event-edit-tasks.ts",
           "anchor": "src/lib/golf/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/lineup-tasks.ts",
+          "anchor": "src/lib/golf/lineup-audience"
         },
         {
           "kind": "import_graph",
