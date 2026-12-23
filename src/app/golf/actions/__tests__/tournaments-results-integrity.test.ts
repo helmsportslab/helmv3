@@ -83,12 +83,20 @@ describe('linkTournamentRound', () => {
 describe('publishTournamentLineup', () => {
   beforeEach(() => {
     state.rows.golf_tournaments = { name: 'Fall Classic', lineup_published_at: null };
-    state.rows.golf_players = [{ user_id: 'user-2' }];
+    // P2 is on the lineup, R3 is on the team and left off it, and the third is a test player.
+    state.rows.golf_team_members = [{ player_id: P2 }, { player_id: R3 }, { player_id: ID }];
+    state.rows.golf_players = [{ user_id: 'user-2', is_test: false }, { user_id: 'user-3', is_test: null }, { user_id: null, is_test: false }, { user_id: 'user-test', is_test: true }];
   });
 
-  it('a first, immediate publish tells the squad', async () => {
+  it('a first, immediate publish tells every active player once, on the lineup or left off it', async () => {
     await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true });
-    expect(state.fanout).toEqual([[ID, ['user-2'], 'Fall Classic', true]]);
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', true]]);
+  });
+
+  it('who is told is read from the roster, never from the lineup', async () => {
+    state.rows.golf_team_members = [];
+    await publishTournamentLineup(ID);
+    expect(state.fanout).toEqual([[ID, [], 'Fall Classic', true]]);
   });
 
   it('a re-publish says the lineup changed', async () => {

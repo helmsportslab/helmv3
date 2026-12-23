@@ -71,6 +71,7 @@ import {
   type Narrowing,
 } from './context-narrowing';
 import { getMetricRenderConfig } from '../standing/metric-config';
+import { comparisonNumber } from './comparison-number';
 import { proportionDiffInterval } from '../stats/intervals';
 import type {
   Diagnosis,
@@ -967,7 +968,7 @@ function metricDriver(evidence: DiagnosisEvidence, metricId: string): DiagnosisD
 function symptomOf(evidence: DiagnosisEvidence): string {
   return (
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${Number(evidence.comparison_value.toFixed(1))}`
+    `vs ${evidence.comparison_label} ${comparisonNumber(evidence.comparison_value, evidence.unit)}`
   );
 }
 

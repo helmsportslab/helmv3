@@ -2281,13 +2281,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/file/PlayerFile.tsx`
 
-- CTL-P013-150 216 `Button` "Accept" (button)
-- CTL-P013-151 219 `Button` "Decline" (button)
-- CTL-P013-152 255 `Button` "Message {first}" (button, href) CH-13386
-- CTL-P013-153 348 `PhoneIconAction` "More for {first}" (onClick)
-- CTL-P013-154 361 `Link` "{name} {{{line} ·|}Reads didn’t load|{…" (link, href)
-- CTL-P013-155 384 `button` "More for {first}" (button, onClick)
-- CTL-P013-156 422 `button` "Try again" (button, onClick) CH-13761
+- CTL-P013-150 209 `Button` "Accept" (button)
+- CTL-P013-151 212 `Button` "Decline" (button)
+- CTL-P013-152 248 `Button` "Message {first}" (button, href) CH-13386
+- CTL-P013-153 344 `PhoneIconAction` "More for {first}" (onClick)
+- CTL-P013-154 357 `Link` "{name} {{{line} ·|}Reads didn’t load|{…" (link, href)
+- CTL-P013-155 380 `button` "More for {first}" (button, onClick)
+- CTL-P013-156 418 `button` "Try again" (button, onClick) CH-13761
 
 ### `src/clubhouse/screens/coachhelm/file/YourWeek.tsx`
 

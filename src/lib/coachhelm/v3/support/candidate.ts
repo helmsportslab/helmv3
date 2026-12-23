@@ -230,9 +230,8 @@ function benchmarkFor(
  * their own framing do it from fields this reader can see again:
  *   - putt_bias "balanced" (no directional bias; written before CH-C32, never
  *     since): the only rows with `detail.testable_cells`; neutral;
- *   - tee_strategy: only the "laggy" pattern carries a strokes estimate
- *     (`laggyDiagnosticStrokesImpact`, > 0 whenever laggy fires); "sharp" and
- *     "inconclusive" make no cost claim, neutral;
+ *   - tee_strategy: a leak only when the row carries a cost over 0. A row with
+ *     no cost makes no claim about a side, neutral;
  *   - pressure_gap: at or under 0 a strength, up to 0.5 neutral, else a leak;
  *   - opening hole: at or under 0 a strength, up to 0.1 neutral, else a leak.
  * Everything else resolves as the engine does (`resolveInsightFraming` in

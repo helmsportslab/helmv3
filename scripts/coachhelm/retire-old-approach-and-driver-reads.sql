@@ -15,27 +15,51 @@
 --   driver        a fairway percent, where the read now measures strokes on
 --                 holes of the same par and length
 --
--- Left alone, like the engine's own sweep: a read a coach acknowledged or
--- addressed, a resolved read, a dismissed one. The first list counts them.
+-- Left alone: a read somebody acknowledged, addressed or acted on (a goal, a
+-- focus area, a correction, a saved action or an added drill), a resolved read
+-- and a dismissed one. The first list counts them. A thumbs up or down
+-- by itself does not keep a read.
+--
+-- Run it before attach-drills-to-open-reads.sql, or the drills that script adds
+-- would keep every read here.
 
 BEGIN;
 
-CREATE TEMP TABLE old_scoring ON COMMIT DROP AS
+-- A read somebody acted on. Any drill counts, because the only drills on these
+-- old reads are ones a player added.
+CREATE TEMP VIEW acted_on AS
+SELECT origin_insight_id AS insight_id FROM public.golf_goals
+WHERE origin_insight_id IS NOT NULL
+UNION
+SELECT from_insight_id FROM public.golf_player_focus_areas
+WHERE from_insight_id IS NOT NULL
+UNION
+SELECT insight_id FROM public.golf_coachhelm_corrections
+WHERE insight_id IS NOT NULL
+UNION
+SELECT insight_id FROM public.golf_insight_action
+UNION
+SELECT insight_id FROM public.golf_insight_drill_attachments;
+
+-- A view, not a copy, so each step below reads the table as it is then.
+CREATE TEMP VIEW old_scoring AS
 SELECT
   i.id,
   i.player_id,
-  i.lifecycle_state,
   CASE i.insight_type
     WHEN 'approach_miss' THEN 'approach'
     ELSE 'driver'
   END AS why,
-  -- The same test as the engine's sweep. A row with no status is an open
-  -- read to the app, so it counts as one here.
+  -- The engine's own test for an open read, and nobody has acted on it. A row
+  -- with no status is an open read to the app, so it counts as one here.
   coalesce(i.status, 'active') = 'active'
     AND i.lifecycle_state
       IN ('tentative', 'detected', 'matured')
     AND i.acknowledged_at IS NULL
-    AND i.addressed_at IS NULL AS open_read
+    AND i.addressed_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM acted_on a WHERE a.insight_id = i.id
+    ) AS open_read
 FROM public.golf_coach_insights i
 WHERE i.engine_version = 'v3'
   AND i.lifecycle_state <> 'archived'
@@ -52,6 +76,8 @@ FROM old_scoring
 GROUP BY why
 ORDER BY why;
 
+-- Everything is asked again as it writes, so a read somebody picks up while
+-- this runs is left alone too.
 UPDATE public.golf_coach_insights i
 SET lifecycle_state = 'archived',
     archived_at = now(),
@@ -64,18 +90,19 @@ SET lifecycle_state = 'archived',
 FROM old_scoring o
 WHERE i.id = o.id
   AND o.open_read
-  AND i.lifecycle_state = o.lifecycle_state;
-
--- Asked of the whole table again, not of the rows picked above. Must be 0.
-SELECT count(*) AS still_open
-FROM public.golf_coach_insights i
-WHERE i.engine_version = 'v3'
-  AND i.insight_type IN ('approach_miss', 'tee_strategy')
-  AND i.evidence->>'unit' = 'percent'
   AND coalesce(i.status, 'active') = 'active'
-  AND i.lifecycle_state
-    IN ('tentative', 'detected', 'matured')
+  AND i.lifecycle_state IN ('tentative', 'detected', 'matured')
   AND i.acknowledged_at IS NULL
-  AND i.addressed_at IS NULL;
+  AND i.addressed_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM acted_on a WHERE a.insight_id = i.id
+  );
+
+-- The view reads the whole table each time, so this asks about every read
+-- again, not only the ones picked above. Must be 0.
+SELECT count(*) AS still_open FROM old_scoring WHERE open_read;
+
+DROP VIEW old_scoring;
+DROP VIEW acted_on;
 
 ROLLBACK;

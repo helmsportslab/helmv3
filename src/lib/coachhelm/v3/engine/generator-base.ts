@@ -49,6 +49,7 @@ import {
 } from './root-cause';
 import { loadRootCauseContext } from './root-cause-context';
 import { isWorthSaving } from './weakness-gate';
+import { comparisonNumber } from './comparison-number';
 import { attachMatchingDrills } from '@/lib/coachhelm/v3/insights/attach-drills';
 import { attachTeamPool } from '@/lib/coachhelm/v3/team-pool/attach';
 
@@ -311,7 +312,7 @@ export function buildDiagnosis(
   };
   const symptom =
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${Number(evidence.comparison_value.toFixed(1))}`;
+    `vs ${evidence.comparison_label} ${comparisonNumber(evidence.comparison_value, evidence.unit)}`;
   return {
     symptom,
     root_cause: `${evidence.metric_label} is off its benchmark. Likely cause inferred from the aggregate, not a measured shot sequence`,

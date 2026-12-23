@@ -15,6 +15,7 @@
  * No surface calls this yet (a later PR renders it in Clubhouse). Copy uses
  * the 03 §9 wording with the read's own numbers; no mechanism words.
  */
+import { comparisonNumber } from '../engine/comparison-number';
 import type { ConflictRecord, LifecycleEvidence, RecheckRecord, UnderReviewRecord } from './types';
 
 export type Voice = 'coach' | 'player';
@@ -112,7 +113,7 @@ export function contradictedWinnerLine(read: ShapeableRead, voice: Voice): strin
   const r = read.evidence;
   const recentSays =
     typeof r?.your_value === 'number' && typeof r?.comparison_value === 'number'
-      ? `${r.your_value_display ?? r.your_value} against ${Math.round(r.comparison_value * 10) / 10}`
+      ? `${r.your_value_display ?? r.your_value} against ${comparisonNumber(r.comparison_value, r.unit)}`
       : null;
   if (voice === 'player') {
     return `Your recent rounds and the longer record disagreed on this one. We're going with the recent ones.`;

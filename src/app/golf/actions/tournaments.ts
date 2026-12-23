@@ -255,28 +255,32 @@ async function publishTournamentLineupImpl(id: string, at: string | null = null)
     const res = await rpc(c, 'publishTournamentLineup', 'golf_tournament_publish', { p_id: id, p_at: at }, (d) => ({ publishedAt: String(d) }));
     // A scheduled reveal (a time later than now) tells nobody now: the players can't see it yet.
     if (res.success && (at == null || Date.parse(at) <= Date.now())) {
-      const userIds = await squadUserIds(c, id);
+      const userIds = await teamUserIds(c);
       if (userIds) after(() => fanOutTournamentLineup(id, userIds, prior.name, prior.lineup_published_at == null));
     }
     return res;
   });
 }
 
-/** The travelling squad's sign-in ids (every entry: lineup, alternate, individual). A failed read is logged and tells nobody. */
-async function squadUserIds(c: Coach, id: string): Promise<string[] | null> {
-  const entries = await tourTable(c.supabase, 'golf_tournament_entries').select('player_id').eq('tournament_id', id);
-  if (entries.error) {
-    await logServerError(`[tournaments] publish notice: entries read failed: ${describeError(entries.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
+/**
+ * The sign-in ids of every active player on the team, on the lineup or left off it: a player left off otherwise hears
+ * nothing and has to guess (TRN-C38). A test player is left out, as on the roster CoachHelm's card counts. A failed read is
+ * logged and tells nobody.
+ */
+async function teamUserIds(c: Coach): Promise<string[] | null> {
+  const members = await c.supabase.from('golf_team_members').select('player_id').eq('team_id', c.teamId).eq('status', 'active');
+  if (members.error) {
+    await logServerError(`[tournaments] publish notice: roster read failed: ${describeError(members.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
     return null;
   }
-  const playerIds = ((entries.data as Array<{ player_id: string }> | null) ?? []).map((e) => e.player_id);
+  const playerIds = (members.data ?? []).map((m) => m.player_id).filter((p): p is string => !!p);
   if (!playerIds.length) return [];
-  const players = await c.supabase.from('golf_players').select('user_id').in('id', playerIds);
+  const players = await c.supabase.from('golf_players').select('user_id, is_test').in('id', playerIds);
   if (players.error) {
     await logServerError(`[tournaments] publish notice: players read failed: ${describeError(players.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
     return null;
   }
-  return (players.data ?? []).map((p) => p.user_id).filter((u): u is string => !!u);
+  return [...new Set((players.data ?? []).filter((p) => p.is_test !== true).map((p) => p.user_id).filter((u): u is string => !!u))];
 }
 
 // ── Plain writes the 100100 policies allow a coach ──────────────────────────────────────────────────────────────

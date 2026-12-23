@@ -226,8 +226,12 @@ describe('publish_lineup', () => {
     const p = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T });
     expect(writes).toEqual([]);
     expect(fact(p, 'What they get')).toBe('“Lineup posted: Sandhills Invitational”, “Open Tournaments to see your spot.”');
-    expect(fact(p, 'Tells')).toBe('1 player, push and bell');
-    expect(p.undo?.after).toBe('The app has no unpublish. Publishing again after a change tells the squad it changed.');
+    // Only Avery is on the lineup. Blake, left off it, is told too, so the card counts and names both (TRN-C38).
+    expect(fact(p, 'Tells')).toBe('2 players, push and bell');
+    expect(p.recipients?.map((r) => r.id)).toEqual([AVERY, BLAKE]);
+    expect(p.affects.map((r) => r.id)).toEqual([AVERY, BLAKE]);
+    expect(p.notifications[0]).toMatch(/^2 players get a push and a bell row/);
+    expect(p.undo?.after).toBe('The app has no unpublish. Publishing again after a change tells the team it changed.');
     const chained = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, player_ids: [AVERY, BLAKE] });
     expect(fact(chained, 'Lineup')).toMatch(/^The lineup on the set_lineup card above \(Avery Lane and Blake Ortiz\)\. It publishes only if that is the lineup saved when this runs/);
     expect(fact(await publishLineupTool.plan(toolCtx(db({ published: '2026-12-01T00:00:00Z' }).sb, coachWho()), { tournament_id: T }), 'What they get')).toBe('“Lineup changed: Sandhills Invitational”, “Your coach changed the lineup. Open Tournaments to see your spot.”');
@@ -243,6 +247,15 @@ describe('publish_lineup', () => {
     expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published, and 2 players are told.' });
     expect((await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).status).toBe('completed');
     expect(a.publish).toHaveBeenCalledExactlyOnceWith(T);
+  });
+
+  it('a card made before someone joined the roster is not run: it would tell one more player than it said', async () => {
+    const { sb } = db();
+    const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T }));
+    const w = coachWho();
+    const joined = { ...w, roster: [...w.roster, { ...w.roster[0]!, id: '10000000-0000-4000-8000-0000000000ff', name: 'Cole Rhee' }] };
+    expect(await publishLineupTool.commit(toolCtx(sb, joined), p)).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
+    expect(a.publish).not.toHaveBeenCalled();
   });
 
   it('publish, change, publish again a minute later: the second publish runs, and is not mistaken for the first', async () => {
