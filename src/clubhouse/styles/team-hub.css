@@ -1369,7 +1369,7 @@ html[data-motion='off'] .ch-sl-tile {
   border-radius: var(--ch-radius-xl);
 }
 .ch-sl-open:focus-visible::after {
-  outline: 2px solid var(--ch-hn-accent);
+  outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
 .ch-sl-tile [data-slips-act],
@@ -1493,7 +1493,7 @@ html[data-motion='off'] .ch-sl-tile {
   align-items: flex-start;
   gap: var(--ch-space-2);
   block-size: 56px;
-  padding: 5px var(--ch-space-4) 0;
+  padding: var(--ch-space-1) var(--ch-space-4) 0;
   border-radius: var(--ch-radius-lg) var(--ch-radius-lg) 0 0;
   background: var(--ch-hn-card);
   box-shadow: var(--ch-hn-edge);
@@ -1616,7 +1616,7 @@ html[data-motion='off'] .ch-sl-tile {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 3px;
+  gap: 2px;
   block-size: 10px;
 }
 .ch-sl-strip i {
@@ -1674,7 +1674,7 @@ html[data-motion='off'] .ch-sl-tile {
   -webkit-box-orient: vertical;
 }
 .ch-sl-pass .ch-sl-open:focus-visible::after {
-  outline-color: var(--ch-hn-forest-ink);
+  outline-color: var(--ch-border-focus-on-dark);
 }
 .ch-sl-pager {
   position: relative;

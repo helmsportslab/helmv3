@@ -7,6 +7,7 @@
  */
 import Link from 'next/link';
 import type { ChHubRsvp, ChRsvp, ChTeamHub } from '../../../data/hub';
+import { EMPTY_COPY } from '../../../ui/empty-copy';
 import type { HubNextProps } from '../next/types';
 import { ReplyChoices } from '../parts';
 import { rebuiltHref } from '../../../shell/nav';
@@ -127,7 +128,7 @@ export function WeekWorkspace({ p }: { p: HubNextProps }) {
                   })}
                 </ul>
               ) : d.trip ? null : (
-                <span className="ch-sl-ws__none">Nothing on the calendar</span>
+                <span className="ch-sl-ws__none">{EMPTY_COPY.noEvents('on this day')}</span>
               )}
             </li>
           ))}

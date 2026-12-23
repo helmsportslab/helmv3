@@ -215,12 +215,12 @@ describe('100101 Team Hub · the board’s tiles', () => {
     const { user } = show({ ...PREVIEW_HUB_COACH, week: { days: [], error: true } });
     const week = tile('week');
     expect(week.querySelector('[data-ch-code="CH-10201"]')?.textContent).toMatch(/^The next 7 days didn’t load/);
-    expect(within(week).queryByText(/Nothing on the calendar/)).toBeNull();
+    expect(within(week).queryByText(/No events/)).toBeNull();
     // The rest of the board still stands.
     expect(within(tile('tasks')).getByText('Submit eligibility form')).toBeTruthy();
     await openWorkspace(user, 'Week');
     expect(body().querySelector('[data-ch-code="CH-10201"]')?.textContent).toMatch(/^The next 7 days didn’t load/);
-    expect(within(body()).queryByText(/Nothing on the calendar/)).toBeNull();
+    expect(within(body()).queryByText(/No events/)).toBeNull();
   });
 });
 

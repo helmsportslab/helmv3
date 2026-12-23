@@ -3,10 +3,11 @@
 /**
  * This week (RD-003, tile 3): the next event's time in large type, its title and "Today · Green 2", over a seven-day strip
  * from today: weekday letter and date, today selected in ink, a dot on a day with events, a flag on a day with a trip or a
- * qualifier. Empty: "Nothing on the calendar" with the strip drawn and no dots.
+ * qualifier. Empty: EMPTY_COPY's "No events this week" with the strip drawn and no dots.
  */
 import { Flag } from 'lucide-react';
 import type { ChTeamHub } from '../../../../data/hub';
+import { EMPTY_COPY } from '../../../../ui/empty-copy';
 import { Icon } from '../../../../ui/Icon';
 import { nextEvent, nextEventWhere, splitTime, weekStrip } from '../board-model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
@@ -37,7 +38,7 @@ export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week'
         </div>
       ) : (
         <div className="ch-sl-week__none">
-          <b>Nothing on the calendar</b>
+          <b>{EMPTY_COPY.noEvents('this week')}</b>
           {coach ? <span>Events you add in Calendar show up here.</span> : null}
         </div>
       )}

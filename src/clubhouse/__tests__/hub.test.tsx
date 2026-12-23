@@ -482,7 +482,7 @@ describe('Team Hub · player', () => {
     const said = (id: string) => document.querySelector<HTMLElement>(`[data-slips-tab="${id}"]`)!.textContent;
     expect(said('rounds')).toContain('No rounds posted yet');
     expect(said('travel')).toContain('No trips planned');
-    expect(said('week')).toContain('Nothing on the calendar');
+    expect(said('week')).toContain('No events this week');
     expect(said('tasks')).toContain('Nothing to do');
     expect(said('ann')).toContain('Nothing posted yet');
     expect(said('docs')).toContain('No files yet');
