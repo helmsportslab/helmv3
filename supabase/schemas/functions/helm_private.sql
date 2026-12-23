@@ -2559,6 +2559,28 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_demo_write_guard"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text")
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+    select case
+        when p_start is null then null
+        when p_all_day is not true then p_start
+        else (
+            (
+                (case when p_end > p_start then p_end else p_start end)
+                at time zone 'UTC'
+            )::date + 1
+        )::timestamp at time zone p_time_zone
+    end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") IS 'When an event stops taking replies: a timed one as it starts, an all-day one at midnight in the team''s zone after its last day (HUB-C18). Same rule as src/lib/calendar/reply-lock.ts.';
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_event_attendance_player_guard"()
 returns trigger
 language plpgsql
@@ -2578,7 +2600,8 @@ begin
         return new;
     end if;
 
-    select e.team_id, e.start_time, e.all_day, e.status, e.rsvp_deadline
+    select e.team_id, e.start_time, e.end_time, e.all_day, e.status,
+        e.rsvp_deadline
     into v_event
     from public.golf_events as e
     where e.id = new.event_id;
@@ -2636,11 +2659,15 @@ begin
         raise exception 'golf_event_attendance: the event is cancelled'
             using errcode = '42501';
     end if;
-    v_started := case
-        when v_event.start_time is null then null
-        when v_event.all_day then v_event.start_time + interval '24 hours'
-        else v_event.start_time
-    end;
+    v_started := helm_private.golf_replies_close_at(
+        v_event.start_time,
+        v_event.end_time,
+        v_event.all_day,
+        case
+            when v_event.all_day
+                then public.golf_team_timezone(v_event.team_id)
+        end
+    );
     if v_started is not null and v_started <= now() then
         raise exception 'golf_event_attendance: the event has started'
             using errcode = '42501';

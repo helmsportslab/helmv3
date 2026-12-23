@@ -633,7 +633,7 @@
   inline-size: 44px;
   block-size: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-hair);
+  background: var(--ch-hn-track);
   overflow: hidden;
 }
 .ch-hn-meter__bar > i,
@@ -660,7 +660,7 @@
   display: block;
   block-size: 6px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-hair);
+  background: var(--ch-hn-track);
   overflow: hidden;
   margin: var(--ch-space-3) 0 var(--ch-space-1);
 }
@@ -762,9 +762,10 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
-/* A post's attachment count when the list can't be read here (a preview set): plain text, as production's. */
+/* A post's attachment count when the list can't be read here (a preview set): plain text, as production's.
+   A line of its own (EAR-C5): inline, it shared a row with the readers' faces and touched them. */
 .ch-hn-files {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--ch-space-1_5);
   margin-block-start: var(--ch-space-2);
@@ -1097,7 +1098,7 @@
   inline-size: 180px;
   block-size: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-fill);
+  background: var(--ch-hn-track);
   overflow: hidden;
 }
 .ch-hn-prog > i {
