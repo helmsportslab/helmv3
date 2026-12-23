@@ -28,7 +28,6 @@
  * before starting an async fetch and skips the write if it has since moved.
  */
 
-import { clearAllOutboxes } from './message-outbox';
 
 interface Entry<T> {
   data: T;
@@ -126,9 +125,8 @@ export function clearAllCachedResources(): void {
   epoch += 1;
   memory.clear();
   if (typeof window === 'undefined') return;
-  // Messages written offline and still waiting on this device (MSG-1) go with the session, so the next person on the
-  // phone never sees them, and none can send under their session.
-  clearAllOutboxes();
+  // Messages still waiting to send are not a cache: they stay under their writer's id, which nobody else's session reads
+  // or sends (messages-15). A sign-out the person chooses sends or asks about them first (clubhouse/lib/unsent-work.ts).
   try {
     const doomed: string[] = [];
     for (let i = 0; i < window.sessionStorage.length; i += 1) {

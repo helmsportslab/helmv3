@@ -14,7 +14,7 @@ import { completeAnnouncementTask, createEnrichedAnnouncement } from '@/app/golf
  * Package A: the rail, pins, search, mute and read marks, announcements.
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
-export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | 'typingByConv' | 'convs' | 'convsLoading' | 'convsError' | 'refetchConvs' | 'selectedId' | 'select' | 'searchMessages' | 'openHit' | 'focusMessageId' | 'foundMessageId' | 'messageFocused' | 'muteOf' | 'muteConversation' | 'setRead' | 'announcements' | 'annLoading' | 'annPending' | 'annSlow' | 'annError' | 'refetchAnns' | 'selectedAnnId' | 'selectAnn' | 'announcementDetail' | 'openAnnouncementDocument' | 'acknowledge' | 'completeTask' | 'createAnnouncement'> {
+export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | 'typingByConv' | 'convs' | 'convsLoading' | 'convsError' | 'refetchConvs' | 'selectedId' | 'select' | 'searchMessages' | 'openHit' | 'goToMessage' | 'focusMessageId' | 'foundMessageId' | 'messageFocused' | 'muteOf' | 'muteConversation' | 'setRead' | 'announcements' | 'annLoading' | 'annPending' | 'annSlow' | 'annError' | 'refetchAnns' | 'selectedAnnId' | 'selectAnn' | 'announcementDetail' | 'openAnnouncementDocument' | 'acknowledge' | 'completeTask' | 'createAnnouncement'> {
   const { data, annError, annLoaded, annSlow, announcementDetail, anns, attempt, badges, conversations, convs, error, focusMessageId, foundMessageId, loadAnns, loading, mark, muteConversation, muteOf, pins, refetch, rowMutes, searchMessages, select, selectedAnnId, selectedId, setAutoOpened, setFocusMessageId, setFoundMessageId, setSelectedAnnId, setSelectedId, shownConvs, toast, typingByConv, safety } = ctx;
   // App Store 1.2: an inbox row never says someone the viewer blocked is typing.
   const blocked = safety.state.blocked;
@@ -37,9 +37,12 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
       },
       focusMessageId,
       foundMessageId,
+      goToMessage: setFocusMessageId,
       messageFocused: (id) => {
         setFocusMessageId(null);
         setFoundMessageId(id);
+        // The jump had nowhere to land: say so, or the tap looks like it did nothing (messages-01).
+        if (!id) toast({ tone: 'error', title: 'That message didn’t open', body: 'It was deleted, or it didn’t load. The conversation is at its newest message.', code: 'CH-7035' });
       },
       muteOf,
       muteConversation: async (id, muted, hours) => {
