@@ -187,6 +187,7 @@ export function ListSheet({
   children: ReactNode;
 }) {
   const titleId = useId();
+  useSheetKeyboardFit(open);
   const { dialogProps, drag, retainContent } = useSheetDialog(open, onClose);
   return (
     <dialog {...dialogProps} className="ch-fsheet-dlg" aria-labelledby={titleId} data-ch-code={code}>
@@ -238,6 +239,7 @@ export function ActionSheet({
   const titleId = useId();
   const messageId = useId();
   const phone = useChPhone();
+  useSheetKeyboardFit(open);
   const { ref, retainContent } = useDialogLifetime(open, { focusSelector: '.ch-fsheet-act__cancel', direction: phone ? 'bottom' : 'center', grow: true });
   const close = () => {
     if (!busy) onClose();

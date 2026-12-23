@@ -450,6 +450,11 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
             </div>
           )}
+          {mic.failed && (
+            <p className="qc-offline" role="status">
+              {mic.failed}
+            </p>
+          )}
           <div className="cmp">
             <Menu
               label="Add to your question"

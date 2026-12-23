@@ -101,6 +101,25 @@ function offsetNow(el: HTMLElement, direction: ChSheetDirection): number {
 }
 
 /**
+ * How far a sheet still is from open while it rises, and the rise stopped there: the finger that lands on it takes it from
+ * where it is. The rise is on the sheet itself or on the panel in it, by its own `transform`; 0 once it is up.
+ */
+function catchRise(el: HTMLElement, direction: ChSheetDirection): number {
+  let out = 0;
+  for (const n of [el, el.firstElementChild]) {
+    if (!(n instanceof HTMLElement) || !n.getAnimations) continue;
+    const shift = transformAlong(getComputedStyle(n).transform ?? '', direction === 'left' ? 'x' : 'y');
+    if (!shift) continue;
+    // A `translate` on its way (a settle, the keyboard's lift) is not the rise: only what moves `transform` stops here.
+    const rising = n.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => 'transform' in k));
+    if (!rising.length) continue;
+    for (const a of rising) a.finish();
+    out += direction === 'down' ? shift : -shift;
+  }
+  return out;
+}
+
+/**
  * The y of a computed `translate` value, in px. A browser drops a zero y when it serializes (`translate: 0 0px`
  * reads back `0px`), so one value means y = 0, and `none` is no offset. NaN only when there is no value at all.
  */
@@ -403,9 +422,9 @@ export function useSheetDrag(
     (el: HTMLElement, pointerId: number, at: number, timeStamp: number, capture: Element | null) => {
       const coordinate = (event: { clientX: number; clientY: number }) => (direction === 'left' ? -event.clientX : direction === 'up' ? -event.clientY : event.clientY);
       flings.delete(el);
-      // From where it is: mid spring-back, or resting at medium (CB-2), not from full height.
+      // From where it is: mid rise, mid spring-back, or resting at medium (CB-2), not from full height.
       const rested = detents.get(el);
-      const shown = settling.current ? offsetNow(el, direction) : (rested?.rest ?? 0);
+      const shown = (settling.current ? offsetNow(el, direction) : (rested?.rest ?? 0)) + catchRise(el, direction);
       settling.current?.();
       held.add(el);
       // Mid spring-back above its open position, the finger takes it from where the band had it.
@@ -436,7 +455,7 @@ export function useSheetDrag(
       if (pin) pin.style.transition = 'none';
       // The landing's generator wakes as the drag starts, so the settle is not late.
       hapticPrepare('settle');
-      // Caught mid spring-back, it stays under the finger (dropping its transition would jump it to rest).
+      // Caught mid rise or mid spring-back, it stays under the finger (dropping its transition would jump it to rest).
       if (shown) put(shown);
       let dy = shown;
       const start = shown;
