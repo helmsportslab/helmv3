@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1976 controls in 451 files; 22 forward their caller's id.
+1977 controls in 451 files; 22 forward their caller's id.
 
 ## P001 Shell
 
@@ -418,7 +418,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P004 Stats (team)
 
-40 controls.
+41 controls.
 
 ### `src/clubhouse/routes/stats.tsx`
 
@@ -456,7 +456,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsTeam.tsx`
 
-- CTL-P004-016 139 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P004-016 140 `HowStatsCountLink` "How stats are counted (ledger)" (link)
 
 ### `src/clubhouse/screens/stats/StatsTeamFirstRun.tsx`
 
@@ -493,9 +493,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ledger/LedgerTiles.tsx`
 
-- CTL-P004-034 77 `Link` "{name}, {leg}, {better|worse} by {forma…" (link, href)
-- CTL-P004-035 103 `Link` "Best round this season: {name}, {value…" (link, href)
-- CTL-P004-036 133 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
+- CTL-P004-034 80 `Link` "{name}, {leg}, {better|worse} by {forma…" (link, href)
+- CTL-P004-035 106 `Link` "Best round this season: {name}, {value…" (link, href)
+- CTL-P004-042 137 `Button` "{Trying again…|Try again}" (button, onClick)
+- CTL-P004-036 150 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
 
 ### `src/clubhouse/screens/stats/ledger/PillarWidget.tsx`
 
@@ -504,9 +505,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ledger/PlayerHeat.tsx`
 
-- CTL-P004-039 115 `Link` "{name} · Early read · {sgRounds} of {r…" (link, href)
-- CTL-P004-040 126 `Link` "{name}: {formatSigned} a round vs the …" (link, href)
-- CTL-P004-041 170 `Link` "{{name}, early read. Open their stats|…" (link, href)
+- CTL-P004-039 116 `Link` "{name} · Early read · {sgRounds} of {r…" (link, href)
+- CTL-P004-040 127 `Link` "{name} {plural}, {formatSigned} a roun…" (link, href)
+- CTL-P004-041 173 `Link` "{name} {Early read · {sgRounds} of {ro…" (link, href)
 
 ## P005 Stats (player)
 

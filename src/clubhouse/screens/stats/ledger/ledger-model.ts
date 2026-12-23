@@ -109,12 +109,61 @@ export function pillarSeries(p: LedgerPillar, data: Pick<ChTeamStats, 'legWeeks'
   return data.legWeeks?.[LEGS[p.kind.leg]!] ?? [];
 }
 
-/** A pillar's change chip: the leg's halves (newer weeks against older), or the scoring average's change. */
-export function pillarChange(p: LedgerPillar, data: Pick<ChTeamStats, 'legHalves' | 'figures'>): ReturnType<typeof changeChip> {
-  if (p.kind.type === 'score') return changeChip(figureOf(data, 'score'));
-  const h = data.legHalves?.[LEGS[p.kind.leg]!];
-  if (!h) return null;
-  return changeChip({ delta: h.delta, se: h.se, lowerIsBetter: false, digits: 1, context: 'vs the earlier weeks' });
+type PillarChangeData = Pick<ChTeamStats, 'legHalves' | 'legChanges' | 'figures' | 'team'>;
+
+/**
+ * What the five pillars' changes are against, one comparison for all of them (stats root cause STAT-C36: the legs read their newer
+ * weeks against their older ones while Scoring read the ten rounds before, side by side). The window before when there is one, the
+ * figure's own words; else the window's newer weeks against its older ones. Null when neither has a change to show.
+ */
+export function pillarsAgainst(data: PillarChangeData): { words: string; before: boolean } | null {
+  const score = figureOf(data, 'score');
+  if (score?.delta != null) return { words: /^vs /i.test(score.context) ? score.context : 'vs the window before', before: true };
+  if (data.team.scoreHalves || LEGS.some((l) => data.legHalves?.[l])) return { words: 'vs the earlier weeks', before: false };
+  return null;
+}
+
+/** A pillar's change chip, against what `pillarsAgainst` names. */
+export function pillarChange(p: LedgerPillar, data: PillarChangeData): ReturnType<typeof changeChip> {
+  const against = pillarsAgainst(data);
+  if (!against) return null;
+  const score = p.kind.type === 'score';
+  const c = p.kind.type === 'score' ? (against.before ? figureOf(data, 'score') : data.team.scoreHalves) : (against.before ? data.legChanges : data.legHalves)?.[LEGS[p.kind.leg]!];
+  if (!c || c.delta == null) return null;
+  return changeChip({ delta: c.delta, se: c.se, lowerIsBetter: score, digits: 1, context: against.words });
+}
+
+/** The heat table's four parts in a sentence, and the one losing (or gaining least) named: "Putting −0.8". Null with no part. */
+export function weakestPart(legs: ReadonlyArray<number | null>): string | null {
+  const at = legs.reduce<number>((a, v, i) => (v != null && (a < 0 || v < legs[a]!) ? i : a), -1);
+  const p = at < 0 ? null : LEDGER_PILLARS.find((x) => x.kind.type === 'sg' && x.kind.leg === at);
+  return p ? `${p.name} ${formatSigned(legs[at])}` : null;
+}
+
+export function partsSentence(legs: ReadonlyArray<number | null>): string {
+  return LEDGER_PILLARS.flatMap((p) => (p.kind.type === 'sg' && legs[p.kind.leg] != null ? [`${p.name} ${formatSigned(legs[p.kind.leg])}`] : [])).join(', ');
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+/**
+ * The last `n` weeks played from a weekly series, with a gap wherever a week is missing between two of them, so a line never joins
+ * March to October (stats root cause STAT-C37). `weekStarts` are the weeks' first days, week for week. `thin` marks a week resting
+ * on under `WEEK_MIN_ROUNDS` rounds, when the weeks' rounds are known.
+ */
+export function playedWeeks(values: ReadonlyArray<number | null>, weekStarts: ReadonlyArray<string> | undefined, n: number, rounds?: ReadonlyArray<number>): { values: Array<number | null>; thin: boolean[] } {
+  const played = values.flatMap((v, i) => (v == null ? [] : [{ v, at: weekStarts?.[i] ? Date.parse(`${weekStarts[i]!.slice(0, 10)}T00:00:00Z`) : null, thin: rounds?.[i] != null && rounds[i]! < WEEK_MIN_ROUNDS }])).slice(-n);
+  const out = { values: [] as Array<number | null>, thin: [] as boolean[] };
+  played.forEach((w, i) => {
+    const before = played[i - 1];
+    if (before?.at != null && w.at != null && w.at - before.at > WEEK_MS) {
+      out.values.push(null);
+      out.thin.push(false);
+    }
+    out.values.push(w.v);
+    out.thin.push(w.thin);
+  });
+  return out;
 }
 
 /** A pillar's key stat: label, value and the Tour's mark when there is one. Null when the stat has no value. */

@@ -2,7 +2,7 @@
 
 import type { ChTeamStats } from '../../../data/stats-team';
 import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
-import { footnotes } from './ledger-model';
+import { footnotes, pillarsAgainst } from './ledger-model';
 import { LedgerHero } from './LedgerHero';
 import { LedgerLegs } from './LedgerLegs';
 import { PillarWidget } from './PillarWidget';
@@ -17,6 +17,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
  */
 export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
   const notes = footnotes(data);
+  const against = pillarsAgainst(data);
   const { ref, playing } = useLedgerMotion<HTMLDivElement>();
   return (
     <LedgerPlayingProvider value={playing}>
@@ -27,7 +28,10 @@ export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (
       <SectionBoundary surface="stats.team.ledger.tiles" label="Mover, best round and up next" code="CH-4224">
         <LedgerTiles data={data} phone />
       </SectionBoundary>
-      <h2 className="ch-shs-sech">Five pillars</h2>
+      <div className="ch-stl-sech">
+        <h2 className="ch-shs-sech">Five pillars</h2>
+        {against && <span className="ch-stl-key">change {against.words}</span>}
+      </div>
       <SectionBoundary surface="stats.team.ledger.pillars" label="Five pillars" code="CH-4222">
         <section className="ch-stl-card ch-stl-plist" data-ch-ledger-card="" aria-label="Five pillars">
           {LEDGER_PILLARS.map((p, i) => (

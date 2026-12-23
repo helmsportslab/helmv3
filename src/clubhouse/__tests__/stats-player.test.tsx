@@ -1099,6 +1099,8 @@ describe('Stats player · a failed read is never drawn as zero', () => {
       ['Strokes gained', '—'],
       ['Rounds', '—'],
     ]);
+    // A handicap is what the player typed, never an official index (REC-C25).
+    expect(document.querySelectorAll('.ch-pf-hero__figs > div')[1]!.querySelector('.ch-pf-hero__sub')!.textContent).toBe('Self-reported');
     expect(document.querySelector('.ch-pf-hero__figs')!.textContent).not.toMatch(FALSE_ZEROS);
     // The Rounds tab carries no count (a "0" there would say the player has none).
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Game detail', 'Rounds', 'Development']);

@@ -18,6 +18,7 @@ import { StatsTeamPhoneShs } from './StatsTeamPhoneShs';
 import { RetryNotice, ShowSeason, StatsTeamFrame, TeamCharts, TeamFilter, TeamFilterEmpty, TeamHeadActions } from './StatsTeamIslands';
 import { pluralWord } from '../../lib/plural';
 import { SeasonBests } from './SeasonBests';
+import { teamCsvRow } from './team-export';
 import { TeamInsight } from './StatsInsight';
 
 /**
@@ -79,7 +80,7 @@ export function StatsTeam({
                 </div>
                 <div className="ch-shs-dhead__act">
                   {/* Never export a half-loaded window. */}
-                  <TeamHeadActions exportOnly filter={data.filter} teamName={data.teamName} grid={data.roundsError ? null : data.grid} meta={data.exportMeta} />
+                  <TeamHeadActions exportOnly filter={data.filter} teamName={data.teamName} grid={data.roundsError ? null : data.grid} meta={data.exportMeta} team={teamCsvRow(data)} />
                 </div>
               </div>
             </header>
@@ -129,7 +130,7 @@ export function StatsTeam({
           }
           actions={
             /* Never export a half-loaded window. */
-            <TeamHeadActions filter={data.filter} teamName={data.teamName} grid={data.roundsError ? null : data.grid} meta={data.exportMeta} />
+            <TeamHeadActions filter={data.filter} teamName={data.teamName} grid={data.roundsError ? null : data.grid} meta={data.exportMeta} team={teamCsvRow(data)} />
           }
         >
           {/* The team is the eyebrow. A roster that did not load is not "0 active players". */}

@@ -514,6 +514,12 @@
   fill: var(--ch-stl-mark);
 }
 
+.ch-stl-spark__open {
+  fill: var(--ch-bg-surface);
+  stroke: var(--ch-stl-mark);
+  stroke-width: 1.25;
+}
+
 .ch-stl-spark__zero {
   stroke: var(--ch-chart-track);
   stroke-dasharray: 1 3;

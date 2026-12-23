@@ -29,8 +29,11 @@ export function LedgerDot({ token, square = false }: { token: string; square?: b
   return <span className={'ch-stl-dot' + (square ? ' is-square' : '')} style={{ '--ch-stl-mark': token } as CSSProperties} aria-hidden="true" />;
 }
 
-/** A sparkline over a weekly series (gaps stay gaps); a dotted zero line for a strokes gained series. */
-export function LedgerSpark({ values, token, zero = false, width = 76, height = 22, invert = false }: { values: ReadonlyArray<number | null>; token: string; zero?: boolean; width?: number; height?: number; invert?: boolean }) {
+/**
+ * A sparkline over a weekly series (gaps stay gaps); a dotted zero line for a strokes gained series. A point alone between two gaps
+ * is a dot, and a `thin` one (a week on few rounds) is an open dot.
+ */
+export function LedgerSpark({ values, thin, token, zero = false, width = 76, height = 22, invert = false }: { values: ReadonlyArray<number | null>; thin?: readonly boolean[]; token: string; zero?: boolean; width?: number; height?: number; invert?: boolean }) {
   const known = values.filter((v): v is number => v != null);
   if (known.length < 2) return <span className="ch-stl-spark is-empty" style={{ width, height }} aria-hidden="true" />;
   const lo = Math.min(...known, ...(zero ? [0] : []));
@@ -57,7 +60,12 @@ export function LedgerSpark({ values, token, zero = false, width = 76, height = 
     <svg className="ch-stl-spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ '--ch-stl-mark': token } as CSSProperties} aria-hidden="true" focusable="false">
       {zero && <line className="ch-stl-spark__zero" x1={pad} x2={width - pad} y1={y(0)} y2={y(0)} />}
       <path className="ch-stl-spark__line" d={d} />
-      {lastIdx >= 0 && <circle className="ch-stl-spark__end" cx={x(lastIdx)} cy={y(values[lastIdx]!)} r={2.5} />}
+      {values.map((v, i) => {
+        if (v == null || i === lastIdx) return null;
+        const alone = values[i - 1] == null && values[i + 1] == null;
+        return thin?.[i] ? <circle key={i} className="ch-stl-spark__open" cx={x(i)} cy={y(v)} r={2} /> : alone ? <circle key={i} className="ch-stl-spark__end" cx={x(i)} cy={y(v)} r={1.5} /> : null;
+      })}
+      {lastIdx >= 0 && <circle className={thin?.[lastIdx] ? 'ch-stl-spark__open' : 'ch-stl-spark__end'} cx={x(lastIdx)} cy={y(values[lastIdx]!)} r={2.5} />}
     </svg>
   );
 }

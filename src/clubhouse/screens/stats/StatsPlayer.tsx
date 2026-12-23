@@ -36,6 +36,7 @@ import { sgBaseline } from '../../lib/sg';
 import { rebuiltHref } from '../../shell/nav';
 import { usePageCrumbs } from '../../shell/crumbs';
 import { statsBackLink } from './links';
+import { rosterSgLine } from './shs-figures';
 import { GAME_SECTION_IDS, gameSectionFromHash, LEGS_LIST, LEG_SECTION } from './legs';
 import { SgChangeChip } from './charts';
 import { ROUND_TYPE } from './detail';
@@ -215,7 +216,7 @@ export function StatsPlayer({
 
   const heroFigs: Array<[string, string, string, string?, ReactNode?]> = [
     [TERMS.scoringAvg.short, failed ? NO_DATA : formatFixed(w.avg), failed ? 'Didn’t load' : coach && data.teamAvg != null ? `Team ${formatAvg(data.teamAvg)}` : `${w.rounds} rounds`],
-    [TERMS.handicap.long, formatHcp(data.handicap), 'Index'],
+    [TERMS.handicap.long, formatHcp(data.handicap), data.handicap == null ? '' : 'Self-reported'],
     // The change's line is always there (a window with no change leaves it empty, `hold`), so the figures, the tabs and the page below do not move between windows.
     [TERMS.strokesGained.long, failed || w.sgPerRound == null ? NO_DATA : formatSigned(w.sgPerRound), `Per round ${baseline.vs}`, failed ? undefined : changeInk(w.sgPerRound) || undefined, !failed && w.sgPerRound != null && (data.sgChange.delta != null || data.sgChange.context) ? <SgChangeChip change={data.sgChange} code="CH-5310" /> : <span aria-hidden="true" />],
     ['Rounds', failed ? NO_DATA : String(data.season.rounds), 'This season'],
@@ -410,7 +411,8 @@ export function StatsPlayer({
                   <StatTerm label={l} />
                 </dt>
                 <dd className={`ch-num${cls ? ` ${cls}` : ''}`}>{v}</dd>
-                <dd className="ch-pf-hero__sub">{s}</dd>
+                {s && <dd className="ch-pf-hero__sub">{s}</dd>}
+                {l === TERMS.strokesGained.long && rosterSgLine(data.rosterSg) && <dd className="ch-pf-hero__sub">{rosterSgLine(data.rosterSg)}</dd>}
                 {chip && <dd className="ch-pf-hero__chg">{chip}</dd>}
               </div>
             ))}

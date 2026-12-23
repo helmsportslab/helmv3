@@ -2,13 +2,16 @@
 
 import type { ReactElement } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowUp, CalendarDays, Medal, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Medal, RotateCw, Users } from 'lucide-react';
 import type { ChLedgerMover } from '../../../data/stats-ledger';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatFixed, formatSigned } from '../../../lib/format';
 import { pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
+import { useRefresh } from '../../../lib/use-refresh';
+import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
+import { OFFLINE_LINE, useOfflineRetry } from '../../../ui/Retry';
 import { LinkPending } from '../../../shell/LinkPending';
 import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
@@ -18,7 +21,7 @@ import { daysUntil, focusLine, sgTone, shortDay } from './ledger-model';
 /**
  * The three tiles (SPEC 3, Tiles): Biggest movers, Best round this season, Up next. Each is from the page's own data, and a tile
  * with nothing true to say is left out (SCREENS 11 and 12) rather than drawn empty. A failed tournaments read keeps Up next with
- * its quiet line (SCREENS 10).
+ * its quiet line and Try again (SCREENS 10).
  */
 export function LedgerTiles({ data, phone = false }: { data: ChTeamStats; phone?: boolean }) {
   const tiles = [
@@ -118,16 +121,30 @@ function BestTile({ data }: { data: ChTeamStats }) {
   );
 }
 
+/** The tournaments didn't load: the line, and the way to load them again (the words said it with nothing to press, STAT-C38). */
+function NextFailed() {
+  const { refresh, refreshing } = useRefresh();
+  const { retry, offline } = useOfflineRetry(refresh, refreshing);
+  return (
+    <div className="ch-stl-card ch-stl-tile" aria-busy={refreshing || undefined}>
+      <TileHead icon={CalendarDays} title="Up next" tone="green" />
+      <p className="ch-stl-sub">Next event didn’t load.</p>
+      {offline && (
+        <p className="ch-stl-sub" role="status" data-ch-code="CH-1905">
+          {OFFLINE_LINE}
+        </p>
+      )}
+      <Button data-ctl="CTL-P004-042" variant="secondary" leftIcon={RotateCw} onClick={retry} busy={refreshing}>
+        {refreshing ? 'Trying again…' : 'Try again'}
+      </Button>
+    </div>
+  );
+}
+
 function NextTile({ data }: { data: ChTeamStats }) {
   const e = data.nextEvent;
   const focus = focusLine(data.biggestGap);
-  if (data.eventsError || !e)
-    return (
-      <div className="ch-stl-card ch-stl-tile">
-        <TileHead icon={CalendarDays} title="Up next" tone="green" />
-        <p className="ch-stl-sub">Next event didn’t load. Try again.</p>
-      </div>
-    );
+  if (data.eventsError || !e) return <NextFailed />;
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
     <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>

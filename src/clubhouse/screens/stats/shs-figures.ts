@@ -6,12 +6,16 @@ import { changeTone as changeInk, formatFixed, formatSigned } from '../../lib/fo
 import { deltaTone, FLOORS, floorRate, halvesChange, mean, sampleState } from '../../lib/stats-signal';
 import { trendRounds } from './round-trend';
 import type { StatsPlayerDetailId } from './detail-route';
+import { sgWindowLine } from '../../lib/sg-window-line';
 
 /**
  * The phone Stats redesign's figures, pure (stats-home 03). One source per figure: a glance tile, a part card and a detail hero all
  * read `data.stats`, so they never disagree (08 criterion 87). Tour text exists only for a key `bench` holds (criterion 88).
  */
 export type ShsTone = 'gain' | 'loss' | 'flat';
+
+/** "On Roster: −0.4 · Last 8 · Jun–Jul": the figure the coach just left, beside this window's, each with its rounds. Null when Roster shows none. */
+export const rosterSgLine = (sg: ChPlayerProfile['rosterSg']): string | null => (sg ? `On Roster: ${formatSigned(sg.value)} · ${sgWindowLine(sg.window)}` : null);
 
 /** "Last 10 rounds", "This season", "Qualifiers"; a filter says its own words. */
 export function windowLabel(f: ChFilter): string {

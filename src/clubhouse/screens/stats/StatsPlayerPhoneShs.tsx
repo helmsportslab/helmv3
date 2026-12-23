@@ -6,6 +6,7 @@ import { roundSplit } from '../../lib/shares';
 import { Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { basisWords, clearFilters, hasRange, isFiltered, rangeOf, type ChFilter, type ChRange } from '../../data/stats-filter';
@@ -17,6 +18,7 @@ import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { sgBaseline, sgScale } from '../../lib/sg';
 import { chTrail } from '../../lib/track';
+import { stepBackTo, useBackTo } from '../../lib/back-to';
 import { useArrivalPainted } from '../../lib/use-painted';
 import { rebuiltHref } from '../../shell/nav';
 import { postRoundHref } from '../home/player-links';
@@ -40,6 +42,7 @@ import { FocusLoop } from './FocusLoop';
 import { GameDetail, type ChReadsSource } from './GameDetail';
 import { GoalSetButton, GoalStatus, GoalSuggestions } from './Goals';
 import { legReadout, sgLegRows } from './leg-rows';
+import { statsBackLink } from './links';
 import { GoalBar, MiniDiverging, MiniRails, RoundStrip, RoundTicker, type MiniRailRow } from './MiniCharts';
 import { CACHE_ERROR, countWords, shotsWords } from './notes';
 import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
@@ -63,6 +66,7 @@ import {
   sgWait,
   sgReady,
   sgTone,
+  rosterSgLine,
   strongestAndLeak,
   alsoChanged,
   changeSentence,
@@ -157,6 +161,14 @@ export function StatsPlayerPhoneShs({
   updating?: ReactNode;
 }) {
   const coach = data.viewer === 'coach';
+  // Opened from Roster, Back is Roster (as the desktop's link); otherwise Team stats. It steps back to that page when it was the one before,
+  // so the list keeps its place, and opens it otherwise (lib/back-to).
+  const opener = statsBackLink(useSearchParams()?.get('from') ?? null);
+  const backToRoster = useBackTo('/golf/dashboard/roster');
+  const goBack = () => {
+    if (opener) backToRoster();
+    else if (!stepBackTo('/golf/dashboard/stats')) onBackToTeam();
+  };
   const toast = useToast();
   const big = useBigText();
   const ctlRef = useRef<HTMLDivElement | null>(null);
@@ -371,7 +383,7 @@ export function StatsPlayerPhoneShs({
       }}
     >
       {coach ? (
-        <PhoneTop title="Player stats" heading={false} back={{ label: 'Team', onBack: () => (window.history.length > 1 && document.referrer.startsWith(window.location.origin) ? window.history.back() : onBackToTeam()) }} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
+        <PhoneTop title="Player stats" heading={false} back={{ label: opener?.label ?? 'Team', onBack: goBack }} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
       ) : (
         <>
           <PhoneTop title="My stats" heading={false} start />
@@ -653,6 +665,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
           </span>
           {/* The card's one caption also says why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
           <div className="ch-shs-cap">{ready ? `Strokes a round. ${sgBaseline(data.tour).why}` : sgWait(data)}</div>
+          {rosterSgLine(data.rosterSg) && <p className="ch-shs-mini-cap">{rosterSgLine(data.rosterSg)}</p>}
           {mix && (
             <p className="ch-shs-mini-cap" data-ch-sg-mix="">
               {mix}

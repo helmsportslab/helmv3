@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const reportSpy = vi.hoisted(() => vi.fn());
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSession: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh, replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
 const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
@@ -22,6 +23,10 @@ import { PREVIEW_TEAM_LEDGER as LEDGER, PREVIEW_TEAM_STATS as TEAM } from '../pr
 import { StatsTeam } from '../screens/stats/StatsTeam';
 import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
 import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
+import { LEDGER_PILLARS } from '../screens/stats/ledger/ledger-pillars';
+import { partsSentence, pillarChange, pillarsAgainst, playedWeeks, weakestPart } from '../screens/stats/ledger/ledger-model';
+import { computeAccessibleName } from 'dom-accessibility-api';
+import { expectLabelInName } from './label-in-name';
 import { resetLedgerMotion } from '../screens/stats/ledger/ledger-motion';
 import { CH_STATS_LEDGER } from '../lib/motion';
 import { asDesktop, asPhone, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
@@ -155,7 +160,10 @@ describe('the ledger’s states (SCREENS.md)', () => {
   it('10: tournaments that didn’t load: no pins, the quiet Up next line, the footnote says so', () => {
     show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
     expect(document.querySelector('[data-ch-ledger-pin]')).toBeNull();
-    expect(text()).toContain('Next event didn’t load. Try again.');
+    expect(text()).toContain('Next event didn’t load.');
+    // The words had no control under them (stats root cause STAT-C38).
+    fireEvent.click(document.querySelector('[data-ctl="CTL-P004-042"]')!);
+    expect(refresh).toHaveBeenCalled();
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
   });
 
@@ -217,6 +225,45 @@ describe('the ledger’s states (SCREENS.md)', () => {
     expect(bars[0]!.className).toContain('is-gain');
     expect(bars[0]!.style.left).toBe('50%');
     expect(bars[1]!.className).toContain('is-loss');
+  });
+
+  // Stats root cause STAT-C36 (stats-30): four legs read weeks against weeks beside a Scoring that read the ten rounds before.
+  it('all five pillars change against the same thing, said once above the list', () => {
+    asPhone();
+    show(LEDGER, true);
+    expect(document.querySelector('.ch-stl-sech .ch-stl-key')!.textContent).toBe('change vs previous 10');
+    expect(LEDGER_PILLARS.map((p) => pillarChange(p, LEDGER)?.words.includes('vs previous 10'))).toEqual(Array(5).fill(true));
+    const first = { ...LEDGER, legChanges: undefined, figures: LEDGER.figures.map((f) => ({ ...f, delta: null })) };
+    expect(pillarsAgainst(first)?.words).toBe('vs the earlier weeks');
+    expect(LEDGER_PILLARS.map((p) => pillarChange(p, first)?.words).filter((w) => w && !w.includes('vs the earlier weeks'))).toEqual([]);
+    // No leg change read against the window before: the leg has no chip, never the other comparison's.
+    expect(pillarChange(LEDGER_PILLARS[0]!, { ...LEDGER, legChanges: undefined })).toBeNull();
+  });
+
+  // STAT-C31's sibling (stats-31, EAR-C68): four coloured squares a coach had to decode, and a name that hid the words on the row.
+  it('a phone row writes the weakest part, reads all four aloud, and is named by its own words', () => {
+    asPhone();
+    show(LEDGER, true);
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P004-041"]')];
+    const g = LEDGER.grid.find((r) => r.total != null && r.legs.every((v) => v != null))!;
+    const row = rows.find((r) => r.textContent!.includes(g.name))!;
+    expect(row.textContent).toContain(`Weakest: ${weakestPart(g.legs)}`);
+    expect(computeAccessibleName(row)).toContain(partsSentence(g.legs));
+    for (const r of rows) expectLabelInName(r, r.querySelector('b')!.textContent!);
+    expect(rows.some((r) => r.hasAttribute('aria-label') || r.querySelector('.ch-stl-plist__id[aria-hidden]'))).toBe(false);
+  });
+  it('a desk row’s name holds the words on its face', () => {
+    show(LEDGER, true);
+    for (const r of document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P004-040"]')) expectLabelInName(r);
+  });
+
+  // STAT-C37 (stats-32): March and October weeks joined into one line under "Last 8 weeks".
+  it('the weeks trend holds weeks played, breaks over missing weeks and opens the dot of a thin one', () => {
+    const at = ['2026-03-02', '2026-03-09', '2026-10-05', '2026-10-12'];
+    expect(playedWeeks([-1, -2, -3, -4], at, 8, [9, 1, 9, 9])).toEqual({ values: [-1, -2, null, -3, -4], thin: [false, true, false, false, false] });
+    expect(playedWeeks([-1, null, -3, -4], at, 2)).toEqual({ values: [-3, -4], thin: [false, false] });
+    show(LEDGER, true);
+    expect(text()).toContain('Last 8 weeks played');
   });
 
   it('15: estimated strokes gained is said in the footnote; nothing estimated, no footnote', () => {

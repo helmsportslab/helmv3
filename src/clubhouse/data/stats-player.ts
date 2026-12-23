@@ -8,7 +8,7 @@ import { chLogServer } from '../lib/track-server';
 import { loadFocusLoops } from './focus-loop';
 import type { ChFocusLoop } from './focus-loop-shape';
 import type { ChSgTour } from '../lib/sg';
-import { classYearLabel, countsForScoring, displayHandicap, fullName, groupByPlayer, loadSeasonRounds, loadTeamZone, MIN_SG_ROUNDS, seasonStartDate, shortDate, summarizePlayer, type ChPlayerSeason, type ChRound } from './season';
+import { classYearLabel, countsForScoring, displayHandicap, fullName, groupByPlayer, lastTenFloor, loadSeasonRounds, loadTeamZone, MIN_SG_ROUNDS, seasonStartDate, shortDate, summarizePlayer, type ChPlayerSeason, type ChRound } from './season';
 import {
   bandPutts,
   cachedPutts,
@@ -36,13 +36,16 @@ import {
   sgPolicyAtSource,
   sgSourceFor,
   type ChSgTracked,
+  loadSgRounds,
 } from './stats-common';
 import { sgMixOf, type ChSgMix } from './stats-sg-mix';
 import { holeRounds } from './round-scope';
 import { floorRate } from '../lib/stats-signal';
 import { effectiveWindow, filterFor, roundKind, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
 import { bigNumberRate, effectiveCount, perEighteen, summarizeWindow, weightedMean, windowChangeSe, withRoundRates, type ChWindowSeason } from './stats-weight';
-import { figureSetOver, roundRate } from './figure-window';
+import { figureSetOver, playerStrokesGained, roundRate } from './figure-window';
+import { sgWindowOf } from './sg-window';
+import type { ChSgWindow } from '../lib/sg-window-line';
 import { approachBands, inStatsContext, loadApproachShots, loadHoles, loadSpray, statsActionContext, type ChApproachBand, type ChSpray } from './stats-detail';
 import {
   holeSplits,
@@ -262,6 +265,11 @@ export const DEV_LIST_CAP = 100;
 export interface ChPlayerProfile {
   viewer: ChViewer;
   /**
+   * Roster's strokes gained for this player, the last ten counted rounds across the season start, with the rounds it reads: given only when
+   * the page was opened from Roster, whose figure then stands beside this window's (REC-C20). Null when Roster shows none, or its read failed.
+   */
+  rosterSg?: { value: number; window: ChSgWindow } | null;
+  /**
    * Of the window's rounds with strokes gained, how many were shot-tracked and how many estimated from the scorecard
    * (stats-sg-mix.ts). Null when that read failed, absent on data built elsewhere: the screen then says nothing.
    */
@@ -350,6 +358,8 @@ export async function loadPlayerProfile(input: {
   ownMembership?: { status: 'active' | 'inactive' };
   /** Teammates to leave out of the team's averages: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
+  /** The page was opened from Roster: read the figure Roster shows too (`rosterSg`). */
+  fromRoster?: boolean;
 }): Promise<ChPlayerProfile | null> {
   const f = input.filter ?? filterFor(input.window);
   // With the redesign on, the figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
@@ -389,6 +399,20 @@ export async function loadPlayerProfile(input: {
       return { ...res, rounds: policy.rounds, sgEarly: policy.early };
     });
   const ownRoundsRead = withSgPolicy(loadSeasonRounds(supabase, [input.playerId], { surface: 'stats', since: loadSince(f, wide) }));
+  // Roster's own read and figure (data/roster.ts), so the two pages print one number for the same rounds.
+  const rosterSgRead = input.fromRoster
+    ? loadSgRounds(supabase, [input.playerId], { surface: 'stats', since: lastTenFloor(now) }).then(
+        ({ rounds, error }) => {
+          const value = error ? null : playerStrokesGained(rounds).total;
+          const window = value == null ? null : sgWindowOf(rounds);
+          return value != null && window ? { value, window } : null;
+        },
+        (err: unknown) => {
+          chLogServer('stats', 'rosterSg', err);
+          return null;
+        },
+      )
+    : null;
   // The personal-best card's attesting coach (P005-C2): the team's primary coach on staff. A failed read only drops the line.
   const coachRead = attestingCoachName(supabase, input.teamId);
   const focusRead = Promise.resolve(
@@ -755,6 +779,7 @@ export async function loadPlayerProfile(input: {
   return {
     attestingCoach,
     viewer: input.viewer,
+    ...(rosterSgRead ? { rosterSg: await rosterSgRead } : {}),
     sgMix: roundsFailed ? null : sgMixOf(ownHole, sgSourceRead),
     window: f.window,
     last: f.last,

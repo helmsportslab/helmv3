@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
 import { teamPlayerHref } from '../links';
 import { LEDGER_LEG_PILLARS } from './ledger-pillars';
-import { changeChip, figureOf, heatMax, heatMix, heatRows, isEarlyRead, sgTone } from './ledger-model';
+import { changeChip, figureOf, heatMax, heatMix, heatRows, isEarlyRead, partsSentence, playedWeeks, sgTone, weakestPart } from './ledger-model';
 import { LedgerChip, LedgerSpark } from './LedgerParts';
 
 const WEEKS = 8;
@@ -41,7 +41,7 @@ function Cell({ v, max }: { v: number | null; max: number }) {
 
 /**
  * "Every player, every part of the game" (SPEC 3, Heat table): a real table, team first, each player's strokes gained a round in
- * each leg against the Tour, shaded by size (loss or gain fill, text always ink), then total, the last eight weeks, the change and
+ * each leg against the Tour, shaded by size (loss or gain fill, text always ink), then total, the last eight weeks played, the change and
  * the scoring average. A row opens that player's stats. A player with no strokes gained yet is an early read, last, on one line.
  */
 export function PlayerHeat({ data }: { data: ChTeamStats }) {
@@ -51,7 +51,8 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
   const sgFig = figureOf(data, 'sg');
   const teamChip = changeChip(sgFig);
   const scoring = figureOf(data, 'score');
-  const series = new Map(data.players.map((p) => [p.id, p.sg.slice(-WEEKS)]));
+  const series = new Map(data.players.map((p) => [p.id, playedWeeks(p.sg, data.weekStarts, WEEKS)]));
+  const teamWeeks = playedWeeks(data.team.sg, data.weekStarts, WEEKS, data.sgWeekRounds);
   return (
     <section className="ch-stl-card ch-stl-heat" data-ch-ledger-card="" aria-labelledby="ch-stl-heat-t">
       <div className="ch-stl-heat__head">
@@ -79,7 +80,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                 </th>
               ))}
               <th scope="col">Total</th>
-              <th scope="col">Last {WEEKS} weeks</th>
+              <th scope="col">Last {WEEKS} weeks played</th>
               <th scope="col">Change</th>
               <th scope="col">{TERMS.avg.short}</th>
               <th scope="col">
@@ -100,7 +101,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               ))}
               <td className={`ch-num ch-stl-heat__tot is-${sgTone(data.team.sgMean)}`}>{formatSigned(data.team.sgMean)}</td>
               <td>
-                <LedgerSpark values={data.team.sg.slice(-WEEKS)} token="var(--ch-chart-line)" zero />
+                <LedgerSpark values={teamWeeks.values} thin={teamWeeks.thin} token="var(--ch-chart-line)" zero />
               </td>
               <td>{teamChip ? <LedgerChip chip={teamChip} short /> : null}</td>
               <td className="ch-num">{formatFixed(scoring?.value ?? null)}</td>
@@ -123,10 +124,10 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               return (
                 <tr key={r.id} data-ch-ledger-heat-row={idx + 1}>
                   <th scope="row">
-                    <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
+                    <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name} ${plural(r.rounds, 'round')}, ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
                       <Avatar name={r.name} id={r.id} size="sm" />
                       <span>
-                        <b>{r.name}</b>
+                        <b>{r.name}</b>{' '}
                         <span>
                           {plural(r.rounds, 'round')}
                         </span>
@@ -139,7 +140,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                   ))}
                   <td className={`ch-num ch-stl-heat__tot is-${sgTone(r.total)}`}>{formatSigned(r.total)}</td>
                   <td>
-                    <LedgerSpark values={series.get(r.id) ?? []} token="var(--ch-chart-line)" zero />
+                    <LedgerSpark values={series.get(r.id)?.values ?? []} token="var(--ch-chart-line)" zero />
                   </td>
                   <td>{chip ? <LedgerChip chip={chip} short /> : null}</td>
                   <td className="ch-num">{formatFixed(r.avg)}</td>
@@ -156,7 +157,8 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
   );
 }
 
-/** The phone's Players list (SPEC 2.5): a row per player, four heat swatches and the total; early reads last. */
+/** The phone's Players list (SPEC 2.5): a row per player, their weakest part in words, four heat swatches and the total; early
+ * reads last. The link is named by its own words, with the four parts after them, since the swatches' colours say nothing aloud. */
 export function PlayerList({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
   const rows = heatRows(data.grid);
@@ -165,6 +167,7 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
       <ul>
         {rows.map((r) => {
           const early = isEarlyRead(r);
+          const weakest = early ? null : weakestPart(r.legs);
           return (
             <li key={r.id}>
               <Link data-ctl="CTL-P004-041"
@@ -172,12 +175,12 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
                 className={'ch-stl-plist__row' + (early ? ' is-early' : '')}
                 data-ch-ledger-player=""
                 onKeyDown={arrowRows}
-                aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}
               >
                 <Avatar name={r.name} id={r.id} size="sm" />
-                <span className="ch-stl-plist__id" aria-hidden="true">
-                  <b>{r.name}</b>
-                  <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${plural(r.rounds, 'round')} · ${formatFixed(r.avg)} avg`}</span>
+                <span className="ch-stl-plist__id">
+                  <b>{r.name}</b>{' '}
+                  <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${plural(r.rounds, 'round')} · ${formatFixed(r.avg)} avg`}</span>{' '}
+                  {weakest && <span>Weakest: {weakest}</span>}
                 </span>
                 {!early && (
                   <span className="ch-stl-plist__sw" aria-hidden="true">
@@ -186,9 +189,13 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
                     ))}
                   </span>
                 )}
-                <span className={`ch-stl-plist__v ch-num is-${sgTone(r.total)}`} aria-hidden="true">
-                  {early ? '' : formatSigned(r.total)}
-                </span>
+                {!early && (
+                  <>
+                    {' '}
+                    <span className={`ch-stl-plist__v ch-num is-${sgTone(r.total)}`}>{formatSigned(r.total)}</span>
+                    <span className="ch-sr-only"> a round vs the Tour. {partsSentence(r.legs)}</span>
+                  </>
+                )}
                 <LinkPending />
               </Link>
             </li>

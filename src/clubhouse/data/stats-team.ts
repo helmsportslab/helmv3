@@ -39,7 +39,7 @@ import { holeCoverage, holeRounds } from './round-scope';
 import { effectiveWindow, filterFor, hasPrevious, isDefaultLastTen, previousWords, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
 import { effectiveCount, effectiveRounds, roundHalves, roundValues, summarizeWindow, weightedMean, windowChangeSe, type ChHalves } from './stats-weight';
 import { teamLastTenStrokesGained, teamStrokesGained } from './stats-team-sg';
-import { doublesOf, ledgerFields, legHalfChange, type ChTeamLedgerFields } from './stats-ledger';
+import { doublesOf, ledgerFields, legHalfChange, legWindowChange, type ChTeamLedgerFields } from './stats-ledger';
 import { loadLedgerEvents } from './stats-ledger-events';
 import { isoDay } from '../lib/dates';
 
@@ -164,6 +164,11 @@ export interface ChTeamStats extends ChTeamLedgerFields {
   legWeeks: Record<ChLeg, Array<number | null>>;
   /** Each leg's weeks, newer half against older half, from the rounds behind each half (A1), as `team.sgHalves`. */
   legHalves?: Partial<Record<ChLeg, ChHalves | null>>;
+  /**
+   * Each leg's change against the window before, over the players and rounds the headline's change reads (`sgChange`), so a leg, the
+   * total and the scoring average compare the same two windows (stats root cause STAT-C36). Null when there is no window before.
+   */
+  legChanges?: Partial<Record<ChLeg, ChHalves | null>>;
   grid: Array<{
     id: string;
     name: string;
@@ -517,6 +522,9 @@ export async function loadTeamStats(input: {
     LEGS.map((leg, i) => [leg, weekKeys.map((wk) => avgOf(inWeek(sgWindow, wk), (r) => sgLegs(r)[i] ?? null))]),
   ) as Record<ChLeg, Array<number | null>>;
   const legHalves = Object.fromEntries(LEGS.map((leg, i) => [leg, roundHalves(weekKeys.map((wk) => inWeek(sgWindow, wk)), (r) => sgLegs(r)[i] ?? null, 'sg', byPlayerId)])) as Record<ChLeg, ChHalves | null>;
+  const legChanges = Object.fromEntries(
+    LEGS.map((leg, i) => [leg, sgBase.delta == null ? null : legWindowChange(sgPairedWindow, sgPrevWindow, (r) => sgLegs(r)[i], i)]),
+  ) as Record<ChLeg, ChHalves | null>;
   // The round days: every day in the window with a round, and the rounds behind each. The headline averages the whole window, so the
   // line and its round-day mean draw the whole window too (prod audit 2026-11-15, STATS-P-04: "75.7" beside "Round-day avg 75.3"
   // when the line kept only the last ten days).
@@ -602,6 +610,7 @@ export async function loadTeamStats(input: {
     players: playerSeries,
     legWeeks,
     legHalves,
+    legChanges,
     grid,
     exportMeta: {
       from,

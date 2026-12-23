@@ -127,6 +127,8 @@ export const PREVIEW_TEAM_STATS: ChTeamStats = {
   // A player plays about one and a half rounds a week: no player's halves clear one round's spread over seven weeks.
   players: P.map(([id, name, score, sg]) => ({ id, name, first: name.split(' ')[0]!, score: [...score], sg: [...sg], ...MEANS[id], sgHalves: halvesOf(sg, 3.8, 1.5), scoreHalves: halvesOf(score, 3.6, 1.5) })),
   legWeeks: LEG_WEEKS,
+  // The four add up to the headline's +0.4 against the ten before.
+  legChanges: Object.fromEntries(Object.keys(LEG_WEEKS).map((leg, i) => [leg, { delta: [0.1, 0.4, -0.2, 0.1][i]!, se: 0.3 }])),
   legHalves: Object.fromEntries(Object.entries(LEG_WEEKS).map(([leg, weeks]) => [leg, halvesOf(weeks, 1.2, 9)])),
   // Each player's legs and total are the shared table's (fixtures-team-sg.ts), so the Team board and the Player file print the same.
   grid: [

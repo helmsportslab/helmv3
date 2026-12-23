@@ -11,7 +11,7 @@ const tables = vi.hoisted(() => ({ current: {} as import('../../__tests__/supaba
 vi.mock('@/lib/supabase/server', async () => (await import('../../__tests__/supabase-fake')).fakeServer(tables));
 vi.mock('@/lib/admin/rls-denial', () => ({ maybeCaptureRlsDenial: vi.fn() }));
 
-import { biggestGap, biggestMovers, doublesOf, doublesPerRound, fairwaysRate, gapShare, ledgerEvents, ledgerFields, legHalfChange, usualWeek } from '../stats-ledger';
+import { biggestGap, biggestMovers, doublesOf, doublesPerRound, fairwaysRate, gapShare, ledgerEvents, ledgerFields, legHalfChange, legWindowChange, usualWeek } from '../stats-ledger';
 import { loadTeamStats } from '../stats-team';
 import { shotsAnswer } from './sg-shots-fake';
 import { coverageLine } from '../../screens/stats/ledger/ledger-model';
@@ -71,6 +71,14 @@ describe('the biggest movers (STAT-C3)', () => {
     expect(c.se).toBeCloseTo(2, 5);
     expect(legHalfChange([r(-2), r(0), r(1)], (x) => x.v, 3)).toBeNull();
     expect(legHalfChange([r(-2), r(null), r(0), r(1), r(1, 9)], (x) => x.v, 3)).toBeNull();
+  });
+
+  // Stats root cause STAT-C36: the pillars' change against the window before. Under five rounds a side the leg's own pooled spread stands in.
+  it('a leg’s change between two windows is the later less the earlier, a nine at half weight', () => {
+    const c = legWindowChange([r(-1), r(-1), r(2, 9)], [r(-2), r(-2)], (x) => x.v, 3)!;
+    expect(c.delta).toBeCloseTo((-1 - 1 + 2) / 2.5 + 2, 5);
+    expect(c.se).toBeGreaterThan(0);
+    expect(legWindowChange([r(-1)], [r(null)], (x) => x.v, 3)).toBeNull();
   });
   const at = (delta: number, se: number) => ({ delta, se });
   it('names only a change past its normal swing, slipping players first, three at most, each player once', () => {

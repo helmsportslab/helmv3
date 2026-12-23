@@ -148,6 +148,11 @@ export function legHalfChange<T extends HoleCount>(oldestFirst: T[], pick: (r: T
   const half = Math.floor(withLeg.length / 2);
   const before = withLeg.slice(0, half);
   const after = withLeg.slice(withLeg.length - half);
+  return legWindowChange(after, before, pick, leg);
+}
+
+/** A leg's change between two sets of rounds, per 18 holes, with its standard error: the rounds' own, else the leg's pooled spread. */
+export function legWindowChange<T extends HoleCount>(after: T[], before: T[], pick: (r: T) => number | null | undefined, leg: number): ChLegChange | null {
   const older = weightedMean(before, pick);
   const newer = weightedMean(after, pick);
   if (older == null || newer == null) return null;

@@ -22,7 +22,7 @@ import { RovingRows } from '../../ui/RovingRows';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { useDelayedToast, useToast } from '../../ui/Toast';
 import { ExportButton } from '../../ui/ExportButton';
-import { teamStatsCsv } from './team-export';
+import { teamStatsCsv, type TeamCsvRow } from './team-export';
 import { useChPhone } from '../../lib/use-phone';
 import { usePrinting } from './PrintHead';
 import { useChSessionState } from '../../lib/session-state';
@@ -164,7 +164,7 @@ export function StatsTeamFrame({
 }
 
 /** The header's window switch and Export. */
-export function TeamHeadActions({ filter, teamName, grid, meta, exportOnly = false }: { filter: ChFilter; teamName: string; grid: ChTeamStats['grid'] | null; /** What the file says about its figures (window dates, baseline, estimate rule). */ meta?: ChTeamStats['exportMeta']; /** The bento's head: the window switch sits with the filter, so only Export is drawn here. */ exportOnly?: boolean }) {
+export function TeamHeadActions({ filter, teamName, grid, meta, team, exportOnly = false }: { /** The file's team row. */ team?: TeamCsvRow; filter: ChFilter; teamName: string; grid: ChTeamStats['grid'] | null; /** What the file says about its figures (window dates, baseline, estimate rule). */ meta?: ChTeamStats['exportMeta']; /** The bento's head: the window switch sits with the filter, so only Export is drawn here. */ exportOnly?: boolean }) {
   const [span, pick] = useScope();
   const shown = useShownWindow();
   return (
@@ -181,8 +181,8 @@ export function TeamHeadActions({ filter, teamName, grid, meta, exportOnly = fal
           surface="stats.team.export"
           code="CH-4001"
           failed="Couldn’t export team stats"
-          file={() => teamStatsCsv(grid, { teamName, filter, meta })}
-          done={(f) => `Team stats exported · ${plural(f.rows.length, 'player')}`}
+          file={() => teamStatsCsv(grid, { teamName, filter, meta, team })}
+          done={() => `Team stats exported · ${plural(grid.length, 'player')}`}
         />
       )}
     </div>

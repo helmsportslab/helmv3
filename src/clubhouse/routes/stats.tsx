@@ -68,7 +68,7 @@ export async function ClubhouseStatsRoute({ player, window, tab, area, query }: 
         chLogServer('stats', 'coachReads', err);
         return { status: 'failed' };
       });
-    const profile = await loadPlayerProfile({ viewer: 'coach', teamId: team.teamId, playerId: player, window: win, filter });
+    const profile = await loadPlayerProfile({ viewer: 'coach', teamId: team.teamId, playerId: player, window: win, filter, ...(query?.from === 'roster' ? { fromRoster: true } : {}) });
     return profile ? <StatsPlayer data={profile} coachId={team.coachId} initialTab={tab} initialArea={area} reads={reads} /> : <NotOnTeam coach />;
   }
   // The Strokes ledger (docs/clubhouse/team-stats-ledger) replaces the team body only while clubhouse_team_stats_ledger is on; off, the page is today's.
