@@ -40,7 +40,7 @@ export const LIVE_COPY = {
   everyone: 'Where everyone is',
   /** CH-16619 */
   emptyTitle: 'No one is on the course right now.',
-  emptyBody: 'Rounds show up here as soon as a player starts one.',
+  emptyBody: 'Qualifier and tournament rounds show up here as soon as a player starts one.',
   /** CH-16620 */
   qualifierSection: (n: number) => `On the course · ${n}`,
   /** CH-16621 */

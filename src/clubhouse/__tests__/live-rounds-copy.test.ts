@@ -81,7 +81,7 @@ const EXPECTED: Record<string, string> = {
   'CH-16616': '12 · Par 4 · 412 yds',
   'CH-16617': 'Moments',
   'CH-16618': 'Where everyone is',
-  'CH-16619': 'No one is on the course right now. Rounds show up here as soon as a player starts one.',
+  'CH-16619': 'No one is on the course right now. Qualifier and tournament rounds show up here as soon as a player starts one.',
   'CH-16620': 'On the course · 3',
   'CH-16621': 'Standings update when your round is posted.',
   'CH-16622': 'Round 2 live · 3 on the course',
