@@ -1576,7 +1576,7 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   `tripAnnouncement`, shown word for word on the same card, posted by `executeAnnouncement` after the trip is added; a
   failed post is `partial`). The confirmation number, flight, rooms and notes are never in it.
 - **One turn, three cards.** Cards are planned side by side (`loop.ts`), so a later card cannot see an earlier one's write.
-  `publish_lineup` takes `set_lineup`'s players (`player_ids`) and publishes only if that is the lineup saved when it runs;
+  `publish_lineup` takes `set_lineup`'s `entries` and publishes only if that is the lineup saved when it runs;
   `confirm_qualifier_selection` sends the card's squad as `expected_squad`, and the action refuses a changed board. Prompt
   rule 13 tells the model to propose confirm, set and publish together so Approve all runs them in order.
 - **After review (same day).** Confirm also stores every entrant's outcome and, before the action runs, loads the

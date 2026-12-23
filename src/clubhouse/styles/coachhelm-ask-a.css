@@ -365,9 +365,11 @@
 }
 
 /* The home (HomeA.tsx). With something to lead with, the greeting is one line and what changed follows it, open; with nothing, the
-   greeting keeps the page's middle. The questions sit at the foot, over the pinned composer, under the thumb. */
+   greeting keeps the page's middle. The questions sit at the foot, over the pinned composer, under the thumb.
+   It fills what the line under it leaves and never shrinks: shrunk, its last sentence ran under that line. */
 .ch-ask.ch-ask-a .ch-aka-home {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--ch-space-5);
   min-block-size: 100%;
@@ -2263,9 +2265,7 @@
 }
 
 /* The home on a desk: everything on one centered 740 column, the greeting no longer boxed to a phone's width. */
-/* It never shrinks to the window: shrunk, its centered content ran off the top, where no scroll reaches it. */
 .ch-ask.ch-ask-a .ch-aka-home.is-desk {
-  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   inline-size: 100%;

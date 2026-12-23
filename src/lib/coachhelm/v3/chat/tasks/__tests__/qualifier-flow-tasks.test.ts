@@ -214,39 +214,78 @@ describe('update_qualifier', () => {
 });
 
 describe('publish_lineup', () => {
-  const db = (over: { entries?: string[]; published?: string | null } = {}) =>
+  const db = (over: { entries?: string[]; published?: string | null; saw?: unknown } = {}) =>
     fakeSb({
-      golf_tournaments: { rows: [{ id: T, team_id: TEAM, name: 'Sandhills Invitational', start_date: '2027-03-14', end_date: '2027-03-16', version: 3, lineup_locked_at: null, substitutions: false, lineup_published_at: over.published ?? null }] },
-      golf_tournament_entries: { rows: (over.entries ?? [AVERY]).map((player_id, i) => ({ tournament_id: T, player_id, role: 'starter', slot: i + 1 })) },
+      golf_tournaments: { rows: [{ id: T, team_id: TEAM, name: 'Sandhills Invitational', start_date: '2027-03-14', end_date: '2027-03-16', version: 3, lineup_locked_at: null, substitutions: false, lineup_published_at: over.published ?? null, lineup_published_entries: over.saw ?? null }] },
+      golf_tournament_entries: { rows: (over.entries ?? [AVERY]).map((player_id, i) => ({ tournament_id: T, player_id, role: 'lineup', slot: i + 1 })) },
       golf_players: { rows: [{ id: AVERY, user_id: 'u-avery' }, { id: BLAKE, user_id: 'u-blake' }] },
     });
+
+  const seat = (player_id: string, slot: number) => ({ player_id, role: 'lineup' as const, slot });
+  const LAST_WEEK = '2026-12-01T00:00:00Z';
 
   it('names who is told and the exact words; with set_lineup’s players it says it publishes only that lineup', async () => {
     const { sb, writes } = db();
     const p = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T });
     expect(writes).toEqual([]);
-    expect(fact(p, 'What they get')).toBe('“Lineup posted: Sandhills Invitational”, “Open Tournaments to see your spot.”');
+    expect(fact(p, 'What they get')).toBe('“Lineup posted: Sandhills Invitational”, “Open Tournaments to see if you’re in.”');
     // Only Avery is on the lineup. Blake, left off it, is told too, so the card counts and names both (TRN-C38).
     expect(fact(p, 'Tells')).toBe('2 players, push and bell');
     expect(p.recipients?.map((r) => r.id)).toEqual([AVERY, BLAKE]);
     expect(p.affects.map((r) => r.id)).toEqual([AVERY, BLAKE]);
     expect(p.notifications[0]).toMatch(/^2 players get a push and a bell row/);
-    expect(p.undo?.after).toBe('The app has no unpublish. Publishing again after a change tells the team it changed.');
-    const chained = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, player_ids: [AVERY, BLAKE] });
+    expect(p.undo?.after).toBe('The app has no unpublish. Publishing again after a change tells the players whose place changed.');
+    const chained = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, entries: [seat(AVERY, 1), seat(BLAKE, 2)] });
     expect(fact(chained, 'Lineup')).toMatch(/^The lineup on the set_lineup card above \(Avery Lane and Blake Ortiz\)\. It publishes only if that is the lineup saved when this runs/);
-    expect(fact(await publishLineupTool.plan(toolCtx(db({ published: '2026-12-01T00:00:00Z' }).sb, coachWho()), { tournament_id: T }), 'What they get')).toBe('“Lineup changed: Sandhills Invitational”, “Your coach changed the lineup. Open Tournaments to see your spot.”');
+    expect(fact(await publishLineupTool.plan(toolCtx(db({ published: LAST_WEEK }).sb, coachWho()), { tournament_id: T }), 'What they get')).toBe('“Lineup changed: Sandhills Invitational”, “Your coach changed the lineup. Open Tournaments to see if you’re in.”');
   });
 
   it('publishes nothing when the saved lineup is not the card’s (the set card was cancelled), and publishes once when it is', async () => {
     const { sb, tables } = db();
-    const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, player_ids: [AVERY, BLAKE] }));
+    const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, entries: [seat(AVERY, 1), seat(BLAKE, 2)] }));
     expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
     expect(a.publish).not.toHaveBeenCalled();
-    tables.golf_tournament_entries!.rows!.push({ tournament_id: T, player_id: BLAKE, role: 'starter', slot: 2 });
+    tables.golf_tournament_entries!.rows!.push({ tournament_id: T, player_id: BLAKE, role: 'lineup', slot: 2 });
     a.publish.mockImplementation(async () => ((tables.golf_tournaments!.rows![0]!.lineup_published_at = new Date().toISOString()), { success: true }));
     expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published, and 2 players are told.' });
     expect((await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).status).toBe('completed');
     expect(a.publish).toHaveBeenCalledExactlyOnceWith(T);
+  });
+
+  it('published again, it counts and names only the players whose place changed, as the notice does', async () => {
+    // Players last saw Avery alone. Blake has been added since, so only Blake hears.
+    const { sb } = db({ entries: [AVERY, BLAKE], published: LAST_WEEK, saw: [seat(AVERY, 1)] });
+    const p = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T });
+    expect(p.action).toBe('Publish to 1 player');
+    expect(fact(p, 'Tells')).toBe('1 player whose place changed, push and bell');
+    expect([p.recipients?.map((r) => r.id), p.affects.map((r) => r.id)]).toEqual([[BLAKE], [BLAKE]]);
+    // The same players in the other order: both moved.
+    const swapped = await publishLineupTool.plan(toolCtx(db({ entries: [BLAKE, AVERY], published: LAST_WEEK, saw: [seat(AVERY, 1), seat(BLAKE, 2)] }).sb, coachWho()), { tournament_id: T });
+    expect(swapped.recipients?.map((r) => r.id)).toEqual([AVERY, BLAKE]);
+  });
+
+  it('published again with no place changed, it says nobody is told and why, and still publishes', async () => {
+    const { sb, tables } = db({ published: LAST_WEEK, saw: [seat(AVERY, 1)] });
+    const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T }));
+    expect(p.action).toBe('Publish the lineup');
+    expect(fact(p, 'Tells')).toBe('Nobody: no player’s place changed since it was last published');
+    expect(fact(p, 'What they get')).toBeUndefined();
+    expect(p.notifications).toEqual(['Nobody is told: no player’s place changed since it was last published.']);
+    a.publish.mockImplementation(async () => ((tables.golf_tournaments!.rows![0]!.lineup_published_at = new Date().toISOString()), { success: true }));
+    expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published.' });
+  });
+
+  it('is not run when the spots moved after the card, or when someone else published in between', async () => {
+    const moved = db({ entries: [AVERY, BLAKE] });
+    const p = stored(await publishLineupTool.plan(toolCtx(moved.sb, coachWho()), { tournament_id: T }));
+    moved.tables.golf_tournament_entries!.rows!.forEach((e, i) => (e.slot = 2 - i));
+    expect(await publishLineupTool.commit(toolCtx(moved.sb, coachWho()), p)).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
+    // Another coach published Avery alone since: now only Blake would hear, not the two on the card.
+    const other = db({ entries: [AVERY, BLAKE], published: LAST_WEEK });
+    const q = stored(await publishLineupTool.plan(toolCtx(other.sb, coachWho()), { tournament_id: T }));
+    other.tables.golf_tournaments!.rows![0]!.lineup_published_entries = [seat(AVERY, 1)];
+    expect(await publishLineupTool.commit(toolCtx(other.sb, coachWho()), q)).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
+    expect(a.publish).not.toHaveBeenCalled();
   });
 
   it('a card made before someone joined the roster is not run: it would tell one more player than it said', async () => {
@@ -261,7 +300,7 @@ describe('publish_lineup', () => {
   it('publish, change, publish again a minute later: the second publish runs, and is not mistaken for the first', async () => {
     // Published 30 seconds ago, then a player added. A publish shortly before the card is not this card's publish.
     const { sb, tables } = db({ published: new Date(Date.now() - 30_000).toISOString() });
-    tables.golf_tournament_entries!.rows!.push({ tournament_id: T, player_id: BLAKE, role: 'starter', slot: 2 });
+    tables.golf_tournament_entries!.rows!.push({ tournament_id: T, player_id: BLAKE, role: 'lineup', slot: 2 });
     const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T }));
     expect(p.facts.find((f) => f.label === 'What they get')?.value).toMatch(/^“Lineup changed/);
     a.publish.mockImplementation(async () => ((tables.golf_tournaments!.rows![0]!.lineup_published_at = new Date(Date.now() + 1000).toISOString()), { success: true }));

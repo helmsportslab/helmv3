@@ -3,7 +3,7 @@
 import { Lock, UserPlus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { lockTournamentLineup, publishTournamentLineup, setTournamentEntries } from '@/app/golf/actions/tournaments';
+import { lockTournamentLineup, publishTournamentLineup, setTournamentEntries, type LineupTold } from '@/app/golf/actions/tournaments';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { useAction } from '../../lib/use-action';
@@ -45,14 +45,23 @@ import { TourWash } from './TourWash';
 
 const TITLE_ID = 'ch-tour-lineup-title';
 const EMPTY = '';
+/** What the publish did, and who heard. */
+const PUBLISHED: Record<LineupTold, string> = {
+  team: 'Lineup published. The team is told',
+  changed: 'Lineup published. Players whose place changed are told',
+  unchanged: 'Lineup published. No place changed, so nobody is told',
+  later: 'Lineup published',
+  failed: 'Lineup published, but players couldn’t be told',
+};
 
 /**
  * The lineup builder (plan 4.33, 5.3): who plays each spot, the alternate and the individuals, with every player's form,
  * how often they have counted (a word, never a percentage, and only from six rounds, D-93) and a warning for anyone who
  * is injured or out. Coach only. A spot is set from its own list or by Add on the roster (a select and a button work the
  * same on a phone and a keyboard; drag is not drawn). Save draft writes `setTournamentEntries` at the event's version;
- * Publish saves what is on screen and publishes it (`publishTournamentLineup`): the travelling squad is told, and players
- * see that version until the coach publishes again (a later Save draft reaches nobody). A short-handed lineup publishes
+ * Publish saves what is on screen and publishes it (`publishTournamentLineup`): the team is told the first time, then only
+ * the players whose place changed, and players see that version until the coach publishes again (a later Save draft
+ * reaches nobody). A short-handed lineup publishes
  * with a warning once the players who count are set. Lock freezes it, after which only a substitution changes a round. The projected range needs the projection
  * engine and is not drawn.
  */
@@ -126,7 +135,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
     () => ({ done: 'Lineup saved', failed: 'Couldn’t save the lineup', hint: 'Your changes are still on this page. Try again.', code: 'CH-16062' }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
-  const publish = useAction<[], unknown>(
+  const publish = useAction<[], { told?: LineupTold }>(
     'tournaments.lineup.publish',
     async () => {
       if (dirty) {
@@ -137,8 +146,8 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       if (res.success) router.refresh();
       return res;
     },
-    () => ({ done: 'Lineup published. The squad is told', failed: 'Couldn’t publish the lineup', hint: 'Nothing was published. Try again.', code: 'CH-16063' }),
-    (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
+    () => ({ done: 'Lineup published', failed: 'Couldn’t publish the lineup', hint: 'Nothing was published. Try again.', code: 'CH-16063' }),
+    (result, c) => (result.success ? { ...c, done: PUBLISHED[result.data?.told ?? 'later'] } : { ...c, hint: result.error ?? c.hint }),
   );
   const lock = useAction<[], unknown>(
     'tournaments.lineup.lock',
