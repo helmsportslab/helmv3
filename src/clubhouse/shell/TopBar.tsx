@@ -17,6 +17,7 @@ import { SearchPill } from './command/SearchPill';
 import { MenuButton } from './MenuButton';
 import { useSectionMenuPull } from './section-menu-state';
 import { RailToggle } from './RailToggle';
+import { Tooltip } from '../ui/Tooltip';
 
 /** The board's page gears: on CoachHelm and Team Hub a coach's gear opens that page's Settings section (?section=). */
 const PAGE_SETTINGS: ReadonlyArray<{ path: string; section: string; label: string }> = [
@@ -147,15 +148,16 @@ export function TopBar({
           <HelmKey />
           <Bell />
         </span>
-        <Link data-ctl="CTL-P001-041"
-          href={pageSettings ? `/golf/dashboard/settings?section=${pageSettings.section}` : '/golf/dashboard/settings'}
-          className={'ch-btn ch-btn--ghost ch-iconbtn ch-topbar__settings' + (pathname.startsWith('/golf/dashboard/settings') ? ' is-on' : '')}
-          aria-label={pageSettings?.label ?? 'Settings'}
-          aria-current={pathname.startsWith('/golf/dashboard/settings') ? 'page' : undefined}
-          title={pageSettings?.label ?? 'Settings'}
-        >
-          <Icon icon={Settings} size={16} />
-        </Link>
+        <Tooltip>
+          <Link data-ctl="CTL-P001-041"
+            href={pageSettings ? `/golf/dashboard/settings?section=${pageSettings.section}` : '/golf/dashboard/settings'}
+            className={'ch-btn ch-btn--ghost ch-iconbtn ch-topbar__settings' + (pathname.startsWith('/golf/dashboard/settings') ? ' is-on' : '')}
+            aria-label={pageSettings?.label ?? 'Settings'}
+            aria-current={pathname.startsWith('/golf/dashboard/settings') ? 'page' : undefined}
+          >
+            <Icon icon={Settings} size={16} />
+          </Link>
+        </Tooltip>
       </div>
     </header>
   );

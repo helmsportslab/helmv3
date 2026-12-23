@@ -124,6 +124,11 @@ async function openAll(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /Notifications/ }));
   await user.click(await screen.findByRole('radio', { name: 'All' }));
 }
+/** Mark all read waits behind its Undo: closing the notice lets it go now, as its ten seconds would. */
+async function markAllAndLetGo(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+  await user.click(await screen.findByRole('button', { name: 'Dismiss notification' }));
+}
 const unreadRows = () => document.querySelectorAll('.ch-bb__row[data-unread]');
 
 describe('Shell · bell', () => {
@@ -139,7 +144,7 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
     await openAll(user);
-    await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await markAllAndLetGo(user);
     await expectCode('CH-1001', /mark your notifications read/);
   });
 
@@ -149,7 +154,7 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
     await openAll(user);
-    await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await markAllAndLetGo(user);
     await expectCode('CH-1001');
     expect(code('CH-1001')!.closest('[role="alert"]')).not.toBeNull();
     expect(document.querySelector('.ch-toasts')!.getAttribute('aria-live')).toBeNull();
@@ -603,7 +608,7 @@ describe('Shell · navigation and accessibility', () => {
   });
 
   it("a coach's gear on CoachHelm and Team Hub opens that page's Settings section; elsewhere, and for a player, plain Settings", () => {
-    const gear = () => screen.getByTitle(/settings$/i);
+    const gear = () => document.querySelector<HTMLAnchorElement>('[data-ctl="CTL-P001-041"]')!;
     const show = (pathname: string, role: 'coach' | 'player') =>
       wrap(
         <ClubhouseMarker role={role}>
@@ -1459,6 +1464,8 @@ describe('Shell · behaviour contracts (P001)', () => {
     await screen.findByText('Ava in Varsity team');
     expect(unreadRows()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Mark all read' }));
+    expect(unreadRows()).toHaveLength(0);
+    await user.click(await screen.findByRole('button', { name: 'Dismiss notification' }));
     expect(unreadRows()).toHaveLength(0);
     await act(async () => fail({ success: false, error: 'nope' }));
     await expectCode('CH-1001');

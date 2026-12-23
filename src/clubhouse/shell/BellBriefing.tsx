@@ -11,7 +11,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { BellAvatar } from './BellCards';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
-import { KIND_WORDS, briefingKicker, briefingLine, buttonWordFor, kindCounts } from './bell-briefing';
+import { KIND_WORDS, briefingKicker, buttonWordFor, kindCounts } from './bell-briefing';
 import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
 import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
@@ -90,7 +90,7 @@ export function BellBriefing({
       ) : (
         <>
           {waiting.length > 0 ? (
-            <button data-ctl="CTL-P001-065" type="button" className="ch-bb__brief" onClick={onGoThrough} aria-label={`${waiting.length} unread. ${briefingLine(waiting)} Go through them one at a time`}>
+            <button data-ctl="CTL-P001-065" type="button" className="ch-bb__brief" onClick={onGoThrough}>
               <span className="ch-bb__t1">
                 <span className="ch-bb__kick">{briefingKicker(waiting)}</span>
               </span>
@@ -112,7 +112,7 @@ export function BellBriefing({
                   <i key={c.kind} data-kind={c.kind} style={{ flexGrow: c.n }} />
                 ))}
               </span>
-              <span className="ch-bb__kinds" aria-hidden="true">
+              <span className="ch-bb__kinds">
                 {kindCounts(waiting).map((c) => (
                   <span key={c.kind} className="ch-bb__kc">
                     <Icon icon={CH_NOTIFICATION_KIND[c.kind].icon} size={14} />
@@ -121,7 +121,7 @@ export function BellBriefing({
                   </span>
                 ))}
               </span>
-              <span className="ch-bb__go" aria-hidden="true">
+              <span className="ch-bb__go">
                 Go through {waiting.length}
                 <Icon icon={ArrowRight} size={16} />
               </span>

@@ -99,7 +99,7 @@ describe('the one-at-a-time bell sheet', () => {
     expect(api.markRead).not.toHaveBeenCalled();
     await u.click(within(s).getByRole('button', { name: 'All' }));
     await within(s).findByRole('heading', { name: 'Kept until tomorrow' });
-    expect(within(s).getByRole('button', { name: /^2 unread\./ })).toBeTruthy();
+    expect(within(s).getByRole('button', { name: /2 ?unread.*Go through 2/ })).toBeTruthy();
   });
 
   it('More opens the full view as a dialog, and Close returns to More', async () => {
