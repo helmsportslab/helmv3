@@ -1608,6 +1608,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-quiet-team-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-rd009-dark-up-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-round-not-posted.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-23-a-new-player-has-no-rounds-here-yet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -1702,6 +1703,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-22-why-no-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-names-windows-and-handicaps.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-23-one-count-shared-leads-and-notes-on-the-desk.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P004-stats-team/DESIGN.md` | current | - | - | - | - |
@@ -2886,6 +2888,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-22-rd009-row-target.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-22-two-coaches-one-prospect.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-23-dated-notes-and-steps-that-show.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P014-recruiting/changes/2026-12-23-search-duplicates-and-one-list-of-rules.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P015-auth/DESIGN.md` | current | - | - | - | 1 |

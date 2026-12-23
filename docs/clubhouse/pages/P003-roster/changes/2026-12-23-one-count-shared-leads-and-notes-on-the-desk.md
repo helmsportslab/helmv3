@@ -32,3 +32,6 @@ Held items:     the day on the coach's own note (its row is saved by CoachHelm's
   button, Approve all.
 - Test accounts are on neither roster, as on Calendar and Home.
 - A player's search and sort come back when they return.
+- A player who joined this season and has no scoring round here reads "Joined Oct
+  12, no scoring round here yet". A coach can't see rounds posted for another
+  team, so the page no longer says the player hasn't posted one.

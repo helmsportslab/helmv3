@@ -99,6 +99,14 @@ describe('Player roster · what the loader reads (30805)', () => {
     { id: 'p-gone', first_name: 'Gone', last_name: 'Player', graduation_year: 2026, handicap: null, handicap_index: null },
   ];
 
+  it('EAR-C54 a test account is not a teammate; the one looking still sees their own row', async () => {
+    tables.current = { golf_team_members: { data: MEMBER_ROWS }, 'rpc:golf_player_profiles': { data: PROFILE_ROWS } };
+    adminReads.tests = ['p2'];
+    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p1' })).players.map((p) => p.id)).toEqual(['p1']);
+    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p2' })).players.map((p) => p.id)).toEqual(['p1', 'p2']);
+    adminReads.tests = [];
+  });
+
   it('asks only for the team row, the team\'s active members and its coaches\' names and roles, with no join code, request, note or round', async () => {
     const asked: string[] = [];
     const filters: Record<string, Array<[string, unknown[]]>> = {};
@@ -211,14 +219,6 @@ describe('Player roster · who gets it (30804)', () => {
 
     vi.mocked(getGolfSessionProfile).mockResolvedValue(null);
     expect(await ClubhouseRosterRoute()).toBeNull();
-  });
-
-  it('EAR-C54 a test account is not a teammate; the one looking still sees their own row', async () => {
-    tables.current = { golf_team_members: { data: MEMBER_ROWS }, 'rpc:golf_player_profiles': { data: PROFILE_ROWS } };
-    adminReads.tests = ['p2'];
-    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p1' })).players.map((p) => p.id)).toEqual(['p1']);
-    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p2' })).players.map((p) => p.id)).toEqual(['p1', 'p2']);
-    adminReads.tests = [];
   });
 
   // roster-10: four made-up players, one per reason, each told their own.

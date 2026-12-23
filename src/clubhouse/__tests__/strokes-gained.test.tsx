@@ -200,7 +200,7 @@ describe('bar scale', () => {
   it('a coach on a player\'s stats can open that player\'s CoachHelm reads', () => {
     showPlayer(player({ viewer: 'coach', id: 'p9' }));
     const link = screen.getByRole('link', { name: /CoachHelm/ });
-    expect(link.getAttribute('href')).toContain('coachhelm?player=p9');
+    expect(link.getAttribute('href')).toContain('coachhelm?view=deep-dive&player=p9');
   });
 
   it('desktop player: a new window glides the same leg bars to their new lengths (row 5, B9); the figure beside them changes at once', async () => {
