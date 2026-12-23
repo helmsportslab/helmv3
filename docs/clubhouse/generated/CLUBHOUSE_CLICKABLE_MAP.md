@@ -350,10 +350,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P003-026 153 `Button` "Message" (button, href)
 - CTL-P003-027 158 `Button` "Schedule 1:1" (button, href)
-- CTL-P003-028 190 `Button` "Open full profile" (button, href)
-- CTL-P003-029 224 `Link` "View insights" (link, href)
-- CTL-P003-054 435 `Button` "Still injured" (button, onClick)
-- CTL-P003-055 438 `Button` "{firstName}’s available" (button, onClick)
+- CTL-P003-028 191 `Button` "Open full profile" (button, href)
+- CTL-P003-029 225 `Link` "View insights" (link, href)
+- CTL-P003-054 436 `Button` "Still injured" (button, onClick)
+- CTL-P003-055 439 `Button` "{firstName}’s available" (button, onClick)
 
 ### `src/clubhouse/screens/roster/RosterPhoneCrh.tsx`
 
@@ -380,7 +380,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P003-043 80 `Button` "Message" (button, href)
 - CTL-P003-044 85 `Button` "Plan 1:1" (button, href)
-- CTL-P003-045 150 `Link` "All {roundsAll} rounds this season" (link, href)
+- CTL-P003-045 151 `Link` "All {roundsAll} rounds this season" (link, href)
 
 ### `src/clubhouse/screens/roster/RosterRequests.tsx`
 
