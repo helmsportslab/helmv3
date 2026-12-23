@@ -145,7 +145,7 @@ export const KEPT_DATA: readonly KeptData[] = [
     holds: 'The address your phone or browser uses for alerts, and for sign-ins and errors, the network address and the type of device or browser.',
     why: 'To deliver alerts, stop people guessing passwords and fix faults.',
     seenBy: 'Helm’s staff.',
-    keptFor: 'An alert address goes when you sign out. Sign-in and error records are kept longer, to look into misuse and faults. Deleting your account clears your sign-in records and takes you out of the error records.',
+    keptFor: 'Signing out switches an alert address off, and deleting your account removes it. Sign-in and error records are kept longer, to look into misuse and faults. Deleting your account clears your sign-in records and takes you out of the error records.',
     tables: ['device_tokens', 'push_subscriptions', 'login_attempts', 'error_logs', 'audit_log', 'admin_events'],
     apple: ['DeviceID', 'OtherDiagnosticData'],
   },

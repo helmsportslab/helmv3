@@ -196,12 +196,21 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
     await waitFor(() => expect(setNext).toHaveBeenCalledWith('team', true));
     const started = flush.current!();
+    // Start again (Retry), pressed the moment the screen shows Not live again and not a tick later.
+    const notLive = screen.getByRole('radio', { name: 'Not live' });
+    const retried = new Promise<unknown>((resolve) => {
+      const watch = new MutationObserver(() => {
+        if (notLive.getAttribute('aria-checked') !== 'true') return;
+        watch.disconnect();
+        resolve(flush.current!());
+      });
+      watch.observe(notLive, { attributes: true });
+    });
     land({ success: false, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664', retryable: true });
     await expect(started).resolves.toEqual({ success: false, error: 'Couldn’t change sharing. Try again.' });
     expect(setNext).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Not live' }).getAttribute('aria-checked')).toBe('true'));
-    // Start again (Retry): the field is back at Not live, which the database already holds, so nothing is sent.
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    // The field is back at Not live, which the database already holds, so nothing is sent.
+    await expect(retried).resolves.toEqual({ success: true });
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 

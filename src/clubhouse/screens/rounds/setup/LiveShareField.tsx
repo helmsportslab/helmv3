@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SHARE_COPY } from '../../../live/copy';
 import type { LiveRoundType, LiveShare } from '../../../live/model';
 import { floorShare, shareControl, shareOptions } from '../../../live/share';
@@ -54,7 +54,8 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
    */
   const inflight = useRef<Promise<Awaited<ReturnType<LiveShareFlush>> | null> | null>(null);
   const live = useRef({ control, level });
-  useEffect(() => {
+  // Before the screen paints, so Start never reads a level the player no longer sees.
+  useLayoutEffect(() => {
     live.current = { control, level };
   }, [control, level]);
 
