@@ -274,7 +274,8 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     await openEdit(user, SEA);
     let d = await editSheet();
     await user.click(d.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    // The Travel workspace is itself an open dialog on a desk: only the sheet's closing is asked about.
+    await waitFor(() => expect(document.querySelector('dialog[open]:not(.ch-sl-ws)')).toBeNull());
 
     await openEdit(user, SEA);
     d = await editSheet();
@@ -286,7 +287,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     expect((d.getByLabelText('Trip') as HTMLInputElement).value).toBe(`${saved} 2026`);
     await user.click(d.getByRole('button', { name: 'Cancel' }));
     await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    await waitFor(() => expect(document.querySelector('dialog[open]:not(.ch-sl-ws)')).toBeNull());
     expect(w.editTrip).not.toHaveBeenCalled();
     await openEdit(user, SEA);
     expect(((await editSheet()).getByLabelText('Trip') as HTMLInputElement).value).toBe(saved);
