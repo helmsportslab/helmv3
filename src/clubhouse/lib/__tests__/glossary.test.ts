@@ -22,7 +22,6 @@ const ALLOW_WORDS: Record<string, number> = {
   'screens/roster/team.ts': 2,
   'screens/rounds/RoundReview.tsx': 1,
   'screens/rounds/card/card-model.ts': 1,
-  'screens/rounds/parts.tsx': 1,
   'screens/settings/model.ts': 1,
   'screens/stats/GameDetail.tsx': 2,
   'screens/stats/OverviewZones.tsx': 1,
