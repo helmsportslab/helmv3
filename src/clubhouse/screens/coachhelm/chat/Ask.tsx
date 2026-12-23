@@ -24,7 +24,7 @@ import { Icon } from '../../../ui/Icon';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
-import { PhoneTop, usePhoneTabsHidden } from '../../../shell/phone-chrome';
+import { PhoneTop, usePhoneStackHistory, usePhoneTabsHidden } from '../../../shell/phone-chrome';
 import { AskComposer, useRefuseOffline } from './Composer';
 import { askDraftKey, useAskKept, useSeedOnce } from './drafts';
 import { AskEvidencePanel } from './EvidencePanel';
@@ -150,6 +150,9 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   const [panelOpen, setPanelOpen] = useAskKept('askPanel', initial?.panelOpen ?? true);
   const [drawer, setDrawer] = useState(initial?.drawer ?? false);
   const [artifact, setArtifact] = useState<AskArtifact | null>(null);
+  // A draft covers the phone's whole screen, so it is a step in the history: Back closes it, as in Deep dive, and never leaves Ask.
+  const closeArtifact = useCallback((level: number) => level < 1 && setArtifact(null), []);
+  usePhoneStackHistory(phone && artifact ? 1 : 0, closeArtifact);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(initial?.evidence ?? null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Below 1440px the chats, the conversation and the evidence do not fit side by side (the thread was about 330px at 1280): opening

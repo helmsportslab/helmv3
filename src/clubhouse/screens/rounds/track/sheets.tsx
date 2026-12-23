@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, type Dispatch } from 'react';
+import { useId, useState, type Dispatch } from 'react';
 import { FlagTriangleRight, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import type { EditFormData, PenaltyOrigin, ShotAction } from '@/hooks/golf/use-shot-state-machine';
-import type { DistancePreference } from '@/lib/golf/distance-units';
+import { isDropPenalty, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
+import { resolveDistanceAfterShot } from '@/hooks/golf/use-shot-tracking';
+import { feetLabel, yardsLabel, type DistancePreference } from '@/lib/golf/distance-units';
 import type { RoundEntryIssue } from '@/lib/golf/round-entry-validation';
 import { editedShotIssues, editResultUpdates, togglePuttMissTag, type EditShotHoleContext } from '@/lib/golf/shot-entry-rules';
 import type { ShotRecord } from '@/lib/types/golf';
@@ -20,6 +22,12 @@ import { Input } from '../../../ui/Input';
 const STROKE_AND_DISTANCE = new Set(['ob', 'lost']);
 const LIES: LieType[] = ['tee', 'fairway', 'rough', 'sand', 'green', 'other'];
 const LIE_LABEL: Record<LieType, string> = { tee: 'Tee', fairway: 'Fairway', rough: 'Rough', sand: 'Sand', green: 'Green', other: 'Other' };
+/** Where a ball can be dropped, and playing again from the same spot. */
+const DROP_SPOTS = ['same', 'fairway', 'rough', 'sand', 'green', 'other'] as const;
+type DropSpot = (typeof DROP_SPOTS)[number];
+/** The farthest a stored shot can start from (comprehensiveShotSchema), and the farthest a ball on the green can be. */
+const MAX_DROP_YARDS = 1000;
+const MAX_GREEN_FEET = 150;
 const EDIT_RESULTS = ['fairway', 'rough', 'sand', 'green', 'hole', 'other'] as const;
 
 /** A radio row: a dot, a title and its line. */
@@ -48,8 +56,11 @@ function Choice({ checked, title, detail, onPick }: { checked: boolean; title: s
  * CH-11503: add a penalty stroke. The four penalties with what each means;
  * for stroke and distance (out of bounds, lost ball) it asks which stroke went:
  * the last one entered, or one hit from here and not entered yet (recorded
- * with the penalty, so the card is never a stroke short). usePenaltyHandler
- * builds the records.
+ * with the penalty, so the card is never a stroke short). Water and unplayable
+ * ask the same, and for a shot not entered yet also where the ball was dropped:
+ * the penalty used to be written alone and the hole scored a stroke short.
+ * When the last entered shot finished in play it could be either, so Add waits
+ * for the answer. usePenaltyHandler builds the records.
  */
 export function PenaltySheet({
   open,
@@ -60,6 +71,8 @@ export function PenaltySheet({
   currentLie,
   currentDistance,
   currentUnit,
+  par,
+  usedDriver,
   pref,
   dispatch,
   onConfirm,
@@ -72,13 +85,60 @@ export function PenaltySheet({
   currentLie: LieType;
   currentDistance: number;
   currentUnit: 'yards' | 'feet';
+  par: number;
+  /** The club already picked for this tee shot, if any. */
+  usedDriver: boolean | null;
   pref: DistancePreference;
   dispatch: Dispatch<ShotAction>;
-  onConfirm: () => void;
+  /** `drop` is set for a water / unplayable shot that was not entered yet. */
+  onConfirm: (drop: PenaltyDrop | null) => void;
 }) {
   const close = () => dispatch({ type: 'CLOSE_PENALTY_MODAL' });
-  const askOrigin = !!penaltyType && STROKE_AND_DISTANCE.has(penaltyType);
+  const dropId = useId();
+  const [originPicked, setOriginPicked] = useState(false);
+  const [dropSpot, setDropSpot] = useState<DropSpot | null>(null);
+  const [dropText, setDropText] = useState('');
+  const [driver, setDriver] = useState(usedDriver);
+  // Each opening starts clean: nothing of the last penalty carries into this one.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setOriginPicked(false);
+      setDropSpot(null);
+      setDropText('');
+      setDriver(usedDriver);
+    }
+  }
+
   const entered = lastEnteredShot && !lastEnteredShot.isPenalty ? lastEnteredShot : null;
+  const isDrop = isDropPenalty(penaltyType);
+  const askOrigin = !!penaltyType && (STROKE_AND_DISTANCE.has(penaltyType) || (isDrop && entered !== null));
+  // A ball entered as "other" is the one in trouble; one that finished in play could be either.
+  const undecided = isDrop && entered !== null && entered.result !== 'other' && !originPicked;
+  const fromHere = penaltyOrigin === 'here' || !entered;
+  const askDrop = isDrop && fromHere && !undecided;
+  const askClub = askDrop && currentLie === 'tee' && par !== 3;
+  const drop = askDrop ? readDrop() : null;
+  const ready = !!penaltyType && !undecided && (!askDrop || (drop !== null && (!askClub || driver !== null)));
+
+  function readDrop(): PenaltyDrop | null {
+    if (!dropSpot) return null;
+    if (dropSpot === 'same') return { lie: currentLie, distance: currentDistance, unit: currentUnit, usedDriver: driver };
+    if (!isDistanceText(dropText)) return null;
+    const { distanceAfter, unitAfter } = resolveDistanceAfterShot({
+      rawInput: dropText,
+      isMeters: pref === 'meters',
+      isPutting: false,
+      resultOfShot: dropSpot,
+    });
+    if (distanceAfter <= 0 || distanceAfter > (unitAfter === 'feet' ? MAX_GREEN_FEET : MAX_DROP_YARDS)) return null;
+    return { lie: dropSpot, distance: distanceAfter, unit: unitAfter, usedDriver: driver };
+  }
+  const pickOrigin = (origin: PenaltyOrigin) => {
+    setOriginPicked(true);
+    dispatch({ type: 'SET_PENALTY_ORIGIN', payload: origin });
+  };
   const spot = (lie: string, d: number, u: 'yards' | 'feet') => `${LIE_LABEL[lie as LieType] ?? lie} · ${distanceText(d, u, pref)}`;
   return (
     <Modal
@@ -91,7 +151,7 @@ export function PenaltySheet({
       footer={
         <>
           <Button data-ctl="CTL-P011-163" variant="ghost" onClick={close}>Cancel</Button>
-          <Button data-ctl="CTL-P011-164" variant="primary" feel="press" disabled={!penaltyType} onClick={onConfirm}>Add 1 stroke</Button>
+          <Button data-ctl="CTL-P011-164" variant="primary" feel="press" disabled={!ready} onClick={() => onConfirm(drop)}>{askDrop ? 'Add shot and penalty' : 'Add 1 stroke'}</Button>
         </>
       }
     >
@@ -101,21 +161,62 @@ export function PenaltySheet({
         ))}
       </div>
       {askOrigin && (
-        <div className="ch-rt-opts" role="radiogroup" aria-label="Which stroke went out" {...roving}>
+        <div className="ch-rt-opts" role="radiogroup" aria-label={isDrop ? 'Which stroke' : 'Which stroke went out'} {...roving}>
           <p className="ch-rt-opts__k">Which stroke</p>
           <Choice
-            checked={penaltyOrigin === 'here' || !entered}
+            checked={fromHere && !undecided}
             title="My next shot from here"
             detail={`Not entered yet · from ${spot(currentLie, currentDistance, currentUnit)}`}
-            onPick={() => dispatch({ type: 'SET_PENALTY_ORIGIN', payload: 'here' })}
+            onPick={() => pickOrigin('here')}
           />
           {entered && (
             <Choice
-              checked={penaltyOrigin === 'entered'}
+              checked={penaltyOrigin === 'entered' && !undecided}
               title={`Shot ${entered.shotNumber} that I entered`}
-              detail={`Replay from ${spot(entered.lieBefore, entered.distanceToHoleBefore, entered.distanceUnitBefore)}`}
-              onPick={() => dispatch({ type: 'SET_PENALTY_ORIGIN', payload: 'entered' })}
+              detail={
+                isDrop
+                  ? `Play on from ${spot(currentLie, currentDistance, currentUnit)}`
+                  : `Replay from ${spot(entered.lieBefore, entered.distanceToHoleBefore, entered.distanceUnitBefore)}`
+              }
+              onPick={() => pickOrigin('entered')}
             />
+          )}
+        </div>
+      )}
+      {askDrop && (
+        <div className="ch-rt-drop">
+          {askClub && (
+            <div className="ch-rt-sub">
+              <em>Club off the tee</em>
+              <Seg
+                label="Club off the tee"
+                value={driver === null ? null : driver ? 'driver' : 'non_driver'}
+                onChange={(v) => setDriver(v === 'driver')}
+                options={[
+                  { value: 'driver', label: 'Driver' },
+                  { value: 'non_driver', label: 'Non-driver' },
+                ]}
+              />
+            </div>
+          )}
+          <div className="ch-rt-sub">
+            <em>Where you play from now</em>
+            <Seg
+              label="Where you play from now"
+              cols={3}
+              value={dropSpot}
+              onChange={setDropSpot}
+              options={DROP_SPOTS.map((s) => ({ value: s, label: s === 'same' ? 'Same spot' : LIE_LABEL[s] }))}
+            />
+          </div>
+          {dropSpot && dropSpot !== 'same' && (
+            <div className="ch-rt-sub">
+              <label htmlFor={dropId}>Distance left after the drop</label>
+              <div className="ch-rt-dist">
+                <Input kind="numeric" id={dropId} value={dropText} onChange={(e) => setDropText(cleanDistance(e.target.value))} />
+                <em>{dropSpot === 'green' ? feetLabel(pref) : yardsLabel(pref)}</em>
+              </div>
+            </div>
           )}
         </div>
       )}

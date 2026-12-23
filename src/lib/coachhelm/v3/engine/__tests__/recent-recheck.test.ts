@@ -24,6 +24,7 @@ import {
   wilsonLowerBound,
   wilsonUpperBound,
   type RecentPutt,
+  roundsSinceClaim,
 } from '../recent-recheck';
 
 const NOW = '2026-10-20T03:00:00.000Z';
@@ -159,6 +160,23 @@ describe('windows', () => {
         puttBandRecheck(ps.filter((p) => ids.has(p.round_id)), { lo: 3, hi: 5 }, { benchmark: 70, oldValue: 60, oldN: 50 }, win, NOW),
       ).window,
     ).toBe('newest_15_rounds');
+  });
+});
+
+describe('roundsSinceClaim', () => {
+  const at = '2026-10-10T07:00:00.000Z';
+  const r = (id: string, round_date: string, created_at: string | null = null) => ({ id, round_date, created_at });
+
+  it('keeps only rounds the read could not have been made from', () => {
+    const rounds = [
+      r('after', '2026-10-12'),
+      r('same-day-later', '2026-10-10', '2026-10-10T20:00:00.000Z'),
+      r('same-day-before', '2026-10-10', '2026-10-10T02:00:00.000Z'),
+      r('same-day-unknown', '2026-10-10'),
+      r('before', '2026-10-09'),
+      r('old-round-logged-late', '2026-10-01', '2026-10-15T00:00:00.000Z'),
+    ];
+    expect(roundsSinceClaim(rounds, at).map((x) => x.id)).toEqual(['after', 'same-day-later']);
   });
 });
 

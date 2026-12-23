@@ -21,10 +21,11 @@ that reads it hides or shows its empty line.
 | --- | --- | --- | --- |
 | `fairwaysRate` | `ChRoundCache` `fairways_hit` / `fairways_total`, summed over the window | whole percent | no fairways recorded |
 | `doublesPerRound` | `(double_bogeys + triple_plus) / rounds` over the window | one decimal | no scoring rounds |
-| `gapClosed` | `team.sg` over `weeks`: `(first − last) / first` | whole percent of the first week's gap closed | the first week is ≥ 0 (no gap), or fewer than 4 weeks |
+| `sgUsual` | `team.sg` over the weeks with 3 whole rounds or more: the mean, one spread either side | low and high, strokes gained | fewer than 4 such weeks, or no spread |
+| `sgWeekRounds` | whole rounds behind each point of `weeks` | a count a week | never |
 | `biggestGap` | argmin of `legTotals` | the leg index losing most to the Tour | every leg is null |
 | `gapShare` | `legTotals[biggestGap] / sum of negative legs` | whole percent | `biggestGap` absent, or no leg loses |
-| `mover` | `legHalvesByPlayer`: the largest newer-half-minus-older-half change in any leg | player, leg, change | no player has both halves |
+| `movers` | each player's newer-half-minus-older-half change in each leg, kept when `deltaTone` calls it past 2 standard errors; one leg a player, slipping first | up to 3 of player, leg, change; empty when nobody moved | no player has both halves |
 
 ## `LEDGER_PILLARS`
 
@@ -51,11 +52,11 @@ event dots."
 | --- | --- |
 | Hero figure, change chip | team SG total and `team.sgHalves` (today's figures) |
 | Coverage line | `sgMix` and round counts (today's) |
-| Ring | `gapClosed` |
+| Change sentence, usual band, open dots | `weeks`, `sgUsual`, `sgWeekRounds` |
 | Trend chart | `team.sg` by `weeks` / week starts, tournaments for pins |
 | Where the strokes go | `legTotals`, `biggestGap`, `gapShare` (the 125-yard sentence is dropped) |
 | Pillar widgets | `legTotals`, per-leg weeks and halves, `fairwaysRate`, `doublesPerRound`, scoring average |
 | Heat table | today's per-player grid (`teamGrid`) and leg figures |
-| Biggest mover | `mover` |
+| Biggest movers | `movers` |
 | Best round | today's season bests |
 | Up next | tournaments (next event), `biggestGap` for the focus line |
