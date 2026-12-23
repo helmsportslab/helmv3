@@ -371,7 +371,7 @@ export function TeamHub({
     () => [...provAnns, ...data.announcements.rows.filter((a) => !gone.has(a.id)).map((a) => (edited.has(a.id) ? { ...a, ...edited.get(a.id) } : a))],
     [provAnns, data.announcements.rows, gone, edited],
   );
-  const tasks = useMemo(() => ({ ...data.tasks, rows: [...provTasks, ...data.tasks.rows.filter((t) => !gone.has(t.id))] }), [provTasks, data.tasks, gone]);
+  const tasks = useMemo(() => ({ ...data.tasks, rows: [...provTasks, ...data.tasks.rows.filter((t) => !gone.has(t.id))], older: (data.tasks.older ?? []).filter((t) => !gone.has(t.id)) }), [provTasks, data.tasks, gone]);
   // The rows a coach's post and assignment draw at once; each add returns its undo (F-0045).
   const provisionalPost = {
     add: (i: Parameters<ChHubWrites['postAnnouncement']>[0]) => {
@@ -412,6 +412,7 @@ export function TeamHub({
     !anns.length &&
     !tripRows.length &&
     !tasks.rows.length &&
+    !tasks.older.length &&
     !docs.folders.length &&
     !data.updates.rows.length;
   // More than one read failed: the page says so once under its head, with one Try again for all of them (CH-1209), and
@@ -432,7 +433,7 @@ export function TeamHub({
   // GAP-S-26: a link to a task or a trip that isn't here any more (a notification's ?task=, Calendar's ?trip=) opened its
   // tab with nothing said. The tab says so at its top, only when its list loaded whole: a failed read says that instead,
   // and a coach's capped task list may hold the task past its cap. A trip can also be older than the trips the hub reads.
-  const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length) && !tasks.rows.some((t) => t.id === taskToFocus);
+  const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length + (data.tasks.older?.length ?? 0)) && ![...tasks.rows, ...tasks.older].some((t) => t.id === taskToFocus);
   const tripGone = !!tripToFocus && !data.trips.error && !tripRows.some((t) => t.id === tripToFocus);
 
   // CH-10701: a tab, a reply or a chip ticks; the current one is silent. The Segmented ticks its own press (choose); the

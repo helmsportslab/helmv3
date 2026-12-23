@@ -4,8 +4,9 @@ import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { chLogServer } from '../lib/track-server';
-import { assignmentsFor, attendanceFor, HUB_TASK_CAP, notAckedFor, overdueTaskCount, replyIsClosed, rsvpCounts, rsvpQueue, taskStatus, unackedPostCount } from './hub';
+import { assignmentsFor, attendanceFor, HUB_TASK_CAP, NO_ONE_LEFT, notAckedFor, overdueTaskCount, replyIsClosed, rsvpCounts, rsvpQueue, taskStatus, unackedPostCount } from './hub';
 import { ymd } from './home-clock';
+import { seasonStartDate } from './season';
 
 /**
  * Coach Home's "Waiting on you" (P002, spec B §2): what is waiting on the coach, each part counted by the read and the
@@ -95,6 +96,9 @@ export async function loadCoachQueue(
 
   // Team Hub's task read (capped as the Hub's is) and its status rule (taskStatus), with completion from the assignments.
   const tasks = (async () => {
+    // Today's roster only, as Team Hub counts it: a task only a former player left open is not late work.
+    const [members, tz] = await Promise.all([input.names, input.tz]);
+    if (!members) throw new Error('roster did not load');
     const res = await supabase
       .from('golf_tasks')
       .select('id, due_date')
@@ -102,14 +106,16 @@ export async function loadCoachQueue(
       // DD-14: a QA run's task is never overdue on a coach's Home (Team Hub hides it too).
       .eq('is_test', false)
       .is('parent_task_id', null)
+      // This season's only, as Team Hub counts them. An undated task is never late.
+      .gte('due_date', seasonStartDate(now, tz))
       .order('due_date', { ascending: false, nullsFirst: true })
       .limit(HUB_TASK_CAP);
     if (res.error) throw res.error;
     const rows = res.data ?? [];
-    const [assignments, tz] = await Promise.all([assignmentsFor(supabase, rows.map((t) => t.id)), input.tz]);
+    const assignments = await assignmentsFor(supabase, rows.map((t) => t.id), new Set(members.keys()));
     if (assignments.error) throw new Error('assignments did not load');
     // Overdue against the same clock as the replies (Home's `now`), not the wall clock.
-    return overdueTaskCount(rows.map((t) => ({ status: taskStatus(t.due_date, assignments.byTask.get(t.id), tz, now) })));
+    return overdueTaskCount(rows.map((t) => ({ status: taskStatus(t.due_date, assignments.byTask.get(t.id) ?? NO_ONE_LEFT, tz, now) })));
   })();
 
   // Team Hub's announcements read and who is left on each post asking for an acknowledgement (an all-team post's

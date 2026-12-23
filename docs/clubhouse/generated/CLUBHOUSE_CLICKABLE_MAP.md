@@ -1415,8 +1415,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 547 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 557 `Button` "{label}" (button, onClick)
+- CTL-P010-001 548 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 558 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1455,9 +1455,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 
-- CTL-P010-094 109 `button` "{title} {|{text}} {{done} of {d…" (button, onClick)
-- CTL-P010-095 142 `Button` "Delete task" (button, onClick)
-- CTL-P010-096 194 `Button` "Assign a task" (button, onClick) CH-10303
+- CTL-P010-094 122 `button` "{title} {|{text}} {{done} of {d…" (button, onClick)
+- CTL-P010-095 157 `Button` "Delete task" (button, onClick)
+- CTL-P010-096 210 `Button` "Assign a task" (button, onClick) CH-10303
 
 ### `src/clubhouse/screens/hub/next/travel.tsx`
 

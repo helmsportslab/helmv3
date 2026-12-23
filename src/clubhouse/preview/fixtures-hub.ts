@@ -226,6 +226,7 @@ export const PREVIEW_HUB_COACH: ChTeamHub = {
       { id: 't1', title: 'Sign travel waiver', category: 'Carolina Fall Invitational', description: null, dueDate: '2026-10-17', due: 'Fri, Oct 17', status: 'pending', done: [3, 5] },
       { id: 't3', title: 'Upload class schedule', category: 'Fall term', description: null, dueDate: '2026-10-01', due: 'Oct 1', status: 'completed', done: [6, 6] },
     ],
+    older: [{ id: 't0', title: 'Return the team rain suit', category: null, description: null, dueDate: '2026-06-05', due: 'Jun 5', status: 'overdue', done: [4, 6] }],
   },
   pulse: {
     rounds30: 34,

@@ -3,7 +3,7 @@
 ## 2026-12-23 — Home, Announcements, Tasks and Documents say what is true and open what they show
 
 ```text
-Design package: none (root causes HUB-C04, C08, C13, C19, C20, C21, C22, C24, C28, C29, EAR-C6, EAR-C72)
+Design package: none (root causes HUB-C04, C08, C13, C19, C20, C21, C22, C24, C28, C29, C26, C27, EAR-C6, EAR-C72)
 PR/commit:      agent/people-majors
 Contract IDs:   none
 Actions:        none
@@ -26,8 +26,12 @@ Held items:     none
   trip's "travelers" audience.
 - Trip countdowns count days on the calendar. Due days carry their date.
 - A player whose posts, replies or tasks didn't load reads as unknown.
+- Late tasks are one number on Team Hub, Home and the menu: today's roster, due
+  since August 1. Older ones are listed under "From last season".
+- A task whose players have all left says "No one left to do this", offers Delete
+  and no longer hides the summary.
 
 ### Verification
 
-- `data/__tests__/hub-majors.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
+- `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
   `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`.

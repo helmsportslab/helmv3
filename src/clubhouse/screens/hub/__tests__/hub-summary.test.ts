@@ -91,6 +91,12 @@ describe('taskFigures', () => {
     expect(taskFigures(rows, done)).toEqual({ open: 3, overdue: 2, complete: 1, done: 13, left: 10, untouched: 1 });
   });
 
+  it('leaves out a task nobody is left to do, and still totals the others', () => {
+    const gone = task({ id: 't9', done: [0, 0] });
+    expect(taskFigures([gone, task({ done: [1, 2], status: 'overdue' })], done)).toEqual({ open: 1, overdue: 1, complete: 0, done: 1, left: 1, untouched: 0 });
+    expect(taskFigures([gone], done)).toBeNull();
+  });
+
   it('is absent when any task’s completion did not load, or there are no tasks', () => {
     expect(taskFigures([task({ done: [1, 2] }), task({ id: 't2', done: null })], done)).toBeNull();
     expect(taskFigures([], done)).toBeNull();

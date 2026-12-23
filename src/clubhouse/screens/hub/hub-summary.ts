@@ -105,14 +105,21 @@ export function untouchedLine(f: Pick<TaskFigures, 'overdue' | 'untouched'>): st
   return f.untouched === f.overdue ? `No player has finished any of the ${f.overdue} overdue tasks.` : `No player has finished ${f.untouched} of the ${f.overdue} overdue tasks.`;
 }
 
+/** Everyone the task was given to has left the team. */
+export function noOneLeft(t: Pick<ChHubTask, 'done'>): boolean {
+  return t.done != null && t.done[1] === 0;
+}
+
 export function taskFigures(rows: ChHubTask[], isDone: (t: ChHubTask) => boolean): TaskFigures | null {
-  const known = rows.filter((t) => t.done != null);
-  if (!rows.length || known.length < rows.length) return null;
+  if (rows.some((t) => t.done == null)) return null;
+  // A task nobody is left to do can't be done or late: it is in no total, and it no longer hides the others'.
+  const known = rows.filter((t) => !noOneLeft(t));
+  if (!known.length) return null;
   const done = known.reduce((n, t) => n + t.done![0], 0);
   const total = known.reduce((n, t) => n + t.done![1], 0);
-  const open = rows.filter((t) => !isDone(t));
+  const open = known.filter((t) => !isDone(t));
   const late = open.filter((t) => t.status === 'overdue');
-  return { open: open.length, overdue: late.length, complete: rows.length - open.length, done, left: Math.max(0, total - done), untouched: late.filter((t) => t.done![0] === 0).length };
+  return { open: open.length, overdue: late.length, complete: known.length - open.length, done, left: Math.max(0, total - done), untouched: late.filter((t) => t.done![0] === 0).length };
 }
 
 /**

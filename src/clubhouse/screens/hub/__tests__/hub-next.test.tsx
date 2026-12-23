@@ -94,6 +94,22 @@ function show(data: ChTeamHub, tab: ChHubTab = 'home', w = writes()) {
 const tab = (name: RegExp) => screen.getByRole('tab', { name });
 
 describe('Team Hub "Next up"', () => {
+  it('last season’s tasks are listed apart and not counted, and one with nobody left says so (HUB-C26, HUB-C27)', async () => {
+    const d = PREVIEW_HUB_COACH;
+    const gone = { ...d.tasks.rows[1]!, id: 't8', title: 'Pay locker fee', done: [0, 0] as [number, number] };
+    const { user } = show({ ...d, tasks: { ...d.tasks, rows: [...d.tasks.rows, gone] } }, 'tasks');
+    const board = within(screen.getByRole('region', { name: 'This season’s tasks' }));
+    // Four with somebody to do them: three open, one of them late, one complete.
+    expect(board.getByText('Player assignments: 13 of 23 done')).toBeInTheDocument();
+    const older = within(screen.getByRole('region', { name: 'From last season' }));
+    expect(older.getByRole('button', { name: /Return the team rain suit/ })).toHaveTextContent('Was due Jun 5');
+    const row = screen.getByRole('button', { name: /Pay locker fee/ });
+    expect(row).toHaveTextContent('No one left to do this');
+    await user.click(row);
+    expect(screen.getByText('Everyone it was given to has left the team.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete task' })).toBeInTheDocument();
+  });
+
   it('is the Team Hub: "Next up" draws every tab, and the old strip under the title is gone', () => {
     show(PREVIEW_HUB_COACH);
     expect(document.querySelector('.ch-hb-strip')).toBeNull();
