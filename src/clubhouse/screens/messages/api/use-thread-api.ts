@@ -95,7 +95,7 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
         });
         return queued ? 'queued' : ok;
       },
-      sendFiles: async (text, files, replyToId) => {
+      sendFiles: async (text, files, replyToId, opts) => {
         if (!selectedId) return false;
         const bad = files.map((f) => ({ f, v: validateFile(f) })).find((x) => !x.v.valid);
         if (bad) {
@@ -122,7 +122,7 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
         const ok = await attempt('sendFiles', { failed: "Couldn’t send the attachment", hint: 'Your message and files are still in the box. Try again.', code: 'CH-7006' }, async () => {
           let res: Awaited<ReturnType<typeof sendMessageWithAttachments>>;
           try {
-            res = await sendMessageWithAttachments({ conversationId: selectedId, content: text, attachments: pending, ...(replyToId ? { replyToId } : {}) });
+            res = await sendMessageWithAttachments({ conversationId: selectedId, content: text, attachments: pending, ...(replyToId ? { replyToId } : {}), ...(opts?.notifyAnyway ? { notifyAnyway: true } : {}) });
           } catch (err) {
             // No answer while the composer holds this attempt: the send reads as unconfirmed (CH-7023 in the composer), so
             // the toast says the same rather than "Try again" (audit A-06).

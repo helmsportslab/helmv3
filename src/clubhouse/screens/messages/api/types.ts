@@ -83,7 +83,7 @@ export interface ChMessagesApi {
    * `"queued"`: offline, the text waits in the outbox and sends itself when the signal returns (MSG-1).
    */
   send: (text: string, replyToId?: string | null, sendOptions?: { notifyAnyway?: boolean }) => Promise<boolean | "queued">;
-  sendFiles: (text: string, files: File[], replyToId?: string | null) => Promise<boolean | "partial" | "unknown">;
+  sendFiles: (text: string, files: File[], replyToId?: string | null, opts?: { notifyAnyway?: boolean }) => Promise<boolean | "partial" | "unknown">;
   retry: (id: string) => void;
   discard: (id: string) => void;
   /** MSG-1: Send now on a message waiting for signal (offline it is refused, CH-1903). */

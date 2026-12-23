@@ -92,6 +92,7 @@ async function sendGolfMessageWithAttachmentsImpl(
   replyToId?: string | null,
   clientMessageId?: string,
   expectedSenderId?: string,
+  opts?: { notifyAnyway?: boolean },
 ): Promise<AttachmentSendResult> {
   let writesStarted = false;
   try {
@@ -139,7 +140,9 @@ async function sendGolfMessageWithAttachmentsImpl(
     // truth at the end rather than the caller getting a bare success.
     let attachmentsFailed = false;
 
-    // Insert the message
+    // Insert the message. P-10: "notify anyway" is stored as a text send stores it (the database keeps it only for a
+    // coach of the conversation's team), and what it stored is what the fan-out goes by.
+    const wantsNotify = opts?.notifyAnyway === true;
     writesStarted = true;
     const { data: insertedMessage, error: messageError } = await supabase
       .from('golf_messages')
@@ -151,19 +154,21 @@ async function sendGolfMessageWithAttachmentsImpl(
         read: false,
         has_attachments: hasAttachments,
         ...(reply.replyToId ? { reply_to_id: reply.replyToId } : {}),
+        ...(wantsNotify ? { notify_anyway: true } : {}),
       })
-      .select('id')
+      .select(wantsNotify ? 'id, notify_anyway' : 'id')
       .single();
 
-    let message = insertedMessage;
+    let message = insertedMessage as { id: string; notify_anyway?: boolean } | null;
     let replayedMessage = false;
     if ((messageError || !message) && clientMessageId) {
       // A lost INSERT response and a concurrent replay are the same question:
       // is this exact sender/conversation/payload already stored under our ID?
-      const { data: existing, error: lookupError } = await supabase.from('golf_messages')
-        .select('id, conversation_id, sender_id, content, reply_to_id, has_attachments')
+      const { data: found, error: lookupError } = await supabase.from('golf_messages')
+        .select(`id, conversation_id, sender_id, content, reply_to_id, has_attachments${wantsNotify ? ', notify_anyway' : ''}` as 'id, conversation_id, sender_id, content, reply_to_id, has_attachments')
         .eq('id', clientMessageId).eq('conversation_id', conversationId).maybeSingle();
       if (lookupError) return unknownSend(clientMessageId);
+      const existing = found as (typeof found & { notify_anyway?: boolean }) | null;
       if (existing) {
         if (existing.sender_id !== user.id || existing.conversation_id !== conversationId ||
           existing.content !== (content || '') || (existing.reply_to_id ?? null) !== reply.replyToId) {
@@ -173,7 +178,7 @@ async function sendGolfMessageWithAttachmentsImpl(
           return { success: true, messageId: existing.id, attachmentsFailed: true,
             error: 'Your message was sent, but the attachments could not be saved.' };
         }
-        message = { id: existing.id };
+        message = { id: existing.id, notify_anyway: existing.notify_anyway };
         replayedMessage = true;
       } else if (!definiteDatabaseRefusal(messageError)) {
         return unknownSend(clientMessageId);
@@ -309,8 +314,10 @@ async function sendGolfMessageWithAttachmentsImpl(
     // A resend of a text that had landed. With files, a resend gets this far only when the first try stopped before its files were saved, so
     // before anyone was alerted.
     const duplicate = replayedMessage && !hasAttachments;
+    const notified = message.id;
+    const notifyAnyway = wantsNotify && message.notify_anyway === true;
     after(async () => {
-      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview, { messageId: message.id, ...(duplicate ? { duplicate } : {}) });
+      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview, { messageId: notified, ...(duplicate ? { duplicate } : {}), ...(notifyAnyway ? { notifyAnyway } : {}) });
     });
 
     if (attachmentsFailed) {
@@ -347,8 +354,9 @@ export async function sendGolfMessageWithAttachments(
   replyToId?: string | null,
   clientMessageId?: string,
   expectedSenderId?: string,
+  opts?: { notifyAnyway?: boolean },
 ): Promise<AttachmentSendResult> {
-  return observedSendGolfMessageWithAttachments(conversationId, content, attachments, replyToId, clientMessageId, expectedSenderId);
+  return observedSendGolfMessageWithAttachments(conversationId, content, attachments, replyToId, clientMessageId, expectedSenderId, opts);
 }
 
 /**

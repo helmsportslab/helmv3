@@ -22,6 +22,8 @@ export interface PendingAttachmentSend {
   clientMessageId: string;
   content: string;
   replyToId: string | null;
+  /** P-10: the coach's "Send and notify anyway", kept so a retry sends it too. */
+  notifyAnyway?: boolean;
   attachments: AttachmentUploadData[];
 }
 
@@ -74,6 +76,8 @@ interface SendMessageWithAttachmentsOptions {
   conversationId: string;
   content: string;
   replyToId?: string | null;
+  /** P-10: the coach's "Send and notify anyway". */
+  notifyAnyway?: boolean;
   attachments?: PendingAttachment[];
   onProgress?: (attachmentId: string, progress: number) => void;
   /**
@@ -151,7 +155,8 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
         requests += 1;
         attempt.hasStarted = true;
         return sendGolfMessageWithAttachments(pending.conversationId, pending.content,
-          pending.attachments, pending.replyToId, pending.clientMessageId, pending.userId);
+          pending.attachments, pending.replyToId, pending.clientMessageId, pending.userId,
+          ...(pending.notifyAnyway ? [{ notifyAnyway: true }] as const : []));
       };
       let result = await withOneTransportRetry(send, 750);
       if (result.sendOutcome === 'unknown') result = await send();
@@ -200,6 +205,7 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
       conversationId,
       content,
       replyToId,
+      notifyAnyway,
       attachments,
       onProgress,
       signal,
@@ -252,7 +258,7 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
           return result;
         }
 
-        const key = JSON.stringify([content, replyToId ?? null, attachments.map(({ file }) => {
+        const key = JSON.stringify([content, replyToId ?? null, !!notifyAnyway, attachments.map(({ file }) => {
           let id = fileIds.current.get(file);
           if (!id) { id = newSendId(); fileIds.current.set(file, id); }
           return id;
@@ -334,7 +340,7 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
           attempt.metadata = attachmentData;
         }
         const pending: PendingAttachmentSend = { version: 1, userId, conversationId, clientMessageId: attempt.id,
-          content, replyToId: replyToId ?? null, attachments: attempt.metadata! };
+          content, replyToId: replyToId ?? null, attachments: attempt.metadata!, ...(notifyAnyway ? { notifyAnyway: true } : {}) };
         if (signal?.aborted && attempt.hasStarted) { attempt.busy = false; return unknownResult(attempt.id); }
         if (signal?.aborted) throw new Error('Upload cancelled');
         const previouslyStarted = !!attempt.hasStarted;

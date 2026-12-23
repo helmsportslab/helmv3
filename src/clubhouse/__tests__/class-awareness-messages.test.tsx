@@ -383,6 +383,22 @@ describe('the Composer', () => {
     expect(send.mock.calls[1]).toEqual(['Step out please', null, { notifyAnyway: true }]);
   });
 
+  // Item 41: with a file attached the choice was gone, and the send went without the flag.
+  it('with a file attached, Notify anyway is still offered and goes with the file', async () => {
+    const user = userEvent.setup();
+    const sendFiles = vi.fn(async () => true as boolean | 'unknown' | 'partial');
+    const a = api(cls([player('p-theo')]));
+    a.sendFiles = sendFiles as never;
+    const { container } = show(a);
+    const file = new File(['x'], 'card.jpg', { type: 'image/jpeg' });
+    await user.upload(container.querySelector<HTMLInputElement>('input[type="file"][accept^="image"]')!, file);
+    await user.type(screen.getByRole('textbox', { name: 'Message Theo' }), 'The card');
+    await user.click(screen.getByRole('button', { name: 'More send options' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Send and notify anyway/ }));
+    await waitFor(() => expect(sendFiles).toHaveBeenCalledTimes(1));
+    expect(sendFiles.mock.calls[0]).toEqual(['The card', expect.any(Array), null, { notifyAnyway: true }]);
+  });
+
   it('Cmd+Shift+Enter sends with the flag when offered; when not offered it sends nothing', async () => {
     const send = vi.fn(async () => true as boolean | 'unknown' | 'partial');
     show(api(cls([player('p-theo')]), send));
