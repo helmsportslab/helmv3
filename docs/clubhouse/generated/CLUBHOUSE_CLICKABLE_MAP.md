@@ -1426,8 +1426,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/HubWorkspace.tsx`
 
-- CTL-P010-104 325 `div` "Scrim (closes the workspace) (ledger)" (onClick)
-- CTL-P010-105 328 `button` "Close" (button, onClick)
+- CTL-P010-104 341 `div` "Scrim (closes the workspace) (ledger)" (onClick)
+- CTL-P010-105 344 `button` "Close" (button, onClick)
 
 ### `src/clubhouse/screens/hub/board/tiles/DocsTile.tsx`
 
