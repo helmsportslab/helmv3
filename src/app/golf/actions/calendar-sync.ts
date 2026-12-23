@@ -347,6 +347,10 @@ async function syncClassCore(
     if (!startTimeOfDay || !endTimeOfDay) {
       return { success: false, error: 'Class start and end times must look like HH:MM.' };
     }
+    // The database refuses an event that ends before it starts, so every meeting would fail with its words and none of ours.
+    if (endTimeOfDay < startTimeOfDay) {
+      return { success: false, error: 'This class ends before it starts. Open it and change its times.' };
+    }
 
     // DS-B4: refuse rather than generate. A range with more than a year of daily meetings is crafted, not a semester.
     const dates = meetingDates(dayNumbers, semesterDates, context.dates.breaks);

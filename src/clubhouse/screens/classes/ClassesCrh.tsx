@@ -67,6 +67,8 @@ export function soonItems(term: ChTerm, week: ChWeek, todayIso: string): Array<{
 export function TermCard({ term, classes, week, todayIso, overlaps, overlapsError, onOverlaps, desk = false }: { desk?: boolean; term: ChTerm; classes: readonly ChClass[]; week: ChWeek; todayIso: string; overlaps: number; overlapsError: boolean; onOverlaps: () => void }) {
   const mine = classes.filter((c) => inTerm(c, term));
   const fig = termFigures(mine);
+  // The bar is each class's share of the credits, so it needs every class's: short of that the classes share it evenly and no total is claimed.
+  const credited = mine.length > 0 && mine.every((c) => !!c.credits);
   const left = term.week != null ? Math.max(0, term.weeks - term.week) : null;
   const week1 = term.week != null ? `Week ${term.week}` : `Starts in ${plural(term.startsIn ?? 0, 'day')}`;
   const heading = desk && left != null ? `${week1} · ${plural(left, 'week')} left` : week1;
@@ -98,12 +100,12 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
           {!desk && (
             <span className="ch-cl-term__cl">
               <span className="ch-num">{plural(fig.count, 'class', 'classes')}</span>
-              <b className="ch-num">{plural(fig.credits, 'credit')}</b>
+              {credited && <b className="ch-num">{plural(fig.credits, 'credit')}</b>}
             </span>
           )}
           <span className="ch-cl-term__bar" aria-hidden="true">
             {mine.map((c) => (
-              <i key={c.id} className={`ch-cl-t-${c.tone}`} style={{ flexGrow: c.credits ?? 0 }} />
+              <i key={c.id} className={`ch-cl-t-${c.tone}`} style={{ flexGrow: credited ? (c.credits ?? 0) : 1 }} />
             ))}
           </span>
         </div>

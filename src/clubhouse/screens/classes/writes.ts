@@ -6,7 +6,7 @@ import { heldTable } from '@/lib/supabase/held-table';
 import { generateClassColor } from '@/lib/utils/schedule-parser';
 import { chReport } from '../../lib/track';
 import type { ServerResult } from '../../lib/use-action';
-import { classNameOf, hasTime, importKey, sortDays, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
+import { classNameOf, hasTime, importKey, sortDays, timesFault, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { readScheduleLive, type ChReadResult, type ChReadSource } from './import-read';
 import { pluralWord } from '../../lib/plural';
 
@@ -167,6 +167,8 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
   const table = () => heldTable(sb, 'golf_player_classes');
   return {
     async save(input, editing, newId) {
+      const fault = timesFault(input);
+      if (fault) return { success: false, error: fault };
       const values = valuesOf(input, ctx.term);
       const update = async (id: string, set: ReturnType<typeof valuesOf> & { color?: string | null }): Promise<ServerResult<{ row: ChClassRow }>> => {
         const { data, error } = await table().update(set).eq('id', id).eq('player_id', ctx.playerId).select(COLS);
@@ -324,6 +326,8 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
     },
 
     async importRows(rows) {
+      const fault = rows.map(timesFault).find(Boolean);
+      if (fault) return { success: false, error: fault };
       const payloads = rows.map((r) => ({
         player_id: ctx.playerId,
         team_id: ctx.teamId,

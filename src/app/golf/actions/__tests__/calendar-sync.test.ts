@@ -466,6 +466,14 @@ describe('syncClassToCalendar — diff upsert (no blanket delete)', () => {
     expect(insertedRows()).toHaveLength(0);
   });
 
+  it('CAL-C34 a class that ends before it starts is refused in words, before anything is written', async () => {
+    adminCfg = { existingRows: [] };
+    const result = await syncClassToCalendar(classData({ start_time: '18:00', end_time: '08:45' }), CLASS_ID, PLAYER_ID, TEAM_ID);
+
+    expect(result).toMatchObject({ success: false, error: 'This class ends before it starts. Open it and change its times.' });
+    expect(insertedRows()).toHaveLength(0);
+  });
+
   it("types every generated occurrence as a class, not a team event", async () => {
     adminCfg = { existingRows: [] };
     const result = await syncClassToCalendar(classData(), CLASS_ID, PLAYER_ID, TEAM_ID);

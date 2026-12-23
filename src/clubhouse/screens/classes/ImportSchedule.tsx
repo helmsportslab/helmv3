@@ -1,20 +1,26 @@
 'use client';
 
 import { Check, CircleAlert, CloudOff, FileQuestion, FileWarning, FileX, Lightbulb, Pencil, SearchX, ShieldCheck, Sparkles, Trash2, Upload, WifiOff, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   CH_TONES,
   calendarGap,
+  checkRows,
   conflictsOf,
   daysLabel,
   gapReason,
   groupConflicts,
   inTerm,
   joinList,
+  reviewOrder,
+  rowAsClass,
+  rowsTerm,
   shortDay,
   tabParts,
   termEnd,
+  termOptions,
+  termWindow,
   timeRange,
   type ChClass,
   type ChImportRow,
@@ -32,8 +38,10 @@ import { Icon } from '../../ui/Icon';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
+import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
 import { Tooltip } from '../../ui/Tooltip';
+import { ClassForm } from './ClassForm';
 import { screenFile, type ChReadFail, type ChReadResult, type ChReadSource } from './import-read';
 import { plural, pluralWord } from '../../lib/plural';
 import { Textarea } from '../../ui/Input';
@@ -62,13 +70,18 @@ const FAIL: Record<ChReadFail, { icon: LucideIcon; title: string; code: string; 
   consent: { icon: ShieldCheck, title: 'Not read', code: 'CH-12205', body: AI_CONSENT_NOT_READ },
 };
 
+/** Whether what a row is missing can be an answer: no days, or no time at all. A start with no end is a gap. */
+const canBeArranged = (r: ChImportRow) => !!(r.code || r.name) && !r.start === !r.end;
+
 /**
  * Import a schedule (classes.jsx `ImportModal`): a screenshot, PDF or TXT file
  * or pasted text is read, reviewed row by row, then imported. Nothing is saved
  * until the person confirms, and the import itself is the page's action (so a
  * failed save has a toast with Retry); this sheet only draws the steps.
- * The board's review row has an Edit pencil; it isn't drawn, because each row can
- * be edited from its class once imported. The board's "Image received, Finding
+ * The review names the term the classes are saved to, and a row opens in the class
+ * form, so what the read got wrong is fixed before it is saved. A row that can't go
+ * on the calendar as it is comes first and holds the import until it is fixed,
+ * removed, or said to have no set time. The board's "Image received, Finding
  * classes, Matching times" steps are timed animation, not progress, so the read
  * says only what it is doing.
  */
@@ -81,6 +94,7 @@ export function ImportSchedule({
   importing,
   imported,
   syncState,
+  todayIso,
   term,
   teamTerms,
   week,
@@ -96,6 +110,8 @@ export function ImportSchedule({
   imported: { classes: ChClass[]; skipped: string[] } | null;
   /** Whether the imported classes have reached the calendar. */
   syncState: 'syncing' | 'failed' | 'ok';
+  /** Today in the team's zone, so a schedule read into a term that is over says so. */
+  todayIso: string;
   term: ChTerm;
   teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
@@ -110,13 +126,17 @@ export function ImportSchedule({
   // How many rows the read found, so Start over asks first once the review has been worked on (CH-12504).
   const [found, setFound] = useState(0);
   const [restarting, setRestarting] = useState(false);
+  // The row open in the class form, and whether any row or the term was changed: that is work, so leaving asks first.
+  const [editing, setEditing] = useState<ChClass | null>(null);
+  const [touched, setTouched] = useState(false);
+  const uid = useId();
   const [warnings, setWarnings] = useState<string[]>([]);
   const [fail, setFail] = useState<{ kind: ChReadFail; message: string } | null>(null);
   const [slow, setSlow] = useState(false);
   const [pasteEmpty, setPasteEmpty] = useState(false);
   const [over, setOver] = useState(false);
   // P012-B1: the read shows its work. Nothing for the first beat, then the reading state holds for a minimum, then the
-  // rows the read found arrive one by one, each tagged Read clearly or with what to check. Reduced motion and Animations
+  // rows the read found arrive one by one, each with what to check, if anything. Reduced motion and Animations
   // off show them all at once.
   const reduced = useChReducedMotion();
   const [readingShown, setReadingShown] = useState(false);
@@ -138,6 +158,8 @@ export function ImportSchedule({
       setSlow(false);
       setPasteEmpty(false);
       setRestarting(false);
+      setEditing(null);
+      setTouched(false);
     }
   }
 
@@ -192,7 +214,9 @@ export function ImportSchedule({
     // The server holds no grant (withdrawn in another tab): forget this tab's, so Try again asks again.
     if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
-      setRows(result.rows);
+      // A schedule that names no term is for the one a new class is, and the review says which before anything is saved.
+      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew }))));
+      setTouched(false);
       setFound(result.rows.length);
       setWarnings(result.warnings);
       setShown(reduced ? result.rows.length : 0);
@@ -225,22 +249,31 @@ export function ImportSchedule({
   const description = done ? 'Saved to your schedule' : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
   const credits = rows.reduce((a, r) => a + (r.credits ?? 0), 0);
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
-  const looks = rows.filter((r) => r.look).length;
+  const checks = useMemo(() => checkRows(rows, hours), [rows, hours]);
+  const holding = rows.filter((r) => checks.get(r.key)?.holds).length;
+  const semester = rowsTerm(rows);
+  const terms = [...new Set(rows.map((r) => r.semester))];
+  const span = semester ? termWindow(semester, teamTerms) : null;
+  const ended = terms.filter((t) => (termWindow(t, teamTerms)?.end ?? todayIso) < todayIso);
+  const change = (edit: (r: ChImportRow) => ChImportRow) => {
+    setTouched(true);
+    setRows((xs) => xs.map(edit));
+  };
   const startOver = () => {
     setRestarting(false);
     setRows([]);
     setStep('pick');
   };
   // A pasted schedule is gone once the sheet closes, so closing asks first (CH-8509).
-  const guard = useDiscardGuard({ open, dirty: text.trim() !== '' && !done && !importing, onClose: close });
-  // A review of a few rows, or one with rows taken off, is work: Start over asks before throwing it away. An empty one has nothing to lose.
-  const askFirst = rows.length > 0 && (rows.length >= 3 || rows.length !== found);
+  const guard = useDiscardGuard({ open, dirty: (text.trim() !== '' || touched) && !done && !importing, onClose: close });
+  // A review of a few rows, or one with rows taken off or changed, is work: Start over asks before throwing it away. An empty one has nothing to lose.
+  const askFirst = rows.length > 0 && (rows.length >= 3 || rows.length !== found || touched);
 
   return (
     <>
-      {/* The sheet steps aside while Start over is asked (one dialog at a time), and comes back as it was. */}
+      {/* The sheet steps aside while Start over is asked or a row is open in the class form (one dialog at a time), and comes back as it was. */}
       <Modal
-        open={guard.formOpen && !restarting}
+        open={guard.formOpen && !restarting && !editing}
         onClose={guard.requestClose}
         title={title}
         description={description}
@@ -255,7 +288,7 @@ export function ImportSchedule({
               <Button data-ctl="CTL-P012-036" variant="ghost" onClick={() => (askFirst ? setRestarting(true) : startOver())}>
                 Start over
               </Button>
-              <Button data-ctl="CTL-P012-037" variant="primary" leftIcon={Check} busy={importing} disabled={!rows.length} onClick={() => void onImport(rows)}>
+              <Button data-ctl="CTL-P012-037" variant="primary" leftIcon={Check} busy={importing} disabled={!rows.length || holding > 0} aria={{ describedby: holding > 0 ? `${uid}-hold` : undefined }} onClick={() => void onImport(rows)}>
                 {importing ? 'Importing…' : `Import ${plural(rows.length, 'class', 'classes')}`}
               </Button>
             </>
@@ -326,7 +359,7 @@ export function ImportSchedule({
                     ['Classes', rows.length],
                     ['Credits', credits],
                     ['Days a week', dayCount],
-                    ['Need a look', looks],
+                    ['Need a look', checks.size],
                   ] as const
                 ).map(([k, n]) => (
                   <div key={k}>
@@ -344,9 +377,31 @@ export function ImportSchedule({
                   </span>
                 </div>
               )}
-              <p className="ch-cl-rv__line ch-num" role="status">
+              {rows.length > 0 && (
+                <div className="ch-cl-rv__term">
+                  <label htmlFor={`${uid}-term`}>Term</label>
+                  <Select
+                    id={`${uid}-term`}
+                    value={semester ?? ''}
+                    options={[...(semester ? [] : [{ value: '', label: 'More than one term' }]), ...termOptions(term.label, semester).map((t) => ({ value: t, label: t }))]}
+                    describedBy={`${uid}-dates`}
+                    onChange={(t) => t && change((r) => ({ ...r, semester: t }))}
+                  />
+                  <span id={`${uid}-dates`} className="ch-num">
+                    {ended.length > 0 ? (
+                      <em data-ch-code="CH-12116">
+                        <Icon icon={CircleAlert} size={12} />
+                        {joinList(ended)} {ended.length === 1 ? 'is' : 'are'} over. Is this the right term?
+                      </em>
+                    ) : span ? (
+                      `${shortDay(span.start)} to ${shortDay(span.end)}`
+                    ) : null}
+                  </span>
+                </div>
+              )}
+              <p className="ch-cl-rv__line ch-num" role="status" id={`${uid}-hold`} data-ch-code={holding > 0 && shown >= rows.length ? 'CH-12115' : undefined}>
                 {shown < rows.length ? 'Reading' : 'Read'} {Math.min(shown, rows.length)} {pluralWord(Math.min(shown, rows.length), 'class', 'classes')}
-                {rows.slice(0, shown).filter((r) => r.look).length > 0 ? ` · ${rows.slice(0, shown).filter((r) => r.look).length} to check` : ''}
+                {shown < rows.length || checks.size === 0 ? '' : holding > 0 ? ` · Fix ${holding} before you import` : ` · ${checks.size} to check`}
               </p>
               {rows.length === 0 ? (
                 <EmptyState compact title="Every class was removed" body="Start over to read the schedule again." />
@@ -354,29 +409,41 @@ export function ImportSchedule({
                 <ul className="ch-cl-rv" aria-label="Classes found">
                   {rows.slice(0, shown).map((r, i) => {
                     const tab = tabParts({ code: r.code, name: r.name });
-                    const meta = [daysLabel(r.days) || 'No days', timeRange(r.start, r.end, hours) ?? 'No time', [r.building, r.room].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+                    const label = r.code || r.name || 'Untitled class';
+                    const check = checks.get(r.key);
+                    const when = r.arranged && !r.days.length && !r.start ? 'Online or arranged' : [daysLabel(r.days) || 'No days', timeRange(r.start, r.end, hours) ?? 'No time'].join(' · ');
+                    const meta = [when, [r.building, r.room].filter(Boolean).join(' '), semester ? '' : r.semester].filter(Boolean).join(' · ');
                     return (
-                      <li key={r.key} className={'ch-cl-rv__r' + (r.look ? ' is-check' : '')}>
-                        <span className={`ch-cl-rv__tab ch-cl-t-${CH_TONES[i % CH_TONES.length]}`}>
-                          {tab.top}
-                          <b>{tab.bottom}</b>
-                        </span>
-                        <span className="ch-cl-rv__b">
-                          <b>{r.name}</b>
-                          <span>{meta}</span>
-                          <span className={'ch-cl-rv__tag' + (r.look ? ' is-check' : '')}>{r.look ? (/time/i.test(r.look) ? 'Check the time' : 'Check the days') : 'Read clearly'}</span>
-                          {r.look && (
-                            <em>
-                              <Icon icon={CircleAlert} size={12} />
-                              {r.look}. Add it from the class after importing.
-                            </em>
-                          )}
-                        </span>
+                      <li key={r.key} className={'ch-cl-rv__r' + (check ? ' is-check' : '')}>
+                        <button data-ctl="CTL-P012-068" type="button" className="ch-cl-rv__open" aria-label={`Edit ${label}, ${meta}${check ? `. ${check.text}` : ''}`} onClick={() => setEditing(rowAsClass(r))}>
+                          <span className={`ch-cl-rv__tab ch-cl-t-${CH_TONES[i % CH_TONES.length]}`}>
+                            {tab.top}
+                            <b>{tab.bottom}</b>
+                          </span>
+                          <span className="ch-cl-rv__b">
+                            <b>{r.name || label}</b>
+                            <span>{meta}</span>
+                            {check && (
+                              <em>
+                                <Icon icon={CircleAlert} size={12} />
+                                {check.text}
+                                {check.text.endsWith('?') ? '' : '.'}
+                              </em>
+                            )}
+                          </span>
+                          <Icon icon={Pencil} size={14} />
+                        </button>
                         <Tooltip>
-                          <button data-ctl="CTL-P012-041" type="button" className="ch-cl-rv__x" aria-label={`Remove ${r.code || r.name}`} onClick={() => setRows((xs) => xs.filter((x) => x.key !== r.key))}>
+                          <button data-ctl="CTL-P012-041" type="button" className="ch-cl-rv__x" aria-label={`Remove ${label}`} onClick={() => setRows((xs) => xs.filter((x) => x.key !== r.key))}>
                             <Icon icon={Trash2} size={14} />
                           </button>
                         </Tooltip>
+                        {/* A class with no set time is a real one (online, by arrangement): the player says so, and it is no longer waiting. */}
+                        {check?.holds && canBeArranged(r) && (
+                          <Button data-ctl="CTL-P012-069" variant="secondary" size="sm" className="ch-cl-rv__arr" aria={{ label: `${label} is online or arranged` }} onClick={() => change((x) => (x.key === r.key ? { ...x, arranged: true } : x))}>
+                            Online or arranged
+                          </Button>
+                        )}
                       </li>
                     );
                   })}
@@ -499,6 +566,22 @@ export function ImportSchedule({
             </Button>
           </>
         }
+      />
+      <ClassForm
+        open={open && step === 'review' && !!editing}
+        editing={editing}
+        classes={rows.map(rowAsClass)}
+        term={term}
+        teamTerms={teamTerms}
+        week={week}
+        saving={false}
+        saveLabel="Done"
+        onSave={(input) => {
+          const key = editing?.id;
+          change((r) => (r.key === key ? { ...input, key: r.key, color: r.color, arranged: !input.days.length || !input.start } : r));
+          setEditing(null);
+        }}
+        onClose={() => setEditing(null)}
       />
       <DiscardAsk guard={guard} />
     </>

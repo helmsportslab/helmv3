@@ -280,6 +280,32 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
+/* The usual lengths under the two times: the end in one tap. */
+.ch-cl-len {
+  display: flex;
+  gap: 8px;
+}
+.ch-cl-len button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-inset);
+  color: var(--ch-ink-600);
+  font: var(--ch-type-detail);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cl-len button[aria-pressed='true'] {
+  background: var(--ch-green-50);
+  color: var(--ch-green-700);
+  font-weight: 600;
+}
+.ch-cl-len button:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
 
 /* A class's detail */
 .ch-cl-detail {
@@ -573,9 +599,64 @@
 }
 .ch-cl-rv__r {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  padding-right: 8px;
+}
+/* The row is the button that opens the class form; its edge is the row's, so the ring sits inside. */
+.ch-cl-rv__open {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  min-width: 0;
+  padding: 8px 4px 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cl-rv__open > svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+}
+@media (hover: hover) {
+  .ch-cl-rv__open:hover > svg {
+    color: var(--ch-text-primary);
+  }
+}
+.ch-cl-rv__open:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-md);
+}
+/* Under the words of its row, in line with them. */
+.ch-cl-rv__arr {
+  margin: 0 0 12px 76px;
+}
+.ch-cl-rv__term {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.ch-cl-rv__term > label {
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cl-rv__term > span:last-child {
+  grid-column: 2;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-rv__term em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  color: var(--ch-warning-600);
 }
 .ch-cl-rv__r + .ch-cl-rv__r {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
@@ -994,7 +1075,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 /* The desktop Ledger: the header shares the rows' grid, and the day cells run the row's full height so today and a team
    day read as bands down the whole list. */
 
-/* P012-B1: the read shows its work: the line that counts the rows as they arrive, each row's tag, and the read's first
+/* P012-B1: the read shows its work: the line that counts the rows as they arrive, and the read's first
    beat (no state yet). */
 .ch-cl-read.is-wait {
   min-height: 220px;
@@ -1005,22 +1086,6 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-secondary);
 }
-.ch-cl-rv__tag {
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 4px 8px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  background: var(--ch-green-50);
-  color: var(--ch-green-700);
-}
-.ch-cl-rv__tag.is-check {
-  background: var(--ch-warning-100);
-  color: var(--ch-warning-600);
-}
-
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
    under 12px. Desktop keeps the sizes above. SVG chart text is in viewBox units, so it takes 12.5px. Kept
    exceptions: the tab bar labels (11.5px, Q-139) and the bell's count numeral. Keep this block last. */

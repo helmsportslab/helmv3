@@ -14,6 +14,7 @@ import { ClassStatusRow } from '../../ui/ClassStatusRow';
 import { rebuiltHref } from '../../shell/nav';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
+import { WHO_SEES_CLASSES } from './parts';
 import { NoClassTodaySheet, type NoClassChoice } from './NoClassTodaySheet';
 import { coachesSee, panelNotices, panelTop, pushesRow } from './panel-model';
 import type { ChClassStatusWrites } from './class-status-writes';
@@ -183,9 +184,7 @@ export function ClassStatusPanel({
         <div className="ch-ca-panel__row">
           <div>
             <p>Share class status with coaches</p>
-            <span>
-              Coaches see the line above. Your classes, with their times and rooms, are on the team calendar, which your coaches and teammates can see.
-            </span>
+            <span>Coaches see the line above. {WHO_SEES_CLASSES}</span>
           </div>
           <Switch checked={shown} onChange={(on) => void flip(on)} label="Share class status with coaches" hideLabel busy={share.pending} />
         </div>

@@ -28,6 +28,8 @@ export function ClassHomeLine({ teamId, today, variant, teamTimeZone }: { teamId
   const clock = useChClock();
   const opts = useMemo(() => (day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null), [clock, day]);
   const [coverage, setCoverage] = useState<ChScheduleCoverage | null>(null);
+  // Asked again as the Term sheet closes: a term just saved is no longer the one to ask for.
+  const [asked, setAsked] = useState(0);
   const noTerm = !!day && !day.term;
   const ids = useMemo(() => (day ? day.players.map((p) => p.playerId) : []), [day]);
   const idsKey = ids.join(',');
@@ -38,13 +40,13 @@ export function ClassHomeLine({ teamId, today, variant, teamTimeZone }: { teamId
       return;
     }
     let live = true;
-    void loadScheduleCoverage(createClient(), ids, today).then((c) => live && setCoverage(c));
+    void loadScheduleCoverage(createClient(), teamId, ids, today).then((c) => live && setCoverage(c));
     return () => {
       live = false;
     };
     // `ids` is derived from `idsKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noTerm, idsKey, today]);
+  }, [noTerm, idsKey, today, teamId, asked]);
 
   const line = homeLineFor({ day, now, opts, coverage });
   const [sheet, setSheet] = useState<'none' | 'class' | 'term' | 'breaks'>('none');
@@ -77,7 +79,10 @@ export function ClassHomeLine({ teamId, today, variant, teamTimeZone }: { teamId
       />
       <TermSheet
         open={sheet === 'term'}
-        onClose={() => setSheet('none')}
+        onClose={() => {
+          setSheet('none');
+          setAsked((n) => n + 1);
+        }}
         teamId={teamId}
         editing={editing}
         others={others}

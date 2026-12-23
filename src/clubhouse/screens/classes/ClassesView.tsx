@@ -58,8 +58,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const router = useRouter();
   const [addMenu, setAddMenu] = useState(false);
   const [classes, setClasses] = useState(data.classes.list);
-  // The classes whose last calendar sync failed, this visit only: no column holds it, so a reload starts clean.
-  const [failedSync, setFailedSync] = useState<Set<string>>(() => new Set());
+  // The classes missing from the calendar: the ones the load found with no meeting there, and the ones whose sync failed since.
+  const [failedSync, setFailedSync] = useState<Set<string>>(() => new Set(data.offCalendar));
   // The first day each class was last put on the calendar from (see `syncStartFor`), so a Retry starts where the attempt that failed did.
   const startedFrom = useRef(new Map<string, string | undefined>());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -72,6 +72,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const [imported, setImported] = useState<{ classes: ChClass[]; skipped: string[] } | null>(null);
   // The server sent fresh classes (Try again): they win over what this page holds.
   useEffect(() => setClasses(data.classes.list), [data.classes.list]);
+  // Added to, never replaced: a class whose new times didn't sync still has its old meetings, and the load can't tell.
+  useEffect(() => setFailedSync((prev) => (data.offCalendar?.some((id) => !prev.has(id)) ? new Set([...prev, ...data.offCalendar]) : prev)), [data.offCalendar]);
 
   const { term, week, todayIso } = data;
   const open = classes.find((c) => c.id === openId) ?? null;
@@ -399,7 +401,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
                 />
               </SectionBoundary>
             )}
-            <CoachNote aware={!!statusWrites} />
+            <CoachNote />
           </Surface>
   );
 
@@ -560,6 +562,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         importing={doImport.pending}
         imported={importedNow}
         syncState={importSync}
+        todayIso={todayIso}
         term={term}
         teamTerms={data.teamTerms}
         week={week}

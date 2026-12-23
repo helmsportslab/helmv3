@@ -430,9 +430,9 @@ describe('Coach Home’s class line', () => {
 
   it('with no term and schedules in, a tap goes straight to the Term sheet', async () => {
     live.day = day(nine().map((p) => ({ ...p, tracked: false })), { term: null });
-    data.coverage = { players: 6, label: 'Fall 2026' };
+    data.coverage = { players: 6, label: 'Fall 2026', inLabel: 6 };
     line();
-    const button = await screen.findByRole('button', { name: /Set this term’s dates to show class status/ });
+    const button = await screen.findByRole('button', { name: /Set Fall 2026 dates to show class status/ });
     await userEvent.click(button);
     expect(await screen.findByRole('heading', { name: 'Fall 2026 term', hidden: true })).toBeTruthy();
   });

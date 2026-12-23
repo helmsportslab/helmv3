@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { inferTermForImport } from '@/lib/golf/semester';
+import { termToOffer } from '@/lib/golf/term-offer';
 import { chReport } from '../lib/track';
 import { toClassDay, toMyClassDay, type ChClassDay, type ChClassTerm, type ChMyClassDay } from '@/lib/golf/class-day-shape';
 
@@ -134,36 +135,43 @@ export async function loadTeamBreaks(sb: SupabaseClient, teamId: string, fromDay
 export type ChScheduleCoverage = {
   /** Players with at least one saved class (whatever its term or the sharing switch: the schedule exists). */
   players: number;
-  /** The most common term label among their classes, or the term the date falls in when none is tagged. */
+  /** The term whose dates the coach is asked for next (`termToOffer`), or null when every one is saved or over. */
   label: string | null;
+  /** Players with a class in that term, one with no term on it counted in too. */
+  inLabel: number;
 };
 
 /**
- * How many of the team's players have entered any schedule, and the term label most of them use: what the Home line
+ * How many of the team's players have entered any schedule, and the term they still need dates for: what the Home line
  * says when no confirmed term covers today (the payload can't: with no term nobody is tracked), and what the Term
- * sheet prefills. Coaches read their players' classes directly (golf_classes_select_coaches). It counts schedules,
- * never the sharing switch, so a coach can't learn who turned sharing off from it.
+ * sheet prefills. The team's saved terms are read beside the classes; when they can't be, nothing is asked for. Coaches
+ * read their players' classes directly (golf_classes_select_coaches). It counts schedules, never the sharing switch, so
+ * a coach can't learn who turned sharing off from it.
  */
-export async function loadScheduleCoverage(sb: SupabaseClient, playerIds: readonly string[], todayIso: string): Promise<ChScheduleCoverage | null> {
-  if (playerIds.length === 0) return { players: 0, label: inferTermForImport(todayIso) };
+export async function loadScheduleCoverage(sb: SupabaseClient, teamId: string, playerIds: readonly string[], todayIso: string): Promise<ChScheduleCoverage | null> {
+  if (playerIds.length === 0) return { players: 0, label: null, inLabel: 0 };
   try {
     const have = new Set<string>();
-    const labels = new Map<string, { n: number; label: string }>();
+    const inTerm = new Map<string, { label: string; players: Set<string> }>();
+    // A class with no term on it is in the one a class added today would be.
+    const untagged = inferTermForImport(todayIso);
+    const saved = await loadTeamTerms(sb, teamId);
     for (const ids of chunkIds(playerIds)) {
       const { data, error } = await (sb.from('golf_player_classes').select('player_id, semester').in('player_id', ids).limit(1000) as unknown as RowsQuery);
       if (error) return reportUnread('home.classLine', 'loadScheduleCoverage', error, 'low');
       if (!Array.isArray(data)) return null;
       for (const r of data as { player_id: string; semester: string | null }[]) {
         have.add(r.player_id);
-        const label = r.semester?.trim().replace(/\s+/g, ' ');
+        const label = r.semester?.trim().replace(/\s+/g, ' ') || untagged;
         if (!label) continue;
         const key = label.toLowerCase();
-        const seen = labels.get(key);
-        labels.set(key, { n: (seen?.n ?? 0) + 1, label: seen?.label ?? label });
+        const seen = inTerm.get(key) ?? { label, players: new Set<string>() };
+        seen.players.add(r.player_id);
+        inTerm.set(key, seen);
       }
     }
-    const top = [...labels.values()].sort((a, b) => b.n - a.n)[0];
-    return { players: have.size, label: top?.label ?? inferTermForImport(todayIso) };
+    const label = saved ? termToOffer([...inTerm.values()].map((t) => t.label), saved, todayIso) : null;
+    return { players: have.size, label, inLabel: label ? (inTerm.get(label.toLowerCase())?.players.size ?? 0) : 0 };
   } catch (error) {
     return reportUnread('home.classLine', 'loadScheduleCoverage', error, 'low');
   }

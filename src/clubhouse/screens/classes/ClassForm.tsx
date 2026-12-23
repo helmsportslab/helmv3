@@ -41,6 +41,9 @@ import { addMinutes } from '../../ui/date-time';
 import { TimeField } from '../../ui/TimeField';
 import { Input, Textarea } from '../../ui/Input';
 
+/** An hour's lecture, the two-a-week one, and the long seminar or lab. */
+const USUAL_MINUTES = [50, 75, 110] as const;
+
 /**
  * Add or edit a class (classes.jsx `AddClass`; the board's inline card form is
  * the same fields, so the dashed tile opens this sheet). Course code, name and
@@ -57,6 +60,7 @@ export function ClassForm({
   teamTerms,
   week,
   saving,
+  saveLabel = 'Save changes',
   onSave,
   onClose,
 }: {
@@ -67,6 +71,8 @@ export function ClassForm({
   teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   saving: boolean;
+  /** What an edit's button says. The import's review keeps the change and saves nothing yet, so it says Done. */
+  saveLabel?: string;
   onSave: (input: ChClassInput, editing: ChClass | null) => unknown;
   onClose: () => void;
 }) {
@@ -107,6 +113,12 @@ export function ClassForm({
   ).filter((x) => !x.exact);
   // This week's events meet only a class in this term.
   const team = week.error || !inTerm({ semester: v.semester }, term) ? [] : conflictsOf([meeting], week.events, week.dates);
+
+  // The lengths most classes run, so the end takes one tap once the start is in.
+  const lengths = USUAL_MINUTES.flatMap((minutes) => {
+    const end = addMinutes(v.start, minutes);
+    return end ? [{ minutes, end }] : [];
+  });
 
   const windowEnd = v.semester ? termEnd(v.semester, term, teamTerms) : undefined;
   const FOCUS: Record<ChFormField, string> = { code: id('code'), name: id('name'), semester: id('term'), time: id('start'), credits: id('credits'), duplicate: id('days') };
@@ -155,7 +167,7 @@ export function ClassForm({
               Cancel
             </Button>
             <Button data-ctl="CTL-P012-007" variant="primary" busy={saving} onClick={submit}>
-              {saving ? (editing ? 'Saving…' : 'Adding…') : editing ? 'Save changes' : 'Add class'}
+              {saving ? (editing ? 'Saving…' : 'Adding…') : editing ? saveLabel : 'Add class'}
             </Button>
           </>
         }
@@ -256,15 +268,32 @@ export function ClassForm({
               <label htmlFor={id('start')} className="ch-field__label">
                 Starts
               </label>
-              <TimeField id={id('start')} label="Starts" value={v.start} onChange={(t) => set('start', t)} {...inv('time')} />
+              <TimeField id={id('start')} label="Starts" stepMinutes={5} value={v.start} onChange={(t) => set('start', t)} {...inv('time')} />
             </div>
             <div className="ch-field">
               <label htmlFor={id('end')} className="ch-field__label">
                 Ends
               </label>
-              <TimeField id={id('end')} label="Ends" min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => set('end', t)} {...inv('time')} />
+              <TimeField id={id('end')} label="Ends" stepMinutes={5} min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => set('end', t)} {...inv('time')} />
             </div>
           </div>
+          {lengths.length > 0 && (
+            <div className="ch-cl-len" role="group" aria-label="Class length">
+              {lengths.map((l) => (
+                <button data-ctl="CTL-P012-070"
+                  key={l.minutes}
+                  type="button"
+                  aria-pressed={v.end === l.end}
+                  onClick={() => {
+                    haptic('select');
+                    set('end', l.end);
+                  }}
+                >
+                  {l.minutes} min
+                </button>
+              ))}
+            </div>
+          )}
           {err('time')}
           {clashes.length > 0 && (
             <div className="ch-cl-clash" role="status" data-ch-code="CH-12108">
