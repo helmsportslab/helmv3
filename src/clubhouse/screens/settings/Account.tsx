@@ -2,6 +2,7 @@
 
 import { SoleCoachQuestion } from './SoleCoachQuestion';
 import { BlockedPeopleCard } from './BlockedPeople';
+import { UsageShareRow } from './UsageShare';
 import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
@@ -289,10 +290,22 @@ function HelpCard() {
 }
 
 /**
- * Privacy: CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent
- * gate holds the answer; outside the shell (a fixture with no gate) the card is not drawn.
+ * Privacy: what leaves the app about this person. CoachHelm's permission to send to Anthropic, then how they use the app.
  */
 export function PrivacyCard() {
+  return (
+    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
+      <CoachHelmPermissionRow />
+      <UsageShareRow />
+    </Card>
+  );
+}
+
+/**
+ * CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent gate
+ * holds the answer; outside the shell (a fixture with no gate) the row is not drawn.
+ */
+function CoachHelmPermissionRow() {
   const consent = useCoachHelmConsent();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -313,22 +326,20 @@ export function PrivacyCard() {
     }
   };
   return (
-    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
-      <Row
-        label="CoachHelm and Anthropic"
-        help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
-      >
-        {allowed ? (
-          <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>
-            {busy ? 'Withdrawing…' : 'Withdraw'}
-          </Button>
-        ) : (
-          <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
-            Allow
-          </Button>
-        )}
-      </Row>
-    </Card>
+    <Row
+      label="CoachHelm and Anthropic"
+      help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
+    >
+      {allowed ? (
+        <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>
+          {busy ? 'Withdrawing…' : 'Withdraw'}
+        </Button>
+      ) : (
+        <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
+          Allow
+        </Button>
+      )}
+    </Row>
   );
 }
 

@@ -232,6 +232,7 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80645 | CH-8217 | `THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR` | The team CoachHelm switch's access check or team row read fails (coach) |
 | 80646 | CH-8031 | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | The Blocked people list doesn't load |
+| 80648 | CH-8032 | `SHARE_HOW_I_USE_THE_APP_DOESNT` | "Share how I use the app" doesn't save (Account, Privacy) |
 
 ## 07 — Network / offline
 

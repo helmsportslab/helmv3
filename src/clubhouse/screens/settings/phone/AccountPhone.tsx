@@ -14,6 +14,7 @@ import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
 import { SoleCoachQuestion } from '../SoleCoachQuestion';
 import { BlockedPeopleGroup } from '../BlockedPeople';
+import { UsageShareGroup } from '../UsageShare';
 
 /**
  * Account on the phone: Profile, the sign-in details and Delete account. The edit sheets (Profile, Email, Password) are
@@ -61,6 +62,7 @@ export function AccountPhone({
         <NavRow data-ctl="CTL-P008-055" label="Password" disabled={!data.email} onClick={onPassword} />
       </Group>
       <PrivacyGroup />
+      <UsageShareGroup />
       <BlockedPeopleGroup />
       <Group>
         <NavRow data-ctl="CTL-P008-056"
