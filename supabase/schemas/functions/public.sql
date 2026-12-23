@@ -5464,7 +5464,7 @@ $$;
 
 ALTER FUNCTION "public"."golf_event_documents_assert_same_team"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."golf_hole_gir"(p_par integer, p_score integer, p_putts integer, p_shot_to_green integer)
+CREATE OR REPLACE FUNCTION public.golf_hole_gir(p_par integer, p_score integer, p_putts integer, p_shot_to_green integer)
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
@@ -5483,7 +5483,7 @@ $$;
 
 ALTER FUNCTION "public"."golf_hole_gir"("p_par" integer, "p_score" integer, "p_putts" integer, "p_shot_to_green" integer) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."golf_hole_shot_to_green"(p_round_id uuid, p_hole_number integer, p_score integer)
+CREATE OR REPLACE FUNCTION public.golf_hole_shot_to_green(p_round_id uuid, p_hole_number integer, p_score integer)
 RETURNS integer
 LANGUAGE sql
 STABLE
@@ -5542,7 +5542,7 @@ $$;
 
 ALTER FUNCTION "public"."golf_holes_recompute_round_totals_fn"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."golf_holes_set_gir_fn"() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.golf_holes_set_gir_fn() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
     AS $$
@@ -6439,7 +6439,7 @@ $$;
 
 ALTER FUNCTION "public"."golf_shot_detail_round_ids"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."golf_shots_refresh_hole_gir_fn"() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.golf_shots_refresh_hole_gir_fn() RETURNS trigger
     LANGUAGE plpgsql
     SECURITY DEFINER
     SET search_path = ''
@@ -9326,7 +9326,7 @@ $$;
 
 ALTER FUNCTION "public"."reclassify_golf_round"("p_round_id" "uuid", "p_round_type" "text", "p_qualifier_id" "uuid", "p_qualifier_round_number" integer) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."recompute_golf_round_totals"(p_round_id uuid) RETURNS void
+CREATE OR REPLACE FUNCTION public.recompute_golf_round_totals(p_round_id uuid) RETURNS void
     LANGUAGE plpgsql
     SECURITY DEFINER
     SET search_path TO 'public'
@@ -11274,7 +11274,7 @@ $$;
 ALTER FUNCTION "public"."select_stalest_teams"("p_limit" integer) OWNER TO "postgres";
 
 -- Clubhouse A+ rows 104/105/121 (2026-10-24, held): 20261024150000 and 20261024151000.
-CREATE OR REPLACE FUNCTION "public"."clear_dirty_standing_teams"(p_team_ids uuid[], p_marked_ats timestamptz[])
+CREATE OR REPLACE FUNCTION public.clear_dirty_standing_teams(p_team_ids uuid[], p_marked_ats timestamptz[])
   RETURNS integer
   LANGUAGE plpgsql
   SECURITY DEFINER
@@ -11305,7 +11305,7 @@ ALTER FUNCTION public.clear_dirty_standing_teams(uuid[], timestamptz[]) OWNER TO
 
 COMMENT ON FUNCTION public.clear_dirty_standing_teams(uuid[], timestamptz[]) IS 'Clears the marks a refresh run has covered: a team''s row goes only if its marked_at is not later than the value the run read, so a round saved during the refresh keeps its team dirty. Returns the rows removed. service_role only.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_season_start"(p_tz text, p_at timestamptz DEFAULT now())
+CREATE OR REPLACE FUNCTION public.golf_season_start(p_tz text, p_at timestamptz DEFAULT now())
   RETURNS date
   LANGUAGE sql
   STABLE
@@ -11330,7 +11330,7 @@ ALTER FUNCTION public.golf_season_start(text, timestamptz) OWNER TO "postgres";
 
 COMMENT ON FUNCTION public.golf_season_start(text, timestamptz) IS 'Owner decision 9 (2026-10-24): the golf season starts 1 August on the team''s wall clock. Returns that date for the season p_at falls in, read in p_tz; a zone Postgres does not know reads America/New_York, the product default. SQL twin of seasonStartDate (src/clubhouse/data/season.ts).';
 
-CREATE OR REPLACE FUNCTION "public"."mark_team_standing_dirty"(p_player_id uuid)
+CREATE OR REPLACE FUNCTION public.mark_team_standing_dirty(p_player_id uuid)
   RETURNS integer
   LANGUAGE sql
   SECURITY DEFINER
@@ -11359,7 +11359,7 @@ ALTER FUNCTION public.mark_team_standing_dirty(uuid) OWNER TO "postgres";
 
 COMMENT ON FUNCTION public.mark_team_standing_dirty(uuid) IS 'Marks every team the player is active on as needing a Standing refresh; returns how many teams were marked. Called after a round save through the service client (never inside the save). service_role only.';
 
-CREATE OR REPLACE FUNCTION "public"."refresh_player_standing_season"(p_team_ids uuid[])
+CREATE OR REPLACE FUNCTION public.refresh_player_standing_season(p_team_ids uuid[])
   RETURNS TABLE (out_metric_id text, out_rows_upserted bigint)
   LANGUAGE plpgsql
   SECURITY DEFINER
@@ -11699,7 +11699,7 @@ ALTER FUNCTION public.refresh_player_standing_season(uuid[]) OWNER TO "postgres"
 
 COMMENT ON FUNCTION public.refresh_player_standing_season(uuid[]) IS 'Clubhouse Standing for this season (owner decision 9, 2026-10-24). For the given team chunk, writes golf_player_standing_season: every Standing metric over the rounds since 1 August in the team''s time zone (golf_season_start), with rounds_n per row, ranked against the team (MIN_TEAM_N=5) and the gender-scoped app-wide cohort (MIN_COHORT_N=8) on the lifetime functions'' rules; then deletes the chunk players'' rows it did not rewrite. Takes a transaction advisory lock (single flight). Returns (metric, rows upserted). SECURITY DEFINER, service_role only. golf_player_standing is not touched.';
 
-CREATE OR REPLACE FUNCTION "public"."select_dirty_standing_teams"(
+CREATE OR REPLACE FUNCTION public.select_dirty_standing_teams(
   p_limit integer,
   p_quiet_seconds integer DEFAULT 180,
   p_max_wait_seconds integer DEFAULT 1800

@@ -2071,7 +2071,7 @@ END $$;
 ALTER FUNCTION "helm_private"."golf_team_channel_backfill"() OWNER TO "postgres";
 
 -- SC-02, 20261115200000 (HELD): sand saves on the PGA Tour's definition.
-CREATE OR REPLACE FUNCTION "helm_private"."golf_hole_sand_save_tour"(p_hole_id uuid)
+CREATE OR REPLACE FUNCTION helm_private.golf_hole_sand_save_tour(p_hole_id uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -2110,7 +2110,7 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_hole_sand_save_tour"("p_hole_id" "uuid") OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "helm_private"."golf_backfill_sand_save_tour"()
+CREATE OR REPLACE FUNCTION helm_private.golf_backfill_sand_save_tour()
 RETURNS integer
 LANGUAGE plpgsql
 SET search_path = ''
@@ -2215,7 +2215,7 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_backfill_sand_save_tour"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "helm_private"."golf_backfill_scrambling_sand_saves"()
+CREATE OR REPLACE FUNCTION helm_private.golf_backfill_scrambling_sand_saves()
 RETURNS integer
 LANGUAGE plpgsql
 SET search_path = ''
@@ -2284,7 +2284,7 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_backfill_scrambling_sand_saves"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "helm_private"."golf_backfill_one_gir_rule"()
+CREATE OR REPLACE FUNCTION helm_private.golf_backfill_one_gir_rule()
 RETURNS integer
 LANGUAGE plpgsql
 SET search_path = ''

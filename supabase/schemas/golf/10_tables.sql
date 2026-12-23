@@ -1419,7 +1419,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_player_standing" (
 
 ALTER TABLE "public"."golf_player_standing" OWNER TO "postgres";
 
-CREATE TABLE IF NOT EXISTS "public"."golf_player_standing_season" (
+CREATE TABLE IF NOT EXISTS public.golf_player_standing_season (
   player_id uuid NOT NULL REFERENCES public.golf_players (id) ON DELETE CASCADE,
   metric_id text NOT NULL REFERENCES public.golf_metrics (metric_id) ON DELETE RESTRICT,
   player_value numeric NOT NULL,
@@ -1444,7 +1444,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_player_standing_season" (
 
 ALTER TABLE public.golf_player_standing_season OWNER TO "postgres";
 
-CREATE TABLE IF NOT EXISTS "public"."golf_standing_refresh_queue" (
+CREATE TABLE IF NOT EXISTS public.golf_standing_refresh_queue (
   team_id uuid PRIMARY KEY REFERENCES public.golf_teams (id) ON DELETE CASCADE,
   first_marked_at timestamptz NOT NULL DEFAULT now(),
   marked_at timestamptz NOT NULL DEFAULT now(),
