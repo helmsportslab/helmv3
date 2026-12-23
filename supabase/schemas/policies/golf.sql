@@ -816,6 +816,9 @@ CREATE POLICY "golf_message_responses_update" ON "public"."golf_message_response
    FROM "public"."golf_messages" "m"
   WHERE (("m"."id" = "golf_message_responses"."message_id") AND "public"."golf_conversation_has_me"("m"."conversation_id"))))));
 
+-- An admin reads only the conversations they are in (HELD 20261223200000): it narrows "admin_read_all"
+CREATE POLICY "golf_messages_admin_in_conversation" ON "public"."golf_messages" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((( SELECT (NOT "public"."is_admin"())) OR ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
+
 CREATE POLICY "golf_messages_delete" ON "public"."golf_messages" FOR DELETE TO "authenticated" USING (("sender_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 CREATE POLICY "golf_messages_insert_v2" ON "public"."golf_messages" FOR INSERT WITH CHECK ((("sender_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));

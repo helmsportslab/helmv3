@@ -2412,6 +2412,9 @@ systems:
       # 2026-12-09: citext and pg_trgm move to the extensions schema
       # (security advisor extension_in_public).
       - supabase/migrations/*extensions_out_of_public*.sql
+      # 2026-12-23: one check each for golf messages, golf players and
+      # baseball staff invitations.
+      - supabase/migrations/*three_missing_checks*.sql
     criticality: high
   review_gate:
     docs: .github/branch-protection.md

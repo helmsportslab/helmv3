@@ -295,3 +295,6 @@ CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_del
 CREATE OR REPLACE TRIGGER "golf_documents_mark_posts" BEFORE DELETE ON "public"."golf_documents" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_documents_mark_posts"();
 
 CREATE OR REPLACE TRIGGER "golf_announcements_mark_edited" BEFORE UPDATE ON "public"."golf_announcements" FOR EACH ROW WHEN ((("old"."published_at" IS NOT NULL) AND (("old"."title" IS DISTINCT FROM "new"."title") OR ("old"."body" IS DISTINCT FROM "new"."body")))) EXECUTE FUNCTION "helm_private"."golf_announcements_mark_edited"();
+
+-- The server's own marks on a player (HELD 20261223200000).
+CREATE OR REPLACE TRIGGER "golf_players_server_marks" BEFORE INSERT OR UPDATE OF "is_test", "anonymized_at" ON "public"."golf_players" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_players_server_marks"();
