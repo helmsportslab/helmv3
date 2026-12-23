@@ -146,8 +146,9 @@ row named under 06.
 A score saved in Run with no signal (PRAC-5, owner pick A, 3 Dec 2026) is kept on this phone (`lib/kept-scores.ts`, local
 storage keyed by user and plan) and sent when the signal returns: on the next open of the plan, on `online` and when the page
 is back in view (`useKeptScoreSender`). Its chip carries a champagne dot (", kept on this phone" to a reader) and Run says
-"N scores kept on this phone. They send when you have signal." A score the server refuses once sent is shown in words and
-dropped. Kept scores are cleared when they send and on sign-out (`clearAllKeptScores` in `sign-out.ts`).
+"N scores kept on this phone. They send when you have signal." A score the server refuses once sent is shown in words
+on its row and stays on the phone, unsent, for a week or until it is entered again. Each goes with its writer (`writerId`): the
+server saves it only while the person who entered it is signed in, and otherwise it waits here for them. Kept scores are cleared when they send and on sign-out (`clearAllKeptScores` in `sign-out.ts`).
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,

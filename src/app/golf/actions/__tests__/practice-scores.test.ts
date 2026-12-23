@@ -32,7 +32,7 @@ const PLAN = '11111111-1111-4111-8111-111111111111';
 const DRILL = '22222222-2222-4222-8222-222222222222';
 const PLAYER = '33333333-3333-4333-8333-333333333333';
 const TEAM = '44444444-4444-4444-8444-444444444444';
-const score = (over: Partial<{ planId: string; blockId: string; drillId: string; playerId: string; value: number }> = {}) => ({ planId: PLAN, blockId: 'b-1', drillId: DRILL, playerId: PLAYER, value: 7, ...over });
+const score = (over: Partial<{ planId: string; blockId: string; drillId: string; playerId: string; value: number; writerId: string }> = {}) => ({ planId: PLAN, blockId: 'b-1', drillId: DRILL, playerId: PLAYER, value: 7, ...over });
 
 beforeEach(() => {
   user = { id: 'u1' };
@@ -50,6 +50,16 @@ describe('recordDrillScore', () => {
     user = null;
     await expect(recordDrillScore(score())).resolves.toMatchObject({ success: false, error: 'Not signed in.' });
     expect(rpc).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['another person is signed in', { id: 'u2' }],
+    ['nobody is signed in', null],
+  ])('a score kept on a phone is not saved when %s: it is still its writer’s to send', async (_when, signedIn) => {
+    user = signedIn;
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ success: false, notWriter: true });
+    expect(rpc).not.toHaveBeenCalled();
+    user = { id: 'u1' };
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toEqual({ success: true, id: 'r1' });
   });
   it('sends nothing for ids or a value that are not whole', async () => {
     for (const bad of [score({ planId: 'nope' }), score({ drillId: '' }), score({ playerId: 'x' }), score({ blockId: '' }), score({ blockId: 'a b' }), score({ value: 7.5 }), score({ value: Number.NaN })]) {

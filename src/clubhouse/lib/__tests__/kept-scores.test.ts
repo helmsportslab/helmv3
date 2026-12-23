@@ -66,6 +66,45 @@ describe('kept scores', () => {
     expect(refusedScores(key)).toEqual([expect.objectContaining({ playerId: 'p1', error: 'This practice was taken down.' })]);
   });
 
+  it('keeps a refused score on the phone, apart from the waiting ones, until it is entered again', async () => {
+    keepScore(key, score('p1', 5), T + 1);
+    await sendKeptScores(key, async () => ({ status: 'refused', error: 'This practice was taken down.' }));
+    // The app was closed and opened again: only what is on the phone is left.
+    vi.resetModules();
+    const reopened = await import('../kept-scores');
+    expect(reopened.refusedScores(key)).toEqual([expect.objectContaining({ playerId: 'p1', value: 5, error: 'This practice was taken down.' })]);
+    expect(reopened.readKept(key)).toEqual([]);
+    // It isn't sent again by itself.
+    const send = vi.fn();
+    await reopened.sendKeptScores(key, send);
+    expect(send).not.toHaveBeenCalled();
+    // Keeping or sending another player's score leaves it there.
+    reopened.keepScore(key, score('p2', 3));
+    await reopened.sendKeptScores(key, async () => ({ status: 'sent', id: 'x' }));
+    expect(reopened.refusedScores(key).map((r) => r.playerId)).toEqual(['p1']);
+    reopened.clearRefused(key, score('p1'));
+    expect(reopened.refusedScores(key)).toEqual([]);
+    expect(window.localStorage.getItem(key)).toBeNull();
+  });
+
+  it('a score entered again while its older one is refused stays waiting, with no refusal beside it', async () => {
+    keepScore(key, score('p1', 5), T + 1);
+    await sendKeptScores(key, async () => {
+      keepScore(key, score('p1', 7), T + 2);
+      return { status: 'refused', error: 'A newer score was saved for this player.' };
+    });
+    expect(readKept(key).map((k) => k.value)).toEqual([7]);
+    expect(refusedScores(key)).toEqual([]);
+  });
+
+  it('a refusal stays a week from when it was refused, not from when the score was kept', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    keepScore(key, score('p1'), Date.now() - CH_KEPT_MAX_AGE_MS + day);
+    await sendKeptScores(key, async () => ({ status: 'refused', error: 'This practice was taken down.' }));
+    expect(refusedScores(key, Date.now() + 2 * day)).toHaveLength(1);
+    expect(refusedScores(key, Date.now() + CH_KEPT_MAX_AGE_MS + day)).toEqual([]);
+  });
+
   it('a throw with no signal keeps the score; any other throw is a refusal', async () => {
     keepScore(key, score('p1'), T + 1);
     await sendKeptScores(key, () => Promise.reject(new TypeError('Load failed')));
