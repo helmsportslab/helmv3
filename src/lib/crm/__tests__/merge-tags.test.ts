@@ -13,6 +13,7 @@ const FULL: Recipient = {
   program: 'mens',
   team_size: 9,
   current_software: 'Spreadsheets',
+  competitor: 'Clippd',
 };
 const BARE: Recipient = { id: 'c', email: 'e@x.edu', name: 'A B' };
 
@@ -42,11 +43,11 @@ describe('personName', () => {
 });
 
 describe('mergeTags', () => {
-  it('fills in all 11 details', () => {
+  it('fills in all 12 details', () => {
     const out = mergeTags(MERGE_TOKENS.map((t) => `{${t}}`).join('~'), FULL);
     expect(out).toBe(
       ['Pat Q. Rivers', 'Pat', 'Rivers', 'coach@school.edu', 'Head Coach',
-       'State University', 'ODAC', 'D3', 'mens', '9', 'Spreadsheets'].join('~'),
+       'State University', 'ODAC', 'D3', 'mens', '9', 'Spreadsheets', 'Clippd'].join('~'),
     );
   });
 

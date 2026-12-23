@@ -4,6 +4,7 @@
  */
 import { isMassEmail } from './activity-model';
 import type { Words } from './compose-email';
+import { lacksCompetitor, NO_COMPETITOR, withCompetitor } from './competitor-tag';
 import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
 import type { Recipient } from './merge-tags';
 
@@ -132,7 +133,9 @@ export async function nextEmail(client: Client, enrollment: Enrollment): Promise
   if (afterError) throw new Error(`Failed to load the next step: ${afterError.message}`);
 
   const sent = since.some((c) => c.metadata?.sequence_enrollment_id === enrollment.id && Number(c.metadata.sequence_step_order) === order);
-  return { kind: 'send', coach: { ...coach, name: coach.name ?? '' }, step, words, waitHours: after ? after.delay_hours : null, sent };
+  const [filled] = sent ? [coach] : await withCompetitor(client, words, [coach]);
+  if (!sent && lacksCompetitor(words, filled!)) return stop('manual', NO_COMPETITOR);
+  return { kind: 'send', coach: { ...filled, name: coach.name ?? '' }, step, words, waitHours: after ? after.delay_hours : null, sent };
 }
 
 async function change(client: Client, id: string, values: Record<string, unknown>) {

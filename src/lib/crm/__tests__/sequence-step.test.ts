@@ -18,6 +18,7 @@ const client = {
         case 'crm_email_suppressions': return { data: db.listed, error: null };
         case 'crm_sequence_steps': return { data: db.steps[wants.step_order as number] ?? null, error: null };
         case 'crm_email_templates': return { data: db.template, error: null };
+        case 'crm_school_names': case 'v_crm_school_uses': return { data: [], error: null };
         default: return { data: db.claimed, error: null };
       }
     };
@@ -26,7 +27,7 @@ const client = {
       update: (values: Row) => { db.changes.push(values); return query; },
       then: (resolve: (a: Answer) => unknown) => Promise.resolve(answer()).then(resolve),
     };
-    for (const step of ['select', 'gte', 'lte', 'order', 'limit', 'single', 'maybeSingle']) query[step] = () => query;
+    for (const step of ['select', 'in', 'gte', 'lte', 'order', 'limit', 'single', 'maybeSingle']) query[step] = () => query;
     return query;
   },
 };
@@ -60,6 +61,13 @@ describe('nextEmail', () => {
   ])('takes out %s', async (_who, change, reason) => {
     db.coach = { ...db.coach, ...change };
     expect(await next()).toMatchObject({ kind: 'stop', reason });
+  });
+
+  it('takes out someone whose email would have a hole where the app they use goes, but not when it has other words', async () => {
+    db.template = { subject: 'Leaving {competitor}?', body: 'Hi', format: 'plain' };
+    expect(await next()).toMatchObject({ kind: 'stop', reason: 'manual', why: expect.stringContaining('none is confirmed') });
+    db.template = { subject: 'Leaving {competitor|your app}?', body: 'Hi', format: 'plain' };
+    expect(await next()).toMatchObject({ kind: 'send' });
   });
 
   it('takes out someone on the do-not-email list', async () => {
