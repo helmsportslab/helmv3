@@ -160,7 +160,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P001 | 3 | 2 | 1 | 7 | — | 22 | 12 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 127 |
 | P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
-| P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
+| P003 | 9 | 3 | 4 | 9 | 4 | 28 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 107 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
@@ -462,10 +462,11 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 30617 | CH-3210 | 06 Server / system error | `THE_PLAYERS_ROSTER_DOESNT_LOAD` | implemented | The player's roster doesn't load (a player's own team's members) |
 | 30618 | CH-3211 | 06 Server / system error | `THE_PLAYERS_ROSTER_LIST_CRASHES` | implemented | The player's roster list crashes |
 | 30619 | CH-3008 | 06 Server / system error | `CHANGING_A_PLAYERS_STATUS_FAILS` | implemented | Changing a player's status (Active or Inactive) fails |
-| 30620 | CH-3009 | 06 Server / system error | `MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY` | implemented | Marking a player available, injured or away fails (row menu, the panel's or phone profile's Availability control) |
+| 30620 | CH-3009 | 06 Server / system error | `MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY` | implemented | Marking a player available, injured, away or a redshirt fails (row menu, the panel's or phone profile's Availability control) |
 | 30621 | CH-3010 | 06 Server / system error | `THE_AVAILABILITY_NOTE_DOESNT_SAVE` | deprecated | Retired 2026-10-21, never shipped: the availability note |
 | 30622 | CH-3212 | 06 Server / system error | `COACHHELMS_COUNTS_DONT_LOAD_FOR_THE_ROSTER` | implemented | CoachHelm's counts don't load for the roster (the coach's gate, the visible reads or the newest rounds) |
 | 30623 | CH-3011 | 06 Server / system error | `THE_COACH_ONLY_REASON_FOR_AN_INJURED` | implemented | The coach-only reason for an injured or away player doesn’t save (Why field, on leaving it) |
+| 30624 | CH-3012 | 06 Server / system error | `REMOVING_A_WAITING_INVITE_FAILS` | implemented | Removing a waiting invite fails (Invite players › Waiting to join › Remove) |
 | 30680 | CH-3080 | 06 Server / system error | `EMAILING_THE_INVITE_TO_PLAYERS_FAILS_THE` | implemented | Emailing the invite to players fails (Invite players › Email them): the request fails, the coach has sent a lot of invites this hour, email is paused, or the team has no code |
 | 30681 | CH-3081 | 06 Server / system error | `SAVING_THE_ROSTER_LIMIT_FAILS` | implemented | Saving the roster limit fails (launch readiness F-05; the limit's sheet, from the header's Roster limit) |
 | 30682 | CH-3082 | 06 Server / system error | `MARKING_A_PLAYER_AS_NOT_COUNTING_TOWARD` | implemented | Marking a player as not counting toward the roster limit, or counting them again, fails (row menu: Doesn’t count toward the limit…, Count toward the roster limit) |

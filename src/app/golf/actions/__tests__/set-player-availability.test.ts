@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   teamId: 'team-1' as string | null,
   membership: { id: 'm-1' } as { id: string } | null,
   readError: null as { message: string } | null,
+  year: { data: { redshirt: false } as { redshirt: boolean } | null, error: null as { code?: string; message: string } | null },
   update: { error: null as { message: string } | null, count: 1 as number | null },
   clear: { error: null as { code?: string; message: string } | null },
   calls: [] as Call[],
@@ -42,6 +43,7 @@ vi.mock('@/lib/supabase/server', () => ({
       select: (cols: string) => {
         const call: Call = { table, op: 'select', payload: cols, filters: [] };
         state.calls.push(call);
+        if (cols === 'redshirt') return chain(call, () => state.year);
         return chain(call, () => ({ data: table === 'golf_coaches' ? state.coach : state.membership, error: state.readError }));
       },
       update: (payload: unknown, options: unknown) => {
@@ -73,6 +75,7 @@ beforeEach(() => {
   state.teamId = 'team-1';
   state.membership = { id: 'm-1' };
   state.readError = null;
+  state.year = { data: { redshirt: false }, error: null };
   state.update = { error: null, count: 1 };
   state.clear = { error: null };
   state.calls = [];
@@ -117,8 +120,8 @@ describe('setPlayerAvailability', () => {
     expect(updates()).toHaveLength(0);
   });
 
-  it('refuses a value that is not available, injured or away', async () => {
-    const res = await setPlayerAvailability({ playerId: 'p-1', availability: 'redshirt' as never });
+  it('refuses a value that is not available, injured, away or redshirt', async () => {
+    const res = await setPlayerAvailability({ playerId: 'p-1', availability: 'suspended' as never });
     expect(res.success).toBe(false);
     expect(updates()).toHaveLength(0);
   });
@@ -137,6 +140,36 @@ describe('setPlayerAvailability', () => {
       expect(c.payload ?? {}).not.toHaveProperty('availability_note');
       expect(JSON.stringify(c.payload ?? '')).not.toContain('availability_note');
     }
+  });
+
+  it('redshirt is a column of its own: the row stays available, access is untouched, and the coach-only reason stays', async () => {
+    expect(await setPlayerAvailability({ playerId: 'p-1', availability: 'redshirt' })).toEqual({ success: true });
+    const [write] = updates();
+    expect(write!.payload).toEqual({ availability: 'available', redshirt: true, availability_updated_at: expect.any(String), updated_at: expect.any(String) });
+    expect(state.calls.filter((c) => c.op === 'delete')).toHaveLength(0);
+  });
+
+  it('choosing another word ends the redshirt; one who was not a redshirt never has the column written', async () => {
+    state.year = { data: { redshirt: true }, error: null };
+    await setPlayerAvailability({ playerId: 'p-1', availability: 'injured' });
+    expect(updates()[0]!.payload).toMatchObject({ availability: 'injured', redshirt: false });
+    state.year = { data: { redshirt: false }, error: null };
+    await setPlayerAvailability({ playerId: 'p-1', availability: 'away' });
+    expect(updates()[1]!.payload).not.toHaveProperty('redshirt');
+  });
+
+  it('before the column exists the other words still save, and redshirt says it did not', async () => {
+    state.year = { data: null, error: { code: '42703', message: 'column does not exist' } };
+    expect(await setPlayerAvailability({ playerId: 'p-1', availability: 'injured' })).toEqual({ success: true });
+    expect(logger.logServerError).not.toHaveBeenCalled();
+    expect(await setPlayerAvailability({ playerId: 'p-1', availability: 'redshirt' })).toEqual({ success: false, error: 'Failed to update player availability' });
+    expect(updates()).toHaveLength(1);
+  });
+
+  it('when the redshirt can’t be read, nothing is saved: it could be left on under another word', async () => {
+    state.year = { data: null, error: { code: '57014', message: 'timeout' } };
+    expect((await setPlayerAvailability({ playerId: 'p-1', availability: 'injured' })).success).toBe(false);
+    expect(updates()).toHaveLength(0);
   });
 
   it('a read that fails is logged and says so, rather than reading as "not a coach" or "not on your team"', async () => {

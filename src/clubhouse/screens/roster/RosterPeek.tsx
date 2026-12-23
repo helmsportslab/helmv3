@@ -395,6 +395,8 @@ export interface AvailabilityControl {
    * absent, the panel draws the word only. `onSaved` tells the list the note is stored.
    */
   note?: { onSaved: (id: string, note: string | null) => void };
+  /** Redshirt can be chosen (`ChRoster.redshirts`). Absent, it is not offered. */
+  redshirt?: boolean;
 }
 
 /** What `useAction('roster.setAvailability')` says (CH-3009 on failure). */
@@ -413,11 +415,12 @@ const AVAILABILITY_OPTIONS: ReadonlyArray<{ value: ChAvailability; label: string
   { value: 'injured', label: 'Injured' },
   { value: 'away', label: 'Away' },
 ];
+const AVAILABILITY_WITH_REDSHIRT: typeof AVAILABILITY_OPTIONS = [...AVAILABILITY_OPTIONS, { value: 'redshirt', label: 'Redshirt' }];
 
 /**
- * Can they play: Available, Injured or Away, the word only. Display only, on the coach's roster; it never changes team
- * access, which Mark inactive does (the caption says so where the control is). Shared by the desktop panel and the
- * phone profile. The choice is written at once (optimistic, Roster's `roster.setAvailability`). There is no note:
+ * Can they play: Available, Injured, Away or (once it can be saved) Redshirt, the word only. Display only, on the
+ * coach's roster; it never changes team access, which Mark inactive does (the caption says so where the control is).
+ * Shared by the desktop panel and the phone profile. The choice is written at once (optimistic, Roster's `roster.setAvailability`). There is no note:
  * teammates can read every column of their team's rows, so a reason has nowhere coach-only to live yet
  * (docs/clubhouse/held/data/roster-availability.md).
  */
@@ -440,7 +443,7 @@ export function AvailabilityPanel({ p, control, block = false, tz }: { p: ChRost
           block={block}
           label={`Availability for ${p.name}`}
           value={p.availability}
-          options={AVAILABILITY_OPTIONS}
+          options={control.redshirt ? AVAILABILITY_WITH_REDSHIRT : AVAILABILITY_OPTIONS}
           onChange={(to) => {
             if (control.pending) return;
             control.set(p, to);
@@ -510,7 +513,7 @@ function AvailabilityNote({ p, onSaved, tz }: { p: ChRosterPlayer; onSaved: (id:
     <div className="ch-rs-avail__note">
       <label className="ch-rs-peek__l" htmlFor={`avail-note-${p.id}`}>
         <b>Why</b>
-        <span>Only coaches on this team see this{p.availabilityUpdated ? ` · ${p.availability === 'injured' ? 'injured' : 'away'} ${availabilitySince(p.availabilityUpdated, now, tz)}` : ''}</span>
+        <span>Only coaches on this team see this{p.availabilityUpdated ? ` · ${AVAILABILITY_WORD[p.availability].toLowerCase()} ${availabilitySince(p.availabilityUpdated, now, tz)}` : ''}</span>
       </label>
       <Textarea
         kind="notes"

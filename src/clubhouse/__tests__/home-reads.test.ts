@@ -65,7 +65,8 @@ describe('Home reads: how deep', () => {
     tables.current = base();
     const { result, waves: depth } = await waves.run(loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' }));
     expect(depth).toEqual([
-      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      // golf_team_members twice: the roster, and who is a redshirt (data/redshirts.ts), read side by side.
+      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_event_attendance', 'golf_event_attendance', 'golf_pga_standards', 'golf_rounds'],
       ['golf_holes', 'golf_round_stats_cache', 'golf_shots'],
     ]);
@@ -80,7 +81,7 @@ describe('Home reads: how deep', () => {
     tables.current = { ...base(), golf_team_members: { data: [] } };
     const { result, waves: depth } = await waves.run(loadCoachHome({ teamId: 't1', coachName: 'Dana' }));
     expect(depth).toEqual([
-      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_event_attendance', 'golf_event_attendance', 'golf_pga_standards'],
     ]);
     expect(result.leaderboard.rosterSize).toBe(0);

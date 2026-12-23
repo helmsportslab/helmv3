@@ -70,6 +70,12 @@ Team page
   self-report. There is no note: teammates can read every column of their team's rows (select_v5), so
   `availability_note` is not read or written anywhere (the action refuses a note) until a coach-only store exists,
   which needs a held migration (docs/clubhouse/held/data/roster-availability.md).
+- Redshirt (`golf_team_members.redshirt`, held migration 20261223210000) is a fourth word beside those, in its own
+  column, set through the same `setPlayerAvailability`. It counts as out and never ends by itself. Until the column is
+  there it is not offered (`src/clubhouse/data/redshirts.ts`).
+- Emailed invites still waiting (a new table in the same held migration, not live yet) hold the address, the coach who sent it
+  and when, for that team's coaches only. `emailPlayerInvites` records them and clears those who joined;
+  `removePlayerInvite` deletes one. Read by `src/clubhouse/data/invites.ts`.
 - Owner picks, 2026-12-03 (P003 ROS-1 to ROS-10, option A; ROS-3 contact details deferred for a security review):
   the coach's phone roster lists Can play, then Out (injured and away together, each with since when), then Inactive;
   a row swipes right to Message and left to the two availability states the player is not in, through the same

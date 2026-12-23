@@ -3110,7 +3110,7 @@
     "item": 20,
     "name": "MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY",
     "chCode": "CH-3009",
-    "meaning": "Marking a player available, injured or away fails (row menu, the panel's or phone profile's Availability control)",
+    "meaning": "Marking a player available, injured, away or a redshirt fails (row menu, the panel's or phone profile's Availability control)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3144,6 +3144,17 @@
     "name": "THE_COACH_ONLY_REASON_FOR_AN_INJURED",
     "chCode": "CH-3011",
     "meaning": "The coach-only reason for an injured or away player doesn’t save (Why field, on leaving it)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
+    "id": 30624,
+    "page": "P003",
+    "category": 6,
+    "item": 24,
+    "name": "REMOVING_A_WAITING_INVITE_FAILS",
+    "chCode": "CH-3012",
+    "meaning": "Removing a waiting invite fails (Invite players › Waiting to join › Remove)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },

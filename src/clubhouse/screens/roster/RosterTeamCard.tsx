@@ -30,7 +30,7 @@ export function RosterTeamCard(props: Props) {
   // REC-C45: the count of players stands once, large; the line under the season never says the same number again.
   const counts = (
     coach
-      ? [coach.canPlay === total && total > 1 ? 'Everyone can play' : `${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, waiting ? `${waiting} waiting` : null, inactive > 0 ? `${inactive} inactive` : null]
+      ? [coach.canPlay === total && total > 1 ? 'Everyone can play' : `${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, coach.redshirt > 0 ? plural(coach.redshirt, 'redshirt') : null, waiting ? `${waiting} waiting` : null, inactive > 0 ? `${inactive} inactive` : null]
       : []
   )
     .filter(Boolean)

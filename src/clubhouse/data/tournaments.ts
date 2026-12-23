@@ -13,6 +13,7 @@ import { isoDay } from '../lib/dates';
 import { isScoreCountable } from './round-scope';
 import { loadTeamZone } from './season';
 import { chLogServer } from '../lib/track-server';
+import { loadRedshirts } from './redshirts';
 import { suggestLinks, type LinkCandidateRound, type LinkEventRound } from '../screens/tournaments/links';
 import {
   courseOf,
@@ -217,16 +218,20 @@ async function readSeasonProfiles(ctx: TourCtx): Promise<TourTeamSeasonRow[]> {
 
 /** The roster as the views name it: every membership (alumni stay with the events they played). */
 async function readPlayers(ctx: TourCtx, seasonEndYear: number): Promise<ChTourPlayer[]> {
-  const members = await all<{ player_id: string; status: string | null; availability: string | null }>('roster', (from, to) =>
-    ctx.supabase.from('golf_team_members').select('player_id, status, availability').eq('team_id', ctx.teamId).order('player_id', { ascending: true }).range(from, to),
-  );
+  // Who is a redshirt is the coach's, for the lineup; a player's own pages never read it.
+  const [members, redshirts] = await Promise.all([
+    all<{ player_id: string; status: string | null; availability: string | null }>('roster', (from, to) =>
+      ctx.supabase.from('golf_team_members').select('player_id, status, availability').eq('team_id', ctx.teamId).order('player_id', { ascending: true }).range(from, to),
+    ),
+    ctx.role === 'coach' ? loadRedshirts(ctx.supabase, ctx.teamId, 'tournaments') : null,
+  ]);
   const profiles = await readGolfPlayerProfiles(ctx.supabase, { playerIds: members.map((m) => m.player_id) });
   if (profiles.error) throw new ReadFailed('profiles', profiles.error);
   const byId = new Map(profiles.data.map((p) => [p.id, p]));
   return members
     .map((m): TourPlayerInput => {
       const p = byId.get(m.player_id);
-      return { id: m.player_id, firstName: p?.first_name ?? null, lastName: p?.last_name ?? null, avatarUrl: p?.avatar_url ?? null, graduationYear: p?.graduation_year ?? null, status: m.status, availability: m.availability };
+      return { id: m.player_id, firstName: p?.first_name ?? null, lastName: p?.last_name ?? null, avatarUrl: p?.avatar_url ?? null, graduationYear: p?.graduation_year ?? null, status: m.status, availability: redshirts?.ids.has(m.player_id) ? 'redshirt' : m.availability };
     })
     .map((p) => playerOf(p, seasonEndYear))
     .sort((a, b) => Number(a.alumni) - Number(b.alumni) || a.name.localeCompare(b.name));

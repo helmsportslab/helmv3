@@ -1330,6 +1330,8 @@ features:
         - supabase/migrations/*availability_coach_notes*.sql
         # F-05 roster limit and exemptions (held, 2026-11-16).
         - supabase/migrations/*golf_roster_limits*.sql
+        # Redshirts, and the emailed invites nobody has joined from yet (held, 2026-12-23).
+        - supabase/migrations/*golf_redshirts_and_waiting_invites*.sql
       tests:
         - src/app/golf/actions/__tests__/dashboard-data.test.ts
         - src/app/golf/actions/__tests__/roster-limit.test.ts

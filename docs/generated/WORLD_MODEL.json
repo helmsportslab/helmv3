@@ -3625,6 +3625,12 @@
         ]
       },
       {
+        "id": "golf_player_invites",
+        "definedIn": [
+          "supabase/migrations/20261223210000_golf_redshirts_and_waiting_invites.sql"
+        ]
+      },
+      {
         "id": "golf_player_standing_season",
         "definedIn": [
           "supabase/migrations/20261024151000_golf_player_standing_season.sql"
@@ -26729,6 +26735,17 @@
     },
     {
       "source": "roster_team",
+      "target": "golf_player_invites",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223210000_golf_redshirts_and_waiting_invites.sql"
+        }
+      ]
+    },
+    {
+      "source": "roster_team",
       "target": "golf_roster_exemptions",
       "kind": "feature_table",
       "evidence": [
@@ -26777,6 +26794,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/team-management.ts",
           "anchor": "src/lib/golf/team-removal-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/golf/player-private-fields"
         },
         {
           "kind": "import_graph",

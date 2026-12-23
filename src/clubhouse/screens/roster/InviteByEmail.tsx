@@ -33,7 +33,7 @@ export function InviteByEmail({ enabled }: { enabled: boolean }) {
   const [chips, setChips] = useState<Chip[]>([]);
   const [draft, setDraft] = useState('');
   const [over, setOver] = useState(false);
-  const [receipt, setReceipt] = useState<{ sent: number; failed: number } | null>(null);
+  const [receipt, setReceipt] = useState<{ sent: number; failed: number; already: number } | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const finalCode = useRef(false);
 
@@ -115,6 +115,8 @@ export function InviteByEmail({ enabled }: { enabled: boolean }) {
         const total = result.data.sent + result.data.failed.length;
         return { ...c, done: result.data.sent > 0 ? `Sent ${result.data.sent} of ${total} invites` : '' };
       }
+      // Someone already on the team was not mailed: the toast counts what went, and the line below says why.
+      if (result.success && result.data?.already?.length) return { ...c, done: result.data.sent > 0 ? `${plural(result.data.sent, 'invite')} sent` : '' };
       return result.success ? c : { ...c, hint: result.error, retry: finalCode.current ? false : undefined };
     },
   );
@@ -126,7 +128,7 @@ export function InviteByEmail({ enabled }: { enabled: boolean }) {
     const res = await send.run(emails);
     if (!res.success || !res.data) return;
     const failed = new Set(res.data.failed);
-    setReceipt({ sent: res.data.sent, failed: failed.size });
+    setReceipt({ sent: res.data.sent, failed: failed.size, already: res.data.already?.length ?? 0 });
     setOver(false);
     setChips((cur) => cur.filter((c) => !c.ok || failed.has(c.text)).map((c) => (c.ok ? { ...c, unsent: true } : c)));
     setDraft('');
@@ -189,8 +191,11 @@ export function InviteByEmail({ enabled }: { enabled: boolean }) {
         {receipt
           ? receipt.failed
             ? `${receipt.sent ? `Sent to ${receipt.sent}. ` : ''}${receipt.failed} didn’t send. Try again.`
-            : `Sent to ${plural(receipt.sent, 'player')}.`
+            : receipt.sent
+              ? `Sent to ${plural(receipt.sent, 'player')}.`
+              : ''
           : ''}
+        {receipt?.already ? ` ${pluralWord(receipt.already, 'One is', `${receipt.already} are`)} already on your team.` : ''}
       </span>
     </div>
   );

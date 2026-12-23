@@ -16,14 +16,35 @@ const state = vi.hoisted(() => ({
   gate: { allowed: true } as { allowed: true } | { allowed: false; error: string },
   send: { status: 'done', sent: 2, failed: [] as string[] } as { status: string; sent?: number; failed?: string[] },
   readError: null as { table: string } | null,
+  own: { data: new Map() as Map<string, { email: string | null }>, error: null as { message: string } | null },
+  keepError: null as { code: string; message: string } | null,
+  kept: [] as Array<Record<string, unknown>>,
+  removed: [] as unknown[][],
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
     from: (table: string) => ({
+      upsert: async (rows: Array<Record<string, unknown>>) => {
+        if (!state.keepError) state.kept.push(...rows);
+        return { error: state.keepError };
+      },
+      delete: () => {
+        const filters: unknown[] = [];
+        const c = {
+          eq: (col: string, v: unknown) => (filters.push([col, v]), c),
+          in: (col: string, v: unknown) => (filters.push([col, v]), c),
+          then: (ok: (v: unknown) => unknown) => {
+            state.removed.push(filters);
+            return Promise.resolve({ error: state.keepError }).then(ok);
+          },
+        };
+        return c;
+      },
       select: () => ({
         eq: () => ({
+          in: async () => ({ data: [{ player_id: 'p-1' }], error: null }),
           maybeSingle: async () =>
             state.readError?.table === table
               ? { data: null, error: new Error('connection reset') }
@@ -35,13 +56,15 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('../golf-action-shared', () => ({ getCoachTeamId: vi.fn(async () => state.teamId) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
-vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}), logServerException: vi.fn(async () => {}), logServerEvent: vi.fn(async () => {}) }));
+const logger = vi.hoisted(() => ({ logServerError: vi.fn(async (..._a: unknown[]) => {}), logServerException: vi.fn(async () => {}), logServerEvent: vi.fn(async () => {}) }));
+vi.mock('@/lib/server-error-logger', () => logger);
+vi.mock('@/lib/golf/player-private-fields', () => ({ readPlayerPrivateFields: vi.fn(async () => state.own) }));
 const limit = vi.hoisted(() => ({ gateUserAction: vi.fn() }));
 vi.mock('@/lib/auth/action-rate-limit', () => limit);
 const mail = vi.hoisted(() => ({ canEmailPlayerInvites: vi.fn(), sendGolfPlayerInviteEmails: vi.fn() }));
 vi.mock('@/lib/golf/player-invite-email', () => mail);
 
-import { emailPlayerInvites } from '../team-management';
+import { emailPlayerInvites, removePlayerInvite } from '../team-management';
 
 beforeEach(() => {
   state.user = { id: 'user-1' };
@@ -52,6 +75,11 @@ beforeEach(() => {
   state.gate = { allowed: true };
   state.send = { status: 'done', sent: 2, failed: [] };
   state.readError = null;
+  state.own = { data: new Map(), error: null };
+  state.keepError = null;
+  state.kept = [];
+  state.removed = [];
+  logger.logServerError.mockClear();
   mail.canEmailPlayerInvites.mockImplementation(() => state.canEmail);
   mail.sendGolfPlayerInviteEmails.mockReset();
   mail.sendGolfPlayerInviteEmails.mockImplementation(async () => state.send);
@@ -135,5 +163,63 @@ describe('emailPlayerInvites', () => {
     state.team = { name: 'Demo University Golf', join_code: 'AB' };
     expect(await emailPlayerInvites(['eli@x.edu'])).toMatchObject({ success: false, code: 'no_code' });
     expect(mail.sendGolfPlayerInviteEmails).not.toHaveBeenCalled();
+  });
+});
+
+describe('what was sent is kept, for the waiting list (roster-23)', () => {
+  it('keeps the addresses that went, under the coach’s name, and not one that failed', async () => {
+    state.send = { status: 'done', sent: 1, failed: ['mia@x.edu'] };
+    await emailPlayerInvites(['eli@x.edu', 'mia@x.edu']);
+    expect(state.kept).toEqual([{ team_id: 'team-1', email: 'eli@x.edu', invited_by: 'user-1', sent_at: expect.any(String) }]);
+  });
+
+  it('does not mail someone already on the team, and says which address that was', async () => {
+    state.own = { data: new Map([['p-1', { email: 'Eli@X.edu' }]]), error: null };
+    state.send = { status: 'done', sent: 1, failed: [] };
+    expect(await emailPlayerInvites(['eli@x.edu', 'mia@x.edu'])).toEqual({ success: true, data: { sent: 1, failed: [], already: ['eli@x.edu'] } });
+    expect(mail.sendGolfPlayerInviteEmails).toHaveBeenCalledWith(expect.objectContaining({ emails: ['mia@x.edu'] }));
+    expect(state.removed).toEqual([[['team_id', 'team-1'], ['email', ['eli@x.edu']]]]);
+    mail.sendGolfPlayerInviteEmails.mockClear();
+    expect(await emailPlayerInvites(['eli@x.edu'])).toEqual({ success: true, data: { sent: 0, failed: [], already: ['eli@x.edu'] } });
+    expect(mail.sendGolfPlayerInviteEmails).not.toHaveBeenCalled();
+  });
+
+  it('a list that can’t be kept never makes a sent invite a failure, is quiet before the table exists, and never logs an address', async () => {
+    state.keepError = { code: 'PGRST205', message: 'missing' };
+    expect(await emailPlayerInvites(['eli@x.edu', 'mia@x.edu'])).toMatchObject({ success: true, data: { sent: 2 } });
+    expect(logger.logServerError).not.toHaveBeenCalled();
+    state.keepError = { code: '57014', message: 'timeout' };
+    expect(await emailPlayerInvites(['eli@x.edu', 'mia@x.edu'])).toMatchObject({ success: true, data: { sent: 2 } });
+    expect(logger.logServerError).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logger.logServerError.mock.calls)).not.toContain('x.edu');
+  });
+
+  it('still sends when the team’s own addresses can’t be read', async () => {
+    state.own = { data: new Map(), error: { message: 'timeout' } };
+    expect(await emailPlayerInvites(['eli@x.edu', 'mia@x.edu'])).toEqual({ success: true, data: { sent: 2, failed: [] } });
+  });
+});
+
+describe('removePlayerInvite', () => {
+  it('removes one address from the coach’s own team, and emails nobody', async () => {
+    expect(await removePlayerInvite('Eli@X.edu')).toMatchObject({ success: true });
+    expect(state.removed).toEqual([[['team_id', 'team-1'], ['email', 'eli@x.edu']]]);
+    expect(mail.sendGolfPlayerInviteEmails).not.toHaveBeenCalled();
+  });
+
+  it('needs a signed-in coach with a team and an address, and says when it did not remove', async () => {
+    expect((await removePlayerInvite('nope')).success).toBe(false);
+    state.teamId = null;
+    expect((await removePlayerInvite('eli@x.edu')).success).toBe(false);
+    state.coach = null;
+    expect((await removePlayerInvite('eli@x.edu')).success).toBe(false);
+    state.user = null;
+    expect((await removePlayerInvite('eli@x.edu')).success).toBe(false);
+    expect(state.removed).toEqual([]);
+    state.user = { id: 'user-1' };
+    state.coach = { id: 'coach-1', organization_id: 'org-1' };
+    state.teamId = 'team-1';
+    state.keepError = { code: '57014', message: 'timeout' };
+    expect(await removePlayerInvite('eli@x.edu')).toMatchObject({ success: false, error: 'Failed to remove the invite' });
   });
 });

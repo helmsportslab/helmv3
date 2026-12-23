@@ -36,15 +36,16 @@ export const AVAILABILITY_WORD: Record<ChAvailability, string> = {
   available: 'Available',
   injured: 'Injured',
   away: 'Away',
+  redshirt: 'Redshirt',
 };
 
-/** "Injured" or "Away", or null for an available player: the word that stands for them on the roster (P003, availability). */
+/** "Injured", "Away" or "Redshirt", or null for an available player: the word that stands for them on the roster (P003, availability). */
 export function availabilityLine(p: Pick<ChRosterPlayer, 'availability'>): string | null {
   const a = p.availability ?? 'available';
   return a === 'available' ? null : AVAILABILITY_WORD[a];
 }
 
-/** A player who is out this week: injured or away. Inactive is team access, not availability, and is never out (D-58). */
+/** A player who is out: injured, away or a redshirt. Inactive is team access, not availability, and is never out (D-58). */
 export const isOut = (p: Pick<ChRosterPlayer, 'availability'>): boolean => (p.availability ?? 'available') !== 'available';
 
 /**
@@ -244,11 +245,13 @@ export function classMix(players: ReadonlyArray<{ gradYear: number | null }>, cl
 export interface RosterTeamFigures {
   total: number;
   active: number;
-  /** ROS-1: active players who are neither injured nor away. */
+  /** ROS-1: active players who are not out: neither injured, away nor a redshirt. */
   canPlay: number;
   injured: number;
   /** ROS-1: active players marked away (the head counted injured but never away). */
   away: number;
+  /** roster-20: active players marked a redshirt. */
+  redshirt: number;
   /** The five lowest averages among active players with 3+ counting rounds; null until five qualify (or stats failed). */
   topFive: ChRosterPlayer[] | null;
   topFiveMean: number | null;
@@ -269,6 +272,7 @@ export function teamCardFigures(players: ChRosterPlayer[], statsError = false): 
     canPlay: active.filter((p) => !isOut(p)).length,
     injured: active.filter((p) => p.availability === 'injured').length,
     away: active.filter((p) => p.availability === 'away').length,
+    redshirt: active.filter((p) => p.availability === 'redshirt').length,
     topFive,
     topFiveMean: topFive ? topFive.reduce((a, p) => a + p.avg!, 0) / topFive.length : null,
   };
@@ -323,10 +327,10 @@ export function hcpWords(handicap: number | null): string | null {
   return handicap == null ? null : `${formatHcp(handicap)} ${TERMS.handicap.short}`;
 }
 
-/** The desk's filter (ROS-8): Out is the active players who are injured or away, so it sits between Active and Inactive. */
+/** The desk's filter (ROS-8): Out is the active players who are injured, away or a redshirt, so it sits between Active and Inactive. */
 export type RosterShow = 'active' | 'out' | 'inactive' | 'all';
 
-/** ROS-8: whether a player is in the desk filter's view. Out is the active players injured or away. */
+/** ROS-8: whether a player is in the desk filter's view. Out is the active players injured, away or a redshirt. */
 export function inShow(p: Pick<ChRosterPlayer, 'status' | 'availability'>, show: RosterShow): boolean {
   if (show === 'all') return true;
   if (show === 'out') return p.status === 'active' && isOut(p);

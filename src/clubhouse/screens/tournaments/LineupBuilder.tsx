@@ -519,7 +519,7 @@ const optionLabel = (p: ChTourPlayer, d: LineupDraft, a: ChTourCandidate['availa
 };
 
 function availabilityLabel(a: ChTourCandidate['availability']): string {
-  return a === 'injured' ? 'Injured' : a === 'academic' ? 'Out for academics' : a === 'not_travelling' ? 'Not travelling' : 'Available';
+  return a === 'injured' ? 'Injured' : a === 'academic' ? 'Out for academics' : a === 'not_travelling' ? 'Not travelling' : a === 'redshirt' ? 'Redshirt' : 'Available';
 }
 
 /** A player's last five team rounds (signed to par, with whether each counted), how often they count, and their course record. */

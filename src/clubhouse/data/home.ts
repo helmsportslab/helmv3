@@ -24,6 +24,7 @@ import { effectiveCount, weightedMean, windowChangeSe } from './stats-weight';
 import { changeSe, floorRate } from '../lib/stats-signal';
 import { rsvpOf } from './calendar';
 import { parseAvailability, type ChAvailability } from './availability';
+import { loadRedshirts } from './redshirts';
 import { playerMine, playerSeesMeeting, replyClosedAt, type ChRsvp } from '../screens/calendar/model';
 import { loadAttendanceCounts, loadInvitedCounts, type ChAttendanceCounts } from './attendance-counts';
 import { briefText, compareLeaderRows, confirmedLine, homeBrief, inviteDetail, quietOf, type ChBriefPart } from '../screens/home/model';
@@ -467,7 +468,7 @@ export async function loadCoachHome(input: {
   });
   // P-14: the schedule changes, read beside the rest once the team's zone is known.
   const changesRead = loadHomeChanges(supabase, { teamId: input.teamId, tz: clockRead.then((c) => c.tz), now, coachId: input.coachId ?? null });
-  const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes] = await Promise.all([
+  const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes, redshirts] = await Promise.all([
     readSpan('home.coach', 'clock', clockRead),
     readSpan('home.coach', 'roster', rosterRead),
     readSpan('home.coach', 'chat', chatRead),
@@ -479,6 +480,7 @@ export async function loadCoachHome(input: {
     readSpan('home.coach', 'cache', cacheRead),
     readSpan('home.coach', 'queue', queueRead),
     readSpan('home.coach', 'changes', changesRead),
+    loadRedshirts(supabase, input.teamId, 'home'),
   ]);
   if (teamRes.error) log('team', teamRes.error);
   // Home has no Message team action now; the read stays logged so a failing chat read is still seen.
@@ -490,7 +492,7 @@ export async function loadCoachHome(input: {
   const availabilityById = new Map<string, ChAvailability>();
   const joinedById = new Map<string, string | null>();
   for (const m of (rosterRes.data ?? []) as unknown as Array<{ availability: string | null; joined_at?: string | null; player: RosterPlayer | null }>) {
-    if (m.player) availabilityById.set(m.player.id, parseAvailability(m.availability));
+    if (m.player) availabilityById.set(m.player.id, parseAvailability(m.availability, redshirts.ids.has(m.player.id)));
     if (m.player) joinedById.set(m.player.id, m.joined_at ?? null);
   }
   const { today, weekStart, weekEnd } = wk;

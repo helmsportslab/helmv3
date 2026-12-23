@@ -71,6 +71,18 @@ Availability after Status. Players see none of it in v1: their roster reads
 `player_id` only, since teammates may read every column of a team's rows.
 `?state=availability` in the preview shows Ava injured and Luca away.
 
+Redshirt (2026-12-23, roster-20) is a fourth word beside those three, kept in its
+own column (`golf_team_members.redshirt`, held migration 20261223210000) so the
+check on `availability` stays as it is. It counts as out, is counted by its own
+word, and ends only when a coach picks another word. It is offered only once the
+column is there. The phone's swipe keeps its two choices; Redshirt is in the
+menus and the Availability control.
+
+Invites (2026-12-23, roster-23): Invite players lists the addresses emailed an
+invite that have not joined (`golf_player_invites`, same held migration), read
+and written by that team's coaches only. Resend sends to one address again from
+the next day; Remove takes it off the list and emails nobody.
+
 Owner picks of 2026-12-03 (option A of each, tab-p003-roster): who can play
 leads the phone roster, with injured and away together under Out and the team
 card counting each (30190); a coach's phone row swipes to Message or
@@ -212,9 +224,10 @@ refused change shows the server's own sentence when it is short and readable
 | 30617 | CH-3210 | `THE_PLAYERS_ROSTER_DOESNT_LOAD` | The player's roster doesn't load (a player's own team's members) |
 | 30618 | CH-3211 | `THE_PLAYERS_ROSTER_LIST_CRASHES` | The player's roster list crashes |
 | 30619 | CH-3008 | `CHANGING_A_PLAYERS_STATUS_FAILS` | Changing a player's status (Active or Inactive) fails |
-| 30620 | CH-3009 | `MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY` | Marking a player available, injured or away fails (row menu, the panel's or phone profile's Availability control) |
+| 30620 | CH-3009 | `MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY` | Marking a player available, injured, away or a redshirt fails (row menu, the panel's or phone profile's Availability control) |
 | 30622 | CH-3212 | `COACHHELMS_COUNTS_DONT_LOAD_FOR_THE_ROSTER` | CoachHelm's counts don't load for the roster (the coach's gate, the visible reads or the newest rounds) |
 | 30623 | CH-3011 | `THE_COACH_ONLY_REASON_FOR_AN_INJURED` | The coach-only reason for an injured or away player doesn’t save (Why field, on leaving it) |
+| 30624 | CH-3012 | `REMOVING_A_WAITING_INVITE_FAILS` | Removing a waiting invite fails (Invite players › Waiting to join › Remove) |
 | 30680 | CH-3080 | `EMAILING_THE_INVITE_TO_PLAYERS_FAILS_THE` | Emailing the invite to players fails (Invite players › Email them): the request fails, the coach has sent a lot of invites this hour, email is paused, or the team has no code |
 | 30681 | CH-3081 | `SAVING_THE_ROSTER_LIMIT_FAILS` | Saving the roster limit fails (launch readiness F-05; the limit's sheet, from the header's Roster limit) |
 | 30682 | CH-3082 | `MARKING_A_PLAYER_AS_NOT_COUNTING_TOWARD` | Marking a player as not counting toward the roster limit, or counting them again, fails (row menu: Doesn’t count toward the limit…, Count toward the roster limit) |
