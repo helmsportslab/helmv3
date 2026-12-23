@@ -782,15 +782,31 @@ export function overlapLines(overlaps: ChCalOverlap[], events: ChCalEvent[], nam
 }
 
 /**
+ * The hours a time is looked for in: 6 AM to 9 PM, or as wide as the team's own events run (CAL-C51). A class, busy time
+ * and an event over several days or past midnight say nothing about when the team meets.
+ */
+export function dayWindow(events: ChCalEvent[]): [number, number] {
+  let from = 6;
+  let to = 21;
+  for (const e of events) {
+    if (e.type === 'class' || e.type === 'busy' || e.cancelled || e.allDay || e.span || e.start == null || e.end == null || e.end >= 24) continue;
+    from = Math.min(from, Math.floor(e.start));
+    to = Math.max(to, Math.ceil(e.end));
+  }
+  return [from, to];
+}
+
+/**
  * Open windows of `len` hours on a date where none of `people` has something timed,
- * between 7 AM and 8 PM on the quarter hour, closest to `near` first (the
+ * within the team's day (`dayWindow`) on the quarter hour, closest to `near` first (the
  * event's current start), so a suggestion moves the event as little as possible.
  */
 export function openTimes(events: ChCalEvent[], people: string[], date: string, len: number, ignoreId?: string, near = 15, max = 3): Array<[number, number]> {
   // The coach's own blocked time is not an open time either (audit F13).
   const busy = [...people.flatMap((p) => timedFor(events, p, date, ignoreId)), ...coachBlocksOn(events, date, ignoreId)].map((b) => [b.start!, b.end!] as [number, number]);
   const free: Array<[number, number]> = [];
-  for (let s = 7; s + len <= 20; s += 0.25) {
+  const [from, to] = dayWindow(events);
+  for (let s = from; s + len <= to; s += 0.25) {
     const w: [number, number] = [s, s + len];
     if (!busy.some((b) => overlaps(w, b))) free.push(w);
   }

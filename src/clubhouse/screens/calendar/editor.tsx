@@ -30,7 +30,7 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
-import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
 import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
 import { useFreeDates } from './use-free-dates';
 import type { checkFreeDates } from '../../data/free-dates';
@@ -46,14 +46,17 @@ import { useLocalDraft } from '../../lib/use-local-draft';
 import { formatClock } from '../../lib/dates';
 
 const EDIT_TYPES: ChCalType[] = ['practice', 'qualifier', 'tournament', 'meeting', 'travel', 'other'];
-const FROM = 7;
-const TO = 20;
 
-const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+/** From whole minutes, so a time off the quarter hour can't come out as 16:60. */
+const toHHMM = (h: number) => {
+  const m = Math.round(h * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
 const fromHHMM = (v: string) => {
   const [h, m] = v.split(':').map(Number);
   return (h ?? 0) + (m ?? 0) / 60;
 };
+/** Quarter hours, for a time placed by dragging. A typed time stays as it was typed (CAL-C49). */
 const snap = (h: number) => Math.round(h * 4) / 4;
 /**
  * The last minute of a day (11:59 PM). A time of day is sent as HH:MM, so an end of 24:00 or later is refused by the
@@ -69,8 +72,9 @@ function shiftWall(date: string, time: string, minutes: number): { date: string;
   const m = ((total % 1440) + 1440) % 1440;
   return { date: addDays(date, days), time: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` };
 }
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 /** Extra days a multi-day all-day event covers after its first: 2 for 16–18 October. */
-const spanDays = (e: ChCalEvent | null | undefined) => (e?.span ? Math.round((Date.parse(`${e.span.to}T12:00:00Z`) - Date.parse(`${e.span.from}T12:00:00Z`)) / 86_400_000) : 0);
+const spanDays = (e: ChCalEvent | null | undefined) => (e?.span ? daysBetween(e.span.from, e.span.to) : 0);
 /** A timed event over several days (the loader gives each day's entry the whole run's start and end): any day's entry edits the run. */
 const timedRun = (e: ChCalEvent | null | undefined): e is ChCalEvent & { span: { from: string; to: string; start: number; end: number } } =>
   !!e && !e.allDay && e.span?.start != null && e.span.end != null;
@@ -148,6 +152,7 @@ function FindTime({
   // The kind of pointer that last pressed a lane. A finger only moves the time once it lifts without scrolling (a click):
   // moved on the touch, a scroll of the sheet that began on a lane carried the event to wherever the finger landed.
   const laneTouch = useRef(false);
+  const [FROM, TO] = useMemo(() => dayWindow(events), [events]);
   const len = win[1] - win[0];
   const pct = (h: number) => ((h - FROM) / (TO - FROM)) * 100;
   const toH = (x: number) => {
@@ -180,7 +185,7 @@ function FindTime({
     move(win[0] + d * (e.shiftKey ? 4 : 1));
   };
   const ticks: number[] = [];
-  for (let h = FROM; h <= TO; h += 2) ticks.push(h);
+  for (let h = FROM; h <= TO; h += 3) ticks.push(h);
   const shown = rows.slice(0, 6);
   return (
     <div className="ch-cal-ft">
@@ -254,14 +259,14 @@ function FindTime({
   );
 }
 
-type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; moreDays: number[]; loc: string; notes: string; invited: string[]; rsvp: boolean };
+type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; moreDays: number[]; loc: string; notes: string; invited: string[]; rsvp: boolean; /** Days after the first. */ extra?: number };
 /** A new event's draft (KB-4): the editor's values, the repeat's end and the run's length. The tournament details are not kept. */
 type EventDraft = Omit<EditorValues, 'moreDays'> & { until: string; extraDays: number; /** Not on drafts kept before the days could be picked. */ moreDays?: number[] };
 
 /** The editor's values as one comparable string, so edits can be told from a look. */
 function snapshot(v: EditorValues): string {
   // A fixed field order, so the same values always make the same string.
-  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.repeat === 'weekly' ? weeklyDays(v.date, v.moreDays) : [], v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp]);
+  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.repeat === 'weekly' ? weeklyDays(v.date, v.moreDays) : [], v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp, v.extra ?? 0]);
 }
 
 /** An event's own values as the editor shows them (an edit opens on these, and a newer version is compared with them). */
@@ -435,7 +440,7 @@ export function EventEditor({
     // A drag-to-move proposal is already a change worth keeping.
     // A reopened publish (F-0029) is unsaved work: closing it asks first, as before it was sent.
     // A window drawn for a new event (CAL-8) is only where it goes: closing it untouched asks nothing.
-    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none', moreDays: [] }));
+    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none', moreDays: [], extra: run?.extra ?? spanDays(e ?? c) }));
     setDiscarding(false);
     setRepeat('none');
     setMoreDays([]);
@@ -510,7 +515,7 @@ export function EventEditor({
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
     ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -803,7 +808,7 @@ export function EventEditor({
 
   const allOn = invited.length === people.length;
   const tourDirty = tracked && JSON.stringify(tour) !== tourBaseline;
-  const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp });
+  const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, extra: extraDays });
   const dirty = open && (current !== baseline || tourDirty);
 
   // KB-4: a plain New event keeps what is typed on this device (lib/use-local-draft.ts), one draft per coach and team,
@@ -1021,8 +1026,8 @@ export function EventEditor({
               <DateField label="Date" row value={date} onChange={(v) => v && setDate(v)} />
               {/* A new start keeps the event's length, but never past the day's last minute (F4); an overnight event's end is
                   its own (see `overnight`) and is left as it was. */}
-              <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([snap(fromHHMM(v)), multiTimed ? win[1] : overnight ? snap(fromHHMM(v)) + (win[1] - win[0]) : Math.min(snap(fromHHMM(v)) + (win[1] - win[0]), DAY_END)])} />
-              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => v && setWin([win[0], multiTimed ? snap(fromHHMM(v)) : Math.min(snap(fromHHMM(v)), DAY_END)])} />
+              <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), multiTimed ? win[1] : overnight ? fromHHMM(v) + (win[1] - win[0]) : Math.min(fromHHMM(v) + (win[1] - win[0]), DAY_END)])} />
+              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => v && setWin([win[0], multiTimed ? fromHHMM(v) : Math.min(fromHHMM(v), DAY_END)])} />
             </div>
             {/* The clash line sits right under the time it checks ("Jonah is busy at this time"). */}
             <div className={`ch-verify is-${verify.tone}`} role="status">
@@ -1050,6 +1055,13 @@ export function EventEditor({
             {allDay && (type === 'practice' || type === 'qualifier' || type === 'meeting') && (
               <p className="ch-field__help">With no times, this adds nothing to practice hours unless you set a standard there.</p>
             )}
+            {/* CAL-C50: a trip from Friday to Sunday is one event. A date of a series, and a new series, stay one day. */}
+            {allDay && !series && repeat === 'none' && (
+              <div className="ch-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBlock: 8 }}>
+                <span className="ch-field__label">Ends</span>
+                <DateField label="Ends" value={endDate} min={date} onChange={(v) => v >= date && setExtraDays(daysBetween(date, v))} />
+              </div>
+            )}
             <div className="ch-ed__opts">
               <label className="ch-switch">
                 {/* A series edit carries no All day (editRecurringEvent has none): flipping it there would move every time to midnight. */}
@@ -1062,7 +1074,11 @@ export function EventEditor({
                   size={phone ? 'lg' : 'md'}
                   label="Repeat"
                   value={repeat}
-                  onChange={setRepeat}
+                  onChange={(r) => {
+                    setRepeat(r);
+                    // A series is one day at a time, so an end date picked before goes with it.
+                    if (r !== 'none') setExtraDays(0);
+                  }}
                   options={[
                     { value: 'none', label: 'Once' },
                     { value: 'weekly', label: 'Weekly' },
@@ -1567,7 +1583,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     { type: 'personal', name: 'My schedule', desc: role === 'coach' ? 'Events you run and your busy time' : 'Events you’re invited to and your classes' },
   ];
   return (
-    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Subscribe in your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Subscribe in your calendar app" description="One-way: a change in Helm usually shows within a few hours, and Google can take up to a day. For changes on the day, check here. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
       {failed ? (
         <InlineNotice code="CH-6206" title="Your calendar links didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !feeds ? (
