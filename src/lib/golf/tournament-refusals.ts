@@ -39,6 +39,8 @@ export const TOUR_REFUSAL_CODES = [
   'official',
   /** The GolfHelm round to link is not that player's. */
   'not_their_round',
+  /** The GolfHelm round to link isn't as long as the event's rounds (a nine for an eighteen-hole event). */
+  'wrong_holes',
   /** Anything else: the error is reported, the copy is generic. */
   'failed',
 ] as const;
@@ -94,6 +96,7 @@ export const TOUR_REFUSAL_COPY: Record<TourRefusalCode, string> = {
   round_closed: 'This round is finished. Reopen it to change its scores.',
   official: 'The results are official, so scores can’t change. Reopen a round first.',
   not_their_round: 'That GolfHelm round isn’t this player’s.',
+  wrong_holes: 'That round doesn’t have the same number of holes as this event, so its score can’t count here.',
   event_taken: 'That calendar event is already a round of another tournament.',
   failed: 'It didn’t save. Try again.',
 };

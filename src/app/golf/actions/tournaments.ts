@@ -11,6 +11,7 @@ import { getGolfDashboardRole } from '@/lib/auth/get-golf-dashboard-role';
 import { describeError } from '@/lib/utils/describe-error';
 import { isUuid } from '@/lib/utils/uuid';
 import { TOUR_REFUSAL_COPY, tourRefusalOf, type TourRefusalCode } from '@/lib/golf/tournament-refusals';
+import { wrongHoles } from '@/lib/golf/tournaments/round-holes';
 import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing';
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
 import { tourTable } from '@/lib/golf/tournaments-tables';
@@ -307,10 +308,17 @@ async function linkTournamentRoundImpl(roundEventId: string, playerId: string, r
     const plays = await playsRound(c, 'linkTournamentRound', roundEventId, playerId);
     if (plays) return plays;
     // The GolfHelm round must be this player's own (audit 2026-12-01 bug 11).
-    const owner = await c.supabase.from('golf_rounds').select('player_id').eq('id', roundId).maybeSingle();
+    const owner = await c.supabase.from('golf_rounds').select('player_id, holes_played').eq('id', roundId).maybeSingle();
     if (owner.error) return refused('linkTournamentRound', owner.error);
     if (!owner.data) return refuse('not_found');
     if (owner.data.player_id !== playerId) return refuse('not_their_round');
+    // And as long as the event's rounds: a nine's total must never stand as an eighteen's.
+    const round = await tourTable(c.supabase, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', roundEventId).maybeSingle();
+    if (round.error) return refused('linkTournamentRound', round.error);
+    if (!round.data) return refuse('not_found');
+    const event = await tourTable(c.supabase, 'golf_tournaments').select('holes_per_round').eq('id', (round.data as { tournament_id: string }).tournament_id).maybeSingle();
+    if (event.error) return refused('linkTournamentRound', event.error);
+    if (wrongHoles(owner.data.holes_played, (event.data as { holes_per_round: number } | null)?.holes_per_round)) return refuse('wrong_holes');
     const { error } = await tourTable(c.supabase, 'golf_tournament_player_rounds').upsert(
       { round_event_id: roundEventId, team_id: c.teamId, player_id: playerId, round_id: roundId, entered_total: null, entered_front: null, entered_back: null, link_source: 'coach' },
       { onConflict: 'round_event_id,player_id' },

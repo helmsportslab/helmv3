@@ -2838,9 +2838,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-067 61 `TourCrumb` "Tournaments (ledger)" (href)
 - CTL-P016-068 84 `Button` "Enter a score" (button, href)
 - CTL-P016-069 173 `Button` "Link round" (button, onClick)
-- CTL-P016-070 199 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
-- CTL-P016-071 210 `summary` "Link to an event…" (button)
-- CTL-P016-072 220 `Button` "Not a tournament round" (button, onClick)
+- CTL-P016-070 200 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
+- CTL-P016-071 211 `summary` "Link to an event…" (button)
+- CTL-P016-072 221 `Button` "Not a tournament round" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LiveRound.tsx`
 
@@ -2916,7 +2916,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/WhoCounted.tsx`
 
-- CTL-P016-120 91 `button` "{name} round {number}: {scoreWor…" (button, onClick)
+- CTL-P016-120 92 `button` "{name} round {number}: {scoreWor…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/compare/CompareGrid.tsx`
 

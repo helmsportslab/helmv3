@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { dismissTournamentLink, linkTournamentRound } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
-import { pluralWord } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -184,6 +184,7 @@ function LinkRow({
           <div className="ch-tour-links-muted">
             {tourDay(c.date)}
             {c.courseName ? ` · ${c.courseName}` : ''} · <span className="ch-num">{c.score}</span> (<span className="ch-num">{formatToPar(c.toPar)}</span>)
+            {c.holes != null ? ` · ${plural(c.holes, 'hole')}` : ''}
           </div>
         </div>
       </div>

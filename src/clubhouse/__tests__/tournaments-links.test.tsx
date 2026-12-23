@@ -54,6 +54,13 @@ describe('LinkInbox', () => {
     expect(rows[2]!.textContent).toContain('A day away');
   });
 
+  it('says how many holes a round has when it isn’t an eighteen', () => {
+    const c = draw({ ...data, candidates: data.candidates.map((x, i) => (i === 0 ? { ...x, holes: 9 } : x)) });
+    const rows = c.querySelectorAll('.ch-tour-links-row');
+    expect(rows[0]!.textContent).toContain('9 holes');
+    expect(rows[1]!.textContent).not.toContain('holes');
+  });
+
   it('starts each row on its suggestion, and Link round writes that event round for that player', async () => {
     link.mockResolvedValue({ success: true, data: null });
     const c = draw(data);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
 import { byTotal, costliest, deskRows, holeAverages, holeRows, notCounted, roundSets, scoreWords, sumHoles } from '../desk-model';
+import { countWords } from '../WhoCounted';
 
 const oak = tourFixture('ready').desks.e33!;
 
@@ -98,5 +99,10 @@ describe('desk model', () => {
     expect(costliest([0.4, -0.2, 1.2, 0, 1.2, 0.8])).toEqual([2, 4, 5]);
     expect(costliest([-1, 0, null, 0.2])).toEqual([3]);
     expect(costliest([0.1, 0.2], 1)).toEqual([1]);
+  });
+
+  it('says a linked nine wasn’t counted for its holes, not that it was dropped', () => {
+    const pr = deskRows(oak.event, oak.players)[0]!.cells[0]!;
+    expect(countWords({ ...pr, total: null, toPar: null, wrongHoles: 9 })).toBe('9 holes, not counted');
   });
 });

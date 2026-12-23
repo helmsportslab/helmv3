@@ -196,6 +196,8 @@ export interface ChTourPlayerRound {
    * changed, D-82); left out for an entered score.
    */
   cardOpen?: boolean;
+  /** The linked round's holes when they aren't the event's (a nine in an eighteen-hole event): it has no total here. */
+  wrongHoles?: number;
   /** Hole-by-hole scores exist (a totals-only round counts in team scores, never in hole figures). */
   holesKnown: boolean;
   /** Strokes-gained data exists for this round (the design's shot dot). */
@@ -660,6 +662,8 @@ export interface ChTourLinkCandidate {
   courseName: string | null;
   score: number;
   toPar: number | null;
+  /** Its holes, when it isn't an eighteen. */
+  holes?: number;
   suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low' } | null;
 }
 
