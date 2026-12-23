@@ -26,6 +26,7 @@ Held items:     none
 - **Individual events.** They no longer ask for a team lineup. The live page has one list of players, with no lineup card and no team line, and a player saved in an old lineup spot counts as entered on the event page too. The lock pop-up no longer promises a substitution.
 - **Lineup from a qualifier.** When the qualifier that picks for the event is confirmed, the lineup page names its team and where each player would go, and one press adds them. It fills open spots only, moves nobody already placed, and saves nothing until the coach does. A qualifier still open, or reopened, offers nothing.
 - **B team on an individual event** is no longer offered. One an older save filled still shows, counts in the total, and can be emptied.
+- **Lineup warnings on a phone** wrap instead of running off the edge.
 - **History.** The rounds and players beside an average are the ones it averages: a round with no rated tee is not counted.
 - **Edit event** is linked from the event page.
 - **Trip.** The event page has one Travel row, for coach and player, that opens the trip in Team Hub. New event and Edit event can link one.
