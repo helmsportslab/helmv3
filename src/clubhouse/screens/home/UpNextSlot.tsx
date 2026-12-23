@@ -9,7 +9,7 @@ import { HomeTile } from './HomeTile';
 import { UpNext } from './UpNext';
 import type { Fail } from './board-fail';
 import { TILE_FAILED } from './board-model';
-import { countdownTo } from './event-links';
+import { countdownTo, eventEnd } from './event-links';
 import type { ChUpNextUnaccepted } from './UpNextUnaccepted';
 
 /** The empty card's outline: four blank countdown flaps in two pairs with a dim colon between them, the loaded flaps' size. */
@@ -69,8 +69,8 @@ export function UpNextSlot({
     const until = countdownTo(e);
     body = (
       <Swap swapKey={e.id}>
-        <UpNext key={e.id} e={e} now={now} unaccepted={unaccepted}>
-          {until && <Countdown to={until} frozen={frozen} lead={e.trip ? 'Leaves in' : undefined} dial={hero} />}
+        <UpNext key={e.id} e={e} now={now} unaccepted={unaccepted} dial={hero}>
+          {until && <Countdown to={until} frozen={frozen} lead={e.trip ? 'Leaves in' : undefined} dial={hero} ends={e.trip ? undefined : { at: eventEnd(e), saved: !!e.endIso }} />}
         </UpNext>
       </Swap>
     );

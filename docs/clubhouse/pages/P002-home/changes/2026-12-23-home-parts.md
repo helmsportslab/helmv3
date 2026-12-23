@@ -22,6 +22,9 @@ Held items:     Player Home, dark and the other tabs wait for the owner's yes
   boxed.
 - The week, Waiting on you and Recent rounds each have their own shape and tone
   in place of one white card repeated.
+- The dial stays up while an event is on: it says Now, with the time left and
+  that share of the ring lit. Days away it counts days and hours. With nothing
+  coming it is unlit and offers New event.
 - New team, loading and failed states are drawn in the same parts.
 
 ### Verification

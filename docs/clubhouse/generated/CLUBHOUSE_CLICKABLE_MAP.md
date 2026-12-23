@@ -290,9 +290,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/UpNext.tsx`
 
-- CTL-P002-077 63 `Link` "{title}" (link, onClick, href)
-- CTL-P002-079 84 `Link` "{aria}" (link, onClick, href)
-- CTL-P002-073 102 `Link` "{body}" (link, onClick, href)
+- CTL-P002-077 68 `Link` "{title}" (link, onClick, href)
+- CTL-P002-079 89 `Link` "{aria}" (link, onClick, href)
+- CTL-P002-073 107 `Link` "{body}" (link, onClick, href)
 
 ### `src/clubhouse/screens/home/UpNextAccept.tsx`
 

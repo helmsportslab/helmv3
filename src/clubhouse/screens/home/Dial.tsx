@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-const TICKS = 60;
+export const TICKS = 60;
 /** The arc, in degrees either side of twelve o'clock. */
 const HALF = 104;
 const R_OUT = 160;
@@ -10,8 +10,11 @@ const R_IN = 142;
 export function dialLit(secondsLeft: number): number {
   if (!(secondsLeft > 0)) return 0;
   const whole = secondsLeft <= 3600 ? 3600 : secondsLeft <= 86_400 ? 86_400 : 7 * 86_400;
-  return Math.max(1, Math.min(TICKS, Math.ceil((secondsLeft / whole) * TICKS)));
+  return shareLit(secondsLeft / whole);
 }
+
+/** A share of the dial as ticks: never none while any is left. */
+export const shareLit = (share: number) => Math.max(1, Math.min(TICKS, Math.ceil(share * TICKS)));
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const AT = Array.from({ length: TICKS }, (_, i) => {

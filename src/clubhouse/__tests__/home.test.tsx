@@ -385,8 +385,10 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
   });
 
   it('the team form: a change is signed only when it clears its standard error (Q4, D-42), and a text equivalent for the line', () => {
-    // The preview's changes are inside their standard errors: the average stands in plain words, and says so.
-    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
+    // A change inside two standard errors: the average stands in plain words, and says so.
+    const f = PREVIEW_HOME.phone.form!;
+    const noisy = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 1.0 } } };
+    wrap(<CoachHome data={noisy} now={PREVIEW_HOME_NOW} />);
     const scoring = tile('scoring');
     // The figure is DigitRoll's: its words are the sr-only text when it draws columns, else the plain text.
     const fig = scoring.querySelector('.ch-h-avg b')!;
@@ -396,10 +398,10 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(scoring.textContent).not.toMatch(/[+−]\d/);
     expect(screen.getByRole('slider', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
     cleanup();
-    // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better.
-    const f = PREVIEW_HOME.phone.form!;
-    const sharp = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 0.4 } } };
-    wrap(<CoachHome data={sharp} now={PREVIEW_HOME_NOW} />);
+    // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better. The preview's
+    // line falls the whole way, so its sentence says the same.
+    expect(f.deltaSe).toBe(0.4);
+    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(tile('scoring').querySelector('.ch-h-verdict')!.textContent).toBe('−0.9 · Better than previous 10');
   });
 
@@ -1029,11 +1031,34 @@ describe('Home · the phone, the page’s own contracts', () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(timer()).toBe('Starts in 49 minutes');
-    // The tee time (3:30 PM) arrives: the countdown has nothing left to count.
+    // The tee time (3:30 PM) arrives: nothing left to count down to, so the dial says Now and the time left of its hour and a half.
     act(() => {
       vi.advanceTimersByTime(49 * 60_000);
     });
     expect(timer()).toBeNull();
+    const live = () => tile('upnext').querySelector('.ch-h-cd.is-live')?.textContent ?? null;
+    expect(live()).toBe('Now1 h 30 min left');
+    act(() => {
+      vi.advanceTimersByTime(45 * 60_000);
+    });
+    expect(live()).toBe('Now45 min left');
+    expect(tile('upnext').querySelectorAll('.ch-h-dial .is-lit')).toHaveLength(30);
+  });
+
+  it('the preview’s rounds add up: each score is its holes, and over or under is against that card’s own par', () => {
+    const withHoles = PREVIEW_HOME.latestRounds.rounds.filter((r) => r.holes);
+    expect(withHoles.length).toBeGreaterThan(1);
+    for (const r of withHoles) {
+      const sum = (k: 'score' | 'par') => r.holes!.reduce((a, h) => a + (h[k] ?? 0), 0);
+      expect([r.playerName, r.score, r.toPar]).toEqual([r.playerName, sum('score'), sum('score') - sum('par')]);
+    }
+  });
+
+  it('another day’s event keeps its two lines inside the dial: the kind beside Up next, the day and time under it', () => {
+    const next = { ...PREVIEW_HOME.phone.next!, startIso: '2026-10-16T12:42:00.000Z', endIso: '2026-10-16T21:00:00.000Z', date: '2026-10-16', startLabel: '8:42 AM', rangeLabel: '8:42 AM – 5:00 PM', type: 'qualifier' as const };
+    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, next, today: [] } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('upnext').querySelector('.ch-h-up__k')!.textContent).toBe('Up next · Qualifier');
+    expect(tile('upnext').querySelector('.ch-h-up__when')!.textContent).toMatch(/^Fri · /);
   });
 
   it('21703 on the phone the empty Up next card’s New event is the page’s one way in, and a link taps once (no haptic)', async () => {

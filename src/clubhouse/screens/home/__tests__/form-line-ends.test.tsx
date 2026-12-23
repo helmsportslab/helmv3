@@ -46,7 +46,7 @@ describe('Team scoring line', () => {
   });
 
   it('a change under its standard error is words only; a clear one is signed (HOME-P-09)', () => {
-    const { container, rerender } = tile();
+    const { container, rerender } = tile({ ...form, deltaSe: 1.0 });
     const verdict = () => container.querySelector('.ch-h-verdict')!.textContent;
     expect(verdict()).toContain('No clear change vs previous 10');
     expect(verdict()).not.toMatch(/^[+−]/);
