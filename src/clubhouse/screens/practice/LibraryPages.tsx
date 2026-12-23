@@ -659,9 +659,9 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
   const [deleting, setDeleting] = useState<ChPracticeTemplate | null>(null);
   const [busy, setBusy] = useState(false);
   const startFrom = (ref: string) => router.push(`/golf/dashboard/practice?new=1&template=${encodeURIComponent(ref)}`);
-  const duplicate = async (t: { name: string; minutes: number; body: PlanBodyV2; kind: 'session' | 'block' }) => {
+  const duplicate = async (t: { name: string; body: PlanBodyV2; kind: 'session' | 'block' }) => {
     if (preview) return;
-    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, minutes: t.minutes, body: t.body }).catch((err: unknown) => {
+    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, body: t.body }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.templates', action: 'practice.saveTemplate', severity: 'high' });
       return { success: false as const, error: 'Couldn’t save the template.' };
     });
@@ -715,7 +715,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
                   <small>{s.line}</small>
                   <BodyGlance body={s.body} />
                 </button>
-                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, minutes: s.minutes, body: s.body, kind: 'session' }) }]} />
+                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, body: s.body, kind: 'session' }) }]} />
               </li>
             ))}
           </ul>
@@ -733,28 +733,39 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
           <p className="ch-prc-none">{templates.length > 0 ? `No ${kind} templates yet. Save a plan as one from the builder’s menu.` : 'Save a plan as a template from the builder’s menu, and it shows up here.'}</p>
         ) : (
           <ul className="ch-prc-cards">
-            {mine.map((t) => (
+            {mine.map(({ body, ...t }) => (
               <li key={t.id} className="ch-prc-card ch-prc-tmpl">
-                <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
-                  <b>{t.name}</b>
-                  <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
-                  <BodyGlance body={t.body} />
-                </button>
+                {body ? (
+                  <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
+                    <b>{t.name}</b>
+                    <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
+                    <BodyGlance body={body} />
+                  </button>
+                ) : (
+                  <div className="ch-prc-tmpl__go">
+                    <b>{t.name}</b>
+                    <small>This template can’t be opened, so it can’t start a plan. You can delete it.</small>
+                  </div>
+                )}
                 <Menu
                   label={`${t.name}: more`}
                   align="end"
                   trigger={(p) => <IconButton data-ctl="CTL-P017-030" icon={Ellipsis} size="sm" label={`${t.name}: more`} menu={p} />}
                   items={[
-                    { label: 'Use', onSelect: () => startFrom(t.id) },
-                    { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, minutes: t.minutes ?? 60, body: t.body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                    ...(body
+                      ? [
+                          { label: 'Use', onSelect: () => startFrom(t.id) },
+                          { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                        ]
+                      : []),
                     {
                       label: 'Rename',
                       onSelect: () => {
-                        setRenaming(t);
+                        setRenaming({ ...t, body });
                         setName(t.name);
                       },
                     },
-                    { label: 'Delete', danger: true, onSelect: () => setDeleting(t) },
+                    { label: 'Delete', danger: true, onSelect: () => setDeleting({ ...t, body }) },
                   ]}
                 />
               </li>

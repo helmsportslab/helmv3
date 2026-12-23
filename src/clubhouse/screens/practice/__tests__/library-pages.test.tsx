@@ -88,4 +88,12 @@ describe('Practice library', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Three-station rotation\s*Session/ }));
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard/practice?new=1&template=three-stations');
   });
+  it('a template that won’t open is listed with why, and can’t start a plan (PRAC-C13)', async () => {
+    render(<ToastProvider><TemplatesPage preview teamId="t" templates={[{ id: 'x', name: 'Old one', kind: 'session', minutes: 90, body: null }]} /></ToastProvider>);
+    expect(screen.getByText('Old one')).toBeTruthy();
+    expect(screen.getByText('This template can’t be opened, so it can’t start a plan. You can delete it.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Old one\s*Session/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Old one: more' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Rename', 'Delete']);
+  });
 });

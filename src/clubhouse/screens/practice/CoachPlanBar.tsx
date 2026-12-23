@@ -3,6 +3,7 @@
 import { ChevronDown, Pencil, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { copyPlanBody } from '@/app/golf/actions/practice-plans';
 import { postPracticePlanToChat } from '@/app/golf/actions/coachhelm-practice-plans';
 import { discardPracticePlanEdits, takeDownPracticePlan } from '@/app/golf/actions/practice-publish';
 import { Avatar } from '../../ui/Avatar';
@@ -15,10 +16,13 @@ import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
+import { SaveTemplateSheet } from './SaveTemplateSheet';
 import { ScheduledLine } from './ScheduledPublish';
 
 export interface ChPlanStatus {
   planId: string;
+  /** The plan's team, for Save as template. Without it the key isn't drawn. */
+  teamId?: string;
   title: string;
   version: number;
   status: 'draft' | 'published';
@@ -28,6 +32,8 @@ export interface ChPlanStatus {
   publishedLine?: string | null;
   /** A scheduled publish (RULES F6): when, and the team's zone to say it in. */
   schedule?: { at: string; zone: string } | null;
+  /** The coach called the practice off: players can't open its plan, whatever its own state (PRAC-C10). */
+  cancelled?: boolean;
 }
 
 /**
@@ -43,8 +49,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const [tell, setTell] = useState(true);
   const [busy, setBusy] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const base = `/golf/dashboard/practice/plan/${status.planId}`;
-  const published = status.status === 'published';
+  // A called-off practice's plan is with nobody, so nothing here publishes, shares or counts who saw it.
+  const cancelled = !!status.cancelled;
+  const published = status.status === 'published' && !cancelled;
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${base}`);
@@ -100,8 +109,10 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
     toast({ title: r.note ?? 'Edits discarded. The plan is what players have.' });
     router.refresh();
   };
-  // Three states that must never be mistaken for each other: who can see the plan, and whether what they see is what the coach has now.
-  const state: { key: 'draft' | 'edited' | 'live'; word: string; tone: BadgeTone; line: string } = !published
+  // Four states that must never be mistaken for each other: who can see the plan, and whether what they see is what the coach has now.
+  const state: { key: 'draft' | 'edited' | 'live' | 'cancelled'; word: string; tone: BadgeTone; line: string } = cancelled
+    ? { key: 'cancelled', word: 'Practice cancelled', tone: 'neutral', line: 'Players can’t open this plan. You can use it for another practice.' }
+    : !published
     ? { key: 'draft', word: 'Draft', tone: 'neutral', line: 'Only coaches can see this. Players get it when you publish.' }
     : status.edited
       ? { key: 'edited', word: 'Edits not published', tone: 'warning', line: 'Players still have the plan as you last published it.' }
@@ -115,7 +126,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
         <Badge tone={state.tone} dot>
           {state.word}
         </Badge>
-        {status.seen && (
+        {status.seen && !cancelled && (
           <Button data-ctl="CTL-P017-002" variant="ghost" size="sm" className="ch-num" onClick={() => setSeenOpen(true)}>
             Seen by {status.seen.names.length} of {status.seen.of}
           </Button>
@@ -137,14 +148,21 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const review = `${base}/edit?step=review`;
   const keys = (
     <div className="ch-prc-planbar__a">
-      {state.key !== 'live' && (
+      {cancelled && (
+        <Button data-ctl="CTL-P017-266" variant="primary" href={`/golf/dashboard/practice?new=1&copy=${status.planId}`}>
+          Use for another practice
+        </Button>
+      )}
+      {(state.key === 'draft' || state.key === 'edited') && (
         <Button data-ctl="CTL-P017-144" variant="primary" href={review}>
           {state.key === 'edited' ? 'Publish edits' : 'Review and publish'}
         </Button>
       )}
-      <Button data-ctl="CTL-P017-003" variant="secondary" leftIcon={Pencil} href={`${base}/edit`}>
-        Edit
-      </Button>
+      {!cancelled && (
+        <Button data-ctl="CTL-P017-003" variant="secondary" leftIcon={Pencil} href={`${base}/edit`}>
+          Edit
+        </Button>
+      )}
       {state.key === 'edited' && (
         <Button data-ctl="CTL-P017-103" variant="ghost" className="ch-prc-danger" onClick={() => setDiscardOpen(true)}>
           Discard edits
@@ -154,6 +172,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       {!phone && (
         <Button data-ctl="CTL-P017-004" leftIcon={Printer} href={`/golf/dashboard/practice/print/${status.planId}`}>
           Print
+        </Button>
+      )}
+      {status.teamId && (
+        <Button data-ctl="CTL-P017-268" variant="ghost" onClick={() => setTemplateOpen(true)}>
+          Save as template
         </Button>
       )}
       {published && (
@@ -183,6 +206,17 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       </section>
       {after}
       {phone && keys}
+      {templateOpen && status.teamId && (
+        <SaveTemplateSheet
+          onClose={() => setTemplateOpen(false)}
+          teamId={status.teamId}
+          name={status.title}
+          plan={async () => {
+            const read = await copyPlanBody({ planId: status.planId });
+            return read.success ? read.body : null;
+          }}
+        />
+      )}
       <Modal open={seenOpen} onClose={() => setSeenOpen(false)} title="Seen by" width={420} detent={0.62}>
         <ul className="ch-prc-seenlist">
           {(status.seen?.names ?? []).map((n) => (

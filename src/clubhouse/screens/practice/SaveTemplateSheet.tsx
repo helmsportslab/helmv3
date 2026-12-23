@@ -1,0 +1,60 @@
+'use client';
+
+import { useState } from 'react';
+import { savePracticeTemplate } from '@/app/golf/actions/practice-library';
+import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { haptic } from '../../lib/haptics';
+import { chReport } from '../../lib/track';
+import { Input } from '../../ui/Input';
+import { useToast } from '../../ui/Toast';
+import { copyBody } from './builder/builder-model';
+import { PracticeSheet } from './PracticeSheet';
+
+const NAME_MAX = 60;
+
+/**
+ * Save as template (PRAC-C13), from the builder and the plan page. It keeps the plan's blocks, stations, drills, groups and own work, as Copy a
+ * past practice does; tee times and the rain plan belong to the day, so they stay behind. The server works out the minutes. `plan` answers
+ * with the body to save, or null when it couldn't be read. Mount it only while it is open, so each opening starts from the plan's name.
+ */
+export function SaveTemplateSheet({ onClose, teamId, name: planName, plan, preview = false }: { onClose: () => void; teamId: string; name: string; plan: () => PlanBodyV2 | Promise<PlanBodyV2 | null>; preview?: boolean }) {
+  const toast = useToast();
+  const [name, setName] = useState(planName.trim().slice(0, NAME_MAX));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    if (preview) return onClose();
+    setBusy(true);
+    setError(null);
+    try {
+      const body = await plan();
+      if (!body) return setError('This plan couldn’t be read, so no template was saved. Try again.');
+      const r = await savePracticeTemplate({ teamId, name: name.trim(), kind: 'session', body: copyBody(body, body.players) });
+      if (!r.success) {
+        haptic('error');
+        return setError(r.error ?? 'Couldn’t save the template.');
+      }
+      haptic('success');
+      toast({ title: 'Added to your templates' });
+      onClose();
+    } catch (err) {
+      chReport(err, { surface: 'practice.saveTemplate', action: 'practice.saveTemplate', severity: 'high' });
+      haptic('error');
+      setError('Couldn’t save the template.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <PracticeSheet open onClose={onClose} title="Save as template" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} note={error ?? undefined}>
+      <div className="ch-prc-fields">
+        <div className="ch-field">
+          <label className="ch-field__label" htmlFor="ch-prc-st-n">
+            Name
+          </label>
+          <Input kind="text" id="ch-prc-st-n" className="ch-input" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+      </div>
+    </PracticeSheet>
+  );
+}

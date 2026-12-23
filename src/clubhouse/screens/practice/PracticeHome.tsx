@@ -31,6 +31,7 @@ const STATE: Record<ChPracticeState, { word: string; tone: BadgeTone; dot?: bool
   Published: { word: 'Published', tone: 'positive' },
   'Edits not published': { word: 'Edits not published', tone: 'warning' },
   Done: { word: 'Ended', tone: 'neutral' },
+  Cancelled: { word: 'Cancelled', tone: 'neutral' },
 };
 
 /** `narrow`: a day's tile, a seventh of the page, has room for the first word of "Edits not published"; the rest is still read out. */
@@ -179,9 +180,9 @@ const UP_NEXT_ROWS = 4;
  * bar's plus. With no plan ever made, one card with the ways to start (S-PRC.home-first-run), and no empty headers. New plan makes the
  * practice too when there is none to plan (Q7, owner, 12 Nov), so it is always there; the calendar stays a quiet link.
  */
-export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null }: { /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
+export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, newCopy = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null }: { /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; /** Use for another practice, on a cancelled practice's plan: New plan opens on a copy of it. */ newCopy?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
   const phone = useChPhone();
-  const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart } | null>(openNew ? { event: newEvent } : null);
+  const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart; copy?: string | null } | null>(openNew ? { event: newEvent, copy: newCopy } : null);
   const [pastOpen, setPastOpen] = useState(false);
   const [pastShown, setPastShown] = useState(20);
   const newPlan = (start?: NewPlanStart) => setSheet({ event: null, start });
@@ -192,7 +193,8 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
   const segs: DaySeg[] = up?.day ? up.day.map((d, i) => ({ ...d, id: d.id ?? String(i) })) : up && up.rows.every((r) => typeof r.min === 'number') ? up.rows.map((r, i) => ({ id: String(i), min: r.min ?? 0 })) : [];
   // The plan Up next draws is not listed again under Drafts: its name, day and blocks are already on the page, with the key that opens it.
   const drafts = up?.editHref ? data.drafts.filter((r) => r.href !== up.editHref) : data.drafts;
-  const listed = !data.firstRun && drafts.length + data.published.length + data.past.length > 0;
+  const calledOff = data.calledOff ?? [];
+  const listed = !data.firstRun && drafts.length + data.published.length + data.past.length + calledOff.length > 0;
   const rowsShown = up ? (phone ? up.rows.slice(0, UP_NEXT_ROWS) : up.rows) : [];
   const more = up ? up.rows.length - rowsShown.length : 0;
   const upHref = up?.planHref ?? up?.editHref ?? null;
@@ -402,6 +404,14 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               </SectionBoundary>
             </section>
           )}
+          {calledOff.length > 0 && (
+            <section className="ch-prc-sec" aria-labelledby="ch-prc-off">
+              <h2 id="ch-prc-off">Cancelled</h2>
+              <SectionBoundary surface="practice.cancelled" label="Cancelled" code="CH-13204">
+                <PlanRows rows={calledOff} label="Cancelled" />
+              </SectionBoundary>
+            </section>
+          )}
           {data.past.length > 0 && (
             <section className="ch-prc-sec">
               <button data-ctl="CTL-P017-055" type="button" className="ch-prc-open ch-num" aria-expanded={pastOpen} onClick={() => setPastOpen((v) => !v)}>
@@ -425,7 +435,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
           <Icon icon={ChevronRight} size={16} />
         </Link>
       )}
-      <NewPlanSheet key={`${sheet?.event ?? 'new'}:${sheet?.start ?? ''}`} template={template} templateFailed={templateFailed} templates={templates} templatesFailed={templatesFailed} savedGroups={savedGroups} open={!!sheet} onClose={() => setSheet(null)} events={data.open} copies={data.copies} roster={data.roster} zone={data.zone} helper={data.helperOn ?? false} initialEvent={sheet?.event} initialStart={sheet?.start} preview={previewSheet} />
+      <NewPlanSheet key={`${sheet?.event ?? 'new'}:${sheet?.start ?? ''}:${sheet?.copy ?? ''}`} template={template} templateFailed={templateFailed} templates={templates} templatesFailed={templatesFailed} savedGroups={savedGroups} open={!!sheet} onClose={() => setSheet(null)} events={data.open} copies={data.copies} roster={data.roster} zone={data.zone} helper={data.helperOn ?? false} initialEvent={sheet?.event} initialStart={sheet?.start} initialCopy={sheet?.copy} preview={previewSheet} />
     </main>
   );
 }

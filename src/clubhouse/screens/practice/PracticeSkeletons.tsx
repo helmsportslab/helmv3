@@ -597,21 +597,6 @@ export function PlanFormatSkeleton() {
             <SkelLine line={18} bar={11} width="64%" />
           </div>
         </section>
-        <section className="art">
-          <header className="art-h">
-            <div className="hd">
-              <SkelLine line={20} bar={13} width={150} />
-            </div>
-          </header>
-          <div className="lrn">
-            {[236, 206, 186].map((w) => (
-              <div className="r" key={w}>
-                <Skeleton width={20} height={20} radius={6} />
-                <SkelLine line={20} bar={12} width={w} />
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
     </main>
   );

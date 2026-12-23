@@ -281,6 +281,11 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const soonest = (a: { at: string }, b: { at: string }) => a.at.localeCompare(b.at);
   const drafts = rows.filter((r) => r.state === 'Draft' && !r.ended).sort(soonest).map(bare);
   const published = rows.filter((r) => r.state !== 'Draft' && !r.ended).sort(soonest).map(bare);
+  // PRAC-C10: a called-off practice's plan stays in sight, said as cancelled, until two weeks after its day; its copy stays longer.
+  const calledOffRows = offRows
+    .filter((r) => Date.parse(r.at) >= now.getTime() - CALLED_OFF_DAYS * DAY)
+    .sort(soonest)
+    .map((r): ChPracticeRow => ({ ...bare(r), state: 'Cancelled', href: `${HREF}${r.id}` }));
   const past = rows.filter((r) => r.ended).sort((a, b) => b.at.localeCompare(a.at)).map(bare);
   // PRAC-8: the rows' follow-up line, batched for the team. Started now, read before the page returns; it never fails Home.
   const planById = new Map(plans.map((p) => [p.id, p]));
@@ -342,9 +347,12 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const withFollow = (r: ChPracticeRow): ChPracticeRow => (follow.has(r.id) ? { ...r, follow: follow.get(r.id) } : r);
   return {
     status: 'ready',
-    data: { teamName, week, weekLine: weekMin ? `${fmtMinutes(weekMin)} of practice this week` : null, upNext, drafts, published: published.map(withFollow), past: past.map(withFollow), open, copies: [...rows.filter((r) => r.state !== 'Draft' || r.ended).sort((a, b) => b.at.localeCompare(a.at)).map((r) => ({ id: r.id, label: `${r.title} · ${r.day}`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes })), ...offRows.map((r) => ({ id: r.id, label: `${r.title} · ${r.day} · Cancelled`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes }))].slice(0, 20), roster: byLastName(roster).map((r) => r.id), firstRun: plans.length === 0, zone, plansRead: { shown: plans.length, total: plansRes.count ?? plans.length }, helperOn: (await helperRead).on },
+    data: { teamName, week, weekLine: weekMin ? `${fmtMinutes(weekMin)} of practice this week` : null, upNext, drafts, published: published.map(withFollow), past: past.map(withFollow), calledOff: calledOffRows, open, copies: [...rows.filter((r) => r.state !== 'Draft' || r.ended).sort((a, b) => b.at.localeCompare(a.at)).map((r) => ({ id: r.id, label: `${r.title} · ${r.day}`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes })).slice(0, 20), ...offRows.map((r) => ({ id: r.id, label: `${r.title} · ${r.day} · Cancelled`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes }))], roster: byLastName(roster).map((r) => r.id), firstRun: plans.length === 0, zone, plansRead: { shown: plans.length, total: plansRes.count ?? plans.length }, helperOn: (await helperRead).on },
   };
 }
+
+/** How long after its day a called-off practice's plan keeps its row on Home. */
+const CALLED_OFF_DAYS = 14;
 
 /** Run's window opens this long before the start (PlanRun's runPhase): from then Home's Up next is On now. */
 const RUN_LEAD_MS = 2 * 60 * 60_000;

@@ -19233,6 +19233,17 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130656,
+    "page": "P013",
+    "category": 6,
+    "item": 56,
+    "name": "PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED",
+    "chCode": "CH-13287",
+    "meaning": "Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130690,
     "page": "P013",
     "category": 6,

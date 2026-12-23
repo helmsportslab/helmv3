@@ -38,7 +38,8 @@ export interface ChPracticeTemplate {
   name: string;
   kind: 'session' | 'block' | 'week';
   minutes: number | null;
-  body: PlanBodyV2;
+  /** Null when the saved template can't be opened: it is listed with why, and can't start a plan (PRAC-C13). */
+  body: PlanBodyV2 | null;
 }
 export interface ChRosterRow {
   id: string;

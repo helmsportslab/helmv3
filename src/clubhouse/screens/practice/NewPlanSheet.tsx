@@ -79,7 +79,7 @@ const closestStarter = (window: number | null | undefined) => (window ? [...PLAN
  * Create is one server call (`createPracticePlan`, R2): the practice and its plan are made together or not at all. The plan is titled from
  * its source (R5), starts on today's roster (R6) and its groups cover every station (R7). `preview`: a press closes the sheet and reaches no server.
  */
-export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now, initialEvent, initialStart, preview = false, template = null, templateFailed = false, templates = [], templatesFailed = false, savedGroups = [], helper = true }: {
+export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now, initialEvent, initialStart, initialCopy = null, preview = false, template = null, templateFailed = false, templates = [], templatesFailed = false, savedGroups = [], helper = true }: {
   open: boolean;
   onClose: () => void;
   events: ChPracticeEvent[];
@@ -92,6 +92,8 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   initialEvent?: string | null;
   /** First run's three starts open the sheet on the one picked. */
   initialStart?: NewPlanStart;
+  /** The plan to repeat, when the coach came from it (a cancelled practice's plan, PRAC-C10). */
+  initialCopy?: string | null;
   preview?: boolean;
   /** Use on a template (Templates page): the sheet opens on it. */
   template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null;
@@ -132,12 +134,13 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const firstStart = (): StartKind => {
     if (passedStarter) return 'starter';
     if (template) return 'template';
+    if (copies.some((c) => c.id === initialCopy)) return 'repeat';
     if (initialStart === 'copy' && copies.length) return 'repeat';
     if (initialStart === 'blank' || initialStart === 'ask') return initialStart;
     return defaultStart({ copies: copies.length, helper });
   };
   const [start, setStart] = useState<StartKind>(firstStart);
-  const [copyId, setCopyId] = useState<string | null>(null);
+  const [copyId, setCopyId] = useState<string | null>(initialCopy);
   // Use on a team template (Templates page) opens on that template, not on whichever sorts first.
   const [templateId, setTemplateId] = useState<string | null>(() => (template && !PLAN_STARTERS.some((st) => st.name === template.name) ? (templates.find((t) => t.name === template.name)?.id ?? PASSED) : null));
   const [starterId, setStarterId] = useState<string | null>(passedStarter?.id ?? null);
@@ -297,6 +300,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
 
         <section className="ch-prc-new__sec" aria-labelledby={`${ids}-s`}>
           <h3 id={`${ids}-s`}>Start from</h3>
+          {initialCopy && !copies.some((c) => c.id === initialCopy) && <RefreshNotice code="CH-13287" title="That plan can’t be copied from here" body="Pick another way to start." />}
           {templateFailed && !template && <RefreshNotice code="CH-13286" title="Your template didn’t load" body="Pick another way to start, or try again." />}
           <div className="ch-prc-grp" role="radiogroup" aria-label="Start from">
             {copies.length > 0 && copy && (

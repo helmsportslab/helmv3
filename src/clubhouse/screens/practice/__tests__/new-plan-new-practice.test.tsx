@@ -169,3 +169,16 @@ describe('New plan with practices to plan', () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe('New plan opened from a cancelled practice’s plan (PRAC-C10)', () => {
+  it('opens on that plan, not on the last one for the weekday', async () => {
+    sheet(open, { copies, initialCopy: 'c-fri' });
+    expect(screen.getByRole('combobox', { name: 'Which plan', hidden: true })).toHaveProperty('value', 'c-fri');
+    fireEvent.click(createButton());
+    await waitFor(() => expect(copy).toHaveBeenCalledWith({ planId: 'c-fri' }));
+  });
+  it('says so when that plan isn’t one it can copy', () => {
+    sheet(open, { copies, initialCopy: 'gone' });
+    expect(screen.getByText('That plan can’t be copied from here')).toBeTruthy();
+  });
+});

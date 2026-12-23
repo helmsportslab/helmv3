@@ -422,10 +422,15 @@ function keyedStops(stops: readonly PathStop[]): Map<string, PathStop> {
 const bringWords = (bring: PlanBodyV2['bring']): string => bring.map((b) => (b.qty > 1 ? `${b.qty} ${b.item}` : b.item)).join(', ');
 const bringKey = (bring: PlanBodyV2['bring']): string => bring.map((b) => `${b.item.trim().toLowerCase()}|${b.qty}`).sort().join('\n');
 
+/** When a player has to be there (PRAC-C5): the start less the minutes the coach asked for. Null when that is the start itself. */
+export function arriveAt(body: Pick<PlanBodyV2, 'arrivalBufferMin'>, eventStart: Date): Date | null {
+  return body.arrivalBufferMin > 0 ? new Date(eventStart.getTime() - body.arrivalBufferMin * 60_000) : null;
+}
+
 /** One player's lines between two versions. One line per stop: where to be comes before when, and when before what. */
 function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventStart: Date, zone: string, drills: { prev: ReadonlyMap<string, PlanBlock>; next: ReadonlyMap<string, PlanBlock> }): string[] {
   const lines: string[] = [];
-  if (prev.arrivalBufferMin !== next.arrivalBufferMin) lines.push(`Be there at ${clock(new Date(eventStart.getTime() - next.arrivalBufferMin * 60_000), zone)}`);
+  if (prev.arrivalBufferMin !== next.arrivalBufferMin) lines.push(`Be there at ${clock(arriveAt(next, eventStart) ?? eventStart, zone)}`);
   const was = prev.groups.find((g) => g.players.includes(player));
   const now = next.groups.find((g) => g.players.includes(player));
   // A group remade with the same name, or renamed with the same players, is the same group to a player.

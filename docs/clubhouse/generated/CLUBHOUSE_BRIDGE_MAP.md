@@ -170,7 +170,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
-| P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
+| P013 | 6 | 13 | — | 34 | 3 | 50 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 238 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
 | P016 | 33 | 2 | 1 | 30 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 147 |
@@ -1915,6 +1915,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 130653 | CH-13017 | 06 Server / system error | `COACHHELM_READS_WRONG_ON_THE_ANALYSTS_CARD` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads: Wrong (with its reason) on the analyst's card fails |
 | 130654 | CH-13215 | 06 Server / system error | `COACHHELM_READS_THE_COACHS_TEAM_READS_PAGE` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads (`coachhelm_reads_v1`): the coach's Team reads page (`?view=team-reads`) did not load (the roster, the names or the saved reads) |
 | 130655 | CH-13216 | 06 Server / system error | `COACHHELM_READS_THE_PLAYERS_OWN_READ_ON` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads: the player's own read on Your week did not load (their team membership or the saved read) |
+| 130656 | CH-13287 | 06 Server / system error | `PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED` | implemented | Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10) |
 | 130690 | CH-13285 | 06 Server / system error | `WHATS_NEW_ONE_OR_TWO_KINDS_DONT` | implemented | What’s new: one or two kinds don’t load (insights, patterns or the roster behind them, focus areas) while the rest answered (GAP-S-02) |
 | 130691 | CH-13286 | 06 Server / system error | `PRACTICE_ONE_PART_OF_A_PAGE_DOESNT` | implemented | Practice: one part of a page doesn’t load: the team's plan format (on a plan, or on Plan format), a saved template picked for New plan, or part of the drill bank (GAP-S-03, GAP-S-07, GAP-S-28, GAP-S-37) |
 | 130701 | CH-13901 | 07 Network / offline | `AN_INSIGHT_IS_DISMISSED` | implemented | An insight is dismissed |

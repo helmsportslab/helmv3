@@ -2,7 +2,7 @@ import type { PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model
 import type { PlayerStop } from '../screens/coachhelm/plan/player/PlayerPractice';
 
 /** What Practice draws: plain data, so a preview can hand it over without a read. */
-export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done';
+export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done' | 'Cancelled';
 
 export interface ChPracticeRow {
   id: string;
@@ -93,6 +93,8 @@ export interface ChPracticeHome {
   drafts: ChPracticeRow[];
   published: ChPracticeRow[];
   past: ChPracticeRow[];
+  /** Plans of practices the coach called off: still to come, or within two weeks after their day. Players can’t open these (PRAC-C10). */
+  calledOff?: ChPracticeRow[];
   /** This and next week's practices without a plan, for New plan. */
   open: ChPracticeEvent[];
   /** Plans to copy, newest first: their bodies stay on the server until picked. Title, weekday and minutes pick and size the repeat (RULES R3 to R5). */

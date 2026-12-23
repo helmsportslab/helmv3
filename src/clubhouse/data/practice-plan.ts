@@ -2,7 +2,7 @@ import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { formatWith } from '../lib/dates';
 import { createClient } from '@/lib/supabase/server';
-import { parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { arriveAt, parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillDrift, drillKey, layoutDrillRefs, rosterGaps, rosterOut, shortenedOverrun, versionDrills, versionEventEnd, type DrillCard, type DrillDrift, type DrillSnapshot, type Overrun } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow } from '@/lib/golf/practice-db';
 import { withLiveLines } from '@/lib/golf/practice-live-version';
@@ -220,7 +220,7 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
     draftOver: end ? Math.max(0, Math.ceil((draftEnd - end.getTime()) / 60_000)) : 0,
     roster: { out: out.map((id) => ({ id, name: ctx.names.get(id) || 'A player' })), missing: gaps.missing.length, ungrouped: gaps.ungrouped.length },
     names: ctx.names,
-    status: { planId, title: row.title ?? 'Practice plan', version: row.version, status: row.status === 'published' ? 'published' : 'draft', edited: editedAfterPublish(row), seen, publishedLine: row.status === 'published' ? state : null, schedule: row.publish_at ? { at: row.publish_at, zone } : null },
+    status: { planId, teamId: row.team_id, title: row.title ?? 'Practice plan', version: row.version, status: row.status === 'published' ? 'published' : 'draft', edited: editedAfterPublish(row), seen, publishedLine: row.status === 'published' ? state : null, schedule: row.publish_at && !ctx.cancelled ? { at: row.publish_at, zone } : null, cancelled: ctx.cancelled },
   };
   return { status: 'ready', coach, formatFailed, plan: sheet(body, draftTitle, namesOf(bankName, frozenName)) };
 }
@@ -279,6 +279,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
   const nextAt = nowAt >= 0 ? nowAt + 1 : mine.stops.findIndex((s) => s.start > now);
   const day = formatWith(start, { weekday: 'long', timeZone: zone });
   const end = ctx.event.end_time ? new Date(ctx.event.end_time) : null;
+  const arrive = arriveAt(body, start);
   const frozen = versionDrills(row.body);
   return {
     status: 'ready',
@@ -287,7 +288,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
       context: day,
       starts: { at: +start, time: formatWith(start, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }) },
       title: row.title || 'Practice plan',
-      when: [end ? `${clockOf(start)} to ${clockOf(end)}` : clockOf(start), body.place || ctx.event.location].filter(Boolean).join(' · '),
+      when: [end ? `${clockOf(start)} to ${clockOf(end)}` : clockOf(start), arrive && `Be there at ${clockOf(arrive)}`, body.place || ctx.event.location].filter(Boolean).join(' · '),
       focus: body.focus,
       group: group ? { name: group.name, me: (ctx.names.get(playerId) ?? '').split(' ')[0] || undefined, mates: group.players.filter((p) => p !== playerId).map((p) => (ctx.names.get(p) ?? '').split(' ')[0]!).filter(Boolean) } : null,
       stops: mine.stops.map((s, i) => {

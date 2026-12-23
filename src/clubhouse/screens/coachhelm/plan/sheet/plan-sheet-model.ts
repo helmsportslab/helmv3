@@ -1,6 +1,6 @@
 import { formatWith, partsWith } from '../../../../lib/dates';
 import { drillKey } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
-import { autoGrid, gridOf, leftOutOfPairings, NO_PAIRING, type DrillRef, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { arriveAt, autoGrid, gridOf, leftOutOfPairings, NO_PAIRING, type DrillRef, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { initials } from '../../../../lib/format';
 import { fmtMinutes } from '../../../practice/builder/builder-model';
 
@@ -96,6 +96,7 @@ export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, Pla
   // No practice picked yet: the sheet says it doesn't know the day and the times. It never makes them up from now.
   const parts = input.start && zone ? partsWith(input.start, { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }) : [];
   const dated = !!input.start && !!zone;
+  const arrive = input.start && dated ? arriveAt(body, input.start) : null;
   const runBy = (coach: string | null, drill: DrillRef | null): { coach?: string; drill?: string } => {
     const by = coach ? initials(coach) : '';
     const name = drill ? input.drills?.get(drillKey(drill)) : undefined;
@@ -154,7 +155,7 @@ export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, Pla
     dayNum: parts.find((p) => p.type === 'day')?.value ?? BLANK,
     monthWord: (parts.find((p) => p.type === 'month')?.value ?? '').toUpperCase(),
     meta: [
-      { label: 'Time', value: input.end ? `${clock(input.start, zone)} to ${clockFull(input.end, zone)}` : clockFull(input.start, zone) },
+      { label: 'Time', value: `${input.end ? `${clock(input.start, zone)} to ${clockFull(input.end, zone)}` : clockFull(input.start, zone)}${arrive ? `, be there at ${clock(arrive, zone)}` : ''}` },
       { label: 'Place', value: body.place || BLANK },
       { label: 'Coaches', value: input.coaches.join(', ') || BLANK },
     ],

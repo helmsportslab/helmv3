@@ -7,6 +7,7 @@ import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import type { PracticeResult } from './practice-plans';
+import { parsePlanBody, totalMinutes } from '@/lib/coachhelm/v3/practice-plan/model';
 import { libraryDrillCopy } from '@/lib/coachhelm/v3/practice-plan/library-kinds';
 
 export interface DrillInput {
@@ -130,10 +131,15 @@ async function deleteGroupImpl(input: { teamId: string; groupId: string }): Prom
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }
 
-async function duplicateTemplateImpl(input: { teamId: string; name: string; kind: 'session' | 'block'; minutes: number; body: unknown }): Promise<PracticeResult<{ id: string }>> {
+/** A template's minutes are its body's own, never the caller's, and a body that can't be read back is refused, not stored (PRAC-C13). */
+async function saveTemplateImpl(input: { teamId: string; name: string; kind: 'session' | 'block'; body: unknown }): Promise<PracticeResult<{ id: string }>> {
+  const name = input.name.trim().slice(0, 60);
+  if (!name) return { success: false, error: 'Name it, up to 60 characters.', code: 'CH-17112' };
+  const body = parsePlanBody(input.body);
+  if (!body) return { success: false, error: 'This plan couldn’t be saved as a template.', code: 'CH-17006' };
   const { sb, userId } = await who();
   if (!userId) return { success: false, error: 'Not signed in.' };
-  const { data, error } = await practiceTables(sb).from('golf_practice_templates').insert({ team_id: input.teamId, name: input.name.trim().slice(0, 60), kind: input.kind, minutes: input.minutes, body: input.body, created_by: userId }).select('id').single();
+  const { data, error } = await practiceTables(sb).from('golf_practice_templates').insert({ team_id: input.teamId, name, kind: input.kind, minutes: totalMinutes(body.variants.main), body, created_by: userId }).select('id').single();
   if (error || !data) return { success: false, error: 'Couldn’t save the template.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: (data as { id: string }).id };
 }
@@ -155,7 +161,7 @@ async function deleteTemplateImpl(input: { teamId: string; templateId: string })
 const observedUpdate = withAdminObserved('updateTeamDrill', { sport: 'golf', feature: 'practice_plans' }, updateTeamDrillImpl);
 const observedSaveGroup = withAdminObserved('savePracticeGroup', { sport: 'golf', feature: 'practice_plans' }, saveGroupImpl);
 const observedDeleteGroup = withAdminObserved('deletePracticeGroup', { sport: 'golf', feature: 'practice_plans' }, deleteGroupImpl);
-const observedDuplicate = withAdminObserved('savePracticeTemplate', { sport: 'golf', feature: 'practice_plans' }, duplicateTemplateImpl);
+const observedSaveTemplate = withAdminObserved('savePracticeTemplate', { sport: 'golf', feature: 'practice_plans' }, saveTemplateImpl);
 const observedRename = withAdminObserved('renamePracticeTemplate', { sport: 'golf', feature: 'practice_plans' }, renameTemplateImpl);
 const observedDeleteTemplate = withAdminObserved('deletePracticeTemplate', { sport: 'golf', feature: 'practice_plans' }, deleteTemplateImpl);
 export async function updateTeamDrill(input: DrillInput & { drillId: string }) {
@@ -167,8 +173,8 @@ export async function savePracticeGroup(input: GroupInput) {
 export async function deletePracticeGroup(input: { teamId: string; groupId: string }) {
   return observedDeleteGroup(input);
 }
-export async function savePracticeTemplate(input: { teamId: string; name: string; kind: 'session' | 'block'; minutes: number; body: unknown }) {
-  return observedDuplicate(input);
+export async function savePracticeTemplate(input: { teamId: string; name: string; kind: 'session' | 'block'; body: unknown }) {
+  return observedSaveTemplate(input);
 }
 export async function renamePracticeTemplate(input: { teamId: string; templateId: string; name: string }) {
   return observedRename(input);

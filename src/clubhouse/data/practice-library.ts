@@ -165,8 +165,9 @@ export async function loadTemplates(teamId: string): Promise<ChLibraryLoad<ChPra
     return { status: 'failed' };
   }
   const rows = (data ?? []) as Array<{ id: string; name: string; kind: ChPracticeTemplate['kind']; minutes: number | null; body: unknown }>;
-  return { status: 'ready', data: rows.flatMap((r) => {
+  return { status: 'ready', data: rows.map((r) => {
     const body = parsePlanBody(r.body);
-    return body ? [{ id: r.id, name: r.name, kind: r.kind, minutes: r.minutes, body }] : [];
+    if (!body) log('templates.unreadable', new Error(`Template ${r.id} can’t be opened`));
+    return { id: r.id, name: r.name, kind: r.kind, minutes: r.minutes, body };
   }) };
 }

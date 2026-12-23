@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyPlanBody, deletePracticePlan } from '@/app/golf/actions/practice-plans';
@@ -23,6 +23,7 @@ import type { PlanPartData } from '../../coachhelm/plan/PlanCard';
 import { pdfFailedToast, printPlan } from '../../coachhelm/plan/PrintPlan';
 import { toSheetModel } from '../../coachhelm/plan/sheet/plan-sheet-model';
 import { PracticeSheet } from '../PracticeSheet';
+import { SaveTemplateSheet } from '../SaveTemplateSheet';
 import { PublishAtOption } from '../ScheduledPublish';
 import { addBlock, blocksOf, copyBody, fmtMinutes, keyOfDrill, makeBlock, moveBlockTo, patchBlock, removeBlock, splitGroups, syncStations, totalOf } from './builder-model';
 import { applyBlockDone, BlockSheet, type BlockDone, type BlockDraft } from './BlockSheet';
@@ -102,6 +103,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [asPlayer, setAsPlayer] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  const [askTemplate, setAskTemplate] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [askLeave, setAskLeave] = useState(false);
   const [lose, setLose] = useState<{ unsaved: boolean; ghosts: number }>({ unsaved: false, ghosts: 0 });
@@ -462,6 +464,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const moreItems: MenuItem[] = [
     { label: 'Preview as a player', icon: Eye, onSelect: () => setAsPlayer(true) },
     { label: 'Print or share', icon: Printer, onSelect: printIt },
+    { label: 'Save as template', icon: BookmarkPlus, onSelect: () => setAskTemplate(true) },
     ...(data.publishAt !== undefined ? [{ label: publishesAt ? `Publishes ${publishesAt}` : 'Publish later', icon: Clock, onSelect: () => setLater(true) } as MenuItem] : []),
     ...(data.helperOn ? [{ label: 'Change with CoachHelm', icon: Sparkles, onSelect: () => setSheet('helm') } as MenuItem] : []),
     ...(!publish.republish ? ([{ kind: 'separator' }, { label: 'Delete draft', icon: Trash2, danger: true, feel: 'warning', onSelect: () => setAskDelete(true) }] as MenuItem[]) : []),
@@ -510,6 +513,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {lose.unsaved && <p className="ch-prc-note">Your latest changes haven’t saved. If you leave now, they’re lost.</p>}
         {lose.ghosts > 0 && <p className="ch-prc-note">{lose.ghosts === 1 ? 'CoachHelm’s suggestion isn’t in the plan. If you leave now, it’s gone.' : `CoachHelm’s ${plural(lose.ghosts, 'suggestion')} aren’t in the plan. If you leave now, they’re gone.`}</p>}
       </PracticeSheet>
+      {askTemplate && <SaveTemplateSheet onClose={() => setAskTemplate(false)} teamId={data.teamId} name={title} plan={() => body} preview={previewing} />}
       <PracticeSheet open={askDelete} onClose={() => setAskDelete(false)} title="Delete this draft?" actionLabel="Delete" danger onAction={() => void doDelete()} busy={deleting} code="CH-13082">
         <p className="ch-prc-note">This can’t be undone. A plan with players’ scores is kept.</p>
       </PracticeSheet>
@@ -583,7 +587,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           ) : active ? (
             <BlockEditor key={active.id} block={active} body={body} layout={view} onChange={(n) => editBlock(active.id, n)} onSplit={(n) => setBody((b) => splitGroups(b, n))} onOpenGroups={openWho} onDuplicate={() => duplicate(active)} onDelete={() => deleteBlock(active.id)} {...blockEditor(active, 'inspector')} />
           ) : (
-            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} who={whoPage} onWho={setWhoPage} saveWords={deskSave} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
+            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} who={whoPage} onWho={setWhoPage} saveWords={deskSave} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onSaveTemplate={() => setAskTemplate(true)} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
           )}
         </aside>
       </div>

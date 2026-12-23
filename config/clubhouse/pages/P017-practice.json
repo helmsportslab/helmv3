@@ -352,13 +352,14 @@
       "id": "ACT-P017-SAVE-TEMPLATE",
       "label": "Save, rename or delete a template",
       "component": "src/clubhouse/screens/practice/LibraryPages.tsx",
-      "handler": "TemplatesPage's template menu",
+      "handler": "TemplatesPage's template menu; SaveTemplateSheet from the builder and the plan page",
       "service": "src/app/golf/actions/practice-library.ts#savePracticeTemplate",
       "data": [
         "golf_practice_templates"
       ],
       "tests": [
-        "src/clubhouse/screens/practice/__tests__/library-pages.test.tsx"
+        "src/clubhouse/screens/practice/__tests__/library-pages.test.tsx",
+        "src/clubhouse/screens/practice/builder/__tests__/save-template.test.tsx"
       ]
     },
     {

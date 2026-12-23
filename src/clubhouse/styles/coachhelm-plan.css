@@ -1228,24 +1228,6 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   /* L-080: a centred caption breaks into even lines, never "…or Excel" over a lone "file.". */
   text-wrap: balance;
 }
-.ch-cpv .lrn .r {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  color: var(--ch-green-600);
-}
-.ch-cpv .lrn .r span {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-cpv .lrn .ft {
-  padding: 2px 16px 12px;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
 .ch-cpv .smpw {
   position: relative;
   display: grid;
@@ -1890,7 +1872,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 
 /* Plan format: the page edge every other page uses; the desk head. */
 .ch-cpv-fmt { padding-inline: var(--ch-page-x-phone); }
-/* The format, then what it learns: one column on a phone. */
+/* The format card: the page's width on a phone, a form's width on a Mac. */
 .ch-cpv-fmt__cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1998,9 +1980,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   }
   /* The way back and the title where every detail page's are (tokens.css, --ch-page-back-top; the page's 20px gap). */
   .ch-cpv-fmt > .ch-backlink { margin-block: calc(var(--ch-page-back-top) - var(--ch-page-top-no-eyebrow)) calc(var(--ch-back-to-title) - var(--ch-back-link-h) - 12px - 20px); }
-  .ch-cpv-fmt__cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
-  /* L-046: the two cards share one height, not 386 against 403. */
-  .ch-cpv-fmt__cols { align-items: stretch; }
+  .ch-cpv-fmt__cols { grid-template-columns: minmax(0, 720px); gap: 20px; }
   /* The key hugs its label, beside what it does; the hint lines up under the words. */
   .ch-cpv-fmt .fintro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ch-cpv-fmt .fintro .art-h { padding-block: 16px; }

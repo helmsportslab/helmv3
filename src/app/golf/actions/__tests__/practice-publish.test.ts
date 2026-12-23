@@ -66,6 +66,15 @@ describe('publishPracticePlan', () => {
     expect(vi.mocked(fanOutPracticePlan).mock.calls[0]![2]).toBe('published');
   });
 
+  it('the first alert says when to be there, not only when it starts (PRAC-C5)', async () => {
+    rpc.mockResolvedValue(published(1, true));
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' });
+    expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls.at(-1)!)).toMatch(/2:00\sPM, be there at 1:45\sPM · You start on Range/);
+    plan = { ...plan, body: { ...nested('Range'), arrivalBufferMin: 0 } };
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' });
+    expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls.at(-1)!)).toMatch(/2:00\sPM · You start on Range/);
+  });
+
   it('a republish diffs against the frozen version and sends the RPC strings', async () => {
     plan = { ...plan, version: 4, published_version: 1, body: nested('Back green') };
     liveBody = frozen('Range');

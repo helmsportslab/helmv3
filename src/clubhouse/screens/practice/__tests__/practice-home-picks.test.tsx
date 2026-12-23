@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeUpNext } from '../../../data/practice-home-shape';
 import { PP_PLAN_PART } from '../../../preview/fixtures-practice-plan';
@@ -164,5 +164,14 @@ describe('PRAC-C3: a player sees a practice that has no plan yet', () => {
     render(<PlayerPracticeHome data={{ next: null, waiting, week: [], upcoming: [row, { ...row, id: 'p3', title: 'Lag day', line: '2:00 Warm-up', state: 'Published', href: '/p/3' }], past: [] }} />);
     expect(screen.getByText('No plan yet').closest('a')).toBeNull();
     expect(screen.getByText('Lag day').closest('a')?.getAttribute('href')).toBe('/p/3');
+  });
+});
+
+describe('called-off practices (PRAC-C10)', () => {
+  it('lists their plans under their own heading, said as cancelled', () => {
+    const off = { id: 'p7', day: 'Thu, Nov 19', title: 'Lag and wedges', time: '3:00 to 5:00 PM', line: '', state: 'Cancelled' as const, href: '/golf/dashboard/practice/plan/p7' };
+    render(<PracticeHome data={{ ...home(up({})), calledOff: [off] }} />);
+    expect(screen.getByRole('heading', { name: 'Cancelled' })).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Cancelled' })).getByRole('link', { name: /Lag and wedges/ }).getAttribute('href')).toBe(off.href);
   });
 });
