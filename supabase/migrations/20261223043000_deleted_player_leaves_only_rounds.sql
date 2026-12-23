@@ -124,7 +124,8 @@ as $$
         ('golf_tournament_entry_notes', 'player_id', 'delete'),
         ('golf_tournament_player_notes', 'player_id', 'delete'),
         ('golf_tournament_reflections', 'player_id', 'delete'),
-        ('golf_tournament_score_notes', 'player_id', 'delete')
+        ('golf_tournament_score_notes', 'player_id', 'delete'),
+        ('golf_trip_travelers', 'player_id', 'delete')
 $$;
 
 comment on function helm_private.golf_player_unlink_rules() is

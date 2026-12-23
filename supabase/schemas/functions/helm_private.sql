@@ -248,7 +248,8 @@ CREATE OR REPLACE FUNCTION "helm_private"."golf_player_unlink_rules"() RETURNS T
         ('golf_tournament_entry_notes', 'player_id', 'delete'),
         ('golf_tournament_player_notes', 'player_id', 'delete'),
         ('golf_tournament_reflections', 'player_id', 'delete'),
-        ('golf_tournament_score_notes', 'player_id', 'delete')
+        ('golf_tournament_score_notes', 'player_id', 'delete'),
+        ('golf_trip_travelers', 'player_id', 'delete')
 $$;
 
 ALTER FUNCTION "helm_private"."golf_player_unlink_rules"() OWNER TO "postgres";
