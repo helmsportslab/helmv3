@@ -14605,6 +14605,18 @@
     },
     {
       "source": "calendar_events",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recurring-events.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
       "target": "team_operations",
       "kind": "feature_relation",
       "evidence": [
@@ -15325,6 +15337,33 @@
           "kind": "rpc_call",
           "path": "src/clubhouse/data/live-rounds.ts",
           "anchor": "sg_scale_for_player"
+        }
+      ]
+    },
+    {
+      "source": "clubhouse",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-calendar.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/tournament-refusals.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/tournaments/refusals.ts",
+          "anchor": "src/lib/moderation/word-filter"
         }
       ]
     },
@@ -25525,6 +25564,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/player-hub-data.ts",
           "anchor": "src/app/golf/actions/player-notifications"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/moderation/word-filter"
         }
       ]
     },
@@ -30361,6 +30405,18 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "team_operations",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/__tests__/travel.test.ts",
+          "anchor": "src/lib/moderation/word-filter"
         }
       ]
     },
