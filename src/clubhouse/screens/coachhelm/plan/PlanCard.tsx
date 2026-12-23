@@ -95,7 +95,8 @@ function changedBlocks(before: PlanPartData | undefined, now: PlanPartData): str
 
 const DEFAULT = 'Practice plans';
 const FIELD_MAX = 60;
-const NO_CLAIM = 'Routine. No claim.';
+/** Under a block with no read behind it and no note of its own. */
+const NO_CLAIM = 'Not based on a stat.';
 /** Ways to change this plan: from its own length, and nothing that names an event it isn't for. */
 export function refineChips(minutes: number): string[] {
   const hours = Math.floor((minutes - 1) / 60);
@@ -399,7 +400,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       </div>
       <div className="fdock">
         {!saveOn ? (
-          <p className="inert fnote">Comes with the Practice tab</p>
+          <p className="inert fnote">This plan can’t be saved here. Ask for it again.</p>
         ) : (
           <>
             {state.k === 'failed' && error && <InlineNotice title="That didn’t save" body={error} />}
@@ -580,7 +581,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
             {state.k === 'undone' ? (
               <p className="inert">Removed. Nothing was saved.</p>
             ) : !saveOn ? (
-              <p className="inert">Comes with the Practice tab</p>
+              <p className="inert">This plan can’t be saved here. Ask for it again.</p>
             ) : state.k === 'saved' ? (
               <div className="savedw">
                 <div className="saved" role="status">
