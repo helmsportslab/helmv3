@@ -116,6 +116,30 @@ describe('a pushed route page let go by the back swipe (MOTION-AND-VISUAL 3.3)',
     expect(home!.options.duration).toBe(182);
   });
 
+  it('a second finger mid swipe brings the page home from where it was, not in one jump (ALL-C19)', async () => {
+    await setup();
+    let t = 1000;
+    touch('touchstart', 8, t);
+    for (const x of [40, 90, 130]) touch('touchmove', x, (t += 120));
+    const two = new Event('touchmove', { bubbles: true, cancelable: true });
+    Object.defineProperty(two, 'touches', { value: [{ clientX: 130, clientY: 400 }, { clientX: 200, clientY: 400 }] });
+    page().dispatchEvent(two);
+    const home = calls.find((c) => c.el === page());
+    expect(home).toBeDefined();
+    expect(home!.keyframes[0]!.translate).not.toBe('0px 0');
+    expect(home!.keyframes.at(-1)).toMatchObject({ translate: '0px 0' });
+  });
+
+  it('a page that leaves mid swipe starts no slide of its own', async () => {
+    await setup();
+    touch('touchstart', 8, 1000);
+    for (const [i, x] of [40, 90, 130].entries()) touch('touchmove', x, 1120 + i * 120);
+    const el = page();
+    (await import('@testing-library/react')).cleanup();
+    expect(calls.filter((c) => c.el === el)).toEqual([]);
+    expect(el.style.translate).toBe('');
+  });
+
   it('crossing the mark and back fires no haptic', async () => {
     await setup();
     let t = 1000;
@@ -153,5 +177,24 @@ describe('a Back that is refused with no signal (every-page-01)', () => {
 
   it('a Back that was let through waits for its page, as before', async () => {
     expect(await tapBack(() => {})).toHaveLength(1);
+  });
+});
+
+describe('Back tapped twice while its page slides away (RND-C29)', () => {
+  it('goes back once, and the bar answers again once the page it uncovered is there', async () => {
+    const nav = await setup();
+    const back = document.querySelector<HTMLButtonElement>('.ch-pbar__back')!;
+    const pressed = vi.fn();
+    back.addEventListener('click', pressed);
+    const tap = () => back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    tap();
+    tap();
+    expect(pressed).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 312 + 80 + 20));
+    tap();
+    expect(pressed).toHaveBeenCalledTimes(1);
+    nav.chNavShown('/golf/dashboard/roster');
+    tap();
+    expect(pressed).toHaveBeenCalledTimes(2);
   });
 });

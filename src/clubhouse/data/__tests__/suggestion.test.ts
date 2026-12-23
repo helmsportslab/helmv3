@@ -27,6 +27,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/golf/dashboard-request-cache', () => ({
   resolveCoachActiveTeamForRequest: async () => ({ status: 'ok', teamId: 'team-1' }),
+  readTeamForRequest: async () => ({ data: m.teamName ? { name: m.teamName } : null, error: null }),
   getActivePlayerTeamMembership: async () => ({ data: { team_id: 'team-1', golf_teams: { id: 'team-1', name: m.teamName } }, error: null }),
 }));
 vi.mock('@/lib/auth/rate-limit', () => ({ checkRateLimit: m.rate }));

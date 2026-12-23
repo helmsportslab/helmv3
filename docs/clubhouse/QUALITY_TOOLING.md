@@ -189,12 +189,16 @@ the build manifest's runtime plus every server-component entry's chunks in
 each page's client reference manifest, gzipped at level 9. `own KB` is what a
 route adds beyond the chunks every listed route shares, which is where a
 route-level split shows. `--chunks` lists a route's chunks with the client
-modules that pull each in. It is an npm script only: it is not yet in a
-required workflow, because on 15 Nov 2026 every Clubhouse route was over
-300 KB (the runtime alone, PostHog, Sentry and Supabase in the root layout, is
-278 KB; the shell every route shares is 848 KB). Run it after `next build` in
-the CI `Next build` job with `--report-only` first, then as a gate once the
-shared shell is under budget.
+modules that pull each in. On 15 Nov 2026
+every Clubhouse route was over 300 KB (the runtime alone, PostHog, Sentry and
+Supabase in the root layout, is 278 KB; the shell every route shares is 848 KB).
+
+So CI holds each route to its own recorded size instead (ALL-C10): after the
+build, `ci.yml` runs it with `--ceilings config/clubhouse/route-js-ceilings.json`.
+A route that grew past its size fails, and so does a new route nobody recorded.
+After a finished build, add `--record` to write the sizes down: it lowers and
+adds, never raises. While the file names no route, the step says so and holds
+nothing.
 
 ## Tooling verification — 2026-10-06
 
