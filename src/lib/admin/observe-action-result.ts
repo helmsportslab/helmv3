@@ -58,6 +58,9 @@ const EXPECTED_SOFT_FAILURE_PATTERNS: readonly RegExp[] = [
   // this client read it, and the round screen prompts a reload. Expected
   // concurrency, the same class as 'busy' above (swap audit §16).
   /^conflict$/i,
+  // ANNOUNCEMENT_CHANGED (lib/golf/announcement-version.ts): the coach edited the post after this player's page read it.
+  // Nothing is saved, and the Hub shows the new words to read before the next tap. The same class as 'conflict'.
+  /^this post changed\. read it again[.!]?$/i,
   // A6 (2026-09-02): moved OUT of USER_INPUT_REJECTION_PATTERNS below —
   // unlike the neighbouring qualifier-lifecycle messages there
   // (still-open-with-a-cap, already-submitted), this one is reached while a
