@@ -4918,6 +4918,10 @@
         "definedIn": "supabase/migrations/20261031150000_golf_conversation_pins.sql"
       },
       {
+        "id": "golf_report_coachhelm_answer",
+        "definedIn": "supabase/migrations/20261223200000_coachhelm_harmful_answers_and_chat_team.sql"
+      },
+      {
         "id": "golf_report_message",
         "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
       },
@@ -17339,6 +17343,18 @@
     },
     {
       "source": "coachhelm_ai",
+      "target": "golf_report_coachhelm_answer",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "golf_report_coachhelm_answer"
+        }
+      ]
+    },
+    {
+      "source": "coachhelm_ai",
       "target": "golf_round_lifecycle",
       "kind": "feature_relation",
       "evidence": [
@@ -17361,6 +17377,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-data.ts",
           "anchor": "src/lib/golf/player-profiles"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/golf/report-alert"
         },
         {
           "kind": "import_graph",
@@ -17905,6 +17926,11 @@
       "target": "team_communications",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/golf/user-blocks"
+        },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-practice-plans.ts",
@@ -19620,6 +19646,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/report-alert.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/report-alert.ts",
+          "anchor": "src/lib/admin/digest/transport"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/round-review/deterministic-review.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -20735,6 +20771,18 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/round-submit.ts",
           "anchor": "submit_round_atomic"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/report-alert.ts",
+          "anchor": "src/lib/golf/user-blocks"
         }
       ]
     },
@@ -25807,6 +25855,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/qualifying/chat-push.ts",
+          "anchor": "src/lib/supabase/untyped"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/qualifying/loader.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         }
@@ -28831,11 +28884,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/message-safety.ts",
-          "anchor": "src/lib/admin/digest/transport"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/app/golf/actions/messages.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -29234,6 +29282,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/communication.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/golf/report-alert"
         },
         {
           "kind": "import_graph",
