@@ -19,7 +19,8 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
 import { formatFixed } from '../lib/format';
-import { formatClock, formatWith, weekdayShortUtc } from '../lib/dates';
+import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
+import { dayMonth } from './home-trips';
 
 export { legRows } from './leg-rows';
 export type { ChLegKey, ChPlayerLeg } from './leg-rows';
@@ -373,7 +374,7 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const titleOf = new Map(parsed.rows.map((e) => [e.event_id, e.title]));
   const replies: ChAskItem[] = [...open]
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
-    .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz) }));
+    .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz, input.now ?? new Date()) }));
   const posts: ChAskItem[] = [...toAck]
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
     .map((a) => ({ kind: 'ack', id: a.id, title: a.title?.trim() || 'Post from your coach', body: firstLine(a.body) }));
@@ -390,11 +391,17 @@ function firstLine(body: unknown): string | null {
   return line ? (line.length > 90 ? `${line.slice(0, 89).trimEnd()}…` : line) : null;
 }
 
-/** "Fri · 8:42 AM", or "Sat · all day", on the team's clock (the client restyles the time for a 24-hour reader). */
-function askWhen(start: string, allDay: boolean, tz: string): string {
-  if (allDay) return `${weekdayShortUtc(`${start.slice(0, 10)}T12:00:00Z`)} · all day`;
+/**
+ * "Fri · 8:42 AM", "Sat · all day", or "Fri, Jan 15 · 10:00 AM" past the next six days, on the team's clock (the client restyles
+ * the time for a 24-hour reader). Exported for its test.
+ */
+export function askWhen(start: string, allDay: boolean, tz: string, now: Date): string {
   const at = new Date(start);
-  return `${formatWith(at, { timeZone: tz, weekday: 'short' })} · ${formatClock(at, tz)}`;
+  const date = allDay ? start.slice(0, 10) : isoDay(at, tz);
+  const noon = `${date}T12:00:00Z`;
+  const days = Math.round((Date.parse(noon) - Date.parse(`${isoDay(now, tz)}T12:00:00Z`)) / 86_400_000);
+  const day = days >= 0 && days < 7 ? weekdayShortUtc(noon) : dayMonth(date);
+  return `${day} · ${allDay ? 'all day' : formatClock(at, tz)}`;
 }
 
 function addDaysYmd(ymd: string, n: number): string {

@@ -12,19 +12,21 @@ import { TYPE_LABEL } from '../calendar/model';
 import { MarkBadge, markSub, useRowMark } from '../calendar/change-note';
 import { MessageSquare } from 'lucide-react';
 import { MineBadge } from './CoachAsks';
-import { eventHref, whenLabel } from './event-links';
+import { dayOfSpan, dayWord, eventHref, onNow, whenLabel } from './event-links';
 import { AcceptEvent, asksToAccept, type ChAcceptWrite } from './UpNextAccept';
 import type { ChUpNextUnaccepted } from './UpNextUnaccepted';
 
-/** "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM": the kind, the day when it isn't today, the time; said once (I-20). */
+/**
+ * "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM", "Practice · Now, ends 1:06 PM", "Tournament · Day 2 of 3": the kind,
+ * the day when it isn't today, the time; said once (I-20).
+ */
 export function upNextLine(e: ChHomeEvent, now: Date | null, clockText: (s: string) => string): string {
   const kind = TYPE_LABEL[e.type];
-  const w = whenLabel(e, now).text;
-  const m = /^(Tomorrow|[A-Z][a-z]{2}) · /.exec(w);
-  const day = m && !w.startsWith('Today') ? m[1] : null;
-  if (e.trip) return w;
+  if (e.trip) return whenLabel(e, now).text;
+  const running = dayOfSpan(e, now) ?? onNow(e, now);
+  if (running) return `${kind} · ${clockText(running)}`;
   const time = e.allDay ? 'All day' : clockText(e.rangeLabel);
-  return [kind, day, time].filter(Boolean).join(' · ');
+  return [kind, dayWord(e.date, now, e.timezone), time].filter(Boolean).join(' · ');
 }
 
 const COINS = 6;
