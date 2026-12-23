@@ -2199,6 +2199,28 @@
   .ch-ox-code[data-focus] .ch-ox-slot[data-cur]::after {
     animation: none;
   }
+  /* What arrives only fades, over the app's 180ms (base.css's opt-in): the step, its pane, a line, a card. The opt-in is
+     inherited, so what is inside each goes back to the floor first: a key's press or a shake never gets the longer time. */
+  .ch-ox-stage > *,
+  .ch-ox-side > *,
+  .ch-ox-q > *,
+  .ch-ox-team > *,
+  .ch-ox-seal > * {
+    --ch-rm-animation: initial;
+  }
+  .ch-ox-stage,
+  .ch-ox-q,
+  .ch-ox-q[data-dir='back'],
+  .ch-ox-hello > span,
+  .ch-ox-side__cap span,
+  .ch-ox-error,
+  .ch-ox-seal,
+  .ch-ox-team,
+  .ch-ox-drop__in img,
+  .ch-ox[data-moved].ch-ox--full .ch-ox-side:not([data-issued]) {
+    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    animation-name: chOxFade;
+  }
 }
 
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
-import { FINISH_ROUND_FIRST } from '@/lib/golf/leave-team-words';
+import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction } from '../parts';
@@ -126,7 +126,7 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
           onClose={() => setLeaving(false)}
           code="CH-8502"
           title={`Leave ${m.team.name}?`}
-          message="You come off the roster and the team chat right away. To come back, you’ll need the team code or an invite link from your coach."
+          message={leaveTeamWords(m.team.rounds)}
           actions={[
             {
               label: 'Leave team',

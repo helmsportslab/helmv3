@@ -223,9 +223,9 @@ control they do not draw, it is built as a row in the same style.
 - Added beyond the mockups so nothing on the desktop is lost: Final reminder, the season and school fields, the power switches, sensitivity,
   confidence, windows and display in CoachHelm, and the golf details
   rows.
-- Not built: Mute push, Mute email and Reset on the CoachHelm updates (each
-  kind's sheet changes the same switches), and Copy code and Copy link (Share
-  opens the share sheet, or copies the link where the device has none).
+- Added 2026-12-23: Mute push, Mute email and Reset for every CoachHelm update at
+  once, and Copy code and Copy link beside Share, so the phone can do what the
+  desktop can.
 
 ## Accessibility
 

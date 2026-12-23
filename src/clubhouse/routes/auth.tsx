@@ -106,10 +106,10 @@ export function ClubhouseConfirmEmailRoute() {
 }
 
 /** /golf/join/[code] in Clubhouse: the page has already resolved the code, the player and every redirect; this draws the answer. */
-export function ClubhouseJoinTeamRoute({ code, playerId, playerName, playerYear, email, team }: { code: string; playerId: string; playerName: string; playerYear: string; email: string | null; team: JoinTeamData['team'] }) {
+export function ClubhouseJoinTeamRoute({ code, playerId, playerName, playerYear, email, team, currentTeam }: { code: string; playerId: string; playerName: string; playerYear: string; email: string | null; team: JoinTeamData['team']; currentTeam: string | null }) {
   return (
     <ChPhoneHintProvider phone={false}>
-      <JoinTeam data={{ code, team, player: { name: playerName, year: playerYear, email } }} playerId={playerId} />
+      <JoinTeam data={{ code, team, currentTeam, player: { name: playerName, year: playerYear, email } }} playerId={playerId} />
       <SplashHide />
     </ChPhoneHintProvider>
   );

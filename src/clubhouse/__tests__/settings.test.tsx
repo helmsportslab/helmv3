@@ -42,6 +42,7 @@ import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome'
 import { SettingsView } from '../screens/settings/SettingsView';
 import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
 import { parseSection, zoneChangeWords, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
+import { DELETE_WORDS } from '@/lib/golf/delete-words';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
 import { formatHcp } from '../lib/format';
 import { displayHandicap } from '../data/season';
@@ -311,7 +312,6 @@ describe('Settings · 80xx error toasts', () => {
   it('CH-8014 scoring save fails', async () => {
     const { user } = setup({ section: 'team', writes: { saveScoring: vi.fn(() => fail()) } });
     await user.click(screen.getByRole('radio', { name: 'Gold' }));
-    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-8014', /team defaults/);
   });
 
@@ -670,6 +670,9 @@ describe('Settings · 85xx confirm', () => {
     await user.click(screen.getByRole('button', { name: 'Delete account' }));
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     const dialog = code('CH-8501') as HTMLElement;
+    // What goes and what stays, before the word is typed (settings-02).
+    for (const line of DELETE_WORDS.coach.goes) expect(within(within(dialog).getByRole('list', { name: 'Goes' })).getByText(line)).toBeTruthy();
+    for (const line of DELETE_WORDS.coach.stays) expect(within(within(dialog).getByRole('list', { name: 'Stays' })).getByText(line)).toBeTruthy();
     const confirm = within(dialog).getByRole('button', { name: 'Delete account' });
     expect(confirm).toBeDisabled();
     await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
@@ -1438,7 +1441,7 @@ describe('Settings · what the person is told about standing conditions', () => 
     expect(screen.getAllByText('Always delivered')).toHaveLength(2);
     expect(screen.getAllByText('Paused by quiet mode')).toHaveLength(8);
     expect(screen.getByRole('switch', { name: 'New insight, push' })).toBeDisabled();
-    expect(screen.getByRole('switch', { name: 'Round review ready, push' })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: 'Your coach made a round review, push' })).toBeEnabled();
   });
 });
 
@@ -1505,41 +1508,38 @@ describe('Settings · Team · the coaching staff', () => {
 });
 
 describe('Settings · Team defaults asks only for what the app uses (SET-C29)', () => {
-  it('desktop has the tees and the timezone, with no scoring format or handicap system', async () => {
+  it('desktop has the tees, with the timezone in Team details, and no scoring format or handicap system', async () => {
     setup({ section: 'team' });
     const defaults = await screen.findByRole('region', { name: 'Team defaults' });
     expect(within(defaults).getByRole('radiogroup', { name: 'Default tees' })).toBeTruthy();
-    expect(within(defaults).getByLabelText('Team timezone')).toBeTruthy();
+    expect(within(defaults).queryByLabelText('Team timezone')).toBeNull();
+    expect(within(card('Team details')).getByLabelText('Team timezone')).toBeTruthy();
     expect(screen.queryByText('Scoring format')).toBeNull();
     expect(screen.queryByText('Handicap system')).toBeNull();
   });
 });
 
 describe('Settings · what a saved value does when the person leaves the section', () => {
-  it('CH-8513 desktop asks before a new team timezone; keeping it puts the old one back and leaves the other edits', async () => {
+  it('CH-8513 desktop asks as a new team timezone is picked; keeping the old one saves nothing, and there is no Save button', async () => {
     const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 1, next: '2026-10-15T19:00:00Z' } }));
     const { user, writes } = setup({ section: 'team', writes: { comingEvents } });
-    const save = () => user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await screen.findByRole('region', { name: 'Team defaults' });
+    expect(within(card('Team defaults')).queryByRole('button', { name: 'Save changes' })).toBeNull();
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await user.click(within(card('Team defaults')).getByRole('radio', { name: 'Gold' }));
-    await save();
     await expectCode('CH-8513', /1 coming event will show at a different time\. It goes from 3:00 PM to 1:00 PM\./);
     await user.click(screen.getByRole('button', { name: 'Keep Eastern (ET)' }));
     expect(writes.saveScoring).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Team timezone')).toHaveValue('America/New_York');
-    expect(within(card('Team defaults')).getByRole('radio', { name: 'Gold' })).toHaveAttribute('aria-checked', 'true');
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await save();
     await user.click(await screen.findByRole('button', { name: 'Change to Mountain (MT)' }));
-    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver', defaultTees: 'gold' })));
+    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'blue', timezone: 'America/Denver' }, { defaultTees: 'blue', timezone: 'America/New_York' }));
+    await waitFor(() => expect(screen.getByLabelText('Team timezone')).toHaveValue('America/Denver'));
   });
 
   it('CH-8513 still asks, without a number, when the coming events could not be counted', async () => {
     const { user, writes } = setup({ section: 'team', writes: { comingEvents: vi.fn(() => Promise.resolve({ success: false, error: 'offline' })) } });
     await screen.findByRole('region', { name: 'Team defaults' });
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-8513', /Your coming events will show at a different time\./);
     expect(writes.saveScoring).not.toHaveBeenCalled();
   });
@@ -1547,7 +1547,6 @@ describe('Settings · what a saved value does when the person leaves the section
   it('81204 a value saved in Team is still there when the person leaves the section and comes back', async () => {
     const { user } = setup({ section: 'team' });
     await user.click(screen.getByRole('radio', { name: 'Gold' }));
-    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await user.click(within(card('Invite players')).getByRole('button', { name: 'Make a new code' }));
     await user.click(within(code('CH-8503') as HTMLElement).getByRole('button', { name: 'Make a new code' }));
     await within(card('Invite players')).findByText('R4T8W2PL');
@@ -1562,8 +1561,7 @@ describe('Settings · what a saved value does when the person leaves the section
   it('81204 a fresh read from the server replaces the page’s copy, so a section opened again shows what the server now says', async () => {
     const { user, serve } = setup({ section: 'team' });
     await user.click(screen.getByRole('radio', { name: 'Gold' }));
-    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(card('Team defaults').querySelector('.ch-set-status')?.textContent).toBe('Saved'));
+    await waitFor(() => expect(card('Team defaults').textContent).toContain('Saved'));
     serve({ ...coachData(), teamName: 'Junior varsity' });
     expect(document.querySelector('.ch-set-head .ch-head__eyebrow')!.textContent).toContain('Junior varsity');
     await openSection(user, /^Account/);
@@ -2445,6 +2443,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       // The follow-up sheet: Delete stays off until "delete" is typed.
       await waitFor(() => expect(sheetOf('CH-8510')).not.toBeNull());
       const typed = sheetOf('CH-8510')!;
+      expect(within(typed).getByRole('list', { name: 'Stays' }).textContent).toContain('Your team, its players and their rounds');
       expect(within(typed).getByRole('button', { name: 'Delete' })).toBeDisabled();
       await user.type(within(typed).getByLabelText('Type delete to confirm'), 'dele');
       expect(within(typed).getByRole('button', { name: 'Delete' })).toBeDisabled();
@@ -2723,14 +2722,14 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(within(sheet).getByRole('radio', { name: 'Gold' }));
       expect(hapticSpy).toHaveBeenCalledWith('select');
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'gold', timezone: 'America/New_York' }));
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'gold', timezone: 'America/New_York' }, { defaultTees: 'blue', timezone: 'America/New_York' }));
       expect(within(scoring).getByRole('button', { name: /^Default tees Gold/ })).toBeTruthy();
       // The timezone lives in Team details and saves with the same record, on top of the choice just made.
       const details = screen.getByRole('region', { name: 'Team details' });
       await waitFor(() => expect(within(details).getByRole('button', { name: /^Team timezone/ })).toBeEnabled());
       await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
       await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Pacific (PT)' }));
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ defaultTees: 'gold', timezone: 'America/Los_Angeles' }));
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ defaultTees: 'gold', timezone: 'America/Los_Angeles' }, { defaultTees: 'gold', timezone: 'America/New_York' }));
     });
 
     it('CH-8513 the timezone question reads in 24 hours for a coach who chose them', () => {
@@ -2754,7 +2753,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(writes.saveScoring).not.toHaveBeenCalled();
       expect(within(details).getByRole('button', { name: /^Team timezone Eastern/ })).toBeTruthy();
       await user.click(within(await pickMountain()).getByRole('button', { name: 'Change to Mountain (MT)' }));
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver' })));
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver' }), expect.objectContaining({ timezone: 'America/New_York' })));
     });
 
     it('81901 CH-8014 while a scoring choice is saving, the other choices wait, so none is sent on top of one that has not landed', async () => {
@@ -2808,7 +2807,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
       await user.type(within(sheet).getByLabelText('Team name'), 'Varsity A');
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(writes.saveTeam).toHaveBeenCalledWith(expect.objectContaining({ name: 'Varsity A', season: '2026–27' })));
+      await waitFor(() => expect(writes.saveTeam).toHaveBeenCalledWith(expect.objectContaining({ name: 'Varsity A', season: '2026–27' }), expect.objectContaining({ name: 'Varsity' })));
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Team details' })).toBeNull());
     });
 
@@ -2825,7 +2824,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       fireEvent.change(within(sheet).getByRole('slider', { name: 'First reminder' }), { target: { value: '48' } });
       expect(within(sheet).getByRole('button', { name: 'Save' })).toBeEnabled();
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: true, earlyHours: 48, lateMinutes: 60 }));
+      await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: true, earlyHours: 48, lateMinutes: 60 }, { enabled: true, earlyHours: 24, lateMinutes: 60 }));
       await waitFor(() => expect(within(group).getByRole('button', { name: /^First reminder 2 days before/ })).toBeTruthy());
       // With the first reminder 2 hours out, a final reminder 4 hours out would come before it.
       await user.click(within(group).getByRole('button', { name: /^First reminder/ }));
@@ -2846,7 +2845,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(within(group).getByRole('button', { name: /^First reminder/ })).toBeTruthy();
       await user.click(within(group).getByRole('switch', { name: 'Send reminders' }));
       await expectCode('CH-8015', /reminder schedule/);
-      expect(saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 });
+      expect(saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 }, { enabled: true, earlyHours: 24, lateMinutes: 60 });
       await waitFor(() => expect(within(group).getByRole('switch', { name: 'Send reminders' })).toBeChecked());
     });
 
@@ -2866,7 +2865,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     });
 
-    it('81901 CH-8013 CH-8705 Share opens the share sheet; without one it copies the invite link, and says how to do it by hand when copying fails', async () => {
+    it('81901 CH-8013 CH-8705 Share opens the share sheet and is left out without one; Copy link is always there, and says how to do it by hand when copying fails', async () => {
       const share = vi.fn(() => Promise.resolve());
       Object.defineProperty(navigator, 'share', { configurable: true, value: share });
       const first = phone();
@@ -2882,11 +2881,13 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
       await openRow(second.user, /^Team/);
       hapticSpy.mockClear();
-      await second.user.click(await screen.findByRole('button', { name: 'Share' }));
+      const link = await screen.findByRole('button', { name: 'Copy link' });
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+      await second.user.click(link);
       await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/golf/join/K7M2Q9XA')));
       expect(hapticSpy).not.toHaveBeenCalledWith('success');
       writeText.mockImplementationOnce(() => Promise.reject(new Error('denied')));
-      await second.user.click(screen.getByRole('button', { name: 'Share' }));
+      await second.user.click(link);
       await expectCode('CH-8013', /Couldn’t copy/);
     });
   });
@@ -3156,7 +3157,7 @@ describe('Settings · 89xx push in the iOS app on the wide layout', () => {
 describe('Settings · this file', () => {
   it('82401 every catalog row of kinds 0 to 5 is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
-    const tests = ['settings.test.tsx', 'settings-server.test.tsx', 'settings-staff.test.tsx', 'course-location.test.tsx', 'school-calendar-settings.test.tsx', '../__tests__/usage-share-switch.test.tsx'].map((f) => readFileSync(join(root, 'src/clubhouse/__tests__', f), 'utf8'));
+    const tests = ['settings.test.tsx', 'settings-server.test.tsx', 'settings-staff.test.tsx', 'course-location.test.tsx', 'school-calendar-settings.test.tsx', '../__tests__/usage-share-switch.test.tsx', 'settings-ask-and-retry.test.tsx'].map((f) => readFileSync(join(root, 'src/clubhouse/__tests__', f), 'utf8'));
     const all = tests.join('\n');
     const catalog = readFileSync(join(root, 'docs/clubhouse/catalog/settings.md'), 'utf8');
     const missing = [...catalog.matchAll(/^\|\s*CH-(80|81|82|83|84|85)(\d{2})\s*\|.*$/gm)]
@@ -3305,6 +3306,18 @@ describe('settings-07: the team name, school and code are the head coach’s to 
     expect(within(details).queryByRole('button', { name: /save/i })).toBeNull();
     expect(screen.getAllByRole('button', { name: /copy/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Make a new code' })).toBeNull();
+  });
+
+  it('Division offers the usual ones and keeps anything else that is typed (settings-41)', async () => {
+    const { user, writes } = setup({ section: 'team' });
+    const division = within(card('Team details')).getByLabelText('Division') as HTMLInputElement;
+    const offered = document.getElementById(division.getAttribute('list')!)!;
+    expect(Array.from(offered.querySelectorAll('option'), (o) => o.value)).toEqual(['D1', 'D2', 'D3', 'NAIA', 'NJCAA', 'Club']);
+    await user.clear(division);
+    await user.type(division, 'High school');
+    await user.click(within(card('Team details')).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(writes.saveTeam).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(writes.saveTeam).mock.calls[0]![0].org?.division).toBe('High school');
   });
 
   it.each([

@@ -103,7 +103,9 @@
   {"id":"CTL-P015-100","page":"P015","file":"src/clubhouse/screens/onboard/Steps.tsx","element":"a","label":null,"labelTemplate":"{words}","description":"\"{words}\" link: opens a page chosen at run time (APP_STORE_URL)","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
   {"id":"CTL-P015-101","page":"P015","file":"src/clubhouse/screens/onboard/Steps.tsx","element":"Button","label":null,"labelTemplate":"{Sending…|Ask to join}","description":"\"{Sending…|Ask to join}\" button","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"button"},
   {"id":"CTL-P015-102","page":"P015","file":"src/clubhouse/screens/onboard/Steps.tsx","element":"AskButton","label":"Ask to join","description":"Sends the coach a request to join, from the iPhone app","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"button"},
-  {"id":"CTL-P015-103","page":"P015","file":"src/clubhouse/screens/onboard/Steps.tsx","element":"AskButton","label":"Ask to join","description":"Sends the coach a request to join, from the iPhone app","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"button"}
+  {"id":"CTL-P015-103","page":"P015","file":"src/clubhouse/screens/onboard/Steps.tsx","element":"AskButton","label":"Ask to join","description":"Sends the coach a request to join, from the iPhone app","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"button"},
+  {"id":"CTL-P015-104","page":"P015","file":"src/clubhouse/screens/auth/JoinTeam.tsx","element":"Link","label":"Leave it in Settings","description":"\"Leave it in Settings\" link: opens a page chosen at run time (LEAVE_TEAM_HREF)","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-15983","via":"link, href"},
+  {"id":"CTL-P015-105","page":"P015","file":"src/clubhouse/screens/auth/ForgotPassword.tsx","element":"button","label":null,"labelTemplate":"{sending…|send it again}","description":"\"{sending…|send it again}\" button: runs send","role":"visitor","viewport":"all","actions":[],"verdict":null,"code":"CH-15923","via":"button, onClick"}
  ],
  "tombstones": []
 }

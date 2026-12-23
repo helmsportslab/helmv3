@@ -111,7 +111,7 @@ describe('P008 wiring · event reminders', () => {
     await user.click(within(reminders).getByRole('switch', { name: 'Send reminders' }));
     expect(within(reminders).queryAllByRole('slider')).toHaveLength(0);
     await user.click(within(reminders).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 }));
+    await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 }, { enabled: true, earlyHours: 24, lateMinutes: 60 }));
   });
 });
 

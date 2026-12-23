@@ -19,7 +19,7 @@ const phil = {
   alertPar3Issues: false,
   showStrokesGained: true,
   showAdvancedStats: true,
-  insightVerbosity: 'brief' as const,
+  insightVerbosity: 'detailed' as const,
   createdAt: '2026-08-01T00:00:00Z',
   updatedAt: '2026-10-01T00:00:00Z',
 };
@@ -99,7 +99,7 @@ export function playerData(onTeam: boolean, withRequest = !onTeam): ChSettingsDa
     joinCode: null,
     golf: ok({ handicap: '2.4', handicapIndex: '2.1', graduationYear: '2029', hometown: 'Charlotte', state: 'NC', phone: '' }),
     membership: ok({
-      team: onTeam ? { id: 'preview-team', name: 'Varsity', orgName: 'University of North Carolina' } : null,
+      team: onTeam ? { id: 'preview-team', name: 'Varsity', orgName: 'University of North Carolina', rounds: 29 } : null,
       requests: withRequest ? [{ id: 'rq1', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' }] : [],
     }),
     coachhelm: null,

@@ -197,6 +197,8 @@ A sign-in that cannot reach the server says so (CH-15004).
 | 150732 | CH-15980 | `GOLF_CONFIRM_EMAIL_THE_LINK_WAS_GOOD` | `/golf/confirm-email`: the link was good and the change is made, on any device |
 | 150733 | CH-15981 | `THE_FIRST_OF_THE_TWO_LINKS_WAS` | The first of the two links was opened (both addresses must agree) |
 | 150734 | CH-15982 | `THE_LINK_WAS_USED_IS_OVER_AN` | The link was used, is over an hour old, or brought no answer |
+| 150735 | CH-15923 | `THE_EMAIL_DOESNT_COME` | The email doesn't come |
+| 150736 | CH-15983 | `A_PLAYER_ALREADY_ON_ANOTHER_TEAM_OPENS` | A player already on another team opens an invite |
 
 ## 08 — Permission / authorization
 

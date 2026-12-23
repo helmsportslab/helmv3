@@ -9,7 +9,7 @@ export function joinReason(error: string | null | undefined): { sub: string; app
     return { onAnotherTeam: true, sub, appSub: sub };
   }
   if (/already on|one team/i.test(e)) {
-    const sub = `${e.endsWith('.') ? e : `${e}.`} Your profile is saved. To move teams, leave your current team in Settings, or ask your coach to move you.`;
+    const sub = `${e.endsWith('.') ? e : `${e}.`} Your profile is saved. Leave that team in Settings first, then join.`;
     return { onAnotherTeam: true, sub, appSub: sub };
   }
   if (/invalid join code|team not found/i.test(e)) {

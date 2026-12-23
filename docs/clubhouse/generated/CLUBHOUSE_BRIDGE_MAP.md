@@ -165,14 +165,14 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 8 | 15 | 49 | 3 | 10 | 3 | 3 | 11 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 151 |
+| P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
-| P015 | — | 8 | 2 | 3 | 14 | 24 | 31 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 128 |
+| P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
 | P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
@@ -1124,6 +1124,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80647 | CH-8218 | 06 Server / system error | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | implemented | The Blocked people list doesn't load |
 | 80648 | CH-8032 | 06 Server / system error | `SHARE_HOW_I_USE_THE_APP_DOESNT` | implemented | "Share how I use the app" doesn't save (Account, Privacy) |
 | 80649 | CH-8219 | 06 Server / system error | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | implemented | The school calendar doesn't load (Team, coach) |
+| 80650 | CH-8215 | 06 Server / system error | `THE_COACHING_STAFF_LIST_DOESNT_LOAD` | implemented | The coaching staff list doesn't load (Team, coach) |
+| 80651 | CH-8220 | 06 Server / system error | `LIVE_ROUNDS_DOESNT_LOAD` | implemented | Live rounds doesn't load (player) |
 | 80701 | — | 07 Network / offline | `INSTANT_SAVE_REFUSED_OFFLINE` | implemented | While the browser is offline a switch, or a CoachHelm autosave, is refused before it changes anything: it stays where it was, nothing is sent, the error haptic fires and an error toast (CH-1903) says nothing was changed. |
 | 80702 | CH-8901 | 07 Network / offline | `CUSTOMER_EMAIL_IS_SWITCHED_OFF_FOR_EVERYONE` | implemented | Customer email is switched off for everyone (`HELM_CUSTOMER_EMAIL_ENABLED` is not `true`, `src/lib/email/outbound-gate.ts`), so no email setting can send anything |
 | 80780 | CH-8980 | 07 Network / offline | `SETTINGS_PREFERENCES_TIME_FORMAT` | implemented | Settings › Preferences › Time format (a device preference, like the distance unit) |
@@ -1154,6 +1156,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81109 | CH-8512 | 11 Destructive | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | implemented | Delete account, when the person is the only coach of a team with players |
 | 81110 | CH-8513 | 11 Destructive | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | implemented | Save a new team timezone while events are coming (Team, head coach) |
 | 81111 | CH-8514 | 11 Destructive | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | implemented | Leave team while a round is still open (player) |
+| 81112 | CH-8515 | 11 Destructive | `WITHDRAW_PERMISSION_FOR_COACHHELM` | implemented | Withdraw permission for CoachHelm (Account) |
 | 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |
@@ -2220,6 +2223,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150732 | CH-15980 | 07 Network / offline | `GOLF_CONFIRM_EMAIL_THE_LINK_WAS_GOOD` | implemented | `/golf/confirm-email`: the link was good and the change is made, on any device |
 | 150733 | CH-15981 | 07 Network / offline | `THE_FIRST_OF_THE_TWO_LINKS_WAS` | implemented | The first of the two links was opened (both addresses must agree) |
 | 150734 | CH-15982 | 07 Network / offline | `THE_LINK_WAS_USED_IS_OVER_AN` | implemented | The link was used, is over an hour old, or brought no answer |
+| 150735 | CH-15923 | 07 Network / offline | `THE_EMAIL_DOESNT_COME` | implemented | The email doesn't come |
+| 150736 | CH-15983 | 07 Network / offline | `A_PLAYER_ALREADY_ON_ANOTHER_TEAM_OPENS` | implemented | A player already on another team opens an invite |
 | 150801 | CH-15902 | 08 Permission / authorization | `WHERE_A_SIGN_IN_GOES` | implemented | Where a sign-in goes |
 | 150802 | CH-15903 | 08 Permission / authorization | `THE_WELCOME_IS_OPENED_WITH_A_SESSION` | implemented | The welcome is opened with a session the auth server has ruled invalid |
 | 150901 | CH-15904 | 09 Success | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | implemented | `/golf/login?message=` names a notice, or `?error=` says a link could not finish |

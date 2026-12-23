@@ -235,6 +235,8 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80647 | CH-8218 | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | The Blocked people list doesn't load |
 | 80648 | CH-8032 | `SHARE_HOW_I_USE_THE_APP_DOESNT` | "Share how I use the app" doesn't save (Account, Privacy) |
 | 80649 | CH-8219 | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | The school calendar doesn't load (Team, coach) |
+| 80650 | CH-8215 | `THE_COACHING_STAFF_LIST_DOESNT_LOAD` | The coaching staff list doesn't load (Team, coach) |
+| 80651 | CH-8220 | `LIVE_ROUNDS_DOESNT_LOAD` | Live rounds doesn't load (player) |
 
 ## 07 — Network / offline
 
@@ -368,6 +370,7 @@ count. Unsaved edits have their own confirms (category 12).
 | 81109 | CH-8512 | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | Delete account, when the person is the only coach of a team with players |
 | 81110 | CH-8513 | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | Save a new team timezone while events are coming (Team, head coach) |
 | 81111 | CH-8514 | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | Leave team while a round is still open (player) |
+| 81112 | CH-8515 | `WITHDRAW_PERMISSION_FOR_COACHHELM` | Withdraw permission for CoachHelm (Account) |
 
 ## 12 — State preservation
 

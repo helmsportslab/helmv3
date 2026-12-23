@@ -45,7 +45,7 @@ export async function notifyRoundReviewReady(args: { player_id: string; round_id
   await send({
     player_id: args.player_id,
     category: 'round_review_ready',
-    title: 'Your round review is ready',
+    title: 'Your coach made a round review',
     body: 'See how your round broke down, hole by hole.',
     action_url: reviewHref(args.round_id),
     data: { roundId: args.round_id },

@@ -29,6 +29,7 @@ import {
   type ChMembership,
   type ChPendingCoach,
   type ChResult,
+  type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChStaffInvite,
@@ -336,6 +337,7 @@ const landed = (r: ChResult<unknown>) => !!(r.success || r.ok);
  */
 export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
   const [members, setMembers] = useState<ChStaffMember[] | null>(null);
+  const [membersFailed, setMembersFailed] = useState(false);
   const [requests, setRequests] = useState<ChPendingCoach[]>([]);
   const [requestsFailed, setRequestsFailed] = useState(false);
   const [reads, setReads] = useState(0);
@@ -357,7 +359,8 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
     void Promise.all([read('list', () => s.list()), read('pending', () => s.pending())]).then(([l, p]) => {
       if (!live) return;
       const list = landed(l) ? (l.data ?? []) : null;
-      // A later read that fails keeps what is on screen; the first one that fails leaves the card out.
+      // A later read that fails keeps what is on screen; the first one that fails keeps the card, with Try again.
+      setMembersFailed(!list);
       if (list) setMembers(list);
       else chReport(new Error(l.error || 'staff read failed'), { surface: 'settings.staff', action: 'list', severity: 'low' });
       if (landed(p)) {
@@ -403,6 +406,7 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
   }));
   return {
     members,
+    membersFailed,
     requests,
     requestsFailed,
     /** A known assistant: the server would refuse an invite, so the card isn't offered. Unknown (no read) still offers it. */
@@ -670,3 +674,35 @@ export function useAppVersion(): string {
   }, []);
   return versionLine(native, releaseStamp());
 }
+
+/** The team's default tees and timezone (one row), each saved as it is picked: the new one shows at once, and goes back if the save fails (CH-8014). */
+export function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) {
+  const [s, setS] = useState(initial);
+  const latest = useRef(s);
+  latest.current = s;
+  const save = useInstantSave('scoring');
+  // What the page reads again (a Try again that worked) replaces this copy, once nothing is on its way.
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen && save.pending.size === 0) {
+    setSeen(initial);
+    setS(initial);
+  }
+  const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K]) => {
+    const now = latest.current;
+    if (!now) return;
+    const before = now[key];
+    const next = { ...now, [key]: v };
+    void save.run({
+      key,
+      apply: () => setS((x) => (x ? { ...x, [key]: v } : x)),
+      rollback: () => setS((x) => (x ? { ...x, [key]: before } : x)),
+      write: () => writes.saveScoring(next, now),
+      failed: SAVE_COPY.scoring.failed,
+      code: SAVE_COPY.scoring.code,
+    });
+  };
+  // One save at a time: a second choice would be sent on top of one that hasn't landed (or may not).
+  return { s, pick, busy: save.pending.size > 0, saved: save.saved };
+}
+
+export type Scoring = ReturnType<typeof useScoring>;

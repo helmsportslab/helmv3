@@ -11,6 +11,35 @@
   outline: none;
 }
 
+/* What a deleted account takes with it and what stays (CH-8501, CH-8510): two short lists, side by side where they fit. */
+.ch-set-del {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 24px;
+  margin-bottom: 20px;
+}
+.ch-set-del h3 {
+  margin: 0 0 6px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-set-del ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-set-del > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+
 .ch-set {
   /* The page takes the shared gutters, as every other desktop page does (design review, 10 Nov 2026: it was a narrower
      page centred in the canvas, so its head and cards started and ended 52px inside everyone else's). The form still
@@ -921,7 +950,8 @@
     box-shadow: var(--ch-elevation-card);
   }
   /* The question reads as the sheet's own text, not as a footnote under a card. */
-  .ch-fsheet .ch-set-sole {
+  .ch-fsheet .ch-set-sole,
+  .ch-fsheet .ch-set-del {
     margin: 0 16px 16px;
   }
   .ch-setm-note {

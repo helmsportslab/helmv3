@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import {
   HEAD_COACH_ONLY,
   hoursLabel,
@@ -15,17 +15,17 @@ import {
   type ChProblem,
   type ChProgramCode,
   type ChReminders,
-  type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChTeamInfo,
 } from '../model';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
-import { SAVE_COPY, useInvite, useTeamCodeActions, useZoneChange } from '../hooks';
+import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
 import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
+import { DIVISIONS } from '../../onboard/logic';
 import { StaffPhone } from './StaffPhone';
 import { CourseLocationPhone } from '../course-location';
 import { SchoolCalendarPhone } from '../school-calendar';
@@ -47,7 +47,7 @@ export function TeamPhone({ data, writes }: { data: ChSettingsData; writes: ChSe
 
 function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
   const team = data.team && !data.team.error ? data.team.value : null;
-  // The timezone and the scoring choices are one saved record, so they share one state: a pick never sends a stale copy of the others.
+  // The timezone and the default tees are one saved record, so they share one state and one save at a time.
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   const failed = teamReadsFailed(data);
   const covered = failed.length > 1;
@@ -62,13 +62,13 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
       ) : (
         data.joinCode && <InvitePhone code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />
       )}
-      <StaffPhone coachId={data.coachId} writes={writes} />
       {data.team?.error && (
         <Group title="Team details">
           <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
         </Group>
       )}
       {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
+      <StaffPhone coachId={data.coachId} writes={writes} />
       {data.scoring?.error ? (
         <Group title="Team defaults">
           <ReadFailed bare what="The team defaults" code="CH-8207" onRetry={writes.refresh} covered={covered} />
@@ -90,7 +90,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
 }
 
 /**
- * The team code with Share, Copy code and New code, which asks in an action sheet first (CH-8503). It is Team's one feature card
+ * The team code with Share, Copy code, Copy link and New code, which asks in an action sheet first (CH-8503). It is Team's one feature card
  * (the Mobile clubhouse pass, owner 2026-10-08): the code is what a coach most often opens Team for, so it sits first,
  * on the frame's green, with Share as its action and New code as the quiet way to replace it.
  */
@@ -107,8 +107,7 @@ function InvitePhone({ code: initial, writes, program = null, readOnly }: { code
           <span className="ch-feat__kicker" id={labelId}>
             {activeLabel ? `${activeLabel} code` : 'Invite players'}
           </span>
-          {/* Where the device has no share sheet, Share copies the invite link instead. */}
-          <SharePill onShare={() => void (canShare ? share() : copy('link'))} />
+          {canShare && <SharePill onShare={() => void share()} />}
         </span>
         <b className="ch-feat__title ch-setm-code__v ch-num" aria-live="polite">
           {code}
@@ -121,6 +120,9 @@ function InvitePhone({ code: initial, writes, program = null, readOnly }: { code
         <span className="ch-feat__foot">
           <button data-ctl="CTL-P008-085" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('code')}>
             {copied === 'code' ? 'Copied' : 'Copy code'}
+          </button>
+          <button data-ctl="CTL-P008-123" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('link')}>
+            {copied === 'link' ? 'Copied' : 'Copy link'}
           </button>
           {!program && !readOnly && (
             <button data-ctl="CTL-P008-086" type="button" className="ch-setm-link is-on-green is-quiet" disabled={regen.pending} onClick={() => setAsking(true)}>
@@ -156,8 +158,8 @@ function InvitePhone({ code: initial, writes, program = null, readOnly }: { code
   );
 }
 
-/** Share on a code card: one pill for every team's card, so each card's Share is the same key. Where the device has no
-    share sheet, the caller copies the invite link instead. */
+/** Share on a code card: one pill for every team's card, drawn only where the device has a share sheet. Copy code and Copy link are
+    always there, as on the desk (settings-45). */
 function SharePill({ onShare }: { onShare: () => void }) {
   return (
     <button data-ctl="CTL-P008-088" type="button" className="ch-setm-pill is-on-green" onClick={onShare}>
@@ -166,7 +168,7 @@ function SharePill({ onShare }: { onShare: () => void }) {
   );
 }
 
-/** Another team's code: the same green card, with the same Share and Copy code, as the team being viewed. */
+/** Another team's code: the same green card, with the same Share, Copy code and Copy link, as the team being viewed. */
 function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
   const label = programCodeLabel(team);
   const { canShare, copy, copied, share } = useTeamCodeActions(team.code, label);
@@ -177,7 +179,7 @@ function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
         <span className="ch-feat__kicker" id={labelId}>
           {label} code
         </span>
-        <SharePill onShare={() => void (canShare ? share() : copy('link'))} />
+        {canShare && <SharePill onShare={() => void share()} />}
       </span>
       <b className="ch-feat__title ch-setm-code__v ch-num">{team.code}</b>
       <span className="ch-feat__line">Players who sign up with this code join {programCodePhrase(team)} right away.</span>
@@ -185,39 +187,16 @@ function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
         <button data-ctl="CTL-P008-089" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('code')}>
           {copied === 'code' ? 'Copied' : 'Copy code'}
         </button>
+        <button data-ctl="CTL-P008-125" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('link')}>
+          {copied === 'link' ? 'Copied' : 'Copy link'}
+        </button>
       </span>
     </section>
   );
 }
 
-/** The scoring choices, each saved as it is picked: the new one shows at once, and goes back if the save fails (CH-8014). */
-function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) {
-  const [s, setS] = useState(initial);
-  const latest = useRef(s);
-  latest.current = s;
-  const save = useInstantSave('scoring');
-  const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K]) => {
-    const now = latest.current;
-    if (!now) return;
-    const before = now[key];
-    const next = { ...now, [key]: v };
-    void save.run({
-      key,
-      apply: () => setS((x) => (x ? { ...x, [key]: v } : x)),
-      rollback: () => setS((x) => (x ? { ...x, [key]: before } : x)),
-      write: () => writes.saveScoring(next),
-      failed: SAVE_COPY.scoring.failed,
-      code: SAVE_COPY.scoring.code,
-    });
-  };
-  // One save at a time: a second choice would be sent on top of one that hasn't landed (or may not).
-  return { s, pick, busy: save.pending.size > 0 };
-}
-
-type Scoring = ReturnType<typeof useScoring>;
-
 /**
- * Team details: the name (which opens the details sheet: name and school), the computed season and the team timezone, which lives
+ * Team details: the name and the school (each opens the details sheet), the computed season and the team timezone, which lives
  * with the team defaults, so it needs their read too.
  */
 function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
@@ -230,6 +209,7 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
         {team && !readOnly && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
         {/* An assistant reads the name and school here: there is no sheet to open that they could save. */}
         {team && readOnly && <InfoRow label="Team name" value={team.name} help={HEAD_COACH_ONLY} />}
+        {team?.org && !readOnly && <NavRow data-ctl="CTL-P008-124" label="School" value={team.org.name} onClick={() => setEditing(true)} />}
         {team?.org && readOnly && <InfoRow label="School" value={team.org.name} />}
         {/* #2865: the season is computed (1 August in the team's zone), as on every other tab; nothing for a coach to keep up to date. */}
         {team && <InfoRow label="Season" value={season} help="Turns over on August 1." />}
@@ -252,7 +232,7 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
 /** Team name and school, in a full-height sheet (CH-8011, CH-8108 to CH-8110). The season is computed (#2865). */
 function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: () => void; team: ChTeamInfo; writes: ChSettingsWrites }) {
   const { draft, setDraft, dirty } = useSheetDraft(team, open);
-  const save = useSaveAction('settings.saveTeam', writes.saveTeam, SAVE_COPY.team, () => {
+  const save = useSaveAction('settings.saveTeam', (t: ChTeamInfo) => writes.saveTeam(t, team), SAVE_COPY.team, () => {
     writes.refresh();
     onClose();
   });
@@ -280,8 +260,13 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
           <FieldRow id="set-org-name" kind="text" label="Name" inline value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
           <FieldRow id="set-org-city" kind="text" label="City" inline value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
           <FieldRow id="set-org-state" kind="text" label="State" inline maxLength={2} placeholder="e.g. NC" value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-          <FieldRow id="set-org-div" kind="text" label="Division" inline placeholder="e.g. NCAA D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+          <FieldRow id="set-org-div" kind="text" label="Division" inline list="set-org-divs" placeholder="e.g. D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
           <FieldRow id="set-org-conf" kind="text" label="Conference" inline placeholder="e.g. ACC" value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
+          <datalist id="set-org-divs">
+            {DIVISIONS.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
         </Group>
       )}
       {invalid && dirty && <Problem problem={invalid} />}
@@ -320,7 +305,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
       key: 'enabled',
       apply: () => setR(next),
       rollback: () => setR((x) => ({ ...x, enabled: !enabled })),
-      write: () => writes.saveReminders(next),
+      write: () => writes.saveReminders(next, r),
       failed: SAVE_COPY.reminders.failed,
       code: SAVE_COPY.reminders.code,
     });
@@ -361,7 +346,7 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
   const { draft, setDraft, dirty } = useSheetDraft(reminders[f], open);
   const next: ChReminders = { ...reminders, [f]: draft };
   const invalid = remindersProblem(next);
-  const save = useSaveAction('settings.saveReminders', writes.saveReminders, SAVE_COPY.reminders, (_r, saved) => {
+  const save = useSaveAction('settings.saveReminders', (x: ChReminders) => writes.saveReminders(x, reminders), SAVE_COPY.reminders, (_r, saved) => {
     onSaved(saved);
     onClose();
   });

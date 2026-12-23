@@ -60,7 +60,8 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
 
   useEffect(() => {
     let alive = true;
-    void ports.loadPrefs().then((p) => {
+    // Setup goes on without the field when its default can't be read; the round starts at the level the database holds.
+    void ports.loadPrefs().catch(() => null).then((p) => {
       if (!alive) return;
       setPrefs(p);
       if (p) {

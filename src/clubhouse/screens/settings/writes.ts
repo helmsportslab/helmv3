@@ -43,6 +43,13 @@ const changed = <T = unknown,>(error: { message?: string } | null | undefined, c
 /** The team's name and school are the head coach's to change, so a save that changed no row says that. */
 const headCoachChange = (error: { message?: string } | null | undefined, count: number | null): ChResult =>
   !error && count === 0 ? { success: false, error: HEAD_COACH_ONLY } : res(error);
+/** The columns that differ from what the page showed: null when none do, all of them when what it showed isn't known. So two people
+ * saving different fields both keep theirs (settings-44). */
+const onlyChanged = <R extends Record<string, unknown>>(next: R, was: R | undefined): Partial<R> | null => {
+  if (!was) return next;
+  const cols = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== was[k])) as Partial<R>;
+  return Object.keys(cols).length > 0 ? cols : null;
+};
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 
 /**
@@ -162,11 +169,11 @@ export function createLiveWrites(ctx: {
     setRoutingAll: (prefs) => setAllChannels(prefs),
     setRoutingQuiet: (on) => setQuietMode(on),
 
-    async saveScoring(s) {
-      const { error } = await sb.from('golf_team_settings').upsert(
-        { team_id: ctx.teamId!, default_tees: s.defaultTees, timezone: s.timezone, updated_at: new Date().toISOString() },
-        { onConflict: 'team_id' },
-      );
+    async saveScoring(s, was) {
+      const row = (x: typeof s) => ({ default_tees: x.defaultTees, timezone: x.timezone });
+      const cols = onlyChanged(row(s), was && row(was));
+      if (!cols) return { success: true };
+      const { error } = await sb.from('golf_team_settings').upsert({ team_id: ctx.teamId!, ...cols, updated_at: new Date().toISOString() }, { onConflict: 'team_id' });
       return res(error);
     },
 
@@ -183,38 +190,33 @@ export function createLiveWrites(ctx: {
       return error || count === null ? { success: false, error: error?.message || 'The coming events did not load.' } : { success: true, data: { count, next: data?.[0]?.start_time ?? null } };
     },
 
-    async saveReminders(r) {
-      const { error } = await sb.from('golf_team_settings').upsert(
-        {
-          team_id: ctx.teamId!,
-          event_reminders_enabled: r.enabled,
-          event_reminder_early_hours: r.earlyHours,
-          event_reminder_late_minutes: r.lateMinutes,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'team_id' },
-      );
+    async saveReminders(r, was) {
+      const row = (x: typeof r) => ({ event_reminders_enabled: x.enabled, event_reminder_early_hours: x.earlyHours, event_reminder_late_minutes: x.lateMinutes });
+      const cols = onlyChanged(row(r), was && row(was));
+      if (!cols) return { success: true };
+      const { error } = await sb.from('golf_team_settings').upsert({ team_id: ctx.teamId!, ...cols, updated_at: new Date().toISOString() }, { onConflict: 'team_id' });
       return res(error);
     },
 
-    async saveTeam(t) {
+    async saveTeam(t, was) {
       const at = new Date().toISOString();
       if (t.org && !t.org.name.trim()) return { success: false, error: 'The school needs a name.' };
-      if (t.org) {
-        // Blank clears the field (the current page couldn't clear one once set).
-        const blank = (v: string) => (v.trim() === '' ? null : v.trim());
-        const { error, count } = await sb
-          .from('organizations')
-          .update(
-            { name: t.org.name.trim(), location_city: blank(t.org.city), location_state: blank(t.org.state), division: blank(t.org.division), conference: blank(t.org.conference), updated_at: at },
-            { count: 'exact' },
-          )
-          .eq('id', t.org.id);
+      // Blank clears the field (the current page couldn't clear one once set).
+      const blank = (v: string) => (v.trim() === '' ? null : v.trim());
+      const orgRow = (o: NonNullable<typeof t.org>) => ({ name: o.name.trim(), location_city: blank(o.city), location_state: blank(o.state), division: blank(o.division), conference: blank(o.conference) });
+      const teamRow = (x: typeof t) => ({ name: x.name.trim(), season: x.season.trim() || null });
+      const org = t.org && onlyChanged(orgRow(t.org), was?.org ? orgRow(was.org) : undefined);
+      const team = onlyChanged(teamRow(t), was && teamRow(was));
+      if (t.org && org) {
+        const { error, count } = await sb.from('organizations').update({ ...org, updated_at: at }, { count: 'exact' }).eq('id', t.org.id);
         const school = headCoachChange(error, count);
         if (!school.success) return school;
       }
-      const { error, count } = await sb.from('golf_teams').update({ name: t.name.trim(), season: t.season.trim() || null, updated_at: at }, { count: 'exact' }).eq('id', t.id);
-      return headCoachChange(error, count);
+      if (!team) return { success: true };
+      const { error, count } = await sb.from('golf_teams').update({ ...team, updated_at: at }, { count: 'exact' }).eq('id', t.id);
+      const name = headCoachChange(error, count);
+      // The school is its own save and already kept: say which half is left, never that nothing was saved (settings-43).
+      return name.success || !org ? name : { success: false, error: 'Your school details were saved, but the team name wasn’t. Try again.' };
     },
 
     regenerateCode: () => regenerateJoinCode(ctx.teamId!),
