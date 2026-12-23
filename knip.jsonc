@@ -74,7 +74,9 @@
   "ignore": [
     "replay/fixtures/**",
     "src/**/__tests__/fixtures/**",
-    "src/**/__fixtures__/**"
+    "src/**/__fixtures__/**",
+    // Reached from story files that Storybook writes at build time, which knip never sees.
+    ".storybook/**"
   ],
   // Used by the native iOS project (Package.swift / cap sync), not by JS imports.
   "ignoreDependencies": ["@capacitor/ios"],

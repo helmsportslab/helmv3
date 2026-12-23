@@ -51,6 +51,7 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 | Migrations and production apply | `docs/operations/APPLY_PATH.md`, `supabase/migrations/HELD.md`, `docs/operations/LOCAL_DATABASE.md` |
 | Clubhouse design | `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
 | Fairway design (admin, baseball, CRM) | `src/styles/design-tokens.css`, `DESIGN.md` |
+| Every screen by route (Storybook) | `docs/operations/STORYBOOK.md`, `.storybook/screens/` |
 | Checks and CI | `docs/operations/GATES.md`, `docs/operations/CI_RUNBOOK.md` |
 | Pull requests (title, body, handoff) | `docs/operations/PR_FORMAT.md`, `docs/operations/PR_PIPELINE.md` |
 | Deploy and rollback (Nick asks first) | `docs/setup/DEPLOY.md` |

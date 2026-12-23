@@ -68,6 +68,8 @@ export default tseslint.config(
       // Built by its own .design-sync/tsconfig.json, never shipped in the app; app-only rules
       // (Fairway primitives, browser globals) do not apply. See .design-sync/NOTES.md.
       ".design-sync/**",
+      // Storybook's own setup and stubs: checked by .storybook/tsconfig.json, never shipped in the app.
+      ".storybook/**",
       // `.gitignore` line 158 is a blanket `scripts/*.js`, and NOTHING matching
       // it is tracked — every one is a local scratch/workflow file. ESLint was
       // still linting them, so `npm run lint:ratchet` failed on a dev machine
