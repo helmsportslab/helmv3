@@ -132,7 +132,7 @@ connector or MCP package changes, run `npm run mcp:snapshot` (a signed-in
 4. Widen to design, database or history only when the problem needs it.
 
 ## Changing this layer
-Keep `AGENTS.md` under about 1,300 tokens (1,230 on 22 Dec 2026) and every rule path-scoped. Add knowledge to a hub, not to
+Keep `AGENTS.md` under about 1,400 tokens (1,358 on 23 Dec 2026) and every rule path-scoped. Add knowledge to a hub, not to
 instructions. After a change, run `npm run docs:check` and measure a fresh session
 (`claude -p "Reply with the single word ok." --output-format json --model sonnet`) against the previous
 number: 69,326 tokens before this layer, 56,004 after (9 Dec 2026). `/context`:

@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { heldTable } from '@/lib/supabase/held-table';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
@@ -77,6 +78,10 @@ export interface ChHubAnnouncement {
    */
   notAcked?: string[] | null;
   documentCount: number;
+  /** Attachments whose file was deleted after it was posted (the post says so, instead of losing them without a word). */
+  removedFiles?: number;
+  /** When its words last changed after posting ("Today 3:10 PM"); null when they never did. */
+  edited?: string | null;
 }
 
 export interface ChHubTrip {
@@ -104,12 +109,17 @@ export interface ChHubTrip {
   rooms: string | null;
   flight: string | null;
   eventId: string | null;
-  /** Travelers' names (coach), from the linked event's invitees; null when unknown. */
+  /**
+   * The whole team travels: the coach chose it, or the trip has no calendar event and nobody was ever chosen. False or
+   * left out when the trip has a list, or when who travels is unknown.
+   */
+  wholeTeam?: boolean;
+  /** Travelers' names (coach): the trip's own list, or its event's invitees until it has one; null when unknown. */
   travelers: string[] | null;
   /** The same travelers' golf_players ids (coach): the "<trip> travelers" audience. */
   travelerIds: string[] | null;
   travelerCount: number | null;
-  /** Player: invited to the linked event. */
+  /** Player: on the trip. Null when that couldn't be read. */
   mine: boolean | null;
   upcoming: boolean;
   /** Whole days from today (the team's zone) to departure, 0 on the day; null once it has left or with no date. */
@@ -127,6 +137,8 @@ export interface ChHubTripEvent {
   endDate: string;
   /** "Mon Nov 3" */
   label: string;
+  /** A tournament: the sheet starts on the next one that has no trip yet. */
+  tournament?: boolean;
   location: string | null;
   invited: string[] | null;
 }
@@ -458,25 +470,33 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // couldn't read (SPEC 3.2: a read that failed is never "nothing asked").
     const annList = owed.ok ? withOwed(((a) => (a ? without(a, hidden.announcements) : a))(anns ?? (annsFallback?.success ? (annsFallback.data ?? []) : null)), owed.rows, input.teamId) : null;
     if (!annList) log('announcements', 'player announcements did not load');
-    // A trip is the player's when they're invited to its event. The aggregate's trips carry no event_id (its select
-    // leaves it out), so the link is read here, for those trips only; a failed read leaves every trip unknown (C-19).
+    // A trip is the player's when its own list has them, or the whole team travels; one with no list of its own goes by
+    // its event's invitees. The aggregate's trips carry no event_id (its select leaves it out), so the link is read here,
+    // for those trips only; a failed read leaves every trip unknown (C-19).
     const playerTrips = without(summary?.trips ?? [], hidden.trips);
-    const tripLinks = await tripEventIds(supabase, playerTrips.map((t) => t.id));
+    const playerTripIds = playerTrips.filter((t) => !t.elsewhere).map((t) => t.id);
+    const [tripLinks, lists] = await Promise.all([tripEventIds(supabase, playerTripIds), tripLists(supabase, playerTripIds)]);
     const tripEvents = tripLinks ? [...new Set(tripLinks.values())] : [];
     // The aggregate lists every team event, with the player's own reply or null when they have no place on its invite
     // list (an attendance row is what invites someone, as in Calendar). Only their own are theirs to answer: a reply to
     // any other would add them to that event's list.
     const replyable = (summary?.events ?? []).filter((e) => e.event_type !== CLASS_EVENT_TYPE && e.rsvp_status != null);
-    const [authors, invited, closed] = await Promise.all([
+    const [authors, marks, invited, closed] = await Promise.all([
       authorNames(supabase, annList ?? []),
+      postMarks(supabase, annList ?? []),
       tripLinks ? invitedTo(supabase, tripEvents, playerId) : Promise.resolve(null),
       closedReplies(supabase, replyable.map((e) => e.event_id), now.getTime()),
     ]);
     const playerTripRows = summary
       ? playerTrips.map((t) => {
+          // Its itinerary isn't theirs to read, so its name, place and dates are all there is.
+          if (t.elsewhere) return trip(awayTrip({ ...(t as unknown as TripRow), event_id: t.event_id ?? null }), f, today, { travelers: null, count: null, mine: false, wholeTeam: false });
           const eventId = tripLinks?.get(t.id) ?? null;
-          // No event: nobody is invited to anything, so whether the player travels is unknown, not "Not traveling".
-          return trip({ ...(t as unknown as TripRow), event_id: eventId }, f, today, { travelers: null, count: null, mine: eventId && invited ? invited.has(eventId) : null });
+          const by = travelBy(lists, t.id, tripLinks ? eventId : undefined);
+          const mine =
+            by === 'team' ? true : by === 'event' ? (invited ? invited.has(eventId!) : null) : by ? by.includes(playerId) : null;
+          const row = { ...(t as unknown as TripRow), event_id: eventId };
+          return trip(mine === false ? awayTrip(row) : row, f, today, { travelers: null, count: null, mine, wholeTeam: by === 'team' });
         })
       : [];
     return {
@@ -500,7 +520,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           })),
         error: legs.events || closed.error,
       },
-      announcements: { rows: (annList ?? []).map((a) => announcement(a, authors, f, 'player')), error: !annList },
+      announcements: { rows: (annList ?? []).map((a) => announcement(a, authors, marks, f, 'player')), error: !annList },
       trips: { rows: playerTripRows, error: legs.travel },
       // The aggregate's events are the team's (a meeting only when the player is invited); classes are left out.
       week: {
@@ -545,7 +565,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   // One attendance read for this week's events, the trips' events and the builder's events; one for task completion.
   const anns = annRes.success ? without(annRes.data ?? [], hidden.announcements) : [];
   const owedPosts = new Map<string, string[]>();
-  const [attendance, assignments, authors, waiting, pulse] = await Promise.all([
+  const [lists, attendance, assignments, authors, marks, waiting, pulse] = await Promise.all([
+    tripLists(supabase, trips.map((t) => t.id)),
     attendanceFor(
       supabase,
       [...events.map((e) => e.id), ...trips.map((t) => t.event_id).filter((id): id is string => !!id), ...tripEvents.map((e) => e.id)],
@@ -553,6 +574,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     ),
     assignmentsFor(supabase, tasks.map((t) => t.id), rosterRes.error ? null : new Set(names.keys())),
     authorNames(supabase, anns),
+    postMarks(supabase, anns),
     // An all-team post's audience is the roster: without it, who is left is unknown.
     rosterRes.error ? null : notAckedFor(supabase, anns.filter((a) => a.requires_acknowledgement).map((a) => a.id), names, owedPosts),
     pulseRead!,
@@ -584,9 +606,11 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
 
   const tripRows = trips.map((t) => {
     // Travelers are named from the roster: without it they are unknown (null), never "0 travelers" (CH-10208).
-    const ids = t.event_id && !attendance.error && !rosterRes.error ? (attendance.byEvent.get(t.event_id) ?? []).map((r) => r.player).filter((id) => names.has(id)) : null;
+    const by = travelBy(lists, t.id, t.event_id);
+    const listed = by === 'team' ? [...names.keys()] : by === 'event' ? (attendance.error ? null : (attendance.byEvent.get(t.event_id!) ?? []).map((r) => r.player)) : by;
+    const ids = listed && !rosterRes.error ? listed.filter((id) => names.has(id)) : null;
     const who = ids ? ids.map((id) => names.get(id)!) : null;
-    return trip(t, f, today, { travelers: who, ids, count: who ? who.length : null, mine: null });
+    return trip(t, f, today, { travelers: who, ids, count: who ? who.length : null, mine: null, wholeTeam: by === 'team' });
   });
 
   return {
@@ -612,7 +636,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     },
     announcements: {
       rows: anns.map((a) => {
-        const row = announcement(a, authors, f, 'coach');
+        const row = announcement(a, authors, marks, f, 'coach');
         return a.requires_acknowledgement ? { ...row, notAcked: waiting ? (waiting.get(a.id) ?? []) : null } : row;
       }),
       error: !annRes.success,
@@ -626,6 +650,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           date: span.from,
           endDate: span.to,
           label: `${span.weekday} ${span.short}`,
+          tournament: e.event_type === 'tournament',
           location: e.location,
           invited: attendance.error ? null : (attendance.byEvent.get(e.id) ?? []).map((r) => r.player),
         };
@@ -784,6 +809,58 @@ export async function tripEventIds(supabase: Awaited<ReturnType<typeof createCli
   return out;
 }
 
+/** Each trip's own answer to who travels (20261223080100), or null when the read failed. */
+type TripLists = { whole: Map<string, boolean | null>; players: Map<string, string[]> } | null;
+
+/** A table or column that isn't in the database yet, as opposed to a read that failed. */
+const NOT_THERE = new Set(['42703', '42P01', 'PGRST204', 'PGRST205']);
+
+/**
+ * Who each trip says travels. Until that migration is applied no trip has an answer, and each reads as one that was never
+ * asked. A player's read returns only their own place on a list, which is all they need.
+ */
+async function tripLists(supabase: Awaited<ReturnType<typeof createClient>>, tripIds: string[]): Promise<TripLists> {
+  const whole = new Map<string, boolean | null>();
+  const players = new Map<string, string[]>();
+  for (const ids of chunkIds([...new Set(tripIds)])) {
+    const { data, error } = await heldTable(supabase, 'golf_travel_itineraries').select('id, whole_team').in('id', ids);
+    if (error && NOT_THERE.has(error.code ?? '')) return { whole, players };
+    if (error) {
+      log('tripLists', error);
+      return null;
+    }
+    for (const r of data ?? []) if (r.id) whole.set(r.id, r.whole_team ?? null);
+  }
+  const listed = [...whole].filter(([, w]) => w === false).map(([id]) => id);
+  for (const id of listed) players.set(id, []);
+  for (const ids of chunkIds(listed)) {
+    // Read in pages: a list cut short would call a traveler "Not traveling".
+    const { data, error } = await fetchAllRowsResult((from, to) =>
+      heldTable(supabase, 'golf_trip_travelers').select('trip_id, player_id').in('trip_id', ids).order('trip_id').order('player_id').range(from, to),
+    );
+    if (error) {
+      log('tripTravelers', error);
+      return null;
+    }
+    for (const r of data ?? []) if (r.trip_id && r.player_id) players.get(r.trip_id)?.push(r.player_id);
+  }
+  return { whole, players };
+}
+
+/**
+ * How a trip's travelers are known: the whole team, its event's invitees, or its own list of players. Null when that
+ * can't be told. `eventId` is undefined when the trip's link didn't load.
+ */
+function travelBy(lists: TripLists, tripId: string, eventId: string | null | undefined): 'team' | 'event' | string[] | null {
+  if (!lists) return null;
+  const whole = lists.whole.get(tripId) ?? null;
+  if (whole === true) return 'team';
+  if (whole === false) return lists.players.get(tripId) ?? [];
+  if (eventId === undefined) return null;
+  // Never asked: a trip for an event goes by its invitees, one with none is the whole team's.
+  return eventId ? 'event' : 'team';
+}
+
 /** The trips' events the player is invited to, or null when the read failed: unknown, never "Not traveling" (C-19). */
 async function invitedTo(supabase: Awaited<ReturnType<typeof createClient>>, eventIds: string[], playerId: string): Promise<Set<string> | null> {
   if (!eventIds.length) return new Set();
@@ -921,9 +998,26 @@ async function authorNames(supabase: Awaited<ReturnType<typeof createClient>>, a
   return out;
 }
 
-function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: string; title: string | null }>, f: ReturnType<typeof formatters>, role: ChHubRole): ChHubAnnouncement {
+type PostMarks = Map<string, { edited: string | null; removed: number }>;
+
+/**
+ * What changed on a post since it went out: its last edit and how many attached files were deleted (columns from
+ * 20261223080000). Until that migration is in the database the read finds no such column, and the posts read as they did.
+ */
+async function postMarks(supabase: Awaited<ReturnType<typeof createClient>>, anns: GolfAnnouncementMeta[]): Promise<PostMarks> {
+  const out: PostMarks = new Map();
+  for (const ids of chunkIds(anns.map((a) => a.id))) {
+    const { data, error } = await heldTable(supabase, 'golf_announcements').select('id, edited_at, removed_attachments').in('id', ids);
+    if (error && error.code !== '42703') log('postMarks', error);
+    for (const r of data ?? []) if (r.id) out.set(r.id, { edited: r.edited_at ?? null, removed: r.removed_attachments ?? 0 });
+  }
+  return out;
+}
+
+function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: string; title: string | null }>, marks: PostMarks, f: ReturnType<typeof formatters>, role: ChHubRole): ChHubAnnouncement {
   const who = a.created_by ? authors.get(a.created_by) : undefined;
   const at = a.published_at ?? a.created_at ?? '';
+  const mark = marks.get(a.id);
   return {
     id: a.id,
     title: a.title,
@@ -940,6 +1034,8 @@ function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: stri
     ackCount: role === 'coach' ? (a.acknowledged_count ?? 0) : 0,
     recipients: role === 'coach' ? (a.total_recipients ?? a.recipient_count ?? 0) : 0,
     documentCount: a.document_count ?? 0,
+    removedFiles: mark?.removed ?? 0,
+    edited: mark?.edited ? f.ago(mark.edited) : null,
   };
 }
 
@@ -955,7 +1051,32 @@ export function tripToGo(t: Pick<TripRow, 'departure_date' | 'departure_time'>, 
   return left < 0 ? null : Math.floor(left / 86400000);
 }
 
-export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string, who: { travelers: string[] | null; ids?: string[] | null; count: number | null; mine: boolean | null }): ChHubTrip {
+/**
+ * What a player who isn't on a trip may read of it: that the team is away, where and which days (team-hub-12). The rooms,
+ * flight, hotel, times, packing and notes are the travelers' and never leave the server for anyone else.
+ */
+function awayTrip(t: TripRow): TripRow {
+  return {
+    id: t.id,
+    event_id: t.event_id,
+    event_name: t.event_name,
+    destination: t.destination,
+    departure_date: t.departure_date,
+    return_date: t.return_date,
+    transportation_type: null,
+    departure_time: null,
+    departure_location: null,
+    return_time: null,
+    hotel_name: null,
+    gear_list: null,
+    room_assignments: null,
+    notes: null,
+    flight_info: null,
+    uniform_requirements: null,
+  };
+}
+
+export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string, who: { travelers: string[] | null; ids?: string[] | null; count: number | null; mine: boolean | null; wholeTeam?: boolean }): ChHubTrip {
   const gear = Array.isArray(t.gear_list) ? t.gear_list.join(', ') : t.gear_list;
   return {
     id: t.id,
@@ -979,6 +1100,7 @@ export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string
     rooms: jsonText(t.room_assignments),
     flight: jsonText(t.flight_info),
     eventId: t.event_id,
+    wholeTeam: who.wholeTeam ?? false,
     travelers: who.travelers,
     travelerIds: who.ids ?? null,
     travelerCount: who.count,

@@ -39,6 +39,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          answer: string | null
+          company: string
+          done_at: string | null
+          due_at: string
+          email: string | null
+          id: string
+          requested_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          company: string
+          done_at?: string | null
+          due_at?: string
+          email?: string | null
+          id?: string
+          requested_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          answer?: string | null
+          company?: string
+          done_at?: string | null
+          due_at?: string
+          email?: string | null
+          id?: string
+          requested_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_allowlist: {
         Row: {
           created_at: string
@@ -25467,6 +25501,10 @@ export type Database = {
           holder_token: string
         }[]
       }
+      clear_deleted_person_from_logs: {
+        Args: { p_request: string }
+        Returns: number
+      }
       clear_dirty_standing_teams: {
         Args: { p_marked_ats: string[]; p_team_ids: string[] }
         Returns: number
@@ -25503,6 +25541,10 @@ export type Database = {
           last_name: string
           primary_position: string
         }[]
+      }
+      finish_account_deletion_request: {
+        Args: { p_answer: string; p_id: string }
+        Returns: undefined
       }
       get_active_sessions: { Args: { p_user_id?: string }; Returns: Json }
       get_admin_analytics_rollup: {

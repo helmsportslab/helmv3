@@ -9,6 +9,6 @@ any other status): migration filename, why, and decided date, plus any ordering
 prerequisite the row names.
 
 A row records why a migration was not applied. This command only lists. To apply
-one you need Nick's yes to it by name (AGENTS.md "Invariants"); then read the row's reason,
+one, settle the row's reason first (AGENTS.md "Invariants" says which changes need Nick's yes),
 follow `docs/operations/APPLY_PATH.md` (`--held-override <row anchor> --reason
 "..."`), and update the row when you do.

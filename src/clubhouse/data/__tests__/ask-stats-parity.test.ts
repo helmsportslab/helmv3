@@ -169,7 +169,7 @@ describe.each(PLAYERS)('%s: Ask and the Stats page give one answer', (_name, pla
     expect((await holes({ measure: 'count', where: [is('three_putt', 'yes')] })).value, 'three-putts').toBe(page.threePuttsTotal);
     near((await holes({ measure: 'total', field: 'putts', per_18: true })).value, page.puttsPerRound, 'putts a round');
     for (const [lie, pct, of] of [['fairway', page.girPctFromFairway, page.girCountFromFairway], ['rough', page.girPctFromRough, page.girCountFromRough]] as const) {
-      const mine = await holes({ where: [is('approach_lie', lie)], made: [is('green_hit', 'yes')] });
+      const mine = await holes({ where: [is('approach_lie', lie)], made: [is('approach_on_green', 'yes')] });
       expect(mine.n, `greens from the ${lie}`).toBe(of);
       near(mine.value, pct, `greens from the ${lie}`);
     }

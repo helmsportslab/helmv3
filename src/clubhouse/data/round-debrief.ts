@@ -4,7 +4,8 @@ import { rankEvidenceInsights } from '@/app/golf/actions/insight-delivery-rankin
 import type { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
 import { kindOf } from './coachhelm-classify';
-import { loadPlayerDismissed, loadPlayerHelmGate, loadVisible } from './coachhelm';
+import { loadPlayerDismissed, loadPlayerHelmGate, loadPlayerVisible } from './coachhelm';
+import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { buildDebrief, DEBRIEF_HISTORY_MAX, type ChDebrief, type ChDebriefHistoryRow, type ChDebriefNextInput, type ChDebriefReadInput } from './round-debrief-shape';
 import type { ChRoundReview } from './round-review-shape';
 import { cachedPutts, loadRoundCache } from './stats-common';
@@ -52,7 +53,7 @@ async function readHistory(supabase: Supabase, r: ChRoundReview): Promise<ChDebr
 
 /** The player's top open read (the Board's ranking over their visible rows, findings only, less their own dismissals). */
 async function readTop(supabase: Supabase, playerId: string): Promise<ChDebriefReadInput | null> {
-  const [visible, dismissed] = await Promise.all([loadVisible(supabase, [playerId]), loadPlayerDismissed(supabase, playerId)]);
+  const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, playerId), loadPlayerDismissed(supabase, playerId)]);
   if (visible.error || dismissed.error) return null;
   const open = visible.rows.filter((row) => !dismissed.ids.has(row.id) && kindOf(row, null) === 'finding');
   if (open.length === 0) return null;
@@ -64,9 +65,10 @@ async function readTop(supabase: Supabase, playerId: string): Promise<ChDebriefR
 
 /** The read's first-ranked drill, else the focus area the player is working on; null when neither is there (or a read failed). */
 async function readNext(supabase: Supabase, playerId: string, readId: string | null): Promise<ChDebriefNextInput | null> {
+  const reads = readId ? await readsClientFor(supabase, playerId) : null;
   const [drillRes, focusRes] = await Promise.all([
-    readId
-      ? supabase.from('golf_insight_drill_attachments').select('rank, drill:golf_drills ( title, duration_min )').eq('insight_id', readId).order('rank', { ascending: true }).limit(1)
+    readId && reads
+      ? reads.from('golf_insight_drill_attachments').select('rank, drill:golf_drills ( title, duration_min )').eq('insight_id', readId).order('rank', { ascending: true }).limit(1)
       : Promise.resolve({ data: null, error: null }),
     supabase
       .from('golf_player_focus_areas')

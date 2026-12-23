@@ -10,10 +10,11 @@ paths:
 - Migrations are forward-only files in `supabase/migrations/`. Try risky ones
   (RLS, grants, `DROP`, type changes, backfills) on the local stack first
   (`docs/operations/LOCAL_DATABASE.md`), then `npm run test:rls`. Once a
-  migration is merged and reviewed, and Nick has said yes to it by name, apply it yourself: rehearse it with its
+  migration is merged and reviewed, apply it yourself: rehearse it with its
   pgTAP checks on staging in one transaction ending in ROLLBACK, then run
   `node scripts/db/apply.mjs <file> --apply` from a clean main
-  (`docs/operations/APPLY_PATH.md`).
+  (`docs/operations/APPLY_PATH.md`). Deleting or overwriting stored data needs
+  Nick's yes first, and no other database change does (`AGENTS.md` "Invariants").
 - `supabase/migrations/HELD.md` lists migrations deliberately not applied: read its row before touching one.
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.
 - Supabase: the claude.ai connector with all its current tools (SQL, migrations, branches, logs, advisors, edge

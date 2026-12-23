@@ -490,6 +490,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10710,
+    "page": "P001",
+    "category": 7,
+    "item": 10,
+    "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
+    "chCode": "CH-1914",
+    "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -13232,8 +13243,8 @@
     "item": 1,
     "name": "NO_EVENTS_NEED_A_REPLY",
     "chCode": "CH-10301",
-    "meaning": "No events in the next 7 days",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) No events in the next 7 days",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13276,8 +13287,8 @@
     "item": 5,
     "name": "A_COACH_WITH_NOTHING_POSTED",
     "chCode": "CH-10305",
-    "meaning": "A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13287,8 +13298,8 @@
     "item": 6,
     "name": "A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES",
     "chCode": "CH-10306",
-    "meaning": "A player with nothing from their coaches (EMPTY.hub.player)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13377,7 +13388,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13536,6 +13547,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100511,
+    "page": "P010",
+    "category": 5,
+    "item": 11,
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
+    "chCode": "CH-10111",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13652,8 +13674,8 @@
     "item": 11,
     "name": "UPDATES_DONT_LOAD",
     "chCode": "CH-10202",
-    "meaning": "Updates don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home's Updates list) Updates don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13807,6 +13829,28 @@
     "name": "SAVING_AN_EDIT_TO_A_TRIP_FAILS",
     "chCode": "CH-10013",
     "meaning": "Saving an edit to a trip fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100626,
+    "page": "P010",
+    "category": 6,
+    "item": 26,
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
+    "chCode": "CH-10014",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "RECENT_ROUNDS_DONT_LOAD",
+    "chCode": "CH-10213",
+    "meaning": "Recent rounds don't load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -14002,7 +14046,7 @@
     "name": "CHANGING_TABS",
     "chCode": "CH-10602",
     "meaning": "Changing tabs",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14013,7 +14057,7 @@
     "name": "THE_TABS_PANEL_SWAPS",
     "chCode": "CH-10603",
     "meaning": "The tab's panel swaps",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14024,7 +14068,7 @@
     "name": "A_TAB_AN_RSVP_REPLY_AN_AUDIENCE",
     "chCode": "CH-10701",
     "meaning": "A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14046,7 +14090,7 @@
     "name": "THE_SECTIONS_ARE_REAL_TABS_AN_RSVP",
     "chCode": "CH-10801",
     "meaning": "The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event (\"Accept Team dinner\"); a task's box names the task and says when it's done",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -15651,7 +15695,7 @@
     "name": "A_SUBMIT_COULDNT_REACH_THE_SERVER_AND",
     "chCode": "CH-11905",
     "meaning": "A submit couldn't reach the server, and the round is saved on the device",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -24366,6 +24410,39 @@
     "name": "LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS",
     "chCode": "CH-16691",
     "meaning": "Live round: a score changes who counts (MO-14)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161605,
+    "page": "P016",
+    "category": 16,
+    "item": 5,
+    "name": "PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE",
+    "chCode": "CH-16686",
+    "meaning": "Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161606,
+    "page": "P016",
+    "category": 16,
+    "item": 6,
+    "name": "PLAYER_HOME_A_ROUND_FROM_AN_EARLIER",
+    "chCode": "CH-16687",
+    "meaning": "Player Home: a round from an earlier day with some holes in, not posted (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161607,
+    "page": "P016",
+    "category": 16,
+    "item": 7,
+    "name": "THE_LINE_UNDER_THE_COURSE_ON_EITHER",
+    "chCode": "CH-16688",
+    "meaning": "The line under the course on either card (home-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

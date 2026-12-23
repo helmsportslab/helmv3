@@ -350,7 +350,7 @@ describe('Shot entry parity: Clubhouse records what Fairway records', () => {
       { do: 'club', driver: false },
       { do: 'dist', v: '250' },
       { do: 'next' },
-      { do: 'penalty', v: 'water' },
+      { do: 'penalty', v: 'water', origin: 'entered' },
       { do: 'result', v: 'green' },
       { do: 'dist', v: '30' },
       { do: 'next' },

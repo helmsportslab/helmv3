@@ -939,6 +939,74 @@ ALTER FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revisio
 
 COMMENT ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) IS 'Atomic conditional claim for golf_round_recap_locks: claims iff no row exists for (round_id, revision, kind) or the existing row is expired. Returns zero rows when a live, unexpired lease is already held by someone else. service_role only — called by round-recap.ts''s and the round-review narrative''s admin clients, each passing their own kind.';
 
+CREATE OR REPLACE FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    SET "statement_timeout" TO '60s'
+    AS $_$
+declare
+  v_user text;
+  v_email text;
+  v_asked timestamptz;
+  v_pattern text;
+  v_rows integer;
+  v_cleared integer;
+begin
+  select r.user_id::text, r.email, r.requested_at
+  into v_user, v_email, v_asked
+  from public.account_deletion_requests as r
+  where r.id = p_request and r.company = 'own_logs' and r.done_at is null
+  for update;
+  if not found then
+    return 0;
+  end if;
+  v_pattern := helm_private.email_pattern(v_email);
+
+  update public.admin_events as e
+  set
+    user_id = null,
+    user_email = null,
+    browser_info = null,
+    session_id = null,
+    url = regexp_replace(e.url, '[?#].*$', ''),
+    title = helm_private.without_email(e.title, v_pattern),
+    message = helm_private.without_email(e.message, v_pattern),
+    stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
+  where (e.user_id is null or e.created_at <= v_asked)
+    and (lower(e.user_email) = v_email
+      or helm_private.log_details_hold(e.metadata, 'email', v_email)
+      or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
+      or (e.user_id is null
+        and helm_private.log_details_hold(e.metadata, 'userId', v_user)));
+  get diagnostics v_cleared = row_count;
+
+  update public.error_logs as l
+  set
+    user_id = null,
+    user_agent = null,
+    ip = null,
+    url = regexp_replace(l.url, '[?#].*$', ''),
+    message = helm_private.without_email(l.message, v_pattern),
+    stack = helm_private.without_email(l.stack, v_pattern),
+    context = helm_private.log_details_without_person(l.context, v_pattern)
+  where (l.user_id is null or l.created_at <= v_asked)
+    and (helm_private.log_details_hold(l.context, 'email', v_email)
+      or helm_private.log_details_hold(l.context, 'userEmail', v_email)
+      or (l.user_id is null
+        and helm_private.log_details_hold(l.context, 'userId', v_user)));
+  get diagnostics v_rows = row_count;
+  v_cleared := v_cleared + v_rows;
+
+  perform public.finish_account_deletion_request(
+    p_request, format('%s log rows cleared', v_cleared)
+  );
+  return v_cleared;
+end;
+$_$;
+
+ALTER FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."coach_id_for_team"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS "uuid"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -1095,6 +1163,17 @@ END;
 $$;
 
 ALTER FUNCTION "public"."find_baseball_player_by_email_for_roster"("p_team_id" "uuid", "p_email" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") RETURNS "void"
+    LANGUAGE "sql"
+    SET "search_path" TO ''
+    AS $$
+  update public.account_deletion_requests
+  set done_at = now(), answer = p_answer, user_id = null, email = null
+  where id = p_id and done_at is null;
+$$;
+
+ALTER FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") OWNER TO "postgres";
 
 CREATE OR REPLACE FUNCTION "public"."get_active_sessions"("p_user_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
@@ -5834,6 +5913,8 @@ begin
         new.high_school_name := null;
         new.graduation_year := null;
         new.gpa := null;
+        new.handicap := null;
+        new.handicap_index := null;
         new.anonymized_at := now();
     end if;
     return new;
@@ -19430,3 +19511,86 @@ $$;
 ALTER FUNCTION "public"."golf_messages_removed_guard"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_messages_removed_guard"() IS 'Client sessions cannot un-delete or rewrite a removed golf message (App Store 1.2: a coach''s removal sticks).';
+
+CREATE OR REPLACE FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) RETURNS "void"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  -- Whole team keeps no list: one kept beside it would go stale.
+  v_ids uuid[] := CASE WHEN p_whole_team THEN '{}'::uuid[] ELSE coalesce(p_player_ids, '{}'::uuid[]) END;
+BEGIN
+  IF p_whole_team IS NULL THEN
+    RAISE EXCEPTION 'whole team or a list of players is required' USING ERRCODE = '22004';
+  END IF;
+
+  UPDATE public.golf_travel_itineraries SET whole_team = p_whole_team WHERE id = p_trip_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not a trip you can change' USING ERRCODE = '42501';
+  END IF;
+
+  DELETE FROM public.golf_trip_travelers WHERE trip_id = p_trip_id AND NOT (player_id = ANY (v_ids));
+  INSERT INTO public.golf_trip_travelers (trip_id, player_id)
+  SELECT p_trip_id, x FROM unnest(v_ids) AS x
+  ON CONFLICT DO NOTHING;
+END;
+$$;
+
+ALTER FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.golf_task_assignments a
+    JOIN public.golf_players p ON p.id = a.player_id
+    WHERE a.task_id = p_task_id AND p.user_id = (SELECT auth.uid())
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.golf_travel_itineraries t
+    JOIN public.golf_team_members m ON m.team_id = t.team_id
+    JOIN public.golf_players p ON p.id = m.player_id
+    WHERE t.id = p_trip_id
+      AND p.user_id = (SELECT auth.uid())
+      AND CASE
+        WHEN t.whole_team THEN true
+        WHEN t.whole_team IS FALSE THEN EXISTS (
+          SELECT 1 FROM public.golf_trip_travelers x
+          WHERE x.trip_id = t.id AND x.player_id = p.id
+        )
+        WHEN t.event_id IS NULL THEN true
+        ELSE EXISTS (
+          SELECT 1 FROM public.golf_event_attendance e
+          WHERE e.event_id = t.event_id AND e.player_id = p.id
+        )
+      END
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") RETURNS TABLE("id" "uuid", "event_id" "uuid", "event_name" "text", "destination" "text", "departure_date" "date", "return_date" "date")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT t.id, t.event_id, t.event_name::text, t.destination::text, t.departure_date, t.return_date
+  FROM public.golf_travel_itineraries t
+  WHERE t.team_id = p_team_id
+    AND t.is_test IS NOT TRUE
+    AND public.is_golf_team_player(p_team_id)
+    AND NOT public.golf_trip_has_me(t.id)
+  ORDER BY t.departure_date, t.id;
+$$;
+
+ALTER FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") OWNER TO "postgres";
