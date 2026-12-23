@@ -57,6 +57,9 @@ export interface ChAskInitial {
 }
 
 
+/** Said on every size, wherever answers can be read (CH-C6). */
+const AI_LINE = 'CoachHelm is AI and can be wrong. Check the numbers behind an answer.';
+
 /** The `useViewSwitch` value that stands for "no chat open". */
 const NEW_CHAT = 'new';
 
@@ -641,15 +644,14 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
             {body}
             {player && out && !showHome && outCard}
             {/* On the new chat the line follows the question box in the page, so it is always a gap under it. Pinned under the
-                scrolling page, it sat on the box's edge, and a short window ran the box beneath it (G7, preview grading 12 Nov). */}
-            {showHome && !phone && <p className="ch-ask-foot is-home">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>}
+                scrolling page, it sat on the box's edge, and a short window ran the box beneath it (G7, preview grading 12 Nov).
+                On the phone it ends the page, clear above the floating message bar, on the new chat and under a thread's answers. */}
+            {(phone ? !gone && !threadFailed : showHome) && <p className="ch-ask-foot is-home">{AI_LINE}</p>}
           </div>
           {docked && (
             <div ref={dock} className="ch-ask-dock">
               {composer('dock')}
-              {!phone && (
-                <p className="ch-ask-foot">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>
-              )}
+              {!phone && <p className="ch-ask-foot">{AI_LINE}</p>}
             </div>
           )}
         </section>

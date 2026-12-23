@@ -62,7 +62,7 @@ function NotEnough() {
   );
 }
 
-/** One claim level: its word, how many held of those rechecked (or a dash), the bar with the target, and what that stands on. */
+/** One claim level: its word, how many of those rechecked were not wrong (or a dash), the bar with the target, and what that stands on. */
 function RungRow({ r }: { r: ChTrackRung }) {
   return (
     <li className={'ch-htr-rung is-' + r.tone + (r.bar ? '' : ' is-none')} data-ch-code={r.bar ? 'CH-13961' : 'CH-13962'}>
@@ -70,7 +70,7 @@ function RungRow({ r }: { r: ChTrackRung }) {
       <b className="ch-htr-rung__l ch-num">{r.bar ? r.line : <NotEnough />}</b>
       {r.bar && (
         <span className="ch-htr-bar" aria-hidden="true">
-          <i className="ch-htr-bar__fill" style={{ width: `${(r.bar.held / r.bar.of) * 100}%` }} />
+          <i className="ch-htr-bar__fill" style={{ width: `${(r.bar.judged / r.bar.of) * 100}%` }} />
           {r.bar.target != null && <i className="ch-htr-bar__target" style={{ left: `${r.bar.target * 10}%` }} />}
         </span>
       )}
@@ -97,18 +97,18 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
       <div className="ch-htr-col">
         <Surface id="ch-htr-prog" title="This season">
           {/* The season's one figure, as the Team view's record card says it; the sentence under it carries the rest. */}
-          {d.rechecked > 0 && (
+          {d.score && (
             <p className="ch-htr-fig">
               <b className="ch-num">
-                {d.held} of {d.rechecked}
+                {d.score.notWrong} of {d.score.rechecked}
               </b>
-              <span>reads held when rechecked</span>
+              <span>reads were not wrong when rechecked</span>
             </p>
           )}
-          <p className={'ch-htr-prog ch-num' + (d.rechecked > 0 ? ' is-under' : '')}>{d.program}</p>
+          <p className={'ch-htr-prog ch-num' + (d.score ? ' is-under' : '')}>{d.program}</p>
           {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
         </Surface>
-        <Surface id="ch-htr-rungs" title="By level" subtitle="How often reads at each level held on the next rounds. The thin line is the target.">
+        <Surface id="ch-htr-rungs" title="By level" subtitle="How often reads at each level were not wrong on the next rounds. The thin line is the target.">
           <ol className="ch-htr-rungs">
             {d.rungs.map((r) => (
               <RungRow key={r.id} r={r} />
@@ -148,7 +148,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
             <SkelLine line={40} bar={28} width={120} />
             <SkelLine line={22} bar={13} width="82%" />
           </Surface>
-          <Surface title="By level" subtitle="How often reads at each level held on the next rounds. The thin line is the target.">
+          <Surface title="By level" subtitle="How often reads at each level were not wrong on the next rounds. The thin line is the target.">
             <SkelRows rows={5} trail />
           </Surface>
         </div>

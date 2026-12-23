@@ -14,7 +14,9 @@ import shortApproachGap from '@/lib/coachhelm/v3/composite/rules/short-approach-
 import closingHoleFatigue from '@/lib/coachhelm/v3/composite/rules/closing-hole-fatigue';
 import front9Starter from '@/lib/coachhelm/v3/composite/rules/front-9-starter';
 import doublesAfterBogey from '@/lib/coachhelm/v3/composite/rules/doubles-after-bogey';
-import shortSideScrambling from '@/lib/coachhelm/v3/composite/rules/short-side-scrambling-chain';
+import shortSideScrambling, {
+  summarizeRecoveryLeaves,
+} from '@/lib/coachhelm/v3/composite/rules/short-side-scrambling-chain';
 import type {
   CompositeContext,
   EvidenceInsight,
@@ -105,6 +107,9 @@ function shortGameShot(over: Partial<ShortGameShot> = {}): ShortGameShot {
     lie_before: over.lie_before ?? 'rough',
     distance_to_hole_before: over.distance_to_hole_before ?? 30,
     distance_to_hole_after: over.distance_to_hole_after ?? 18,
+    distance_unit_after: over.distance_unit_after ?? 'feet',
+    result: 'result' in over ? over.result : 'green',
+    lie_after: 'lie_after' in over ? over.lie_after : 'green',
   };
 }
 
@@ -366,6 +371,49 @@ describe('doubles_after_bogey', () => {
 // ---------------------------------------------------------------------------
 
 describe('short_side_scrambling_chain', () => {
+  const missedGreen = (feet: number): ShortGameShot =>
+    shortGameShot({ distance_to_hole_after: feet, result: 'rough', lie_after: 'rough' });
+
+  it('CH-C53: a shot that missed the green is a miss, not a leave', () => {
+    const leaves = summarizeRecoveryLeaves([
+      shortGameShot({ distance_to_hole_after: 14 }),
+      shortGameShot({ distance_to_hole_after: 14 }),
+      missedGreen(32),
+    ]);
+    expect(leaves.averageLeaveFt).toBe(14);
+    expect(leaves.onGreen).toHaveLength(2);
+    expect(leaves.missed).toHaveLength(1);
+  });
+
+  it('CH-C53: misses alone never make the leave look long, and a shot with no recorded finish counts nowhere', () => {
+    const ctx = emptyCtx();
+    for (let i = 0; i < 12; i++) ctx.short_game_shots.push(shortGameShot({ distance_to_hole_after: 12 }));
+    for (let i = 0; i < 6; i++) ctx.short_game_shots.push(missedGreen(60));
+    expect(shortSideScrambling.detect([], ctx)).toBeNull();
+
+    const unknown = shortGameShot({ distance_to_hole_after: 60, result: null, lie_after: null });
+    expect(summarizeRecoveryLeaves([unknown])).toEqual({ onGreen: [], missed: [], averageLeaveFt: null });
+  });
+
+  it('CH-C53: ten shots on the green are the floor; misses do not fill it', () => {
+    const ctx = emptyCtx();
+    for (let i = 0; i < 9; i++) ctx.short_game_shots.push(shortGameShot({ distance_to_hole_after: 22 }));
+    for (let i = 0; i < 9; i++) ctx.short_game_shots.push(missedGreen(40));
+    expect(shortSideScrambling.detect([], ctx)).toBeNull();
+  });
+
+  it('CH-C53: the read says the misses apart and names no Tour figure', () => {
+    const ctx = emptyCtx();
+    for (let i = 0; i < 12; i++) ctx.short_game_shots.push(shortGameShot({ distance_to_hole_after: 22 }));
+    for (let i = 0; i < 3; i++) ctx.short_game_shots.push(missedGreen(40));
+    const c = shortSideScrambling.compose(shortSideScrambling.detect([], ctx)!);
+    expect(c.content).toContain('12 finished on the green and left 22 ft on average');
+    expect(c.content).toContain('The other 3 missed the green.');
+    expect(c.evidence.sample_n).toBe(12);
+    expect(c.evidence.comparison_source).toBe('absolute_target');
+    expect(`${c.title} ${c.content} ${c.evidence.comparison_label}`).not.toMatch(/tour/i);
+  });
+
   it('fires when ≥10 short-game attempts AND avg proximity > 15 ft', () => {
     const ctx = emptyCtx();
     for (let i = 0; i < 12; i++) {
@@ -417,7 +465,7 @@ describe('short_side_scrambling_chain', () => {
     expect(Math.round(Number(m!.signals.bunker_pct))).toBe(33);
   });
 
-  it('ships a non-zero strokes_impact derived from proximity-over-Tour', () => {
+  it('ships a non-zero strokes_impact derived from proximity over our target', () => {
     const ctx = emptyCtx();
     for (let i = 0; i < 12; i++) ctx.short_game_shots.push(shortGameShot({ distance_to_hole_after: 22 }));
     const m = shortSideScrambling.detect([], ctx)!;

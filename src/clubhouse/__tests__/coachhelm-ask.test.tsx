@@ -552,14 +552,23 @@ describe('the composer on the phone', () => {
     phoneState.on = true;
   });
 
-  it('is one row (plus, text, mention, Send) docked at the foot, with no chips and no disclaimer', () => {
+  it('is one row (plus, text, mention, Send) docked at the foot, with no chips', () => {
     show();
     expect(screen.getByRole('button', { name: 'Add to your question' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mention a player or stat' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Players/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Any dates/ })).toBeNull();
-    expect(document.querySelector('.ch-ask-foot')).toBeNull();
+    expect(document.querySelector('.ch-ask-dock .ch-ask-foot')).toBeNull();
     expect(document.querySelector('.ch-ask-dock')).not.toBeNull();
+  });
+
+  it('CH-C6 says CoachHelm is AI and can be wrong at the end of the page, on a new chat and in a thread, clear of the message bar', () => {
+    const line = 'CoachHelm is AI and can be wrong. Check the numbers behind an answer.';
+    show();
+    expect(document.querySelector('.ch-ask-scroll')?.lastElementChild?.textContent).toBe(line);
+    cleanup();
+    show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
+    expect(document.querySelector('.ch-ask-scroll')?.lastElementChild?.textContent).toBe(line);
   });
 
   it('CH-13821 the @ key opens the mention list docked above the box, not a sheet: typing narrows it and a tap puts @Name in the text', async () => {
@@ -816,12 +825,12 @@ describe('the container', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Putting inside 6 feet');
     expect(screen.getByTestId('thread')).toBeInTheDocument();
     expect(document.querySelector('.ch-ask-dock')).not.toBeNull();
-    expect(screen.getByText('CoachHelm reads Finley University data only. Check the numbers before you act on them.')).toBeInTheDocument();
+    expect(screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind an answer.')).toBeInTheDocument();
   });
 
   it('G7 on a desk’s new chat the line follows the question box inside the page, not pinned under the scroller, where the box ran beneath it', () => {
     show();
-    const foot = screen.getByText('CoachHelm reads Finley University data only. Check the numbers before you act on them.');
+    const foot = screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind an answer.');
     const page = document.querySelector('.ch-ask-scroll.is-home') as HTMLElement;
     expect(page.contains(foot)).toBe(true);
     expect(page.lastElementChild).toBe(foot);

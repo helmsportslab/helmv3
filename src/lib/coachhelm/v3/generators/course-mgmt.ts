@@ -364,8 +364,7 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
         title: `Double bogey-or-worse rate: ${valueDisp}`,
         content:
           `Across all ${agg.rounds_played} rounds on file, ${valueDisp} of ${v.pick('holes', "the player's holes")} ` +
-          `ended in double bogey or worse. ${anchorClause}. Per Research doc §4 ` +
-          `this is the #1 separator between 70s and 80s rounds.` +
+          `ended in double bogey or worse. ${anchorClause}.` +
           causeClause(v) + worstClause(v) + staleDataSuffix(agg.last_round_date),
       })),
       // >2pp over the Tour is high, over it at all is medium, at/under low.

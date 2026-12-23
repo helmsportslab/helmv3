@@ -1982,12 +1982,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 409 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 570 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 574 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 604 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 610 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 626 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-345 412 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 573 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 577 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 607 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 613 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 629 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2291,7 +2291,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/file/YourWeek.tsx`
 
-- CTL-P013-157 120 `Button` "Go to Rounds" (button, href) CH-13386
+- CTL-P013-157 121 `Button` "Go to Rounds" (button, href) CH-13386
 
 ### `src/clubhouse/screens/coachhelm/file/cards.tsx`
 

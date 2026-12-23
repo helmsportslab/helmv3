@@ -95,7 +95,8 @@
   margin-block-end: var(--ch-space-0_5);
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock {
-  padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
+  /* The bar stands on the same edge as the words above it (HOME-ask-bar-page-edge). */
+  padding: 0 var(--ch-page-x-phone) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
 }
 /* The phone's message bar is glass (owner, 22 Dec 2026): the page runs on behind it to the foot of the screen, and the bar floats
    over it. `--ch-ask-dock-h` is the dock's own height (chat/use-dock-height.ts), so the page still ends clear above the bar.

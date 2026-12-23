@@ -206,7 +206,7 @@ export class WarmupHoleGenerator extends BaseGenerator<WarmupHoleAggregate> {
         (agg.delta_ci_low != null && agg.delta_ci_high != null
           ? ` 95% range +${agg.delta_ci_low.toFixed(2)} to +${agg.delta_ci_high.toFixed(2)} strokes.`
           : '') +
-        ` Tour avg is ~0.1 strokes (Research doc §9).` +
+        ` The Tour average is about 0.1 strokes.` +
         staleDataSuffix(agg.last_round_date),
     }));
 

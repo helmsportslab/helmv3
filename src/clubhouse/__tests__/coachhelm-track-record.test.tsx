@@ -87,26 +87,32 @@ describe('the words', () => {
   it('the program line reads as 02 §9 has it, with the not-yet-rechecked count', () => {
     const d = ready(PREVIEW_TRACK_RECORD);
     expect(d.since).toBe('Aug 1');
-    expect(d.program).toBe('Since Aug 1 CoachHelm showed 53 reads on this team. 30 held when rechecked, 8 cleared on their own, 4 were contradicted by later rounds. 11 not rechecked yet.');
+    expect(d.program).toBe('Since Aug 1 CoachHelm showed 53 reads on this team. 42 rechecked on later rounds: 30 still true, 8 got better, 4 were wrong. 11 not rechecked yet.');
     expect(d.unrated).toBe('4 reads were shown before reads carried a level, so they count above and in no level below.');
   });
 
-  it('the strip: five levels, "12 of 14 held" where there are enough, "Not enough yet" with its count where not; never a percent', () => {
+  it('CH-C62: the season’s figure counts what was not wrong, with the three answers beside it', () => {
+    const d = ready(PREVIEW_TRACK_RECORD);
+    expect(d.score).toEqual({ notWrong: 38, rechecked: 42, split: '30 still true, 8 got better, 4 were wrong' });
+    expect(d.progress).toBeNull();
+  });
+
+  it('the strip: five levels, "13 of 14 not wrong" where there are enough, "Not enough yet" with its count where not; never a percent', () => {
     const d = ready(PREVIEW_TRACK_RECORD);
     expect(d.rungs.map((r) => [r.word, r.line])).toEqual([
-      ['Seen repeatedly', '12 of 14 held'],
-      ['Observed', '11 of 15 held'],
-      ['Likely', '5 of 10 held'],
+      ['Seen repeatedly', '13 of 14 not wrong'],
+      ['Observed', '14 of 15 not wrong'],
+      ['Likely', '8 of 10 not wrong'],
       ['Working hypothesis', 'Not enough yet'],
       ['Not enough yet', 'Not enough yet'],
     ]);
-    expect(d.rungs[0]!.sub).toBe('Target: at least 8 in 10 hold; on target');
-    expect(d.rungs[1]!.sub).toBe('Target: at least 7 in 10 hold; on target');
-    expect(d.rungs[2]!.sub).toBe('Target: at least 6 in 10 hold; below target');
+    expect(d.rungs[0]!.sub).toBe('12 still true, 1 got better, 1 was wrong. Target: at least 8 in 10 not wrong; on target');
+    expect(d.rungs[1]!.sub).toBe('11 still true, 3 got better, 1 was wrong. Target: at least 7 in 10 not wrong; on target');
+    expect(d.rungs[2]!.sub).toBe('5 still true, 3 got better, 2 were wrong. Target: at least 6 in 10 not wrong; on target');
     expect(d.rungs[3]!.sub).toBe('2 of 6 rechecked so far. Judged from 10');
     expect(d.rungs[4]!.sub).toBe('0 of 3 rechecked so far. Judged from 10');
     expect(d.rungs[3]!.bar).toBeNull();
-    expect(d.rungs[0]!.bar).toEqual({ held: 12, of: 14, target: 8 });
+    expect(d.rungs[0]!.bar).toEqual({ judged: 13, of: 14, target: 8 });
     expect(JSON.stringify(d)).not.toContain('%');
   });
 
@@ -120,13 +126,13 @@ describe('the words', () => {
   it('families: named, most shown first, counts under the name', () => {
     const d = ready(PREVIEW_TRACK_RECORD);
     expect(d.families.map((f) => [f.label, f.line])).toEqual([
-      ['Putting by distance', '18 of 22 held'],
-      ['Approach misses', '10 of 17 held'],
+      ['Putting by distance', '21 of 22 not wrong'],
+      ['Approach misses', '14 of 17 not wrong'],
       ['Tee strategy', 'Not enough yet'],
       ['Scoring by par', 'Not enough yet'],
       ['Scrambling', 'Not enough yet'],
     ]);
-    expect(d.families[0]!.sub).toBe('22 shown · 3 cleared · 1 contradicted · 2 good reads');
+    expect(d.families[0]!.sub).toBe('22 shown · 18 still true · 3 got better · 1 wrong · 2 good reads');
     expect(d.families[2]!.sub).toBe('6 shown · 2 rechecked');
   });
 
@@ -194,7 +200,9 @@ describe('loadCoachTrackRecord', () => {
     const out = await loadCoachTrackRecord({ coachId: 'coach', teamId: 'team', now: new Date('2026-10-21T00:00:00Z') });
     expect(db.calls).toEqual(['from:golf_team_coachhelm_settings', 'from:golf_team_settings', 'rpc:golf_coachhelm_shown_reads', 'from:golf_coach_insights', 'from:golf_coachhelm_corrections']);
     if (out.status !== 'ready' || out.data.state !== 'ready') throw new Error('not ready');
-    expect(out.data.program).toBe('Since Aug 1 CoachHelm showed 2 reads on this team. 1 held when rechecked, 0 cleared on their own, 0 were contradicted by later rounds. 1 not rechecked yet.');
+    expect(out.data.program).toBe('Since Aug 1 CoachHelm showed 2 reads on this team. 1 of the 10 checks needed so far. 1 not rechecked yet.');
+    expect(out.data.score).toBeNull(); // one check is progress, never a score (CH-C61)
+    expect(out.data.progress).toBe('1 of the 10 checks needed so far');
     expect(out.data.corrections).toBe('Your staff marked 1 good read.');
   });
 
