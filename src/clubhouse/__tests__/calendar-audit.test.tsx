@@ -37,6 +37,7 @@ const a = vi.hoisted(() => ({
   editRecurringEvent: vi.fn(),
   getCalendarFeeds: vi.fn(),
   createCalendarFeed: vi.fn(),
+  updateCoachBlockedTime: vi.fn(),
   getEventDocuments: vi.fn(),
   attachDocumentToEvent: vi.fn(),
   detachDocumentFromEvent: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('@/app/golf/actions/calendar-events', () => ({
 }));
 vi.mock('@/app/golf/actions/calendar-blocked-time', () => ({
   addCoachBlockedTime: a.addCoachBlockedTime,
+  updateCoachBlockedTime: a.updateCoachBlockedTime,
   deleteCoachBlockedTime: a.deleteCoachBlockedTime,
 }));
 vi.mock('@/app/golf/actions/recurring-events', () => ({ createRecurringEvent: a.createRecurringEvent, deleteRecurringEvent: a.deleteRecurringEvent, editRecurringEvent: a.editRecurringEvent }));
@@ -619,5 +621,61 @@ describe('Calendar · swap audit §8 attendance', () => {
     a.markAttendance.mockImplementation(ok);
     await user.click(screen.getByRole('button', { name: 'Save attendance · 1' }));
     await screen.findByText('All saved');
+  });
+});
+
+describe('CAL-C52 a coach edits their own busy time', () => {
+  const block = (over: Partial<ChCalEvent> = {}) =>
+    ev({ id: 'busy-1', type: 'busy', title: 'Recruiting call', start: 9, end: 10, rsvpRequired: false, busy: { from: '2026-10-14', to: '2026-10-14', rule: null }, ...over });
+  const sheet = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'Edit busy time' }));
+    return within((await screen.findByRole('heading', { name: 'Edit busy time' })).closest('dialog') as HTMLElement);
+  };
+
+  it('Edit opens the block as it stands and saves a new time to the same block', async () => {
+    const user = userEvent.setup();
+    a.updateCoachBlockedTime.mockImplementation(ok);
+    wrap(cal([block()]), 'busy-1');
+    const d = await sheet(user);
+    expect((d.getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Recruiting call');
+    fireEvent.change(d.getByLabelText('End time'), { target: { value: '11:30' } });
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateCoachBlockedTime).toHaveBeenCalledTimes(1));
+    expect(a.updateCoachBlockedTime.mock.calls[0]).toEqual(['busy-1', { endTime: '11:30' }]);
+    expect(a.addCoachBlockedTime).not.toHaveBeenCalled();
+  });
+
+  it('a failed save keeps the sheet and says so', async () => {
+    const user = userEvent.setup();
+    a.updateCoachBlockedTime.mockResolvedValue({ success: false, error: 'no' });
+    wrap(cal([block()]), 'busy-1');
+    const d = await sheet(user);
+    fireEvent.change(d.getByLabelText('End time'), { target: { value: '11:30' } });
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Couldn’t save your busy time/);
+    expect((d.getByLabelText('End time') as HTMLInputElement).value).toBe('11:30 AM');
+  });
+
+  it('a repeating block opens on its first day and says every repeat changes', async () => {
+    const user = userEvent.setup();
+    a.updateCoachBlockedTime.mockImplementation(ok);
+    wrap(cal([block({ recurring: 'Weekly on Wed', busy: { from: '2026-09-02', to: '2026-09-02', rule: 'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=WE;UNTIL=20261209' } })]), 'busy-1');
+    const d = await sheet(user);
+    expect(d.getByText(/changes every repeat/)).toBeTruthy();
+    fireEvent.change(d.getByLabelText('Start time'), { target: { value: '08:00' } });
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateCoachBlockedTime.mock.calls[0]).toEqual(['busy-1', { startTime: '08:00' }]));
+  });
+
+  it('a repeat this sheet can’t draw is named and left as it is', async () => {
+    const user = userEvent.setup();
+    a.updateCoachBlockedTime.mockImplementation(ok);
+    wrap(cal([block({ recurring: 'Weekly on Mon, Wed', busy: { from: '2026-09-02', to: '2026-09-02', rule: 'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE' } })]), 'busy-1');
+    const d = await sheet(user);
+    expect(d.getByText('Repeats: Weekly on Mon, Wed')).toBeTruthy();
+    expect(d.queryByRole('radio', { name: 'Once' })).toBeNull();
+    await user.type(d.getByPlaceholderText('Recruiting call'), 's');
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateCoachBlockedTime.mock.calls[0]).toEqual(['busy-1', { title: 'Recruiting calls' }]));
   });
 });

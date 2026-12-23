@@ -642,6 +642,7 @@ export async function loadCalendar(input: {
           seriesId: null,
           startIso: `${b.start_date}T12:00:00Z`,
           span: null,
+          busy: { from: b.start_date, to: b.end_date, rule: b.recurrence_rule },
         });
       }
     }

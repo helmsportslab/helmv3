@@ -112,6 +112,8 @@ export interface ChCalEvent {
   trip?: { id: string; leaves: number | null; returns: number | null; dates?: { from: string; to: string }; fits?: { id: string; title: string } };
   /** A coach's data only: a prospect's dated next step (REC-C3), read from Recruiting. Read-only here, and it blocks nobody's time. */
   prospect?: { id: string; name: string; step: string };
+  /** The coach's own busy time as it is stored, for editing it: its first and last day, and its repeat rule (CAL-C52). `date` is the repeat drawn. */
+  busy?: { from: string; to: string; rule: string | null };
 }
 
 /** P-5 8.10: what the calendar knows of a round's tournament. `roundNo` and `lockedAt` are P-4's field names. */

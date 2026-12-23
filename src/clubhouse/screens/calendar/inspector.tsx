@@ -122,6 +122,8 @@ export interface InspCtx {
   teamId: string;
   go: (next: ChInsp) => void;
   onEdit: (e: ChCalEvent, proposal?: [number, number]) => void;
+  /** The coach's own busy time, in the sheet that added it (CAL-C52). */
+  onEditBusy?: (e: ChCalEvent) => void;
   onCancel: (e: ChCalEvent) => void;
   /** A cancelled event, coach: Restore event (back to confirmed) and Delete permanently, as Fairway's event menu offers. */
   onRestore?: (e: ChCalEvent) => void;
@@ -671,7 +673,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   }
   if (e.type === 'class') return <ClassDetail ctx={ctx} e={e} />;
   if (e.prospect) return <ProspectDetail e={e} prospect={e.prospect} now={ctx.now} onBack={() => ctx.go(null)} />;
-  if (e.type === 'busy') return <BusyDetail e={e} now={ctx.now} zoneLabel={ctx.zoneLabel} onBack={() => ctx.go(null)} onDeleted={() => (ctx.go(null), ctx.refresh())} />;
+  if (e.type === 'busy') return <BusyDetail e={e} now={ctx.now} zoneLabel={ctx.zoneLabel} onBack={() => ctx.go(null)} onEdit={ctx.onEditBusy} onDeleted={() => (ctx.go(null), ctx.refresh())} />;
   if (e.trip) return <TripDetail ctx={ctx} e={e} trip={e.trip} />;
   // Both events of a pair say so, not only the one to move (EAR-C32).
   const mine = ctx.overlaps.filter((o) => o.eventId === e.id || o.withId === e.id);

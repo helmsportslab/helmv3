@@ -1,13 +1,13 @@
 'use client';
 
-import { ArrowRight, Bed, Bus, Clock, FileText, GraduationCap, Lock, Paperclip, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bed, Bus, Clock, FileText, GraduationCap, Lock, Paperclip, Pencil, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
-import { addCoachBlockedTime, deleteCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
+import { addCoachBlockedTime, deleteCoachBlockedTime, updateCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
 import { attachDocumentToEvent, detachDocumentFromEvent, getEventDocuments } from '@/app/golf/actions/event-documents';
 import { getDocuments, getPreviewUrl } from '@/app/golf/actions/documents';
-import { serializeRecurrenceRule } from '@/lib/golf/recurrence';
+import { parseRecurrenceRule, serializeRecurrenceRule, type RecurrenceRule } from '@/lib/golf/recurrence';
 import { Badge } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
@@ -45,7 +45,7 @@ function fileSize(b: number | null) {
 
 /* The coach's own busy time */
 
-export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalEvent; now: ChNow; zoneLabel: string; onBack: () => void; onDeleted: () => void }) {
+export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e: ChCalEvent; now: ChNow; zoneLabel: string; onBack: () => void; onEdit?: (e: ChCalEvent) => void; onDeleted: () => void }) {
   const clock = useChClock();
   const [confirm, setConfirm] = useState(false);
   // Closing the question and leaving the block's panel follow a landed remove inside the action, so the toast's Retry does them too.
@@ -107,6 +107,11 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalE
         <p className="ch-in__quiet">Only you see this block. It keeps your own schedule honest when you plan practice.</p>
       </div>
       <div className="ch-in__sec ch-in__foot">
+        {onEdit && e.busy && (
+          <Button data-ctl="CTL-P006-193" variant="secondary" leftIcon={Pencil} onClick={() => onEdit(e)}>
+            Edit busy time
+          </Button>
+        )}
         <Button data-ctl="CTL-P006-091" variant="ghost" leftIcon={Trash2} onClick={() => setConfirm(true)}>
           {e.recurring ? 'Remove the series' : 'Remove busy time'}
         </Button>
@@ -253,7 +258,30 @@ export function TripLink({ id, place, 'data-ctl': ctl }: { id: string; place: st
   );
 }
 
-export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; onClose: () => void; onSaved: (date: string) => void; today: string }) {
+type BusyBlock = Parameters<typeof updateCoachBlockedTime>[1];
+const dowNum = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+const daysApart = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+const weeklyRule = (date: string, until: string) => serializeRecurrenceRule({ frequency: 'weekly', weekdays: [dowNum(date)], until });
+
+/** The rule a stored block repeats by, and whether this sheet can draw it: once a week, on its first day's weekday, until a day. */
+function storedRepeat(busy: NonNullable<ChCalEvent['busy']>): { rule: RecurrenceRule | null; own: boolean } {
+  let rule: RecurrenceRule | null;
+  try {
+    rule = parseRecurrenceRule(busy.rule);
+  } catch {
+    // A rule the parser can't read is left as it is.
+    return { rule: null, own: !busy.rule };
+  }
+  if (!rule) return { rule: null, own: !busy.rule };
+  const days = rule.weekdays ?? [];
+  const oneDay = days.length === 0 || (days.length === 1 && days[0] === dowNum(busy.from));
+  return { rule, own: rule.frequency === 'weekly' && (rule.interval ?? 1) === 1 && !rule.count && !!rule.until && oneDay };
+}
+
+/** Adds the coach's own busy time, and edits one: `block` is the block it opens with (CAL-C52). Only what changed is sent. */
+export function BusySheet({ open, onClose, onSaved, today, block = null }: { open: boolean; onClose: () => void; onSaved: (date: string) => void; today: string; block?: ChCalEvent | null }) {
+  const stored = block?.busy ?? null;
+  const own = !stored || storedRepeat(stored).own;
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(today);
   const [win, setWin] = useState<[number, number]>([9, 10]);
@@ -263,14 +291,18 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setTitle('');
-    setDate(today);
-    setWin([9, 10]);
-    setAllDay(false);
-    setRepeat('none');
-    setUntil(addDays(today, 56));
+    const from = block?.busy?.from ?? today;
+    const rule = block?.busy ? storedRepeat(block.busy).rule : null;
+    setTitle(block?.title ?? '');
+    setDate(from);
+    setWin([block?.start ?? 9, block?.end ?? 10]);
+    setAllDay(block?.allDay ?? false);
+    setRepeat(rule ? 'weekly' : 'none');
+    setUntil(rule?.until ?? addDays(from, 56));
     setTouched(false);
-  }, [open, today]);
+    // The block as it was when the sheet opened: a background re-read never replaces what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, today, block?.id]);
   const bad = !title.trim() || (!allDay && win[1] <= win[0]);
   // One request id per set of contents until an add lands: the same block sends the same id, whether the toast's
   // Retry replays it, Add is pressed again, or the sheet was closed and opened again in between, so a reply that was
@@ -284,6 +316,33 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
     attempt.current = { sig, id };
     return id;
   };
+  /** What the sheet changed on the stored block, and nothing else. */
+  const changes = (): BusyBlock => {
+    if (!block || !stored) return {};
+    const out: BusyBlock = {};
+    if (title.trim() !== block.title) out.title = title.trim();
+    if (date !== stored.from) {
+      out.startDate = date;
+      out.endDate = addDays(date, daysApart(stored.from, stored.to));
+    }
+    if (allDay !== block.allDay) out.allDay = allDay;
+    if (!allDay && win[0] !== block.start) out.startTime = toHHMM(win[0]);
+    if (!allDay && win[1] !== block.end) out.endTime = toHHMM(win[1]);
+    if (own) {
+      const was = storedRepeat(stored).rule;
+      if (repeat === 'none' ? was : !was || was.until !== until || date !== stored.from) out.recurrenceRule = repeat === 'none' ? '' : weeklyRule(date, until);
+    }
+    return out;
+  };
+  const edit = useAction(
+    'calendar.editBusy',
+    async () => {
+      const res = await updateCoachBlockedTime(block!.id, changes());
+      if (normalise(res).success) onSaved(date);
+      return res;
+    },
+    () => ({ done: `Saved · ${title.trim()}`, failed: 'Couldn’t save your busy time', hint: 'Your changes are still here. Try again.', code: 'CH-6006' }),
+  );
   // Closing the sheet and re-reading (or moving to the block's day) follow a landed add inside the action, so the toast's Retry does them too.
   const save = useAction(
     'calendar.addBusy',
@@ -295,7 +354,7 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
         startTime: allDay ? undefined : toHHMM(win[0]),
         endTime: allDay ? undefined : toHHMM(win[1]),
         allDay,
-        recurrenceRule: repeat === 'weekly' ? serializeRecurrenceRule({ frequency: 'weekly', weekdays: [new Date(`${date}T12:00:00Z`).getUTCDay()], until }) : undefined,
+        recurrenceRule: repeat === 'weekly' ? weeklyRule(date, until) : undefined,
       };
       const res = await addCoachBlockedTime({ ...block, requestId: requestIdFor(block) });
       if (normalise(res).success) {
@@ -311,8 +370,8 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
       open={open}
       onClose={onClose}
       icon={Lock}
-      title="Add busy time"
-      description="Blocks your own calendar. Only you see it."
+      title={block ? 'Edit busy time' : 'Add busy time'}
+      description={block?.recurring ? 'This changes every repeat. Only you see it.' : 'Blocks your own calendar. Only you see it.'}
       footer={
         <>
           <Button data-ctl="CTL-P006-096" variant="ghost" onClick={onClose}>
@@ -320,17 +379,19 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
           </Button>
           <Button data-ctl="CTL-P006-097"
             variant="primary"
-            busy={save.pending}
+            busy={save.pending || edit.pending}
             onClick={() => {
               setTouched(true);
               if (bad) {
                 haptic('warning');
                 return;
               }
-              void save.run();
+              if (!block) return void save.run();
+              if (Object.keys(changes()).length) void edit.run();
+              else onClose();
             }}
           >
-            {save.pending ? 'Saving…' : 'Add busy time'}
+            {save.pending || edit.pending ? 'Saving…' : block ? 'Save changes' : 'Add busy time'}
           </Button>
         </>
       }
@@ -346,7 +407,7 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
           )}
         </label>
         <div className="ch-ed__row">
-          <DateField label="Date" row value={date} onChange={(v) => v && setDate(v)} />
+          {own && <DateField label={block?.recurring ? 'First day' : 'Date'} row value={date} onChange={(v) => v && setDate(v)} />}
           <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), Math.max(fromHHMM(v) + 0.25, win[1])])} />
           <TimeField label="End time" disabled={allDay} min={toHHMM(win[0] + 0.25)} value={toHHMM(win[1])} onChange={(v) => v && setWin([win[0], fromHHMM(v)])} />
         </div>
@@ -361,16 +422,20 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
             <span className="ch-switch__t" aria-hidden="true" />
             All day
           </label>
-          <Segmented<'none' | 'weekly'>
-            label="Repeat"
-            value={repeat}
-            onChange={setRepeat}
-            options={[
-              { value: 'none', label: 'Once' },
-              { value: 'weekly', label: `Weekly on ${dowOf(date)}` },
-            ]}
-          />
-          {repeat === 'weekly' && (
+          {own ? (
+            <Segmented<'none' | 'weekly'>
+              label="Repeat"
+              value={repeat}
+              onChange={setRepeat}
+              options={[
+                { value: 'none', label: 'Once' },
+                { value: 'weekly', label: `Weekly on ${dowOf(date)}` },
+              ]}
+            />
+          ) : (
+            <span className="ch-field__help">Repeats: {block?.recurring ?? 'on a rule of its own'}</span>
+          )}
+          {own && repeat === 'weekly' && (
             <div className="ch-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <span className="ch-field__label">Until</span>
               <DateField label="Until" value={until} min={date} onChange={(v) => v && setUntil(v)} />
