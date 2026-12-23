@@ -38,6 +38,17 @@ describe('the live round with nobody in it', () => {
     expect(c.querySelector('a[href*="lineup"]')?.textContent).toContain('Open the lineup');
   });
 
+  it('an individual event draws its players in one list, with no lineup card, no counting and no team line', () => {
+    const live = tourFixture('ready').live;
+    const solo = { ...live, lanes: live.lanes.map((l) => ({ ...l, role: 'individual' as const, count: 'individual' as const })), event: { ...live.event, format: { ...live.event.format, kind: 'individual' as const } } };
+    const c = render(<LiveRound data={solo} load="ready" phone={false} />).container;
+    expect(c.querySelector('#ch-tour-live-lineup-t')).toBeNull();
+    expect(c.querySelector('.ch-tour-live-team')).toBeNull();
+    const list = c.querySelector('[aria-labelledby="ch-tour-live-ind-t"]')!;
+    expect(list.querySelectorAll('[data-ch-lane]')).toHaveLength(live.lanes.length);
+    expect(list.textContent).not.toMatch(/Counting|Not counting|count toward the team/);
+  });
+
   it('the default still draws the lineup', () => {
     const c = render(<LiveRound data={tourFixture('ready').live} load="ready" phone={false} />).container;
     expect(c.querySelectorAll('[data-ch-lane]').length).toBeGreaterThan(0);

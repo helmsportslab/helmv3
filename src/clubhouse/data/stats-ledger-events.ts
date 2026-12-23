@@ -26,7 +26,7 @@ export async function loadLedgerEvents(
     else q = q.gt('start_date', window.today);
     const [{ data, error }, calendar] = await Promise.all([
       q.order('start_date', { ascending: true }).order('id', { ascending: true }).range(0, MAX_EVENTS - 1),
-      loadCalendarTournaments(supabase, teamId, { from: window.from ?? window.today, zone: window.zone }),
+      loadCalendarTournaments(supabase, teamId, { from: window.from ?? window.today, today: window.today, zone: window.zone }),
     ]);
     if (error || calendar.error) {
       chLogServer('stats', 'ledgerEvents', error ?? calendar.error);

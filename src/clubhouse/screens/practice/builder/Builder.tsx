@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyPlanBody, deletePracticePlan } from '@/app/golf/actions/practice-plans';
@@ -8,6 +8,7 @@ import type { BlockKind, PlanBlock, PlanBodyV2, PlanWhy } from '@/lib/coachhelm/
 import { driftLine, type DrillDrift } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { publishAtLine } from '@/lib/golf/practice-schedule-time';
 import type { ChBankDrill, ChBuilderData } from '../../../data/practice-home-shape';
+import { friendlyReason } from '../../../lib/friendly-reason';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { readTypeK } from '../../../lib/type-k';
@@ -22,6 +23,7 @@ import type { PlanPartData } from '../../coachhelm/plan/PlanCard';
 import { pdfFailedToast, printPlan } from '../../coachhelm/plan/PrintPlan';
 import { toSheetModel } from '../../coachhelm/plan/sheet/plan-sheet-model';
 import { PracticeSheet } from '../PracticeSheet';
+import { SaveTemplateSheet } from '../SaveTemplateSheet';
 import { PublishAtOption } from '../ScheduledPublish';
 import { addBlock, blocksOf, copyBody, fmtMinutes, keyOfDrill, makeBlock, moveBlockTo, patchBlock, removeBlock, splitGroups, syncStations, totalOf } from './builder-model';
 import { applyBlockDone, BlockSheet, type BlockDone, type BlockDraft } from './BlockSheet';
@@ -101,6 +103,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [asPlayer, setAsPlayer] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  const [askTemplate, setAskTemplate] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [askLeave, setAskLeave] = useState(false);
   const [lose, setLose] = useState<{ unsaved: boolean; ghosts: number }>({ unsaved: false, ghosts: 0 });
@@ -344,12 +347,14 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   };
   const doDelete = async () => {
     if (previewing) return setAskDelete(false);
+    // A publish still inside its hold is taken back first, or leaving this page would send it for a plan that is gone.
+    publish.undo();
     setDeleting(true);
     try {
       const res = await deletePracticePlan({ planId: data.planId });
       if (!res.success) {
         haptic('error');
-        toast({ title: 'Couldn’t delete the plan', tone: 'error', code: 'CH-13082' });
+        toast({ title: 'Couldn’t delete the plan', body: friendlyReason(res.error) ?? undefined, tone: 'error', code: 'CH-13082' });
         return;
       }
       haptic('warning');
@@ -358,7 +363,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
       setDeleting(false);
     }
   };
-  const sheetModel = useMemo(() => toSheetModel({ body, why, title, team: data.team, start, end, zone: data.zone, coaches: data.coaches, names, state: publish.republish ? 'Published' : 'Draft · Only coaches' }, 'coach'), [body, why, title, data.team, start, end, data.zone, data.coaches, names, publish.republish]);
+  const sheetModel = useMemo(() => toSheetModel({ body, why, title, team: data.team, start, end, zone: data.zone, coaches: data.coaches, names, state: publish.republish ? 'Published' : 'Draft · Only coaches', drills: new Map(drills.map((d) => [d.ref, d.name])) }, 'coach'), [body, why, title, data.team, start, end, data.zone, data.coaches, names, publish.republish, drills]);
   const printIt = () => void printPlan(sheetModel).then((ok) => { if (!ok) toast(pdfFailedToast(true)); });
 
   /* Pieces. */
@@ -366,7 +371,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const publishesAt = data.publishAt && draftStatus === 'draft' ? publishAtLine(data.publishAt, data.zone) : null;
   const saveWords = saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0 });
   const publishKey = (
-    <span ref={pubWrap} className="ch-prb-pub" data-published={publish.label === 'Published' ? '' : undefined}>
+    <span ref={pubWrap} className="ch-prb-pub" data-published={publish.label === 'Published' || publish.label === 'Publishing' ? '' : undefined}>
       <Button data-ctl="CTL-P017-096" variant="primary" size="sm" disabled={publish.disabled} busy={false} aria={{ label: publish.empty ? 'Publish, add a block first' : publish.label }} onClick={() => void onPublish()}>
         {publish.label}
       </Button>
@@ -459,6 +464,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const moreItems: MenuItem[] = [
     { label: 'Preview as a player', icon: Eye, onSelect: () => setAsPlayer(true) },
     { label: 'Print or share', icon: Printer, onSelect: printIt },
+    { label: 'Save as template', icon: BookmarkPlus, onSelect: () => setAskTemplate(true) },
     ...(data.publishAt !== undefined ? [{ label: publishesAt ? `Publishes ${publishesAt}` : 'Publish later', icon: Clock, onSelect: () => setLater(true) } as MenuItem] : []),
     ...(data.helperOn ? [{ label: 'Change with CoachHelm', icon: Sparkles, onSelect: () => setSheet('helm') } as MenuItem] : []),
     ...(!publish.republish ? ([{ kind: 'separator' }, { label: 'Delete draft', icon: Trash2, danger: true, feel: 'warning', onSelect: () => setAskDelete(true) }] as MenuItem[]) : []),
@@ -479,7 +485,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           onDone={(done) => doneBlock(editing, done)}
           onRemove={() => deleteBlock(editing.block.id)}
           onDuplicate={duplicate}
-          renderGroups={({ body: b, setBody: set }) => <WhoPanel body={b} roster={data.roster} setBody={(fn) => set(fn)} />}
+          renderGroups={({ body: b, setBody: set }) => <WhoPanel body={b} roster={data.roster} saved={data.savedGroups} setBody={(fn) => set(fn)} />}
         />
       )}
       <NewDrillSheet
@@ -507,8 +513,9 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {lose.unsaved && <p className="ch-prc-note">Your latest changes haven’t saved. If you leave now, they’re lost.</p>}
         {lose.ghosts > 0 && <p className="ch-prc-note">{lose.ghosts === 1 ? 'CoachHelm’s suggestion isn’t in the plan. If you leave now, it’s gone.' : `CoachHelm’s ${plural(lose.ghosts, 'suggestion')} aren’t in the plan. If you leave now, they’re gone.`}</p>}
       </PracticeSheet>
+      {askTemplate && <SaveTemplateSheet onClose={() => setAskTemplate(false)} teamId={data.teamId} name={title} plan={() => body} preview={previewing} />}
       <PracticeSheet open={askDelete} onClose={() => setAskDelete(false)} title="Delete this draft?" actionLabel="Delete" danger onAction={() => void doDelete()} busy={deleting} code="CH-13082">
-        <p className="ch-prc-note">Players never saw it. This can’t be undone.</p>
+        <p className="ch-prc-note">This can’t be undone. A plan with players’ scores is kept.</p>
       </PracticeSheet>
       <PracticeSheet open={!!helper.swap} onClose={() => helper.setSwap(null)} title="Swap drill" actionLabel="Done" onAction={() => helper.setSwap(null)} code="CH-13895">
         <div className="ch-prc-bank">
@@ -580,7 +587,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           ) : active ? (
             <BlockEditor key={active.id} block={active} body={body} layout={view} onChange={(n) => editBlock(active.id, n)} onSplit={(n) => setBody((b) => splitGroups(b, n))} onOpenGroups={openWho} onDuplicate={() => duplicate(active)} onDelete={() => deleteBlock(active.id)} {...blockEditor(active, 'inspector')} />
           ) : (
-            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} who={whoPage} onWho={setWhoPage} saveWords={deskSave} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
+            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} who={whoPage} onWho={setWhoPage} saveWords={deskSave} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onSaveTemplate={() => setAskTemplate(true)} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
           )}
         </aside>
       </div>

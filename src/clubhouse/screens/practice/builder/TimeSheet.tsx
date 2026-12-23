@@ -125,7 +125,7 @@ export const MOVE_EVENT_SUB = 'Players see the new time on their calendar.';
 /** With the switch off: why a new time can't be saved (the plan has no time of its own to keep yet). */
 export const MOVE_EVENT_OFF = 'For now the time can only change with the calendar event. Turn this on to save a new time.';
 /** Off, once a plan can hold its own time (O-2): the calendar keeps its time and the plan takes the new one. */
-export const MOVE_EVENT_OFF_PLAN = 'The calendar event keeps its time. Players see the new time on the plan.';
+export const MOVE_EVENT_OFF_PLAN = 'The calendar event keeps its time. Players see the new time on the plan, and get an alert if it’s published.';
 
 export const ENDS_AFTER_START = 'Ends must be after it starts.';
 export const MOVE_FAILED = 'Couldn’t move the practice. Try again.';

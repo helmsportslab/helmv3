@@ -391,6 +391,12 @@
   background: var(--ch-bg-surface);
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
 }
+/* No term yet: one line, no panel. */
+.ch-ca-quiet {
+  padding: var(--ch-space-4) var(--ch-space-4) 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-ca-panel.is-loading {
   min-height: 96px;
 }

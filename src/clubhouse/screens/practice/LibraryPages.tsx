@@ -9,6 +9,7 @@ import type { DrillKind, PlanArea, PlanBodyV2 } from '@/lib/coachhelm/v3/practic
 import type { ChDrillDetail, ChDrillRow, ChPracticeGroup, ChPracticeTemplate, ChRosterRow } from '../../data/practice-library-shape';
 import { useRefresh } from '../../lib/use-refresh';
 import { useChPhone } from '../../lib/use-phone';
+import { useChSessionState } from '../../lib/session-state';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { plural, pluralWord } from '../../lib/plural';
@@ -16,6 +17,7 @@ import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
+import { DrillFacts, hasFacts } from './DrillFacts';
 import { Button, IconButton } from '../../ui/Button';
 import { PracticeSheet } from './PracticeSheet';
 import { Icon } from '../../ui/Icon';
@@ -36,6 +38,7 @@ import { NewDrillSheet } from './builder/Sheets';
 import { fmtMinutes } from './builder/builder-model';
 import { PracticeTabs, type PracticeTab } from './PracticeTabs';
 import { AREA_WORDS, PLAN_STARTERS } from './starters';
+import { DRILL_LENGTHS, findDrills, type DrillLength } from './find-drills';
 import { Input, Textarea } from '../../ui/Input';
 
 const AREAS = Object.entries(AREA_WORDS) as Array<[PlanArea, string]>;
@@ -50,12 +53,16 @@ const DRILLS_HREF = '/golf/dashboard/practice/drills';
  * drill moves back into Your drills.
  */
 /** A write the coach made that failed: the error haptic beside its toast (Article XX), as useAction plays it. */
-function failed(toast: ShowToast, title: string) {
+function failed(toast: ShowToast, title: string, action?: { label: string; run: () => void }) {
   haptic('error');
-  toast({ tone: 'error', title });
+  toast({ tone: 'error', title, action });
 }
 
+/** What a used drill name offers: the drill that has it (PRAC-C37). */
+const openDrill = (router: { push: (href: string) => void }, r: { existingId?: string }) => (r.existingId ? { label: 'Open', run: () => router.push(`${DRILLS_HREF}/${r.existingId}`) } : undefined);
+
 function useRestoreDrill(preview: boolean) {
+  const router = useRouter();
   const toast = useToast();
   const { refresh } = useRefresh();
   const [restoring, setRestoring] = useState(false);
@@ -64,61 +71,16 @@ function useRestoreDrill(preview: boolean) {
     setRestoring(true);
     const r = await archiveTeamDrill({ drillId, archived: false }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.drill', action: 'practice.restoreDrill', severity: 'high' });
-      return { success: false as const, error: 'Couldn’t restore the drill.' };
+      return { success: false as const, error: 'Couldn’t restore the drill.', existingId: undefined };
     });
     setRestoring(false);
-    if (!r.success) return failed(toast, r.error ?? 'Couldn’t restore the drill.');
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t restore the drill.', openDrill(router, r));
     haptic('success');
     toast({ title: 'Back in your drills' });
     refresh();
   };
   return { restore, restoring };
 }
-
-/** A drill's written fields, as a column at the reading measure. Nothing written draws nothing. */
-function DrillFacts({ drill }: { drill: ChDrillDetail }) {
-  return (
-    <dl className="ch-prc-dfacts">
-      {drill.setup && (
-        <div>
-          <dt>Set-up</dt>
-          <dd>{drill.setup}</dd>
-        </div>
-      )}
-      {drill.goal && (
-        <div>
-          <dt>Goal</dt>
-          <dd>{drill.goal}</dd>
-        </div>
-      )}
-      {drill.levels && (
-        <div>
-          <dt>Levels</dt>
-          <dd className="ch-num">{drill.levels}</dd>
-        </div>
-      )}
-      {drill.equipment.length > 0 && (
-        <div>
-          <dt>Bring</dt>
-          <dd className="ch-num">{drill.equipment.map((e) => `${e.item} (${e.qty})`).join(', ')}</dd>
-        </div>
-      )}
-      {drill.scoring.length > 0 && (
-        <div>
-          <dt>Scoring</dt>
-          <dd className="ch-num">{drill.scoring.map((s) => `${s.label}: ${s.points}`).join(' · ')}</dd>
-        </div>
-      )}
-      {drill.tags.length > 0 && (
-        <div>
-          <dt>Tags</dt>
-          <dd>{drill.tags.join(', ')}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-const hasFacts = (d: ChDrillDetail) => !!(d.setup || d.goal || d.levels || d.equipment.length || d.scoring.length || d.tags.length);
 
 /** The same head on every tab: the title, the tab's action, and the tabs. */
 function LibraryHead({ tab, title, actionLabel, onAction }: { tab: PracticeTab; title: string; actionLabel?: string; onAction?: () => void }) {
@@ -210,9 +172,11 @@ function DrillPane({ drill, preview }: { drill: ChDrillDetail; preview: boolean 
 
 /** Drills (N-00 4.1): search, area chips, the team's bank, then GolfHelm's library. */
 export function DrillsPage({ teamId, team, library, preview = false }: { teamId: string; team: ChDrillDetail[]; library: ChDrillDetail[]; preview?: boolean }) {
+  const router = useRouter();
   const { refresh } = useRefresh();
-  const [q, setQ] = useState('');
-  const [area, setArea] = useState<PlanArea | 'all'>('all');
+  // Kept for the visit, so opening a drill and coming back keeps the search and the area (PRAC-C26).
+  const [q, setQ] = useChSessionState('q', '');
+  const [area, setArea] = useChSessionState<PlanArea | 'all'>('area', 'all');
   // An area chip ticks only when the area changes (Article XX: a choice, only when its value changed).
   const pickArea = (v: PlanArea | 'all') => {
     if (v !== area) haptic('select');
@@ -220,13 +184,27 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
   };
   const [creating, setCreating] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const match = (d: ChDrillRow) => (area === 'all' || d.area === area) && (!q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const [length, setLength] = useChSessionState<DrillLength>('length', 'any');
+  const [scored, setScored] = useChSessionState('scored', false);
+  const find = useMemo(() => ({ q, area, length, scored }), [q, area, length, scored]);
+  // Any choice but the words: an empty list then is a filter that is on, never a bank with nothing in it (PRAC-C54).
+  const narrowed = area !== 'all' || length !== 'any' || scored;
+  const showAll = () => {
+    setQ('');
+    setArea('all');
+    setLength('any');
+    setScored(false);
+  };
   // The bank, and what it archived: an archived drill keeps its plans and can be restored (RULES R8), so it is listed apart, never dropped.
   const bank = useMemo(() => team.filter((d) => !d.archived), [team]);
   const shelved = useMemo(() => team.filter((d) => d.archived), [team]);
-  const mine = useMemo(() => bank.filter(match), [bank, q, area]); // eslint-disable-line react-hooks/exhaustive-deps -- match reads q and area
-  const theirs = useMemo(() => library.filter(match), [library, q, area]); // eslint-disable-line react-hooks/exhaustive-deps -- match reads q and area
-  const archived = useMemo(() => shelved.filter(match), [shelved, q, area]); // eslint-disable-line react-hooks/exhaustive-deps -- match reads q and area
+  const mine = useMemo(() => findDrills(bank, find), [bank, find]);
+  const theirs = useMemo(() => findDrills(library, find), [library, find]);
+  const archived = useMemo(() => findDrills(shelved, find), [shelved, find]);
+  // An area with no drill in it is not offered, unless it is the one already chosen. The same for Scored.
+  const every = useMemo(() => [...team, ...library], [team, library]);
+  const areas = AREAS.filter(([v]) => v === area || every.some((d) => d.area === v));
+  const canScore = scored || every.some((d) => d.scored);
   const phone = useChPhone();
   // On a Mac the list keeps a drill open beside it: the one picked while it is still in the list, else the first shown.
   const listed = [...mine, ...theirs, ...archived];
@@ -246,22 +224,46 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
           <button data-ctl="CTL-P017-011" type="button" className="ch-pill" aria-pressed={area === 'all'} onPointerDown={prepareSelect} onClick={() => pickArea('all')}>
             All
           </button>
-          {AREAS.map(([v, label]) => (
+          {areas.map(([v, label]) => (
             <button data-ctl="CTL-P017-012" key={v} type="button" className="ch-pill" aria-pressed={area === v} onPointerDown={prepareSelect} onClick={() => pickArea(v)}>
               {label}
             </button>
           ))}
         </div>
+        <div className="ch-prc-find__more">
+          <Select<DrillLength> label="Length" value={length} options={DRILL_LENGTHS} onChange={setLength} />
+          {canScore && (
+            <button
+              data-ctl="CTL-P017-276"
+              type="button"
+              className="ch-pill"
+              aria-pressed={scored}
+              onPointerDown={prepareSelect}
+              onClick={() => {
+                haptic('select');
+                setScored(!scored);
+              }}
+            >
+              Scored
+            </button>
+          )}
+        </div>
       </div>
       {mine.length === 0 && theirs.length === 0 && archived.length === 0 ? (
         <EmptyState
-          kind={q.trim() ? 'filtered' : 'first-run'}
-          title={q.trim() ? `No drills match “${q.trim()}”` : 'No drills here yet'}
-          body={q.trim() ? 'Try another word, or save it as a new drill.' : 'New drills you save show up here.'}
+          kind={q.trim() || narrowed ? 'filtered' : 'first-run'}
+          title={q.trim() ? `No drills match “${q.trim()}”` : narrowed ? 'No drills match these filters' : 'No drills here yet'}
+          body={narrowed ? 'Take the filters off to see every drill.' : q.trim() ? 'Try another word, or save it as a new drill.' : 'New drills you save show up here.'}
           action={
-            <Button data-ctl="CTL-P017-013" variant="primary" onClick={() => setCreating(true)}>
-              New drill
-            </Button>
+            narrowed ? (
+              <Button data-ctl="CTL-P017-277" variant="primary" onClick={showAll}>
+                Show all drills
+              </Button>
+            ) : (
+              <Button data-ctl="CTL-P017-013" variant="primary" onClick={() => setCreating(true)}>
+                New drill
+              </Button>
+            )
           }
         />
       ) : (
@@ -305,6 +307,13 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
           setCreating(false);
           refresh();
         }}
+        taken={{
+          label: 'Open it',
+          onUse: (id) => {
+            setCreating(false);
+            router.push(`${DRILLS_HREF}/${id}`);
+          },
+        }}
       />
     </main>
   );
@@ -333,11 +342,12 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
     setBusy(true);
     const r = await updateTeamDrill({ teamId, drillId: drill.id, name, area, kind, minutes, setup, goal }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.drill', action: 'practice.updateDrill', severity: 'high' });
-      return { success: false as const, error: 'Couldn’t save the drill.' };
+      return { success: false as const, error: 'Couldn’t save the drill.', existingId: undefined };
     });
     setBusy(false);
-    if (!r.success) return failed(toast, r.error ?? 'Couldn’t save the drill.');
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t save the drill.', openDrill(router, r));
     haptic('success');
+    toast({ title: 'Drill saved' });
     setEditing(false);
     refresh();
   };
@@ -346,10 +356,10 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
     setBusy(true);
     const r = await copyLibraryDrill({ teamId, drillId: drill.id }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.drill', action: 'practice.copyDrill', severity: 'high' });
-      return { success: false as const, error: 'Couldn’t copy the drill.' };
+      return { success: false as const, error: 'Couldn’t copy the drill.', existingId: undefined };
     });
     setBusy(false);
-    if (!r.success) return failed(toast, r.error ?? 'Couldn’t copy the drill.');
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t copy the drill.', openDrill(router, r));
     haptic('success');
     toast({ title: 'Added to your drills' }); // L-080: the page's own word, not "bank"
     router.push(`/golf/dashboard/practice/drills/${r.id}`);
@@ -365,6 +375,7 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
     if (!r.success) return failed(toast, r.error ?? 'Couldn’t archive the drill.');
     // A confirmed destructive write: its one haptic is the warning as it lands (Article XX), so the key plays none.
     haptic('warning');
+    toast({ title: 'Drill archived', action: { label: 'Undo', run: () => void restore(drill.id) } });
     router.push(DRILLS_HREF);
   };
   return (
@@ -400,7 +411,8 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       </header>
       {team && drill.usedIn != null && (
         <p className="ch-prc-none ch-num">
-          {archived ? (drill.usedIn ? `Archived. ${plural(drill.usedIn, 'plan')} still use it and keep it.` : 'Archived. No plan uses it.') : drill.usedIn ? `Used in ${plural(drill.usedIn, 'plan')}` : 'Not in a plan yet'}
+          {archived && 'Archived. Plans that use it keep it. '}
+          {drill.usedIn ? `Used in ${plural(drill.usedIn, 'practice')}${drill.lastUsed ? `, last on ${drill.lastUsed}` : ''}` : 'Not used in a practice yet'}
         </p>
       )}
       <DrillFacts drill={drill} />
@@ -487,29 +499,35 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The saved group that has the name just typed, so the message can open it (PRAC-C37). */
+  const [other, setOther] = useState<ChPracticeGroup | null>(null);
   const [deleting, setDeleting] = useState(false);
   const open = (g: ChPracticeGroup | 'new') => {
     setEditing(g);
     setName(g === 'new' ? '' : g.name);
     setPicked(g === 'new' ? [] : g.playerIds);
     setProblem(null);
+    setOther(null);
   };
   const nameOf = (id: string) => roster.find((p) => p.id === id)?.name ?? 'Player';
   const save = async () => {
     if (preview) return setEditing(null);
     setBusy(true);
     setProblem(null);
+    setOther(null);
     const r = await savePracticeGroup({ teamId, groupId: editing && editing !== 'new' ? editing.id : null, name, playerIds: picked }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.groups', action: 'practice.saveGroup', severity: 'high' });
-      return { success: false as const, error: 'Couldn’t save the group.' };
+      return { success: false as const, error: 'Couldn’t save the group.', existingId: undefined };
     });
     setBusy(false);
     if (!r.success) {
       haptic('error');
+      setOther(groups.find((g) => g.id === r.existingId) ?? null);
       return setProblem(r.error ?? 'Couldn’t save the group.');
     }
     haptic('success');
-    setGroups((list) => withGroup(list, { id: r.id, name: name.trim(), playerIds: picked, usedIn: editing && editing !== 'new' ? editing.usedIn : null }));
+    setGroups((list) => withGroup(list, { id: r.id, name: name.trim(), playerIds: picked }));
+    toast({ title: 'Group saved' });
     setEditing(null);
     refresh();
   };
@@ -524,6 +542,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
     setDeleting(false);
     if (!r.success) return failed(toast, r.error ?? 'Couldn’t delete the group.');
     haptic('warning');
+    toast({ title: 'Group deleted' });
     const gone = editing.id;
     setGroups((list) => list.filter((g) => g.id !== gone));
     setEditing(null);
@@ -571,6 +590,14 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
           {problem && (
             <p className="ch-field__help is-error" role="alert">
               {problem}
+              {other && (
+                <>
+                  {' '}
+                  <button data-ctl="CTL-P017-278" type="button" className="ch-prc-inlinelink" onClick={() => open(other)}>
+                    Open it
+                  </button>
+                </>
+              )}
             </p>
           )}
           <div className="ch-field">
@@ -659,9 +686,9 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
   const [deleting, setDeleting] = useState<ChPracticeTemplate | null>(null);
   const [busy, setBusy] = useState(false);
   const startFrom = (ref: string) => router.push(`/golf/dashboard/practice?new=1&template=${encodeURIComponent(ref)}`);
-  const duplicate = async (t: { name: string; minutes: number; body: PlanBodyV2; kind: 'session' | 'block' }) => {
+  const duplicate = async (t: { name: string; body: PlanBodyV2; kind: 'session' | 'block' }) => {
     if (preview) return;
-    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, minutes: t.minutes, body: t.body }).catch((err: unknown) => {
+    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, body: t.body }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.templates', action: 'practice.saveTemplate', severity: 'high' });
       return { success: false as const, error: 'Couldn’t save the template.' };
     });
@@ -681,6 +708,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
     setBusy(false);
     if (!r.success) return failed(toast, r.error ?? 'Couldn’t rename the template.');
     haptic('success');
+    toast({ title: 'Template renamed' });
     setRenaming(null);
     refresh();
   };
@@ -696,6 +724,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
     setDeleting(null);
     if (!r.success) return failed(toast, r.error ?? 'Couldn’t delete the template.');
     haptic('warning');
+    toast({ title: 'Template deleted' });
     refresh();
   };
   const mine = templates.filter((t) => t.kind === kind);
@@ -715,7 +744,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
                   <small>{s.line}</small>
                   <BodyGlance body={s.body} />
                 </button>
-                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, minutes: s.minutes, body: s.body, kind: 'session' }) }]} />
+                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, body: s.body, kind: 'session' }) }]} />
               </li>
             ))}
           </ul>
@@ -733,28 +762,39 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
           <p className="ch-prc-none">{templates.length > 0 ? `No ${kind} templates yet. Save a plan as one from the builder’s menu.` : 'Save a plan as a template from the builder’s menu, and it shows up here.'}</p>
         ) : (
           <ul className="ch-prc-cards">
-            {mine.map((t) => (
+            {mine.map(({ body, ...t }) => (
               <li key={t.id} className="ch-prc-card ch-prc-tmpl">
-                <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
-                  <b>{t.name}</b>
-                  <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
-                  <BodyGlance body={t.body} />
-                </button>
+                {body ? (
+                  <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
+                    <b>{t.name}</b>
+                    <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
+                    <BodyGlance body={body} />
+                  </button>
+                ) : (
+                  <div className="ch-prc-tmpl__go">
+                    <b>{t.name}</b>
+                    <small>This template can’t be opened, so it can’t start a plan. You can delete it.</small>
+                  </div>
+                )}
                 <Menu
                   label={`${t.name}: more`}
                   align="end"
                   trigger={(p) => <IconButton data-ctl="CTL-P017-030" icon={Ellipsis} size="sm" label={`${t.name}: more`} menu={p} />}
                   items={[
-                    { label: 'Use', onSelect: () => startFrom(t.id) },
-                    { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, minutes: t.minutes ?? 60, body: t.body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                    ...(body
+                      ? [
+                          { label: 'Use', onSelect: () => startFrom(t.id) },
+                          { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                        ]
+                      : []),
                     {
                       label: 'Rename',
                       onSelect: () => {
-                        setRenaming(t);
+                        setRenaming({ ...t, body });
                         setName(t.name);
                       },
                     },
-                    { label: 'Delete', danger: true, onSelect: () => setDeleting(t) },
+                    { label: 'Delete', danger: true, onSelect: () => setDeleting({ ...t, body }) },
                   ]}
                 />
               </li>
