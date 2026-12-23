@@ -45,6 +45,11 @@ describe('checkFreeDates', () => {
     expect([c!.busy, c!.away, c!.unscheduled]).toEqual([[], [], []]);
   });
 
+  it('leaves a date out when the roster didn’t load, rather than calling everyone free', async () => {
+    load.mockImplementation(async (i) => ({ ...good(i), people: [], membersError: true }));
+    expect(await checkFreeDates({ invited: [P1], dates: ['2027-02-02'], win: [15, 16] })).toEqual([]);
+  });
+
   it('leaves a date out when its reads failed, or for anyone who isn’t a coach', async () => {
     load.mockImplementation(async (i) => ({ ...good(i), classesError: true }));
     expect(await checkFreeDates({ invited: [P1], dates: ['2027-02-02'], win: [15, 16] })).toEqual([]);

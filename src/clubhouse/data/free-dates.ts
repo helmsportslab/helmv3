@@ -38,7 +38,7 @@ export async function checkFreeDates(input: z.input<typeof schema>): Promise<ChF
     for (let i = 0; i < MAX_READS && left.length; i++) {
       // The window reaches 42 days back from the anchor's month, so this anchor starts it on or before the first date.
       const data = await loadCalendar({ role: 'coach', teamId: team.teamId, viewerPlayerId: null, coachId: team.coachId, view: 'week', date: addDays(left[0]!, 42) });
-      if (data.eventsError || data.settingsError || data.classesError) break;
+      if (data.eventsError || data.settingsError || data.classesError || data.membersError) break;
       const known = new Set(data.people.map((p) => p.id));
       const asked = invited.filter((id) => known.has(id));
       const inside = left.filter((d) => d >= data.range.from && d <= data.range.to);
