@@ -26,6 +26,7 @@ import { HubBoard } from './board/HubBoard';
 import { CreateMenu, type CreateActions } from './board/CreateMenu';
 import { HubWorkspace, type WorkspaceTab } from './board/HubWorkspace';
 import { uploadRefusal } from './upload-rules';
+import { useSeenMark } from './use-seen-mark';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
 import '../../styles/hub.css';
@@ -323,41 +324,13 @@ export function TeamHub({
   };
 
   // A player's Travel tab clears the travel part of the badge, once a visit: production's Travel page does this on
-  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab. A failed mark leaves the badge as it was.
-  const travelSeen = useRef(false);
-  useEffect(() => {
-    if (coach || tab !== 'travel' || travelSeen.current || !writes.markTravelSeen) return;
-    travelSeen.current = true;
-    void writes
-      .markTravelSeen()
-      .then((res) => {
-        const seen = normalise(res);
-        if (seen.success) recount();
-        else chReport(new Error(seen.error || 'travel seen mark failed'), { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' });
-      })
-      .catch((err: unknown) => chReport(err, { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' }));
-    // recount reads the badge context of this render; it is stable enough for a one-off.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coach, tab, writes]);
+  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab.
+  useSeenMark(!coach && tab === 'travel' ? 'travel' : '', writes.markTravelSeen, recount, { surface: 'hub.travel', action: 'markTravelSeen' });
 
   // Announcements does the same for ordinary posts, up to the newest one it shows: once a visit, and again only if a newer
   // post arrives while the tab is open. A post that asks for a Got it counts until it has one.
   const newestPost = coach || data.announcements.error ? '' : data.announcements.rows.reduce((at, a) => (a.createdAt > at ? a.createdAt : at), '');
-  const postsSeen = useRef('');
-  useEffect(() => {
-    if (tab !== 'ann' || !newestPost || newestPost <= postsSeen.current || !writes.markAnnouncementsSeen) return;
-    postsSeen.current = newestPost;
-    void writes
-      .markAnnouncementsSeen(newestPost)
-      .then((res) => {
-        const seen = normalise(res);
-        if (seen.success) recount();
-        else chReport(new Error(seen.error || 'announcements seen mark failed'), { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' });
-      })
-      .catch((err: unknown) => chReport(err, { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' }));
-    // recount reads the badge context of this render; it is stable enough for a one-off.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newestPost, tab, writes]);
+  useSeenMark(tab === 'ann' ? newestPost : '', writes.markAnnouncementsSeen, recount, { surface: 'hub.announcements', action: 'markAnnouncementsSeen' });
 
   const onReply = reply;
   const onAck = ack;

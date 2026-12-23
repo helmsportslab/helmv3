@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { openWorkspace } from './hub-board-helpers';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -431,6 +431,41 @@ describe('posts are marked seen when a player has Announcements on screen, up to
     await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 10));
     expect(badges.refetch).not.toHaveBeenCalled();
+  });
+
+  it('a mark that failed is tried once more on its own, then whenever the tab is opened again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const answers = [{ success: false, error: 'no' }, { success: false, error: 'no' }, { success: true }];
+      const markAnnouncementsSeen = vi.fn(() => Promise.resolve(answers.shift()!));
+      render(tree(PREVIEW_HUB_PLAYER, writes({ markAnnouncementsSeen }), 'ann'));
+      await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(2);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(2);
+      expect(badges.refetch).not.toHaveBeenCalled();
+      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      for (const name of ['Travel', 'Announcements']) await openWorkspace(u, name);
+      await waitFor(() => expect(badges.refetch).toHaveBeenCalledTimes(1));
+      expect(markAnnouncementsSeen.mock.calls).toEqual([[newest], [newest], [newest]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a mark that failed is not tried from another tab', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const markAnnouncementsSeen = vi.fn(() => Promise.resolve({ success: false, error: 'no' }));
+      render(tree(PREVIEW_HUB_PLAYER, writes({ markAnnouncementsSeen }), 'ann'));
+      await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
+      await openWorkspace(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), 'Travel');
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
