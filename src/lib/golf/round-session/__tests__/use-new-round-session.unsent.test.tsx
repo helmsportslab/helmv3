@@ -1,7 +1,7 @@
 /**
  * every-page-01, the round part: a finished round that can't be sent keeps the player on the round, with the card that
  * says it is safe, through the real hook with every server action and browser store stubbed (harness as
- * `use-continue-round-session.ports.test.tsx`, for a new round).
+ * `use-new-round-session.scored-holes.test.tsx`).
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

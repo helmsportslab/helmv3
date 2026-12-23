@@ -43,6 +43,23 @@ export const ROUND_RECREATE_FAILED_MESSAGE =
 export const ROUND_CONFLICT_MESSAGE =
   'This round was updated on another device. Reload to continue.';
 
+/** This copy of the round has fewer scored holes than the saved one, so the save was refused (rounds-02). */
+export const ROUND_BEHIND_ERROR = 'would_drop_scored_holes';
+
+export const ROUND_BEHIND_MESSAGE =
+  'This round has more holes saved from another phone. Reload to see them. Nothing saved was changed.';
+
+/** After a restore was refused for that reason: the saved round is opened instead, and the copy stays on the phone. */
+export const ROUND_BEHIND_OPENED_MESSAGE =
+  'The saved round has more holes than this phone’s copy, so we opened it. The copy is still on this phone.';
+
+/** The refused save's round and the holes it would have dropped, or null when the save was not refused for that. */
+export function roundBehind(result: unknown): { roundId: string; holes: number[] } | null {
+  const r = result as { success?: boolean; error?: string; roundId?: string; holes?: number[] } | null | undefined;
+  if (!r || r.success || r.error !== ROUND_BEHIND_ERROR || !r.roundId) return null;
+  return { roundId: r.roundId, holes: r.holes ?? [] };
+}
+
 export type RoundWriteResult<T> =
   | { success: true; data: T }
   | { success: false; error: string; code?: string };
@@ -95,6 +112,7 @@ const SIGNAL_KEY_MESSAGES: Readonly<Record<string, string>> = {
   retry: 'That save did not go through. Your shots are still on this device. Please try again.',
   conflict: ROUND_CONFLICT_MESSAGE,
   [ROUND_MISSING_ERROR]: ROUND_RECREATE_FAILED_MESSAGE,
+  [ROUND_BEHIND_ERROR]: ROUND_BEHIND_MESSAGE,
   round_discarded: 'This round was discarded, so it was not saved. Start a new round to keep scoring.',
   // Fallback only — `describeRoundWriteResult` below prefers the specific
   // hole/field sentence carried alongside this key. This bare-key mapping is

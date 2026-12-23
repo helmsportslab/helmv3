@@ -91,6 +91,8 @@ const partialRoundSchema = z.object({
     par: z.number().int().min(3).max(6),
     yardage: z.number().min(0).optional().nullable(),
   })).optional(),
+  // Holes that may lose their saved score with this save (see PartialRoundData).
+  reopenedHoles: z.array(z.number().int().min(1).max(18)).max(18).optional(),
 });
 type ZodIssueLike = { path: readonly PropertyKey[]; message: string };
 /**
@@ -239,6 +241,12 @@ export interface PartialRoundData {
   // Optimistic locking: pass the round's updated_at from last fetch/save
   // to detect concurrent edits from another device/tab
   expectedUpdatedAt?: string;
+  /**
+   * Hole numbers whose saved score this save may take away: the player reopened the hole, or chose the version with
+   * fewer holes when asked. Any other scored hole that would lose its score makes the save come back as
+   * `would_drop_scored_holes`, with nothing written.
+   */
+  reopenedHoles?: number[];
 }
 /**
  * Save an incomplete round to database
@@ -325,6 +333,18 @@ export interface SavePartialRoundHoleInvalid {
   message: string;
 }
 /**
+ * The round already has more scored holes saved than this copy, so writing it would have erased them (rounds-02: an
+ * older phone that locks, or a restore of an older copy). Nothing was written. `holes` are the ones that would have
+ * gone; a save that names them in `reopenedHoles` goes through, which is only for when the player chose that.
+ */
+export interface SavePartialRoundWouldDropHoles {
+  success: false;
+  error: 'would_drop_scored_holes';
+  code: 'would_drop_scored_holes';
+  holes: number[];
+  roundId: string;
+}
+/**
  * R8: the no-id branch (`startIntent: true` only) found the player's own
  * in_progress round already occupying this exact course/date/qualifier slot,
  * with real progress (not an empty shell). Returned instead of inserting a
@@ -374,6 +394,7 @@ export type SavePartialRoundResult =
   // that matches the library), so the client knows the round has a course. Absent when none was resolved.
   | ActionResult<{ roundId: string; updatedAt?: string; warnings?: string[]; courseId?: string }>
   | SavePartialRoundHoleInvalid
+  | SavePartialRoundWouldDropHoles
   | SavePartialRoundInProgressExists
   | SavePartialRoundDuplicateCompleted
   | SavePartialRoundServerFailure;
@@ -1020,8 +1041,8 @@ async function savePartialRoundImpl(
       holeNumbers: number[],
       recorder: { traceId: string } | null,
       path: 'existing_round' | 'reuse',
-    ): Promise<boolean> => {
-      if (holeNumbers.length === 0) return false;
+    ): Promise<{ holes: number[]; readFailed: boolean }> => {
+      if (holeNumbers.length === 0) return { holes: [], readFailed: false };
 
       const { data: durable, error: durableErr } = await supabase
         .from('golf_holes')
@@ -1034,7 +1055,7 @@ async function savePartialRoundImpl(
         ? holeNumbers
         : (durable ?? []).map((h: { hole_number: number }) => h.hole_number);
 
-      if (atRisk.length === 0) return false;
+      if (atRisk.length === 0) return { holes: [], readFailed: false };
 
       await logServerError(
         `Auto-save refused: writing hole(s) ${atRisk.join(', ')} as unscored would have erased a scored hole already saved`,
@@ -1057,15 +1078,15 @@ async function savePartialRoundImpl(
         },
         'error',
       );
-      return true;
+      return { holes: atRisk, readFailed: Boolean(durableErr) };
     };
 
     /** Back-compat name for the RPC/existingRoundId path — salvaged holes only. */
-    const salvageWouldEraseDurableHole = (
+    const salvageWouldEraseDurableHole = async (
       targetRoundId: string,
       recorder: { traceId: string } | null,
     ): Promise<boolean> =>
-      holesAtRiskOfErasure(targetRoundId, salvagedAwayHoleNumbers, recorder, 'existing_round');
+      (await holesAtRiskOfErasure(targetRoundId, salvagedAwayHoleNumbers, recorder, 'existing_round')).holes.length > 0;
 
     /**
      * A round the no-id heuristic below matches is safe to REUSE unconditionally
@@ -1189,7 +1210,12 @@ async function savePartialRoundImpl(
       // RPC not in generated types yet — use type escape
       const rpcParams: Record<string, unknown> = {
         p_round_id: existingRoundId,
-        p_round_data: { ...roundData, ...helmTracePayload(flightRecorder.traceId) },
+        p_round_data: {
+          ...roundData,
+          // Not a column: tells the RPC which scored holes may lose their score (20261223100000).
+          ...(data.reopenedHoles?.length ? { reopened_holes: data.reopenedHoles } : {}),
+          ...helmTracePayload(flightRecorder.traceId),
+        },
         p_holes: holesPayload,
         p_shots: shotsPayload,
         p_putt_details: puttDetailsPayload,
@@ -1351,6 +1377,13 @@ async function savePartialRoundImpl(
           void flightRecorder.warn('db.save_partial_round_atomic', { errorSummary: 'conflict' });
           endTrace('warning');
           return { success: false, error: 'conflict', };
+        }
+        // This copy is behind the saved round (rounds-02). Expected when two phones hold one round, so a warning.
+        if (rpcResult.error_code === 'would_drop_scored_holes') {
+          const holes = (Array.isArray(rpcResult.holes) ? rpcResult.holes : []).map(Number);
+          void flightRecorder.warn('db.save_partial_round_atomic', { errorSummary: 'would_drop_scored_holes' });
+          endTrace('warning');
+          return { success: false, error: 'would_drop_scored_holes', code: 'would_drop_scored_holes', holes, roundId: existingRoundId };
         }
         // 'busy' = single-flight skip: another save (or a submit) already holds
         // this round's row, so the RPC declined to queue behind it
@@ -1718,6 +1751,31 @@ async function savePartialRoundImpl(
       // the full row; the prior narrower type just discarded the column.
       let round: { id: string; updated_at?: string | null } | null = null;
       if (existingRound) {
+        // Broadened durability check (A1), before anything is written, the round row included. NOT the salvage-only
+        // guard the existingRoundId path uses: a REUSED round (found by the heuristic above, or the qualifier-slot
+        // match) has no reason to receive a null score for a hole it already has a score for, unless the player named
+        // that hole (`reopenedHoles`). A hole validation blanked, or a failed read, stays 'retry': the next save
+        // re-sends full state. Anything else is a copy that is behind the saved round, and trying again can't help.
+        const reopened = new Set(data.reopenedHoles ?? []);
+        const nullScoreHoleNumbers = holesPayload
+          .filter((h) => h.score == null && (!reopened.has(h.hole_number) || salvagedAwayHoleNumbers.includes(h.hole_number)))
+          .map((h) => h.hole_number);
+        const atRisk = await holesAtRiskOfErasure(existingRound.id, nullScoreHoleNumbers, null, 'reuse');
+        if (atRisk.holes.length > 0) {
+          void flightRecorder.warn('db.create_or_update_draft', { errorSummary: 'holes_at_risk_of_erasure' });
+          endTrace('warning');
+          if (atRisk.readFailed || atRisk.holes.some((n) => salvagedAwayHoleNumbers.includes(n))) {
+            return { success: false, error: 'retry' };
+          }
+          return {
+            success: false,
+            error: 'would_drop_scored_holes',
+            code: 'would_drop_scored_holes',
+            holes: [...atRisk.holes].sort((a, b) => a - b),
+            roundId: existingRound.id,
+          };
+        }
+
         // Identity columns (player_id, team_id, qualifier_id, qualifier_round_number)
         // are set on INSERT and never change for an in-progress round. Stripping
         // them from the UPDATE payload avoids Postgres' per-column UPDATE-privilege
@@ -1725,8 +1783,10 @@ async function savePartialRoundImpl(
         // omits (see 20260603040000_grant_update_golf_rounds_authenticated.sql) —
         // production stayed 42501-broken on this fallback path while that migration
         // was on disk but not yet applied.
-        const { player_id: _pid, team_id: _tid, qualifier_id: _qid, qualifier_round_number: _qrn, ...updatePayload } = roundData;
+        const { player_id: _pid, team_id: _tid, qualifier_id: _qid, qualifier_round_number: _qrn, tee_id: sentTeeId, ...rest } = roundData;
         void _pid; void _tid; void _qid; void _qrn;
+        // A copy that names no tee leaves the round's tee alone, as the RPC does (rounds-10).
+        const updatePayload = sentTeeId ? { ...rest, tee_id: sentTeeId } : rest;
         // Update the existing in-progress round — ONLY if still in_progress
         // (prevents reverting a round that was just completed by submit)
         const { data: updatedRound, error: updateError } = await supabase
@@ -1774,25 +1834,6 @@ async function savePartialRoundImpl(
           return { success: true, data: { roundId: existingRound.id } };
         }
         round = updatedRound;
-
-        // Broadened durability check (A1) — NOT the salvage-only guard the
-        // RPC/existingRoundId path uses. A REUSED round (found by the
-        // heuristic above, or the qualifier-slot match) has no legitimate
-        // reason to receive a null score for a hole it already has a
-        // durable score for: unlike a continuing session, this path never
-        // needs to support the "reopen a hole by deleting its final shot"
-        // flow, because that flow always already knows its round id. So
-        // every null-score hole in this save's payload is checked, not just
-        // the ones validation salvaged — 'retry' is the same recoverable
-        // signal, and the next save re-sends full state.
-        const nullScoreHoleNumbers = holesPayload
-          .filter((h) => h.score == null)
-          .map((h) => h.hole_number);
-        if (await holesAtRiskOfErasure(existingRound.id, nullScoreHoleNumbers, null, 'reuse')) {
-          void flightRecorder.warn('db.create_or_update_draft', { errorSummary: 'holes_at_risk_of_erasure' });
-          endTrace('warning');
-          return { success: false, error: 'retry' };
-        }
       }
 
       if (!round) {

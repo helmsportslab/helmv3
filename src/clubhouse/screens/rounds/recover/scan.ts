@@ -25,6 +25,9 @@ export interface ChDeviceDraft {
   roundId?: string;
   setupData: {
     courseName: string;
+    /** The library course and tee the round is linked to, so a restore keeps both (rounds-10). */
+    courseId?: string;
+    teeId?: string;
     courseCity: string;
     courseState: string;
     courseRating: string;
@@ -226,6 +229,8 @@ function fromStored(round: QueuedRound, source: 'modern-indexeddb' | 'legacy-ind
       roundId: typeof draft.roundId === 'string' ? draft.roundId : undefined,
       setupData: {
         courseName: draft.setupData.courseName || '',
+        courseId: draft.setupData.courseId,
+        teeId: draft.setupData.teeId,
         courseCity: draft.setupData.courseCity || '',
         courseState: draft.setupData.courseState || '',
         courseRating: draft.setupData.courseRating || '',
