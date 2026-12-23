@@ -79,7 +79,7 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
   const progress = field.map((f) => {
     const p = f.row;
     // A linked round's holes are drawn whether or not it is finished; it is "live" only while it has no total. A round of
-    // another length (`wrongHoles`) has no total either, but it is over and can't count here.
+    // another length (`wrongHoles`) has no total either, but it is over and can't count here (the player still owes this round a score).
     const prog = p?.roundId ? progressOf(holes.get(p.roundId) ?? []) : null;
     const live = prog && p?.total == null && p?.wrongHoles == null && prog.thru > 0 && prog.toPar != null ? { thru: prog.thru, toPar: prog.toPar } : null;
     return { f, prog, live };
@@ -98,7 +98,7 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
       teeAt: round.firstTeeAt,
       startHole: 1,
       holes: prog?.holes ?? [],
-      thru: finished ? format.holes : (prog && prog.thru > 0 ? prog.thru : null),
+      thru: finished ? format.holes : (prog && prog.thru > 0 && p?.wrongHoles == null ? prog.thru : null),
       toPar: finished ? (p?.toPar ?? null) : (live?.toPar ?? null),
       status: p?.status ?? 'ok',
       card: 'none',
