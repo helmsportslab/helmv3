@@ -74,6 +74,7 @@ const comprehensiveHoleSchema = z.object({
   holedOutDistance: z.number().nullable().optional(),
   holedOutType: z.string().nullable().optional(),
 });
+const NINE_IN_QUALIFIER = 'A qualifier round needs all 18 holes. Keep playing, or save it for later.';
 const golfRoundComprehensiveSchema = z.object({
   courseName: z.string().min(1).max(200),
   courseCity: z.string().max(100).optional(),
@@ -97,6 +98,7 @@ const golfRoundComprehensiveSchema = z.object({
   holes: z.array(comprehensiveHoleSchema).min(9).max(18),
   qualifierId: z.string().uuid().optional(),
   qualifierRoundNumber: z.number().int().min(1).optional(),
+  finishAsNine: z.boolean().optional(),
 });
 // ============================================================================
 // INPUT TYPES
@@ -121,6 +123,8 @@ interface GolfRoundInputComprehensive {
   // Qualifier-specific fields
   qualifierId?: string;
   qualifierRoundNumber?: number;
+  /** The player finished an 18-hole round as the nine holes sent (RND-C17). Refused for a qualifier round. */
+  finishAsNine?: boolean;
   /**
    * Optimistic-lock token (Q-120 / swap audit C-6): the round row's
    * `updated_at` this device last acknowledged. Sent to submit_round_atomic as
@@ -611,7 +615,12 @@ async function submitGolfRoundComprehensiveImpl(
       // 18-hole round submitted with 9 scored holes was saved as a completed
       // 9-hole round. The in-progress row carries the count it was started
       // with; a missing/non-9/18 value (older rows, test doubles) skips this.
-      if (existingRound.status === 'in_progress') {
+      // RND-C17: unless the player chose to finish it as nine, which a qualifier round never can.
+      const asNine = data.finishAsNine === true && roundEntry.holesPlayed === 9;
+      if (asNine && (existingRound.round_type === 'qualifier' || existingRound.qualifier_id)) {
+        return { success: false, error: NINE_IN_QUALIFIER, code: 'round_implausible' };
+      }
+      if (existingRound.status === 'in_progress' && !asNine) {
         const configuredIssue = validateHolesPlayed(
           roundEntry.holesPlayed,
           (existingRound as { holes_played?: number | null }).holes_played,
@@ -708,6 +717,8 @@ async function submitGolfRoundComprehensiveImpl(
         effectiveQualifierId = undefined;
         effectiveQualifierRoundNumber = undefined;
       }
+    } else if (data.finishAsNine && (data.roundType === 'qualifier' || data.qualifierId)) {
+      return { success: false, error: NINE_IN_QUALIFIER, code: 'round_implausible' };
     }
 
     // Server-side qualifier validation
