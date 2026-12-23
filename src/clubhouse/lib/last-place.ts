@@ -1,3 +1,5 @@
+'use client';
+
 import { clearDraft, draftKey, readDraft, writeDraft } from './use-local-draft';
 
 /**
