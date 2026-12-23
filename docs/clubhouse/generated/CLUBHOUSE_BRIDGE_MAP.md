@@ -167,7 +167,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
 | P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
-| P010 | 3 | 11 | — | 18 | 11 | 26 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 98 |
+| P010 | 3 | 11 | — | 18 | 11 | 27 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 99 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 238 |
@@ -1387,12 +1387,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100209 | CH-10409 | 02 Initial loading / skeleton | `A_PLAYERS_ACKNOWLEDGMENT_IS_BEING_SENT` | implemented | A player's acknowledgment is being sent |
 | 100210 | CH-10410 | 02 Initial loading / skeleton | `A_PLAYERS_TASK_COMPLETION_OR_REOPENING_IS` | implemented | A player's task completion or reopening is being saved |
 | 100211 | CH-10411 | 02 Initial loading / skeleton | `A_POSTS_ATTACHMENT_LIST_IS_OPENED_FOR` | implemented | A post's attachment list is opened for the first time and its files are being read |
-| 100401 | CH-10301 | 04 Empty | `NO_EVENTS_NEED_A_REPLY` | implemented | No events in the next 7 days |
+| 100401 | CH-10301 | 04 Empty | `NO_EVENTS_NEED_A_REPLY` | deprecated | (retired 2026-12-23, with Home) No events in the next 7 days |
 | 100402 | CH-10302 | 04 Empty | `NO_UPDATES` | deprecated | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" |
 | 100403 | CH-10303 | 04 Empty | `NO_TASKS` | implemented | No tasks |
 | 100404 | CH-10304 | 04 Empty | `NO_DOCUMENTS` | implemented | No documents |
-| 100405 | CH-10305 | 04 Empty | `A_COACH_WITH_NOTHING_POSTED` | implemented | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
-| 100406 | CH-10306 | 04 Empty | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | implemented | A player with nothing from their coaches (EMPTY.hub.player) |
+| 100405 | CH-10305 | 04 Empty | `A_COACH_WITH_NOTHING_POSTED` | deprecated | (retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
+| 100406 | CH-10306 | 04 Empty | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | deprecated | (retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player) |
 | 100407 | CH-10307 | 04 Empty | `NO_ANNOUNCEMENTS` | implemented | No announcements |
 | 100408 | CH-10308 | 04 Empty | `NO_TRIPS` | implemented | No trips |
 | 100409 | CH-10309 | 04 Empty | `NO_TEAM` | implemented | No team |
@@ -1426,7 +1426,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100608 | CH-10008 | 06 Server / system error | `UPLOADING_A_FILE_FAILS` | implemented | Uploading a file fails |
 | 100609 | CH-10009 | 06 Server / system error | `DELETING_A_POST_TASK_OR_FILE_FAILS` | implemented | Deleting a post, task, file or trip fails |
 | 100610 | CH-10201 | 06 Server / system error | `RSVPS_DONT_LOAD` | implemented | RSVPs don't load |
-| 100611 | CH-10202 | 06 Server / system error | `UPDATES_DONT_LOAD` | implemented | Updates don't load |
+| 100611 | CH-10202 | 06 Server / system error | `UPDATES_DONT_LOAD` | deprecated | (retired 2026-12-23, with Home's Updates list) Updates don't load |
 | 100612 | CH-10203 | 06 Server / system error | `TASKS_DONT_LOAD` | implemented | Tasks don't load |
 | 100613 | CH-10204 | 06 Server / system error | `DOCUMENTS_DONT_LOAD` | implemented | Documents don't load |
 | 100614 | CH-10205 | 06 Server / system error | `A_SECTION_CRASHES_WHILE_DRAWING` | implemented | A section crashes while drawing |
@@ -1442,6 +1442,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100624 | CH-10212 | 06 Server / system error | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | implemented | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | 06 Server / system error | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | implemented | Saving an edit to a trip fails |
 | 100626 | CH-10014 | 06 Server / system error | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | implemented | Saving who is on a trip fails (Edit on Travelers) |
+| 100627 | CH-10213 | 06 Server / system error | `RECENT_ROUNDS_DONT_LOAD` | implemented | Recent rounds don't load |
 | 100701 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (an accept, Got it, checking off a task, opening a file, posting an announcement, saving a trip, assigning a task, uploading a file, deleting a post, task or file) is refused while the browser is offline: nothing is sent, the shell's toast names what did not happen (CH-1903), the error haptic fires and nothing moves on; opening a file opens no blank tab. |
 | 100801 | — | 08 Permission / authorization | `CONTROLS_FOLLOW_THE_ROLE` | implemented | The role from the session decides the controls: a player is never drawn New announcement, Plan a trip, Assign, the drop zone or a delete menu, and a coach is never drawn Accept, Got it or a task box. |
 | 100802 | — | 08 Permission / authorization | `PLAYER_GETS_ONLY_WHAT_IS_THEIRS` | implemented | A player's data carries none of their teammates' read receipts (an announcement's acknowledged and recipient counts), replies, task completions, traveler lists or names, and no roster; those are in a coach's data only, where the same post reads 5 of 6. |
@@ -1457,11 +1458,11 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 101401 | — | 14 Retry / recovery | `RETRY_FINISHES_THE_JOB` | implemented | The error toast's Retry runs the same write again with the same arguments, and when it lands everything the button would have done follows: Accepted, Got it or task tick shows, the file opens in a tab of its own, the sheet closes and clears, the page reads again, the deleted row leaves and its dialog closes, and the drop zone reads Uploading. This holds for all nine writes: an accept, Got it, a task check, opening a file, posting, planning a trip, assigning a task, uploading, and deleting a post, a task or a file. |
 | 101402 | — | 14 Retry / recovery | `TRY_AGAIN_REREADS_THE_PAGE` | implemented | Try again on a failed-read notice has the server read the whole page again; none re-reads a section on its own. |
 | 101501 | — | 15 Data freshness / sync | `PAGE_READS_AGAIN_AFTER_A_CHANGE` | implemented | After a coach's post, trip, task, upload or delete lands, the page reads again from the server (router.refresh). |
-| 101601 | CH-10602 | 16 Micro animation | `CHANGING_TABS` | implemented | Changing tabs |
-| 101602 | CH-10603 | 16 Micro animation | `THE_TABS_PANEL_SWAPS` | implemented | The tab's panel swaps |
-| 101701 | CH-10701 | 17 Haptic | `A_TAB_AN_RSVP_REPLY_AN_AUDIENCE` | implemented | A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off |
+| 101601 | CH-10602 | 16 Micro animation | `CHANGING_TABS` | reserved | Changing tabs |
+| 101602 | CH-10603 | 16 Micro animation | `THE_TABS_PANEL_SWAPS` | reserved | The tab's panel swaps |
+| 101701 | CH-10701 | 17 Haptic | `A_TAB_AN_RSVP_REPLY_AN_AUDIENCE` | reserved | A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off |
 | 101702 | CH-10702 | 17 Haptic | `DELETE_A_FORM_SENT_WITH_A_MISTAKE` | implemented | Delete (before the question), a form sent with a mistake |
-| 101801 | CH-10801 | 18 Accessibility | `THE_SECTIONS_ARE_REAL_TABS_AN_RSVP` | implemented | The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event ("Accept Team dinner"); a task's box names the task and says when it's done |
+| 101801 | CH-10801 | 18 Accessibility | `THE_SECTIONS_ARE_REAL_TABS_AN_RSVP` | reserved | The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event ("Accept Team dinner"); a task's box names the task and says when it's done |
 | 101802 | CH-10802 | 18 Accessibility | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | reserved | No axe violations in any preview state, 1280px and 390px |
 | 101901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below Team Hub is the phone build, never a shrunken desktop: the page takes the phone frame, the title is read by a screen reader instead of drawn, and the same tabs, writes and sheets are there. State, writes and sheets are the desktop's. |
 | 102001 | — | 20 Keyboard / input | `TABS_AND_REPLIES_WORK_FROM_THE_KEYBOARD` | implemented | The tabs are one stop in the tab order: left and right arrows (wrapping), Home and End move between them and select, and Tab goes on to the panel. Accept is a native button: Enter or Space presses it. Esc closes a sheet and focus goes back to the button that opened it. |
