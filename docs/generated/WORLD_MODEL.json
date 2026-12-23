@@ -19645,6 +19645,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/departed.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/player-signal-settings.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -19903,6 +19908,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/data-prompts/canary.ts",
           "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/departed.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
         },
         {
           "kind": "import_graph",
@@ -20785,6 +20795,18 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/round-submit.ts",
           "anchor": "submit_round_atomic"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/bell-unread.ts",
+          "anchor": "src/app/golf/actions/unified-notifications-model"
         }
       ]
     },
@@ -29048,6 +29070,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/message-replies.ts",
           "anchor": "src/lib/supabase/server"
         }
@@ -29271,6 +29298,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/actions/messages.ts",
+          "anchor": "src/lib/golf/departed"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/actions/messages.ts",
           "anchor": "src/lib/golf/after-message-delete"
         },
         {
@@ -29305,8 +29337,18 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/coach-notifications.ts",
+          "anchor": "src/lib/golf/bell-unread"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/communication.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-attachments.ts",
+          "anchor": "src/lib/golf/departed"
         },
         {
           "kind": "import_graph",
@@ -29322,6 +29364,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/messages.ts",
           "anchor": "src/lib/golf/with-golf-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/player-notifications.ts",
+          "anchor": "src/lib/golf/bell-unread"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/golf/bell-unread"
         }
       ]
     },

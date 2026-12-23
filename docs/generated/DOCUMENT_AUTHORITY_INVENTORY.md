@@ -1480,6 +1480,10 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-sign-out-asks-about-unsent-work.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-app-icon-number.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-bell-rows-by-chat.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-messages-alerts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-one-unread-count.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-other-teams-unread.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -2205,6 +2209,14 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-rd009-group-draft.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-rd009-poll-votes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-unsent-work-and-sign-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-files-paged.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-first-unread.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-left-the-team.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-messages-words-and-pickers.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-notify-anyway-files.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-one-unread-count.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-read-on-return.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-shared-menu-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-unread-search-and-who-is-on-the-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
@@ -2447,6 +2459,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trip-details-and-uploads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trips-posts-files.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-announcement-alerts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-says-what-is-true.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |

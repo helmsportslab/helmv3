@@ -85,6 +85,31 @@ One rule for messages and kept Practice scores (`src/clubhouse/lib/unsent-work.t
 Other people's words stay covered in the thread, and the inbox line reads
 "Message not shown yet" until the block list loads. Search waits for it too.
 
+## Counts, the bell, pushes and reading (2026-12-23)
+
+- **One count line** ("5 new in 2 chats", `clubhouse/lib/unread-line.ts`) for the
+  rail, the menu and search, with a number on every unread row, muted ones too.
+- **The bell's number** leaves chat messages out; its list still shows them, one
+  row per chat ("Team chat, 14 new"), opening at the first unread. Older rows are
+  counted and named by kind. A nightly job (`/api/cron/event-reminder-read`)
+  marks a reminder read once its event has ended.
+- **The app icon** carries unread messages plus the bell without them. Pushes
+  send it once the push functions are redeployed; the iOS app sets it from a new
+  build.
+- **A chat opens at the first unread** with a New line, and is read again on
+  return when the reader is at its end.
+- **An announcement alert** opens that post in Team Hub, with Got it showing.
+
+## People who left, and sending (2026-12-23)
+
+- Someone no longer on the team gets no chat pushes. A chat of two with them is
+  read only: the app refuses a send (`lib/golf/departed.ts`). The database does
+  not refuse a direct insert yet.
+- "Notify anyway" survives attaching a file; changing a new message's kind keeps
+  the people still allowed; New message lists everyone and opens an existing
+  chat.
+- Photos and files page in hundreds and show the total.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 
