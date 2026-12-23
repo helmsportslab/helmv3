@@ -13,7 +13,7 @@ const STAFF: Row[] = [
   { team_id: 'team-w', coach: { user_id: null } },
   { team_id: 'team-m', coach: { user_id: 'user-m-head' } },
 ];
-const state = vi.hoisted(() => ({ told: [] as Array<Record<string, unknown>>, staffError: null as { message: string } | null, log: vi.fn(), events: vi.fn() }));
+const state = vi.hoisted(() => ({ told: [] as Array<Record<string, unknown>>, staffError: null as { message: string } | null, insertError: null as { message: string; code: string } | null, log: vi.fn(), events: vi.fn() }));
 
 /** One table's rows, filtered by the `.eq()` calls made on it. */
 function chain(rows: Row[], error: { message: string } | null = null) {
@@ -39,7 +39,7 @@ vi.mock('@/lib/supabase/server', () => ({
       if (table === 'golf_players') return chain([{ id: 'player-1', user_id: 'user-player', first_name: 'Made', last_name: 'Up', onboarding_completed: true }]);
       if (table === 'golf_team_join_requests') {
         const c = chain([]);
-        c.insert = () => chain([{ id: 'req-1', status: 'pending' }]);
+        c.insert = () => chain([{ id: 'req-1', status: 'pending' }], state.insertError);
         return c;
       }
       return chain([]); // golf_coaches and golf_team_members: nothing this person may see
@@ -68,6 +68,7 @@ import { createTeamJoinRequest, processGolfTeamInvitation } from '../teams';
 beforeEach(() => {
   state.told.length = 0;
   state.staffError = null;
+  state.insertError = null;
   state.log.mockReset();
   state.events.mockReset().mockResolvedValue({ data: [], error: null });
 });
@@ -111,5 +112,20 @@ describe('the one notice asks about the coming events the new player isn’t on 
     expect(state.told).toHaveLength(4);
     expect(state.told.every((n) => n.body === 'Made Up has joined Made Up Women’s Golf' && n.action_url === '/golf/dashboard/roster')).toBe(true);
     expect(state.log).toHaveBeenCalledWith(expect.stringMatching(/coming events unread/), expect.anything(), 'warning');
+  });
+});
+
+describe('two taps on Request at once', () => {
+  it('says the first request is waiting, and tells the coaches nothing twice', async () => {
+    state.insertError = { message: 'duplicate key value violates unique constraint', code: '23505' };
+    const res = await createTeamJoinRequest('MADEUP01', 'player-1');
+    expect(res).toEqual({ success: false, error: 'You already have a pending request to join this team' });
+    expect(state.told).toEqual([]);
+  });
+
+  it('still says any other failed save plainly', async () => {
+    state.insertError = { message: 'connection reset', code: '08006' };
+    const res = await createTeamJoinRequest('MADEUP01', 'player-1');
+    expect(res).toEqual({ success: false, error: 'Failed to submit request. Please try again.' });
   });
 });

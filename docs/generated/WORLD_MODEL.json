@@ -4995,7 +4995,7 @@
       },
       {
         "id": "golf_team_change_timezone",
-        "definedIn": "supabase/migrations/20261223200000_golf_team_timezone_keeps_clock_times.sql"
+        "definedIn": "supabase/migrations/20261223234500_golf_team_timezone_keeps_clock_times.sql"
       },
       {
         "id": "golf_team_class_day",

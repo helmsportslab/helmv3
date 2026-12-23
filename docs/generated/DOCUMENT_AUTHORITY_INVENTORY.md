@@ -2279,6 +2279,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-privacy-words.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-share-how-i-use-the-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-team-details-head-coach.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-23-change-the-staff.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-clear-words-and-one-save-rule.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-coachhelm-settings-that-work.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-digest-switch-and-phone-stacks.md` | current | - | - | - | - |

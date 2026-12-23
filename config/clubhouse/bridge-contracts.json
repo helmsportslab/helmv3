@@ -10411,6 +10411,50 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 80652,
+    "page": "P008",
+    "category": 6,
+    "item": 52,
+    "name": "A_COACHS_ROLE_CHANGES_OR_DOESNT",
+    "chCode": "CH-8033",
+    "meaning": "A coach's role changes, or doesn't (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80653,
+    "page": "P008",
+    "category": 6,
+    "item": 53,
+    "name": "A_COACH_IS_REMOVED_FROM_THE_STAFF",
+    "chCode": "CH-8034",
+    "meaning": "A coach is removed from the staff, or isn't (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80654,
+    "page": "P008",
+    "category": 6,
+    "item": 54,
+    "name": "AN_OPEN_STAFF_INVITE_IS_CANCELLED_OR",
+    "chCode": "CH-8035",
+    "meaning": "An open staff invite is cancelled, or isn't (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80655,
+    "page": "P008",
+    "category": 6,
+    "item": 55,
+    "name": "THE_OPEN_STAFF_INVITES_DONT_LOAD",
+    "chCode": "CH-8221",
+    "meaning": "The open staff invites don't load (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 80701,
     "page": "P008",
     "category": 7,
@@ -10780,6 +10824,17 @@
     "name": "WITHDRAW_PERMISSION_FOR_COACHHELM",
     "chCode": "CH-8515",
     "meaning": "Withdraw permission for CoachHelm (Account)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81113,
+    "page": "P008",
+    "category": 11,
+    "item": 13,
+    "name": "CHANGE_ANOTHER_COACHS_ROLE_OR_REMOVE_THEM",
+    "chCode": "CH-8516",
+    "meaning": "Change another coach's role, or remove them from the staff (Team, head coach)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },

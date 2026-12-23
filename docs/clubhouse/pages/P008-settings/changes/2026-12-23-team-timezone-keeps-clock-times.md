@@ -8,7 +8,7 @@ PR/commit:      agent/settings-zone-clock-times
 Contract IDs:   CH-8513, CH-8014
 Actions:        CTL-P008-108, 109, 132
 Data impact:    calls golf_team_change_timezone (new, held)
-Held items:     20261223200000_golf_team_timezone_keeps_clock_times.sql
+Held items:     20261223234500_golf_team_timezone_keeps_clock_times.sql
 ```
 
 ### Changed
