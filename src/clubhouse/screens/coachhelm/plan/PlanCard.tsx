@@ -882,7 +882,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
           )
         : paneShown &&
           createPortal(
-            <div className="ch-cpv-full" role="dialog" aria-modal="true" aria-label={plan.title} ref={fullRef} tabIndex={-1} inert={paneLeaving} data-closing={paneLeaving ? '' : undefined}>
+            <div className="ch-cpv-full" role="dialog" aria-modal="true" aria-label={plan.title} ref={fullRef} tabIndex={-1} inert={paneLeaving} data-open={paneLeaving ? undefined : ''}>
               {fullBody}
             </div>,
             document.querySelector('.ch-root') ?? document.body,

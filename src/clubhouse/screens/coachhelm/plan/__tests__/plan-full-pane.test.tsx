@@ -56,10 +56,10 @@ const show = () => {
 
 it('stays on the page until its exit ends, then goes', () => {
   const open = show();
-  expect(pane()?.hasAttribute('data-closing')).toBe(false);
+  expect(pane()?.hasAttribute('data-open')).toBe(true);
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(pane()).not.toBeNull();
-  expect(pane()!.hasAttribute('data-closing')).toBe(true);
+  expect(pane()!.hasAttribute('data-open')).toBe(false);
   expect(pane()!.hasAttribute('inert')).toBe(true);
   expect(pane()!.textContent).toContain(part.title);
   expect(exits).toHaveLength(1);
@@ -73,7 +73,7 @@ it('opened again on its way out, it stays', () => {
   const open = show();
   fireEvent.keyDown(document, { key: 'Escape' });
   fireEvent.click(open);
-  expect(pane()!.hasAttribute('data-closing')).toBe(false);
+  expect(pane()!.hasAttribute('data-open')).toBe(true);
   expect(pane()!.hasAttribute('inert')).toBe(false);
   // The exit that was cut short takes nothing off the page.
   expect(exits[0]!.onfinish).toBeNull();
