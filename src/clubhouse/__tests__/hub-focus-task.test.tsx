@@ -1,4 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
+import { workspace, workspaceTitleOf } from './hub-board-helpers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,9 +52,9 @@ function hub(data: ChTeamHub, tab: ChHubTab | undefined, focusTask: string | nul
 }
 /** A coach's task row ("Next up" Tasks, SPEC 7). */
 const rowOf = (title: string) => screen.getAllByText(title).map((e) => e.closest('.ch-hn-trow')).find(Boolean) as HTMLElement;
-/** A player's task row, the one the Tasks tab draws (Home's queue draws its own). */
+/** A player's task row, the one the Tasks workspace draws (the tile on the board under it draws its own). */
 const playerRowOf = (title: string) =>
-  screen.getAllByText(title).map((e) => e.closest('.ch-hb-panel .ch-hn-qi')).find(Boolean) as HTMLElement;
+  within(workspace()!).getAllByText(title).map((e) => e.closest('.ch-hn-qi')).find(Boolean) as HTMLElement;
 const opened = (row: HTMLElement) => row.querySelector(':scope > button')!.getAttribute('aria-expanded');
 
 describe('100103 Team Hub · a notification’s task', () => {
@@ -69,7 +70,7 @@ describe('100103 Team Hub · a notification’s task', () => {
 
   it('a player’s ?task= with no tab opens Tasks, and the row is scrolled to', async () => {
     render(hub(PREVIEW_HUB_PLAYER, undefined, 't1'));
-    expect(screen.getByRole('tab', { name: /^Tasks/ }).getAttribute('aria-selected')).toBe('true');
+    expect(workspaceTitleOf()).not.toBeNull();
     await waitFor(() => expect(scrolled).toHaveLength(1));
     expect(scrolled[0]!.el).toBe(playerRowOf('Sign travel waiver'));
   });

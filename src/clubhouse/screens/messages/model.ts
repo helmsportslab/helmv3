@@ -121,6 +121,8 @@ export interface ChMsg {
 export interface ChReceipts {
   status: 'loading' | 'ready' | 'error';
   marks: ReadonlyMap<string, string | null>;
+  /** When a member added later starts reading. They are not counted on a message from before it. */
+  starts?: ReadonlyMap<string, string>;
   retry: () => void;
 }
 

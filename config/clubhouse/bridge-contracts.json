@@ -501,6 +501,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10711,
+    "page": "P001",
+    "category": 7,
+    "item": 11,
+    "name": "A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR",
+    "chCode": "CH-1916",
+    "meaning": "A page's loading screen has stood for 4 seconds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -929,7 +940,7 @@
     "name": "THE_CONNECTION_DROPS",
     "chCode": "CH-1706",
     "meaning": "The connection drops",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1473,7 +1484,7 @@
     "category": 1,
     "item": 4,
     "name": "COACH_QUEUE_COUNTS_AS_ITS_SCREEN",
-    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
+    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
     "status": "implemented",
     "where": "src/clubhouse/data/home-queue.ts#loadCoachQueue; src/clubhouse/data/hub.ts#rsvpQueue, overdueTaskCount, unackedPostCount; src/clubhouse/screens/home/CoachQueue.tsx#CoachQueue, queueParts",
     "tests": [
@@ -13320,8 +13331,8 @@
     "item": 1,
     "name": "NO_EVENTS_NEED_A_REPLY",
     "chCode": "CH-10301",
-    "meaning": "No events in the next 7 days",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) No events in the next 7 days",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13364,8 +13375,8 @@
     "item": 5,
     "name": "A_COACH_WITH_NOTHING_POSTED",
     "chCode": "CH-10305",
-    "meaning": "A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13375,8 +13386,8 @@
     "item": 6,
     "name": "A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES",
     "chCode": "CH-10306",
-    "meaning": "A player with nothing from their coaches (EMPTY.hub.player)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13465,7 +13476,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13628,9 +13639,9 @@
     "page": "P010",
     "category": 5,
     "item": 11,
-    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
     "chCode": "CH-10111",
-    "meaning": "A new folder for a file with no name",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13639,8 +13650,19 @@
     "page": "P010",
     "category": 5,
     "item": 12,
-    "name": "A_FILE_WITH_NO_NAME",
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
     "chCode": "CH-10112",
+    "meaning": "A new folder for a file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10113",
     "meaning": "A file with no name",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
@@ -13762,8 +13784,8 @@
     "item": 11,
     "name": "UPDATES_DONT_LOAD",
     "chCode": "CH-10202",
-    "meaning": "Updates don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home's Updates list) Updates don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13925,8 +13947,30 @@
     "page": "P010",
     "category": 6,
     "item": 26,
-    "name": "CHANGING_A_FILE_FAILS",
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
     "chCode": "CH-10014",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "RECENT_ROUNDS_DONT_LOAD",
+    "chCode": "CH-10213",
+    "meaning": "Recent rounds don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100628,
+    "page": "P010",
+    "category": 6,
+    "item": 28,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10015",
     "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
@@ -14123,7 +14167,7 @@
     "name": "CHANGING_TABS",
     "chCode": "CH-10602",
     "meaning": "Changing tabs",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14134,7 +14178,7 @@
     "name": "THE_TABS_PANEL_SWAPS",
     "chCode": "CH-10603",
     "meaning": "The tab's panel swaps",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14145,7 +14189,7 @@
     "name": "A_TAB_AN_RSVP_REPLY_AN_AUDIENCE",
     "chCode": "CH-10701",
     "meaning": "A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14167,7 +14211,7 @@
     "name": "THE_SECTIONS_ARE_REAL_TABS_AN_RSVP",
     "chCode": "CH-10801",
     "meaning": "The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event (\"Accept Team dinner\"); a task's box names the task and says when it's done",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {

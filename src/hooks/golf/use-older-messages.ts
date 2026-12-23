@@ -178,7 +178,10 @@ export function useOlderMessages<T extends Row>(
       const here = visit.current;
       const id = here.conversationId;
       if (!id) return false;
-      const at = await deps.current.locate(id, messageId).catch(() => null);
+      const at = await deps.current.locate(id, messageId).catch((err: unknown) => {
+        deps.current.onError(err, id);
+        return null;
+      });
       if (!at || visit.current !== here) return false;
       const reached = () => {
         const oldest = reachOf(id)?.oldest;

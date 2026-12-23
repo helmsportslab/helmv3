@@ -67,10 +67,13 @@ export function PhoneScreen({
   const [present, safeToRemove] = usePresence();
   // The screen's first commit is its frame alone and its content follows in a deferred render (POP-02). The slide, and the
   // page beneath drawing back, wait for that content and one painted frame (`go`): the screen arrives drawn, so the list
-  // never slides away from a blank strip with the messages popping in after.
+  // never slides away from a blank strip with the messages popping in after. That wait ends at PUSH_WAIT_MS (STAT-C18):
+  // a screen heavier than that sets off with its outline (PushOutline) and its content lands in it on the way.
   const ready = useDeferredValue(true, false);
   const painted = usePaintedAfter(ready);
-  usePhonePushed(present && painted);
+  const late = usePushDue();
+  const go = painted || late;
+  usePhonePushed(present && go);
   useOverlayScrollLock();
   const reduced = useChReducedMotion();
   // Under Reduce Motion the screen fades in and out over the quick beat instead of sliding (owner decision 2, OQ-15);
@@ -95,7 +98,7 @@ export function PhoneScreen({
   // in a deferred render straight after that commit, while the slide runs on the compositor, and lands under it. What
   // is deferred is a constant (true), not the children: a parent render cannot restart it, so the content cannot be
   // starved by a busy parent, and once in, it renders with every update as usual.
-  const body = ready ? children : null;
+  const body = ready ? children : late ? <PushOutline /> : null;
   useEdgeSwipeBack(ref, { enabled: !covered, reduced, exit, ready });
   useKeepDockClear(ref, !immersive);
   // Read while rendering: a field with autoFocus takes focus at commit, before any effect here runs.
@@ -142,7 +145,7 @@ export function PhoneScreen({
       // Slides in once its first frame is on screen (lib/use-painted.ts): a heavy screen (a thread, a player) spent the
       // first half of the push on its own render, so it appeared halfway in (WebKit, 2026-10-15).
       animate={
-        !painted
+        !go
           ? undefined
           : drawnBack
             ? { transform: `translateX(${-CH_UNDERLAY_SHIFT * 100}%)`, opacity: 1, transition: CH_PUSH_TWEEN }
@@ -166,6 +169,41 @@ export function PhoneScreen({
     >
       {body}
     </m.section>
+  );
+}
+
+/** The longest a push waits for its screen's content before it sets off without it. */
+const PUSH_WAIT_MS = 80;
+
+/** False until PUSH_WAIT_MS after the screen mounted, then true. */
+function usePushDue(): boolean {
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDue(true), PUSH_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return due;
+}
+
+/** The outline's gray lines, a title and three rows of text. The bare class, not ui/States' Skeleton: that brings the buttons' and spinner's code to every pushed screen. */
+const OUTLINE_LINES = [
+  ['56%', 20],
+  ['100%', 16],
+  ['100%', 16],
+  ['72%', 16],
+] as const;
+
+/** What a pushed screen shows while its content is still being drawn: its bar, empty, and a few gray lines beneath. */
+function PushOutline() {
+  return (
+    <div aria-hidden="true" data-ch-push-outline="">
+      <div className="ch-pbar" />
+      <div className="ch-boot-page">
+        {OUTLINE_LINES.map(([width, height], i) => (
+          <span key={i} className="ch-skel" style={{ width, height }} />
+        ))}
+      </div>
+    </div>
   );
 }
 

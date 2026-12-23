@@ -898,6 +898,7 @@ features:
         # exactly the non-baseball files the old glob matched — verified by
         # diffing the matched-file sets before and after the change.
         - supabase/migrations/*event_attendance*.sql
+        - supabase/migrations/*all_day_replies*.sql
         - supabase/migrations/*notification_type_event*.sql
         - supabase/migrations/*insight_event*.sql
         - supabase/migrations/*admin_event*.sql
@@ -1271,6 +1272,10 @@ features:
         # E-mail, phone and GPA private on golf_players / golf_coaches (security review 2026-11-11,
         # finding 1, held; see supabase/migrations/HELD.md), with golf_player_private_fields.
         - supabase/migrations/20261112090000_golf_players_coaches_contact_columns.sql
+        # A trip's own travelers, and what a player reads of tasks, trips and posts
+        # (HUB-C03, HUB-C02).
+        - supabase/migrations/20261223080100_golf_trip_travelers.sql
+        - supabase/migrations/20261223080200_golf_players_read_their_own.sql
       tests:
         - src/app/golf/actions/__tests__/travel.test.ts
         - src/clubhouse/__tests__/home.test.tsx
@@ -1502,10 +1507,13 @@ features:
         - supabase/migrations/*settings*.sql
         - supabase/migrations/*notification*.sql
         - supabase/migrations/*coach_philosophy*.sql
+        - supabase/migrations/*deleted_player_leaves_only_rounds*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
         - supabase/migrations/*avatars*.sql
+        - supabase/migrations/*account_delete_clears_logs*.sql
+        - supabase/migrations/*account_delete_logs_in_two_steps*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx

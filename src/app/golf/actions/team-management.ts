@@ -364,8 +364,8 @@ async function updatePlayerStatusImpl(
     }
     if (leaving && changed?.length) await tellPlayerOffTeam({ ...leaving, teamId });
     if (!changed?.length) {
-      const { data: now } = await supabase.from('golf_team_members').select('status').eq('player_id', playerId).eq('team_id', teamId).maybeSingle();
-      if (now?.status !== status) return { success: false, error: 'Failed to update player status' };
+      const { data: now, error: nowError } = await supabase.from('golf_team_members').select('status').eq('player_id', playerId).eq('team_id', teamId).maybeSingle();
+      if (nowError || now?.status !== status) return { success: false, error: 'Failed to update player status' };
     }
 
     revalidatePath('/golf/dashboard/roster');

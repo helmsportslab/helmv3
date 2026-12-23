@@ -13,6 +13,8 @@ import { readTeamTimezone } from './team-timezone';
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
   pendingJoinRequests: number | null;
+  /** The team a player with no active place is still on, marked inactive (SET-C6): NoTeam names it. Null or absent: none, or not read. */
+  inactiveTeam?: { name: string | null } | null;
   /**
    * A coach's Team Hub badge: tasks past their due date (on the team's clock) that a player still has to finish. Coach
    * only, read once with the shell (one head count, no joins to the client); null when unread or for a player, so the

@@ -109,6 +109,14 @@ describe('not listed', () => {
     // Golf in a trainer's title is who they look after.
     expect(said((await read(two, { [DIRECTORY]: page(SAM, person('Kit Rough', 'Athletic Trainer (Golf, Tennis)', 'kit@example.edu')) })).changes)).toEqual([['not_listed', 'Kit Rough', 'Athletic Trainer (Golf, Tennis)']]);
   });
+
+  // The table refuses a longer one (crm_coach_proposals_check3), and with it everything else the school's pages said.
+  it('fits another job into the 40 characters the table takes, at a word', async () => {
+    const job = async (title: string) => (await read(two, { [DIRECTORY]: page(SAM, person('Kit Rough', title, 'kit@example.edu')) })).changes.map((c) => c.newValue);
+    expect(await job('Associate Athletic Director for Compliance and Student Services')).toEqual(['Associate Athletic Director for…']);
+    expect(await job('Director of Facilities and Game Day Ops.')).toEqual(['Director of Facilities and Game Day Ops.']);
+    expect(await job('x'.repeat(60))).toEqual([`${'x'.repeat(39)}…`]);
+  });
 });
 
 describe('whose page it is', () => {

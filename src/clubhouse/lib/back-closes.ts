@@ -51,8 +51,10 @@ export function useBackCloses(open: boolean, onBack: () => void): { replaces: ()
   useEffect(() => {
     if (open && mine.current === null) {
       mine.current = Date.now();
-      // As quick chat's entry: Next's patched pushState carries its own entry data onto it.
-      window.history.pushState({ chOverlay: mine.current }, '');
+      // As quick chat's entry: Next's patched pushState carries its own entry data onto it. How many pop ups are open
+      // under the menu goes along (lib/sheet-back.ts reads it from whichever step is on top).
+      const chSheet = (window.history.state as { chSheet?: number } | null)?.chSheet;
+      window.history.pushState({ chOverlay: mine.current, ...(chSheet ? { chSheet } : {}) }, '');
     } else if (!open && mine.current !== null) takeOff();
   }, [open, takeOff]);
   useEffect(() => {

@@ -38,7 +38,7 @@ export interface HubNextProps {
   onAssign?: () => void;
   onDeleteTask?: (t: ChHubTask) => void;
   taskToFocus: string | null;
-  /** The post Home's card opened: Announcements opens on it. */
+  /** The post a new announcement's alert named (`?post=`): Announcements opens on it. */
   postToFocus: string | null;
   onTaskFocused: () => void;
   taskGone: boolean;
@@ -49,13 +49,11 @@ export interface HubNextProps {
   onTripFocused: () => void;
   /** Opens Travel on this trip (Home's Itinerary: the trip its card shows, not Travel's default). */
   openTrip: (id: string) => void;
-  /** Opens Announcements on this post, in full. */
-  openPost: (id: string) => void;
-  /** Opens Tasks on this task (a queue row's title). */
-  openTask: (id: string) => void;
   tripGone: boolean;
   onPlanTrip?: () => void;
   onEditTrip?: (t: ChHubTrip) => void;
+  /** Opens the trip's own list of players. */
+  onEditTravelers?: (t: ChHubTrip) => void;
   onDeleteTrip?: (t: ChHubTrip) => void;
 
   replies: ReadonlyMap<string, ChRsvp>;

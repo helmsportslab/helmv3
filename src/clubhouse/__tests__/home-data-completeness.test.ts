@@ -264,7 +264,7 @@ describe('Coach Home · 20104 what’s waiting on the coach (spec B §2)', () =>
   it('counts each part with the read and rule of the screen that holds it', async () => {
     tables.current = answered();
     announcements.current = async () => ({ success: true, data: [{ id: 'n1', requires_acknowledgement: true }, { id: 'n2', requires_acknowledgement: false }] });
-    expect(await queue()).toEqual({ joinRequests: 2, replies: { missing: 1, events: [{ id: 'e1', date: '2026-10-02', missing: 1 }] }, overdueTasks: 1, unackedPosts: 1 });
+    expect(await queue()).toEqual({ joinRequests: 2, replies: { missing: 1, events: [{ id: 'e1', date: '2026-10-02', missing: 1 }] }, overdueTasks: 1, unackedPosts: 1, endedQualifiers: [] });
   });
 
   it('DD-14: a QA run’s task and post wait on no one (both are hidden on every screen)', async () => {
@@ -286,11 +286,11 @@ describe('Coach Home · 20104 what’s waiting on the coach (spec B §2)', () =>
     expect(logServer).toHaveBeenCalledWith('home', 'queue tasks', expect.anything());
   });
 
-  it('every part failing is four nulls, never four zeros', async () => {
+  it('every part failing is five nulls, never five zeros', async () => {
     const boom = { error: { message: 'boom' } };
-    tables.current = { golf_team_join_requests: boom, golf_events: boom, golf_tasks: boom };
+    tables.current = { golf_team_join_requests: boom, golf_events: boom, golf_tasks: boom, golf_qualifiers: boom };
     announcements.current = async () => ({ success: false, error: 'boom' });
-    expect(await queue()).toEqual({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null });
+    expect(await queue()).toEqual({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null, endedQualifiers: null });
   });
 
   it('replies that didn’t load, or acknowledgements that didn’t load, are unknown rather than short', async () => {
@@ -305,5 +305,38 @@ describe('Coach Home · 20104 what’s waiting on the coach (spec B §2)', () =>
   it('an event past its reply deadline asks nothing more', async () => {
     tables.current = { ...answered(), golf_events: { data: [{ ...replyEvent, rsvp_deadline: '2026-09-30T12:00:00Z' }] } };
     expect((await queue()).replies).toEqual({ missing: 0, events: [] });
+  });
+
+  describe('QUAL-C13: a qualifier still open past its last day', () => {
+    const q = (id: string, end_date: string | null, status = 'in_progress', start_date = '2026-09-20') => ({ id, name: `Qualifier ${id}`, status, start_date, end_date });
+
+    it('waits on the coach, one item each, and never one inside its dates or completed', async () => {
+      const asked: Array<Array<[string, unknown[]]>> = [];
+      const rows = [q('ended', '2026-09-30'), q('last-day', '2026-10-01'), q('running', '2026-10-04'), q('done', '2026-09-30', 'completed'), q('one-day', null, 'in_progress', '2026-09-28')];
+      tables.current = { ...answered(), golf_qualifiers: (f) => (asked.push(f), { data: rows }) };
+      expect((await queue()).endedQualifiers).toEqual([
+        { id: 'ended', name: 'Qualifier ended' },
+        { id: 'one-day', name: 'Qualifier one-day' },
+      ]);
+      // This team's, started and still open, and no QA run's.
+      expect(asked[0]).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['status', 'in_progress']], ['eq', ['is_test', false]]]));
+    });
+
+    it('ends by the team’s day, not the server’s', async () => {
+      // 2 Oct 03:00 UTC is still 1 Oct in New York: a qualifier whose last day is 1 Oct has not ended there.
+      tables.current = { ...answered(), golf_qualifiers: { data: [q('a', '2026-10-01')] } };
+      const night = new Date('2026-10-02T03:00:00Z');
+      const ask = async (tz: string) => (await loadCoachQueue(await createClient(), { teamId: 't1', userId: 'u1', now: night, tz: Promise.resolve(tz), names: Promise.resolve(new Map()) })).endedQualifiers;
+      expect(await ask('America/New_York')).toEqual([]);
+      expect(await ask('UTC')).toEqual([{ id: 'a', name: 'Qualifier a' }]);
+    });
+
+    it('is null and logged when it didn’t load, and the rest still count', async () => {
+      tables.current = { ...answered(), golf_qualifiers: { error: { message: 'boom' } } };
+      const got = await queue();
+      expect(got.endedQualifiers).toBeNull();
+      expect(got.joinRequests).toBe(2);
+      expect(logServer).toHaveBeenCalledWith('home', 'queue qualifiers', expect.anything());
+    });
   });
 });

@@ -60,4 +60,13 @@ describe('a message in a chat with someone who left the team', () => {
     await notifyGolfMessageRecipients('chat', 'coach', 'Range at four');
     expect(alerted()).toEqual(['gone', 'here']);
   });
+
+  it("still alerts a coach of the program who isn't on this team's staff list", async () => {
+    setUp({
+      golf_teams: [{ id: 'team-1', organization_id: 'school' }],
+      golf_coaches: [{ user_id: 'gone', organization_id: 'school' }],
+    });
+    await notifyGolfMessageRecipients('chat', 'coach', 'Range at four');
+    expect(alerted()).toEqual(['gone', 'here']);
+  });
 });

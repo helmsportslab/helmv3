@@ -51,10 +51,6 @@ export type HeldTables = {
   };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
-  /** The generated row plus the column 20261223080100 adds (on main; read by trip notices). */
-  golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
-  /** Who is on a trip whose `whole_team` is false (20261223080100). */
-  golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** Who left a group by leaving the team (20261223090500). */
   golf_conversation_departures: { conversation_id: string; user_id: string; left_at: string };
   /** What a message said before each edit (20261223090400). */
@@ -64,11 +60,17 @@ export type HeldTables = {
   /** The generated row plus `sees_from` (20261223050000: the oldest message this seat can read; null reads everything)
    *  and `marked_unread_at` (20261223090200: the holder's Mark as unread). */
   golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null; marked_unread_at: string | null };
+  /** The generated row plus the columns 20261223080000 adds. */
+  golf_announcements: Rows['golf_announcements']['Row'] & { edited_at: string | null; removed_attachments: number };
+  /** The generated row plus the column 20261223080100 adds. */
+  golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
+  /** Who is on a trip whose `whole_team` is false (20261223080100). */
+  golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
 };
 
-export type HeldError = { code?: string; message?: string } | null;
+export type HeldError = { code?: string; message: string } | null;
 export type HeldResponse<Data> = { data: Data | null; error: HeldError };
 
 /**
@@ -90,6 +92,7 @@ export interface HeldQuery<Row, Data = Partial<Row>[]> extends PromiseLike<HeldR
   or(filters: string): HeldQuery<Row, Data>;
   order<K extends keyof Row & string>(column: K, options?: { ascending?: boolean }): HeldQuery<Row, Data>;
   limit(count: number): HeldQuery<Row, Data>;
+  range(from: number, to: number): HeldQuery<Row, Data>;
   maybeSingle(): HeldQuery<Row, Partial<Row>>;
   single(): HeldQuery<Row, Partial<Row>>;
 }

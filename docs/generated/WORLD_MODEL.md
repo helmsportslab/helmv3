@@ -58,7 +58,7 @@ Admin Self-Heal · active · criticality high · owner platform
 
 - **Relations:** 7 doc/structurally-evidenced, 2 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_auto_resolve_error_fingerprints`, `resolve_admin_event`
+- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_auto_resolve_error_fingerprints`, `clear_deleted_person_from_logs`, `resolve_admin_event`
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** none
 
@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 12 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -228,7 +228,7 @@ Player Hub · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 8 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`
+- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
 - **Sentry/admin_events signals:** `player_hub`
 
@@ -267,7 +267,7 @@ Roster And Team · active · criticality high · owner product
 Settings And Preferences · active · criticality medium · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
-- **Tables:** `baseball_import_sources`, `baseball_integration_configs`, `baseball_program_settings`, `baseball_seasons`, `baseball_settings_audit_log`
+- **Tables:** `account_deletion_requests`, `baseball_import_sources`, `baseball_integration_configs`, `baseball_program_settings`, `baseball_seasons`, `baseball_settings_audit_log`
 - **RPCs:** none
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** `settings`, `whats_new`
@@ -276,7 +276,7 @@ Settings And Preferences · active · criticality medium · owner product
 
 Shot Tracking · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 9 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `helm_debug`, `helm_private`
 - **RPCs:** none
 - **Test surfaces:** 4
@@ -317,7 +317,7 @@ Team Communications · active · criticality high · owner product
 Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
-- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
+- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`, `golf_trip_travelers`
 - **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
@@ -531,6 +531,7 @@ Team Operations · active · criticality high · owner product
 | `settings_preferences` | `player_coachhelm_development` | import_graph (weak) |
 | `shot_tracking` | `admin_platform` | import_graph (weak) |
 | `shot_tracking` | `auth_onboarding_join` | import_graph (weak) |
+| `shot_tracking` | `calendar_events` | import_graph (weak) |
 | `shot_tracking` | `golf_round_lifecycle` | import_graph (weak) |
 | `shot_tracking` | `observability_sentry` | import_graph (weak) |
 | `shot_tracking` | `qualifiers` | import_graph (weak) |
