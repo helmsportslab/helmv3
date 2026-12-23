@@ -37,7 +37,7 @@ export const TOUR_REFUSAL_CODES = [
   'round_closed',
   /** The results are official: reopen first (20261202130000). */
   'official',
-  /** An edit would move a finished result: its dates, course, format or rounds (held file 20261223090000). */
+  /** An edit would move a finished result: its dates, course, format or rounds (held file 20261223234000). */
   'reopen_first',
   /** The GolfHelm round to link is not that player's. */
   'not_their_round',

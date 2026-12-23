@@ -2934,7 +2934,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-098 347 `Link` "{name} {{plural}|}" (link, href)
 - CTL-P016-099 395 `Link` "{name}" (link, href)
 - CTL-P016-100 514 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-173 522 `OfficialResults` "(no label)" (href)
+- CTL-P016-173 522 `OfficialResults` "Official results (ledger)" (href)
 - CTL-P016-101 567 `Button` "{Score your round|{Check your c…" (button, onClick)
 - CTL-P016-102 677 `Button` "Save reflection" (button)
 
