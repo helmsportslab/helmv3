@@ -143,6 +143,30 @@ describe('kept scores', () => {
       delete (navigator as unknown as { locks?: unknown }).locks;
     }
   });
+
+  it('are sent without the lock when the browser refuses it, and never twice when the send itself fails', async () => {
+    const key = keptKey('u1', 'pl');
+    const send = vi.fn(async () => ({ status: 'sent' as const, id: 'r1' }));
+    const lockWith = (request: unknown) => Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+    try {
+      for (const refuse of [() => Promise.reject(new DOMException('No locks here.', 'SecurityError')), () => { throw new DOMException('No locks here.', 'InvalidStateError'); }]) {
+        lockWith(refuse);
+        keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 });
+        expect(await sendKeptScores(key, send)).toHaveLength(1);
+        expect(readKept(key)).toEqual([]);
+      }
+      expect(send).toHaveBeenCalledTimes(2);
+      // The lock was given and lost after the send: what went is not sent again.
+      lockWith(async (_n: string, _o: object, run: (lock: object) => Promise<unknown>) => { await run({}); throw new DOMException('Lost.', 'AbortError'); });
+      keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 9 });
+      send.mockClear();
+      await expect(sendKeptScores(key, send)).rejects.toThrow('Lost.');
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (navigator as unknown as { locks?: unknown }).locks;
+    }
+  });
+
   it('tell no signal from a server failure', () => {
     expect(isNoSignal(new TypeError('Failed to fetch'))).toBe(true);
     expect(isNoSignal(new Error('Load failed'))).toBe(true);

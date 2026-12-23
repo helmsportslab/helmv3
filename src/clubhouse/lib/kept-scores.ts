@@ -192,7 +192,17 @@ export async function sendKeptScores(key: string | null, send: (score: KeptScore
   try {
     const locks = typeof navigator === 'undefined' ? undefined : (navigator.locks as LockManager | undefined);
     if (!locks) return await sendAll(key, send);
-    return await locks.request(key, { ifAvailable: true }, (lock) => (lock ? sendAll(key, send) : []));
+    let asked = false;
+    try {
+      return await locks.request(key, { ifAvailable: true }, (lock) => {
+        asked = true;
+        return lock ? sendAll(key, send) : [];
+      });
+    } catch (err) {
+      // The browser refused the lock itself (a private window, a page on its way out): send as where there is no lock.
+      if (asked) throw err;
+      return await sendAll(key, send);
+    }
   } finally {
     const next = new Set(sending);
     next.delete(key);
