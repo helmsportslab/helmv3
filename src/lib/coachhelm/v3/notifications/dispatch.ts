@@ -31,6 +31,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import type { NotificationType } from '@/lib/notifications/types';
 import type { Database, Json } from '@/lib/types/database';
 import {
+  NOTIFICATION_CATEGORIES,
   routeNotification,
   type NotificationCategory,
   type NotificationPrefs,
@@ -176,8 +177,16 @@ async function tryClaimDailySlot(playerId: string, key: string): Promise<boolean
 
 // ── Prefs load ──────────────────────────────────────────────────────────────
 
-/** Default per-category prefs when the player has no state row: in-app only. */
+/** A player with no saved row: every kind falls to its default (`DEFAULT_CHANNELS`). */
 const DEFAULT_PREFS: NotificationPrefs = { prefs: {}, quiet_mode: false };
+
+/** The read failed, so an "off" may be saved that can't be seen: the bell only, never a push or an email. */
+const UNREAD_PREFS: NotificationPrefs = {
+  prefs: Object.fromEntries(
+    NOTIFICATION_CATEGORIES.map((c) => [c, { push: false, email: false, in_app: true }]),
+  ),
+  quiet_mode: false,
+};
 
 async function loadPlayerPrefs(playerId: string): Promise<NotificationPrefs> {
   try {
@@ -187,13 +196,14 @@ async function loadPlayerPrefs(playerId: string): Promise<NotificationPrefs> {
       .select('prefs, quiet_mode')
       .eq('player_id', playerId)
       .maybeSingle();
-    if (error || !data) return DEFAULT_PREFS;
+    if (error) return UNREAD_PREFS;
+    if (!data) return DEFAULT_PREFS;
     return {
       prefs: (data.prefs && typeof data.prefs === 'object' ? data.prefs : {}) as PrefsByCategory,
       quiet_mode: Boolean(data.quiet_mode),
     };
   } catch {
-    return DEFAULT_PREFS;
+    return UNREAD_PREFS;
   }
 }
 

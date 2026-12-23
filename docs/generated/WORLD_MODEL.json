@@ -5642,6 +5642,12 @@
         "schedule": "*/1 * * * *"
       },
       {
+        "id": "vercel_cron:/api/cron/push-health",
+        "kind": "vercel_cron",
+        "path": "/api/cron/push-health",
+        "schedule": "50 7 * * *"
+      },
+      {
         "id": "vercel_cron:/api/cron/refresh-coach-pages",
         "kind": "vercel_cron",
         "path": "/api/cron/refresh-coach-pages",

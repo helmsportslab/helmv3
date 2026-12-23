@@ -10,7 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useAction } from '../../lib/use-action';
-import { Card, refineSaveFailure } from './parts';
+import { Card, ReadFailed, refineSaveFailure } from './parts';
 import type { ChResult } from './model';
 import { Group } from './phone/ui';
 import { Input } from '../../ui/Input';
@@ -25,8 +25,8 @@ import { Input } from '../../ui/Input';
  * app needs Apple's own location request through a native plugin, which is not in the app yet.
  *
  * The columns arrive with migration 20261008150000 (held for the owner's apply). Until then the select that names them
- * fails and this section draws nothing: a missing column must never trouble the Team section. The fields are typed here
- * until `npm run db:types` runs after the apply.
+ * fails and this section draws nothing: a missing column must never trouble the Team section. A read that fails for any
+ * other reason says so with Try again, so the setting never goes missing without a word. The fields are typed here until `npm run db:types` runs after the apply.
  */
 export interface ChCourseLocation {
   lat: number;
@@ -123,7 +123,8 @@ export function locateHere(geo: Geolocation | null | undefined = typeof navigato
   });
 }
 
-const fmt = (v: ChCourseLocation) => `${v.lat.toFixed(2)}, ${v.lng.toFixed(2)}`;
+/** Where the course is, in words: a set course reads by its name; a point just taken, or one with no name, as numbers. */
+const whereText = (point: { lat: number; lng: number }, name: string | null) => name || `${point.lat.toFixed(2)}, ${point.lng.toFixed(2)}`;
 
 function useCourseLocation(teamId: string) {
   const sourceFor = useContext(CourseSourceContext);
@@ -133,6 +134,7 @@ function useCourseLocation(teamId: string) {
   const [label, setLabel] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -144,7 +146,7 @@ function useCourseLocation(teamId: string) {
         setRead(r);
         if (r.status === 'ok') setLabel(r.value?.label ?? '');
       })
-      // A read that throws (a dropped connection) is a failed read: the row stays undrawn, the Team section untouched.
+      // A read that throws (a dropped connection) is a failed read like any other: the row offers Try again.
       .catch((err: unknown) => {
         chReport(err, { surface: 'settings.team', action: 'readCourseLocation' });
         if (live) setRead({ status: 'failed' });
@@ -152,7 +154,8 @@ function useCourseLocation(teamId: string) {
     return () => {
       live = false;
     };
-  }, [source]);
+  }, [source, attempt]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const saved = read?.status === 'ok' ? read.value : null;
   // W1: a saved location shows on the key (a check and "Saved" for a moment), not as a toast; a clear still says so.
@@ -189,7 +192,8 @@ function useCourseLocation(teamId: string) {
   const inApp = isNativeApp();
   const point = draft ?? (saved ? { lat: saved.lat, lng: saved.lng } : null);
   const dirty = draft !== null || (saved !== null && label.trim() !== (saved.label ?? ''));
-  return { read, saved, point, draft, label, setLabel, problem, locating, locate, dirty, save, justSaved, inApp };
+  const where = point ? whereText(point, draft ? null : (saved?.label ?? null)) : null;
+  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, justSaved, inApp };
 }
 
 const SAVES = 'Saves where your home course is, so sunset times match it.';
@@ -197,10 +201,11 @@ const UNTIL = 'Your team sees it, to about a kilometre. Until it’s set, sunset
 const NOTE = `${SAVES} Set it while you’re at the course. ${UNTIL}`;
 const NOTE_IN_APP = `${SAVES} ${SET_ON_THE_WEB} ${UNTIL}`;
 
-/** Desktop: a Settings card under Scoring. Draws nothing until the columns exist, or if the read failed. */
+/** Desktop: a Settings card under Scoring. Draws nothing until the columns exist. */
 export function CourseLocationCard({ teamId }: { teamId: string }) {
   const c = useCourseLocation(teamId);
   const labelId = useId();
+  if (c.read?.status === 'failed') return <ReadFailed what="Your course location" code="CH-8320" onRetry={c.retry} title="Course location" />;
   if (c.read?.status !== 'ok') return null;
   const value = c.point ? { lat: c.point.lat, lng: c.point.lng, label: c.label } : null;
   // In the app a name with no point could never be saved.
@@ -230,7 +235,7 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
       <div className="ch-set-course">
         <div className="ch-set-course__where">
           <Icon icon={MapPin} size={15} />
-          <span className="ch-num">{c.point ? fmt({ ...c.point, label: null }) : 'No location yet'}</span>
+          <span className="ch-num">{c.where ?? 'No location yet'}</span>
           {!c.inApp && (
             <Button data-ctl="CTL-P008-045" variant="secondary" size="sm" leftIcon={LocateFixed} onClick={() => void c.locate()} disabled={c.locating}>
               {c.locating ? 'Finding you…' : 'Use this device’s location'}
@@ -273,6 +278,13 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
 export function CourseLocationPhone({ teamId }: { teamId: string }) {
   const c = useCourseLocation(teamId);
   const labelId = useId();
+  if (c.read?.status === 'failed') {
+    return (
+      <Group title="Course location" code="CH-8320">
+        <ReadFailed bare what="Your course location" code="CH-8320" onRetry={c.retry} />
+      </Group>
+    );
+  }
   if (c.read?.status !== 'ok') return null;
   const value = c.point ? { lat: c.point.lat, lng: c.point.lng, label: c.label } : null;
   // In the app a name with no point could never be saved.
@@ -280,8 +292,8 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
   return (
     <Group title="Course location" note={c.inApp ? NOTE_IN_APP : NOTE} code="CH-8320">
       <div className="ch-setm-row ch-set-course__prow">
-        <span className="ch-setm-row__l">{c.saved?.label || 'Location'}</span>
-        <span className="ch-setm-row__v ch-num">{c.point ? fmt({ ...c.point, label: null }) : 'Not set'}</span>
+        <span className="ch-setm-row__l">Location</span>
+        <span className="ch-setm-row__v ch-num">{c.where ?? 'Not set'}</span>
       </div>
       {!c.inApp && (
         <button data-ctl="CTL-P008-046" type="button" className="ch-setm-row is-plain" onClick={() => void c.locate()} disabled={c.locating}>

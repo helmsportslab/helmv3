@@ -101,6 +101,10 @@
       "schedule": "0 7 * * *"
     },
     {
+      "path": "/api/cron/push-health",
+      "schedule": "50 7 * * *"
+    },
+    {
       "path": "/api/cron/golf-demo-refresh",
       "schedule": "35 9 * * *"
     },

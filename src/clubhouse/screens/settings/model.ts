@@ -182,11 +182,8 @@ export const ROUTING_GROUPS: ReadonlyArray<{ label: string; categories: Notifica
 
 export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set(['round_review_ready', 'coach_assigned_goal']);
 
-export const DEFAULT_CHANNELS: ChannelPref = { push: false, email: false, in_app: true };
-
-export function channelsFor(prefs: PrefsByCategory, c: NotificationCategory): ChannelPref {
-  return { ...DEFAULT_CHANNELS, ...(prefs[c] ?? {}) };
-}
+/** What each kind does until the player chooses: the sender's own table, so these switches show what is sent. */
+export { channelsFor, DEFAULT_CHANNELS } from '@/lib/coachhelm/v3/notifications/router';
 
 // ── Team settings choices ──
 

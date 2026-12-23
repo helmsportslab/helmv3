@@ -241,15 +241,8 @@ export async function initPushListeners(): Promise<void> {
     // implemented on android" incident.
     if (!Capacitor.isPluginAvailable('PushNotifications')) return;
 
-    // If permission was previously granted, silently re-register with APNs
-    // so the token stays fresh.
-    const permStatus = await PushNotifications.checkPermissions();
-    if (permStatus.receive === 'granted') {
-      await PushNotifications.register();
-    }
-
     // Listen for the registration event (fires once per session with APNs token)
-    PushNotifications.addListener('registration', async (token) => {
+    const tokenListener = PushNotifications.addListener('registration', async (token) => {
       // Was hardcoded 'ios'. On Android this listener fires with an **FCM**
       // token, and storing it as 'ios' sends it to `send-apns-push`, where
       // Apple rejects it — silently, since a rejected token just increments
@@ -302,6 +295,16 @@ export async function initPushListeners(): Promise<void> {
       const handled = dispatchPushEvent(PUSH_NAVIGATE_EVENT, { url: rawUrl });
       if (!handled) window.location.href = rawUrl;
     }).catch(() => {});
+
+    // Ask for the token LAST, once the listener above is attached: it is handed
+    // over once per launch, and one that arrived first was lost until the app
+    // was next opened. Only when permission was already granted, so this never
+    // prompts.
+    await tokenListener;
+    const permStatus = await PushNotifications.checkPermissions();
+    if (permStatus.receive === 'granted') {
+      await PushNotifications.register();
+    }
   } catch (err) {
     console.error('[Push] Listener setup failed:', describeError(err));
   }

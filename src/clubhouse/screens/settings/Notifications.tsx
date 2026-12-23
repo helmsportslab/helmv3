@@ -309,7 +309,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
                 // The confirmed reset: its warning plays now, not as the question opened (Article XX).
                 haptic('warning');
                 setConfirmReset(false);
-                void bulk(Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory, "Couldn’t reset your updates");
+                void bulk(Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS[c] }])) as PrefsByCategory, "Couldn’t reset your updates");
               }}
             >
               Reset to defaults

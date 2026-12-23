@@ -19,6 +19,7 @@ let prefsRow: { prefs: PrefsByCategory; quiet_mode: boolean } | null = {
   prefs: {},
   quiet_mode: false,
 };
+let prefsError: { message: string } | null = null;
 const inAppInserts: Array<Record<string, unknown>> = [];
 const pushCalls: Array<{ type: string; userId: string }> = [];
 const emailCalls: Array<{ type: string; userId: string; email: string }> = [];
@@ -30,7 +31,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         return {
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({ data: prefsRow, error: null }),
+              maybeSingle: async () => ({ data: prefsRow, error: prefsError }),
             }),
           }),
         };
@@ -180,6 +181,36 @@ describe('dispatchCoachHelmNotification (P1-10)', () => {
     expect(inAppInserts).toHaveLength(0);
     expect(pushCalls).toHaveLength(0);
     expect(emailCalls).toHaveLength(0);
+  });
+
+  it('sends the push a kind is on for by default, and an off the player saved still wins', async () => {
+    const send = () =>
+      dispatchCoachHelmNotification({
+        player_id: 'p1',
+        category: 'round_review_ready',
+        title: 'Your round review is ready',
+        body: 'Open to read it',
+        throttle_key: null,
+      });
+    prefsRow = null;
+    expect(await send()).toMatchObject({ push: true, in_app: true, email: false });
+
+    prefsRow = { prefs: { round_review_ready: { push: false, email: false, in_app: true } }, quiet_mode: false };
+    expect((await send()).push).toBe(false);
+  });
+
+  it('keeps to the bell when the saved choices could not be read', async () => {
+    prefsRow = null;
+    prefsError = { message: 'timeout' };
+    const out = await dispatchCoachHelmNotification({
+      player_id: 'p1',
+      category: 'round_review_ready',
+      title: 'Your round review is ready',
+      body: 'Open to read it',
+      throttle_key: null,
+    });
+    prefsError = null;
+    expect(out).toMatchObject({ push: false, email: false, in_app: true });
   });
 
   it('defaults to in-app only when the player has no prefs row', async () => {
