@@ -365,7 +365,7 @@ Older plans and audits stay where they are; link them here when they matter.
   its own colour. Every Ask drawing carries more colour (accent titles, green
   bars, visible rules, tinted comparison cells, amber costs and green gains on a
   round, coloured qualifier board and season range). The look test names each
-  new fill. A cell with a figure is a button: tapping it puts "Ask about this:
+  new fill. A cell with a figure is a button: tapping it puts "Ask about
   the approach shots from 125–150 yards in the rough, 3.90 over 10 shots, last
   10 rounds. Which shots were they?" in the composer (PR 09, first part). The
   prompt gains two rules (state the definition applied; name one competing
