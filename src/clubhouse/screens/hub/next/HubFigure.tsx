@@ -8,16 +8,25 @@
  * is the element's name from the first frame; the counting text is hidden from assistive tech.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_HUB_NEXT, chBezier } from '../../../lib/motion';
+import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_HUB_NEXT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
 const ease = chBezier(CH_EASE_IOS);
+const easeOut = chBezier(CH_EASE_OUT);
+
+/**
+ * The board's count (CH_HUB_SLIPS): `tile` is the tile's place in the board's arrival (its own rise starts at
+ * tileStartMs + tile x tileStepMs, and the count starts countStartMs after that); `first` is the hub's first view in a
+ * session. Off the first view the value shows at once, and a later change counts old to new over the marks beat.
+ */
+export type HubSlipsCount = { tile: number; first: boolean };
 
 /** The shown value of a counting figure: the count-up itself. */
-export function useHubCountUp(value: number, order = 0): number {
+export function useHubCountUp(value: number, order = 0, slips?: HubSlipsCount): number {
   const mode = useChMotionMode();
-  const [shown, setShown] = useState(mode === 'full' ? 0 : value);
-  const from = useRef<number | null>(null);
+  const arrive = slips ? slips.first : true;
+  const [shown, setShown] = useState(mode === 'full' && arrive ? 0 : value);
+  const from = useRef<number | null>(mode === 'full' && arrive ? null : value);
   useEffect(() => {
     if (mode !== 'full') {
       from.current = value;
@@ -32,24 +41,31 @@ export function useHubCountUp(value: number, order = 0): number {
       return;
     }
     const dur = first ? CH_DUR_MS.reveal : CH_DUR_MS.marks;
-    const delay = first ? CH_HUB_NEXT.riseStartMs + Math.min(order, CH_HUB_NEXT.riseMaxSteps - 1) * CH_HUB_NEXT.riseStepMs : 0;
+    const delay = !first
+      ? 0
+      : slips
+        ? CH_HUB_SLIPS.tileStartMs + Math.min(slips.tile, CH_HUB_SLIPS.tileMaxSteps - 1) * CH_HUB_SLIPS.tileStepMs + CH_HUB_SLIPS.countStartMs
+        : CH_HUB_NEXT.riseStartMs + Math.min(order, CH_HUB_NEXT.riseMaxSteps - 1) * CH_HUB_NEXT.riseStepMs;
+    const curve = first && slips ? easeOut : ease;
     let raf = 0;
     let t0 = 0;
     const tick = (now: number) => {
       if (!t0) t0 = now + delay;
       const p = Math.min(1, Math.max(0, (now - t0) / dur));
-      setShown(Math.round(start + (value - start) * ease(p)));
+      setShown(Math.round(start + (value - start) * curve(p)));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+    // `slips` is read once, for the first count: the figure's own tile place does not change while it is mounted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mode, order]);
   return shown;
 }
 
 /** A counting figure: `of` adds " of N" (a read margin's "6 of 10"). */
-export function HubFigure({ value, of, order = 0, className }: { value: number; of?: number; order?: number; className?: string }) {
-  const shown = useHubCountUp(value, order);
+export function HubFigure({ value, of, order = 0, slips, className }: { value: number; of?: number; order?: number; slips?: HubSlipsCount; className?: string }) {
+  const shown = useHubCountUp(value, order, slips);
   return (
     <span className={'ch-hn-fig ch-num' + (className ? ` ${className}` : '')} role="img" aria-label={of == null ? String(value) : `${value} of ${of}`}>
       <span aria-hidden="true">

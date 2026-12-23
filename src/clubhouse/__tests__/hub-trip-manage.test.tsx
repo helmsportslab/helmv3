@@ -1,4 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
+import { openWorkspace } from './hub-board-helpers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,9 +199,10 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
     await waitFor(() => expect(screen.queryByText(CFI)).toBeNull());
     expect(shownTrip()).toBe(SEA);
-    // Home's focal card counts down to the one after it now.
-    await user.click(screen.getByRole('tab', { name: 'Home' }));
-    await waitFor(() => expect(shownTrip()).toBe(SEA));
+    // The board's pass counts down to the one after it now.
+    await openWorkspace(user, 'Home');
+    const pass = () => document.querySelector<HTMLElement>('[data-slips-tab="travel"] .ch-sl-open')?.textContent ?? null;
+    await waitFor(() => expect(pass()).toBe(SEA));
     expect(screen.queryByText(CFI)).toBeNull();
   });
 });

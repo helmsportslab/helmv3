@@ -81,6 +81,8 @@ const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
 const COUNT_UP_EXCEPTIONS = new Set([
   'src/clubhouse/shell/SectionMenu.tsx',
   'src/clubhouse/screens/hub/next/HubFigure.tsx',
+  // The Recent rounds slip's score to par counts on the board's first view (CH_HUB_SLIPS, docs/clubhouse/team-hub/MOTION.md 8).
+  'src/clubhouse/screens/hub/board/tiles/RoundsTile.tsx',
   // The team Strokes ledger's figures (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md).
   'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
   'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
@@ -168,6 +170,9 @@ export function checkSource(file, raw) {
   // rise to their value as it opens. That file alone; every other surface keeps the ban.
   // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
   // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
+  // A named exception (Nick's pick of 17 Dec 2026, docs/clubhouse/team-hub/MOTION.md; lib/motion.ts CH_HUB_SLIPS): the Team Hub
+  // board's figures count on the hub's first view in a session, through useHubCountUp's slips argument (HubFigure, and
+  // RoundsTile for the slip's score to par). Those two files alone; every other surface keeps the ban.
   // A named exception (owner's choice 2026-12-13, signed off 2026-12-14, docs/clubhouse/team-stats-ledger/MOTION.md;
   // lib/motion.ts CH_STATS_LEDGER): the team Strokes ledger's figures count on its first view. LedgerHero and PillarWidget alone.
   if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');

@@ -1,4 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
+import { openWorkspace } from './hub-board-helpers';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,6 +99,8 @@ function show(data: ChTeamHub, w: ChHubWrites = writes(), tab?: ChHubTab) {
 }
 
 beforeEach(() => {
+  // A workspace is an entry in history (`?tab=`): each test starts on the board, so Back from one lands on it.
+  window.history.replaceState(null, '', '/golf/dashboard/team-hub');
   vi.clearAllMocks();
   tables.current = {};
   actions.docs.mockResolvedValue({ data: [], error: null });
@@ -187,28 +190,9 @@ describe('Updates: only links inside GolfHelm, and opening one marks it read', (
     ]);
   });
 
-  // "Next up" folds the updates into Home's Latest post (SPEC 3.4): an unread one carries a dot instead of a "1 new" count.
-  it('a tap on an unread update marks it read in its own feed and recounts the badge', async () => {
-    const markUpdateRead = vi.fn(ok);
-    const rows = [{ id: 'n1', title: 'New plan', body: null, href: '/golf/dashboard/coachhelm', when: 'now', unread: true, source: 'notifications' as const }];
-    show({ ...PREVIEW_HUB_PLAYER, updates: { rows, error: false } }, writes({ markUpdateRead }));
-    const update = screen.getByText('New plan').closest('a, button')!;
-    expect(update.querySelector('.is-unread')).not.toBeNull();
-    await userEvent.setup().click(update);
-    await waitFor(() => expect(markUpdateRead).toHaveBeenCalledWith('n1', 'notifications'));
-    await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
-    expect(screen.getByText('New plan').closest('a, button')!.querySelector('.is-unread')).toBeNull();
-  });
-
-  it('an update opens where it points, inside GolfHelm; one without a safe link stays plain', () => {
-    const rows = [
-      { id: 'n1', title: 'New plan', body: null, href: '/golf/dashboard/coachhelm', when: 'now', unread: true, source: 'notifications' as const },
-      { id: 'n2', title: 'Event', body: null, href: null, when: 'now', unread: false, source: 'golf_calendar_notifications' as const },
-    ];
-    show({ ...PREVIEW_HUB_PLAYER, updates: { rows, error: false } });
-    expect(screen.getByRole('link', { name: /New plan/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm');
-    expect(screen.queryByRole('link', { name: /Event/ })).toBeNull();
-  });
+  // Deleted with the Updates feed (RD-003; it lived in Home's Latest post and has no replacement, the bell keeps the
+  // notifications): "a tap on an unread update marks it read in its own feed and recounts the badge" and "an update opens
+  // where it points, inside GolfHelm; one without a safe link stays plain". The loader test above still proves the link rule.
 });
 
 describe('documents: the stored type is the MIME type, and the label reads it', () => {
@@ -262,8 +246,8 @@ describe('a player’s writes recount Team Hub’s badge, as production’s hub 
     await waitFor(() => expect(markTravelSeen).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
     const u = userEvent.setup();
-    await u.click(screen.getByRole('tab', { name: 'Home' }));
-    await u.click(screen.getByRole('tab', { name: 'Travel' }));
+    await openWorkspace(u, 'Home');
+    await openWorkspace(u, 'Travel');
     expect(markTravelSeen).toHaveBeenCalledTimes(1);
     cleanup();
     const coachSeen = vi.fn(ok);
@@ -342,13 +326,13 @@ describe('travel is marked seen only on a player’s Travel tab, once a visit', 
     show(PREVIEW_HUB_PLAYER, writes({ markTravelSeen }));
     const u = userEvent.setup();
     for (const name of ['Announcements', 'Documents', 'Home']) {
-      await u.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
+      await openWorkspace(u, name);
       await new Promise((r) => setTimeout(r, 10));
     }
     expect(markTravelSeen).not.toHaveBeenCalled();
-    await u.click(screen.getByRole('tab', { name: 'Travel' }));
+    await openWorkspace(u, 'Travel');
     await waitFor(() => expect(markTravelSeen).toHaveBeenCalledTimes(1));
-    for (const name of ['Documents', 'Travel', 'Home', 'Travel']) await u.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
+    for (const name of ['Documents', 'Travel', 'Home', 'Travel']) await openWorkspace(u, name);
     await new Promise((r) => setTimeout(r, 10));
     expect(markTravelSeen).toHaveBeenCalledTimes(1);
   });
