@@ -240,7 +240,7 @@ export const NOT_RECORDED: readonly string[] = [
 export const NOT_READABLE: readonly string[] = [
   'Messages and announcements (you can open a draft; you cannot read a thread).',
   'The contents of documents.',
-  'Recruits and recruiting notes (you can add a recruit; you cannot read the list).',
+  'A recruit’s name, email or phone (the list gives labels).',
   'A player\'s contact details, grades, class timetable, handicap and coach\'s private availability notes.',
 ];
 

@@ -352,6 +352,13 @@ Older plans and audits stay where they are; link them here when they matter.
   applied a rating is `unavailable` (kept on screen) and the ledger row is
   written without the columns. Weekly report, SELECT-only:
   `node scripts/coachhelm/ask-usage-report.mjs`.
+- 2026-12-22: prospects go to the model as labels. `get_recruits` returns
+  "Prospect 1", "Prospect 2" and so on, as teammates already did, and the app
+  puts the name back where an answer, a card or a receipt is drawn
+  (`src/lib/coachhelm/v3/chat/prospect-names.ts`). Names in the coach's question
+  and in the notes are replaced too, once the list has been read. Still sent:
+  hometown, class, stage and the words of the notes, a name typed before the list
+  is read, and a first name on its own.
 - 2026-12-18: Ask quotes the Stats page's strokes-to-hole-out table (branch
   `agent/coachhelm-ask-accuracy`). `get_distance_report` (coach and the
   player's own) returns the page's own cells for the window the page uses,

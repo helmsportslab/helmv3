@@ -56,6 +56,7 @@ import {
 } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { earlierWords } from '@/lib/coachhelm/v3/chat/earlier-words';
 import { CHAT_ERROR_CONSENT, chatErrorKind, type ChatFailureKind } from '@/lib/coachhelm/v3/chat/error-message';
+import { withProspectNames } from '@/lib/coachhelm/v3/chat/prospect-names';
 import type { RestoredQuestion } from '@/lib/coachhelm/v3/chat/restore';
 import { useCoachHelmConsent } from './coachhelm-consent';
 import { endsWith, pause, pickUpTurn, type PickedUp } from './pick-up';
@@ -900,11 +901,13 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
 
   const busy = status === 'submitted' || status === 'streaming';
   // The last answer's, and only while it is the last thing in the thread and nothing is being asked.
-  const last = messages[messages.length - 1];
+  // The thread is kept as it was written, with prospects under their labels; the coach reads it with their names.
+  const drawn = React.useMemo(() => withProspectNames(messages), [messages]);
+  const last = drawn[drawn.length - 1];
   const suggestions = React.useMemo(() => (status === 'ready' && last?.role === 'assistant' ? suggestionsOf(last.parts) : []), [status, last]);
 
   return {
-    messages,
+    messages: drawn,
     status,
     error,
     phase,
