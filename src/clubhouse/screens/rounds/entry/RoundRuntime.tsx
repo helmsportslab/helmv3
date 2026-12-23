@@ -144,7 +144,8 @@ export function RoundRuntime({
   };
 
   // Save for later (CH-11010): a failed save is a toast with Retry; the navigation that follows a save is the engine's,
-  // inside the action, so Retry does it too. `via` is where it was asked: the Exit sheet, or the closed-qualifier sheet.
+  // inside the action, so Retry does it too. It runs with no signal as well: the engine keeps the round on the phone and
+  // leaves (CH-11948, RND-C9). `via` is where it was asked: the Exit sheet, or the closed-qualifier sheet.
   const save = useAction<['exit' | 'closed'], Meta>(
     'rounds.saveForLater',
     async (via): Promise<ServerResult<Meta>> => {
@@ -158,7 +159,7 @@ export function RoundRuntime({
         saving.current = false;
       }
     },
-    () => ({ done: '', failed: `Couldn’t save your round at ${course}`, hint: 'Your shots are still on this device. Try again.', code: 'CH-11010', offline: () => s.current.offline() }),
+    () => ({ done: '', failed: `Couldn’t save your round at ${course}`, hint: 'Your shots are still on this device. Try again.', code: 'CH-11010', offline: () => false }),
     (result, c) => (errorOf(result) === 'busy' || errorOf(result) === 'conflict' ? { ...c, quiet: true } : { ...c, hint: reasonText(errorOf(result)) ?? c.hint }),
   );
 

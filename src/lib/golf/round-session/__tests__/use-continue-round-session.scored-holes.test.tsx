@@ -51,6 +51,8 @@ vi.mock('@/lib/recovery/use-active-work', () => ({ useActiveWork: vi.fn() }));
 import { emergencySave, loadEmergencySave } from '@/lib/utils/emergency-save';
 import { isAutoSaveHeld, type AutoSaveHeldError } from '@/hooks/golf/use-shot-state-machine';
 import { ROUND_BEHIND_MESSAGE } from '@/lib/golf/round-missing-recovery';
+import { SAVED_ON_PHONE_MESSAGE } from '@/lib/golf/round-session/saved-on-phone';
+import { useRoundStatusSync } from '@/hooks/golf/use-round-status-sync';
 import {
   useContinueRoundSession,
   type ContinueRoundSessionOptions,
@@ -281,4 +283,65 @@ describe('restoring this phone\'s copy', () => {
     expect(hook.result.current.holes[1]!.score).toBe(3);
     expect(hook.result.current.inProgressShotsByHole[1]).toBeUndefined();
   });
+});
+
+// EAR-C38: hiding the page sends the round only when the server may not have it.
+describe('hiding the page', () => {
+  const hide = () => act(() => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); });
+
+  it('sends nothing when the last save landed and nothing changed, and always sends after a new shot', async () => {
+    const hook = render();
+    await flush();
+    hide();
+    expect(beacon.send).toHaveBeenCalledTimes(1);
+    expect(await autoSave(hook, [shot(1)])).toBeNull();
+    hide();
+    hide();
+    expect(beacon.send).toHaveBeenCalledTimes(1);
+    mocks.savePartialRound.mockRejectedValueOnce(new TypeError('Load failed'));
+    await autoSave(hook, [shot(1), shot(2)]);
+    hide();
+    expect(beacon.send).toHaveBeenCalledTimes(2);
+    expect(loadEmergencySave('round-1', 'player-1')?.inProgressShotsByHole[0]).toHaveLength(2);
+  });
+
+  it('sends again until the server shows the lock send landed, then stops', async () => {
+    const first = render();
+    await flush();
+    hide();
+    hide();
+    expect(beacon.send).toHaveBeenCalledTimes(2);
+    first.unmount();
+    vi.clearAllMocks();
+    render();
+    await flush();
+    hide();
+    const sync = vi.mocked(useRoundStatusSync).mock.calls.at(-1)![0];
+    await act(async () => { await sync.onRoundStale?.({ currentUpdatedAt: '2026-09-30T13:00:00.000Z', status: 'in_progress' }); });
+    hide();
+    expect(beacon.send).toHaveBeenCalledTimes(1);
+  });
+});
+
+// RND-C9: every shot is on the phone, so no signal is no reason to hold the player on the round.
+it('Save for later with no signal keeps the round on the phone and leaves', async () => {
+  const hook = render();
+  await flush();
+  await autoSave(hook, [shot(1), shot(2)]);
+  mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+  act(() => hook.result.current.setShowExitModal(true));
+  await act(async () => { await hook.result.current.handleSaveForLater(); });
+  expect(mocks.router.push).toHaveBeenCalledTimes(1);
+  expect(hook.result.current.showExitModal).toBe(false);
+  expect(ports.showToast).toHaveBeenCalledExactlyOnceWith(SAVED_ON_PHONE_MESSAGE, 'info');
+  expect(loadEmergencySave('round-1', 'player-1')?.inProgressShotsByHole[0]).toHaveLength(2);
+});
+
+it('Save for later stays, and says so, when the server itself failed', async () => {
+  const hook = render();
+  await flush();
+  mocks.savePartialRound.mockRejectedValue(Object.assign(new Error('boom'), { digest: '1' }));
+  await act(async () => { await hook.result.current.handleSaveForLater(); });
+  expect(mocks.router.push).not.toHaveBeenCalled();
+  expect(ports.showToast).toHaveBeenCalledWith('Failed to save round. Please try again.', 'error');
 });

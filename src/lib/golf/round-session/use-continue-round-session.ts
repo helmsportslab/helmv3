@@ -44,7 +44,9 @@ import { useActiveWork } from '@/lib/recovery/use-active-work';
 import { resolveRoundRoutes, type RoundSessionRoutes } from '@/lib/golf/round-session/routes';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
 import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
+import { createConfirmedSave } from '@/lib/golf/round-session/confirmed-save';
 import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
+import { SAVED_ON_PHONE_MESSAGE } from '@/lib/golf/round-session/saved-on-phone';
 import { HOLE_ANSWER_WAIT_MS, useWaitingHoles, withinTryLimit, type HoleHandoff, type HoleSaveOutcome } from '@/lib/golf/round-session/waiting-holes';
 import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from '@/lib/golf/round-session/play-order';
 
@@ -420,6 +422,7 @@ export function useContinueRoundSession({
     if (pendingUnreadableWriteRef.current) {
       pendingUnreadableWriteRef.current = false;
       if (knownCurrentUpdatedAt) {
+        confirmedSave.current.unreadLanded();
         lastServerUpdatedAtRef.current = knownCurrentUpdatedAt;
         return true;
       }
@@ -500,10 +503,13 @@ export function useContinueRoundSession({
    * another device on the next check.
    */
   const missedSaves = useRef(createMissedSaveCounter());
+  // EAR-C38: every write of the round goes past this, so the hidden page knows whether the server already has it.
+  const confirmedSave = useRef(createConfirmedSave());
   const savePartialRoundTracked = useCallback(async (
     data: PartialRoundData,
     targetRoundId: string | undefined,
   ) => {
+    const ticket = confirmedSave.current.started(data);
     try {
       // RND-C6: a save that never comes back would hold the save lock, and every later save behind it. Only a save that
       // carries the lock token is given up on: if it lands late, the server turns the older of the two away. A create
@@ -530,6 +536,8 @@ export function useContinueRoundSession({
         markRoundDiscarded(targetRoundId, playerId);
       }
       if (result.success) {
+        // An answer with no time on it is a round the server found, not one it wrote.
+        if (result.data.updatedAt) confirmedSave.current.landed(ticket);
         for (const hole of data.reopenedHoles ?? []) reopenedHolesRef.current.delete(hole);
       } else if (result.error === ROUND_BEHIND_ERROR) {
         // This phone holds fewer scored holes than the saved round: stop writing until it is reloaded.
@@ -816,8 +824,10 @@ export function useContinueRoundSession({
       // Unload-safe delivery — see new-round-client: a plain server-action fetch
       // is killed on page freeze, so sendBeacon guarantees the in-progress round
       // reaches the server and stays resumable.
+      if (confirmedSave.current.holds(saveData)) return;
       if (beaconPartialSave(saveData, roundId)) {
         beaconSentWhileHiddenRef.current = true;
+        confirmedSave.current.beaconed(saveData, !pendingUnreadableWriteRef.current);
         // B9: this write's response is unreadable — see pendingUnreadableWriteRef above.
         pendingUnreadableWriteRef.current = true;
       }
@@ -1739,6 +1749,29 @@ export function useContinueRoundSession({
     await handleRoundSubmit(allHoleStats, selectedQualifierRoundNumber);
   };
 
+  /**
+   * RND-C9: with no signal the round is kept on this phone and the player may leave. Continue offers the copy back when
+   * the round is opened again. `roundExitedSafelyRef` stays off: with no signal the shell can refuse the move, and a
+   * player still on the round must keep saving.
+   */
+  const leaveWithPhoneCopy = (): boolean => {
+    const kept = emergencySave({
+      playerId,
+      roundId,
+      timestamp: Date.now(),
+      setupData,
+      holes: holesRef.current,
+      completedHoleStats: completedHoleStatsRef.current,
+      inProgressShotsByHole: { ...inProgressShotsByHoleRef.current },
+      currentHoleIndex: currentHoleIndexRef.current,
+    });
+    if (!kept) return false;
+    setShowExitModal(false);
+    showToast(SAVED_ON_PHONE_MESSAGE, 'info');
+    router.push(routesRef.current.library);
+    return true;
+  };
+
   const handleSaveForLater = async () => {
     // B2: a user-initiated "Save & Exit" must not be the write that overwrites
     // another device's newer holes, either.
@@ -1798,7 +1831,8 @@ export function useContinueRoundSession({
       // until the component actually unmounts).
       roundExitedSafelyRef.current = true;
       router.push(routesRef.current.library);
-    } catch {
+    } catch (error) {
+      if (isUnreadableWriteFailure(error) && leaveWithPhoneCopy()) return;
       showToast('Failed to save round. Please try again.', 'error');
     }
   };

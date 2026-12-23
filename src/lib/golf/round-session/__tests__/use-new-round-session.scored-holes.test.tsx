@@ -83,6 +83,7 @@ import { useNewRoundSession, type NewRoundStartForm } from '@/lib/golf/round-ses
 import { isAutoSaveHeld, type AutoSaveHeldError } from '@/hooks/golf/use-shot-state-machine';
 import { emergencySave, loadEmergencySave } from '@/lib/utils/emergency-save';
 import { ROUND_BEHIND_MESSAGE, ROUND_BEHIND_OPENED_MESSAGE } from '@/lib/golf/round-missing-recovery';
+import { SAVED_ON_PHONE_MESSAGE } from '@/lib/golf/round-session/saved-on-phone';
 import type { HoleStats } from '@/lib/types/golf';
 
 const ports = { showToast: vi.fn(), hideMobileNav: vi.fn(), showMobileNav: vi.fn(), haptic: vi.fn() };
@@ -218,4 +219,38 @@ it('a refused restore opens the saved round and keeps the copy on the phone', as
   expect(mocks.router.push).toHaveBeenCalledWith(expect.stringMatching(/continue\/round-1$/));
   expect(ports.showToast).toHaveBeenCalledWith(ROUND_BEHIND_OPENED_MESSAGE, 'warning');
   expect(loadEmergencySave('round-1', 'player-1')).not.toBeNull();
+});
+
+// EAR-C38
+it('hiding the page sends only a round the server may not have', async () => {
+  const hide = () => act(() => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); });
+  const hook = await started();
+  expect(await autoSave(hook, [TEE])).toBeNull();
+  hide();
+  hide();
+  expect(beacon.send).not.toHaveBeenCalled();
+  mocks.savePartialRound.mockRejectedValueOnce(new TypeError('Load failed'));
+  await autoSave(hook, [TEE, { ...TEE, shotNumber: 2 }]);
+  hide();
+  expect(beacon.send).toHaveBeenCalledTimes(1);
+});
+
+// RND-C9
+it('Save for later with no signal keeps the round on the phone and leaves', async () => {
+  const hook = await started();
+  await autoSave(hook, [TEE]);
+  mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+  await act(async () => { await hook.result.current.handleSaveForLater(); });
+  expect(mocks.router.push).toHaveBeenCalledTimes(1);
+  expect(ports.showToast).toHaveBeenCalledExactlyOnceWith(SAVED_ON_PHONE_MESSAGE, 'info');
+  const copy = loadEmergencySave('round-1', 'player-1');
+  expect(copy?.inProgressShotsByHole[0]).toHaveLength(1);
+  expect(copy?.setupData).toMatchObject({ courseId: 'course-1', teeId: 'tee-1' });
+});
+
+it('Save for later stays, and throws, when the server itself failed', async () => {
+  const hook = await started();
+  mocks.savePartialRound.mockRejectedValue(Object.assign(new Error('boom'), { digest: '1' }));
+  await expect(act(() => hook.result.current.handleSaveForLater())).rejects.toThrow('boom');
+  expect(mocks.router.push).not.toHaveBeenCalled();
 });

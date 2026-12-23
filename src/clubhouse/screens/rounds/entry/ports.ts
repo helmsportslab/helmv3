@@ -32,6 +32,9 @@ export function noticeToast(message: string, type: EngineToast): ToastInput {
   if (/could not save a quick local backup/i.test(message)) {
     return { tone: 'error', title: 'This device couldn’t keep a quick backup', body: 'Your shots are still saving to a slower backup and to the server.', code: 'CH-11904' };
   }
+  if (/^saved on this phone\. /i.test(message)) {
+    return { title: 'Saved on this phone', body: message.replace(/^saved on this phone\. /i, ''), code: 'CH-11948' };
+  }
   if (/^saved as a practice round/i.test(message)) {
     return { title: 'Saved as a practice round', code: 'CH-11906' };
   }

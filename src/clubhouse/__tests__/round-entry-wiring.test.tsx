@@ -488,15 +488,17 @@ describe('Round entry: Save for later and Discard from the Exit sheet (CH-11010,
     expect(saveCalls()).toHaveLength(2);
   });
 
-  it('CH-1903 Save for later offline sends nothing, and says so', async () => {
+  it('CH-11948 Save for later offline keeps the round on this phone and leaves', async () => {
     const user = await playing();
     await openExit(user);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     mocks.connection.isConnected = false;
+    mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
     await user.click(within(code('CH-11506')!).getByRole('button', { name: /Save for later/ }));
-    await waitFor(() => expect(code('CH-1903')).toHaveTextContent('offline'));
-    expect(mocks.savePartialRound).not.toHaveBeenCalled();
-    expect(mocks.router.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(code('CH-11948')).toHaveTextContent('Open the round again when you have a signal'));
+    expect(code('CH-1903')).toBeNull();
+    expect(mocks.router.push).toHaveBeenCalledWith('/golf/dashboard/rounds');
+    expect(loadLatestEmergencySave('player-1')?.roundId).toBe('round-1');
   });
 
   it('110702 CH-1903 Discard from Exit offline sends nothing, stays on the round, and keeps its device copy', async () => {
