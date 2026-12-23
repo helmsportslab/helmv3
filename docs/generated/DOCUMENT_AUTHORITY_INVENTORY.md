@@ -1215,6 +1215,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-23-shared-pieces-third-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-sheet-back-after-reload.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-team-hub-board.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-team-hub-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-team-hub-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
@@ -2459,6 +2460,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trips-posts-files.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-badge-posts-not-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-trip-dates-and-tasks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
