@@ -4,11 +4,12 @@
  * Team Hub "Next up", Documents (docs/clubhouse/team-hub SPEC 6): the coach's drop zone, then each folder's files. Upload,
  * open, change and delete are TeamHub's own (upload.ts, upload-rules.ts, file-sheets.tsx).
  */
-import { Download, Ellipsis, FileSpreadsheet, FileText, FileType, Folder, FolderInput, Image as ImageIcon, Lock, Pencil, Replace, Trash2, Upload, Users } from 'lucide-react';
+import { ChevronRight, Ellipsis, FileSpreadsheet, FileText, FileType, Folder, FolderInput, Image as ImageIcon, Lock, Pencil, Replace, Trash2, Upload, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { ChHubFile } from '../../../data/hub';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
+import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { Menu, type MenuItem } from '../../../ui/Menu';
 import { plural } from '../../../lib/plural';
 import { HUB_UPLOAD_ACCEPT } from '../upload-rules';
@@ -23,12 +24,19 @@ const FILE_ICON: Record<string, typeof FileText> = {
 };
 const FOLDER_ORDER = ['Travel', 'Team', 'Policies'];
 
-/** Coach: who sees it and when; player: the date (SPEC 6). */
-function fileLine(f: ChHubFile, coach: boolean): { text: string; draft: boolean } {
+/**
+ * A file's line under its name: two facts at most, so it holds one line on a phone (the icon already says the kind). A
+ * file only coaches see says that and its day; any other says its kind and its day. `said` is the whole of it, for a reader.
+ */
+function fileLine(f: ChHubFile, coach: boolean): { text: string; said: string; draft: boolean } {
   const kind = [f.type, f.date].filter(Boolean).join(' · ');
   // Who can open it is said only when it isn't everyone: a coach's list is mostly files the team can see.
-  if (!coach || f.isPublic) return { text: kind, draft: false };
-  return { text: [f.planId ? 'Draft · Only coaches' : 'Only coaches', kind].filter(Boolean).join(' · '), draft: true };
+  if (!coach || f.isPublic) return { text: kind, said: kind, draft: false };
+  return {
+    text: ['Only coaches', f.date].filter(Boolean).join(' · '),
+    said: [f.planId ? 'Draft · Only coaches' : 'Only coaches', kind].filter(Boolean).join(' · '),
+    draft: true,
+  };
 }
 
 function DropZone({ p }: { p: HubNextProps }) {
@@ -171,42 +179,44 @@ export function HubDocs({ p }: { p: HubNextProps }) {
             <HubStep key={f.name} order={i + 1}>
               <HubCard title={f.name} id={`ch-hn-folder-${i}`} aside={<span className="ch-hn-aside ch-num">{plural(f.files.length, 'file')}</span>}>
                 <ul className="ch-hn-rows">
-                  {f.files.map((d) => {
-                    const line = fileLine(d, coach);
-                    return (
-                      <li key={d.id} className="ch-hn-file">
-                        <button
-                          data-ctl="CTL-P010-077"
-                          type="button"
-                          className="ch-hn-row"
-                          onClick={() => p.onOpen(d)}
-                          disabled={p.opening === d.id}
-                          aria-label={`Open ${d.title}, ${line.text}`}
-                        >
-                          <span className="ch-hn-sq is-soft" aria-hidden="true">
-                            <Icon icon={FILE_ICON[d.type] ?? FileText} size={16} />
-                          </span>
-                          <span className="ch-hn-row__b">
-                            <b>{d.title}</b>
-                            <span className={'ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
-                          </span>
-                          <Icon icon={Download} size={15} className="ch-hn-cv" />
-                        </button>
-                        {coach && p.onDeleteFile ? (
-                          <Menu
-                            label={`More for ${d.title}`}
-                            align="end"
-                            items={fileMenu(p, d, f.name, pickReplacement)}
-                            trigger={(t) => (
-                              <button data-ctl="CTL-P010-078" type="button" className="ch-hn-ibtn" aria-label={`More for ${d.title}`} {...t}>
-                                <Icon icon={Ellipsis} size={18} />
-                              </button>
-                            )}
-                          />
-                        ) : null}
-                      </li>
-                    );
-                  })}
+                  <ListPresence>
+                    {f.files.map((d) => {
+                      const line = fileLine(d, coach);
+                      return (
+                        <PresenceRow key={d.id} className="ch-hn-file">
+                          <button
+                            data-ctl="CTL-P010-077"
+                            type="button"
+                            className="ch-hn-row"
+                            onClick={() => p.onOpen(d)}
+                            disabled={p.opening === d.id}
+                            aria-label={`Open ${d.title}, ${line.said}`}
+                          >
+                            <span className="ch-hn-sq is-soft" aria-hidden="true">
+                              <Icon icon={FILE_ICON[d.type] ?? FileText} size={16} />
+                            </span>
+                            <span className="ch-hn-row__b">
+                              <b>{d.title}</b>
+                              <span className={'ch-hn-1line ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
+                            </span>
+                            <Icon icon={ChevronRight} size={16} className="ch-hn-cv" />
+                          </button>
+                          {coach && p.onDeleteFile ? (
+                            <Menu
+                              label={`More for ${d.title}`}
+                              align="end"
+                              items={fileMenu(p, d, f.name, pickReplacement)}
+                              trigger={(t) => (
+                                <button data-ctl="CTL-P010-078" type="button" className="ch-hn-ibtn" aria-label={`More for ${d.title}`} {...t}>
+                                  <Icon icon={Ellipsis} size={18} />
+                                </button>
+                              )}
+                            />
+                          ) : null}
+                        </PresenceRow>
+                      );
+                    })}
+                  </ListPresence>
                 </ul>
               </HubCard>
             </HubStep>

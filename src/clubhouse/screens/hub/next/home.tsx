@@ -65,14 +65,12 @@ function Rail({ t }: { t: ChHubTrip }) {
 export function TripFocal({
   trips,
   coach,
-  order,
   onItinerary,
   onEdit,
   onDelete,
 }: {
   trips: ChHubTrip[];
   coach: boolean;
-  order: number;
   onItinerary?: (t: ChHubTrip) => void;
   onEdit?: (t: ChHubTrip) => void;
   /** Travel's shown trip carries its own Delete, so a lone trip can be deleted too. */
@@ -120,7 +118,7 @@ export function TripFocal({
       <div className="ch-hn-focal__main">
         {cd && (
           <span className="ch-hn-count">
-            {cd.figure != null ? <HubFigure value={cd.figure} order={order} className="ch-hn-count__n" /> : <b className="ch-hn-count__w">{cd.word}</b>}
+            {cd.figure != null ? <HubFigure value={cd.figure} className="ch-hn-count__n" /> : <b className="ch-hn-count__w">{cd.word}</b>}
             {cd.figure != null ? <small>{cd.word}</small> : null}
           </span>
         )}
@@ -207,7 +205,7 @@ function UpNextFocal({ days, away }: { days: ChHubDay[]; away: ChHubTrip | null 
 }
 
 /** A coach's Waiting on (SPEC 3.2): today's figures, then one row per player who owes something. */
-function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
+function WaitingOn({ p }: { p: HubNextProps }) {
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const rows: ChHubLedgerRow[] = p.data.ledger ?? [];
@@ -259,7 +257,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           {figures.map((f, i) => (
             <span key={f.after} className={f.warn ? 'is-warn' : undefined}>
               {i > 0 ? ' · ' : ''}
-              <HubFigure value={f.n} order={order} />
+              <HubFigure value={f.n} />
               {f.after}
             </span>
           ))}
@@ -638,7 +636,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
   const focal = p.data.trips.error ? (
     <HubFailed title="Next trip" id="ch-hn-trip" code="CH-10207" what="travel" covered={p.covered} />
   ) : trips.length ? (
-    <TripFocal trips={trips} coach={coach} order={0} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
+    <TripFocal trips={trips} coach={coach} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
   ) : (
     <UpNextFocal days={p.data.week.error ? [] : p.data.week.days} away={coach ? null : (p.upcoming[0] ?? null)} />
   );
@@ -651,7 +649,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
     ),
     owed: coach ? (
       <SectionBoundary surface="hub.waiting" label="Waiting on" code="CH-10205">
-        <WaitingOn p={p} order={1} />
+        <WaitingOn p={p} />
       </SectionBoundary>
     ) : (
       <SectionBoundary surface="hub.queue" label="Your queue" code="CH-10205">

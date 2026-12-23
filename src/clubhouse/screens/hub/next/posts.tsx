@@ -105,7 +105,7 @@ function ReadMargin({ a }: { a: ChHubAnnouncement }) {
     <aside className="ch-hn-margin" aria-label="Who has acknowledged it">
       <span className="ch-hn-k">Acknowledged</span>
       <span className="ch-hn-margin__n">
-        <HubFigure value={a.ackCount} of={a.recipients} order={1} />
+        <HubFigure value={a.ackCount} of={a.recipients} />
       </span>
       <span className="ch-hn-track" aria-hidden="true">
         <i style={{ transform: `scaleX(${pct})` }} />

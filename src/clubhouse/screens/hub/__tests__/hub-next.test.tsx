@@ -1,6 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup as cleanupAll, render, screen, within } from '@testing-library/react';
+import { cleanup as cleanupAll, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -51,6 +52,7 @@ vi.mock('@/app/golf/actions/travel', () => ({
 import { PREVIEW_HUB_COACH, PREVIEW_HUB_PLAYER } from '../../../preview/fixtures-hub';
 import type { ChTeamHub } from '../../../data/hub';
 import { ToastProvider } from '../../../ui/Toast';
+import { HubFigure } from '../next/HubFigure';
 import { TeamHub, type ChHubTab } from '../TeamHub';
 import type { ChHubWrites } from '../writes';
 import '../../../__tests__/dialog-polyfill';
@@ -341,6 +343,37 @@ describe('Team Hub "Next up"', () => {
     show({ ...PREVIEW_HUB_COACH, documents: { ...PREVIEW_HUB_COACH.documents, folders: [{ ...folder, files: [{ ...file, id: 'x', title: 'Budget', isPublic: false }, { ...file, id: 'y', title: 'Pairings', isPublic: true }] }] } }, 'docs');
     expect(screen.getByRole('button', { name: 'Open Budget, Only coaches · PDF · Oct 14' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open Pairings, PDF · Oct 14' })).toBeTruthy();
+    // EAR-C6, EAR-C70: two facts at most on one line, and the row's mark says it opens rather than downloads.
+    const budget = screen.getByRole('button', { name: /^Open Budget/ });
+    expect(budget.querySelector('.ch-hn-1line')?.textContent).toBe('Only coaches · Oct 14');
+    expect(budget.querySelector('.lucide-download')).toBeNull();
+    expect(budget.querySelector('.lucide-chevron-right')).not.toBeNull();
+  });
+
+  // HUB-C40: a deleted row fades where it stood; the list used to jump.
+  it('a file that goes leaves in place, then the list closes', async () => {
+    const folder = PREVIEW_HUB_COACH.documents.folders[0]!;
+    const file = { ...folder.files[0]!, type: 'PDF', date: 'Oct 14', isPublic: true };
+    const withFiles = (ids: string[]) => ({ ...PREVIEW_HUB_COACH, documents: { ...PREVIEW_HUB_COACH.documents, folders: [{ ...folder, files: ids.map((id) => ({ ...file, id, title: `File ${id}` })) }] } });
+    const page = (ids: string[]) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={withFiles(ids)} writes={writes()} initialTab="docs" viewerName="Maya Reyes" />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(page(['a', 'b']));
+    rerender(page(['b']));
+    expect(screen.getByText('File a').closest('li')!.hasAttribute('data-leaving')).toBe(true);
+    await waitFor(() => expect(screen.queryByText('File a')).toBeNull(), { timeout: 3000 });
+    expect(screen.getByText('File b')).toBeTruthy();
+  });
+
+  // HUB-C39: the page arrived with 0 in every figure, then counted up to the real one.
+  it('a figure is sent with its real value', () => {
+    expect(renderToString(<HubFigure value={5} of={9} />).replace(/<!-- -->/g, '')).toMatch(/<span aria-hidden="true">5</);
   });
 
   // HUB-C04: a player who answered "can't go" was still counted as traveling.
@@ -369,6 +402,15 @@ describe('Team Hub "Next up"', () => {
     await user.click(tab(/^Tasks \d+$/));
     await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ });
     expect(hidden().length).toBeGreaterThan(0);
+    // EAR-C17: a tab already seen comes back in place, the opening one included. Read on the card's own step, since the
+    // panel that is leaving may still hold a card it never finished raising.
+    const step = (heading: HTMLElement) => heading.closest('section')!.parentElement!.style.opacity;
+    expect(step(screen.getByRole('heading', { name: /Tasks|Player assignments|To do/ }))).not.toBe('');
+    await user.click(tab(/^Home$/));
+    expect(step(await screen.findByRole('heading', { name: 'Waiting on' }))).toBe('');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Tasks|Player assignments|To do/ })).toBeNull(), { timeout: 3000 });
+    await user.click(tab(/^Tasks \d+$/));
+    expect(step(await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ }))).toBe('');
   });
 
   // Codex on #2986 (P2): a trip that departed in the last 60 days is loaded, so a link naming it opens it, even while

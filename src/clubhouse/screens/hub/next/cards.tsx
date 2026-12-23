@@ -14,9 +14,9 @@ import { useChMotionMode } from '../../../lib/reduced-motion';
 import { initials } from '../../../lib/hub-tab-logic';
 
 /**
- * Whether a tab's cards rise as they mount (HubNext): false for the tab the page opened on, true once the person has
- * moved to another tab. Content is visible on the first frame (src/clubhouse/AGENTS.md: no first-paint stagger), so the
- * page's opening tab draws in place and only a tab change plays the rise.
+ * Whether a tab's cards rise as they mount (HubNext): true only the first time a tab is shown after the page opened.
+ * Content is visible on the first frame (src/clubhouse/AGENTS.md: no first-paint stagger), so the page's opening tab
+ * draws in place, and so does a tab the person comes back to.
  */
 export const HubRiseContext = createContext(false);
 
