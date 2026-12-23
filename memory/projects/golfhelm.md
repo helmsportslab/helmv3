@@ -734,7 +734,7 @@ src/lib/coachhelm/
 - `src/app/golf/actions/practice-create.ts`
 - `src/app/golf/actions/practice-event.ts`
 - `src/app/golf/actions/practice-library.ts`
-- `src/app/golf/actions/practice-makeups.ts`
+- `src/app/golf/actions/practice-own-work.ts`
 - `src/app/golf/actions/practice-plans.ts`
 - `src/app/golf/actions/practice-publish.ts`
 - `src/app/golf/actions/practice-schedule.ts`

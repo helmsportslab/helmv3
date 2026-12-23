@@ -290,6 +290,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
   return {
     status: 'ready',
     data: {
+      version: row.version,
       // The day only: the player's group is said once, on the card under it ("Group B · with Eli and Owen").
       context: day,
       starts: { at: +start, time: formatWith(start, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }) },

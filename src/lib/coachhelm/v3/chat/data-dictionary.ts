@@ -188,7 +188,7 @@ export const DATA_DICTIONARY = {
     status: c('code', 'The player’s reply to the event.', { values: 'pending, accepted, declined, tentative, attending, not_attending, maybe, excused, unexcused' }),
     attendance_status: c('code', 'What happened on the day.', { values: 'present, late, no_show', null_when: 'not marked' }),
     checked_in: c('flag', 'Whether the player checked in.'),
-    checked_in_at: c('time', 'When they checked in.', { null_when: 'no check-in' }),
+    checked_in_at: c('time', 'When they checked in. On an older absent row it is when the absence was marked, not an arrival.', { null_when: 'no check-in' }),
     rsvp_at: c('time', 'When they replied.', { null_when: 'no reply' }),
   },
   golf_team_seasons: {

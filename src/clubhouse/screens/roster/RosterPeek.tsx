@@ -183,6 +183,14 @@ function PeekBody({
         ) : (
           <p className="ch-rs-peek__early">{p.trend.length > 0 ? 'Early read. Form shows at three rounds.' : 'No 18-hole rounds yet this season.'}</p>
         ))}
+      {/* practice-49: attendance was taken and shown nowhere; the phone profile has it under About. */}
+      {p.practices === null && <p className="ch-rs-peek__early">Practice attendance didn’t load.</p>}
+      {p.practices && p.practices.taken > 0 && (
+        <p className="ch-rs-peek__early ch-num">
+          {`Came to ${p.practices.attended} of ${p.practices.taken} practices this season.`}
+          {p.practices.missed.length > 0 && ` Missed ${p.practices.missed.join(', ')}.`}
+        </p>
+      )}
       {/* The rest lives on the full profile (06 7.12: identity, buttons, four figures, chart, the link). */}
 
       {profileHref && (

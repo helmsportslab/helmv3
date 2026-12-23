@@ -6,7 +6,8 @@ import type { PlanBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ScoredDrill } from '@/lib/golf/practice-scores';
 import { expectDeclaredKeyboards, expectKeyboard, onTouchKeyboard } from '../../../ui/__tests__/keyboard-fields';
 import { emptyBody } from '../builder/builder-model';
-import { BankList, BlockFields, NewDrillSheet } from '../builder/Sheets';
+import { BlockEditor } from '../builder/BlockEditor';
+import { BankList, NewDrillSheet } from '../builder/Sheets';
 import { RunScores } from '../ScoreEntry';
 import '../../../__tests__/dialog-polyfill';
 
@@ -60,20 +61,20 @@ describe('a drill’s score (ScoreKeypad)', () => {
   });
 });
 
-describe('a block’s fields (BlockFields)', () => {
-  const block: PlanBlock = { id: 'b1', kind: 'team', title: 'Warm-up', len: 30, coach: null, note: '', place: '', drill: null } as PlanBlock;
+describe('a block’s fields (BlockEditor)', () => {
+  const block: PlanBlock = { id: 'b1', kind: 'team', title: 'Warm-up', len: 30, coach: null, note: '', place: 'Cart barn', drill: null } as PlanBlock;
   function Fields() {
     const [b, setB] = useState<PlanBlock>(block);
-    return <BlockFields block={b} body={emptyBody('Lakeside', ['r1'], false)} onChange={setB} />;
+    return <BlockEditor mode="sheet" block={b} body={emptyBody('Lakeside', ['r1'], false)} onChange={setB} />;
   }
 
-  it('text keyboards; Next walks name → place → note, and Return in the note starts a new line', async () => {
+  it('text keyboards; Next walks name → place → coach, and Return in the note starts a new line', async () => {
     const u = user();
     const { container } = render(<Fields />);
     expectDeclaredKeyboards(container);
-    const name = screen.getByLabelText('Name');
-    const place = screen.getByLabelText('Place');
-    const note = screen.getByLabelText(/^Note/) as HTMLTextAreaElement;
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    const place = screen.getByRole('textbox', { name: /^Where/ });
+    const note = screen.getByRole('textbox', { name: /^Note/ }) as HTMLTextAreaElement;
     expectKeyboard(name, { inputMode: 'text', type: 'text', enterKeyHint: 'next' });
     expectKeyboard(place, { inputMode: 'text', type: 'text', enterKeyHint: 'next' });
     expectKeyboard(note, { inputMode: 'text', enterKeyHint: 'enter' });
@@ -81,7 +82,8 @@ describe('a block’s fields (BlockFields)', () => {
     await u.keyboard('{Enter}');
     expect(document.activeElement).toBe(place);
     await u.keyboard('Range{Enter}');
-    expect(document.activeElement).toBe(note);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Coach' }));
+    await u.click(note);
     await u.keyboard('Bring towels{Enter}Hydrate');
     expect(note.value).toBe('Bring towels\nHydrate');
     expect(document.activeElement).toBe(note);
@@ -118,5 +120,17 @@ describe('New drill (NewDrillSheet)', () => {
     await u.keyboard('Gate drill{Enter}');
     expect(document.activeElement).toBe(within(sheet).getByRole('combobox', { name: 'Area' }));
     expect(createDrill).not.toHaveBeenCalled();
+  });
+
+  it('the minutes can be typed as well as stepped (PRAC-C42)', async () => {
+    const u = user();
+    render(<NewDrillSheet open onClose={vi.fn()} teamId="t" onSaved={vi.fn()} />);
+    const sheet = screen.getByRole('dialog');
+    await u.type(within(sheet).getByLabelText('Name'), 'Gate drill');
+    const minutes = within(sheet).getByRole('textbox', { name: 'Minutes, minutes' });
+    await u.clear(minutes);
+    await u.type(minutes, '45');
+    await u.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(createDrill).toHaveBeenCalledWith(expect.objectContaining({ minutes: 45 }));
   });
 });

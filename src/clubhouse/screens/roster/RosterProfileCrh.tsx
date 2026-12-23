@@ -57,6 +57,9 @@ export function RosterProfileCrh({
     ['High school', p.highSchool ?? <NoData />],
     ['Joined', p.joined ? p.joined.replace(/^Joined /, '') : <NoData />],
     ['Rounds this season', String(p.roundsAll ?? p.rounds)],
+    ...(p.practices === null ? ([['Practices this season', 'Didn’t load']] as Array<[string, ReactNode]>) : []),
+    ...(p.practices?.taken ? ([['Practices this season', `${p.practices.attended} of ${p.practices.taken}`]] as Array<[string, ReactNode]>) : []),
+    ...(p.practices?.missed.length ? ([['Practices missed', p.practices.missed.join(', ')]] as Array<[string, ReactNode]>) : []),
     ...(p.jersey ? ([['Jersey', p.jersey]] as Array<[string, ReactNode]>) : []),
   ];
   const sg = p.sgPerRound;

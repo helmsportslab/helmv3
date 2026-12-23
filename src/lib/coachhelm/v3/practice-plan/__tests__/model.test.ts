@@ -34,6 +34,20 @@ describe('plan model', () => {
       ['B', 'C', 'A'],
     ]);
   });
+  it('a player in two groups is refused, by name, with both groups named (PRAC-C36)', () => {
+    const twice = body({ groups: [{ id: 'A', name: 'A', players: ['p1'], savedGroupId: null }, { id: 'B', name: 'B', players: ['p1', 'p2'], savedGroupId: null }] });
+    const { errors } = validatePlan(twice, { names: new Map([['p1', 'Sam']]) });
+    expect(errors).toEqual([expect.objectContaining({ code: 'CH-17120', message: 'Sam is in two groups: Group A and Group B. Keep them in one.' })]);
+    expect(validatePlan(body()).errors).toEqual([]);
+  });
+  it('fewer turns than stations is a warning that says how many each group misses (PRAC-C36)', () => {
+    const b = body();
+    const s = b.variants.main.blocks[1] as StationsBlock;
+    const short = body({ variants: { rain: null, main: { blocks: [b.variants.main.blocks[0]!, { ...s, turns: 1, len: 20 }] } } });
+    expect(validatePlan(short).errors).toEqual([]);
+    expect(validatePlan(short).warnings.map((w) => w.message)).toEqual(['Rotation: 1 turn for 2 stations. Each group misses 1.']);
+    expect(validatePlan(b).warnings).toEqual([]);
+  });
   it('gets a station block length from its turns and moves', () => {
     expect(stationsLen({ turns: 3, turnMin: 20, moveMin: 5 })).toBe(70);
   });
