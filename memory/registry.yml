@@ -903,6 +903,7 @@ features:
         # exactly the non-baseball files the old glob matched — verified by
         # diffing the matched-file sets before and after the change.
         - supabase/migrations/*event_attendance*.sql
+        - supabase/migrations/*all_day_replies*.sql
         - supabase/migrations/*notification_type_event*.sql
         - supabase/migrations/*insight_event*.sql
         - supabase/migrations/*admin_event*.sql
