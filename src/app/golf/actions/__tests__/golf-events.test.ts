@@ -137,7 +137,18 @@ function baseTables(): SeedTables {
 }
 
 function seedAs(userId: string | null, tables: SeedTables) {
-  fake = createFakeSupabase({ user: userId ? { id: userId } : null, tables });
+  fake = createFakeSupabase({
+    user: userId ? { id: userId } : null,
+    tables,
+    // As the database function counts: `coach_invited` is the rows a coach's invitation wrote (`notified_at`).
+    rpc: {
+      golf_event_attendance_counts: async (args) => {
+        const ids = (args as { p_event_ids: string[] }).p_event_ids;
+        const of = (id: string) => tables.golf_event_attendance.filter((r) => r.event_id === id && r.notified_at);
+        return { data: ids.map((id) => ({ event_id: id, coach_invited: of(id).length })), error: null };
+      },
+    },
+  });
   // The admin client shares the same table store so post-response fan-outs
   // are observable through the same seed.
   adminFake = createFakeSupabase({ user: null, tables });
@@ -430,6 +441,46 @@ describe('updateGolfEvent attendee semantics', () => {
     expect(result.success).toBe(true);
     expect(tables.golf_event_attendance).toHaveLength(1);
     expect(tables.golf_event_attendance[0]!.player_id).toBe(P1);
+  });
+
+  // CAL-C44: a player taken off an event found out by turning up. The coach chooses, on the save itself.
+  describe('telling a player they were taken off', () => {
+    const off = (over: Row, input: Partial<Parameters<typeof updateGolfEvent>[1]>) => {
+      const tables = seedAs('u-coach', withUuidPlayers(withEvent(baseTables(), over)));
+      return updateGolfEvent('event-1', { removeAttendeeIds: [P2], ...input }).then((result) => ({ result, notices: tables.golf_calendar_notifications }));
+    };
+
+    it('Save and tell sends that player one notice, on an event that asks for no replies too', async () => {
+      const { result, notices } = await off({ requires_rsvp: false }, { tellRemoved: true });
+      expect(result.success).toBe(true);
+      expect(result.data?.tellError).toBeUndefined();
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toMatchObject({ user_id: 'u-p2', title: "You're no longer invited: Practice", action_url: '/golf/dashboard/calendar' });
+      expect(notices[0]!.message).toMatch(/^Wed, Jul 1 at .* at Range$/);
+      expect(notices[0]!.notification_type).toMatch(/^event_updated:/); // a type the table's check admits
+    });
+
+    it('a plain Save tells no one', async () => {
+      const { result, notices } = await off({}, {});
+      expect(result.success).toBe(true);
+      expect(notices).toEqual([]);
+    });
+
+    it('on an event that is over no one is told, and the coach hears that', async () => {
+      const { result, notices } = await off({ start_time: '2020-07-01T14:00:00+00:00', end_time: '2020-07-01T15:00:00+00:00' }, { tellRemoved: true });
+      expect(notices).toEqual([]);
+      expect(result.data).toMatchObject({ tellError: 'The changes were saved, but the player you took off wasn’t told.' });
+    });
+
+    it('keeps the save and says so when the notice can’t be written', async () => {
+      const tables = seedAs('u-coach', withUuidPlayers(withEvent(baseTables())));
+      const from = adminFake.from.bind(adminFake);
+      adminFake.from = ((table: string) =>
+        table === 'golf_calendar_notifications' ? { insert: async () => ({ error: { message: 'down' } }) } : from(table)) as typeof adminFake.from;
+      const result = await updateGolfEvent('event-1', { removeAttendeeIds: [P2], tellRemoved: true });
+      expect(result).toMatchObject({ success: true, data: { tellError: 'The changes were saved, but the player you took off wasn’t told.' } });
+      expect(tables.golf_event_attendance.map((r) => r.player_id)).toEqual([P1]);
+    });
   });
 
   it('rejects non-coach callers', async () => {

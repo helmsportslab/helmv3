@@ -52,6 +52,16 @@ export function fetchAhead(router: Router, href: string, now: number): void {
   router.prefetch?.(href, { kind: PrefetchKind.FULL });
 }
 
+/** The page showing, fetched again where it stands. It drops every page Next held, so all but this one count as not held. */
+function refreshInPlace(router: Router, current: string): void {
+  router.refresh();
+  const at = Date.now();
+  for (const href of fetchedAt.keys()) fetchedAt.set(href, null);
+  shownAt.clear();
+  fetchedAt.set(current, at);
+  shownAt.set(current, at);
+}
+
 /** Whether the document's first page is still to be seen: a hook mounted after it (a remount) did not load the page. */
 let documentPage = true;
 
@@ -135,12 +145,7 @@ export function usePrefetchTabs(hrefs: readonly string[], current: string, secti
       // back/forward cache, so the others are marked old here; the next arrival asks for them again.
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
-          router.refresh();
-          const at = Date.now();
-          for (const href of fetchedAt.keys()) fetchedAt.set(href, null);
-          shownAt.clear();
-          fetchedAt.set(current, at);
-          shownAt.set(current, at);
+          refreshInPlace(router, current);
         });
       });
       cancel = () => cancelAnimationFrame(frame);
@@ -409,6 +414,43 @@ export function useIdleFetchAhead(hrefs: readonly string[]): void {
       leave();
     };
   }, [key, router]);
+}
+
+/**
+ * A page's own tabs where each is an address of its own (Practice's Plans, Drills, Groups and Templates; EAR-C1). The others are fetched
+ * whole once this one has settled, and again as a finger lands on one, so a switch swaps the page under the bar instead of drawing the
+ * route's outline first. The strip's contract holds: a page held for more than 30s is shown at once and brought up to date in place.
+ * `strip`: this address is one of the strip's own, which already keeps it (usePrefetchTabs). Returns the press for a tab.
+ */
+export function useSideTabs(hrefs: readonly string[], current: string, { strip = false, off = false }: { strip?: boolean; off?: boolean } = {}): (href: string) => void {
+  const router = useContext(AppRouterContext) as Router | null;
+  const key = hrefs.join('|');
+  useEffect(() => {
+    if (!router || off) return;
+    let stale = false;
+    if (!strip) {
+      const now = Date.now();
+      const at = fetchedAt.get(current);
+      const shown = shownAt.get(current);
+      // Brought up to date in place. That drops the other tabs, and they wait for a press or the next arrival (ALL-C24).
+      stale = needsRefresh(at, shown, now);
+      if (!held(at, shown, now)) fetchedAt.set(current, now);
+      shownAt.set(current, now);
+    }
+    let leave = () => {};
+    // In the line behind the strip's own first tabs, one page at a time.
+    const idle = whenIdle(() => {
+      if (stale) refreshInPlace(router, current);
+      else leave = lineUp(router, key.split('|').filter((href) => href !== current));
+    });
+    return () => {
+      idle();
+      leave();
+    };
+  }, [key, current, router, strip, off]);
+  return (href) => {
+    if (router && href !== current) prefetchOnPress(router, href, Date.now());
+  };
 }
 
 /** Tests only: forget what was fetched. */

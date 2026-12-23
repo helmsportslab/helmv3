@@ -73,17 +73,26 @@ export function CoursePage({ history: h, playerName, playerId, initialHole }: { 
             </h2>
             <div className="ch-ch-fig">
               {h.figures.map((f) => {
+                // A linked figure is named by the words it shows, with its commas for a screen reader (WCAG 2.5.3).
+                const said = (words: string) => f.roundId && <span className="ch-sr-only">{words}</span>;
                 const body = (
                   <>
-                    <span className="ch-ch-fig__l">{f.label}</span>
+                    <span className="ch-ch-fig__l">
+                      {f.label}
+                      {said(':')}
+                    </span>{' '}
                     <b className="ch-ch-fig__v">
                       {f.value != null ? <FadeNum className="ch-num" text={f.value} /> : <span className="ch-num"><NoData label={f.sub} /></span>}
-                    </b>
-                    <span className={'ch-ch-fig__s ch-num' + toneOf(f.toPar)}>{f.sub}</span>
+                      {said(',')}
+                    </b>{' '}
+                    <span className={'ch-ch-fig__s ch-num' + toneOf(f.toPar)}>
+                      {f.sub}
+                      {said('. Open the round')}
+                    </span>
                   </>
                 );
                 return f.roundId ? (
-                  <Link data-ctl="CTL-P011-019" prefetch={false} key={f.label} className="ch-ch-fig__c is-link" href={reviewHref(f.roundId)} aria-label={`${f.label}: ${f.value}, ${f.sub}. Open the round`}>
+                  <Link data-ctl="CTL-P011-019" prefetch={false} key={f.label} className="ch-ch-fig__c is-link" href={reviewHref(f.roundId)}>
                     {body}
                   </Link>
                 ) : (

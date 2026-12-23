@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * library changes that touched no row fail, publish reads the team's zone from golf_team_settings, a save drops players who left
  * the team, and Discard edits puts the live version back without telling anyone (RULES R13, R16).
  */
-type Result = { data: unknown; error: { message: string; code?: string } | null };
+type Result = { data: unknown; error: { message: string; code?: string } | null; count?: number };
 const answers = new Map<string, Result[]>();
 const calls: Array<{ table: string; op: string }> = [];
 const next = (table: string): Result => answers.get(table)?.shift() ?? { data: null, error: null };
@@ -39,6 +39,7 @@ vi.mock('next/server', () => ({ after: (fn: () => void) => fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/context', () => ({ resolveCoachChatContext: vi.fn() }));
 vi.mock('@/app/actions/messages', () => ({ sendMessage: vi.fn() }));
 
+import { undoPracticePlanDraft } from '../coachhelm-practice-plans';
 import { deletePracticePlan, savePracticePlan } from '../practice-plans';
 import { discardPracticePlanEdits, publishPracticePlan, takeDownPracticePlan } from '../practice-publish';
 import { archiveTeamDrill, deletePracticeTemplate } from '../practice-library';
@@ -68,6 +69,39 @@ describe('deletePracticePlan (RULES R16)', () => {
   it('a draft that is deleted says so', async () => {
     set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
     expect((await deletePracticePlan({ planId: 'pl' })).success).toBe(true);
+  });
+  // A plan taken down is a draft again, and its players' scores still hang off it: the delete would take them with it.
+  it('keeps a taken-down plan that has players’ drill scores, and says how many', async () => {
+    set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: null, count: 3 });
+    const r = await deletePracticePlan({ planId: 'pl' });
+    expect(r).toMatchObject({ success: false, code: 'CH-17008', error: 'Players’ scores are saved in this plan (3 drill scores), so it can’t be deleted.' });
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+  it('deletes nothing when the scores couldn’t be read', async () => {
+    set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: { message: 'timeout', code: '57014' } });
+    const r = await deletePracticePlan({ planId: 'pl' });
+    expect(r).toMatchObject({ success: false, error: 'Couldn’t check for players’ practice scores. Nothing was deleted. Try again.' });
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+});
+
+describe('undoPracticePlanDraft (CoachHelm’s Undo on a plan it just saved)', () => {
+  const undo = () => undoPracticePlanDraft({ planId: 'pl', created: true, savedAt: new Date().toISOString() });
+  it('takes the new draft back', async () => {
+    set('golf_practice_plans', { data: [{ id: 'pl' }], error: null });
+    expect(await undo()).toMatchObject({ success: true });
+  });
+  it('keeps a plan that has scores', async () => {
+    set('golf_practice_plans', { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: null, count: 1 });
+    expect((await undo()).success).toBe(false);
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+  it('says so when no draft was there to take back, as when it was published in between', async () => {
+    set('golf_practice_plans', { data: [], error: null });
+    expect((await undo()).success).toBe(false);
   });
 });
 

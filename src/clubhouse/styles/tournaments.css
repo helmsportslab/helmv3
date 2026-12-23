@@ -123,6 +123,31 @@
   width: 100%;
   min-height: 44px;
 }
+/* The host's own results page (OfficialResults): a quiet link in the coach's event head and under the player's title. */
+.ch-tour-official {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: 32px;
+  font: var(--ch-type-detail);
+  line-height: var(--ch-lead-tight);
+  /* Text takes the dark-safe green, never --ch-accent (tournaments-desk.css, .ch-tour-desk-link). */
+  color: var(--ch-green-600);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-tour-official:hover {
+    text-decoration: underline;
+  }
+}
+.ch-tour-official:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-tour.is-phone .ch-tour-official {
+  align-self: flex-start;
+  min-height: 44px;
+}
 .ch-tour-views {
   align-self: flex-start;
 }

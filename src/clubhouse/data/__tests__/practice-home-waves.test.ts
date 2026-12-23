@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase/server', () => ({
       reads.push(table);
       const answer = { data: [], error: null };
       const chain: Record<string, unknown> = {};
-      for (const m of ['select', 'eq', 'in', 'is', 'gte', 'lte', 'gt', 'order', 'limit']) chain[m] = () => chain;
+      for (const m of ['select', 'eq', 'in', 'is', 'gte', 'lte', 'gt', 'or', 'order', 'limit']) chain[m] = () => chain;
       // The team row is the first wave's read: held until the test lets it answer.
       chain.maybeSingle = () =>
         table === 'golf_teams'

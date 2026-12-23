@@ -23,7 +23,7 @@ vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: async () => ({ rol
 vi.mock('../team', () => ({ resolveClubhouseTeam: async () => ({ teamId: 'team-1', role: 'coach' }) }));
 vi.mock('../../data/practice-plan', () => ({ loadCoachPlan: vi.fn(), loadPlayerPlan: vi.fn(), loadPlayerPractice: vi.fn(), loadPlanDrills: vi.fn(), loadPlanDrift: async () => [] }));
 vi.mock('../../data/practice-home', () => ({ loadCoachPracticeHome: vi.fn(), loadPlayerPracticeHome: vi.fn(), loadPlanForBuilder: vi.fn() }));
-vi.mock('../../data/practice-library', () => ({ loadDrill: vi.fn(), loadDrills: vi.fn(), loadGroups: vi.fn(), loadTemplates: vi.fn() }));
+vi.mock('../../data/practice-library', () => ({ loadDrill: vi.fn(), loadDrills: vi.fn(), loadGroups: vi.fn(), loadSavedGroups: vi.fn(async () => []), loadTemplates: vi.fn() }));
 vi.mock('@/app/golf/actions/practice-plans', () => ({ savePracticePlan: vi.fn(), deletePracticePlan: vi.fn(), copyPlanBody: vi.fn(), recordPracticePlanOpen: vi.fn() }));
 vi.mock('@/app/golf/actions/coachhelm-practice-plans', () => ({ savePracticePlanDraft: vi.fn(), undoPracticePlanDraft: vi.fn(), listPlanFolders: async () => ({ folders: [] }) }));
 vi.mock('@/app/golf/actions/practice-publish', () => ({ publishPracticePlan: vi.fn() }));
@@ -89,7 +89,8 @@ describe('the builder route', () => {
   it('draws the call sheet with the loader’s data as it came', async () => {
     const el = (await PracticeBuilderRoute({ planId: PLAN })) as unknown as El;
     expect(el.type).toBe(Builder);
-    expect(el.props.data).toEqual(data());
+    // As it came, with the team's saved groups for "Use saved groups" (PRAC-C40).
+    expect(el.props.data).toEqual({ ...data(), savedGroups: [] });
     expect(el.props.focusPublish).toBe(false);
   });
 
