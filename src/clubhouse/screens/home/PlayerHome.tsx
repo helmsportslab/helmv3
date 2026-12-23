@@ -1,19 +1,18 @@
 'use client';
 
-import { MessageSquare, Plus } from 'lucide-react';
 import type { ChPlayerHome } from '../../data/player-home';
 import type { ChPlayerLive } from '../../data/live-rounds';
 import type { ChPlayerPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 import { ChangeMarksProvider } from '../../lib/use-change-marks';
 import { useChPhone } from '../../lib/use-phone';
-import { Button } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { BoardPage, useBoardNow } from './HomeBoard';
+import { BoardPage, FirstRoundButton, emptyActions, useBoardNow } from './HomeBoard';
 import { asksParts } from './asks-parts';
 import { SinceYouLooked } from './DayCard';
 import { OwnLiveCard } from './OwnLiveCard';
+import { PlayerPills } from './PlayerPills';
 import { QueueTile } from './QueueTile';
 import { RoundsTile } from './RoundsTile';
 import { PlayerScoringTile } from './ScoringTile';
@@ -25,12 +24,11 @@ import { TILE_FAILED, playerAsksTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
 import { noRoundsYet } from './model';
-import { messageCoachHref, postRoundHref } from './player-links';
 import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
  * Player Home on the Tile board (RD-002): the coach's six tiles read for the player. Up next, Today's plan, Scoring, Your rounds,
- * This week and From your coach. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
+ * This week and From your coach. A player's empty cards say who fills them; only a player with no round posted gets a button, on Scoring (HOME-C12). The head keeps Message coach and
  * New round (call C-14). A player with nothing yet is greeted "Welcome to the team" over every empty card (call C-11).
  */
 export function PlayerHome(props: {
@@ -80,20 +78,8 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const welcome = !!data.newHere && isPlayerFirstRun(data);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
-  const post = postRoundHref();
+  const acts = emptyActions({ who: 'player', phone, upNextEmpty: false, scoringEmpty: !data.scoring.error, rosterEmpty: false, noRounds: noRoundsYet(data) });
   const stamp = frozen !== undefined ? Date.parse(frozen) : undefined;
-  const pills = (
-    <div className={phone ? 'ch-ph-acts' : 'ch-h-head__actions'}>
-      <Button data-ctl={phone ? 'CTL-P002-063' : 'CTL-P002-058'} size={phone ? 'lg' : undefined} leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)}>
-        Message coach
-      </Button>
-      {post && (
-        <Button data-ctl={phone ? 'CTL-P002-064' : 'CTL-P002-059'} size={phone ? 'lg' : undefined} variant="primary" leftIcon={Plus} href={post}>
-          New round
-        </Button>
-      )}
-    </div>
-  );
   const own =
     live && playerId ? (
       <SectionBoundary surface="home.live" label="Round in progress">
@@ -109,7 +95,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
       phone={phone}
       date={data.todayLabel}
       greeting={welcome ? 'Welcome to the team' : data.greeting}
-      pills={pills}
+      pills={<PlayerPills phone={phone} coachUserId={data.coachUserId} />}
       banners={<PageRefreshNotice parts={parts} />}
       above={
         <>
@@ -132,7 +118,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
             </SectionBoundary>
           )}
           <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
-            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
+            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} action={acts.scoring ? <FirstRoundButton data-ctl="CTL-P002-108" /> : undefined} />
           </SectionBoundary>
           <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
             <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />

@@ -7,6 +7,7 @@ import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { chLogServer } from '../lib/track-server';
 import { homeClock, ymd } from './home-clock';
+import type { OnHomeFirst } from './home-first';
 import { classYearKey, type ChYearKey } from '../lib/class-year';
 import { playerStrokesGained, pooledRate, roundCount, roundRate, roundsForFigures } from './figure-window';
 import { classYearLabel, fullName, groupByPlayer, isFull18, lastTenFloor, loadSeasonRounds, mean, MIN_SG_ROUNDS, roundsForSpan, seasonStartDate, summarizePlayer, type ChForm, type ChRound } from './season';
@@ -300,9 +301,8 @@ export interface ChCoachHome {
   clock?: ChHomeClock;
   week: { days: ChHomeDay[]; agenda: ChAgendaRow[]; error: boolean };
   /** holesError: the rounds loaded but their hole-by-hole detail didn't. */
-  /** `recent`: the newest rounds without holes (up to RECENT_ROUNDS), for the desk's list, which folds one event's rounds into a row (W4). */
   /** `newestDay`: every round posted for the newest day, past the three shown (HOME-C8). */
-  latestRounds: { rounds: ChLatestRound[]; recent?: ChLatestRound[]; newestDay?: ChNewestDay | null; error: boolean; holesError: boolean };
+  latestRounds: { rounds: ChLatestRound[]; newestDay?: ChNewestDay | null; error: boolean; holesError: boolean };
   leaderboard: {
     rows: ChLeaderRow[];
     scorecards: number;
@@ -394,6 +394,8 @@ export async function loadCoachHome(input: {
   span?: ChSpan;
   /** Which rounds Team scoring reads (span.ts `ChFormWindow`); absent follows `span` (All time, else Last 10). */
   formWindow?: ChFormWindow;
+  /** Offered the top of Home as soon as its own reads answer (HOME-C2). */
+  onFirst?: OnHomeFirst;
 }): Promise<ChCoachHome> {
   const supabase = await createClient();
   const now = new Date();
@@ -473,6 +475,19 @@ export async function loadCoachHome(input: {
   });
   // P-14: the schedule changes, read beside the rest once the team's zone is known.
   const changesRead = loadHomeChanges(supabase, { teamId: input.teamId, tz: clockRead.then((c) => c.tz), now, coachId: input.coachId ?? null });
+  input.onFirst?.(
+    Promise.all([clockRead, weekRead, chatRead]).then(([c, w, chat]) => ({
+      greeting: `${c.greeting}, ${coachFirst}`,
+      todayLabel: c.todayLabel,
+      clock: { tz: c.tz, day: c.day },
+      week: w.week,
+      next: w.next,
+      after: w.after,
+      afterError: w.afterError,
+      weekNote: w.weekNote,
+      messageTo: chat.error ? null : (chat.data?.[0]?.id ?? null),
+    })),
+  );
   const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes] = await Promise.all([
     readSpan('home.coach', 'clock', clockRead),
     readSpan('home.coach', 'roster', rosterRead),
@@ -518,7 +533,6 @@ export async function loadCoachHome(input: {
   // Two players who share a first name are told apart as everywhere else (names.ts), against the whole roster.
   const short = new Map(chipNames(roster.map(nameOf)).map((name, i) => [roster[i]!.id, name]));
   const latestRounds = sgAsCounted(latest.rounds, readRounds, seasonRead.sgEarly).map((r) => ({ ...r, shortName: short.get(r.playerId) ?? r.playerName }));
-  const recentRounds = latest.recent ? sgAsCounted(latest.recent, readRounds, seasonRead.sgEarly) : latest.recent;
 
   // ── Leaderboard ──
   const byPlayer = groupByPlayer(seasonFull);
@@ -592,7 +606,7 @@ export async function loadCoachHome(input: {
     todayLabel,
     clock: { tz, day },
     week: { ...wk.week, agenda: withWas(wk.week.agenda, changes.byEvent) },
-    latestRounds: { rounds: latestRounds, recent: recentRounds, newestDay: latest.newestDay, error: roundsError, holesError },
+    latestRounds: { rounds: latestRounds, newestDay: latest.newestDay, error: roundsError, holesError },
     leaderboard: { rows, scorecards: seasonFull.length, rosterSize: roster.length, error: roundsError, ...(sgUnknown ? { sgBasisUnknown: true as const } : {}) },
     phone: { next: withChange(wk.next, changes.byEvent), today: wk.todayEvents.map((e) => withChange(e, changes.byEvent)), form, weekNote: wk.weekNote, after: wk.after, ...(wk.afterError ? { afterError: true as const } : {}) },
     legs,
@@ -603,9 +617,6 @@ export async function loadCoachHome(input: {
     marks: input.marks ?? [],
   };
 }
-
-/** The desk's Latest rounds reads this many, so four rows remain after an event's rounds fold into one (W4). */
-const RECENT_ROUNDS = 12;
 
 /** The newest day's rounds, all of them: "7 on Tue, Dec 15" over three rows (HOME-C8). */
 export interface ChNewestDay {
@@ -628,7 +639,7 @@ export async function latestWithHoles(
   posted: ChRound[],
   nameFor: (playerId: string) => string,
   { onePerPlayer = false }: { onePerPlayer?: boolean } = {},
-): Promise<{ rounds: ChLatestRound[]; recent: ChLatestRound[]; newestDay: ChNewestDay | null; holesError: boolean }> {
+): Promise<{ rounds: ChLatestRound[]; newestDay: ChNewestDay | null; holesError: boolean }> {
   const latest = (onePerPlayer ? posted.filter((r, i) => posted.findIndex((x) => x.player_id === r.player_id) === i) : posted).slice(0, 3);
   const newest = posted[0]?.round_date.slice(0, 10);
   const newestDay = newest ? { date: newest, count: posted.filter((r) => r.round_date.slice(0, 10) === newest).length } : null;
@@ -676,7 +687,7 @@ export async function latestWithHoles(
       sg: r.strokes_gained_total,
     };
   };
-  return { rounds: latest.map(toRow), recent: posted.slice(0, RECENT_ROUNDS).map(toRow), newestDay, holesError };
+  return { rounds: latest.map(toRow), newestDay, holesError };
 }
 
 

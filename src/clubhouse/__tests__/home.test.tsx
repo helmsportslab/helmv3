@@ -69,6 +69,7 @@ import { filterFor } from '../data/stats-filter';
 import { weightedMean } from '../data/stats-weight';
 import { CoachHome, CoachHomeNoTeam } from '../screens/home/CoachHome';
 import { HomeSkeleton } from '../screens/home/HomeSkeleton';
+import { NewEventHost } from '../screens/home/NewEventHost';
 import { RoundSheet, roundPeek } from '../screens/home/RoundSheet';
 import { RoundsTile } from '../screens/home/RoundsTile';
 import { WeekTile } from '../screens/home/WeekTile';
@@ -717,7 +718,12 @@ describe('Home · the loader', () => {
 // The page is the real one; only the session, the flag and the request-scoped team resolvers are faked.
 
 type PageEl = ReactElement<{ data: { greeting: string }; children: ReactElement }>;
-const visit = async (params: { range?: string } = {}) => (await GolfDashboardPage({ searchParams: Promise.resolve(params) })) as PageEl;
+/** The page as it ends up: Home arrives in two steps (HOME-C2), so this waits for its whole board. A coach's sits in the New event host (EAR-C88). */
+const visit = async (params: { range?: string } = {}) => {
+  const page = (await GolfDashboardPage({ searchParams: Promise.resolve(params) })) as PageEl;
+  const home = ((page.type as unknown) === NewEventHost ? page.props.children : page) as PageEl & { props: { board?: Promise<PageEl> } };
+  return home.props.board ?? home;
+};
 const coachSession = (over: Record<string, unknown> = {}) => ({ userId: 'u-coach', coach: { id: 'c1', organization_id: 'o1', full_name: 'Maya Reyes', avatar_url: null, ...over }, player: null });
 const playerSession = { userId: 'u-player', coach: null, player: { id: 'p-1', first_name: 'Theo', last_name: 'Marchetti', avatar_url: null } };
 type Reads = Array<{ table: string; filters: Array<[string, unknown[]]> }>;
@@ -790,7 +796,9 @@ describe('Home · which Home a viewer gets', () => {
     await visit({ team: 't-other' } as { range?: string });
     expect(requestCache.playerTeam).toHaveBeenCalledWith('p-1');
     expect(eqValues(reads, 'team_id')).toEqual(new Set(['t-player']));
-    expect(eqValues(reads, 'id')).toEqual(new Set(['p-1', 't-player']));
+    // Home no longer reads the player's own row (HOME-C30), so the only id asked for is the team's, and every player read is theirs.
+    expect(eqValues(reads, 'id')).toEqual(new Set(['t-player']));
+    expect(eqValues(reads, 'player_id')).toEqual(new Set(['p-1']));
   });
 
   it('20802 CH-2307 CH-2313 with no team, a coach and a player get the no-team page and nothing is read', async () => {

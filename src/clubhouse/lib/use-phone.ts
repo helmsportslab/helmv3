@@ -36,6 +36,11 @@ export function rememberLayout(): () => void {
   return () => mql.removeEventListener('change', write);
 }
 
+/** The server's own guess, whatever the width is now: for a part whose media query is its own (the top bar's search). */
+export function useChPhoneHint(): boolean {
+  return useContext(PhoneHint);
+}
+
 /**
  * True on the phone layout (see phone-query), for a page whose phone structure differs from desktop
  * (a sheet instead of a panel). Layout-only differences stay in CSS. The

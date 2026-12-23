@@ -46,7 +46,7 @@ describe('a player with no rounds yet', () => {
     expect(rounds.textContent).toContain('Your newest round appears here as soon as you post it, hole by hole when it’s 18.');
     // Its outline is the real strip, empty: 18 hollow marks and no figure that isn't "No data".
     expect(rounds.querySelectorAll('.ch-h-strip.is-empty .ch-h-strip__m[data-mark="open"]')).toHaveLength(18);
-    // A player's empty card has no button or link: New round is in the head.
+    // Your rounds has no button of its own: Scoring carries the one first-round button, and New round is in the head.
     expect(within(rounds).queryAllByRole('link')).toHaveLength(0);
     expect(within(rounds).queryAllByRole('button')).toHaveLength(0);
     // The team's events are still there to read.
@@ -55,11 +55,40 @@ describe('a player with no rounds yet', () => {
     expect(tile('scoring').getAttribute('data-ch-mode')).toBe('empty');
   });
 
+  it('offers one "Post your first round", on the Scoring card (HOME-C12)', () => {
+    show(PREVIEW_PLAYER_HOME_NO_ROUNDS);
+    const starts = screen.getAllByRole('link', { name: 'Post your first round' });
+    expect(starts).toHaveLength(1);
+    expect(starts[0]!.getAttribute('href')).toBe(postRoundHref());
+    expect(tile('scoring').contains(starts[0]!)).toBe(true);
+    // The card's sentence and its button ask for the same thing once.
+    expect(tile('scoring').querySelectorAll('a, button')).toHaveLength(1);
+  });
+
+  it('has no such button once a round is posted, however short, or when the rounds did not load', () => {
+    show({ ...PREVIEW_PLAYER_HOME_NO_ROUNDS, hasRounds: true });
+    expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
+    cleanup();
+    show({ ...PREVIEW_PLAYER_HOME_NO_ROUNDS, latest: { ...PREVIEW_PLAYER_HOME_NO_ROUNDS.latest, error: true } });
+    expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
+  });
+
+  it('names the coach’s newest post when nothing is waiting on the player, and opens Team Hub (HOME-C12)', () => {
+    const asks = { rsvps: 0, acks: 0, tasksDue: 0, items: [], first: null, newestPost: { title: 'Bus leaves at 7:00', day: '2026-11-13' } };
+    show({ ...PREVIEW_PLAYER_HOME_NO_ROUNDS, asks });
+    const queue = tile('queue');
+    expect(queue.getAttribute('data-ch-mode')).toBe('ready');
+    expect(queue.textContent).toContain('Bus leaves at 7:00');
+    expect(queue.textContent).toContain('Posted Fri, Nov 13');
+    expect(queue.textContent).not.toContain('Nothing from your coach');
+    expect(within(queue).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/team-hub');
+  });
+
   it('keeps New round in the head, where the old welcome named it, whenever round entry is on', () => {
     show(PREVIEW_PLAYER_HOME_NO_ROUNDS);
     const post = postRoundHref();
-    if (post) expect(screen.getByRole('link', { name: 'New round' }).getAttribute('href')).toBe(post);
-    else expect(screen.queryByRole('link', { name: 'New round' })).toBeNull();
+    if (post) expect(screen.getByRole('link', { name: 'Post your first round' }).getAttribute('href')).toBe(post);
+    else expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
   });
 });
 

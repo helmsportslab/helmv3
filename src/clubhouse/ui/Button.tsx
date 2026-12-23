@@ -54,10 +54,16 @@ type ButtonProps = CommonProps &
     ahead?: boolean;
     /** The page it opens takes this one's place in the history, so Back skips it (a flow that is over, as sign-up's end). */
     replace?: boolean;
-    onClick?: never; type?: never; disabled?: never; accessibleWhenDisabled?: never; busy?: never; menu?: never; done?: never; doneLabel?: never; announceDone?: never;
+    /** Next's own: a plain press is about to go there. `preventDefault` keeps the reader here (Home's New event opens its form
+     *  in place); a modified press, a middle press and "open in a new tab" never ask. */
+    onNavigate?: (e: { preventDefault: () => void }) => void;
+    /** What the press started is on its way, as on a button: aria-busy and the ring over the label. */
+    busy?: boolean;
+    onClick?: never; type?: never; disabled?: never; accessibleWhenDisabled?: never; menu?: never; done?: never; doneLabel?: never; announceDone?: never;
   } | {
     ahead?: never;
     replace?: never;
+    onNavigate?: never;
     href?: undefined;
     onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
     type?: 'button' | 'submit';
@@ -160,12 +166,12 @@ export function Button(props: ButtonProps) {
       {kbd && <kbd className="ch-btn__kbd" aria-hidden="true">{kbd}</kbd>}
       {/* In flight the ring sits over the label (which keeps its width, so the key does not jump) and the label stays in
           the accessibility tree: it is the name VoiceOver reads, with aria-busy saying it is on its way. */}
-      {props.href === undefined && props.busy && <Spinner size={size === 'sm' ? 'sm' : 'md'} tone="current" className="ch-btn__spin" />}
+      {props.busy && <Spinner size={size === 'sm' ? 'sm' : 'md'} tone="current" className="ch-btn__spin" />}
     </>
   );
   if (props.href !== undefined) {
     return (
-      <Link href={props.href} replace={props.replace} className={cls} aria-keyshortcuts={kbd} aria-label={aria?.label} data-ch-code={code} data-ctl={props['data-ctl']} {...data} {...(props.ahead ? press(props.href) : {})}>
+      <Link href={props.href} replace={props.replace} onNavigate={props.onNavigate} aria-busy={props.busy || undefined} className={cls} aria-keyshortcuts={kbd} aria-label={aria?.label} data-ch-code={code} data-ctl={props['data-ctl']} {...data} {...(props.ahead ? press(props.href) : {})}>
         {inner}
       </Link>
     );

@@ -62,7 +62,6 @@ void _ids;
 export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
   greeting: 'Good afternoon, Theo',
   todayLabel: 'Wednesday, October 14',
-  brief: 'Your last three rounds average 69.7. Off the tee is gaining you 0.8 strokes a round.',
   coachUserId: 'coach-maya',
   week: {
     ...PREVIEW_HOME.week,
@@ -105,7 +104,6 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
   sgPerRound: 1.8,
   scoringLast10: { avg: 70.1, n: 10 },
   tour: 'pga',
-  handicap: -0.8,
   legs: {
     cacheError: false,
     benchError: false,
@@ -120,7 +118,6 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
 
 export const PREVIEW_PLAYER_HOME_FAILED: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
-  brief: null,
   week: { ...PREVIEW_PLAYER_HOME.week, error: true },
   next: null,
   today: [],
@@ -133,7 +130,6 @@ export const PREVIEW_PLAYER_HOME_FAILED: ChPlayerHome = {
 /** A new player: no rounds and nothing on the calendar (the first-run page, CH-2312). */
 export const PREVIEW_PLAYER_HOME_EMPTY: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
-  brief: null,
   newHere: true,
   week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
   next: null,
@@ -150,7 +146,6 @@ export const PREVIEW_PLAYER_HOME_EMPTY: ChPlayerHome = {
 /** The team's events, but no round of the player's yet: the week stays, and the welcome stands in for the rounds. */
 export const PREVIEW_PLAYER_HOME_NO_ROUNDS: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
-  brief: null,
   latest: { rounds: [], error: false, holesError: false },
   scoring: { points: [], error: false },
   sgPerRound: null,

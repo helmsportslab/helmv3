@@ -1,11 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LazyMotion, domAnimation } from 'motion/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
 import { CommandLayer } from '../CommandLayer';
 import { SearchPill } from '../SearchPill';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
+import { ChPhoneHintProvider } from '../../../lib/use-phone';
 import { expectLabelInName } from '../../../__tests__/label-in-name';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }), usePathname: () => '/golf/dashboard' }));
@@ -89,5 +91,13 @@ describe('the top bar search pill (B11)', () => {
     desktop = false;
     mount();
     expect(screen.queryByRole('button', { name: 'Search Clubhouse' })).toBeNull();
+  });
+
+  it('is in the server’s page on a computer, without a chord it can’t know yet, and not on the phone (HOME-C23)', () => {
+    const page = (phone: boolean) => renderToString(<ChPhoneHintProvider phone={phone}><SearchPill /></ChPhoneHintProvider>);
+    expect(page(false)).toContain('ch-topbar__search');
+    expect(page(false)).toContain('Search');
+    expect(page(false)).not.toContain('<kbd');
+    expect(page(true)).toBe('');
   });
 });

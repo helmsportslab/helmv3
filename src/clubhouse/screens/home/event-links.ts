@@ -5,6 +5,8 @@ import { dayMonth } from '../../data/home-trips';
 
 /** Home's event links and when-labels: a leaf module, so HomePhone and DayCard share them without an import cycle. */
 export const CALENDAR = '/golf/dashboard/calendar';
+/** Calendar with its new-event form open: where New event goes when the form can't open over Home. */
+export const NEW_EVENT_HREF = `${CALENDAR}?new=1`;
 /** An event opens on Calendar; a trip (F-0001) has no event there, so it opens on Team Hub's Travel, as Calendar's own trip link does. */
 export const eventHref = (e: ChHomeEvent) =>
   e.trip ? `/golf/dashboard/team-hub?tab=travel&trip=${encodeURIComponent(e.trip.id)}` : `${CALENDAR}?date=${e.date}&event=${e.id}`;

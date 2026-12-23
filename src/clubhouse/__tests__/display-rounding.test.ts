@@ -17,7 +17,6 @@ const ALLOW_TOFIXED: Record<string, number> = {
   'data/coachhelm-strokes.ts': 1,
   'data/hub.ts': 1,
   'data/leg-rows.ts': 1,
-  'data/player-home.ts': 1,
   'data/round-debrief-shape.ts': 2,
   'data/stats-filter.ts': 1,
   'lib/motion.ts': 1,

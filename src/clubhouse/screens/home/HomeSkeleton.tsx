@@ -12,7 +12,7 @@ function Block({ w, h, round = false }: { w: number | string; h: number; round?:
 }
 
 /** Up next in waiting: the green card with its blocks at white 12%, as tall as the loaded card. */
-function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
+export function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
   return (
     <div className="ch-h-slot" data-slot="upnext">
       <div className="ch-h-up is-skeleton" data-tile="upnext">
@@ -33,40 +33,72 @@ function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
   );
 }
 
+type CardSkelProps = { phone: boolean; player: boolean; /** Empty while who is looking is unknown. */ title?: string };
+
+export function PlanSkel({ phone }: { phone: boolean }) {
+  return (
+    <HomeTile tile="plan" title="Today’s plan" mode="loading">
+      <Block w="100%" h={phone ? 52 : 44} />
+      <Block w="100%" h={phone ? 80 : 120} />
+      <Block w="100%" h={phone ? 24 : 18} />
+    </HomeTile>
+  );
+}
+
+export function ScoringSkel({ phone, player, title = player ? 'Scoring' : 'Team scoring' }: CardSkelProps) {
+  return (
+    <HomeTile tile="scoring" title={title} mode="loading">
+      <Block w={120} h={44} />
+      <Block w="70%" h={18} />
+      <Block w="100%" h={phone ? 150 : 190} />
+    </HomeTile>
+  );
+}
+
+export function RoundsSkel({ phone, player, title = player ? 'Your rounds' : 'Recent rounds' }: CardSkelProps) {
+  return (
+    <HomeTile tile="rounds" title={title} mode="loading">
+      <Block w="100%" h={48} />
+      <Block w="100%" h={phone ? (player ? 104 : 130) : 84} />
+      <Block w="100%" h={44} />
+      <Block w="100%" h={44} />
+    </HomeTile>
+  );
+}
+
+export function WeekSkel({ phone, player }: CardSkelProps) {
+  return (
+    <HomeTile tile="week" title="This week" mode="loading">
+      <Block w="100%" h={phone ? 80 : 60} />
+      <Block w="70%" h={phone ? (player ? 46 : 30) : 18} />
+    </HomeTile>
+  );
+}
+
+export function QueueSkel({ phone, player, title = player ? 'From your coach' : 'Waiting on you' }: CardSkelProps) {
+  return (
+    <HomeTile tile="queue" title={title} mode="loading">
+      <Block w={48} h={phone ? 64 : 44} />
+      <Block w="80%" h={phone ? 20 : 12} round />
+      <Block w="60%" h={phone ? 30 : 18} />
+    </HomeTile>
+  );
+}
+
 /** The board in waiting: the same grid and the same cards as the loaded page, a title each, grey blocks for what loads. */
 function BoardSkel({ phone }: { phone: boolean }) {
   const role = useClubhouseRole();
-  const player = role === 'player';
-  /** A card whose name depends on who is looking keeps it back until the role is known: a player never sees a coach's titles flash by. */
-  const titled = (coachs: string, players: string) => (role == null ? '' : player ? players : coachs);
+  const at = { phone, player: role === 'player' };
+  // A card whose name depends on who is looking keeps it back until the role is known: a player never sees a coach's titles flash by.
+  const card = role == null ? { ...at, title: '' } : at;
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
-      <UpNextSkel phone={phone} player={player} />
-      <HomeTile tile="plan" title="Today’s plan" mode="loading">
-        <Block w="100%" h={phone ? 52 : 44} />
-        <Block w="100%" h={phone ? 80 : 120} />
-        <Block w="100%" h={phone ? 24 : 18} />
-      </HomeTile>
-      <HomeTile tile="scoring" title={titled('Team scoring', 'Scoring')} mode="loading">
-        <Block w={120} h={44} />
-        <Block w="70%" h={18} />
-        <Block w="100%" h={phone ? 150 : 190} />
-      </HomeTile>
-      <HomeTile tile="rounds" title={titled('Recent rounds', 'Your rounds')} mode="loading">
-        <Block w="100%" h={48} />
-        <Block w="100%" h={phone ? (player ? 104 : 130) : 84} />
-        <Block w="100%" h={44} />
-        <Block w="100%" h={44} />
-      </HomeTile>
-      <HomeTile tile="week" title="This week" mode="loading">
-        <Block w="100%" h={phone ? 80 : 60} />
-        <Block w="70%" h={phone ? (player ? 46 : 30) : 18} />
-      </HomeTile>
-      <HomeTile tile="queue" title={titled('Waiting on you', 'From your coach')} mode="loading">
-        <Block w={48} h={phone ? 64 : 44} />
-        <Block w="80%" h={phone ? 20 : 12} round />
-        <Block w="60%" h={phone ? 30 : 18} />
-      </HomeTile>
+      <UpNextSkel {...at} />
+      <PlanSkel phone={phone} />
+      <ScoringSkel {...card} />
+      <RoundsSkel {...card} />
+      <WeekSkel {...at} />
+      <QueueSkel {...card} />
     </div>
   );
 }

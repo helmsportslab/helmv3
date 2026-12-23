@@ -187,4 +187,15 @@ describe('From your coach: what the coach is waiting on', () => {
     ];
     for (const r of rows) expect(replyClosedAt(r, NOW.getTime()), r.id).toBe(replyIsClosed(r, NOW.getTime()));
   });
+
+  it('with nothing to answer, names the coach’s newest post on the team’s day; with something to answer it does not (HOME-C12)', async () => {
+    expect((await load())!.newestPost).toBeUndefined();
+    const quiet = { 'rpc:get_player_hub_events': { data: [] }, golf_events: { data: [] }, golf_task_assignments: { data: [] }, golf_tasks: { data: [] }, golf_announcement_acknowledgements: { data: [] } };
+    // 02:30 UTC on the 13th is still the evening of the 12th in New York.
+    tables.current = { ...quiet, golf_announcements: { data: [{ id: 'n1', title: ' Bus leaves at 7:00 ', requires_acknowledgement: false, is_test: false, published_at: '2026-10-13T02:30:00Z' }] } };
+    const asks = await loadPlayerAsks(await createClient(), { teamId: 't1', playerId: 'p1', now: NOW, today: '2026-10-14', tz: 'America/New_York' });
+    expect(asks).toMatchObject({ rsvps: 0, acks: 0, tasksDue: 0, newestPost: { title: 'Bus leaves at 7:00', day: '2026-10-12' } });
+    tables.current = { ...quiet, golf_announcements: { data: [] } };
+    expect((await load())!.newestPost).toBeNull();
+  });
 });
