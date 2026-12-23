@@ -24,7 +24,10 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   reports within 24 hours." and offers to block the sender. Ops gets an email
   with the report id, reason and team only (never the text); the queue is
   `/admin/reports` (super admins: the snapshot and any attachment through a
-  five-minute signed link; Remove message or Dismiss).
+  five-minute signed link; Remove message or Dismiss). Opening it leaves one
+  `audit_log` row (who, when, which reports, never the text); if that can't be
+  written, no message is shown. Held `20261223235000` also stops an admin
+  reading other conversations directly.
 - **Block**: from the same menu, after a confirm, and only for someone the
   blocker shares a conversation with (`golf_block_user`). The blocker stops
   seeing the blocked person's messages in every conversation (read path,
@@ -73,8 +76,11 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - **The Team Channel follows the roster**: nobody is removed from it by hand, in
   the app or in the database.
 - **Deleting a message** (its sender, or a coach's Remove) also takes its files
-  out of storage, after the answer (`after-message-delete.ts`). A reported
-  message keeps its files for `/admin/reports`. A failure is logged;
+  out of storage, after the answer (`after-message-delete.ts`). The database says
+  which files may go (`golf_deleted_message_files`): only the sender's own
+  upload, in that message's own folder, that no other message names. Until
+  `20261223223000_golf_deleted_message_files.sql` is applied, no file is removed.
+  A reported message keeps its files for `/admin/reports`. A failure is logged;
   `scripts/repair/remove-deleted-message-files.ts` takes what was left, dry run
   unless `--confirm`.
 

@@ -5908,6 +5908,32 @@ ALTER FUNCTION "public"."golf_normalize_name"("p" "text") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_normalize_name"("p" "text") IS 'Normalizes a course/tee name for dedup (lower, trim, drop No./No/#/Number tokens, collapse spaces). Anchored on word boundaries so it cannot strip "No" out of words like "Northwood". IMMUTABLE.';
 
+CREATE OR REPLACE FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_org_id IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM public.golf_coaches c
+      WHERE c.user_id = (SELECT auth.uid())
+        AND c.organization_id = p_org_id
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.golf_team_members m
+      JOIN public.golf_players p ON p.id = m.player_id
+      JOIN public.golf_teams t ON t.id = m.team_id
+      WHERE p.user_id = (SELECT auth.uid())
+        AND t.organization_id = p_org_id
+        AND m.status IS DISTINCT FROM 'removed'::public.team_member_status
+    )
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") IS 'True when the caller coaches in this organization, or has a membership in one of its teams that is not removed.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_player_anonymize_on_unlink"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
@@ -19266,7 +19292,7 @@ ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "pos
 COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
 
 -- App Store 1.2 reports and blocks (HELD 20261216120000).
-CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19282,7 +19308,7 @@ ALTER FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") OWNER
 
 COMMENT ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") IS 'True when p_a and p_b have blocked each other in either direction. service_role only: the server refuses a new one-to-one thread with it.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19428,11 +19454,11 @@ begin
 end
 $$;
 
-ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") OWNER TO "postgres";
+ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
+COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19691,6 +19717,47 @@ $$;
 ALTER FUNCTION "public"."golf_my_seat_starts"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_my_seat_starts"() IS 'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") RETURNS TABLE("storage_path" "text", "verdict" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT DISTINCT
+    a.storage_path,
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_content_reports r
+        WHERE r.message_id = m.id
+      ) THEN 'reported'
+      WHEN a.storage_path !~ (
+        '^conversations/' || m.conversation_id::text || '/' || m.id::text
+        || '/[0-9]{10,16}_[A-Za-z0-9._-]+$'
+      ) THEN 'other_place'
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_message_attachments x
+        WHERE x.storage_path = a.storage_path AND x.message_id <> m.id
+      ) THEN 'shared'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments' AND o.name = a.storage_path
+      ) THEN 'gone'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments'
+          AND o.name = a.storage_path
+          AND o.owner = m.sender_id
+      ) THEN 'other_owner'
+      ELSE 'remove'
+    END
+  FROM public.golf_messages m
+  JOIN public.golf_message_attachments a ON a.message_id = m.id
+  WHERE m.id = p_message_id AND m.is_deleted IS TRUE
+  ORDER BY 1;
+$$;
+
+ALTER FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") IS 'For the server only: the files a deleted golf message names, each with whether it may be removed. Only a file its sender uploaded, in that message''s own folder, that no other message names and nobody reported, says remove.';
 
 CREATE OR REPLACE FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
