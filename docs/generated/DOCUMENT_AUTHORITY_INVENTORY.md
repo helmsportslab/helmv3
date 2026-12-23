@@ -1477,6 +1477,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-offline-taps-keep-the-page.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-one-spinner.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-quick-chat-plus-menu.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -2831,6 +2832,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-plain-words.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-reply-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-cards-glide-and-follow-ups.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-numbers-agree.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-reads-claim-what-the-shots-show.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-reads-say-what-they-know.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-team-file-and-ask-details.md` | current | - | - | - | - |
@@ -2945,6 +2947,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-23-autofill-outline-and-session-notice.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-scene-plays-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-23-sign-in-glass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
