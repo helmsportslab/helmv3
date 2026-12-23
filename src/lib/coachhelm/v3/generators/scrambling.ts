@@ -94,8 +94,10 @@ const MIN_REACHED_FOR_CAUSE = 10;
  * Tour (CH-C56). No sourced Tour figure exists for either half, but a save
  * needs both, so each Tour half is at least the Tour's sand-save rate
  * (`tourSavePct`). A half whose 95% range sits wholly under that rate is worse
- * than the Tour's on any split. ESCAPE or LAG when exactly one half is; MIXED
- * otherwise, and the card then prints both numbers and names no cause.
+ * than the Tour's on any split. ESCAPE when only that half is. LAG says the
+ * bunker shot is not the leak, so it also needs a reach rate CLEARLY above that
+ * bar: "not clearly worse" is not "good" (13 of 30 on the green is neither).
+ * MIXED otherwise, and the card then prints both numbers and names no cause.
  */
 export function classifyBunkerFailureMode(input: {
   attempts: number;
@@ -106,15 +108,13 @@ export function classifyBunkerFailureMode(input: {
 }): ScramblingFailureMode {
   const { attempts, reachedN, twoPuttAfterReachN, tourSavePct } = input;
   if (attempts < MIN_SAND_SHOTS_FOR_CAUSE) return 'mixed';
-  const clearlyWorse = (made: number, n: number): boolean => {
-    const range = wilsonInterval(made, n);
-    return range !== null && range.high < tourSavePct;
-  };
-  const escapeWorse = clearlyWorse(reachedN, attempts);
-  const lagWorse =
-    reachedN >= MIN_REACHED_FOR_CAUSE && clearlyWorse(reachedN - twoPuttAfterReachN, reachedN);
-  if (escapeWorse === lagWorse) return 'mixed';
-  return escapeWorse ? 'escape' : 'lag';
+  const escape = wilsonInterval(reachedN, attempts);
+  const putting =
+    reachedN >= MIN_REACHED_FOR_CAUSE ? wilsonInterval(reachedN - twoPuttAfterReachN, reachedN) : null;
+  const puttingWorse = putting !== null && putting.high < tourSavePct;
+  if (escape === null) return 'mixed';
+  if (escape.high < tourSavePct) return puttingWorse ? 'mixed' : 'escape';
+  return puttingWorse && escape.low > tourSavePct ? 'lag' : 'mixed';
 }
 
 /** The Tour sand-save rate the card compares with, in percent. */
@@ -258,19 +258,19 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
       let title: string;
       let driver: string;
       if (agg.failure_mode === 'lag' && leaveDisp) {
-        // Headline-inversion: escape is fine, the leak is distance control + lag.
+        // Headline-inversion: the escape is not the leak; it's distance control + lag.
         title = `Bunkers: it's the lag, not the escape (${saveDisp} up-and-down)`;
         driver =
-          `${v.pick('You ESCAPE', 'The player ESCAPES')} the bunker fine (${escapePct}% of ${v.your} ${agg.attempts} sand shots reached ` +
-          `the green), but ${v.pick('you finish', 'they finish')} ${leaveDisp} from the hole and then 2-putt ` +
+          `${v.pick('You get', 'The player gets')} ${escapePct}% of ${v.your} ${agg.attempts} sand shots onto the green, ` +
+          `but ${v.pick('finish', 'finishes')} ${leaveDisp} from the hole on average and then 2-putt${v.pick('', 's')} ` +
           `(${agg.two_putt_after_reach_n} of ${agg.reached_green_n} reached greens). The driver is ` +
           `distance control OUT of the sand and the lag putt that follows, not ${v.your} splash. ` +
           `${v.pick('Drill', 'Drill to assign')}: bunker shots to a 6-ft circle (carry-to-rollout control), then 10-20 ft lag putts.`;
       } else if (agg.failure_mode === 'escape') {
         title = `Bunkers: escape is the leak (${saveDisp} up-and-down)`;
         driver =
-          `${v.pick("You're", 'The player is')} leaving balls in the bunker: only ${escapePct}% of ${v.your} ${agg.attempts} sand shots ` +
-          `reached the green. ${v.pick('Before distance control, fix the escape: open the face, ', 'Before distance control, fix the escape: have the player open the face, ')}` +
+          `Only ${escapePct}% of ${v.your} ${agg.attempts} sand shots reached the green. ` +
+          `${v.pick('Before distance control, fix the escape: open the face, ', 'Before distance control, fix the escape: have the player open the face, ')}` +
           `splash a full cushion of sand under the ball, and accelerate through. ` +
           `${v.pick('Drill', 'Drill to assign')}: dollar-bill splash drill until 9/10 escape the lip.`;
       } else {

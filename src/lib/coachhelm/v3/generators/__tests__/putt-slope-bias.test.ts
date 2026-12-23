@@ -80,10 +80,10 @@ describe('bandForSlopePenalty', () => {
 
 describe('selectDownhillPenaltyCut — distance-band-controlled downhill vs level', () => {
   it('emits when a player has a real downhill penalty in 0-3 ft (30 downhill putts, 16 misses)', () => {
-    // 0-3 ft: level 12/13 made (92.3%), downhill 14/30 made (46.7%) — a real,
+    // 0-3 ft: level 14/15 made (93.3%), downhill 14/30 made (46.7%) — a real,
     // matched-distance gap with enough downhill putts and misses behind it.
     const rows = [
-      ...Array(12).fill(0).map(() => row('level', 2, true)),
+      ...Array(14).fill(0).map(() => row('level', 2, true)),
       ...Array(1).fill(0).map(() => row('level', 2, false)),
       ...Array(14).fill(0).map(() => row('downhill', 2, true)),
       ...Array(16).fill(0).map(() => row('downhill', 2, false)),
@@ -174,11 +174,11 @@ describe('selectDownhillPenaltyCut — distance-band-controlled downhill vs leve
   });
 
   it('picks the single strongest qualifying band when both qualify', () => {
-    // 0-3 ft: level 12/13 (92.3%) vs downhill 14/30 (46.7%) — ~46pp gap, qualifies.
+    // 0-3 ft: level 14/15 (93.3%) vs downhill 14/30 (46.7%) — ~47pp gap, qualifies.
     // 4-6 ft: level 20/25 (80%) vs downhill 15/31 (48%) — ~32pp gap, qualifies too.
-    // The stronger cut (0-3 ft, ~46pp > ~32pp) must be the one returned.
+    // The stronger cut (0-3 ft, ~47pp > ~32pp) must be the one returned.
     const rows = [
-      ...Array(12).fill(0).map(() => row('level', 2, true)),
+      ...Array(14).fill(0).map(() => row('level', 2, true)),
       ...Array(1).fill(0).map(() => row('level', 2, false)),
       ...Array(14).fill(0).map(() => row('downhill', 2, true)),
       ...Array(16).fill(0).map(() => row('downhill', 2, false)),
@@ -219,7 +219,7 @@ describe('audit row 27 — correction for the two-band search', () => {
   });
 });
 
-describe('CH-C55 — a downhill read needs downhill misses, and "not beyond it" needs longer putts', () => {
+describe('CH-C55 — a downhill read needs downhill misses, and "smaller beyond 6 ft" needs longer putts', () => {
   const putts = (slope: string, dist: number, made: number, missed: number): PuttSlopeRow[] => [
     ...Array.from({ length: made }, () => row(slope, dist, true)),
     ...Array.from({ length: missed }, () => row(slope, dist, false)),
@@ -230,22 +230,28 @@ describe('CH-C55 — a downhill read needs downhill misses, and "not beyond it" 
     expect(selectDownhillPenaltyCut([...putts('level', 2, 40, 0), ...putts('downhill', 2, 5, 3)])).toBeNull();
   });
 
+  it('needs fifteen level putts to compare with', () => {
+    const downhill = putts('downhill', 2, 15, 15);
+    expect(selectDownhillPenaltyCut([...putts('level', 2, 14, 0), ...downhill])).toBeNull();
+    expect(selectDownhillPenaltyCut([...putts('level', 2, 15, 0), ...downhill])).not.toBeNull();
+  });
+
   it('thirty downhill putts with seven misses give no read; eight do', () => {
     const level = putts('level', 2, 60, 0);
     expect(selectDownhillPenaltyCut([...level, ...putts('downhill', 2, 23, 7)])).toBeNull();
     expect(selectDownhillPenaltyCut([...level, ...putts('downhill', 2, 22, 8)])).not.toBeNull();
   });
 
-  it('says "not beyond it" only when longer putts are on file and show it, and prints both rates', () => {
+  it('says "smaller beyond 6 ft" only when longer putts are on file and show it, and prints both rates', () => {
     const longer = longerPuttsLevelOut([...putts('level', 8, 20, 20), ...putts('downhill', 9, 20, 20)], 41);
     expect(longer).toEqual({ downhill_pct: 50, level_pct: 50, downhill_n: 40, level_n: 40 });
 
     const shown = gen.composeContent(agg({ longer: { ...longer!, downhill_pct: 47, level_pct: 51 } }));
-    expect(shown.content).toContain('not beyond it');
+    expect(shown.content).toContain('smaller beyond 6 ft');
     expect(shown.content).toContain('From 7-10 ft the rates are 47% downhill and 51% level.');
 
     const notShown = gen.composeContent(agg({ longer: null }));
-    expect(notShown.content).not.toContain('not beyond it');
+    expect(notShown.content).not.toContain('smaller beyond 6 ft');
     expect(notShown.content).toContain("the putts on file don't show whether it holds from longer range");
   });
 

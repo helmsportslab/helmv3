@@ -36,8 +36,8 @@
  *      data showed a real, material penalty. 7-10 ft+ is deliberately
  *      excluded: the measured penalty there is noise (a few points, wrong
  *      sign as often as right), so claiming a gap there would be fabrication.
- *      Putts from there answer one question only: whether the penalty is gone
- *      by then. The read says so only when they show it ("not beyond it").
+ *      Putts from there answer one question only: whether the penalty is
+ *      smaller by then. The read says so only when they show it ("smaller beyond 6 ft").
  *   5. Only emits when DOWNHILL is the weaker side — a "significant" gap
  *      where downhill is actually the stronger side is never surfaced as a
  *      "downhill penalty" (that would be a backwards claim).
@@ -77,11 +77,13 @@ import { inBothVoices } from '@/lib/coachhelm/v3/engine/coach-voice';
 const WINDOW_DAYS = 90;
 
 /**
- * Per-side floor handed to the z-test. MIN_EFFECT_PP is NOT overridden — the
- * module default (12pp) still applies, so a technically-significant but
- * coaching-trivial gap at larger n is still rejected.
+ * Per-side floor handed to the z-test: the module's own default and this
+ * family's floor (`support/families.ts`). It bites on the level side, which the
+ * claim is measured against. MIN_EFFECT_PP is NOT overridden: the module default
+ * (12pp) still applies, so a technically-significant but coaching-trivial gap
+ * at larger n is still rejected.
  */
-const MIN_PUTTS_PER_SIDE = 8;
+const MIN_PUTTS_PER_SIDE = 15;
 
 /** The downhill side carries the claim, so it needs more than the test's floor (CH-C55). */
 const MIN_DOWNHILL_PUTTS = 30;
@@ -234,7 +236,7 @@ export function selectDownhillPenaltyCut(rows: PuttSlopeRow[]): WinningCut | nul
 }
 
 /**
- * Do putts from 7-10 ft show that the short-range penalty is gone by then?
+ * Do putts from 7-10 ft show that the short-range penalty is smaller by then?
  * Only with 30 putts on each slope, a gap under the 12-point floor, and a 95%
  * range on that gap that stays under the short one. Anything less is "not
  * shown", which is a different thing from "no penalty", so it returns null.
@@ -370,9 +372,9 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     const downhillDisp = `${Math.round(agg.downhill_pct)}%`;
     const levelDisp = `${Math.round(agg.level_pct)}%`;
     const gap = Math.round(agg.gap_pp);
-    // "Not beyond it" is a finding of its own, so it is said only when longer putts show it.
+    // "Smaller beyond 6 ft" is a finding of its own, so it is said only when longer putts show it.
     const beyondClause = agg.longer
-      ? `the gap shows up inside 6 ft and not beyond it, where line matters more than speed. ` +
+      ? `the gap is smaller beyond 6 ft, where line matters more than speed. ` +
         `From ${LONGER_BAND_LABEL} the rates are ${Math.round(agg.longer.downhill_pct)}% downhill and ` +
         `${Math.round(agg.longer.level_pct)}% level.`
       : null;

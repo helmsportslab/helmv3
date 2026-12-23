@@ -6,9 +6,12 @@ Eleven fixes where a read, a score or a line said more than the data behind it.
   that finished on the green, and gives missed greens as a count beside it.
 - **Our own notes (CH-C54)** are out of three reads' words. A test fails if
   they come back.
-- **Downhill putts (CH-C55)** need 30 putts and 8 misses before a read, and the
-  read says when longer putts even out.
-- **Sand (CH-C56)** says which half costs saves only when the shots show it.
+- **Downhill putts (CH-C55)** need 30 putts, 8 misses and 15 level putts to
+  compare with before a read. The read says the gap is smaller past 6 feet, not
+  that there is none.
+- **Sand (CH-C56)** says which half costs saves only when the shots show it. It
+  blames the putt only when the bunker shot is clearly good enough, and it never
+  calls a half "fine".
 - **Track record (CH-C61, CH-C62).** Three answers stand apart: still true, got
   better, was wrong. The score counts reads that were not wrong, so a player who
   got better is no longer a miss. Under ten checks there is no score, only "1 of
@@ -26,3 +29,4 @@ Eleven fixes where a read, a score or a line said more than the data behind it.
 
 Reads already saved keep their old words until
 `scripts/coachhelm/retire-overstated-reads.sql` is run, which needs Nick's yes.
+It leaves alone any read a coach acknowledged, addressed, resolved or dismissed.

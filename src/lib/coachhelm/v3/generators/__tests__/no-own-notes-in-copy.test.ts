@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const V3 = resolve(__dirname, '../..');
-const WRITER_FOLDERS = ['generators', 'composite/rules'];
+const WRITER_FOLDERS = ['generators', 'composite/rules', 'insights'];
 /** Machine-readable sources kept beside a read (`citations`), never drawn as copy. */
 const CITATION_LINE = /RESEARCH_DOC|SG_CITATION|citation: /;
 

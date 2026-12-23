@@ -405,7 +405,7 @@ export class PuttBiasGenerator extends BaseGenerator<PuttBiasAggregate> {
       `${v.pick('Start your read', 'Have the player start their read')} higher on the ${edge} edge and commit to playing more break. ` +
       `${v.Your} makes drop on ${breakLabel} putts, the classic under-read.`;
     const slopeAction = (v: Voice) => agg.slope
-      ? ` It shows up most on ${agg.slope} ${agg.band} putts, so ${v.pick('rehearse', 'have them rehearse')} that exact look.`
+      ? ` ${v.pick('Rehearse', 'Have them rehearse')} it on ${agg.slope} ${agg.band} putts, where the gap was measured.`
       : '';
 
     return {
