@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRef } from 'react';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import type { ShotAction, ShotTrackingState } from '../use-shot-state-machine';
@@ -497,6 +497,95 @@ describe('shot mutation recovery', () => {
 
     expect(dispatch).toHaveBeenCalledWith({ type: 'UNDO_COMPLETE', payload: { newHistory: [] } });
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_FAIL' }));
+  });
+});
+
+// RND-C8: a saved shot used to need the server before the phone would change it.
+describe('changing a saved shot with no signal', () => {
+  const EDIT_FORM = {
+    clubType: 'driver', lieBefore: 'tee', result: 'fairway',
+    distanceToHoleBefore: '380', distanceUnitBefore: 'yards',
+    distanceToHoleAfter: '150', distanceUnitAfter: 'yards',
+    missDirection: null, puttBreak: null, puttSlope: null,
+    isPenalty: false, penaltyType: null, puttMissTags: [],
+    approachMissDirection: null, approachMissLieType: undefined,
+  };
+
+  function setup() {
+    const shot = makeShot();
+    const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+    const onAutoSave = vi.fn().mockResolvedValue(undefined);
+    const state = { ...makeState(shot), editFormData: EDIT_FORM } as ShotTrackingState;
+    const { result } = renderHook(() => {
+      const shotMutationInFlightRef = useRef(false);
+      const params = {
+        state, dispatch, currentHole: {} as RoundHole, currentHoleIndex: 0,
+        calculateHoleStats: vi.fn(), onAutoSave, shotMutationInFlightRef,
+      };
+      return { undo: useUndoManager(params).handleUndoLastShot, ...useEditShotModal(params) };
+    });
+    return { result, dispatch, onAutoSave };
+  }
+
+  beforeEach(() => {
+    actionMocks.deleteShot.mockReset();
+    actionMocks.updateShot.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('undoes the shot on the phone and queues a full save', async () => {
+    actionMocks.deleteShot.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'UNDO_COMPLETE', payload: { newHistory: [] } });
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_FAIL' }));
+    expect(onAutoSave).toHaveBeenCalledWith([], 0);
+  });
+
+  it('applies the edit on the phone and queues a full save', async () => {
+    actionMocks.updateShot.mockRejectedValueOnce(new TypeError('Load failed'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.handleSaveEditedShot(); });
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'EDIT_SAVE_ERROR' }));
+    expect(onAutoSave).toHaveBeenCalledWith([expect.objectContaining({ id: SHOT_ID, distanceToHoleBefore: 380 })], 0);
+  });
+
+  it('deletes the shot on the phone and queues a full save', async () => {
+    actionMocks.deleteShot.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.handleDeleteShot(); });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'DELETE_COMPLETE', payload: { newHistory: [] } });
+    expect(onAutoSave).toHaveBeenCalledWith([], 0);
+  });
+
+  it('goes ahead when the player is signed out: the round is kept on the phone', async () => {
+    actionMocks.deleteShot.mockResolvedValueOnce({ success: false, error: 'You must be signed in to delete shots' });
+    const { result, dispatch } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
+  });
+
+  it('does not ask the server at all when the phone knows it is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { result, dispatch } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(actionMocks.deleteShot).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
+  });
+
+  it('stops waiting on a request that never answers', async () => {
+    vi.useFakeTimers();
+    actionMocks.deleteShot.mockReturnValueOnce(new Promise(() => undefined));
+    const { result, dispatch } = setup();
+    await act(async () => {
+      const undo = result.current.undo();
+      await vi.advanceTimersByTimeAsync(3000);
+      await undo;
+    });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
   });
 });
 

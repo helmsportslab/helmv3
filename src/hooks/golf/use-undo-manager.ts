@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type { ShotRecord, HoleStats, RoundHole } from '@/lib/types/golf';
 import { deleteShot } from '@/app/golf/actions/shot-actions';
+import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
 import type { ShotTrackingState, ShotAction } from './use-shot-state-machine';
 import { endsWithErrantStrokePair } from './use-penalty-handler';
 
@@ -56,11 +57,11 @@ export function useUndoManager({
 
       for (const shot of doomed) {
         if (!shot.id) continue;
-        const result = await deleteShot(shot.id);
-        // A stale local ID means the authoritative server state already has
-        // this shot removed. Reconcile the local history; do not retry a
-        // destructive mutation or show the golfer a false failure.
-        if (!result.success && result.code !== 'shot_not_found') {
+        const { id } = shot;
+        // Only a server that answered and said no stops the undo. With no
+        // signal, or a stale local id, the shot comes off here and the full
+        // save below carries the hole without it.
+        if ((await refusedPointWrite(() => deleteShot(id))) !== null) {
           dispatch({ type: 'UNDO_FAIL', payload: 'Server failed to delete the shot. Your data is safe — please try again.' });
           return;
         }

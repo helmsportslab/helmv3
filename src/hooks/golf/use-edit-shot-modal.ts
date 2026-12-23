@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import type { ShotRecord, HoleStats, RoundHole } from '@/lib/types/golf';
 import { updateShot, deleteShot, type ShotUpdateData } from '@/app/golf/actions/shot-actions';
-import { type ActionResult } from '@/app/golf/actions/golf-action-shared';
 import { deriveLieAfter, calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
+import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
 import { relinkAfterDelete, relinkAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { recordHelmBreadcrumb } from '@/lib/observability/client-breadcrumbs';
 import type { ShotTrackingState, ShotAction, EditFormData } from './use-shot-state-machine';
@@ -27,11 +27,12 @@ function relinkUpdateData(shot: ShotRecord): ShotUpdateData {
   return data;
 }
 
-function persistRelinkedShots(history: readonly ShotRecord[], changed: readonly number[]): Promise<Array<ActionResult<void>>> {
+function persistRelinkedShots(history: readonly ShotRecord[], changed: readonly number[]): Promise<Array<string | null>> {
   return Promise.all(
     changed.flatMap(i => {
       const shot = history[i];
-      return shot?.id ? [updateShot(shot.id, relinkUpdateData(shot))] : [];
+      const id = shot?.id;
+      return id ? [refusedPointWrite(() => updateShot(id, relinkUpdateData(shot)))] : [];
     }),
   );
 }
@@ -172,7 +173,8 @@ export function useEditShotModal({
           approach_miss_lie_type: isApproachType ? editFormData.approachMissLieType ?? null : null,
         };
 
-        const result = await updateShot(editingShot.id, updateData);
+        const { id } = editingShot;
+        const refused = await refusedPointWrite(() => updateShot(id, updateData));
         // `shot_not_found` on the Continue route means the id-keyed point
         // update could not find a matching row — either because a prior
         // full-snapshot save rotated every shot id on this hole, or because
@@ -185,9 +187,10 @@ export function useEditShotModal({
         // return here: fall through and apply the edit locally exactly as the
         // success path does, then let the snapshot save below (`onAutoSave`)
         // persist it — the same path New Round always uses, since its shots
-        // never carry a server id to begin with.
-        if (!result.success && result.code !== 'shot_not_found') {
-          dispatch({ type: 'EDIT_SAVE_ERROR', payload: result.error || 'Failed to update shot' });
+        // never carry a server id to begin with. No signal goes the same way
+        // (RND-C8): only a server that answered and said no stops the edit.
+        if (refused !== null) {
+          dispatch({ type: 'EDIT_SAVE_ERROR', payload: refused });
           return;
         }
       }
@@ -216,7 +219,7 @@ export function useEditShotModal({
       // write that cannot find its row by id is not a reason to abandon the
       // whole edit, because the full snapshot save below carries every
       // shot's corrected position regardless of point-update outcome.
-      if (relinkResults.some((result) => !result.success && result.code !== 'shot_not_found')) {
+      if (relinkResults.some((refused) => refused !== null)) {
         dispatch({ type: 'EDIT_SAVE_ERROR', payload: 'Could not save all shot distance updates. Please try again.' });
         return;
       }
@@ -268,12 +271,14 @@ export function useEditShotModal({
 
     try {
       if (editingShot.id) {
-        const result = await deleteShot(editingShot.id);
+        const { id } = editingShot;
+        const refused = await refusedPointWrite(() => deleteShot(id));
         // The row may already have been deleted by a concurrent local action
         // or an earlier request whose response was lost. Reconcile this
-        // client's stale history, but never retry or bypass server auth.
-        if (!result.success && result.code !== 'shot_not_found') {
-          dispatch({ type: 'EDIT_SAVE_ERROR', payload: result.error || 'Failed to delete shot' });
+        // client's stale history, but never retry or bypass server auth. With
+        // no signal the full save below carries the hole without this shot.
+        if (refused !== null) {
+          dispatch({ type: 'EDIT_SAVE_ERROR', payload: refused });
           return;
         }
       }
