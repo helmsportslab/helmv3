@@ -1332,7 +1332,7 @@ features:
         - supabase/migrations/*program_onboarding*.sql
         - supabase/migrations/*organizations*.sql
         # A head coach changes the staff (held, 2026-12-23).
-        - supabase/migrations/20261223235000_golf_staff_changes.sql
+        - supabase/migrations/20261223235500_golf_staff_changes.sql
         # Roster availability: the coach-only reason (held, 2026-10-22).
         - supabase/migrations/*availability_coach_notes*.sql
         # F-05 roster limit and exemptions (held, 2026-11-16).

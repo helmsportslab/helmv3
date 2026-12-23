@@ -9,7 +9,7 @@ Contract IDs:   CH-8516, CH-8033, CH-8034, CH-8035, CH-8221
 Actions:        CTL-P008-133 to 137
 Data impact:    calls golf_team_set_coach_role and golf_team_remove_coach (new,
                 held); spends an invite's one-time mark to cancel it
-Held items:     20261223235000_golf_staff_changes.sql
+Held items:     20261223235500_golf_staff_changes.sql
 ```
 
 ### Added

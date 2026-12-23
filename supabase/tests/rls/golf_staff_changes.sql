@@ -1,5 +1,5 @@
 -- pgTAP contract for changing a coach's role and taking a coach off the staff
--- (20261223235000_golf_staff_changes.sql).
+-- (20261223235500_golf_staff_changes.sql).
 
 BEGIN;
 \ir _helpers.sql

@@ -1,4 +1,4 @@
--- Undoes 20261223235000_golf_staff_changes.sql: the five functions gone. The
+-- Undoes 20261223235500_golf_staff_changes.sql: the five functions gone. The
 -- file changed no row, so none is put back; a coach removed or changed since
 -- stays as the head coach left them.
 --

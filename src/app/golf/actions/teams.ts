@@ -3240,7 +3240,7 @@ export async function declinePendingAssistantCoach(
 
 const STAFF_CHANGE_NOT_READY = "Changing the staff isn't ready yet. Nothing was changed.";
 
-/** What the database says when it refuses a staff change (20261223235000_golf_staff_changes.sql), in the coach's words. */
+/** What the database says when it refuses a staff change (20261223235500_golf_staff_changes.sql), in the coach's words. */
 function staffChangeRefusal(error: { code?: string; message?: string }): string | null {
   if (error.code === 'PGRST202' || error.code === '42883') return STAFF_CHANGE_NOT_READY;
   if (error.message?.includes('staff_change_self')) return "You can't change your own place on the staff. Another head coach can.";
@@ -3273,7 +3273,7 @@ async function changeStaff(
   if (nameError) await logServerError(`staff change: name read failed: ${describeError(nameError)}`, where, 'warning');
 
   const supabase = await createClient();
-  // Not in the generated types until 20261223235000 is applied.
+  // Not in the generated types until 20261223235500 is applied.
   const call = supabase as unknown as {
     rpc: (name: string, args: Record<string, string>) => PromiseLike<{ error: { code?: string; message?: string } | null }>;
   };
