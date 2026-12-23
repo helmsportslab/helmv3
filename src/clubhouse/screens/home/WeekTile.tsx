@@ -114,7 +114,7 @@ export function WeekTile({
               )}
             </span>
             {calendar ? (
-              <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d)} />
+              <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d)} />
             ) : (
               <span className="ch-sr-only">{dayWords(d)}</span>
             )}

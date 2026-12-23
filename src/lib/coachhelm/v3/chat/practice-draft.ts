@@ -13,6 +13,7 @@ import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { sendMessage } from '@/app/actions/messages';
 import { pluralize } from '@/lib/utils';
+import { logServerError } from '@/lib/server-error-logger';
 import { createClient } from '@/lib/supabase/server';
 import { getAppBaseUrl } from '@/lib/app-base-url';
 
@@ -124,7 +125,8 @@ async function withOwnNames(ctx: CoachChatContext, reads: readonly ToolEnvelope[
   const drillsOf = (e: ToolEnvelope) => (e.detail as { drills?: Drill[] } | undefined)?.drills ?? [];
   const unnamed = [...new Set(reads.flatMap(drillsOf).filter((d) => d.title === TITLE_LEFT_OUT && d.ref.startsWith('team:')).map((d) => d.ref.slice(5)))];
   if (!unnamed.length) return [...reads];
-  const { data } = await practiceTables(await createClient()).from('golf_team_drills').select('id, name').eq('team_id', ctx.team_id).in('id', unnamed);
+  const { data, error } = await practiceTables(await createClient()).from('golf_team_drills').select('id, name').eq('team_id', ctx.team_id).in('id', unnamed);
+  if (error) void logServerError(`plan card drill names failed: ${error.message}`, { action: 'coachhelm.ask.plan_card', feature: 'coachhelm_chat', userId: ctx.user_id, errorCode: error.code, handled: true });
   const names = new Map(((data ?? []) as Array<{ id: string; name: string }>).map((d) => [`team:${d.id}`, d.name]));
   return reads.map((e) => (drillsOf(e).length ? { ...e, detail: { ...(e.detail as object), drills: drillsOf(e).flatMap((d) => (d.title !== TITLE_LEFT_OUT ? [d] : names.has(d.ref) ? [{ ...d, title: names.get(d.ref)! }] : [])) } } : e));
 }

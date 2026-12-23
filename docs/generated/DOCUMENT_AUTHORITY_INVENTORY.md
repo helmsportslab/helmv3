@@ -1216,7 +1216,9 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-23-phone-search.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-photo-glide-timer.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-shared-pieces-third-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-sheet-back-after-reload.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-team-hub-board.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-team-hub-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-team-hub-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
@@ -2230,6 +2232,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-rd009-poll-votes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-unsent-work-and-sign-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-open-at-first-unread-and-plain-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-seen-by-start.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-swipe-follows-one-finger.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-unread-search-and-who-is-on-the-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
@@ -2478,6 +2481,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-badge-posts-not-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-says-what-is-true.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-trip-dates-and-tasks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |

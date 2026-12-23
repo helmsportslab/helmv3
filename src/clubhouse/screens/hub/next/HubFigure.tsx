@@ -15,8 +15,8 @@ const ease = chBezier(CH_EASE_IOS);
 const easeOut = chBezier(CH_EASE_OUT);
 
 /**
- * The board's count (CH_HUB_SLIPS): `tile` is the tile's place in the board's arrival (its own rise starts at
- * tileStartMs + tile x tileStepMs, and the count starts countStartMs after that); `first` is the hub's first view in a
+ * The board's count (CH_HUB_SLIPS): `tile` is the tile's place on the board (its count starts at
+ * tileStartMs + tile x tileStepMs, plus countStartMs: the tiles themselves are on screen from the first frame); `first` is the hub's first view in a
  * session. Off the first view the value shows at once, and a later change counts old to new over the marks beat.
  */
 export type HubSlipsCount = { tile: number; first: boolean };
