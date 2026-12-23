@@ -2073,3 +2073,5 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "
 
 -- Confirmed squad (HELD 20261223200000).
 REVOKE ALL ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";

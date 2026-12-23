@@ -2997,3 +2997,29 @@ $$;
 ALTER FUNCTION "helm_private"."golf_confirmed_squad_lock"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() IS 'Refuses a change to who is entered, the courses, the coach''s picks, the rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way to change them.';
+
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_content_reports_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- The message row decides, not the copies the report carries.
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = NEW.message_id
+      AND p.user_id = NEW.reporter_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    RAISE EXCEPTION 'Message not found' USING errcode = 'P0002';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_content_reports_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_content_reports_seat_start"() IS 'Before insert on golf_content_reports: a message from before the reporter''s own start in the conversation (sees_from) cannot be reported, so its text is never copied into a report they can read.';

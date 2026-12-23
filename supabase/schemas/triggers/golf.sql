@@ -311,3 +311,6 @@ CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR 
 CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_selections" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'player_id', 'selection_type', 'coach_reasoning');
 
 CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER UPDATE OF "selection_slots_total", "selection_slots_coach_pick", "num_rounds", "course_id", "course_name" ON "public"."golf_qualifiers" FOR EACH ROW WHEN ((("old"."selection_state" = 'selected'::"text") AND ("new"."selection_state" = 'selected'::"text") AND (("old"."selection_slots_total" IS DISTINCT FROM "new"."selection_slots_total") OR ("old"."selection_slots_coach_pick" IS DISTINCT FROM "new"."selection_slots_coach_pick") OR ("old"."num_rounds" IS DISTINCT FROM "new"."num_rounds") OR ("old"."course_id" IS DISTINCT FROM "new"."course_id") OR ("old"."course_name" IS DISTINCT FROM "new"."course_name")))) EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"();
+
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();
