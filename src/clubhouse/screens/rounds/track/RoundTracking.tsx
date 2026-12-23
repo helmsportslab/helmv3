@@ -504,6 +504,7 @@ export function RoundTracking(props: RoundTrackingProps) {
         <PenaltySheet
           open={t.showPenaltyModal}
           holeNumber={hole.number}
+          currentShot={t.currentShot}
           penaltyType={t.penaltyType}
           penaltyOrigin={t.state.penaltyOrigin}
           lastEnteredShot={t.shotHistory[t.shotHistory.length - 1] ?? null}

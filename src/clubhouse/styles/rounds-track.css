@@ -1483,6 +1483,15 @@ path.ch-rt-map__shot {
 .ch-rt-opts + .ch-rt-drop {
   margin-top: var(--ch-space-4);
 }
+.ch-rt-pen__next {
+  margin: var(--ch-space-4) 0 0;
+  font: var(--ch-type-body);
+  font-weight: 600;
+  color: var(--ch-text-primary);
+}
+.ch-rt-pen__next:empty {
+  margin: 0;
+}
 .ch-rt-opts__k {
   margin: 0 0 2px;
   font: var(--ch-type-caption);

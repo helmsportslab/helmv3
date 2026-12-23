@@ -1,5 +1,5 @@
 import type { ChReviewHole, ChRoundReview } from '../../../data/round-review-shape';
-import { formatFixed, formatSigned, NO_DATA } from '../../../lib/format';
+import { formatFixed, formatSigned, NO_DATA, partsThatAddUp } from '../../../lib/format';
 import { kickerDay, TYPE_LABEL } from '../labels';
 import { flow, headline, resultOf } from '../round-insights';
 
@@ -13,6 +13,13 @@ import { flow, headline, resultOf } from '../round-insights';
 
 /** The notation on a hole: a circle is a birdie, a double circle an eagle or better, a square a bogey, a double square a double bogey or worse. */
 export type CardMark = 'eagle' | 'birdie' | 'bogey' | 'double';
+
+/** The round's strokes gained as every figure on the review prints it: the four legs add up to the total shown (RND-C49). */
+export function shownStrokesGained(sg: ChRoundReview['strokesGained']): ChRoundReview['strokesGained'] {
+  if (!sg) return null;
+  const { total, tee, approach, around, putting } = sg;
+  return { ...sg, ...partsThatAddUp(total, { tee, approach, around, putting }) };
+}
 
 /** A hole's mark, or null for a par and for a hole with no score or no par. */
 export function markOf(score: number | null, par: number | null): CardMark | null {
@@ -129,8 +136,9 @@ export function buildCard(r: ChRoundReview, who: CardWho = {}): CardModel {
   const all = bands.flatMap((b) => b.holes);
   const scored = all.filter((h) => h.score != null).length;
   const parTotal = sumOf(all, 'par') ?? (r.score != null && r.toPar != null ? r.score - r.toPar : null);
-  const sg = r.strokesGained
-    ? { total: r.strokesGained.total, legs: SG_LEGS.map(([k, label, short]) => ({ label, short, value: r.strokesGained![k] })) }
+  const sgShown = shownStrokesGained(r.strokesGained);
+  const sg = sgShown
+    ? { total: sgShown.total, legs: SG_LEGS.map(([k, label, short]) => ({ label, short, value: sgShown[k] })) }
     : null;
   const date = kickerDay(r.date);
   return {
@@ -166,7 +174,7 @@ export function storyLine(r: ChRoundReview): string | null {
   const best = points.length ? points.reduce((a, b) => (b.delta < a.delta || (b.delta === a.delta && b.n < a.n) ? b : a)) : null;
   if (best && best.delta < 0) clauses.push(`Best on hole ${best.n}, ${best.result === 'eagle' ? 'an eagle or better' : 'a birdie'}`);
   if (r.putts != null && r.holesPlayed > 0) clauses.push(`${r.putts} putts, ${formatFixed(r.putts / r.holesPlayed, 1)} a hole`);
-  const sg = r.strokesGained;
+  const sg = shownStrokesGained(r.strokesGained);
   const shown = headline(r) ?? '';
   if (sg) {
     const legs = SG_LEGS.map(([k, label]) => [label, sg[k]] as [string, number | null]).filter((l): l is [string, number] => l[1] != null && l[1] > 0);

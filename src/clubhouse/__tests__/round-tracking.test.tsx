@@ -283,6 +283,30 @@ describe('Round tracking: undo, penalty, moving between holes', () => {
       await waitFor(() => expect(onHoleComplete).toHaveBeenCalledWith(0, expect.objectContaining({ score: 5, penaltyStrokes: 1 })));
     });
 
+    it.each([
+      [/Lost ball/, 'Driver', 'driver'],
+      [/Out of bounds/, 'Non-driver', 'non_driver'],
+    ] as const)('%s off a par 4 tee: asks the club before it adds, and saves the one picked (RND-C14)', async (type, club, saved) => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ onSaveShot });
+      const sheet = await openPenalty(user, type);
+      const add = sheet.getByRole('button', { name: 'Add 1 stroke' });
+      expect(add).toBeDisabled();
+      expect(sheet.queryByRole('radiogroup', { name: 'Where you play from now' })).toBeNull();
+      await user.click(sheet.getByRole('radio', { name: club }));
+      expect(sheet.getByText('You’ll be hitting 3.')).toBeInTheDocument();
+      await user.click(add);
+      await sheetGone();
+      expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.isPenalty, s.clubType])).toEqual([[1, false, saved], [2, true, 'non_driver']]);
+    });
+
+    it('names the shot in the water and ends with the stroke that comes next (RND-C15)', async () => {
+      const { user } = setup({ initialShots: [{ ...TEE, result: 'other' as const }], initialShotNumber: 2 });
+      const sheet = await openPenalty(user, /Water hazard/);
+      expect(sheet.getByText('Hole 1 · Shot 1')).toBeInTheDocument();
+      expect(sheet.getByText('You’ll be hitting 3.')).toBeInTheDocument();
+    });
+
     it('unplayable from the fairway: asks which stroke it was before it will add anything', async () => {
       const onSaveShot = vi.fn((_shot: ShotRecord) => true);
       const { user } = setup({ initialShots: [TEE], initialShotNumber: 2, onSaveShot });

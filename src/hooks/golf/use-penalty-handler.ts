@@ -198,15 +198,18 @@ export function usePenaltyHandler({
     dispatch({ type: 'SHOW_PENALTY_MODAL' });
   }, [dispatch]);
 
-  /** `drop` is for a water / unplayable shot not entered yet: the shot is written with its penalty. */
-  const confirmPenalty = useCallback((drop: PenaltyDrop | null = null) => {
+  /**
+   * `drop` is for a water / unplayable shot not entered yet: the shot is written with its penalty. `usedDriver` is the
+   * club the sheet asked for on a lost or out of bounds tee shot not entered yet (RND-C14).
+   */
+  const confirmPenalty = useCallback((drop: PenaltyDrop | null = null, usedDriver: boolean | null = state.usedDriver) => {
     if (!state.penaltyType) return;
     if (state.shotHistory.some(s => s.result === 'hole')) return;
 
     const penaltyType = state.penaltyType as PenaltyType;
     const notEntered = state.penaltyOrigin === 'here';
     let errantStroke: ShotRecord | undefined;
-    if (notEntered && STROKE_AND_DISTANCE_PENALTIES.has(penaltyType)) errantStroke = buildErrantStroke(state, currentHole);
+    if (notEntered && STROKE_AND_DISTANCE_PENALTIES.has(penaltyType)) errantStroke = buildErrantStroke({ ...state, usedDriver }, currentHole);
     else if (notEntered && drop) errantStroke = buildDroppedStroke(state, currentHole, drop);
     // A drop penalty with no shot before it and no drop named would score the hole a stroke short: write nothing.
     else if (notEntered) return;

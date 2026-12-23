@@ -42,7 +42,7 @@ import { StatTerm } from '../../ui/StatTerm';
 import { Tooltip } from '../../ui/Tooltip';
 import { PuttingViz, ScoreFlow, ShotTrail, TeeToGreen } from './RoundZones';
 import { checkedRecap } from './recap-check';
-import { hasCard } from './card/card-model';
+import { hasCard, shownStrokesGained } from './card/card-model';
 import { useJustSubmitted } from './card/just-submitted';
 import { RoundCard } from './card/RoundCard';
 import { useRoundRecap } from './use-round-recap';
@@ -90,7 +90,7 @@ const SG_LEGS: Array<[keyof Omit<NonNullable<ChRoundReview['strokesGained']>, 't
  * sets (its largest value rounded up, at least 1). A round posted without shots has none, and says so in one line.
  */
 function StrokesGained({ review: r, onRetry, retrying }: { review: ChRoundReview; onRetry: () => void; retrying: boolean }) {
-  const sg = r.strokesGained;
+  const sg = shownStrokesGained(r.strokesGained);
   if (!sg)
     return (
       <p className="ch-rv-nosg" data-ch-code="CH-11313">
@@ -267,7 +267,7 @@ function HoleCard({
             {[
               strokes ? `${plural(strokes, 'shot')}` : null,
               hole.putts != null ? `${plural(hole.putts, 'putt')}` : null,
-              hole.penalties ? `${hole.penalties} penalty` : null,
+              hole.penalties ? plural(hole.penalties, 'penalty', 'penalties') : null,
             ]
               .filter(Boolean)
               .join(' · ') || 'Scored as a total'}
@@ -728,7 +728,7 @@ export function RoundReview({
           title="The round"
           read={
             <>
-              <ZoneBig value={formatToPar(r.toPar)} tone={changeVerdict(r.toPar, true, 0)} />
+              {/* The score and to par stand in the header, and the card's Total: not a third time here (RND-C49). */}
               <div className="ch-znlines">
                 {/* W47: the card's Out and In cells say this when it is drawn. */}
                 {!hasCard(r) && r.holesPlayed === 18 && r.front.score != null && r.back.score != null && (
@@ -927,7 +927,7 @@ export function RoundReview({
                       </span>
                       {r.strokesGained?.putting != null && (
                         <span>
-                          Strokes gained <b>{formatSigned(r.strokesGained.putting)}</b>
+                          Strokes gained <b>{formatSigned(shownStrokesGained(r.strokesGained)!.putting)}</b>
                         </span>
                       )}
                     </div>

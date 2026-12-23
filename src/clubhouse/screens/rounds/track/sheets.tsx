@@ -61,11 +61,14 @@ function Choice({ checked, title, detail, onPick }: { checked: boolean; title: s
  * ask the same, and for a shot not entered yet also where the ball was dropped:
  * the penalty used to be written alone and the hole scored a stroke short.
  * When the last entered shot finished in play it could be either, so Add waits
- * for the answer. usePenaltyHandler builds the records.
+ * for the answer. A par 4 or 5 tee shot not entered yet is also asked Driver or Non-driver, whichever penalty it is
+ * (RND-C14). The head names the shot and the last line says what the next stroke will be (RND-C15).
+ * usePenaltyHandler builds the records.
  */
 export function PenaltySheet({
   open,
   holeNumber,
+  currentShot,
   penaltyType,
   penaltyOrigin,
   lastEnteredShot,
@@ -80,6 +83,8 @@ export function PenaltySheet({
 }: {
   open: boolean;
   holeNumber: number;
+  /** The stroke the player is on: the number a shot not entered yet would take. */
+  currentShot: number;
   penaltyType: string | null;
   penaltyOrigin: PenaltyOrigin;
   lastEnteredShot: ShotRecord | null;
@@ -91,8 +96,8 @@ export function PenaltySheet({
   usedDriver: boolean | null;
   pref: DistancePreference;
   dispatch: Dispatch<ShotAction>;
-  /** `drop` is set for a water / unplayable shot that was not entered yet. */
-  onConfirm: (drop: PenaltyDrop | null) => void;
+  /** `drop` is set for a water / unplayable shot that was not entered yet; `usedDriver` is the club of a tee shot that was not. */
+  onConfirm: (drop: PenaltyDrop | null, usedDriver: boolean | null) => void;
 }) {
   const close = () => dispatch({ type: 'CLOSE_PENALTY_MODAL' });
   const dropId = useId();
@@ -119,9 +124,13 @@ export function PenaltySheet({
   const undecided = isDrop && entered !== null && entered.result !== 'other' && !originPicked;
   const fromHere = penaltyOrigin === 'here' || !entered;
   const askDrop = isDrop && fromHere && !undecided;
-  const askClub = askDrop && currentLie === 'tee' && par !== 3;
+  /** The sheet writes the shot as well as its penalty: it was hit from here and isn't on the card yet. */
+  const addsShot = askDrop || (!!penaltyType && !isDrop && fromHere);
+  const askClub = addsShot && currentLie === 'tee' && par !== 3;
   const drop = askDrop ? readDrop() : null;
-  const ready = !!penaltyType && !undecided && (!askDrop || (drop !== null && (!askClub || driver !== null)));
+  const ready = !!penaltyType && !undecided && (!askDrop || drop !== null) && (!askClub || driver !== null);
+  // Which shot this is about, once it can only be one: a ball that finished in play could be that shot or the next.
+  const about = undecided || (!penaltyType && entered !== null && entered.result !== 'other') ? null : fromHere ? currentShot : entered.shotNumber;
 
   function readDrop(): PenaltyDrop | null {
     if (!dropSpot) return null;
@@ -146,13 +155,13 @@ export function PenaltySheet({
       open={open}
       onClose={close}
       title="Add a penalty stroke"
-      description={`Hole ${holeNumber}`}
+      description={about ? `Hole ${holeNumber} · Shot ${about}` : `Hole ${holeNumber}`}
       icon={FlagTriangleRight}
       code="CH-11503"
       footer={
         <>
           <Button data-ctl="CTL-P011-163" variant="ghost" onClick={close}>Cancel</Button>
-          <Button data-ctl="CTL-P011-164" variant="primary" feel="press" disabled={!ready} onClick={() => onConfirm(drop)}>{askDrop ? 'Add shot and penalty' : 'Add 1 stroke'}</Button>
+          <Button data-ctl="CTL-P011-164" variant="primary" feel="press" disabled={!ready} onClick={() => onConfirm(drop, driver)}>{askDrop ? 'Add shot and penalty' : 'Add 1 stroke'}</Button>
         </>
       }
     >
@@ -184,7 +193,7 @@ export function PenaltySheet({
           )}
         </div>
       )}
-      {askDrop && (
+      {(askDrop || askClub) && (
         <div className="ch-rt-drop">
           {askClub && (
             <div className="ch-rt-sub">
@@ -200,17 +209,19 @@ export function PenaltySheet({
               />
             </div>
           )}
-          <div className="ch-rt-sub">
-            <em>Where you play from now</em>
-            <Seg
-              label="Where you play from now"
-              cols={3}
-              value={dropSpot}
-              onChange={setDropSpot}
-              options={DROP_SPOTS.map((s) => ({ value: s, label: s === 'same' ? 'Same spot' : LIE_LABEL[s] }))}
-            />
-          </div>
-          {dropSpot && dropSpot !== 'same' && (
+          {askDrop && (
+            <div className="ch-rt-sub">
+              <em>Where you play from now</em>
+              <Seg
+                label="Where you play from now"
+                cols={3}
+                value={dropSpot}
+                onChange={setDropSpot}
+                options={DROP_SPOTS.map((s) => ({ value: s, label: s === 'same' ? 'Same spot' : LIE_LABEL[s] }))}
+              />
+            </div>
+          )}
+          {askDrop && dropSpot && dropSpot !== 'same' && (
             <div className="ch-rt-sub">
               <label htmlFor={dropId}>Distance left after the drop</label>
               <div className="ch-rt-dist">
@@ -221,6 +232,9 @@ export function PenaltySheet({
           )}
         </div>
       )}
+      <p className="ch-rt-pen__next" role="status">
+        {ready ? `You’ll be hitting ${currentShot + (addsShot ? 2 : 1)}.` : ''}
+      </p>
     </Modal>
   );
 }
