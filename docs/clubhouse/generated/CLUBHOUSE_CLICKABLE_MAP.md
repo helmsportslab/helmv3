@@ -147,7 +147,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
-- CTL-P001-042 23 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
+- CTL-P001-042 28 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx`
 
@@ -214,16 +214,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/HomeActions.tsx`
 
-- CTL-P002-019 31 `Button` "Message team" (button, href)
-- CTL-P002-020 34 `Button` "New event" (button, href)
-- CTL-P002-021 41 `Button` "Message team" (button, href)
-- CTL-P002-022 44 `Button` "New event" (button, href)
+- CTL-P002-019 34 `Button` "Message team" (button, href)
+- CTL-P002-020 37 `Button` "New event" (button)
+- CTL-P002-021 44 `Button` "Message team" (button, href)
+- CTL-P002-022 47 `Button` "New event" (button)
 
 ### `src/clubhouse/screens/home/HomeBoard.tsx`
 
-- CTL-P002-091 28 `Button` "New event" (button, href)
-- CTL-P002-092 39 `Button` "Invite players" (button, href)
-- CTL-P002-107 50 `Button` "Start your first round" (button, href)
+- CTL-P002-091 27 `Button` "New event" (button)
+- CTL-P002-092 38 `Button` "Invite players" (button, href)
+- CTL-P002-107 49 `Button` "Post your first round" (button, href)
 
 ### `src/clubhouse/screens/home/HomeTile.tsx`
 
@@ -250,7 +250,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/PlayerHome.tsx`
 
-- CTL-P002-108 121 `FirstRoundButton` "Start your first round…" (button) CH-2212
+- CTL-P002-108 121 `FirstRoundButton` "Post your first round …" (button) CH-2212
 
 ### `src/clubhouse/screens/home/PlayerPills.tsx`
 
@@ -3250,10 +3250,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Button.tsx`
 
-- forwards 168 `Link` "{label}" (link, href)
-- forwards 174 `button` "{label}" (button, onClick, onPointerDown)
-- forwards 269 `Link` "{label}" (link, href)
-- forwards 280 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 174 `Link` "{label}" (link, href)
+- forwards 180 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 275 `Link` "{label}" (link, href)
+- forwards 286 `button` "{label}" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/ui/Checkbox.tsx`
 
