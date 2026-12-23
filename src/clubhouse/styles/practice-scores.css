@@ -18,6 +18,13 @@
 .ch-cpv-ply .art > .ch-prc-score__note {
   padding: var(--ch-space-2) var(--ch-space-4) var(--ch-space-3);
 }
+/* The card on its own (scores with no stop to sit on): the space the other cards bring with their headers. */
+.ch-prc-score.is-player {
+  padding: var(--ch-space-3) var(--ch-space-4);
+}
+.ch-cpv-ply .art.is-player > .ch-prc-score__note {
+  padding: 0;
+}
 .ch-prc-score__what {
   margin: 0;
   font: var(--ch-type-callout);

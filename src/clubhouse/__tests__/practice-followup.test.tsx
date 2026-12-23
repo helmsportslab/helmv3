@@ -83,7 +83,7 @@ describe('PlanFollowUp (RULES F3, F4)', () => {
     planId: 'pl',
     ownWork: { done: 6, of: 8, notDone: [{ name: 'Owen Hart', done: 1, of: 2, overdue: true }] },
     makeups: [{ id: 'm1', name: 'Eli Brooks', due: 'due Fri', state: 'done' }, { id: 'm2', name: 'Lena Park', due: 'due Thu', state: 'open' }],
-    players: [{ id: 'p1', name: 'Eli Brooks' }],
+    players: [{ id: 'p3', name: 'Owen Hart', absent: true }, { id: 'p1', name: 'Eli Brooks', sent: true }],
     today: '2026-12-01',
     lastDue: '2027-01-30',
   };
@@ -95,12 +95,29 @@ describe('PlanFollowUp (RULES F3, F4)', () => {
     expect(screen.getByText('Overdue')).toBeTruthy();
   });
 
+  const pick = (name: string) => fireEvent.change(screen.getByLabelText('Player'), { target: { value: (screen.getByRole('option', { name }) as HTMLOptionElement).value } });
+
   it('counts make-ups done and refuses to send without a due date', async () => {
     render(<PlanFollowUp data={data} />);
     fireEvent.click(screen.getByRole('button', { name: 'Make-ups 1 of 2 done' }));
+    pick('Owen Hart · absent');
     fireEvent.click(screen.getByRole('button', { name: 'Send make-up' }));
     await waitFor(() => expect(screen.getByText('Pick a due date.')).toBeTruthy());
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('practice-22: nobody is picked for the coach, and Send is off until a player without one is', () => {
+    render(<PlanFollowUp data={data} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Make-ups 1 of 2 done' }));
+    const send = () => screen.getByRole('button', { name: 'Send make-up' }) as HTMLButtonElement;
+    expect(screen.getByLabelText('Player').textContent).toContain('Pick a player');
+    expect(send().disabled).toBe(true);
+    pick('Eli Brooks');
+    expect(send().disabled).toBe(true);
+    expect(screen.getByText('Eli already has a make-up from this plan.')).toBeTruthy();
+    pick('Owen Hart · absent');
+    expect(send().disabled).toBe(false);
+    expect(screen.queryByText(/already has a make-up/)).toBeNull();
   });
 
   it('CH-17216 make-ups that didn’t load are never "no make-ups": the sheet says so with Try again, and a new one can still be sent', async () => {
@@ -193,6 +210,25 @@ describe('make-up reads (CH-17215, CH-17216)', () => {
     const none = await loadPlanFollowUp('pl');
     expect(none?.makeupsError).toBeUndefined();
     expect(none?.makeups).toEqual([]);
+  });
+
+  it('practice-22: players marked absent come first, and one who already has a make-up from this plan is marked', async () => {
+    const body = { v: 2, focus: '', notes: '', place: '', arrivalBufferMin: 15, bring: [], players: ['p1', 'p2', 'p3'], groups: [], variants: { main: { blocks: [] }, rain: null } };
+    const names = [['p1', 'Ada'], ['p2', 'Bo'], ['p3', 'Cy']].map(([id, first_name]) => ({ id, first_name, last_name: 'Test' }));
+    const load = (absent: { data?: unknown; error?: unknown }) => {
+      planWith({ data: [{ id: 'mk', for_player_id: 'p2', due_on: '2026-12-04', completed_at: null }] });
+      tables.current = { ...tables.current, golf_practice_plan_versions: { data: { body } }, 'rpc:golf_player_profiles': { data: names }, golf_event_attendance: absent };
+      return loadPlanFollowUp('pl');
+    };
+    const ready = await load({ data: [{ player_id: 'p3' }] });
+    expect((ready as ChPlanFollowUp).players).toEqual([
+      { id: 'p3', name: 'Cy Test', absent: true },
+      { id: 'p1', name: 'Ada Test' },
+      { id: 'p2', name: 'Bo Test', sent: true },
+    ]);
+    // Attendance that won't load only loses the order.
+    const unread = await load({ error: { message: 'down' } });
+    expect((unread as ChPlanFollowUp).players.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 });
 

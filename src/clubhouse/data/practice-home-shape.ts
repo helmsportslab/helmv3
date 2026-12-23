@@ -144,6 +144,8 @@ export interface ChPracticeHome {
 }
 
 export interface ChPlayerPracticeNext {
+  /** The published version on screen (practice-56). */
+  version?: number;
   planHref: string;
   /** PRAC-6: the plan, for the player's own work under the card; and the team's clock, for the stop's end. */
   planId?: string;

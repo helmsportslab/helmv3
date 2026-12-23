@@ -15,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { EmptyState } from '../../ui/States';
 import { stopsAt, type PlayerStop } from '../coachhelm/plan/player/PlayerPractice';
+import { PlanChangeWatch } from '../coachhelm/plan/player/PlanChangeWatch';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { SeeDrill } from './DrillSheet';
 import { StopScore, type PlayerScoring } from './ScoreEntry';
@@ -74,6 +75,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
   return (
     <main className={'ch-page ch-prc ch-prc--ply' + (phone ? ' is-phone' : '') + (next || waiting ? ' has-next' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       {phone && <PhoneTop start heading={false} title="Practice" />}
+      {next?.planId && next.version != null && <PlanChangeWatch planId={next.planId} version={next.version} stops={next.stops} />}
       <header className="ch-prc-h">
         <div>
           <LargeTitle id="ch-prc-title">Practice</LargeTitle>

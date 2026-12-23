@@ -10,6 +10,7 @@ import { relativeAgo } from '../screens/roster/format';
 import { NOTE_TABLE_MISSING_CODES, parseAvailability, type ChAvailability } from './availability';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { readRosterLimit, type RosterExemptReason, type RosterLimit } from '@/lib/golf/roster-limit';
+import { loadPracticeAttendance, type ChPracticeAttendance } from './attendance-counts';
 import {
   classYearLabel,
   displayHandicap,
@@ -61,6 +62,8 @@ export interface ChRosterPlayer {
    * which then show `rounds`.
    */
   roundsAll?: number;
+  /** practice-49: practices they came to this season, of those their attendance was marked at. Null: it didn't load. Absent in fixtures. */
+  practices?: ChPracticeAttendance | null;
   avg: number | null;
   sgPerRound: number | null;
   /** Strokes gained per round by leg over the same rounds as `sgPerRound` (summarizePlayer); null for a leg with too few rounds. */
@@ -269,7 +272,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
   const ids = members.map((m) => m.player.id);
 
   // Rounds, focus areas, goals, this coach's notes and CoachHelm's counts, in parallel.
-  const [wide, focus, goals, notes, helm, availNotes, limitRead] = await Promise.all([
+  const [wide, focus, goals, notes, helm, availNotes, limitRead, practices] = await Promise.all([
     // Strokes gained follows the one estimate policy (stats-sg-mix.ts, S2), applied as the rounds load, so a player's figure is Stats'.
     ids.length
       ? loadSgRounds(supabase, ids, { surface: 'roster', since: lastTenFloor(now) /* the legs' last ten can start before the season */ })
@@ -283,6 +286,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     loadHelm(supabase, input, ids),
     loadAvailabilityNotes(supabase, input.teamId),
     readRosterLimit(supabase, input.teamId, { withExemptions: true }),
+    loadPracticeAttendance(supabase, { teamId: input.teamId, seasonFrom: seasonStartDate(now, tz), tz, now }, (e) => chLogServer('roster', 'practiceAttendance', e, 'teams')),
   ]);
   if (limitRead.error) chLogServer('roster', 'rosterLimit', 'roster limit read failed', 'teams');
   // The season turns in the team's zone (owner decision 9); strokes gained reads the last ten across it (QA-1).
@@ -328,6 +332,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
         : null,
       rounds: s.rounds,
       roundsAll: mine.length,
+      practices: practices ? (practices.get(p.id) ?? { taken: 0, attended: 0, missed: [] }) : null,
       avg: s.avg,
       sgPerRound: sg.total,
       sgLegs: sg.legs,

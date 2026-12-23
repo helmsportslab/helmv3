@@ -61,7 +61,11 @@ export interface ChPlanFollowUp {
   makeups: ChMakeupRow[];
   /** The make-ups read failed (a missing table is not this): `makeups` is unknown, not none (CH-17216). */
   makeupsError?: boolean;
-  players: Array<{ id: string; name: string }>;
+  /**
+   * Who a make-up can go to: players marked absent from this practice first, then by name (practice-22). `sent`: one from this plan is
+   * already theirs, so the sheet doesn't send a second.
+   */
+  players: Array<{ id: string; name: string; absent?: true; sent?: true }>;
   /** The due date's bounds, in the team's zone (the database refuses outside them). */
   today: string;
   lastDue: string;
@@ -79,7 +83,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   }
   const plan = data as { id: string; team_id: string; kind: string; status: string; event_id: string | null; published_version: number | null } | null;
   if (!plan || plan.kind !== 'event' || plan.status !== 'published' || plan.published_version == null || !plan.event_id) return null;
-  const [event, version, lines, marks, makeups, profiles, zone, windows] = await Promise.all([
+  const [event, version, lines, marks, makeups, profiles, zone, windows, away] = await Promise.all([
     sb.from('golf_events').select('start_time').eq('id', plan.event_id).maybeSingle(),
     db.from('golf_practice_plan_versions').select('body').eq('plan_id', plan.id).eq('version', plan.published_version).maybeSingle(),
     db.from('golf_practice_plan_lines').select('player_id, block_id').eq('plan_id', plan.id).eq('version', plan.published_version),
@@ -88,6 +92,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
     readGolfPlayerProfiles(sb, { teamIds: [plan.team_id] }),
     loadTeamZone(sb, plan.team_id, 'practice.followup'),
     readPlanWindows(sb, [plan.event_id]),
+    sb.from('golf_event_attendance').select('player_id').eq('event_id', plan.event_id).eq('attendance_status', 'no_show').limit(200),
   ]);
   if (event.error || version.error || profiles.error) {
     chLogServer('practice.followup', 'context', event.error ?? version.error ?? profiles.error ?? { message: 'context failed' }, 'practice_plans');
@@ -117,6 +122,10 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   const makeupsError = !!makeups.error && !isPracticeMissing(makeups.error.code);
   if (makeupsError) chLogServer('practice.followup', 'make-ups', makeups.error, 'practice_plans');
   const rows = makeups.error ? [] : ((makeups.data ?? []) as Array<{ id: string; for_player_id: string; due_on: string; completed_at: string | null }>);
+  // Unread attendance only loses the order: the list is then by name, as before.
+  if (away.error) chLogServer('practice.followup', 'absent players', away.error, 'practice_plans');
+  const absent = new Set((away.error ? [] : (away.data ?? [])).map((a) => a.player_id));
+  const sent = new Set(rows.map((m) => m.for_player_id));
   const now = Date.now();
   return {
     planId: plan.id,
@@ -124,7 +133,8 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
     ...(ownWorkError ? { ownWorkError: true } : {}),
     ...(makeupsError ? { makeupsError: true } : {}),
     makeups: rows.map((m) => ({ id: m.id, name: name(m.for_player_id), due: dueWords(m.due_on, zone, now), state: m.completed_at ? 'done' : isMakeupOverdue({ dueOn: m.due_on, completedAt: null }, zone, now) ? 'overdue' : 'open' })),
-    players: (live?.players ?? []).map((id) => ({ id, name: name(id) })).sort((a, b) => a.name.localeCompare(b.name)),
+    players: (live?.players ?? []).map((id) => ({ id, name: name(id), ...(absent.has(id) ? { absent: true as const } : {}), ...(sent.has(id) ? { sent: true as const } : {}) }))
+      .sort((a, b) => Number(!!b.absent) - Number(!!a.absent) || a.name.localeCompare(b.name)),
     today: localDay(now, zone),
     lastDue: localDay(now + 60 * 86_400_000, zone),
   };

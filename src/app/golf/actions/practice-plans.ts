@@ -2,10 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { getGolfSessionProfile } from '@/lib/auth/session';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { parsePlanBody, playersInTwoGroups, toSaveBody, twoGroupsWords, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
+import { readPlayerLive } from '@/lib/golf/practice-player-read';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
@@ -78,6 +80,19 @@ async function deletePracticePlanImpl(input: { planId: string }): Promise<Practi
 async function recordPracticePlanOpenImpl(input: { planId: string }): Promise<void> {
   const sb = await createClient();
   await practiceRpc(sb, 'golf_practice_plan_record_open', { p_plan_id: input.planId });
+}
+
+/**
+ * practice-56: the version of a plan its players have now, for a player's page left open during practice. Null when there is no longer
+ * one to follow. It is the same read their page makes, so it answers only for a player on the plan's team.
+ */
+export async function livePlanVersion(input: { planId: string }): Promise<{ ok: true; version: number | null } | { ok: false }> {
+  const session = await getGolfSessionProfile();
+  if (!session?.player) return { ok: false };
+  const { data, error } = await readPlayerLive(await createClient(), { planId: input.planId }, session.player.id);
+  if (error) return { ok: false };
+  const row = (Array.isArray(data) ? data[0] : null) as { version?: number } | null | undefined;
+  return { ok: true, version: row?.version ?? null };
 }
 
 /** New plan's Copy a past practice: a plan the coach can read, for the sheet to copy. RLS answers coaches of its team only. Saves nothing. */
