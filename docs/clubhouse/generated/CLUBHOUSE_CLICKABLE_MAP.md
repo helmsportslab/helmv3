@@ -1529,8 +1529,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
 - CTL-P010-092 35 `button` "More for {title}" (button)
-- CTL-P010-121 148 `button` "{title}" (button, onClick)
-- CTL-P010-093 262 `button` "Post to the team…" (button, onClick)
+- CTL-P010-121 154 `button` "{title}" (button, onClick)
+- CTL-P010-093 268 `button` "Post to the team…" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 
