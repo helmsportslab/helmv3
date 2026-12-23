@@ -15358,12 +15358,12 @@
         {
           "kind": "import_graph",
           "path": "src/lib/golf/tournament-refusals.ts",
-          "anchor": "src/lib/moderation/word-filter"
+          "anchor": "src/lib/moderation/refusal-message"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/tournaments/refusals.ts",
-          "anchor": "src/lib/moderation/word-filter"
+          "anchor": "src/lib/moderation/refusal-message"
         }
       ]
     },
