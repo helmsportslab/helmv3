@@ -2,10 +2,10 @@
 
 import { Lock, UserPlus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { lockTournamentLineup, publishTournamentLineup, setTournamentEntries } from '@/app/golf/actions/tournaments';
 import { haptic } from '../../lib/haptics';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
@@ -17,8 +17,9 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
-import { formatToPar, tourDayTime, tourRange } from './format';
+import { andList, formatToPar, tourDayTime, tourRange } from './format';
 import {
+  addPicks,
   bCount,
   CHANCE_WORDS,
   draftOf,
@@ -70,6 +71,9 @@ export function LineupBuilder({ data, load, phone: forced }: LineupBuilderProps)
   });
 }
 
+/** The refusal when the event changed under the open lineup; the page offers the way on (CH-16383). */
+const STALE = { success: false as const, error: 'This event changed while you were picking. Your picks are still on this page.', code: 'stale' };
+
 const STATUS_WORDS: Record<ChTourLineupData['lineup']['status'], string> = { none: 'Not started', draft: 'Draft', published: 'Published', scheduled: 'Scheduled', locked: 'Locked' };
 
 function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean }) {
@@ -83,8 +87,11 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const [asking, setAsking] = useState(false);
   // F-05: which team the spots below show. The B team is offered only once the event can hold one (data.bTeam).
   const [squad, setSquad] = useState<'A' | 'B'>('A');
-  const showB = squad === 'B' && !!draft.b;
   const version = useRef<number | null>(data.version);
+  // The event changed under the open lineup (a save was refused as stale): `ask` offers both ways on, `reading` waits for
+  // the newer lineup the coach asked for.
+  const [clash, setClash] = useState<null | 'ask' | 'reading'>(null);
+  const readFrom = useRef(data);
   const said = useRef('');
   const [announce, setAnnounce] = useState('');
 
@@ -94,9 +101,30 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const player = (id: string) => data.players.find((p) => p.id === id);
   const dirty = !sameDraft(draft, saved);
   const notes = notesOf(draft, data.players, availability);
-  const block = publishBlock(draft, notes, e.format.kind === 'individual' ? undefined : e.format.counting);
-  const short = e.format.kind === 'individual' ? null : shortHanded(draft);
-  const { set, of } = setCount(draft);
+  // An individual event has no team spots: its players are the individuals (and any spot an older save filled).
+  const individual = e.format.kind === 'individual';
+  const block = publishBlock(draft, notes, individual ? 'individual' : e.format.counting);
+  const short = individual ? null : shortHanded(draft);
+  const spots = setCount(draft);
+  // An individual event has no squads, so it offers no B team. One an older save filled still shows and counts, so it can be emptied.
+  const bHeld = draft.b ? draft.b.slots.filter(Boolean).length + (draft.b.alternate ? 1 : 0) : 0;
+  const offerB = !!draft.b && (!individual || bHeld > 0);
+  const showB = squad === 'B' && offerB;
+  const set = individual ? spots.set + draft.individuals.length + bHeld : spots.set;
+  const of = individual ? set : spots.of;
+  // A substitution moves a team spot, and an individual event has none to move.
+  const headLine = editable
+    ? individual ? 'Everyone plays for themselves. Add each player, then publish.' : `${e.format.players} play, ${e.format.counting} count each round. Set each spot, then publish.`
+    : individual ? 'The lineup is locked. Players can’t be added or swapped now.' : 'The lineup is locked. From here a change is a substitution, made round by round on the event.';
+  const setWords = individual ? (
+    <>
+      <span className="ch-num">{set}</span> {pluralWord(set, 'player')}
+    </>
+  ) : (
+    <>
+      <span className="ch-num">{set}</span> of <span className="ch-num">{of}</span> set
+    </>
+  );
 
   const move = (playerId: string, to: LineupTarget) => {
     const next = place(draft, playerId, to);
@@ -109,18 +137,50 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
     setAnnounce(said.current);
   };
 
-  const saveDraft = async () => {
-    if (version.current == null) return { success: false as const, error: 'This event changed since you opened it. Reload it to see the latest, then make your change again.', code: 'stale' };
-    const res = await setTournamentEntries(e.id, entriesOf(draft), version.current);
+  // A confirmed qualifier's team, offered while someone on it isn't in the lineup. Players who have left the team stay out.
+  const from = editable && data.qualifier ? addPicks(draft, data.qualifier.picks.filter((id) => roster.some((p) => p.id === id)), individual) : null;
+  const usePicks = () => {
+    if (!from) return;
+    setDraft(from.draft);
+    haptic('select');
+    said.current = `${andList(from.placed.map((x) => player(x.playerId)?.first ?? 'Player'))} added from the qualifier.`;
+    setAnnounce(said.current);
+  };
+
+  // The newer lineup arrived: it takes the place of the picks the coach chose to leave.
+  useEffect(() => {
+    if (clash !== 'reading' || data === readFrom.current) return;
+    version.current = data.version;
+    setDraft(draftOf(data));
+    setSaved(draftOf(data));
+    setClash(null);
+  }, [clash, data]);
+  const readNewer = () => {
+    readFrom.current = data;
+    setClash('reading');
+    refresh();
+  };
+
+  /** `over`: save whatever the event's version is now, once the coach has said their picks win. */
+  const saveDraft = async (over = false) => {
+    if (version.current == null && !over) {
+      setClash('ask');
+      return STALE;
+    }
+    const res = await setTournamentEntries(e.id, entriesOf(draft), over ? null : version.current);
     if (res.success) {
       version.current = res.data.version;
       setSaved(draft);
+      setClash(null);
       router.refresh();
+    } else if (res.code === 'stale') {
+      setClash('ask');
+      return STALE;
     }
     return res;
   };
 
-  const save = useAction<[], unknown>(
+  const save = useAction<[over?: boolean], unknown>(
     'tournaments.lineup.save',
     saveDraft,
     () => ({ done: 'Lineup saved', failed: 'Couldn’t save the lineup', hint: 'Your changes are still on this page. Try again.', code: 'CH-16062' }),
@@ -134,7 +194,12 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         if (!s.success) return s;
       }
       const res = await publishTournamentLineup(e.id);
-      if (res.success) router.refresh();
+      if (res.success) {
+        // Only when nobody else changed the event in between: their change must still be asked about on the next save.
+        const v = res.data?.version;
+        if (v && v.was === version.current && v.now - v.was <= 1) version.current = v.now;
+        router.refresh();
+      }
       return res;
     },
     () => ({ done: 'Lineup published. The squad is told', failed: 'Couldn’t publish the lineup', hint: 'Nothing was published. Try again.', code: 'CH-16063' }),
@@ -170,11 +235,9 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       </TourWash>
       {/* MO-10 (motion 3 Dec 2026, CH-16690): a player placed or taken out lands on the count with the changed-wash. */}
       <TourWash on={`${set}/${of}`} className="ch-tour-wash--chip">
-        <TourChip>
-          <span className="ch-num">{set}</span> of <span className="ch-num">{of}</span> set
-        </TourChip>
+        <TourChip>{setWords}</TourChip>
       </TourWash>
-      {data.lineup.locksAt && data.lineup.status !== 'locked' && <TourChip tone={overdue ? 'warn' : undefined}>Lock by {tourDayTime(data.lineup.locksAt)}</TourChip>}
+      {data.lineup.locksAt && data.lineup.status !== 'locked' && <TourChip tone={overdue ? 'warn' : undefined}>Lock by {tourDayTime(data.lineup.locksAt, data.timezone)}</TourChip>}
       {editable && short && <TourChip tone="warn">{short}</TourChip>}
       {editable && published && data.lineup.unpublished && !dirty && <TourChip tone="warn">Saved changes aren’t published yet</TourChip>}
       {bSet && bSet.set > 0 && (
@@ -227,7 +290,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         </Button>
       ) : (
         <TourWash on={`${set}/${of}`} className="ch-tour-lu-bar__s">
-          <span className="ch-num">{set}</span> of <span className="ch-num">{of}</span> set
+          {setWords}
         </TourWash>
       )}
       <Button data-ctl="CTL-P016-058" variant="secondary" size="lg" leftIcon={Lock} disabled={busy || set === 0} onClick={() => setAsking(true)} aria={{ label: 'Lock lineup' }}>
@@ -247,7 +310,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-059" href={paths.desk(e.id)}>{e.name}</TourCrumb>}
         eyebrow={`${tourRange(e.startDate, e.endDate)} · ${e.name}`}
         title="Lineup"
-        line={editable ? `${e.format.players} play, ${e.format.counting} count each round. Set each spot, then publish.` : 'The lineup is locked. From here a change is a substitution, made round by round on the event.'}
+        line={headLine}
         meta={meta}
         actions={phone ? undefined : actions}
       />
@@ -256,12 +319,48 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       </p>
       {overdue && data.lineup.locksAt && (
         <p className="ch-tour-lu-hint" data-ch-code="CH-16382">
-          The lock time, {tourDayTime(data.lineup.locksAt)}, has passed. Lock the lineup now; it locks itself when round 1 starts.
+          The lock time, {tourDayTime(data.lineup.locksAt, data.timezone)}, has passed. Lock the lineup now; it locks itself when round 1 starts.
         </p>
       )}
-      {editable && block && set < of && roster.length > 0 && (
+      {editable && clash && (
+        <section className="ch-tour-lu-clash" role="alert" data-ch-code="CH-16383">
+          <div>
+            <b>This event changed while you were picking</b>
+            <p className="ch-tour-lu-hint">Your picks are still here. Save them over the newer lineup, or open the newer one and leave yours.</p>
+          </div>
+          <div className="ch-tour-lu-clash__a">
+            <Button data-ctl="CTL-P016-160" variant="secondary" busy={save.pending} disabled={clash === 'reading' || (busy && !save.pending)} onClick={() => void save.run(true)}>
+              Save my picks
+            </Button>
+            <Button data-ctl="CTL-P016-161" variant="ghost" busy={clash === 'reading'} disabled={busy} onClick={readNewer}>
+              Open the newer lineup
+            </Button>
+          </div>
+        </section>
+      )}
+      {from && data.qualifier && from.placed.length > 0 && (
+        <section className="ch-tour-lu-from" aria-labelledby="ch-tour-lu-from" data-ch-code="CH-16384">
+          <div>
+            <b id="ch-tour-lu-from">{data.qualifier.name}: the team is confirmed</b>
+            <p className="ch-tour-lu-hint">
+              {individual
+                ? `Adds ${andList(from.placed.map((x) => player(x.playerId)?.first ?? 'a player'))}.`
+                : `${andList(from.placed.map((x) => `${player(x.playerId)?.first ?? 'A player'} to ${whereWords(x.to as Parameters<typeof whereWords>[0]).toLowerCase()}`))}.`}
+              {from.left.length > 0 && ` No open spot for ${andList(from.left.map((id) => player(id)?.first ?? 'a player'))}.`}
+            </p>
+          </div>
+          <Button data-ctl="CTL-P016-165" variant="secondary" disabled={busy} onClick={usePicks}>
+            Use the qualifier’s team
+          </Button>
+        </section>
+      )}
+      {editable && data.errors.qualifier && (
+        <InlineNotice code="CH-16385" title="The qualifier’s team didn’t load" body="You can still set the lineup by hand." onRetry={refresh} retrying={refreshing} />
+      )}
+      {editable && block && (individual ? set === bHeld : set < of) && roster.length > 0 && (
         <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
           {block}
+          {individual && bHeld > 0 && ' An individual event doesn’t count the B team.'}
         </p>
       )}
       {data.errors.roster || roster.length === 0 ? (
@@ -281,7 +380,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               ))}
             </ul>
           )}
-          {draft.b && (
+          {offerB && (
             <Segmented<'A' | 'B'>
               label="Team"
               value={squad}
@@ -308,7 +407,8 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                 />
               ) : (
               <>
-              <Section id="ch-tour-lu-slots" title="Playing" meta={`${set} of ${of} spots set`}>
+              {(!individual || spots.set > 0) && (
+              <Section id="ch-tour-lu-slots" title="Playing" meta={`${spots.set} of ${spots.of} spots set`}>
                 <SectionBoundary surface="tournaments.lineup.slots" label="Playing" code="CH-16294">
                   <ol className="ch-tour-lu-slots">
                     {/* MO-10: each spot owns its wash (TourWash), so the spot a player took is the one washed; a swap washes both. */}
@@ -333,9 +433,11 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                   </ol>
                 </SectionBoundary>
               </Section>
-              <Section id="ch-tour-lu-extra" title="Alternate and individuals" meta="The alternate is next in; individuals play for themselves and never count toward the team">
+              )}
+              <Section id="ch-tour-lu-extra" title={individual ? 'Players' : 'Alternate and individuals'} meta={individual ? 'Everyone plays for themselves; there is no team score' : 'The alternate is next in; individuals play for themselves and never count toward the team'}>
                 <SectionBoundary surface="tournaments.lineup.extra" label="Alternate and individuals" code="CH-16294">
                   <div className="ch-tour-lu-extra">
+                    {(!individual || draft.alternate) && (
                     <TourWash as="div" on={draft.alternate} className="ch-tour-lu-extra__row">
                       <span className="ch-tour-lu-lbl">Alternate</span>
                       <Select
@@ -346,8 +448,9 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                         options={[{ value: EMPTY, label: 'None' }, ...roster.map((p) => ({ value: p.id, label: optionLabel(p, draft, availability.get(p.id) ?? p.availability) }))]}
                       />
                     </TourWash>
+                    )}
                     <div className="ch-tour-lu-extra__row">
-                      <span className="ch-tour-lu-lbl">Individuals</span>
+                      <span className="ch-tour-lu-lbl">{individual ? 'Playing' : 'Individuals'}</span>
                       <div className="ch-tour-lu-extra__ind">
                         {draft.individuals.length === 0 && <span className="ch-tour-lu-muted">None</span>}
                         {draft.individuals.map((id) => (
@@ -380,7 +483,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                     {roster.map((p) => {
                       const c = stats.get(p.id);
                       const w = whereIs(draft, p.id);
-                      const target = nextOpen(draft, showB ? 'B' : 'A');
+                      const target: LineupTarget | null = individual && !showB ? { kind: 'individual' } : nextOpen(draft, showB ? 'B' : 'A');
                       return (
                         <li key={p.id} className="ch-tour-lu-r">
                           <Avatar name={p.name} size="sm" />
@@ -423,7 +526,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         width={440}
         icon={Lock}
         title="Lock the lineup?"
-        description={`${placedIds(draft).length ? `${set} of ${of} spots are set. ` : ''}Once it is locked, a change is a substitution made round by round. This can’t be undone from here.`}
+        description={`${placedIds(draft).length ? individual ? `${plural(set, 'player is', 'players are')} entered. ` : `${set} of ${of} spots are set. ` : ''}Once it is locked, ${individual ? 'players can’t be added or swapped' : 'a change is a substitution made round by round'}. This can’t be undone from here.`}
         footer={
           <>
             <Button data-ctl="CTL-P016-064" variant="ghost" onClick={() => setAsking(false)}>

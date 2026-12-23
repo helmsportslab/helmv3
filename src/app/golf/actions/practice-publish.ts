@@ -4,12 +4,12 @@ import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { parsePlanBody, parseVersionBody, restoreLiveBody, toSaveBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, parsePlanBody, parseVersionBody, restoreLiveBody, toSaveBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { freezeDrills, layoutDrillRefs, sameDrills, type LibDrillFreezeRow, type TeamDrillFreezeRow } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { fanOutPracticePlan } from '@/lib/golf/practice-fanout';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
-import { runPracticePublish, type PublishInput } from '@/lib/golf/practice-publish-core';
+import { checkForPublish, runPracticePublish, type PublishInput } from '@/lib/golf/practice-publish-core';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
 import { logServerError } from '@/lib/server-error-logger';
 import type { PracticeResult } from './practice-plans';
@@ -81,9 +81,24 @@ async function discardPracticePlanEditsImpl(input: { planId: string; expectedVer
   // Read before anything is written: a bank that can't be read can't show the republish would leave the drills as players have them.
   const drillsMoved = await drillsChangedSincePublish(sb, row.team_id, live, (version as { body: unknown }).body);
   if (drillsMoved === null) return { success: false, error: FAILED, code: 'CH-17003' };
+  // What players have goes back into the layout it came from. A switch that never reached them (its publish failed) is undone first,
+  // or the dry plan would be saved over the rain one. A layout that is gone since leaves the one that is on (PRAC-C12).
+  let variant: PlanVariant = row.active_variant === 'rain' ? 'rain' : 'main';
+  let expectedVersion = input.expectedVersion;
+  const frozenAs = (version as { body: { variant?: unknown } }).body.variant;
+  const sentFrom: PlanVariant = frozenAs === 'rain' || frozenAs === 'main' ? frozenAs : variant;
+  if (sentFrom !== variant && draft.variants[sentFrom]) {
+    const back = await practiceRpc(sb, 'golf_practice_plan_set_variant', { p_plan_id: row.id, p_expected_version: expectedVersion, p_variant: sentFrom });
+    if (back.error) {
+      const m = practiceErrorOf(back.error.message);
+      return { success: false, error: m.token === 'practice_plan_stale' ? m.message : FAILED, code: 'CH-17003', stale: m.token === 'practice_plan_stale' };
+    }
+    variant = sentFrom;
+    expectedVersion = Number(back.data);
+  }
   // A player who left since the publish would make the save refuse the whole body: they come out, as on every save.
-  const body = await withActiveRoster(sb, { planId: row.id }, restoreLiveBody(draft, live, (lines ?? []) as Array<{ block_id: string; player_id: string; line: string }>, row.active_variant === 'rain' ? 'rain' : 'main'), 'practice.discardEdits');
-  const saved = await practiceRpc(sb, 'golf_practice_plan_save', { p_event_id: null, p_plan_id: row.id, p_expected_version: input.expectedVersion, p_title: (version as { title: string }).title, p_step: row.step ?? 'blocks', p_body: toSaveBody(body) });
+  const body = await withActiveRoster(sb, { planId: row.id }, restoreLiveBody(draft, live, (lines ?? []) as Array<{ block_id: string; player_id: string; line: string }>, variant), 'practice.discardEdits');
+  const saved = await practiceRpc(sb, 'golf_practice_plan_save', { p_event_id: null, p_plan_id: row.id, p_expected_version: expectedVersion, p_title: (version as { title: string }).title, p_step: row.step ?? 'blocks', p_body: toSaveBody(body) });
   if (saved.error) {
     const m = practiceErrorOf(saved.error.message);
     return { success: false, error: m.token === 'practice_plan_stale' ? m.message : FAILED, code: 'CH-17003', stale: m.token === 'practice_plan_stale' };
@@ -105,6 +120,49 @@ async function discardPracticePlanEditsImpl(input: { planId: string; expectedVer
   return { success: true, version: pubRow?.published_version ?? savedRow.plan_version };
 }
 
+type PlanVariant = 'main' | 'rain';
+const planName = (v: PlanVariant): string => (v === 'rain' ? 'rain plan' : 'dry plan');
+
+/**
+ * PRAC-C12: turns a plan over to its rain layout, or back. On a published plan players get the other layout now, and only those
+ * whose stops change are told, as on any republish. So the layout is checked first, and a plan with other edits waiting is held:
+ * the switch would send them too. A draft only remembers which layout it publishes.
+ */
+async function switchPracticeVariantImpl(input: { planId: string; expectedVersion: number; variant: PlanVariant }): Promise<PracticeResult<{ version: number; recipients: number }>> {
+  const sb = await createClient();
+  const to = planName(input.variant);
+  const no = (error: string, more: { stale?: boolean; unavailable?: boolean } = {}): PracticeResult<never> => ({ success: false, error, code: 'CH-17119', ...more });
+  const FAILED = `Couldn’t switch to the ${to}. Nothing changed.`;
+  if (input.variant !== 'main' && input.variant !== 'rain') return no('Couldn’t switch the plan. Nothing changed.');
+  const { data, error: readError } = await practiceTables(sb).from('golf_practice_plans').select('id, event_id, status, body, version, edited_after_publish, active_variant').eq('id', input.planId).maybeSingle();
+  if (readError) return no(FAILED, { unavailable: isPracticeMissing(readError.code) });
+  const plan = data as { id: string; event_id: string | null; status: string; body: unknown; version: number; edited_after_publish?: boolean | null; active_variant?: string | null } | null;
+  if (!plan) return no('That plan is gone.');
+  if (plan.version !== input.expectedVersion) return no(practiceErrorOf('practice_plan_stale').message, { stale: true });
+  const body = parsePlanBody(plan.body);
+  if (!body) return no('This plan was saved in a newer form.');
+  if (!body.variants.rain) return no('This plan has no rain plan yet. Add one in Edit plan.');
+  if ((plan.active_variant === 'rain' ? 'rain' : 'main') === input.variant) return no(`The ${to} is already on.`, { stale: true });
+  const live = plan.status === 'published';
+  if (live) {
+    if (plan.edited_after_publish) return no('Publish or discard your other edits first. The switch would send them to players too.');
+    const check = await checkForPublish(sb, plan, activeBody(body, input.variant));
+    if (!check.ok) return no(check.failure.invalid ? `Fix the ${to} first. ${check.failure.error}` : FAILED);
+  }
+  const switched = await practiceRpc(sb, 'golf_practice_plan_set_variant', { p_plan_id: plan.id, p_expected_version: input.expectedVersion, p_variant: input.variant });
+  if (switched.error) {
+    const m = practiceErrorOf(switched.error.message);
+    return no(m.token ? m.message : FAILED, { stale: m.token === 'practice_plan_stale', unavailable: isPracticeMissing(switched.error.code) });
+  }
+  const version = Number(switched.data);
+  const sent = live ? await runPracticePublish(sb, { planId: plan.id, expectedVersion: version, notify: 'now' }, (args) => practiceRpc(sb, 'golf_practice_plan_publish', args)) : null;
+  revalidatePath(`/golf/dashboard/practice/plan/${plan.id}`);
+  revalidatePath('/golf/dashboard/practice');
+  // The two writes are separate, so this one can fail alone: say who has what, and what finishes it.
+  if (sent && !sent.success) return no(`The ${to} is on, but players still have the ${planName(input.variant === 'rain' ? 'main' : 'rain')}. Publish to send it.`, { stale: true });
+  return sent ? { success: true, version: sent.version, recipients: sent.recipients } : { success: true, version, recipients: 0 };
+}
+
 const DRILLS_MOVED_NOTE = 'Edits discarded. A drill in this plan changed in your library since you published, so the plan still shows Edits not published. Players keep the drill as they have it until you publish again.';
 
 /**
@@ -121,7 +179,7 @@ async function drillsChangedSincePublish(sb: Awaited<ReturnType<typeof createCli
   const none = { data: [], error: null };
   const [team, lib] = await Promise.all([
     // chunk-audit-bounded: drills referenced by one practice plan
-    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, kind, minutes, players, equipment, setup, goal, scoring, levels, tags, media_url, diagram').eq('team_id', teamId).in('id', teamIds) : Promise.resolve(none),
+    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, kind, minutes, players, equipment, setup, goal, scoring, levels, tags, media_url, diagram, score_format').eq('team_id', teamId).in('id', teamIds) : Promise.resolve(none),
     // chunk-audit-bounded: drills referenced by one practice plan
     libIds.length ? practiceTables(sb).from('golf_drills').select('id, title, category, duration_min, description, tags, video_url').in('id', libIds) : Promise.resolve(none),
   ]);
@@ -129,7 +187,10 @@ async function drillsChangedSincePublish(sb: Awaited<ReturnType<typeof createCli
     await logServerError(`discard edits: reading the drills failed: ${(team.error ?? lib.error)?.message}`, { action: 'practice.discardEdits', featureArea: 'practice_plans' }, 'warning');
     return null;
   }
-  return !sameDrills(frozen, freezeDrills((team.data ?? []) as TeamDrillFreezeRow[], (lib.data ?? []) as LibDrillFreezeRow[]));
+  // A version from before scoring was frozen has no `scoreFormat` on its cards, and is still scored by the bank.
+  const cards = frozen as Record<string, { scoreFormat?: unknown } | undefined>;
+  const rows = ((team.data ?? []) as TeamDrillFreezeRow[]).map(({ score_format, ...row }) => ('scoreFormat' in (cards[`team:${row.id}`] ?? {}) ? { ...row, score_format: score_format ?? null } : row));
+  return !sameDrills(frozen, freezeDrills(rows, (lib.data ?? []) as LibDrillFreezeRow[]));
 }
 
 const observedPublish = withAdminObserved('publishPracticePlan', { sport: 'golf', feature: 'practice_plans' }, publishPracticePlanImpl);
@@ -138,9 +199,13 @@ const observedTakeDown = withAdminObserved('takeDownPracticePlan', { sport: 'gol
 export async function publishPracticePlan(input: Parameters<typeof publishPracticePlanImpl>[0]) {
   return observedPublish(input);
 }
+const observedSwitch = withAdminObserved('switchPracticeVariant', { sport: 'golf', feature: 'practice_plans' }, switchPracticeVariantImpl);
 const observedDiscard = withAdminObserved('discardPracticePlanEdits', { sport: 'golf', feature: 'practice_plans' }, discardPracticePlanEditsImpl);
 export async function discardPracticePlanEdits(input: { planId: string; expectedVersion: number }) {
   return observedDiscard(input);
+}
+export async function switchPracticeVariant(input: Parameters<typeof switchPracticeVariantImpl>[0]) {
+  return observedSwitch(input);
 }
 export async function takeDownPracticePlan(input: Parameters<typeof takeDownPracticePlanImpl>[0]) {
   return observedTakeDown(input);

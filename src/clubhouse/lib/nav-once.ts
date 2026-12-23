@@ -24,12 +24,14 @@ let quietUntil = 0;
 /** A link click seen at capture that will start a navigation unless something below swallows it. */
 let candidate: { event: MouseEvent; key: string; at: number; x: number; y: number } | null = null;
 /**
- * Where the tap that started the hold landed, or null when the hold came from code (a push) and covers every tap. A double
+ * Where the tap that started the hold landed, or null when no tap did (a key, a timer) and it covers every tap. A double
  * tap's second tap lands where its first did; a tap somewhere else is a person changing their mind (Stats, then Calendar a
  * moment later), which iOS's tab bar always answers. Measured 2026-11-19 (WebKit desk): with every tap held, Calendar
  * 200 ms after Stats was dropped and the desk stayed on Stats.
  */
 let heldAt: { x: number; y: number } | null = null;
+/** The last tap on a link or button, so a push its handler makes is held where that tap landed (calendar-50). */
+let lastTap: { x: number; y: number; at: number } | null = null;
 /** How far a second tap may land from the first and still be its twin, in CSS px (a fingertip's slop). */
 const TWIN_PX = 24;
 
@@ -51,7 +53,7 @@ export function chNavStarted(href: string, now: number = performance.now()): voi
   if (key === here()) return;
   pending = { key, at: now };
   quietUntil = Math.max(quietUntil, now + DOUBLE_TAP_MS);
-  heldAt = null;
+  heldAt = lastTap && now - lastTap.at < HOLD_MS ? { x: lastTap.x, y: lastTap.y } : null;
 }
 
 /**
@@ -71,6 +73,7 @@ export function chNavOnceReset(): void {
   quietUntil = 0;
   candidate = null;
   heldAt = null;
+  lastTap = null;
 }
 
 function onClickCapture(e: MouseEvent) {
@@ -90,6 +93,8 @@ function onClickCapture(e: MouseEvent) {
     e.stopPropagation();
     return;
   }
+  // `detail` is 0 for a key press or a click from code, which land nowhere.
+  lastTap = e.detail > 0 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const a = control.closest<HTMLAnchorElement>('a[href]');
   if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;

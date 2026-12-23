@@ -9,6 +9,12 @@
   padding-top: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
+.ch-prc-score.is-stop {
+  grid-column: 1 / -1;
+}
+.ch-prc-score.is-stop .ch-prc-score__row {
+  padding-block: 0;
+}
 .ch-prc-score__what {
   margin: 0;
   font: var(--ch-type-callout);
@@ -80,6 +86,12 @@
   font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
+}
+.ch-prc-score__opens {
+  margin: 0;
+  font: var(--ch-type-callout);
+  letter-spacing: var(--ch-track-14);
+  color: var(--ch-text-secondary);
 }
 .ch-prc-score__row {
   display: grid;

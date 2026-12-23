@@ -42,6 +42,8 @@ export interface SegOption<V extends string> {
   data?: Record<string, string>;
   /** The option's button id, for a tab list whose panel is labelled by its tab (`aria-labelledby`). */
   id?: string;
+  /** As a press starts, before the tap ends: where the option opens another address, to fetch it ahead. */
+  onPress?: () => void;
 }
 
 /**
@@ -193,6 +195,7 @@ export function Segmented<V extends string>({
             {...o.data}
             data-ch={hook}
             data-v={hook ? o.value : undefined}
+            onPointerDown={o.onPress}
             onClick={() => pick(o.value)}
             onKeyDown={(e) => onKey(e, i)}
           >

@@ -54,7 +54,7 @@ function show(seed: EditorSeed = { event: null }, userId: string | null = 'coach
     view,
     dialog,
     title: within(dialog).getByRole('textbox', { name: 'Event title' }) as HTMLInputElement,
-    notes: within(dialog).getByRole('textbox', { name: 'Notes · optional' }) as HTMLTextAreaElement,
+    notes: within(dialog).getByRole('textbox', { name: 'Notes (optional)' }) as HTMLTextAreaElement,
   };
 }
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -67,7 +67,7 @@ describe('New event · drafts (KB-4)', () => {
     await u.type(first.title, 'Short game');
     await u.type(first.notes, 'Wedges 50 to 100. Bring a towel.');
     expect(drafts()).toEqual([`${CH_DRAFT_PREFIX}coach-1:calendar.new-event:team-1`]);
-    expect(within(first.dialog).getByText('Draft kept · not sent to anyone until you publish')).toBeTruthy();
+    expect(within(first.dialog).getByText('Draft kept · not sent to anyone until you add it')).toBeTruthy();
     first.view.unmount();
 
     const again = show();
@@ -97,7 +97,7 @@ describe('New event · drafts (KB-4)', () => {
     const first = show();
     await u.type(first.title, 'Short game');
     expect(drafts()).toHaveLength(1);
-    await u.click(within(first.dialog).getByRole('button', { name: 'Publish event' }));
+    await u.click(within(first.dialog).getByRole('button', { name: 'Add event' }));
     await vi.waitFor(() => expect(ce.create).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(drafts()).toHaveLength(0));
   });

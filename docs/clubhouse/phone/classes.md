@@ -68,15 +68,15 @@ passes fake ones.
   read policy lets an active coach read the whole class row (name, room,
   instructor). The card says what is true: the coach sees the classes, when they
   meet and where; teammates don't.
-- **Import review.** The board's row has an Edit pencil. Each row can be removed
-  from the review; a class is edited from its card once imported. The board's
-  timed "Image received, Finding classes, Matching times" steps are animation,
-  not progress, so the reading state says only what it is doing.
-- **Import: what needs a look.** A parsed class with no days or no time is
-  imported and marked "Need a look" (it can't be on the calendar without both).
-  The result says how many classes are on the calendar and until when (each
-  class's own term end), and names the ones that are not and why ("PHIL 150 (no
-  meeting days)", "HIST 210 (no time set)"), rather than saying they all are.
+- **Import review.** Each row opens the class form, or can be removed from the
+  review. Rows with a problem come first. The board's timed "Image received,
+  Finding classes, Matching times" steps are animation, not progress, so the
+  reading state says only what it is doing.
+- **Import: what needs a look.** A class with no days, no time or an end before
+  its start holds the Import button until it is fixed, removed, or marked
+  "Online or arranged" (CH-12115). The result says how many classes are on the
+  calendar and until when (each class's own term end), and names the ones that
+  are not and why.
 - **Delete all.** The current Fairway page has "Delete all classes" and the
   board doesn't draw it. The owner approved it on 2026-09-30 (Q-75a) and it is
   built: a quiet red button under the deck (on the phone a full-width row, 44px

@@ -76,7 +76,6 @@ export function PreviewPracticeFollowUp({ state }: { state?: string }) {
           { time: '2:00', place: 'Range', line: 'Warm-up · everyone' },
           { time: '4:10', place: 'Range', line: 'Own work · Wedges 50 to 90 yards' },
         ],
-        documents: null,
         planHref: null,
       }}
     />

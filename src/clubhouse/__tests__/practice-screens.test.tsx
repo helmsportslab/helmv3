@@ -123,8 +123,8 @@ describe('the landing', () => {
   it('CH-13396 a coach with plans and no practice coming is told what to do about it, and the plans still list', async () => {
     const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, past: [{ id: 'a', day: 'Tue', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/x' }] }} />);
     // W13, W52 (owner's preview, 11 Nov 2026): New plan was the page's primary and led to a sheet that could create nothing.
-    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary; the
-    // empty state's own key is New plan too, and the calendar is a quiet link, never a second primary.
+    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary, and the
+    // calendar is a quiet link, never a second primary. EAR-C33: it is on the page once, in the empty state, not in the head too.
     expect(screen.getByText('No practice on the calendar in the next two weeks')).toBeTruthy();
     expect(screen.getByText('New plan puts one on the calendar and plans it.')).toBeTruthy();
     expect(screen.queryByText(/No practices? this week/)).toBeNull();
@@ -135,7 +135,8 @@ describe('the landing', () => {
     expect(calendar.className).toMatch(/ghost/);
     const empty = container.querySelector('[data-ch-code="CH-13396"]') as HTMLElement;
     const own = within(empty).getByRole('button', { name: /New plan/ });
-    expect(own.className).not.toMatch(/primary/);
+    expect(own.className).toMatch(/primary/);
+    expect(screen.getAllByRole('button', { name: /New plan/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Past plans \(1\)/ })).toBeTruthy();
     // And it leads somewhere: the sheet starts a new practice on the next weekday (RULES R1), and Change asks when.
     fireEvent.click(own);
@@ -162,14 +163,15 @@ describe('the landing', () => {
     const states: Array<[string, ChPracticeHome, string[]]> = [
       ['first run, a practice to plan', { ...HOME, open }, []],
       ['first run, nothing on the calendar', HOME, []],
-      ['nothing coming', { ...HOME, firstRun: false }, []],
+      // EAR-C33: with nothing ahead the empty state's New plan is the only one, on the desk and the phone.
+      ['nothing coming', { ...HOME, firstRun: false }, ['New plan']],
       ['up next without a plan', { ...HOME, firstRun: false, open, upNext: up }, ['Build plan']],
       ['up next, a draft', { ...HOME, firstRun: false, upNext: { ...up, state: 'Draft', editHref: '/e', eventId: null } }, ['Review and publish']],
       ['up next, published', { ...HOME, firstRun: false, upNext: { ...up, state: 'Published', planHref: '/p', editHref: '/e', eventId: null } }, ['Open plan']],
     ];
     for (const [name, d, lead] of states) {
       const { container, unmount } = render(<PracticeHome data={d} />);
-      expect(primaries(container).sort(), name).toEqual(['New plan', ...lead].sort());
+      expect(primaries(container).sort(), name).toEqual((lead[0] === 'New plan' ? lead : ['New plan', ...lead]).sort());
       unmount();
     }
     // On a phone New plan is the bar's plus (PhoneTop portals it into the shell's bar, which this harness has none of): the card's
@@ -184,6 +186,18 @@ describe('the landing', () => {
     } finally {
       device.phone = false;
     }
+  });
+  it('EAR-C51 a day the team is away says so, with the trip, and is not called a day with no practice', () => {
+    const week = [
+      { key: 'thu', day: 'Thu', date: '5', today: false, items: [], away: 'Coastal Invitational' },
+      { key: 'fri', day: 'Fri', date: '6', today: false, items: [] },
+    ];
+    const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, week }} />);
+    const away = screen.getAllByText('Away');
+    expect(away).toHaveLength(1);
+    expect(away[0]!.closest('.ch-prc-tile')!.textContent).toContain('Coastal Invitational');
+    expect(away[0]!.closest('.ch-prc-tile')!.className).not.toContain('is-off');
+    expect(within(container).getAllByText('No practice')).toHaveLength(1);
   });
   it('W15 a day with no practice is a quiet dash that still says so to a reader', () => {
     const week = [
@@ -200,9 +214,9 @@ describe('the landing', () => {
       expect(n.querySelector('.ch-sr-only')!.textContent).toBe('No practice');
     }
   });
-  it('CH-13397 a player with nothing published is told so, with no New plan', () => {
-    render(<PlayerPracticeHome data={{ next: null, week: [], upcoming: [], past: [] }} />);
-    expect(screen.getByText(/hasn’t published a plan/)).toBeTruthy();
+  it('CH-13397 a player with no practice coming up is told so, with no New plan', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting: null, week: [], upcoming: [], past: [] }} />);
+    expect(screen.getByText('No practices coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New plan/ })).toBeNull();
   });
 });
@@ -210,18 +224,18 @@ describe('the landing', () => {
 describe('New plan (CH-13395)', () => {
   const events = [
     { id: 'e1', label: 'Thursday, Nov 5', detail: '2:00 to 5:00 PM · Lakeside', title: 'Thursday practice', place: 'Lakeside', allDay: false },
-    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true },
+    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true, severalDays: true, date: '2026-11-09' },
   ];
   const sheet = () => render(<NewPlanSheet open onClose={vi.fn()} events={events} copies={[]} roster={ROSTER.map((r) => r.id)} zone="America/New_York" />);
 
-  it('CH-13181 an all-day practice is listed and can’t be picked', () => {
+  it('CH-13181 an all-day entry over several days is listed and can’t be picked', () => {
     sheet();
     // The next timed practice is picked (RULES R1); the others are behind Change.
     expect(screen.getByText('Thursday, Nov 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
     const row = screen.getByRole('radio', { name: /Monday, Nov 9/, hidden: true }) as HTMLButtonElement;
     expect(row.disabled).toBe(true);
-    expect(row.textContent).toContain('Give this practice a start and end time');
+    expect(row.textContent).toContain('Set its times on the calendar');
   });
   it('Ask CoachHelm saves an empty plan and opens the builder filling', async () => {
     save.mockResolvedValue({ success: true, planId: 'p', version: 1, updatedAt: null });
@@ -440,14 +454,36 @@ describe('the builder', () => {
     }
   });
 
+  it('Delete draft inside the hold takes the publish back first, so nothing is sent for a plan that is gone', async () => {
+    del.mockResolvedValue({ success: true });
+    const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
+    const page = show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      await screen.findByText(/Sending to 2 players/);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
+      await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+      page.unmount();
+      await act(() => vi.advanceTimersByTimeAsync(11000));
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-13082 Delete draft asks first and stays put when refused; CH-13083 is the bank’s toast', async () => {
-    del.mockResolvedValue({ success: false, error: 'no' });
+    del.mockResolvedValue({ success: false, error: 'Players’ scores are saved in this plan (3 drill scores), so it can’t be deleted.' });
     const base = emptyBody('Lakeside', [], false);
     show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+    // A plan that was taken down is a draft too, and players did see it.
+    expect(screen.queryByText(/Players never saw it/)).toBeNull();
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
     await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+    expect(await screen.findByText(/3 drill scores/)).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
 });
