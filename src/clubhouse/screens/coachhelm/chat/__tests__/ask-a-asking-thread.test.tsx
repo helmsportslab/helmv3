@@ -47,7 +47,7 @@ const show = (look?: 'a') =>
 describe('Ask option A, step 3: a live turn in the real thread', () => {
   afterEach(cleanup);
 
-  it('look a: one status line named by the running step, the finished steps with what each found, and the first read’s figures already drawn', () => {
+  it('look a: one status line named by the running step, the finished steps with what each found, and no figure until the words are in', () => {
     show('a');
     const line = screen.getByRole('button', { name: /^Comparing 3 distance bands/ });
     expect(line.getAttribute('aria-expanded')).toBe('true');
@@ -59,9 +59,9 @@ describe('Ask option A, step 3: a live turn in the real thread', () => {
     const rows = [...page.querySelectorAll('.ch-aka-work .steps .st')];
     expect(rows.filter((r) => r.classList.contains('is-done')).length).toBeGreaterThanOrEqual(2);
     expect(rows.filter((r) => r.querySelector('.dt')?.textContent).length).toBeGreaterThanOrEqual(2);
-    // Before any words: the first read worth drawing is a card under the work, and only one.
+    // Before any words nothing is drawn under the work: words would land above it and push it down.
     expect(page.querySelector('.prose')).toBeNull();
-    expect(page.querySelectorAll('.ch-aka-figs > *')).toHaveLength(1);
+    expect(page.querySelector('.ch-aka-figs')).toBeNull();
   });
 
   it('today’s look: the same turn is today’s island, with no chips', () => {

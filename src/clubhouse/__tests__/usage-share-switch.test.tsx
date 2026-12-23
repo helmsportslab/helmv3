@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ToastProvider } from '../../../ui/Toast';
-import { PrivacyCard } from '../Account';
+import { ToastProvider } from '../ui/Toast';
+import { PrivacyCard } from '../screens/settings/Account';
 
 /** settings-11, CH-8032: "Share how I use the app" in Settings › Account, off until the person turns it on. */
 
@@ -36,7 +36,7 @@ afterEach(() => {
   document.cookie = 'sb-x-auth-token=; Max-Age=0; path=/';
 });
 
-const { UsageShareGroup } = await import('../UsageShare');
+const { UsageShareGroup } = await import('../screens/settings/UsageShare');
 describe.each([
   ['desktop', <PrivacyCard key="d" />],
   ['phone', <UsageShareGroup key="p" />],

@@ -5,12 +5,11 @@
 # routine nothing here lists.
 #
 # Why this exists: routines accumulate across three completely different
-# mechanisms (GitHub Actions `schedule:`, a CircleCI pipeline-parameter
-# trigger configured only in the CircleCI dashboard — not in any file a
-# grep can find, Vercel crons, and the Claude Code scheduled-tasks system,
+# mechanisms (GitHub Actions `schedule:`, Vercel crons, and the Claude Code
+# scheduled-tasks system,
 # which can ALSO leave a retired launchd plist behind after the work moves
 # elsewhere — see `bridge-rca-repair` below, found on this machine while
-# building this file). No single existing config lists all four. This does.
+# building this file). No single existing config lists all three. This does.
 #
 # `source` for a GitHub Actions or Vercel routine points at the file that is
 # the actual authority for its schedule — this file does not copy that
@@ -138,20 +137,6 @@ routines:
       a pull request. 09:47 UTC starts after the nightly's jobs and does not
       collide with any other entry here. A red run blocks the next Clubhouse
       release, not a merge.
-
-  - id: circleci-weekly
-    trigger: circleci-scheduled-pipeline
-    source: .circleci/config.yml
-    schedule: "Mondays 06:00 UTC"
-    status: active
-    description: >-
-      Knip, Stryker (src/lib/coachhelm/core/), full-repo sqlfluff, npm audit,
-      Squawk, Promptfoo evals, Janitor entropy report. Gated on the
-      `run-weekly` pipeline parameter, which — unlike every other entry here
-      — is armed in the CircleCI dashboard (project settings -> Triggers),
-      NOT in any file this repo tracks. O9 in the reset's owner-item list is
-      confirming that trigger is actually configured; nothing in this repo
-      can verify it.
 
   - id: vercel-crons
     trigger: vercel-cron

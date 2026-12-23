@@ -1988,24 +1988,24 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 428 `button` "Chat settings" (button, onClick)
-- CTL-P013-012 599 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-333 614 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 618 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-013 624 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-334 625 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 664 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 670 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 686 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-345 431 `button` "Chat settings" (button, onClick)
+- CTL-P013-012 606 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-333 621 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 625 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-013 631 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-334 632 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 671 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 677 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 693 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 405 `button` "Add to your question" (button)
-- CTL-P013-018 417 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-019 479 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 493 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 503 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 523 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 406 `button` "Add to your question" (button)
+- CTL-P013-018 418 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-019 481 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 495 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 505 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 525 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 
@@ -2067,7 +2067,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Thread.tsx`
 
-- CTL-P013-039 584 `button` "{More below. Jump to t…" (button, onClick) CH-13850
+- CTL-P013-039 594 `button` "{More below. Jump to t…" (button, onClick) CH-13850
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/ApproveAll.tsx`
 
@@ -2133,7 +2133,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 314 `button` "Copy" (button, onClick)
+- CTL-P013-061 319 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerFootA.tsx`
 

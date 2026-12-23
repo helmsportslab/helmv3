@@ -3137,6 +3137,17 @@
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
   {
+    "id": 30624,
+    "page": "P003",
+    "category": 6,
+    "item": 24,
+    "name": "ADDING_A_NEW_PLAYER_TO_THE_COMING",
+    "chCode": "CH-3012",
+    "meaning": "Adding a new player to the coming events fails (Add all)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
     "id": 30680,
     "page": "P003",
     "category": 6,
@@ -3365,6 +3376,17 @@
     "name": "MARK_INACTIVE_MARK_ACTIVE",
     "chCode": "CH-3502",
     "meaning": "Mark inactive / Mark active (coach only: row menu; on the phone, the profile's ⋯ sheet)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
+    "id": 31103,
+    "page": "P003",
+    "category": 11,
+    "item": 3,
+    "name": "A_PLAYER_JOINED_AFTER_COMING_EVENTS_WERE",
+    "chCode": "CH-3503",
+    "meaning": "A player joined after coming events were made: the coach opens the New Player Joined notice, or has just approved them",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -10670,6 +10692,17 @@
     "name": "DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE",
     "chCode": "CH-8512",
     "meaning": "Delete account, when the person is the only coach of a team with players",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81110,
+    "page": "P008",
+    "category": 11,
+    "item": 10,
+    "name": "SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS",
+    "chCode": "CH-8513",
+    "meaning": "Save a new team timezone while events are coming (Team, head coach)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
