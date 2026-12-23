@@ -145,14 +145,19 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
         title="Travelers"
         id={`ch-hn-trav-${t.id}`}
         aside={
-          p.onEditTrip ? (
-            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTrip!(t)}>
+          // Travelers that didn't load can't be edited: a save would replace a list nobody saw.
+          p.onEditTravelers && (t.travelers != null || t.wholeTeam) ? (
+            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTravelers!(t)}>
               Edit
             </Button>
           ) : null
         }
       >
-        {t.travelers == null ? (
+        {t.wholeTeam ? (
+          <p className="ch-hn-big">
+            Whole team{t.travelers?.length ? <span> · {plural(t.travelers.length, 'player')}</span> : null}
+          </p>
+        ) : t.travelers == null ? (
           <p className="ch-hn-quiet">Who’s traveling didn’t load.</p>
         ) : (
           <>

@@ -13432,7 +13432,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13609,6 +13609,17 @@
     "name": "A_FILE_WITH_NO_NAME",
     "chCode": "CH-10112",
     "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
+    "chCode": "CH-10113",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13895,6 +13906,17 @@
     "name": "CHANGING_A_FILE_FAILS",
     "chCode": "CH-10014",
     "meaning": "Changing a file's name, folder or who can open it fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
+    "chCode": "CH-10015",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
