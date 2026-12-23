@@ -98,7 +98,9 @@ let lastRegisteredDeviceToken: { value: string; platform: 'ios' | 'android' } | 
 let pushOwner: string | null | undefined;
 /** Who lastRegisteredDeviceToken was saved for; undefined when it was saved before that was known. */
 let registeredFor: string | null | undefined;
-/** The phone was told to stop its pushes, or never asked for them, so the next person's sign-in has to ask. */
+/** The phone took our "stop", and hasn't been asked for an address since. */
+let phoneStopped = false;
+/** An address is still owed for whoever signs in. Stays true until the phone gives one: asking alone may get none. */
 let askPhoneAgain = false;
 /** Launch wiring, then each change of person, one after the other: the phone's calls must not overtake each other. */
 let pushOwnerQueue: Promise<void> = Promise.resolve();
@@ -297,11 +299,12 @@ export function setPushOwner(userId: string | null): Promise<void> {
 
 async function applyPushOwner(userId: string | null): Promise<void> {
   if (userId === null) {
-    if (askPhoneAgain) return;
+    if (phoneStopped) return;
     // Parked first, so the next person still gets it if the phone can't stop its pushes.
     pendingDeviceToken = lastRegisteredDeviceToken ?? pendingDeviceToken;
     lastRegisteredDeviceToken = null;
-    if (await stopPushesOnThisPhone()) {
+    phoneStopped = await stopPushesOnThisPhone();
+    if (phoneStopped) {
       askPhoneAgain = true;
       // Asking again gives an address; on Android the old one is gone.
       pendingDeviceToken = null;
@@ -310,8 +313,8 @@ async function applyPushOwner(userId: string | null): Promise<void> {
   }
   if (askPhoneAgain) {
     const { PushNotifications } = await import('@capacitor/push-notifications');
+    phoneStopped = false;
     await registerWithApple(PushNotifications);
-    askPhoneAgain = false;
     return;
   }
   if (lastRegisteredDeviceToken) {
@@ -367,7 +370,6 @@ export function initPushListeners(): Promise<void> {
 }
 
 async function wirePushListeners(): Promise<void> {
-
   try {
     const { PushNotifications } = await import('@capacitor/push-notifications');
 
@@ -394,6 +396,8 @@ async function wirePushListeners(): Promise<void> {
       // the submit below fails there is no second event to fall back on — the
       // token has to survive until a session exists. See flushPendingDeviceToken.
       pendingDeviceToken = { value: token.value, platform };
+      // One that arrives after a sign-out is from a phone since told to stop.
+      if (pushOwner !== null) askPhoneAgain = false;
       await submitPendingDeviceToken();
     }).catch((err) => {
       // addListener() itself rejects async when the plugin is unavailable —
@@ -441,12 +445,17 @@ async function wirePushListeners(): Promise<void> {
     // Ask for the token LAST, once the listener above is attached: it is handed
     // over once per launch, and one that arrived first was lost until the app
     // was next opened. Only when permission was already granted, so this never
-    // prompts, and never for a phone nobody is signed in on (setPushOwner).
+    // prompts. With nobody signed in, the phone is told to stop instead: what it
+    // agreed to in an earlier launch, or before this page loaded, still stands.
     await tokenListener;
     const permStatus = await PushNotifications.checkPermissions();
     if (permStatus.receive === 'granted') {
-      if (pushOwner === null) askPhoneAgain = true;
-      else await registerWithApple(PushNotifications);
+      if (pushOwner === null) {
+        askPhoneAgain = true;
+        phoneStopped = await stopPushesOnThisPhone();
+      } else {
+        await registerWithApple(PushNotifications);
+      }
     }
   } catch (err) {
     console.error('[Push] Listener setup failed:', describeError(err));

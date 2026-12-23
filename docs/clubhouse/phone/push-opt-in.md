@@ -78,9 +78,12 @@ choices still apply to other devices. The same row appears on the wide layout
 
 `setPushOwner` (`src/lib/utils/push-registration.ts`) hears who is signed in, from
 `CapacitorProvider`, on every session change and every page change. With nobody
-signed in, the phone stops taking pushes, however the person was signed out. The
+signed in, the phone stops taking pushes, however the person was signed out, and
+also when the app is opened or the page reloads signed out. The
 next person to sign in starts them again, and one person signing in over another
 moves the address to the new one. A session that can't be read changes nothing.
+On Android a sign-out and sign-in within moments may hand back the address being
+deleted; the next opening of the app puts that right.
 Not yet seen on a real iPhone.
 
 ## Not in this draft

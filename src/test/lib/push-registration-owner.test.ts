@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   calls: [] as string[],
   registerDeviceToken: vi.fn(),
   failUnregister: false,
+  answers: true,
 }));
 
 vi.mock('@/app/golf/actions/push-notifications', () => ({
@@ -28,7 +29,7 @@ vi.mock('@capacitor/push-notifications', () => ({
     checkPermissions: async () => ({ receive: m.granted }),
     register: async () => {
       m.calls.push('register');
-      await m.onToken?.({ value: 'phone' });
+      if (m.answers) await m.onToken?.({ value: 'phone' });
     },
     unregister: async () => {
       if (m.failUnregister) throw new Error('no plugin');
@@ -49,6 +50,7 @@ describe('setPushOwner', () => {
     m.onToken = null;
     m.calls.length = 0;
     m.failUnregister = false;
+    m.answers = true;
     m.registerDeviceToken.mockReset().mockResolvedValue({ success: true });
   });
 
@@ -92,14 +94,48 @@ describe('setPushOwner', () => {
     expect(m.calls).toEqual(['register']);
   });
 
-  it('opened signed out: never asks for the address until someone signs in', async () => {
+  it('opened signed out: stops what an earlier launch started, and asks only when someone signs in', async () => {
     const mod = await launch();
-    const signedOut = mod.setPushOwner(null);
-    await Promise.all([mod.initPushListeners(), signedOut]);
-    expect(m.calls).not.toContain('register');
+    const wired = mod.initPushListeners();
+    await Promise.all([wired, mod.setPushOwner(null)]);
+    expect(m.calls).toEqual(['unregister']);
     await mod.setPushOwner('ben');
     expect(m.calls.at(-1)).toBe('register');
     expect(m.registerDeviceToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again on the next page when the phone never answered', async () => {
+    const mod = await launch();
+    await mod.initPushListeners();
+    await mod.setPushOwner('ana');
+    await mod.setPushOwner(null);
+    m.registerDeviceToken.mockClear();
+    m.answers = false;
+    await mod.setPushOwner('ben');
+    expect(m.registerDeviceToken).not.toHaveBeenCalled();
+    m.answers = true;
+    await mod.setPushOwner('ben');
+    expect(m.registerDeviceToken).toHaveBeenCalledTimes(1);
+    await mod.setPushOwner('ben');
+    expect(m.calls).toEqual(['register', 'unregister', 'register', 'register']);
+  });
+
+  it('signed out before the phone answered: stops it, and a late answer doesn’t count for the next person', async () => {
+    const mod = await launch();
+    await mod.initPushListeners();
+    await mod.setPushOwner('ana');
+    await mod.setPushOwner(null);
+    m.answers = false;
+    await mod.setPushOwner('ben');
+    await mod.setPushOwner(null);
+    expect(m.calls).toEqual(['register', 'unregister', 'register', 'unregister']);
+    m.registerDeviceToken.mockClear();
+    await m.onToken?.({ value: 'late' });
+    expect(m.registerDeviceToken).not.toHaveBeenCalled();
+    m.answers = true;
+    await mod.setPushOwner('cam');
+    expect(m.calls.at(-1)).toBe('register');
+    expect(m.registerDeviceToken).toHaveBeenCalledExactlyOnceWith('phone', 'ios');
   });
 
   it('keeps the address for the next person when the phone can’t stop pushes', async () => {
