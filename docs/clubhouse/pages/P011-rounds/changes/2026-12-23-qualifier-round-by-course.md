@@ -15,12 +15,13 @@ Held items:     none
 ### Changed
 
 - **The round it counts as.** New round picks the open round that is set for the
-  course and tees chosen, and otherwise the first still to play. Before, it always
-  took the lowest number, so a card could land on a round set for another course.
+  course and tees chosen, and otherwise the first still to play. Before, it
+  always took the lowest number, so a card could land on a round set for another
+  course.
 - **Choosing the round.** With more than one round open, the player can choose
   which it is under "Qualifier round".
-- **Another course.** When the round is set for another course or other tees, the
-  form says so before the start. The player can still start.
+- **Another course.** When the round is set for another course or other tees,
+  the form says so before the start. The player can still start.
 
 ### Verification
 

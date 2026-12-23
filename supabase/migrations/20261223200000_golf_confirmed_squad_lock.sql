@@ -115,11 +115,12 @@ $$;
 
 COMMENT ON FUNCTION helm_private.golf_confirmed_squad_lock() IS
 'Refuses a change to who is entered, the courses, the coach''s picks, the '
-'rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way '
-'to change them.';
+'rounds or the squad size while a qualifier''s squad is confirmed. '
+'Reopening is the way to change them.';
 
 REVOKE ALL ON FUNCTION helm_private.golf_confirmed_squad_lock() FROM public;
-REVOKE ALL ON FUNCTION helm_private.golf_confirmed_squad_lock() FROM anon, authenticated;
+REVOKE ALL ON FUNCTION helm_private.golf_confirmed_squad_lock()
+FROM anon, authenticated;
 
 -- AFTER, not BEFORE: an insert that turns out to be there already (ON CONFLICT
 -- DO NOTHING) changes nothing, so it is not refused. The scores and places on

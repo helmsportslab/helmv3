@@ -429,7 +429,7 @@
 /* Not at the course set for the round (CH-11111): said in ink, not blocked. */
 .ch-rsu-off {
   margin: 0;
-  padding: 0 4px;
+  padding: 0 var(--ch-space-1);
   font: var(--ch-type-callout);
   color: var(--ch-warning-600);
   text-wrap: pretty;
@@ -1559,7 +1559,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   }
   /* More than one: the rows meet on one hairline. */
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-quals {
-    gap: 16px;
+    gap: var(--ch-space-4);
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-qual + .ch-rsu-qual::before {
     content: none;

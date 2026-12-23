@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
@@ -480,7 +480,7 @@ const OTHER_ROWS = 5;
 export function TeamRounds({
   data: fresh,
   teamId,
-  live,
+  live: served,
   liveNow,
   readHoles = LIVE_READ_ROUND_HOLES,
   initial,
@@ -571,6 +571,10 @@ export function TeamRounds({
 
   // A live event takes the feature slot as the live card, so its board is not drawn; a picked player who is not on the course hides the card.
   // The page and the card read the same lanes against the same clock, so a lane gone quiet leaves both at once (RND-C38).
+  // The card's own feed is newer than the page's read until the page is read again; a failed read never takes its place.
+  const [heard, setHeard] = useState<{ after: LiveSnapshot; snapshot: LiveSnapshot } | null>(null);
+  const live = heard && served && (heard.after === served || served.error) ? heard.snapshot : served;
+  const onShown = useCallback((snapshot: LiveSnapshot) => setHeard(served ? { after: served, snapshot } : null), [served]);
   const ticking = useNow();
   const at = liveNow ?? ticking?.getTime() ?? (live ? Date.parse(live.fetchedAt) : 0);
   const eventLanes = useMemo(() => (live ? liveEventLanes(live, at) : []), [live, at]);
@@ -736,7 +740,7 @@ export function TeamRounds({
       <EventBoard key={b.event.key} event={b.event} picked={picked} filter={b.filter} limit={5} desk={!phone} folded={Math.max(b.event.roundsPlanned ?? 0, b.event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
     const feature =
-      liveInFeature && live ? (
+      liveInFeature && served && live ? (
         <>
           {liveScopes.map((sc) => {
             // One card per event on the course: a qualifier by its id, the tournament by the one the snapshot tracks.
@@ -744,7 +748,9 @@ export function TeamRounds({
             return (
               <SectionBoundary key={sc} surface="rounds.team.live" label="Live now" code="CH-16630">
                 <LiveEventCard
-                  initial={live}
+                  initial={served}
+                  latest={live}
+                  onShown={onShown}
                   phone={phone}
                   frozen={liveNow != null}
                   now={at}

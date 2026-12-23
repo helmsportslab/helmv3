@@ -1647,8 +1647,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/LiveEventCard.tsx`
 
-- CTL-P011-194 134 `Link` "{{firstName}|{name}} {thruText} {toPar…" (link, href)
-- CTL-P011-190 143 `Link` "{seeAll}" (link, href) CH-16606
+- CTL-P011-194 143 `Link` "{{firstName}|{name}} {thruText} {toPar…" (link, href)
+- CTL-P011-190 152 `Link` "{seeAll}" (link, href) CH-16606
 
 ### `src/clubhouse/screens/rounds/NotSentIn.tsx`
 
@@ -1707,13 +1707,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-182 395 `LedgerRow` "{title}" (onClick, href)
 - CTL-P011-195 398 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
 - CTL-P011-197 421 `LedgerRow` "{course}" (onClick, href)
-- CTL-P011-060 689 `Button` "Clear all filters" (button, onClick) CH-11324
-- CTL-P011-061 792 `Button` "Show all players" (button, onClick) CH-11323
-- CTL-P011-186 810 `Button` "Show all {length}" (button, onClick)
-- CTL-P011-192 906 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
-- CTL-P011-183 935 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-184 954 `Button` "Open roster" (button, href) CH-11320
-- CTL-P011-193 959 `Button` "Invite players" (button, href) CH-11320
+- CTL-P011-060 693 `Button` "Clear all filters" (button, onClick) CH-11324
+- CTL-P011-061 798 `Button` "Show all players" (button, onClick) CH-11323
+- CTL-P011-186 816 `Button` "Show all {length}" (button, onClick)
+- CTL-P011-192 912 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
+- CTL-P011-183 941 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-184 960 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-193 965 `Button` "Invite players" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 

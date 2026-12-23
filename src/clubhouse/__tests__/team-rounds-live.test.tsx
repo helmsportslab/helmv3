@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds, RD-004: the live round as a green feature card (CH-11932 to CH-11934), in place of the shared Live now band. */
@@ -7,6 +7,12 @@ vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../lib/use-phone', () => ({ useChPhone: () => true }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
+
+// The feed's own reads, for the tests that let the clock run; the rest are frozen and never read.
+const feed = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
+vi.mock('../live/channel', async (original) => ({ ...(await original<typeof import('../live/channel')>()), joinLiveTopic: () => () => {} }));
+vi.mock('../live/live-queries', async (original) => ({ ...(await original<typeof import('../live/live-queries')>()), fetchLiveSnapshot: feed.read }));
 
 import './dialog-polyfill';
 import { PREVIEW_TEAM_LIVE_NOW, PREVIEW_TEAM_ROUNDS_LIVE, previewTeamRounds } from '../preview/fixtures-team-rounds';
@@ -17,14 +23,14 @@ import type { LiveSnapshot } from '../live/model';
 import { LiveEventCard, liveEventLanes, liveLaneScope, liveLine } from '../screens/rounds/LiveEventCard';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 
-const page = (live: LiveSnapshot, initial?: Parameters<typeof TeamRounds>[0]['initial'], data = previewTeamRounds('live')) =>
+const page = (live: LiveSnapshot, initial?: Parameters<typeof TeamRounds>[0]['initial'], data = previewTeamRounds('live'), liveNow: number | null = PREVIEW_TEAM_LIVE_NOW) =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={data} teamId="t1" live={live} liveNow={PREVIEW_TEAM_LIVE_NOW} initial={initial} />
+              <TeamRounds data={data} teamId="t1" live={live} liveNow={liveNow ?? undefined} initial={initial} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>
@@ -135,5 +141,53 @@ describe('a failed live read', () => {
   it('draws nothing when nobody is on the course and the read is fine', () => {
     const { container } = render(<LiveEventCard initial={{ ...PREVIEW_TEAM_ROUNDS_LIVE, lanes: [] }} phone frozen />);
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('the page follows the card’s own feed (RND-C38)', () => {
+  /** Let the clock run, a minute at a time so each read is drawn before the next. */
+  const minutes = async (n: number) => {
+    for (let i = 0; i < n; i += 1) await act(() => vi.advanceTimersByTimeAsync(60_000));
+  };
+  const card = () => screen.queryByRole('region', { name: 'Duke Winter Kickoff, live' });
+  /** What a read says at this moment: the same players, each heard from just now. */
+  const heardNow = (lanes: LiveSnapshot['lanes'] = PREVIEW_TEAM_ROUNDS_LIVE.lanes): LiveSnapshot => {
+    const at = new Date().toISOString();
+    return { ...PREVIEW_TEAM_ROUNDS_LIVE, fetchedAt: at, lanes: lanes.map((l) => ({ ...l, heardAt: at, lastHoleAt: at })) };
+  };
+  const open = () => page(PREVIEW_TEAM_ROUNDS_LIVE, undefined, undefined, null);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: PREVIEW_TEAM_LIVE_NOW });
+    feed.read.mockReset();
+    feed.read.mockImplementation(async () => heardNow());
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps the card past 90 minutes while the players still report', async () => {
+    open();
+    await minutes(1);
+    expect(card()).not.toBeNull();
+    await minutes(100);
+    expect(card()).not.toBeNull();
+    expect(card()!.querySelectorAll('.ch-trb-lane').length).toBeGreaterThan(0);
+  });
+
+  it('draws it at once on a return to Events, from the last read and not the page’s first one', async () => {
+    open();
+    await minutes(100);
+    fireEvent.click(screen.getByRole('radio', { name: 'Practice' }));
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Events' }));
+    expect(card()).not.toBeNull();
+  });
+
+  it('still goes when the players stop reporting', async () => {
+    feed.read.mockImplementation(async () => ({ ...PREVIEW_TEAM_ROUNDS_LIVE, fetchedAt: new Date().toISOString() }));
+    open();
+    await minutes(1);
+    expect(card()).not.toBeNull();
+    await minutes(100);
+    expect(card()).toBeNull();
   });
 });

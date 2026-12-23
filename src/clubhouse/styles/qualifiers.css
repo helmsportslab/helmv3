@@ -554,7 +554,7 @@
 }
 .ch-qf-more {
   align-self: flex-start;
-  margin-top: 12px;
+  margin-top: var(--ch-space-3);
 }
 /* "You vs the line" (CH-09908): the viewer's own row and its distance to the lines, flush under the board's head, on a
    hairline, as the board's own rows sit. */
@@ -1172,9 +1172,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--ch-space-4);
   min-height: 56px;
-  padding: 8px 20px;
+  padding: var(--ch-space-2) var(--ch-space-5);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-surface);
   cursor: pointer;
@@ -1190,7 +1190,7 @@
 }
 .ch-qf-more > summary small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--ch-space-1);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
@@ -1207,7 +1207,7 @@
   outline-offset: 2px;
 }
 .ch-qf-more > .ch-qf-fs {
-  margin-top: 16px;
+  margin-top: var(--ch-space-4);
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-qf-more > summary svg {
@@ -1449,7 +1449,7 @@
 /* A place given at a tied cut: its reason, and the button for it, on their own line under the player. */
 .ch-qf-list li.has-why {
   flex-wrap: wrap;
-  padding: 6px 0;
+  padding: calc(var(--ch-space-3) / 2) 0;
 }
 .ch-qfs-tiewhy {
   display: flex;
@@ -1457,8 +1457,8 @@
   flex-basis: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
-  padding-left: 24px;
+  gap: var(--ch-space-1) var(--ch-space-2);
+  padding-left: var(--ch-space-6);
 }
 .ch-qfs-tiewhy .ch-qf-why {
   flex: 1 1 200px;
@@ -1477,8 +1477,8 @@
 }
 .ch-qf-moves ul {
   display: grid;
-  gap: 4px;
-  margin: 6px 0;
+  gap: var(--ch-space-1);
+  margin: calc(var(--ch-space-3) / 2) 0;
 }
 .ch-qfs-pick__act {
   display: flex;
@@ -1575,11 +1575,11 @@
 /* A player's form, under their name in the list of picks. */
 .ch-qfs-opt:has(.ch-qfs-opt__form) {
   flex-wrap: wrap;
-  padding-block: 8px;
+  padding-block: var(--ch-space-2);
 }
 .ch-qfs-opt__form {
   flex-basis: 100%;
-  padding-left: 24px;
+  padding-left: var(--ch-space-6);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
@@ -2415,13 +2415,14 @@
     gap: 32px;
   }
   .ch-qf--form .ch-qf-more > summary {
-    padding: 8px 0;
+    padding: calc(var(--ch-space-2) - var(--ch-hairline-w)) 0;
     border-radius: 0;
     background: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
+    border-block: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+    box-shadow: none;
   }
   .ch-qf--form .ch-qf-more > .ch-qf-fs {
-    margin-top: 32px;
+    margin-top: var(--ch-space-8);
   }
   .ch-qf--form .ch-qf-fs {
     gap: 16px;
@@ -3191,13 +3192,14 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     letter-spacing: var(--ch-track-20);
   }
   .ch-qf--form[data-canopy] .ch-qf-more > summary {
-    padding: 12px 0;
+    padding: calc(var(--ch-space-3) - var(--ch-hairline-w)) 0;
     border-radius: 0;
     background: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
+    border-block: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+    box-shadow: none;
   }
   .ch-qf--form[data-canopy] .ch-qf-more > .ch-qf-fs {
-    margin-top: 40px;
+    margin-top: var(--ch-space-10);
   }
   .ch-qf--form[data-canopy] .ch-qf-sticky {
     gap: 24px;
@@ -3847,8 +3849,8 @@ html:not([data-fw-theme='dark']) .ch-qf :is(.ch-input, .ch-textarea)::placeholde
       var(--ch-elevation-cast);
   }
   .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts {
-    gap: 20px 16px;
-    padding: 24px 32px;
+    gap: var(--ch-space-5) var(--ch-space-4);
+    padding: var(--ch-space-6) var(--ch-space-8);
   }
   .ch-qf[data-canopy] .ch-qf-panel,
   .ch-qf[data-canopy] .ch-qf-side,
