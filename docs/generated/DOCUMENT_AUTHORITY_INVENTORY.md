@@ -322,6 +322,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-21-helper-knows-the-plan.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-22-a-scored-plan-is-kept.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-a-long-plan-scrolls-while-you-drag.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-plan-an-all-day-practice.md` | current | - | - | - | - |
 | `docs/clubhouse/templates/HELD_DATA_PLAN.md` | current | - | - | - | - |
 | `docs/clubhouse/templates/HELD_FEATURE_PLAN.md` | current | - | - | - | - |
 | `docs/features/CALENDAR_COMPREHENSIVE_IMPLEMENTATION_PLAN.md` | current | yes | - | - | 4 |

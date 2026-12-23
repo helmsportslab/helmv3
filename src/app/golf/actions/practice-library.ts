@@ -7,7 +7,7 @@ import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import type { PracticeResult } from './practice-plans';
-import { parsePlanBody, totalMinutes } from '@/lib/coachhelm/v3/practice-plan/model';
+import { parsePlanBody, totalMinutes, type PlanBlock, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { libraryDrillCopy } from '@/lib/coachhelm/v3/practice-plan/library-kinds';
 
 export interface DrillInput {
@@ -131,15 +131,46 @@ async function deleteGroupImpl(input: { teamId: string; groupId: string }): Prom
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }
 
+/**
+ * A template never carries a person: the table refuses one that does (`golf_practice_templates_no_people`). Players, coaches, own-work lines,
+ * tee times, the qualifier and the rain plan stay with the day; the groups keep their names, and New plan fills them again (`fillGroups`).
+ */
+const withoutPeople = (body: PlanBodyV2): PlanBodyV2 => ({
+  ...body,
+  players: [],
+  groups: body.groups.map((g) => ({ ...g, players: [] })),
+  variants: {
+    rain: null,
+    main: {
+      ...body.variants.main,
+      blocks: body.variants.main.blocks.map((b): PlanBlock => {
+        if (b.kind === 'stations') return { ...b, coach: null, stations: b.stations.map((s) => ({ ...s, coach: null })) };
+        if (b.kind === 'course') return { ...b, coach: null, pairings: [], qualifierId: null };
+        return b.kind === 'own' ? { ...b, coach: null, lines: {} } : { ...b, coach: null };
+      }),
+    },
+  },
+});
+
+/** One template to a name on a team, whatever its case (`golf_practice_templates_team_kind_name_uniq`). */
+const TEMPLATE_NAME_TAKEN = { success: false as const, error: 'You already have a template with that name.', code: 'CH-17112' };
+/** What the table takes (`golf_practice_templates_minutes`). */
+const TEMPLATE_MIN = 5;
+const TEMPLATE_MAX = 360;
+
 /** A template's minutes are its body's own, never the caller's, and a body that can't be read back is refused, not stored (PRAC-C13). */
 async function saveTemplateImpl(input: { teamId: string; name: string; kind: 'session' | 'block'; body: unknown }): Promise<PracticeResult<{ id: string }>> {
   const name = input.name.trim().slice(0, 60);
   if (!name) return { success: false, error: 'Name it, up to 60 characters.', code: 'CH-17112' };
-  const body = parsePlanBody(input.body);
-  if (!body) return { success: false, error: 'This plan couldn’t be saved as a template.', code: 'CH-17006' };
+  const plan = parsePlanBody(input.body);
+  if (!plan) return { success: false, error: 'This plan couldn’t be saved as a template.', code: 'CH-17006' };
+  const body = withoutPeople(plan);
+  const minutes = totalMinutes(body.variants.main);
+  if (minutes < TEMPLATE_MIN || minutes > TEMPLATE_MAX) return { success: false, error: 'A template runs 5 minutes to 6 hours. Change the plan’s length, then save it.', code: 'CH-17006' };
   const { sb, userId } = await who();
   if (!userId) return { success: false, error: 'Not signed in.' };
-  const { data, error } = await practiceTables(sb).from('golf_practice_templates').insert({ team_id: input.teamId, name, kind: input.kind, minutes: totalMinutes(body.variants.main), body, created_by: userId }).select('id').single();
+  const { data, error } = await practiceTables(sb).from('golf_practice_templates').insert({ team_id: input.teamId, name, kind: input.kind, minutes, body, created_by: userId }).select('id').single();
+  if (error?.code === '23505') return TEMPLATE_NAME_TAKEN;
   if (error || !data) return { success: false, error: 'Couldn’t save the template.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: (data as { id: string }).id };
 }
@@ -148,6 +179,7 @@ async function renameTemplateImpl(input: { teamId: string; templateId: string; n
   if (!name || name.length > 60) return { success: false, error: 'Name it, up to 60 characters.', code: 'CH-17112' };
   const { sb } = await who();
   const { data, error } = await practiceTables(sb).from('golf_practice_templates').update({ name }).eq('id', input.templateId).eq('team_id', input.teamId).select('id');
+  if (error?.code === '23505') return TEMPLATE_NAME_TAKEN;
   if (error) return { success: false, error: 'Couldn’t rename the template.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }

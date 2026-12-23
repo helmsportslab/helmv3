@@ -21,8 +21,11 @@ Held items:     moving a plan to another practice (needs a database change)
   practice, which opens New plan with that plan ready to copy. It no longer offers
   Publish, Edit or Share, because players can't open it.
 - Save as template is in the builder's menu on a phone, in Plan details on a
-  computer, and on the plan's own page. Tee times and the rain plan belong to the
-  day, so they are left behind.
+  computer, and on the plan's own page. Players, coaches, own work, tee times and
+  the rain plan belong to the day, so they are left behind. Groups keep their names,
+  and New plan fills them from the team's own.
+- A template that can't be saved says why when the name is already used, or when the
+  plan runs under 5 minutes or over 6 hours.
 - A template's minutes are added up from its blocks when it is saved.
 - A saved template that can't be opened is listed with why. It used to be missing
   from the page without a word.
