@@ -39,8 +39,8 @@ design, `docs/clubhouse/phone/settings.md`): a grouped list that pushes to each
 section, edit cards as sheets, choices as bottom sheets, destructive choices as
 action sheets. It uses the same writes, hooks (`screens/settings/hooks.ts`) and
 numbers as desktop, so every row below exists on the phone with the differences
-named in its "How" cell. Desktop only: CH-8507 (there is no rail to switch). The tests for the phone
-are the "Settings · phone" group in `settings.test.tsx`.
+named in its "How" cell. Desktop only: CH-8507 (there is no rail to switch). The
+tests for the phone are the "Settings · phone" group in `settings.test.tsx`.
 
 ## 80xx Error toasts
 
