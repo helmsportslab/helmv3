@@ -111,14 +111,36 @@ SELECT 'round left in progress', id, coalesce(course_name, ''), round_date::text
    AND NOT is_test AND status = 'in_progress' AND round_date < current_date - 2
 ORDER BY 1, 4;
 
--- A1. The test player (DD-13): flag it, take it off the roster, and drop its
---     RSVPs and task assignments on the demo team.
+-- A1. The test player (DD-13): flag it, set its rounds aside (next), take it
+--     off the roster, and drop its RSVPs and task assignments on the demo team.
 UPDATE public.golf_players AS p
    SET is_test = true
   FROM public.golf_team_members AS m
  WHERE m.player_id = p.id
    AND m.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
    AND p.first_name ILIKE 'audit' AND p.last_name ILIKE 'testplayer';
+
+-- A4 and A5. Rounds first: set aside under the owner mark, and off their
+--     qualifier. The database refuses to take a player off a team, or to
+--     delete a qualifier or an entry, while an unfinished round holds on to
+--     it. Test rounds are deleted below once the mark is off; rounds left in
+--     progress (DATA-02) stay as abandoned, so they leave "Continue round"
+--     but keep what was entered.
+UPDATE public.golf_rounds AS r
+   SET status = 'abandoned', qualifier_id = NULL
+ WHERE r.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
+   AND (r.is_test
+        OR (r.status = 'in_progress' AND r.round_date < current_date - 2)
+        OR (r.status IS DISTINCT FROM 'completed'
+            AND EXISTS (SELECT 1 FROM public.golf_players AS p WHERE p.id = r.player_id AND p.is_test))
+        OR (r.status IS DISTINCT FROM 'completed'
+            AND EXISTS (SELECT 1 FROM public.golf_qualifiers AS q
+                         WHERE q.id = r.qualifier_id
+                           AND (q.is_test OR q.start_date >= DATE '2100-01-01'
+                                OR (q.status = 'in_progress'
+                                    AND coalesce(q.end_date, q.start_date) < current_date - 2
+                                    AND NOT EXISTS (SELECT 1 FROM public.golf_rounds AS done
+                                                     WHERE done.qualifier_id = q.id AND done.status = 'completed'))))));
 
 DELETE FROM public.golf_event_attendance AS a
  USING public.golf_events AS e, public.golf_players AS p
@@ -165,14 +187,6 @@ DELETE FROM public.golf_qualifiers AS q
             AND NOT EXISTS (SELECT 1 FROM public.golf_rounds AS r
                              WHERE r.qualifier_id = q.id AND r.status = 'completed')));
 
--- A4 and A5. Rounds: set aside under the owner mark. Test rounds are deleted
---     below once the mark is off; rounds left in progress (DATA-02) stay as
---     abandoned, so they leave "Continue round" but keep what was entered.
-UPDATE public.golf_rounds
-   SET status = 'abandoned'
- WHERE team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
-   AND (is_test OR (status = 'in_progress' AND round_date < current_date - 2));
-
 -- A6. Other test rows the coverage check counts.
 DELETE FROM public.golf_tasks WHERE team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163' AND is_test;
 DELETE FROM public.golf_announcements WHERE team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163' AND is_test;
@@ -198,9 +212,11 @@ SELECT (SELECT count(*) FROM public.golf_team_members AS m JOIN public.golf_play
        (SELECT count(*) FROM public.golf_rounds
          WHERE team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
            AND (is_test OR (status = 'in_progress' AND round_date < current_date - 2))) AS test_or_stuck_rounds,
-       (SELECT count(*) FROM public.golf_qualifiers
-         WHERE team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
-           AND (is_test OR (status = 'in_progress' AND coalesce(end_date, start_date) < current_date - 2))) AS test_or_stuck_qualifiers,
+       (SELECT count(*) FROM public.golf_qualifiers AS q
+         WHERE q.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
+           AND (q.is_test OR (q.status = 'in_progress' AND coalesce(q.end_date, q.start_date) < current_date - 2
+                              AND NOT EXISTS (SELECT 1 FROM public.golf_rounds AS r
+                                               WHERE r.qualifier_id = q.id AND r.status = 'completed')))) AS test_or_stuck_qualifiers,
        (SELECT count(*) FROM public.golf_messages AS g JOIN public.golf_conversations AS c ON c.id = g.conversation_id
          WHERE c.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
            AND g.content ~* '\m(momentic|qa (audit|attach)|audit testplayer|lorem ipsum)\M') AS qa_messages;
@@ -305,6 +321,16 @@ SELECT 'B4 open CoachHelm insights from before the generator (archived)', count(
    AND t.created_at < (SELECT min(l.written_at) FROM helm_private.golf_demo_ledger AS l
                         WHERE l.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163');
 
+-- B2. Rounds the generator did not write: the cloned scorecards (DD-02) and
+--     anything else left. Set aside under the mark and off their qualifier,
+--     before the roster and the qualifiers they would hold on to; deleted
+--     below without the mark.
+UPDATE public.golf_rounds AS t
+   SET status = 'abandoned', qualifier_id = NULL
+ WHERE t.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
+   AND NOT EXISTS (SELECT 1 FROM helm_private.golf_demo_ledger AS l
+                    WHERE l.team_id = t.team_id AND l.table_name = 'golf_rounds' AND l.row_key = t.id::text);
+
 -- B1. The cloned roster leaves the team: every active membership the
 --     generator did not write whose player has no sign-in. Players who can
 --     sign in (the owner's own player login among them) are Part C's.
@@ -316,14 +342,6 @@ UPDATE public.golf_team_members AS t
    AND p.user_id IS NULL
    AND NOT EXISTS (SELECT 1 FROM helm_private.golf_demo_ledger AS l
                     WHERE l.team_id = t.team_id AND l.table_name = 'golf_team_members' AND l.row_key = t.id::text);
-
--- B2. Rounds the generator did not write: the cloned scorecards (DD-02) and
---     anything else left. Set aside under the mark, deleted below without it.
-UPDATE public.golf_rounds AS t
-   SET status = 'abandoned'
- WHERE t.team_id = '6ecdd1a6-63fe-4beb-b094-00118f334163'
-   AND NOT EXISTS (SELECT 1 FROM helm_private.golf_demo_ledger AS l
-                    WHERE l.team_id = t.team_id AND l.table_name = 'golf_rounds' AND l.row_key = t.id::text);
 
 -- B3. The old ops seed. Children go with their parents (ON DELETE CASCADE).
 --     Tournaments go before events: a tournament round holds its event.
@@ -411,7 +429,8 @@ ROLLBACK; -- Part B: change to COMMIT once the counts above look right,
 -- =========================================================================
 -- Part C, optional (recommended): player logins off the demo roster (DD-13)
 -- Leave this part out to keep the owner's own player login on the demo
--- team roster. Any time after Part A; nothing in Parts A or B depends on it.
+-- team roster. After Part B, which sets aside their unfinished rounds (the
+-- database keeps a player on the team while one is open).
 -- =========================================================================
 
 BEGIN;
