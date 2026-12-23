@@ -686,6 +686,12 @@ GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "authenticat
 
 GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") FROM PUBLIC, "anon";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "authenticated";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_qualifier_board_rounds"("p_qualifier_ids" "uuid"[]) FROM PUBLIC, "anon";
 
 GRANT EXECUTE ON FUNCTION "public"."golf_qualifier_board_rounds"("p_qualifier_ids" "uuid"[]) TO "authenticated", "service_role";
