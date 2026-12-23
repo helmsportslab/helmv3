@@ -1000,6 +1000,11 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-root[data-ui] .ch-canvas:has(.ch-ask) {
     padding-bottom: 0;
   }
+  /* The app pads <body> by the keyboard so a page can scroll its field clear of the keys (globals.css). Ask has already made
+     that room above, so the padding only let the whole chat slide off the top (owner, 22 Dec 2026). */
+  body.keyboard-open:has(.ch-ask:not(.qc)) {
+    padding-bottom: 0;
+  }
   body.keyboard-open .ch-ask-dock {
     padding-bottom: 8px;
   }
@@ -1037,7 +1042,6 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-ask-body.has-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Under the CoachHelm switch's row (56px at the default text size) the chat is that much shorter: coachhelm.css owns those heights beside .ch-hsw. */
   .ch-ask-scroll {
     padding: 0 var(--ch-page-x-phone) 12px;
   }
