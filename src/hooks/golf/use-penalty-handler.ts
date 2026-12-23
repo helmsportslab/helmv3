@@ -83,6 +83,7 @@ export function buildPenaltyShot(
     ...(drop && { strokeAdded: true }),
   };
   // The player entered the shot in front. Say so where the two rows alone would read as one entry, so Undo keeps it.
+  // Where only a later edit makes them read that way, `keepEnteredShots` says it then.
   return origin === 'entered' && endsWithErrantStrokePair([...state.shotHistory, row]) ? { ...row, strokeAdded: false } : row;
 }
 
@@ -160,12 +161,24 @@ export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): bo
   if (!penalty?.isPenalty || !penalty.penaltyType || !errant || penalty.strokeAdded === false) return false;
   if (errant.isPenalty || errant.result !== 'other') return false;
   if (errant.missDirection || errant.approachMissDirection || errant.puttMissTags?.length) return false;
+  if (penalty.strokeAdded === true) return true;
   if (isDropPenalty(penalty.penaltyType)) return endsWithDroppedStroke(errant, penalty);
   return (
     endsWhereItBegan(errant) &&
     penalty.lieBefore === errant.lieBefore &&
     penalty.distanceToHoleAfter === errant.distanceToHoleBefore &&
     penalty.distanceUnitAfter === errant.distanceUnitBefore
+  );
+}
+
+/**
+ * After an edit, an insert or a delete moved a hole's rows: a penalty that did not read as one entry with the stroke in front
+ * of it before, and does now, only came to look that way. The stroke is the player's own, so the penalty is marked and Undo
+ * lifts it alone. `wasAt` gives where a row of `after` stood in `before`.
+ */
+export function keepEnteredShots(before: readonly ShotRecord[], after: ShotRecord[], wasAt: (index: number) => number = (i) => i): ShotRecord[] {
+  return after.map((row, i) =>
+    endsWithErrantStrokePair(after.slice(0, i + 1)) && !endsWithErrantStrokePair(before.slice(0, wasAt(i) + 1)) ? { ...row, strokeAdded: false } : row,
   );
 }
 
@@ -181,7 +194,7 @@ function endsWhereItBegan(shot: ShotRecord): boolean {
  * then lifts the penalty alone, and never a shot the player may have entered.
  */
 function endsWithDroppedStroke(errant: ShotRecord, penalty: ShotRecord): boolean {
-  return penalty.strokeAdded === true || penalty.lieBefore !== 'other' || endsWhereItBegan(errant);
+  return penalty.lieBefore !== 'other' || endsWhereItBegan(errant);
 }
 
 interface UsePenaltyHandlerParams {

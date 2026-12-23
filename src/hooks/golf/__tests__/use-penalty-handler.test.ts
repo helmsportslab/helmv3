@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { makeShotRecord, makeRoundHole } from '@/test/fixtures/golf-shots';
-import { buildDroppedStroke, buildErrantStroke, buildPenaltyShot, endsWithErrantStrokePair, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
+import { relinkAfterEdit } from '@/lib/golf/shot-chain-relink';
+import { buildDroppedStroke, buildErrantStroke, buildPenaltyShot, endsWithErrantStrokePair, keepEnteredShots, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
+import type { ShotRecord } from '@/lib/types/golf';
 import type { ShotTrackingState } from '@/hooks/golf/use-shot-state-machine';
 
 /** A full tracking state at rest; tests override the position they need. */
@@ -206,6 +208,43 @@ describe('endsWithErrantStrokePair: a water or unplayable shot added with its pe
     const pair = [buildErrantStroke(state, makeRoundHole({ par: 4 })), buildPenaltyShot(state, type, 'here', 2)];
     expect(endsWithErrantStrokePair(pair)).toBe(true);
     expect(endsWithErrantStrokePair(reloaded(pair))).toBe(true);
+  });
+
+  /** The rows after the player edits one of them, relinked as the edit sheet does it. */
+  const edited = (rows: ShotRecord[], index: number, change: Partial<ShotRecord>) =>
+    keepEnteredShots(rows, relinkAfterEdit(rows.map((row, i) => (i === index ? { ...row, ...change } : row)), index, rows[index]!, 4).history);
+
+  it('never takes an entered shot after a later edit makes the two rows look like one entry', () => {
+    // Water on an entered shot; the shot after it is then moved to the rough, and the penalty moves with it.
+    const water = buildPenaltyShot(atTheLandingSpot, 'water', 'entered');
+    const next = makeShotRecord({ shotNumber: 3, shotType: 'approach', lieBefore: 'other', distanceToHoleBefore: 180, distanceUnitBefore: 'yards', result: 'green', distanceToHoleAfter: 20, distanceUnitAfter: 'feet' });
+    const moved = edited([teeShotIntoTrouble, water, next], 2, { lieBefore: 'rough' });
+    expect(moved[1]!.lieBefore).toBe('rough');
+    expect(endsWithErrantStrokePair(moved.slice(0, 2))).toBe(false);
+
+    // Out of bounds on an entered shot, which is then changed to one that went nowhere.
+    const ob = buildPenaltyShot(atTheLandingSpot, 'ob', 'entered');
+    const nowhere = edited([teeShotIntoTrouble, ob], 0, { distanceToHoleAfter: 400, shotDistance: 0 });
+    expect(nowhere[0]).toMatchObject({ result: 'other', distanceToHoleAfter: 400, shotDistance: 0 });
+    expect(endsWithErrantStrokePair(nowhere)).toBe(false);
+  });
+
+  it('keeps an entered shot when its penalty is changed to another kind', () => {
+    const ob = buildPenaltyShot(atTheLandingSpot, 'ob', 'entered');
+    expect(endsWithErrantStrokePair(edited([teeShotIntoTrouble, ob], 1, { penaltyType: 'water' }))).toBe(false);
+  });
+
+  it('marks nothing on a pair the tap wrote, whatever else on the hole is edited', () => {
+    const next = makeShotRecord({ shotNumber: 3, shotType: 'approach', lieBefore: 'rough', distanceToHoleBefore: 180, distanceUnitBefore: 'yards', result: 'green', distanceToHoleAfter: 20, distanceUnitAfter: 'feet' });
+    const rows = [...added(drop()), next];
+    const after = edited(rows, 2, { distanceToHoleAfter: 12 });
+    expect(after[1]).toEqual(rows[1]);
+    expect(endsWithErrantStrokePair(after.slice(0, 2))).toBe(true);
+  });
+
+  it('still lifts both after the penalty added with its shot is changed to another kind', () => {
+    const [stroke, water] = added(drop());
+    expect(endsWithErrantStrokePair([stroke!, { ...water!, penaltyType: 'ob' }])).toBe(true);
   });
 
   it('never takes that shot either once its first penalty was deleted and another one added to it', () => {
