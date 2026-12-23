@@ -23899,7 +23899,7 @@
     "item": 17,
     "name": "HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED",
     "chCode": "CH-16253",
-    "meaning": "Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5)",
+    "meaning": "The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
