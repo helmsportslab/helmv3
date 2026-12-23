@@ -78,6 +78,8 @@ export interface ChRoundReview {
    * too. Absent in a fixture: then a name means a coach.
    */
   coachView?: boolean;
+  /** The player has left the coach's team (RND-C37): the round is read as history, with nothing to change or write. */
+  playerFormer?: boolean;
   date: string;
   course: string;
   tee: string | null;
@@ -304,6 +306,7 @@ export function toReview(
     teeYards: number | null;
     tour?: ChSgTour;
     coachView?: boolean;
+    playerFormer?: boolean;
     teeError?: boolean;
     playerError?: boolean;
     tourError?: boolean;
@@ -324,6 +327,7 @@ export function toReview(
     playerId: r.player_id,
     playerName: input.playerName,
     ...(input.coachView === undefined ? {} : { coachView: input.coachView }),
+    ...(input.playerFormer ? { playerFormer: true } : {}),
     date: r.round_date.slice(0, 10),
     course: tidyCourseName(r.course_name) || 'Course not recorded',
     tee: teeLabel(r.tees_played),
@@ -342,7 +346,7 @@ export function toReview(
     strokesGained: sgOf(r),
     tour: input.tour ?? null,
     recap: r.ai_recap?.trim() || null,
-    ...(r.status === 'completed' && !r.ai_recap?.trim() ? { recapPending: true } : {}),
+    ...(r.status === 'completed' && !r.ai_recap?.trim() && !input.playerFormer ? { recapPending: true } : {}),
     ...(r.status === 'completed' && input.reviewRowMissing ? { coachHelmPending: true } : {}),
     notes: r.notes?.trim() || null,
     coachNote: input.coachNote?.trim() || null,

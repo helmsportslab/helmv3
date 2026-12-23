@@ -43,6 +43,7 @@ import type { LiveLane, LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
 import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
+import { NotSentIn } from './NotSentIn';
 import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
@@ -585,9 +586,12 @@ export function TeamRounds({
 
   const s = useMemo(() => (picked ? teamSeasonFrom(list.filter((r) => r.playerId === picked), data.seasonStart) : data.season), [picked, list, data.seasonStart, data.season]);
   const unscored = data.rounds.error ? 0 : (data.rounds.unscored ?? 0);
-  const noRoster = !data.rosterError && data.players.length === 0;
+  // With nobody on the roster but rounds in the book (everyone has left), the history still shows.
+  const noRoster = !data.rosterError && !data.rounds.error && data.players.length === 0 && list.length === 0;
   const nothing = !noRoster && !data.rosterError && !data.rounds.error && list.length === 0 && unscored === 0;
   const best = s.best;
+  // Rounds started and never posted (RND-C19): the picked player's, and none under a search, which is over posted rounds.
+  const unsent = data.rosterError || needle || data.unsent === undefined ? [] : data.unsent && data.unsent.filter((r) => !picked || r.playerId === picked);
   /** A figure's caption, in the figures' own tabular numerals. */
   const note = (words: string) => <span className="ch-num">{words}</span>;
   const book = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
@@ -611,7 +615,7 @@ export function TeamRounds({
             // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
             // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
             // average caption already reads "no practice".
-            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${shortDay(best.date)}`) : undefined },
+            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${firstName(best.player)} · ${shortDay(best.date)}`) : undefined },
             // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
             // the label and the figure alone; desktop keeps its captions.
           ].map((f) => (phone ? { ...f, note: undefined } : f))}
@@ -933,6 +937,8 @@ export function TeamRounds({
           }
         />
       ) : nothing ? (
+        <>
+        <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
         <EmptyState
           size="page"
           code="CH-11320"
@@ -956,11 +962,13 @@ export function TeamRounds({
             ) : undefined
           }
         />
+        </>
       ) : (
         <>
           {phone && !noHits && figures}
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
+            <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
             {tools}
             {unscored > 0 && (
               <p className="ch-rd-unscored" data-ch-code="CH-11322">

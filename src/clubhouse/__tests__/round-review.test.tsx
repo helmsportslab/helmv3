@@ -328,6 +328,22 @@ describe('Round review loader', () => {
     expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, { role: 'coach', teamId: 'team2' })).toEqual({ kind: 'notFound' });
   });
 
+  it('RND-C37 a coach reads a round a player who left posted for this team: named Former member, Back to Rounds, nothing to change', async () => {
+    const round = (full().golf_rounds as { data: Record<string, unknown> }).data;
+    tables.current = { ...full(), golf_rounds: { data: { ...round, team_id: 'team1' } }, golf_team_members: { data: [] }, golf_players: { data: null } };
+    const r = await loadRoundReview(PREVIEW_REVIEW_ROUND.id, { role: 'coach', teamId: 'team1' });
+    expect(r.kind).toBe('ok');
+    if (r.kind !== 'ok') return;
+    expect([r.review.playerName, r.review.playerFormer, r.review.playerError, r.typeEdit]).toEqual([null, true, undefined, null]);
+    show(r.review);
+    expect(within(screen.getByRole('banner')).getByText(/^Former member · /)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Rounds/ }).getAttribute('href')).toBe('/golf/dashboard/rounds');
+    expect(screen.queryByRole('button', { name: /note/i })).toBeNull();
+    // The same player's round for another team stays that team's.
+    tables.current = { ...tables.current, golf_rounds: { data: { ...round, team_id: 'team9' } } };
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, { role: 'coach', teamId: 'team1' })).toEqual({ kind: 'notFound' });
+  });
+
   it('112301 110802 a failed membership check is an error, not a permission answer', async () => {
     tables.current = { ...full(), golf_team_members: { error: { message: 'down' } } };
     expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, { role: 'coach', teamId: 'team1' })).toEqual({ kind: 'error' });

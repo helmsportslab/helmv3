@@ -49,8 +49,8 @@ export interface MenuWait {
 export interface MenuExtra {
   nextEvent?: MenuNextEvent | null;
   /** Team (coach) or own (player) scoring average over the last 30 days, and its change to par (null: no round had a par). */
-  /** `lastOn` (YYYY-MM-DD) is set when no round fell in the last 30 days and the figure is the newest rounds instead. */
-  average?: { value: number; toPar: number | null; lastOn?: string | null } | null;
+  /** `lastOn` (YYYY-MM-DD) and `rounds` (how many) are set when no round fell in the last 30 days and the figure is the newest rounds instead. */
+  average?: { value: number; toPar: number | null; lastOn?: string | null; rounds?: number } | null;
   unreadInsights?: { count: number; newestTitle: string } | null;
   hubNewestAuthor?: string | null;
   rosterSize?: number | null;
@@ -295,8 +295,8 @@ export function menuTiles(
         const a = extra.average;
         if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
-        // Rounds older than the 30-day window: say when the last one was, so an old figure never reads as this month's.
-        if (a.lastOn) return { figure: fmtAvg(a.value), line: `Last round ${dayMonth(a.lastOn)}`, hot: false };
+        // Rounds older than the 30-day window: say which rounds and up to when, so the average never reads as the last round's score.
+        if (a.lastOn) return { figure: fmtAvg(a.value), line: `${a.rounds && a.rounds > 1 ? `Last ${a.rounds} rounds, to` : 'Last round'} ${dayMonth(a.lastOn)}`, hot: false };
         return { figure: fmtAvg(a.value), line: a.toPar == null ? who : `${who} · ${fmtToPar(a.toPar)}`, hot: false };
       }
       case 'hub': {

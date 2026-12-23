@@ -47,6 +47,7 @@ import { useJustSubmitted } from './card/just-submitted';
 import { RoundCard } from './card/RoundCard';
 import { useRoundRecap } from './use-round-recap';
 import { useCoachHelmReview } from './use-coachhelm-review';
+import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { openedFromLibrary } from './return-state';
 import { SideScroll } from '../../ui/SideScroll';
 import { rebuiltHref } from '../../shell/nav';
@@ -61,9 +62,9 @@ const pct = (hit: number, of: number) => `${Math.round((hit / of) * 100)}%`;
 /** A coach is looking at a player's round. The loader says so outright; a name alone also means it, for a review built without it (a fixture). */
 export const isCoachView = (r: ChRoundReview) => r.coachView ?? r.playerName != null;
 
-/** Where "back" goes: the player's Rounds, or for a coach, that player's rounds on Stats (D-53). */
+/** Where "back" goes: the player's Rounds, or for a coach, that player's rounds on Stats (D-53); a player who left is not on Stats, so theirs goes to Rounds. */
 export function reviewBack(r: ChRoundReview): { label: string; href: string } {
-  return isCoachView(r) ? { label: r.playerName ?? 'Stats', href: `/golf/dashboard/stats?player=${r.playerId}&tab=rounds` } : { label: 'Rounds', href: '/golf/dashboard/rounds' };
+  return isCoachView(r) && !r.playerFormer ? { label: r.playerName ?? 'Stats', href: `/golf/dashboard/stats?player=${r.playerId}&tab=rounds` } : { label: 'Rounds', href: '/golf/dashboard/rounds' };
 }
 
 /** CH-11216: what the review's supporting reads (the tee, the coach's read of the player's name) left out, in words. */
@@ -623,7 +624,7 @@ export function RoundReview({
     if (!stepBack()) router.push(back.href);
   };
   const under = r.toPar != null && r.toPar < 0;
-  const kicker = [r.playerName, kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null]
+  const kicker = [r.playerName ?? (r.playerFormer ? FORMER_MEMBER : null), kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null]
     .filter(Boolean)
     .join(' · ');
   const step = (d: -1 | 1) => {
@@ -1034,7 +1035,7 @@ export function RoundReview({
                     <p>{r.notes}</p>
                   </section>
                 )}
-                <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={coach} playerFirst={r.playerName ? (r.playerName.split(' ')[0] ?? null) : null} />
+                <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={coach && !r.playerFormer} playerFirst={r.playerName ? (r.playerName.split(' ')[0] ?? null) : null} />
               </Zone>
             )}
           </>
