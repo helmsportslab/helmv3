@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2020 controls in 463 files; 22 forward their caller's id.
+2027 controls in 463 files; 22 forward their caller's id.
 
 ## P001 Shell
 
@@ -1122,7 +1122,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-127 controls.
+134 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1189,14 +1189,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Staff.tsx`
 
-- CTL-P008-029 62 `Button` "{Declining…|Decline}" (button, onClick)
-- CTL-P008-030 65 `Button` "{Approving…|Approve}" (button, onClick)
-- CTL-P008-031 83 `Button` "Keep request" (button, onClick) CH-8511
-- CTL-P008-032 86 `Button` "Decline" (button, onClick) CH-8511
-- CTL-P008-033 105 `Button` "{Making…|Create invite}" (button, onClick)
-- CTL-P008-034 122 `Button` "Copy staff code" (button, onClick)
-- CTL-P008-035 126 `Button` "Copy staff invite link" (button, onClick)
-- CTL-P008-036 130 `Button` "Share" (button, onClick)
+- CTL-P008-133 66 `IconButton` "Change {staffMemberName}" (button, onClick)
+- CTL-P008-029 91 `Button` "{Declining…|Decline}" (button, onClick)
+- CTL-P008-030 94 `Button` "{Approving…|Approve}" (button, onClick)
+- CTL-P008-031 112 `Button` "Keep request" (button, onClick) CH-8511
+- CTL-P008-032 115 `Button` "Decline" (button, onClick) CH-8511
+- CTL-P008-134 137 `Button` "Cancel" (button, onClick) CH-8516
+- CTL-P008-135 140 `Button` "{confirm}" (button, onClick) CH-8516
+- CTL-P008-033 160 `Button` "{Making…|Create invite}" (button, onClick)
+- CTL-P008-034 177 `Button` "Copy staff code" (button, onClick)
+- CTL-P008-035 181 `Button` "Copy staff invite link" (button, onClick)
+- CTL-P008-036 185 `Button` "Share" (button, onClick)
+- CTL-P008-136 196 `Button` "Cancel invite {code}" (button, onClick)
 
 ### `src/clubhouse/screens/settings/Team.tsx`
 
@@ -1273,14 +1277,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/StaffPhone.tsx`
 
-- CTL-P008-126 26 `ActionRow` "Try again" (onClick) CH-8215
-- CTL-P008-078 46 `ActionRow` "Try again" (onClick) CH-8213
-- CTL-P008-079 56 `button` "{Declining…|Decline}" (button, onClick)
-- CTL-P008-080 59 `button` "{Approving…|Approve}" (button, onClick)
-- CTL-P008-081 90 `ActionRow` "{Making…|Create invite}" (onClick)
-- CTL-P008-082 101 `button` "Share" (button, onClick)
-- CTL-P008-083 107 `button` "Copy code" (button, onClick)
-- CTL-P008-084 111 `button` "Copy link" (button, onClick)
+- CTL-P008-126 48 `ActionRow` "Try again" (onClick) CH-8215
+- CTL-P008-138 62 `IconButton` "Change {staffMemberName}" (button, onClick)
+- CTL-P008-078 73 `ActionRow` "Try again" (onClick) CH-8213
+- CTL-P008-079 83 `button` "{Declining…|Decline}" (button, onClick)
+- CTL-P008-080 86 `button` "{Approving…|Approve}" (button, onClick)
+- CTL-P008-081 150 `ActionRow` "{Making…|Create invite}" (onClick)
+- CTL-P008-082 161 `button` "Share" (button, onClick)
+- CTL-P008-083 167 `button` "Copy code" (button, onClick)
+- CTL-P008-084 171 `button` "Copy link" (button, onClick)
+- CTL-P008-137 181 `ActionRow` "Try again" (onClick) CH-8221
+- CTL-P008-139 190 `button` "Cancel invite {code}" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/TeamPhone.tsx`
 

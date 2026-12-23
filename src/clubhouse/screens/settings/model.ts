@@ -382,6 +382,17 @@ export interface ChStaffInvite {
   hours: number | null;
 }
 
+/** An invite of this team's that still works: not used, not cancelled, not run out. */
+export interface ChOpenStaffInvite {
+  code: string;
+  role: ChStaffRole;
+  /** Whole hours it still works, rounded down. */
+  hoursLeft: number;
+}
+
+/** What a head coach can do to another coach on the staff. */
+export type ChStaffChange = 'head' | 'assistant' | 'remove';
+
 /**
  * The coaching staff of the team: the same reads and writes Fairway's Team page uses. The server decides who may do
  * what (a head coach lists requests, approves and invites; an assistant only reads the staff), so a refusal comes back
@@ -394,6 +405,11 @@ export interface ChStaffWrites {
   invite: (role: ChStaffRole) => Promise<ChResult<ChStaffInvite>>;
   approve: (coachId: string) => Promise<ChResult>;
   decline: (coachId: string) => Promise<ChResult>;
+  /** Head coach only, and never on themselves: another coach's role, or off the team's staff. */
+  change: (coachId: string, to: ChStaffChange) => Promise<ChResult>;
+  /** Head coach only. */
+  openInvites: () => Promise<ChResult<ChOpenStaffInvite[]>>;
+  cancelInvite: (code: string) => Promise<ChResult>;
 }
 
 export const STAFF_ROLE_OPTIONS = [
@@ -415,6 +431,42 @@ export function staffInviteNote(i: ChStaffInvite): string {
 
 export function staffRoleLabel(role: string): string {
   return role === 'head_coach' ? 'Head coach' : 'Assistant coach';
+}
+
+/** An open invite's line: what it grants, and how long it still works. */
+export function openInviteNote(i: ChOpenStaffInvite): string {
+  const role = STAFF_ROLE_OPTIONS.find((o) => o.value === i.role)?.label ?? 'Staff';
+  const left = i.hoursLeft < 1 ? 'less than an hour left' : `${i.hoursLeft} ${i.hoursLeft === 1 ? 'hour' : 'hours'} left`;
+  return `${role} · ${left}`;
+}
+
+export const staffMemberName = (m: ChStaffMember): string => m.fullName?.trim() || 'This coach';
+
+/** The choices on another coach's row, in the order they are drawn: the other role, then removing them. */
+export function staffChanges(m: ChStaffMember): Array<{ to: ChStaffChange; label: string }> {
+  return [m.role === 'head_coach' ? { to: 'assistant', label: 'Make assistant coach' } : { to: 'head', label: 'Make head coach' }, { to: 'remove', label: 'Remove from staff' }];
+}
+
+/** What each change is asked with (CH-8516): the question, what it does, and the key that does it. */
+export function staffChangeAsk(m: ChStaffMember, to: ChStaffChange): { title: string; body: string; confirm: string } {
+  const name = staffMemberName(m);
+  if (to === 'remove')
+    return {
+      title: `Remove ${name}?`,
+      body: 'They lose access to this team’s players, rounds and chats right away. Nothing they added is deleted. Invites they made stop working. If they coach another team in your program, they stay on it.',
+      confirm: 'Remove from staff',
+    };
+  if (to === 'head')
+    return {
+      title: `Make ${name} a head coach?`,
+      body: 'They’ll be able to change the team’s details, approve and invite coaches, and change or remove any coach, you included.',
+      confirm: 'Make head coach',
+    };
+  return {
+    title: `Make ${name} an assistant coach?`,
+    body: 'They keep coaching this team. They can no longer change the team’s details, or invite, approve or remove coaches. Invites they made stop working.',
+    confirm: 'Make assistant coach',
+  };
 }
 
 /** The signed-in person's role on their identity line: a head coach is "Head coach", as the shell and the phone list say. */

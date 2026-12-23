@@ -19807,3 +19807,71 @@ $$;
 ALTER FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") IS 'A coach changes their team''s timezone and every coming event keeps its clock time. Answers how many events moved.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_team_set_coach_role"("p_team_id" "uuid", "p_coach_id" "uuid", "p_role" "text") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_me uuid;
+BEGIN
+  IF p_role IS NULL OR p_role NOT IN ('head_coach', 'assistant_coach') THEN
+    RAISE EXCEPTION 'staff_change_role_unknown' USING ERRCODE = '22023';
+  END IF;
+  v_me := helm_private.golf_staff_change_gate(p_team_id, p_coach_id);
+
+  UPDATE public.golf_team_coach_staff AS s
+     SET role = p_role,
+         is_primary = CASE WHEN p_role = 'head_coach' THEN s.is_primary ELSE false END
+   WHERE s.team_id = p_team_id AND s.coach_id = p_coach_id AND s.role IS DISTINCT FROM p_role;
+
+  IF p_role = 'assistant_coach' THEN
+    PERFORM helm_private.golf_staff_invites_stop(p_team_id, p_coach_id, false);
+    -- The team's weekly email goes to its primary coach, so there is always one.
+    UPDATE public.golf_team_coach_staff AS s
+       SET is_primary = true
+     WHERE s.team_id = p_team_id AND s.coach_id = v_me
+       AND NOT EXISTS (SELECT 1 FROM public.golf_team_coach_staff AS x WHERE x.team_id = p_team_id AND x.is_primary);
+  END IF;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_team_set_coach_role"("p_team_id" "uuid", "p_coach_id" "uuid", "p_role" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_team_set_coach_role"("p_team_id" "uuid", "p_coach_id" "uuid", "p_role" "text") IS 'A head coach makes another coach of the team a head coach or an assistant. Never themselves, so a team always has a head coach.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_team_remove_coach"("p_team_id" "uuid", "p_coach_id" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_me      uuid := helm_private.golf_staff_change_gate(p_team_id, p_coach_id);
+  v_program uuid := (SELECT t.organization_id FROM public.golf_teams AS t WHERE t.id = p_team_id);
+  v_left    boolean;
+BEGIN
+  DELETE FROM public.golf_team_coach_staff AS s WHERE s.team_id = p_team_id AND s.coach_id = p_coach_id;
+
+  -- The team's weekly email goes to its primary coach, so there is always one.
+  UPDATE public.golf_team_coach_staff AS s
+     SET is_primary = true
+   WHERE s.team_id = p_team_id AND s.coach_id = v_me
+     AND NOT EXISTS (SELECT 1 FROM public.golf_team_coach_staff AS x WHERE x.team_id = p_team_id AND x.is_primary);
+
+  -- Off their last team here, they are out of the program as well: part of what a coach may read is by program.
+  v_left := NOT EXISTS (
+    SELECT 1 FROM public.golf_team_coach_staff AS s JOIN public.golf_teams AS t ON t.id = s.team_id
+     WHERE s.coach_id = p_coach_id AND t.organization_id = v_program
+  );
+  IF v_left THEN
+    UPDATE public.golf_coaches AS c SET organization_id = NULL
+     WHERE c.id = p_coach_id AND c.organization_id = v_program;
+  END IF;
+
+  PERFORM helm_private.golf_staff_invites_stop(p_team_id, p_coach_id, v_left);
+  RETURN v_left;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_team_remove_coach"("p_team_id" "uuid", "p_coach_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_team_remove_coach"("p_team_id" "uuid", "p_coach_id" "uuid") IS 'A head coach takes another coach off the team''s staff. True when it was their last team in the program, which they leave too.';

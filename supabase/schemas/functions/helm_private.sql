@@ -3075,3 +3075,69 @@ END;
 $$;
 
 ALTER FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "p_old" "text", "p_new" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_staff_change_gate"("p_team_id" "uuid", "p_coach_id" "uuid") RETURNS "uuid"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_me uuid;
+BEGIN
+  -- One change at a time for a team, and the check comes after the wait: of two head coaches who remove each other at
+  -- the same moment, the second is no longer on the staff.
+  PERFORM 1 FROM public.golf_teams AS t WHERE t.id = p_team_id FOR NO KEY UPDATE;
+  SELECT s.coach_id INTO v_me
+    FROM public.golf_team_coach_staff AS s
+    JOIN public.golf_coaches AS c ON c.id = s.coach_id
+   WHERE s.team_id = p_team_id AND s.role = 'head_coach' AND c.user_id = auth.uid();
+  IF v_me IS NULL THEN
+    RAISE EXCEPTION 'staff_change_forbidden' USING ERRCODE = '42501';
+  END IF;
+  IF p_coach_id = v_me THEN
+    RAISE EXCEPTION 'staff_change_self' USING ERRCODE = '22023';
+  END IF;
+  -- Held so a team or invite they take up meanwhile waits for this.
+  PERFORM 1 FROM public.golf_coaches AS c WHERE c.id = p_coach_id FOR UPDATE;
+  PERFORM 1 FROM public.golf_team_coach_staff AS s WHERE s.team_id = p_team_id AND s.coach_id = p_coach_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'staff_change_not_on_staff' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN v_me;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_staff_change_gate"("p_team_id" "uuid", "p_coach_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_staff_invite_nonce"("p_token" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_body text := translate(split_part(p_token, '.', 1), '-_', '+/');
+BEGIN
+  v_body := v_body || repeat('=', (4 - length(v_body) % 4) % 4);
+  RETURN convert_from(decode(v_body, 'base64'), 'UTF8')::jsonb ->> 'n';
+EXCEPTION WHEN OTHERS THEN
+  -- Not one of ours: it can't be used either.
+  RETURN NULL;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_staff_invite_nonce"("p_token" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_staff_invites_stop"("p_team_id" "uuid", "p_coach_id" "uuid", "p_program" boolean) RETURNS "void"
+    LANGUAGE "sql"
+    SET "search_path" TO ''
+    AS $$
+  INSERT INTO public.golf_staff_invite_redemptions (nonce, team_id, organization_id, role)
+  SELECT m.nonce, i.team_id, i.organization_id, i.role
+    FROM public.golf_staff_invite_codes AS i
+   CROSS JOIN LATERAL (SELECT helm_private.golf_staff_invite_nonce(i.token) AS nonce) AS m
+   WHERE i.created_by_coach_id = p_coach_id
+     AND i.expires_at > now()
+     AND (i.team_id = p_team_id OR p_program)
+     AND m.nonce IS NOT NULL
+  ON CONFLICT (nonce) DO NOTHING;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_staff_invites_stop"("p_team_id" "uuid", "p_coach_id" "uuid", "p_program" boolean) OWNER TO "postgres";

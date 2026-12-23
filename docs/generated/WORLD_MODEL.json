@@ -5030,6 +5030,14 @@
         "definedIn": "supabase/migrations/20261110090700_golf_team_members_coach_write_bounds.sql"
       },
       {
+        "id": "golf_team_remove_coach",
+        "definedIn": "supabase/migrations/20261223235500_golf_staff_changes.sql"
+      },
+      {
+        "id": "golf_team_set_coach_role",
+        "definedIn": "supabase/migrations/20261223235500_golf_staff_changes.sql"
+      },
+      {
         "id": "golf_team_terms_guard",
         "definedIn": "supabase/migrations/20261025070000_golf_class_awareness_tables.sql"
       },

@@ -1,7 +1,25 @@
 'use client';
 
+import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
-import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, staffRoleLabel, STAFF_ROLE_HELP, STAFF_ROLE_OPTIONS, type ChPendingCoach, type ChSettingsWrites } from '../model';
+import { IconButton } from '../../../ui/Button';
+import {
+  DECLINE_NOTE,
+  distinctStaffTitle,
+  openInviteNote,
+  pendingCoachName,
+  staffChangeAsk,
+  staffChanges,
+  staffInviteNote,
+  staffMemberName,
+  staffRoleLabel,
+  STAFF_ROLE_HELP,
+  STAFF_ROLE_OPTIONS,
+  type ChPendingCoach,
+  type ChSettingsWrites,
+  type ChStaffChange,
+  type ChStaffMember,
+} from '../model';
 import { useCoachingStaff, useStaffInvite } from '../hooks';
 import { ActionSheet } from './sheets';
 import { ActionRow, Group, PickerRow } from './ui';
@@ -14,11 +32,15 @@ import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
  */
 export function StaffPhone({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
-  const invite = useStaffInvite(writes.staff);
+  const invite = useStaffInvite(writes.staff, staff);
   const { members, membersFailed, requests, requestsFailed } = staff;
   const deciding = staff.approve.pending || staff.decline.pending;
   // Decline sits beside Approve, so it asks first (CH-8511); the action sheet warns as it opens.
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
+  // The key on another coach's row opens the choices; the one picked asks first (CH-8516).
+  const [choosing, setChoosing] = useState<ChStaffMember | null>(null);
+  const [asking, setAsking] = useState<{ m: ChStaffMember; to: ChStaffChange } | null>(null);
+  const ask = asking && staffChangeAsk(asking.m, asking.to);
   return (
     <>
       {!members && membersFailed && (
@@ -28,17 +50,22 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
       )}
       {members && members.length > 0 && (
         <Group title="Coaching staff" note="Everyone with coaching access to this team.">
+          <ListPresence>
           {members.map((m) => {
             const label = staffRoleLabel(m.role);
             const title = distinctStaffTitle(m.title, label);
             return (
-              <div key={m.coachId} className={'ch-setm-row is-info' + (title ? ' has-help' : '')}>
+              <PresenceRow as="div" key={m.coachId} className={'ch-setm-row is-info' + (title ? ' has-help' : '')}>
                 <span className="ch-setm-row__l">{m.fullName?.trim() || '—'}</span>
                 <span className="ch-setm-row__v">{label}</span>
+                {staff.isHead && m.coachId !== coachId && (
+                  <IconButton data-ctl="CTL-P008-138" icon={Ellipsis} label={`Change ${staffMemberName(m)}`} busy={staff.change.pending && staff.busyId === m.coachId} disabled={staff.change.pending} onClick={() => setChoosing(m)} />
+                )}
                 {title && <span className="ch-setm-help">{title}</span>}
-              </div>
+              </PresenceRow>
             );
           })}
+          </ListPresence>
         </Group>
       )}
       {requestsFailed ? (
@@ -84,6 +111,39 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
           },
         ]}
       />
+      <ActionSheet
+        open={!!choosing}
+        onClose={() => setChoosing(null)}
+        title={choosing ? staffMemberName(choosing) : 'Change this coach'}
+        message={choosing ? staffRoleLabel(choosing.role) : undefined}
+        actions={(choosing ? staffChanges(choosing) : []).map((c) => ({
+          label: c.label,
+          plain: c.to !== 'remove',
+          onClick: () => {
+            const m = choosing;
+            setChoosing(null);
+            if (m) setAsking({ m, to: c.to });
+          },
+        }))}
+      />
+      <ActionSheet
+        open={!!ask}
+        onClose={() => setAsking(null)}
+        code="CH-8516"
+        title={ask?.title ?? 'Change the staff?'}
+        message={ask?.body}
+        actions={[
+          {
+            label: ask?.confirm ?? 'Change',
+            plain: asking?.to !== 'remove',
+            onClick: () => {
+              const a = asking;
+              setAsking(null);
+              if (a) void staff.change.run(a.m, a.to);
+            },
+          },
+        ]}
+      />
       {!staff.isAssistant && (
         <Group title="Staff invitations" note={invite.made ? staffInviteNote(invite.made) : STAFF_ROLE_HELP[invite.role]}>
           <PickerRow label="Staff role" value={invite.role} options={STAFF_ROLE_OPTIONS} onPick={invite.setRole} />
@@ -115,6 +175,27 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
             </div>
           )}
         </Group>
+      )}
+      {invite.openFailed ? (
+        <Group title="Open invites" code="CH-8221" note="Open invites didn’t load. Any you made still work.">
+          <ActionRow data-ctl="CTL-P008-137" label="Try again" onClick={invite.retryOpen} />
+        </Group>
+      ) : (
+        invite.open.length > 0 && (
+          <Group title="Open invites" note="Each one works once, for whoever has it.">
+            <ListPresence>
+              {invite.open.map((i) => (
+                <PresenceRow as="div" key={i.code} className="ch-setm-row is-info has-help">
+                  <span className="ch-setm-row__l ch-num">{i.code}</span>
+                  <button data-ctl="CTL-P008-139" type="button" className="ch-setm-link is-quiet" aria-label={`Cancel invite ${i.code}`} disabled={invite.cancel.pending} onClick={() => void invite.cancel.run(i.code)}>
+                    Cancel
+                  </button>
+                  <span className="ch-setm-help">{openInviteNote(i)}</span>
+                </PresenceRow>
+              ))}
+            </ListPresence>
+          </Group>
+        )
       )}
     </>
   );

@@ -165,7 +165,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
+| P008 | 2 | 1 | 3 | 8 | 15 | 55 | 3 | 10 | 3 | 3 | 13 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 159 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 11 | 27 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 99 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
@@ -1127,6 +1127,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80649 | CH-8219 | 06 Server / system error | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | implemented | The school calendar doesn't load (Team, coach) |
 | 80650 | CH-8215 | 06 Server / system error | `THE_COACHING_STAFF_LIST_DOESNT_LOAD` | implemented | The coaching staff list doesn't load (Team, coach) |
 | 80651 | CH-8220 | 06 Server / system error | `LIVE_ROUNDS_DOESNT_LOAD` | implemented | Live rounds doesn't load (player) |
+| 80652 | CH-8033 | 06 Server / system error | `A_COACHS_ROLE_CHANGES_OR_DOESNT` | implemented | A coach's role changes, or doesn't (Team, head coach) |
+| 80653 | CH-8034 | 06 Server / system error | `A_COACH_IS_REMOVED_FROM_THE_STAFF` | implemented | A coach is removed from the staff, or isn't (Team, head coach) |
+| 80654 | CH-8035 | 06 Server / system error | `AN_OPEN_STAFF_INVITE_IS_CANCELLED_OR` | implemented | An open staff invite is cancelled, or isn't (Team, head coach) |
+| 80655 | CH-8221 | 06 Server / system error | `THE_OPEN_STAFF_INVITES_DONT_LOAD` | implemented | The open staff invites don't load (Team, head coach) |
 | 80701 | — | 07 Network / offline | `INSTANT_SAVE_REFUSED_OFFLINE` | implemented | While the browser is offline a switch, or a CoachHelm autosave, is refused before it changes anything: it stays where it was, nothing is sent, the error haptic fires and an error toast (CH-1903) says nothing was changed. |
 | 80702 | CH-8901 | 07 Network / offline | `CUSTOMER_EMAIL_IS_SWITCHED_OFF_FOR_EVERYONE` | implemented | Customer email is switched off for everyone (`HELM_CUSTOMER_EMAIL_ENABLED` is not `true`, `src/lib/email/outbound-gate.ts`), so no email setting can send anything |
 | 80780 | CH-8980 | 07 Network / offline | `SETTINGS_PREFERENCES_TIME_FORMAT` | implemented | Settings › Preferences › Time format (a device preference, like the distance unit) |
@@ -1158,6 +1162,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81110 | CH-8513 | 11 Destructive | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | implemented | Save a new team timezone while events are coming (Team, head coach) |
 | 81111 | CH-8514 | 11 Destructive | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | implemented | Leave team while a round is still open (player) |
 | 81112 | CH-8515 | 11 Destructive | `WITHDRAW_PERMISSION_FOR_COACHHELM` | implemented | Withdraw permission for CoachHelm (Account) |
+| 81113 | CH-8516 | 11 Destructive | `CHANGE_ANOTHER_COACHS_ROLE_OR_REMOVE_THEM` | implemented | Change another coach's role, or remove them from the staff (Team, head coach) |
 | 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |

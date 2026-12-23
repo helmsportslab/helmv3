@@ -41,6 +41,9 @@ function staffWrites(over: Partial<ChStaffWrites> = {}): ChStaffWrites {
     invite: vi.fn(() => Promise.resolve({ success: true, data: INVITE })),
     approve: vi.fn(ok),
     decline: vi.fn(ok),
+    change: vi.fn(ok),
+    openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+    cancelInvite: vi.fn(ok),
     ...over,
   };
 }
@@ -388,6 +391,32 @@ describe('Settings · phone · Team · coaching staff (D1)', () => {
     expect(pending).toHaveBeenCalledTimes(2);
   });
 
+  it('CH-8516 the key on a coach opens the choices, the choice asks, and only then the coach leaves', async () => {
+    const { user, staff } = await openTeam();
+    const people = await group('Coaching staff');
+    expect(within(people).queryByRole('button', { name: 'Change Maya Reyes' })).toBeNull();
+    await user.click(within(people).getByRole('button', { name: 'Change Devon Park' }));
+    const choices = await screen.findByRole('alertdialog', { name: 'Devon Park' });
+    expect(within(choices).getByRole('button', { name: 'Make head coach' })).toBeTruthy();
+    await user.click(within(choices).getByRole('button', { name: 'Remove from staff' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Remove Devon Park?' });
+    expect(ask.textContent).toMatch(/Nothing they added is deleted/);
+    expect(staff!.change).not.toHaveBeenCalled();
+    vi.mocked(staff!.list).mockResolvedValue({ success: true, data: [HEAD] });
+    await user.click(within(ask).getByRole('button', { name: 'Remove from staff' }));
+    await waitFor(() => expect(staff!.change).toHaveBeenCalledWith('dev', 'remove'));
+    await waitFor(() => expect(within(people).queryByText('Devon Park')).toBeNull());
+  });
+
+  it('CH-8035 lists the open invites with a Cancel each, and no group when there are none', async () => {
+    const { user, staff } = await openTeam(staffWrites({ openInvites: vi.fn(() => Promise.resolve({ success: true, data: [{ code: 'STAFF7QX', role: 'coach' as const, hoursLeft: 1 }] })) }));
+    const open = await group('Open invites');
+    expect(open.textContent).toMatch(/Assistant coach · 1 hour left/);
+    await user.click(within(open).getByRole('button', { name: 'Cancel invite STAFF7QX' }));
+    await waitFor(() => expect(staff!.cancelInvite).toHaveBeenCalledWith('STAFF7QX'));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Open invites' })).toBeNull());
+  });
+
   it('a failed Decline shows the error', async () => {
     const { user } = await openTeam(staffWrites({ decline: vi.fn(() => refused('We could not decline that request.')) }));
     const requests = await group('Assistant coach requests · 1');
@@ -436,5 +465,109 @@ describe('Settings · phone · Team · coaching staff (D1)', () => {
     );
     await group('Coaching staff');
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Staff invitations' })).toBeNull());
+  });
+});
+
+describe('Settings · Team · settings-08 changing the staff', () => {
+  const change = async (user: ReturnType<typeof userEvent.setup>, pick: string) => {
+    const staff = await card('Coaching staff');
+    await user.click(within(staff).getByRole('button', { name: 'Change Devon Park' }));
+    await user.click(await screen.findByRole('menuitem', { name: pick }));
+  };
+
+  it('CH-8516 a head coach removes another coach: it asks first, Cancel leaves them, and then the row goes', async () => {
+    const { user, staff } = show();
+    await change(user, 'Remove from staff');
+    const ask = await screen.findByRole('dialog', { name: 'Remove Devon Park?' });
+    expect(ask.getAttribute('data-ch-code')).toBe('CH-8516');
+    expect(ask.textContent).toMatch(/lose access to this team’s players, rounds and chats right away\. Nothing they added is deleted/);
+    await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Remove Devon Park?' })).toBeNull());
+    expect(staff.change).not.toHaveBeenCalled();
+
+    vi.mocked(staff.list).mockResolvedValue({ success: true, data: [HEAD] });
+    await change(user, 'Remove from staff');
+    await user.click(within(await screen.findByRole('dialog', { name: 'Remove Devon Park?' })).getByRole('button', { name: 'Remove from staff' }));
+    await waitFor(() => expect(staff.change).toHaveBeenCalledWith('dev', 'remove'));
+    expect(await screen.findByText('Devon Park is off the staff')).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Coaching staff' })).queryByText('Devon Park')).toBeNull());
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
+  });
+
+  it('CH-8033 makes an assistant a head coach, and says what that lets them do', async () => {
+    const { user, staff } = show();
+    await change(user, 'Make head coach');
+    const ask = await screen.findByRole('dialog', { name: 'Make Devon Park a head coach?' });
+    expect(ask.textContent).toMatch(/change or remove any coach, you included/);
+    vi.mocked(staff.list).mockResolvedValue({ success: true, data: [HEAD, { ...ASSISTANT, role: 'head_coach' }] });
+    await user.click(within(ask).getByRole('button', { name: 'Make head coach' }));
+    await waitFor(() => expect(staff.change).toHaveBeenCalledWith('dev', 'head'));
+    expect(await screen.findByText('Devon Park is now a head coach')).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Coaching staff' })).getAllByText('Head coach')).toHaveLength(2));
+  });
+
+  it('CH-8034 a refusal keeps the coach, says why and reads the staff again', async () => {
+    const { user, staff } = show(staffWrites({ change: vi.fn(() => refused('Only a head coach of this team can do that.')) }));
+    await change(user, 'Remove from staff');
+    await user.click(within(await screen.findByRole('dialog', { name: 'Remove Devon Park?' })).getByRole('button', { name: 'Remove from staff' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Couldn’t remove Devon Park/);
+    expect(alert.textContent).toMatch(/Only a head coach of this team can do that/);
+    expect(within(screen.getByRole('region', { name: 'Coaching staff' })).getByText('Devon Park')).toBeTruthy();
+    await waitFor(() => expect(staff.list).toHaveBeenCalledTimes(2));
+  });
+
+  it('offers no change on your own row', async () => {
+    show();
+    const staff = await card('Coaching staff');
+    expect(within(staff).queryByRole('button', { name: 'Change Maya Reyes' })).toBeNull();
+    expect(within(staff).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('an assistant sees the staff with nothing to press, and the open invites are never asked for', async () => {
+    const asAssistant: ChStaffMember[] = [{ ...HEAD, coachId: 'someone-else' }, { ...ASSISTANT, coachId: 'maya' }];
+    const { staff } = show(staffWrites({ list: vi.fn(() => Promise.resolve({ success: true, data: asAssistant })), pending: vi.fn(() => refused('no')) }));
+    expect(within(await card('Coaching staff')).queryAllByRole('button')).toHaveLength(0);
+    expect(staff.openInvites).not.toHaveBeenCalled();
+  });
+});
+
+describe('Settings · Team · settings-08 open invites', () => {
+  const OPEN = [
+    { code: 'STAFF7QX', role: 'coach' as const, hoursLeft: 38 },
+    { code: 'ADMN2KPL', role: 'admin' as const, hoursLeft: 0 },
+  ];
+  const openInvites = () => vi.fn(() => Promise.resolve({ success: true, data: OPEN }));
+
+  it('CH-8035 lists each one with its role and time left, and Cancel stops that one', async () => {
+    const { user, staff } = show(staffWrites({ openInvites: openInvites() }));
+    const invites = await card('Staff invitations');
+    expect(await within(invites).findByText('Assistant coach · 38 hours left')).toBeTruthy();
+    expect(within(invites).getByText('Program admin · less than an hour left')).toBeTruthy();
+    await user.click(within(invites).getByRole('button', { name: 'Cancel invite STAFF7QX' }));
+    await waitFor(() => expect(staff.cancelInvite).toHaveBeenCalledWith('STAFF7QX'));
+    expect(await screen.findByText('Invite STAFF7QX is cancelled')).toBeTruthy();
+    await waitFor(() => expect(within(invites).queryByText('STAFF7QX')).toBeNull());
+    expect(within(invites).getByText('ADMN2KPL')).toBeTruthy();
+  });
+
+  it('one that was just made leaves the card when it is cancelled, code and link', async () => {
+    const { user, staff } = show();
+    const invites = await card('Staff invitations');
+    vi.mocked(staff.openInvites).mockResolvedValue({ success: true, data: [OPEN[0]!] });
+    await user.click(within(invites).getByRole('button', { name: 'Create invite' }));
+    await user.click(await within(invites).findByRole('button', { name: 'Cancel invite STAFF7QX' }));
+    await waitFor(() => expect(within(invites).queryByText('STAFF7QX')).toBeNull());
+    expect(within(invites).queryByRole('button', { name: 'Copy staff invite link' })).toBeNull();
+  });
+
+  it('CH-8221 a read that fails says so, and Try again reads them', async () => {
+    const read = vi.fn().mockImplementationOnce(() => refused('Could not load the open invites.')).mockImplementation(openInvites());
+    const { user } = show(staffWrites({ openInvites: read }));
+    const invites = await card('Staff invitations');
+    await waitFor(() => expect(invites.querySelector('[data-ch-code="CH-8221"]')).not.toBeNull());
+    await user.click(within(invites).getByRole('button', { name: 'Try again' }));
+    expect(await within(invites).findByText('STAFF7QX')).toBeTruthy();
+    expect(invites.querySelector('[data-ch-code="CH-8221"]')).toBeNull();
   });
 });

@@ -8,14 +8,18 @@ import { revalidateCoachingPhilosophyPaths, saveCoachingPhilosophy } from '@/app
 import {
   approvePendingAssistantCoach,
   cancelJoinRequest,
+  cancelStaffInvite,
   createStaffInvite,
   createTeamJoinRequest,
   declinePendingAssistantCoach,
   haveILeftGolfTeam,
   leaveGolfTeam,
+  listOpenStaffInvites,
   listPendingAssistantCoaches,
   listTeamCoachingStaff,
   regenerateJoinCode,
+  removeTeamCoach,
+  setTeamCoachRole,
 } from '@/app/golf/actions/teams';
 import { updateTeamCoachHelmSettings } from '@/app/golf/actions/insights-coachhelm';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
@@ -78,6 +82,17 @@ function staffWrites(ctx: { teamId: string | null }): ChStaffWrites {
     },
     approve: async (coachId) => (ctx.teamId ? approvePendingAssistantCoach(coachId, ctx.teamId) : noTeam),
     decline: async (coachId) => (ctx.teamId ? declinePendingAssistantCoach(coachId, ctx.teamId) : noTeam),
+    async change(coachId, to) {
+      if (!ctx.teamId) return noTeam;
+      return to === 'remove' ? removeTeamCoach(coachId, ctx.teamId) : setTeamCoachRole(coachId, ctx.teamId, to === 'head' ? 'head_coach' : 'assistant_coach');
+    },
+    async openInvites() {
+      if (!ctx.teamId) return noTeam;
+      const r = await listOpenStaffInvites(ctx.teamId);
+      if (!r.success) return { success: false, error: r.error };
+      return { success: true, data: (r.invites ?? []).map((i) => ({ code: i.code, role: i.role, hoursLeft: Math.max(0, Math.floor((Date.parse(i.expiresAt) - Date.now()) / 3_600_000)) })) };
+    },
+    cancelInvite: async (code) => (ctx.teamId ? cancelStaffInvite(code, ctx.teamId) : noTeam),
   };
 }
 
