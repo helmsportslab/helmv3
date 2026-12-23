@@ -29,9 +29,6 @@ const WAITING = new Set([
   'screens/tournaments/LiveRound.tsx',
   'screens/tournaments/PlayerEvent.tsx',
   'screens/tournaments/format.ts',
-  'shell/menu-data.ts',
-  'shell/quick-chat/earlier-today.ts',
-  'ui/DraftOffer.tsx',
 ]);
 
 /** A model that writes 12 hours because the component beside it rewrites the words for the reader's clock. */

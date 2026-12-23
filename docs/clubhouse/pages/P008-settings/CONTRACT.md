@@ -135,6 +135,7 @@ team. A failed read is never drawn as empty; it is a notice with Try again
 | 80405 | — | `SETTINGS_OPEN_WITHOUT_A_TEAM` | A coach or player with no team still gets Settings, never a no-team page: Account, Notifications and Preferences work, a coach's Team section says why it is empty (CH-8301) and a player's Golf profile offers Join a team (CH-8302). |
 | 80406 | CH-8320 | `THE_TEAMS_COURSE_LOCATION` | The team's course location (Team; migration 20261008150000, applied 2026-10-11) |
 | 80407 | CH-8305 | `BLOCKED_PEOPLE_NOBODY_BLOCKED` | Blocked people, nobody blocked (phone sheet and desktop card) |
+| 80408 | CH-8321 | `THE_TEAMS_SCHOOL_CALENDAR` | The team's term dates and no-class days (Team, coach), at any hour and with no classes saved |
 
 ## 05 — Validation
 
@@ -233,6 +234,7 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80646 | CH-8031 | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | The Blocked people list doesn't load |
 | 80648 | CH-8032 | `SHARE_HOW_I_USE_THE_APP_DOESNT` | "Share how I use the app" doesn't save (Account, Privacy) |
+| 80649 | CH-8219 | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | The school calendar doesn't load (Team, coach) |
 
 ## 07 — Network / offline
 

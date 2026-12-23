@@ -165,7 +165,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 7 | 15 | 48 | 3 | 10 | 3 | 3 | 11 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 149 |
+| P008 | 2 | 1 | 3 | 8 | 15 | 49 | 3 | 10 | 3 | 3 | 11 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 151 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
@@ -1059,6 +1059,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80405 | — | 04 Empty | `SETTINGS_OPEN_WITHOUT_A_TEAM` | implemented | A coach or player with no team still gets Settings, never a no-team page: Account, Notifications and Preferences work, a coach's Team section says why it is empty (CH-8301) and a player's Golf profile offers Join a team (CH-8302). |
 | 80406 | CH-8320 | 04 Empty | `THE_TEAMS_COURSE_LOCATION` | implemented | The team's course location (Team; migration 20261008150000, applied 2026-10-11) |
 | 80407 | CH-8305 | 04 Empty | `BLOCKED_PEOPLE_NOBODY_BLOCKED` | implemented | Blocked people, nobody blocked (phone sheet and desktop card) |
+| 80408 | CH-8321 | 04 Empty | `THE_TEAMS_SCHOOL_CALENDAR` | implemented | The team's term dates and no-class days (Team, coach), at any hour and with no classes saved |
 | 80501 | CH-8101 | 05 Validation | `A_COACH_CLEARS_THEIR_NAME` | implemented | A coach clears their name |
 | 80502 | CH-8102 | 05 Validation | `A_PLAYER_CLEARS_FIRST_OR_LAST_NAME` | implemented | A player clears first or last name |
 | 80503 | CH-8103 | 05 Validation | `NEW_EMAIL_ISNT_AN_ADDRESS` | implemented | New email isn't an address |
@@ -1122,6 +1123,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80646 | CH-8031 | 06 Server / system error | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | implemented | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | 06 Server / system error | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | implemented | The Blocked people list doesn't load |
 | 80648 | CH-8032 | 06 Server / system error | `SHARE_HOW_I_USE_THE_APP_DOESNT` | implemented | "Share how I use the app" doesn't save (Account, Privacy) |
+| 80649 | CH-8219 | 06 Server / system error | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | implemented | The school calendar doesn't load (Team, coach) |
 | 80701 | — | 07 Network / offline | `INSTANT_SAVE_REFUSED_OFFLINE` | implemented | While the browser is offline a switch, or a CoachHelm autosave, is refused before it changes anything: it stays where it was, nothing is sent, the error haptic fires and an error toast (CH-1903) says nothing was changed. |
 | 80702 | CH-8901 | 07 Network / offline | `CUSTOMER_EMAIL_IS_SWITCHED_OFF_FOR_EVERYONE` | implemented | Customer email is switched off for everyone (`HELM_CUSTOMER_EMAIL_ENABLED` is not `true`, `src/lib/email/outbound-gate.ts`), so no email setting can send anything |
 | 80780 | CH-8980 | 07 Network / offline | `SETTINGS_PREFERENCES_TIME_FORMAT` | implemented | Settings › Preferences › Time format (a device preference, like the distance unit) |

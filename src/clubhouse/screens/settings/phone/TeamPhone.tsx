@@ -28,6 +28,7 @@ import { TEES } from '../Team';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { StaffPhone } from './StaffPhone';
 import { CourseLocationPhone } from '../course-location';
+import { SchoolCalendarPhone } from '../school-calendar';
 import { FieldRow, Group, InfoRow, NavRow, PickerRow, Problem, SliderRow, SwitchRow } from './ui';
 import { NoTeam } from '../../../ui/NoTeam';
 
@@ -82,6 +83,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
       ) : (
         data.reminders && <RemindersPhone reminders={data.reminders.value} writes={writes} />
       )}
+      {data.teamId && <SchoolCalendarPhone teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />}
       {data.teamId && <CourseLocationPhone teamId={data.teamId} />}
     </>
   );
@@ -292,7 +294,7 @@ function ScoringPhone({ scoring }: { scoring: Scoring }) {
   const { s, pick, busy } = scoring;
   if (!s) return null;
   return (
-    <Group title="Team defaults" note="Defaults for new rounds and events.">
+    <Group title="Team defaults" note="Defaults for new rounds.">
       <PickerRow label="Default tees" value={s.defaultTees} options={TEES} disabled={busy} onPick={(v) => pick('defaultTees', v)} />
     </Group>
   );

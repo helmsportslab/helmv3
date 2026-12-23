@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1981 controls in 448 files; 21 forward their caller's id.
+1987 controls in 449 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1111,7 +1111,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-106 controls.
+112 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1181,14 +1181,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Team.tsx`
 
-- CTL-P008-037 138 `Button` "{Making…|Make a new code}" (button, onClick)
-- CTL-P008-038 152 `Button` "Keep this code" (button, onClick) CH-8503
-- CTL-P008-039 155 `Button` "Make a new code" (button, onClick) CH-8503
-- CTL-P008-040 189 `Button` "Copy code" (button, onClick)
-- CTL-P008-041 192 `Button` "Copy link" (button, onClick)
-- CTL-P008-042 196 `Button` "Share" (button, onClick)
-- CTL-P008-108 246 `Button` "{keep}" (button, onClick) CH-8513
-- CTL-P008-109 256 `Button` "{change}" (button, onClick) CH-8513
+- CTL-P008-037 140 `Button` "{Making…|Make a new code}" (button, onClick)
+- CTL-P008-038 154 `Button` "Keep this code" (button, onClick) CH-8503
+- CTL-P008-039 157 `Button` "Make a new code" (button, onClick) CH-8503
+- CTL-P008-040 191 `Button` "Copy code" (button, onClick)
+- CTL-P008-041 194 `Button` "Copy link" (button, onClick)
+- CTL-P008-042 198 `Button` "Share" (button, onClick)
+- CTL-P008-108 248 `Button` "{keep}" (button, onClick) CH-8513
+- CTL-P008-109 258 `Button` "{change}" (button, onClick) CH-8513
 
 ### `src/clubhouse/screens/settings/course-location.tsx`
 
@@ -1258,14 +1258,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/TeamPhone.tsx`
 
-- CTL-P008-085 120 `button` "{Copied|Copy code}" (button, onClick)
-- CTL-P008-086 124 `button` "{Making…|New code}" (button, onClick)
-- CTL-P008-087 134 `NavRow` "{Making…|New code}" (onClick)
-- CTL-P008-088 161 `button` "Share" (button, onClick)
-- CTL-P008-089 183 `button` "{Copied|Copy code}" (button, onClick)
-- CTL-P008-090 228 `NavRow` "Team name" (onClick)
-- CTL-P008-091 332 `NavRow` "First reminder" (onClick)
-- CTL-P008-092 333 `NavRow` "Final reminder" (onClick)
+- CTL-P008-085 122 `button` "{Copied|Copy code}" (button, onClick)
+- CTL-P008-086 126 `button` "{Making…|New code}" (button, onClick)
+- CTL-P008-087 136 `NavRow` "{Making…|New code}" (onClick)
+- CTL-P008-088 163 `button` "Share" (button, onClick)
+- CTL-P008-089 185 `button` "{Copied|Copy code}" (button, onClick)
+- CTL-P008-090 230 `NavRow` "Team name" (onClick)
+- CTL-P008-091 334 `NavRow` "First reminder" (onClick)
+- CTL-P008-092 335 `NavRow` "Final reminder" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/sheets.tsx`
 
@@ -1277,6 +1277,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P008-095 105 `a` "{label}" (link, onClick, href)
 - CTL-P008-096 116 `button` "{label}" (button, onClick)
 - CTL-P008-097 161 `NavRow` "{label}" (onClick)
+
+### `src/clubhouse/screens/settings/school-calendar.tsx`
+
+- CTL-P008-112 129 `Button` "Change {label}" (button, onClick) CH-8321
+- CTL-P008-113 135 `Button` "Add a term" (button, onClick) CH-8321
+- CTL-P008-114 140 `Button` "{Change days|Mark days}" (button, onClick) CH-8321
+- CTL-P008-115 164 `NavRow` "{label}" (onClick) CH-8321
+- CTL-P008-116 166 `NavRow` "Add a term" (onClick) CH-8321
+- CTL-P008-117 167 `NavRow` "Days with no classes" (onClick) CH-8321
 
 ### `src/clubhouse/ui/Slider.tsx`
 
@@ -3289,8 +3298,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/DraftOffer.tsx`
 
-- CTL-P000-058 37 `Button` "{freshLabel}" (button, onClick)
-- CTL-P000-059 40 `Button` "{useLabel}" (button, onClick)
+- CTL-P000-058 38 `Button` "{freshLabel}" (button, onClick)
+- CTL-P000-059 41 `Button` "{useLabel}" (button, onClick)
 
 ### `src/clubhouse/ui/ExportButton.tsx`
 

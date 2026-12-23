@@ -15,6 +15,8 @@ vi.mock('../lib/haptics', () => ({ haptic: hapticSpy }));
 vi.mock('../lib/track', () => ({ chReport: track.report, chTrail: track.trail, chTagSession: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ getFeedback: () => undefined, addBreadcrumb: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }) }));
+// The School calendar card reads its own dates (CAL-C30, school-calendar-settings.test.tsx): a team with none set, so no read here fails.
+vi.mock('../data/class-day', async (orig) => ({ ...(await orig<typeof import('../data/class-day')>()), loadTeamTerms: vi.fn(async () => []), loadTeamBreaks: vi.fn(async () => []) }));
 
 import { ToastProvider } from '../ui/Toast';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
