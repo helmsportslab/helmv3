@@ -43,6 +43,19 @@ export async function teamsOnlyCoachedBy(admin: Admin, userId: string): Promise<
   };
 }
 
+/** The teams this person is on the staff of. Empty for a player. Read before an account goes, since its staff rows go with it. */
+export async function teamsCoachedBy(admin: Admin, userId: string): Promise<Read<Array<{ id: string; name: string }>>> {
+  const coach = await admin.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle();
+  if (coach.error) return { data: null, error: coach.error };
+  if (!coach.data) return { data: [], error: null };
+  const staff = await admin.from('golf_team_coach_staff').select('team_id').eq('coach_id', coach.data.id);
+  if (staff.error) return { data: null, error: staff.error };
+  const teamIds = [...new Set((staff.data ?? []).map((row) => row.team_id))];
+  if (teamIds.length === 0) return { data: [], error: null };
+  const teams = await admin.from('golf_teams').select('id, name').in('id', teamIds).order('name', { ascending: true });
+  return teams.error ? { data: null, error: teams.error } : { data: teams.data ?? [], error: null };
+}
+
 /** The logins of the coaches on one team's staff: who hears about that team, and nobody from the school's other team. */
 export async function coachUserIdsOf(admin: Admin, teamId: string): Promise<Read<string[]>> {
   const staff = await admin.from('golf_team_coach_staff').select('coach:golf_coaches!inner(user_id)').eq('team_id', teamId);

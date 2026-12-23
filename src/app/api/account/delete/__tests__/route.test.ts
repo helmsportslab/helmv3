@@ -55,7 +55,7 @@ vi.mock('@/lib/supabase/server', () => ({
 // Every admin call lands here in order, the auth delete and the rpc included,
 // so tests can assert what ran and in which order.
 type Call = {
-  kind: 'read' | 'page' | 'update' | 'delete' | 'count' | 'auth.deleteUser' | 'rpc' | 'storage.list' | 'storage.remove';
+  kind: 'read' | 'page' | 'insert' | 'update' | 'delete' | 'count' | 'auth.deleteUser' | 'rpc' | 'storage.list' | 'storage.remove';
   table?: string;
   bucket?: string;
   column?: string;
@@ -85,6 +85,7 @@ let chatFileRemoveError: DbError = null;
 /** Golf teams this person coaches, their other coaches and their active players. Empty: not a golf coach. */
 let golfTeams: { id: string; name: string; otherCoaches: number; players: number }[] = [];
 let golfStaffError: DbError = null;
+let noticeError: DbError = null;
 const GOLF_COACH_ID = 'gcoach-1';
 
 /** The reads behind the only-coach question: they answer from `golfTeams`, whatever order the filters come in. */
@@ -95,11 +96,12 @@ function makeGolfChain(table: string) {
     if (table === 'golf_teams') return teams.map(({ id, name }) => ({ id, name }));
     if (table === 'golf_team_members') return teams.flatMap((t) => Array.from({ length: t.players }, () => ({ team_id: t.id })));
     if (f.eqCoach === GOLF_COACH_ID) return teams.map((t) => ({ team_id: t.id }));
-    return teams.flatMap((t) => Array.from({ length: t.otherCoaches }, () => ({ team_id: t.id })));
+    return teams.flatMap((t) => Array.from({ length: t.otherCoaches }, (_, i) => ({ team_id: t.id, coach: { user_id: `${t.id}-coach-${i + 1}` } })));
   };
   const chain = {
     eq: (c: string, v: unknown) => {
       if (c === 'coach_id') f.eqCoach = v;
+      if (c === 'team_id') f.ids = [v as string];
       return chain;
     },
     neq: () => chain,
@@ -170,6 +172,10 @@ function makeSelectChain(table: string, column?: string, value?: unknown) {
 function makeTable(table: string) {
   return {
     select: () => (GOLF_READS.has(table) ? makeGolfChain(table) : makeSelectChain(table)),
+    insert: async (values: unknown) => {
+      calls.push({ kind: 'insert', table, values });
+      return { error: table === 'notifications' ? noticeError : null };
+    },
     update: () => ({
       eq: async (column: string, value: unknown) => {
         calls.push({ kind: 'update', table, column, value });
@@ -252,6 +258,7 @@ describe('/api/account/delete', () => {
     chatFileRemoveError = null;
     golfTeams = [];
     golfStaffError = null;
+    noticeError = null;
     vi.stubEnv('DEMO_COACH_EMAIL', GOLF_DEMO_EMAIL);
     vi.stubEnv('DEMO_BASEBALL_COACH_EMAIL', '');
     signedIn();
@@ -647,6 +654,39 @@ describe('/api/account/delete', () => {
     expect(logged).toContain('permission denied for table baseball_player_engagement_events');
     expect(logged).toContain('clubhouse_signal_hourly_pkey');
     expect(logged).toContain('Bucket not found');
+  });
+
+  describe('a coach who shares a team', () => {
+    const notices = () => calls.filter((c) => c.kind === 'insert' && c.table === 'notifications');
+
+    it('tells each other coach of each team once, after the account is gone, without naming the person', async () => {
+      golfTeams = [
+        { id: 't1', name: 'Men’s Golf', otherCoaches: 2, players: 9 },
+        { id: 't2', name: 'Women’s Golf', otherCoaches: 1, players: 8 },
+      ];
+      expect((await DELETE()).status).toBe(200);
+      const rows = notices().flatMap((c) => c.values as Array<{ user_id: string; body: string; action_url: string }>);
+      expect(rows.map((row) => row.user_id)).toEqual(['t1-coach-1', 't1-coach-2', 't2-coach-1']);
+      expect(rows[0]).toMatchObject({
+        body: 'A coach closed their account and is no longer on the staff of Men’s Golf.',
+        action_url: '/golf/dashboard/settings#set-staff',
+      });
+      expect(calls.findIndex((c) => c.kind === 'insert')).toBeGreaterThan(deleteUserIndex());
+    });
+
+    it('says nothing when the delete is refused', async () => {
+      golfTeams = [{ id: 't1', name: 'Men’s Golf', otherCoaches: 1, players: 9 }];
+      authDeleteError = { message: 'refused', status: 500 };
+      expect((await DELETE()).status).toBe(500);
+      expect(notices()).toEqual([]);
+    });
+
+    it('still deletes when the notice can’t be written', async () => {
+      golfTeams = [{ id: 't1', name: 'Men’s Golf', otherCoaches: 1, players: 9 }];
+      noticeError = { message: 'permission denied' };
+      expect((await DELETE()).status).toBe(200);
+      expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('staff notice insert failed'), expect.anything(), 'warning');
+    });
   });
 
   describe('shared demo accounts', () => {
