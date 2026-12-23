@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransitio
 import { getOtherTeamsUnread, setActiveTeam } from '@/app/golf/actions/team-switcher';
 import type { GolfUserData } from '@/contexts/golf-user-context';
 import { normalizeTeamGender, teamGenderLabel } from '@/lib/golf/team-theme';
+import { plural } from '../lib/plural';
 import { chReport } from '../lib/track';
 import { useAction, type ActionCopy, type ActionResult } from '../lib/use-action';
 
@@ -66,7 +67,7 @@ export function useOtherTeamsUnread(open: boolean): Readonly<Record<string, numb
 }
 
 /** A team's unread as it is drawn (the bell's cap) and as a screen reader says it after the team's name. */
-export const unreadCount = (n: number) => ({ shown: n > 99 ? '99+' : String(n), said: `${n} unread message${n === 1 ? '' : 's'}` });
+export const unreadCount = (n: number) => ({ shown: n > 99 ? '99+' : String(n), said: plural(n, 'unread message') });
 
 /** Why the server refused, in the coach's words. None of these is fixed by trying again. Also the bell's (CH-1003). */
 export const TEAM_SWITCH_REFUSED: Record<string, string> = {
