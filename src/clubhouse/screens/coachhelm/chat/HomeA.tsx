@@ -6,6 +6,7 @@ import type { ChAskData } from '../../../data/coachhelm-chat-shape';
 import { haptic } from '../../../lib/haptics';
 import { Icon } from '../../../ui/Icon';
 import { CoachMark } from './CoachMark';
+import { AskCount } from './parts/AskCount';
 import { HomeSheet, SHEET_WIDTH } from './HomeSheet';
 import { homeLine, type ChAskHomeLine } from './home-a';
 import { zoneHour } from './zone-hour';
@@ -82,7 +83,9 @@ function HomeLine({ line, onOpen }: { line: ChAskHomeLine; onOpen: () => void })
       )}
       {line.count ? (
         <>
-          <b className="ch-num">{line.count}</b>
+          <b className="ch-num">
+            <AskCount text={String(line.count)} screen="ask-line" />
+          </b>
           {line.text.slice(String(line.count).length)}
         </>
       ) : (

@@ -2487,6 +2487,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* Where the title's words start (the menu button, then the mark), and the space between the menu button's lines. */
   --ch-ask-a-title-x: 94px;
   --ch-ask-a-menu-step: 4.6px;
+  /* A desk's line panel. */
+  --ch-ask-a-panel-shadow: 0 24px 50px -24px rgb(10 51 31 / 0.5), 0 0 0 1px rgb(28 27 24 / 0.09);
   /* The Chats column keeps the old paper. */
   --ch-ask-a-chats: #fbf9f4;
   --ch-ask-a-bleed-h: calc(250px + env(safe-area-inset-top, 0px));

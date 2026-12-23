@@ -12,11 +12,11 @@ const UNDO_MS = 8_000;
 
 /** "Ask this week": a word only, never an amount, a percentage or a dollar sign (AK10b). */
 export function AllowanceMeter({ bucket }: { bucket: AskAllowanceBucket }) {
-  const word = bucket === 'plenty' ? 'Plenty left' : bucket === 'low' ? 'Low' : 'Paused';
+  const word = bucket === 'plenty' ? 'Plenty left' : bucket === 'low' ? 'Running low' : 'Paused';
   return (
     <section className={'ch-ak-meter' + (bucket !== 'plenty' ? ' is-low' : '')} aria-label={`Ask this week: ${word}, resets Monday`}>
       <b>Ask this week</b>
-      <span>{word} · resets Monday</span>
+      <span>{bucket === 'plenty' ? word : `${word}, resets Monday`}</span>
       {/* A bucket's level, never an amount (AK10b). */}
       <i aria-hidden="true" className={`is-${bucket}`} />
     </section>

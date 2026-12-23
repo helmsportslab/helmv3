@@ -693,26 +693,72 @@
   backdrop-filter: var(--ch-ask-a-sheet-filter);
   box-shadow: var(--ch-ask-a-sheet-shadow);
 }
-.ch-ask.ch-ask-a.is-phone dialog.ch-ak-line {
+/* The sheet shell (RD-010): every phone pop-up in Ask floats 8px in from the sides and the bottom, radius 30, a short grabber,
+   the title at the left and nothing but the words under it. Close stays for assistive tech; a drag, the scrim and Back close. */
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal {
   inline-size: calc(100% - 2 * var(--ch-space-2));
   max-inline-size: calc(100% - 2 * var(--ch-space-2));
   margin: auto var(--ch-space-2) var(--ch-space-2);
 }
-.ch-ask.ch-ask-a.is-phone dialog.ch-ak-line .ch-modal__panel {
-  padding-block-end: var(--ch-space-2);
-  border-radius: var(--ch-radius-xl);
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__panel {
+  padding-block-end: 0;
+  border-radius: var(--ch-radius-sheet);
 }
-.ch-ask.ch-ask-a.is-phone dialog.ch-ak-line .ch-grab {
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-grab {
   inline-size: 36px;
   block-size: 5px;
+  background: color-mix(in oklab, var(--ch-ask-a-ink) 18%, transparent);
 }
-/* A desk's panel hangs under the box it answers (HomeA measures it). */
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__head {
+  align-items: baseline;
+  padding: var(--ch-space-1) calc(var(--ch-space-6) - var(--ch-space-0_5)) 0;
+  border: 0;
+}
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__titles h2 {
+  font-size: calc(19 * var(--ch-type-k));
+  font-weight: var(--ch-fw-600);
+  letter-spacing: -0.015em;
+}
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__close {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__body {
+  padding: var(--ch-space-1) calc(var(--ch-space-6) - var(--ch-space-0_5)) calc(var(--ch-space-6) - var(--ch-space-0_5) + env(safe-area-inset-bottom, 0px));
+}
+.ch-ask.ch-ask-a:not(.is-phone) dialog.ch-modal .ch-modal__panel {
+  border-radius: var(--ch-radius-panel);
+}
+/* A desk's line panel is a popover under the box it answers (HomeA measures it): the window keeps its light, and only the
+   home behind it goes soft. */
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line {
   margin: var(--ch-aka-sheet-top, auto) 0 auto var(--ch-aka-sheet-left, auto);
 }
+.ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home:has(> dialog.ch-ak-line[open]) > :not(dialog) {
+  filter: blur(6px);
+}
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line .ch-modal__panel {
   --ch-modal-max-h: calc(100dvh - 2 * var(--ch-space-4));
-  border-radius: var(--ch-radius-xl);
+  background: var(--ch-ask-a-card);
+  box-shadow: var(--ch-ask-a-panel-shadow);
+}
+/* Out of Ask, the card's own heading is the sheet's: the panel's title stays for assistive tech only. */
+.ch-ask.ch-ask-a dialog.ch-ak-line:has(.ch-ak-out) .ch-modal__titles {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .ch-ask.ch-ask-a .ch-ak-line__asof {
   font: var(--ch-type-ask-fact-label);
@@ -751,10 +797,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ch-space-1) var(--ch-space-3);
+  gap: var(--ch-space-1) calc(var(--ch-space-2) + var(--ch-space-0_5));
   inline-size: 100%;
-  min-block-size: 64px;
-  padding: var(--ch-space-3) 0;
+  min-block-size: var(--ch-target-min);
+  padding: calc(var(--ch-space-4) - var(--ch-space-px)) 0;
   border: 0;
   background: none;
   text-align: start;
@@ -778,39 +824,40 @@
 .ch-ask.ch-ask-a .ch-aka-cards__fig {
   display: flex;
   flex: none;
-  min-inline-size: calc(64 * var(--ch-type-k-read));
+  min-inline-size: calc(58 * var(--ch-type-k-read));
   flex-direction: column;
-  gap: var(--ch-space-0_5);
-  color: var(--ch-ask-a-sky);
+  color: var(--ch-green-600);
 }
-.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='gain'],
+.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='gain'] i,
 .ch-ask.ch-ask-a .ch-aka-cards__dot[data-tone='gain'] {
-  color: var(--ch-ask-a-gr);
+  color: var(--ch-green-500);
 }
-.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='loss'],
+.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='loss'] i,
 .ch-ask.ch-ask-a .ch-aka-cards__dot[data-tone='loss'] {
   color: var(--ch-ask-a-loss);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig b {
-  font: var(--ch-type-ask-headline);
-  letter-spacing: var(--ch-track-ask-headline);
+  font-size: calc(28 * var(--ch-type-k-read));
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ch-fw-600);
+  letter-spacing: -0.02em;
+  line-height: var(--ch-lead-tight);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig i,
 .ch-ask.ch-ask-a .ch-aka-cards__dot {
   flex: none;
-  inline-size: 10px;
-  block-size: 10px;
+  inline-size: 9px;
+  block-size: 9px;
   border-radius: var(--ch-radius-full);
   background: currentColor;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig small {
   font: var(--ch-type-caption);
-  color: var(--ch-ask-a-ink2);
+  color: var(--ch-ask-a-ink3);
 }
 /* A player's focus: each line whole, with its dot where the work has a direction. */
 .ch-ask.ch-ask-a .ch-aka-cards.is-focus button {
   flex-wrap: nowrap;
-  min-block-size: 56px;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t {
   display: flex;
@@ -820,18 +867,22 @@
   min-inline-size: 0;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t b {
-  font: var(--ch-type-body);
-  font-weight: var(--ch-fw-500);
+  font-size: calc(16 * var(--ch-type-k-read));
+  font-weight: var(--ch-fw-600);
+  line-height: var(--ch-lead-tight);
   color: var(--ch-ask-a-ink);
   text-wrap: pretty;
 }
-.ch-ask.ch-ask-a .ch-aka-cards__t small,
-.ch-ask.ch-ask-a .ch-aka-cards__gap {
-  font: var(--ch-type-footnote);
+.ch-ask.ch-ask-a .ch-aka-cards__t small {
+  font-size: calc(13.5 * var(--ch-type-k-read));
+  line-height: var(--ch-lead-snug, 1.35);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__gap {
   margin: 0;
+  padding-block-start: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  color: var(--ch-ask-a-ink3);
 }
 
 /* A player's week of Ask: the home's own card with the word and its bar; in a thread on a desk, one quiet line in the page's head. */
@@ -885,6 +936,55 @@
   background: none;
   box-shadow: none;
 }
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-meter b {
+  font-size: calc(15 * var(--ch-type-k));
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-meter span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out :is(.top, .keep, .ask) {
+  padding-inline: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .top {
+  padding-block-start: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ic {
+  display: none;
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out h3 {
+  font-size: calc(19 * var(--ch-type-k));
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out p {
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: 1.45;
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .keep {
+  font-size: calc(13.5 * var(--ch-type-k-read));
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn {
+  position: relative;
+  min-block-size: 40px;
+  padding-inline: var(--ch-space-4);
+  background: var(--ch-green-600);
+  font-size: calc(14 * var(--ch-type-k));
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-0_5)) 0;
+  content: '';
+}
 /* Out of Ask: Request more is the page's one action, so it is Ask's own pill. */
 .ch-ask.ch-ask-a .ch-ak-out .ask .ch-btn {
   min-block-size: var(--ch-target-min);
@@ -907,24 +1007,18 @@
 }
 
 /* First time: what is set up and what is left, with a meter. */
-.ch-ask.ch-ask-a .ch-aka-setup p {
-  margin: 0 0 var(--ch-space-3);
-  font: var(--ch-type-body);
-  color: var(--ch-ask-a-ink2);
-  text-wrap: pretty;
-}
 .ch-ask.ch-ask-a .ch-aka-setup__meter {
   block-size: 6px;
   margin-block-end: var(--ch-space-2);
   overflow: hidden;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-sf3);
+  background: color-mix(in oklab, var(--ch-ask-a-ink) 10%, transparent);
 }
 .ch-ask.ch-ask-a .ch-aka-setup__meter i {
   display: block;
   block-size: 100%;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-grf);
+  background: var(--ch-green-500);
 }
 .ch-ask.ch-ask-a .ch-aka-setup ul {
   margin: 0;
@@ -946,15 +1040,17 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border: var(--ch-space-px) solid var(--ch-ask-a-line2);
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1.6px dashed var(--ch-ask-a-ink3);
   border-radius: var(--ch-radius-full);
-  color: var(--ch-ask-a-gr);
+  color: var(--ch-ask-a-on-grf);
 }
 .ch-ask.ch-ask-a .ch-aka-setup li[data-done] .ch-aka-setup__tick {
-  border-color: transparent;
-  background: var(--ch-ask-a-sf3);
+  inline-size: 22px;
+  block-size: 22px;
+  border: 0;
+  background: var(--ch-green-500);
 }
 .ch-ask.ch-ask-a .ch-aka-setup__t {
   display: flex;
@@ -974,11 +1070,12 @@
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-setup__go {
+  position: relative;
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
   min-inline-size: 64px;
-  min-block-size: 44px;
+  min-block-size: 36px;
   padding: 0 var(--ch-space-4);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf3);
@@ -987,8 +1084,14 @@
   font-weight: var(--ch-fw-600);
   text-decoration: none;
 }
+/* 36px drawn, 44px to hit. */
+.ch-ask.ch-ask-a .ch-aka-setup__go::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-1)) 0;
+  content: '';
+}
 .ch-ask.ch-ask-a .ch-aka-setup__go.is-primary {
-  background: var(--ch-ask-a-grf);
+  background: var(--ch-green-500);
   color: var(--ch-ask-a-on-grf);
 }
 

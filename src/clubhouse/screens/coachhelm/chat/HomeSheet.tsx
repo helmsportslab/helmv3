@@ -10,19 +10,24 @@ import { Modal } from '../../../ui/Modal';
 import { AskDigestCard, fillAsk } from './DigestCard';
 import { findingFigure, findingTone, setupRows, stepsLeft, worthLabel, type ChAskHomeLine } from './home-a';
 import { AllowanceMeter } from './parts/Allowance';
+import { AskCount } from './parts/AskCount';
 
 /** The sheet's width on a desk; the home centres it under the box. */
 export const SHEET_WIDTH = 560;
 
-/** Frames to wait for the sheet to finish closing before its question goes into the box. */
+/** Frames to wait for the sheet to finish closing before the box takes the focus. */
 const CLOSE_FRAMES = 120;
 
-/** The sheet closes first (the box is behind a modal until then, and closing hands the focus back to the line), then the question goes in. */
-function fillOnceClosed(question: string) {
+/**
+ * A digest line's tap: the words are in the box at once, while the sheet leaves. The box is behind a modal until it has gone,
+ * and closing hands the focus back to the line, so the box takes it once the sheet is shut.
+ */
+function fillAndFocus(question: string) {
+  fillAsk(question);
   let left = CLOSE_FRAMES;
   const wait = () => {
     if (left-- > 0 && document.querySelector('dialog.ch-ak-line[open]')) window.requestAnimationFrame(wait);
-    else window.requestAnimationFrame(() => fillAsk(question));
+    else window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.ch-ask-cmp__ta')?.focus());
   };
   window.requestAnimationFrame(wait);
 }
@@ -44,7 +49,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
   const asOf = opens === 'findings' ? data.pulse?.asOfLabel : null;
   const title =
     opens === 'setup'
-      ? `Hi ${data.firstName ?? 'Coach'}, I’m CoachHelm.`
+      ? stepsLeft(rows).replace(/\.$/, '')
       : opens === 'focus'
         ? focus.length > 0
           ? 'Your focus'
@@ -65,7 +70,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
               show={3}
               onPick={(q) => {
                 onClose();
-                fillOnceClosed(q);
+                fillAndFocus(q);
               }}
             />
           )}
@@ -85,7 +90,6 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
 
       {opens === 'setup' && (
         <section className="ch-aka-setup" aria-label="Get CoachHelm ready" data-ch-code="CH-13322">
-          <p>I read every round, shot and practice your team logs. {stepsLeft(rows)}</p>
           <div className="ch-aka-setup__meter" role="progressbar" aria-label="Setup" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done} aria-valuetext={`${done} of ${rows.length} done`}>
             <i style={{ inlineSize: `${(done / rows.length) * 100}%` }} />
           </div>
@@ -119,15 +123,15 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
           {focus.length > 0 && (
             <div className="ch-aka-cards is-focus">
               <ul aria-label="Your focus">
-                {focus.map((l) => (
+                {focus.map((l, i) => (
                   <li key={l.text}>
                     <button data-ctl="CTL-P013-346" type="button" data-ch-ask-source="" data-ch-code="CH-13721" disabled={!l.ask || !!outCard} onClick={() => l.ask && ask(l.ask)}>
-                      {/* A focus area with no outcome yet has no dot, so nothing on the row claims a direction. */}
-                      {l.trend && <i className="ch-aka-cards__dot" data-tone={l.trend === 'up' ? 'gain' : 'loss'} aria-hidden="true" />}
+                      {/* The first focus leads without a dot; one with no outcome yet has none, so nothing claims a direction. */}
+                      {i > 0 && l.trend && <i className="ch-aka-cards__dot" data-tone={l.trend === 'up' ? 'gain' : 'loss'} aria-hidden="true" />}
                       <span className="ch-aka-cards__t">
                         <b>{l.text}</b>
                       </span>
-                      {l.ask && !outCard && <Icon icon={ChevronRight} size={16} />}
+                      {l.ask && !outCard && <Icon icon={ChevronRight} size={18} />}
                     </button>
                   </li>
                 ))}
@@ -149,7 +153,13 @@ function Finding({ finding: f, onAsk }: { finding: ChAskFinding; onAsk: (text: s
     <li>
       <button data-ctl="CTL-P013-326" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => onAsk(f.ask ?? `${f.headline}. What’s behind it, and what should I do?`)}>
         <span className="ch-aka-cards__fig ch-num" data-tone={findingTone(f.tone)}>
-          {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
+          {figure ? (
+            <b>
+              <AskCount text={figure} screen="ask-sheet" />
+            </b>
+          ) : (
+            <i aria-hidden="true" />
+          )}
           <small>{f.category}</small>
         </span>
         <span className="ch-aka-cards__t">
@@ -157,7 +167,7 @@ function Finding({ finding: f, onAsk }: { finding: ChAskFinding; onAsk: (text: s
           {/* The dot between two players stays with the one before it, so no line starts with a dot. */}
           {f.evidence && <small>{f.evidence.replaceAll(' · ', '\u00a0· ')}</small>}
         </span>
-        <Icon icon={ChevronRight} size={16} />
+        <Icon icon={ChevronRight} size={18} />
       </button>
     </li>
   );
