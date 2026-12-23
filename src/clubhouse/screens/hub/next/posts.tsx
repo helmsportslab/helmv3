@@ -4,7 +4,7 @@
  * Team Hub "Next up", Announcements (docs/clubhouse/team-hub SPEC 4): the lead post with its read margin (coach, desktop)
  * or faces line (coach, phone), then the earlier posts. A player acknowledges with Got it.
  */
-import { Ellipsis, FileText, Megaphone, Pencil, Trash2 } from 'lucide-react';
+import { Ellipsis, FileText, FileX, Megaphone, Pencil, Trash2 } from 'lucide-react';
 import type { ChHubAnnouncement } from '../../../data/hub';
 import { isProvisional } from '../../../data/hub-shape';
 import { EmptyState } from '../../../ui/States';
@@ -52,7 +52,7 @@ function Meta({ a }: { a: ChHubAnnouncement }) {
           </span>
         </>
       ) : (
-        <span>{[a.by, a.when].filter(Boolean).join(' · ')}</span>
+        <span>{[a.by, a.when, a.edited && `Edited ${a.edited}`].filter(Boolean).join(' · ')}</span>
       )}
     </p>
   );
@@ -60,6 +60,22 @@ function Meta({ a }: { a: ChHubAnnouncement }) {
 
 /** A post's attachments: the list on request when the read is there, else the plain count (a preview set has no read). */
 function PostFiles({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
+  const removed = a.removedFiles ?? 0;
+  return (
+    <>
+      <FilesLeft a={a} p={p} />
+      {/* A file deleted after posting leaves this line behind, so the words "see attached" are never a dead end. */}
+      {removed > 0 && (
+        <span className="ch-hn-files ch-num">
+          <Icon icon={FileX} size={13} />
+          {plural(removed, 'attachment')} {pluralWord(removed, 'was', 'were')} removed
+        </span>
+      )}
+    </>
+  );
+}
+
+function FilesLeft({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
   if (a.documentCount <= 0) return null;
   if (p.attachments && !isProvisional(a.id)) return <Attachments a={a} files={p.attachments} />;
   return (

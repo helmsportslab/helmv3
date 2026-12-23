@@ -20,7 +20,7 @@ import { plural } from '../../lib/plural';
  */
 
 // A duplicate from an older mounted row/Retry is refused by the Hub gate without an error outcome.
-function quietBusy(result: ActionResult, copy: ActionCopy): ActionCopy {
+export function quietBusy(result: ActionResult, copy: ActionCopy): ActionCopy {
   return !result.success && result.error === 'busy' ? { ...copy, quiet: true } : copy;
 }
 
