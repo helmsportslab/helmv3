@@ -387,3 +387,10 @@ describe.each([
     expect(within(c).queryAllByRole('link', { name: /Tournaments/ }).length + c.querySelectorAll('button').length).toBeGreaterThan(0);
   });
 });
+
+describe('PlayerEvent, the event’s trip (TRN-C19)', () => {
+  it('a player on the event opens the same trip as the coach, from one row', () => {
+    const c = draw(fx.events.e34!);
+    expect(c.querySelector('[data-ctl="CTL-P016-164"]')).toHaveAttribute('href', '/golf/dashboard/team-hub?tab=travel&trip=it-pinehurst');
+  });
+});

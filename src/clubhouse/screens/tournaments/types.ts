@@ -517,17 +517,14 @@ export interface ChTourStory {
   swingHole: { n: number; toPar: number } | null;
 }
 
+/** The event's trip as its one row names it: Team Hub's Travel holds the itinerary itself (TRN-C19). */
 export interface ChTourTrip {
-  stops: Array<{
-    at: string;
-    kind: 'depart' | 'hotel' | 'practice' | 'round' | 'return';
-    label: string;
-    detail: string | null;
-    /** The old time, struck through, when it changed. */
-    changedFrom: string | null;
-  }>;
-  wear: string | null;
-  packing: string[];
+  id: string;
+  title: string;
+  /** "Fri, Nov 13 – Sun 15"; null with no departure day saved. */
+  dates: string | null;
+  /** The destination, when the title is not already it. */
+  place: string | null;
 }
 
 export interface ChTourDeskData {

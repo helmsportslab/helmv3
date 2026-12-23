@@ -699,18 +699,7 @@ function oakmontReview(pool: ChTourCompareRound[]): ChTourReview {
   };
 }
 
-const PINEHURST_TRIP: ChTourTrip = {
-  stops: [
-    { at: '2026-10-19T13:00:00-04:00', kind: 'depart', label: 'Depart', detail: 'Practice facility', changedFrom: null },
-    { at: '2026-10-19T17:30:00-04:00', kind: 'hotel', label: 'Pine Needles Lodge', detail: 'Room with Eli', changedFrom: null },
-    { at: '2026-10-19T15:00:00-04:00', kind: 'practice', label: 'Practice round', detail: 'Pinehurst No. 2', changedFrom: null },
-    { at: '2026-10-20T08:10:00-04:00', kind: 'round', label: 'Round 1', detail: 'Hole 10', changedFrom: null },
-    { at: '2026-10-21T08:30:00-04:00', kind: 'round', label: 'Round 2', detail: 'Hole 1', changedFrom: '2026-10-21T08:10:00-04:00' },
-    { at: '2026-10-21T17:00:00-04:00', kind: 'return', label: 'Return', detail: 'Practice facility', changedFrom: null },
-  ].sort((a, b) => a.at.localeCompare(b.at)) as ChTourTrip['stops'],
-  wear: 'Fri: navy polo, khaki. Sat: white polo, navy.',
-  packing: ['Rain gear', 'Yardage book', 'Two dozen balls', 'Team polos'],
-};
+const PINEHURST_TRIP: ChTourTrip = { id: 'it-pinehurst', title: 'Pinehurst Intercollegiate', dates: 'Mon, Oct 19 – Wed 21', place: 'Pinehurst, NC' };
 
 // ── The live round (e34, round 1) ──────────────────────────────────────────────────────────────────────────────
 

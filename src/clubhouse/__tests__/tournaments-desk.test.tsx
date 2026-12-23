@@ -373,3 +373,20 @@ describe.each([
     }
   });
 });
+
+describe('the event’s trip (TRN-C19)', () => {
+  const href = '/golf/dashboard/team-hub?tab=travel&trip=it-pinehurst';
+  for (const phone of [true, false]) {
+    it(`is one row that opens it in Team Hub (${phone ? 'phone' : 'desktop'})`, () => {
+      const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+      const row = within(c as HTMLElement).getByRole('link', { name: /Pinehurst Intercollegiate/ });
+      expect(row).toHaveAttribute('href', href);
+      expect(row.textContent).toContain('Pinehurst, NC');
+    });
+  }
+
+  it('draws nothing for an event with no trip', () => {
+    const c = draw({ ...fixture.desks.e34!, travel: null }, tab('overview'));
+    expect(c.querySelector('[data-ctl="CTL-P016-164"]')).toBeNull();
+  });
+});

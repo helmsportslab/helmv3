@@ -26,6 +26,7 @@ import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
 import '../../styles/tournaments-player.css';
 import { Textarea } from '../../ui/Input';
@@ -465,6 +466,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           )}
         </Section>
         {ev.card && <MyCard me={data.me} card={ev.card} />}
+        {ev.trip && <TripSection trip={ev.trip} className="ch-tour-pl-later" />}
         {data.errors.notes ? (
           <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body="Nothing has changed. Try again." />
         ) : (

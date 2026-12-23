@@ -25,6 +25,7 @@ import { FieldSheet, OfficialKey } from './round-actions';
 import { Review } from './Review';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths, type ChTourPaths } from './paths';
+import { TripSection } from './trip-row';
 import { WhoCounted } from './WhoCounted';
 import { DeskTrackMenu } from './track-actions';
 import { resultsCount, resultsCsv } from './export';
@@ -290,6 +291,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                 </div>
               </Section>
             )}
+            {data.travel && <TripSection trip={data.travel} />}
           </>
         )}
         {tab === 'live' && (

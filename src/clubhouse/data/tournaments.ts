@@ -9,9 +9,12 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { logServerEvent } from '@/lib/server-error-logger';
 import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
 import { holeScramble } from '@/lib/golf/stat-formulas';
+import { addDays } from '@/lib/calendar/span-dates';
 import { isoDay } from '../lib/dates';
 import { isScoreCountable } from './round-scope';
+import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import { loadTeamZone } from './season';
+import { TRIP_DAYS_KEPT, tripChoices, tripFor } from './tournament-trips';
 import { chLogServer } from '../lib/track-server';
 import { suggestLinks, type LinkCandidateRound, type LinkEventRound } from '../screens/tournaments/links';
 import {
@@ -532,6 +535,13 @@ async function staffNames(ctx: TourCtx): Promise<Array<{ id: string; name: strin
   return coaches.map((c) => ({ id: c.id, userId: c.user_id, name: c.full_name?.trim() || 'Coach' }));
 }
 
+/** The team's trips Team Hub still lists, so a row here never opens a page without its trip. RLS lets a coach and the team's players read them. */
+async function readTrips(ctx: TourCtx, today: string): Promise<ChHomeTripRow[]> {
+  return all<ChHomeTripRow>('trips', (from, to) =>
+    ctx.supabase.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', ctx.teamId).eq('is_test', false).gte('departure_date', addDays(today, -TRIP_DAYS_KEPT)).order('departure_date').order('id').range(from, to),
+  );
+}
+
 export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourDeskData>> {
   return guard<ChTourDeskData>('desk', async () => {
     const info = await readTeam(ctx);
@@ -540,7 +550,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
     const event = read.events.find((e) => e.id === eventId);
     if (!event) return { kind: 'missing' };
     const linked = event.playerRounds.filter((p) => p.roundId && p.holesKnown).map((p) => p.roundId!);
-    const [holes, review, givers] = await Promise.all([
+    const [holes, review, givers, trips] = await Promise.all([
       section('desk', 'holes', async () =>
         shapeHoles(
           event,
@@ -557,6 +567,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         const staff = await staffNames(ctx);
         return rows.map((r) => staff.find((s) => s.userId === r.user_id)?.name ?? 'Coach');
       }),
+      section('desk', 'travel', () => readTrips(ctx, info.today)),
     ]);
     // P-5 4.11.5: the desk's tournament menu (cancel, restore, stop tracking) needs the version, whether it is cancelled,
     // official or scored. The cancel state is the rounds' calendar entries'.
@@ -589,11 +600,10 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         findings: [],
         story: null,
         review: review.ok ? review.value : null,
-        // Travel is the itinerary link (form's itineraryId), not stored by the held tables yet.
-        travel: null,
+        travel: trips.ok ? tripFor(trips.value, event.rounds.map((r) => r.roundEventId)) : null,
         adviceGivers: givers.ok ? givers.value : [],
         previous: previous ? { eventId: previous.id, name: previous.name } : null,
-        errors: { ...(holes.ok ? {} : { holes: true as const }), ...(review.ok ? {} : { review: true as const }) },
+        errors: { ...(holes.ok ? {} : { holes: true as const }), ...(review.ok ? {} : { review: true as const }), ...(trips.ok ? {} : { travel: true as const }) },
         track: track.ok ? track.value : null,
         // A coach's "Link rounds (n)" for this event; a player has no inbox.
         ...(ctx.role === 'coach' ? { links: links.ok && links.value ? links.value.matched : null } : {}),
@@ -1078,7 +1088,7 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
           )
         ).map((g) => g.user_id)
       : [];
-    const [staff, quals, from] = await Promise.all([
+    const [staff, quals, from, trips] = await Promise.all([
       section('form', 'staff', () => staffNames(ctx)),
       section('form', 'qualifiers', () =>
         all<{ id: string; name: string; status: string | null }>('qualifiers', (f, t) => ctx.supabase.from('golf_qualifiers').select('id, name, status').eq('team_id', ctx.teamId).eq('is_test', false).order('start_date', { ascending: false }).range(f, t)),
@@ -1090,7 +1100,9 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
             return data ? { eventId: data.id, title: data.title } : null;
           })
         : Promise.resolve({ ok: true as const, value: null }),
+      section('form', 'itineraries', () => readTrips(ctx, info.today)),
     ]);
+    const roundIds = idx >= 0 ? read.events[idx]!.rounds.map((r) => r.roundEventId) : [];
     const courses = Object.values(read.courses).map((c) => ({ id: c.id, name: c.name, tees: c.tees ? [c.tees] : [] }));
     return {
       kind: 'ready',
@@ -1101,14 +1113,13 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
         today: info.today,
         mode: eventId ? 'edit' : 'new',
         eventId,
-        initial: draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers, new Map(idx >= 0 ? read.raws[idx]!.rounds.map((r) => [r.round_event_id, { id: r.tee_id, name: r.teeName ?? null }]) : [])),
+        initial: { ...draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers, new Map(idx >= 0 ? read.raws[idx]!.rounds.map((r) => [r.round_event_id, { id: r.tee_id, name: r.teeName ?? null }]) : [])), itineraryId: trips.ok ? (tripFor(trips.value, roundIds)?.id ?? null) : null },
         courses,
         qualifiers: quals.ok ? quals.value.map((q) => ({ id: q.id, name: q.name, status: q.status === 'completed' || q.status === 'closed' ? ('closed' as const) : ('open' as const) })) : [],
         staff: staff.ok ? staff.value.map((s) => ({ id: s.userId, name: s.name })) : [],
-        // Itineraries are linked by the form once a column holds the link (not in the held tables).
-        itineraries: [],
+        itineraries: trips.ok ? tripChoices(trips.value, roundIds, idx >= 0 && read.events[idx]!.startDate < info.today ? read.events[idx]!.startDate : info.today) : [],
         fromCalendar: from.ok ? from.value : null,
-        errors: { ...(staff.ok ? {} : { staff: true as const }), ...(quals.ok ? {} : { qualifiers: true as const }) },
+        errors: { ...(staff.ok ? {} : { staff: true as const }), ...(quals.ok ? {} : { qualifiers: true as const }), ...(trips.ok ? {} : { itineraries: true as const }) },
       },
     };
   });
@@ -1314,7 +1325,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     const open = eventId ? read.events.find((e) => e.id === eventId) : null;
     if (eventId && !open) return { kind: 'missing' };
     // Their reflection and the notes their coach shared with them (the policies return only those).
-    const [reflection, notes] = open
+    const [reflection, notes, trips] = open
       ? await Promise.all([
           section('player', 'reflection', async () => {
             const rows = await all<TourReflectionRow>('reflection', (from, to) =>
@@ -1327,8 +1338,9 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
               tourTable(ctx.supabase, 'golf_tournament_player_notes').select(TOUR_COLUMNS.golf_tournament_player_notes).eq('tournament_id', open.id).eq('player_id', ctx.playerId!).order('player_id').range(from, to),
             ),
           ),
+          section('player', 'trip', () => readTrips(ctx, info.today)),
         ])
-      : [null, null];
+      : [null, null, null];
     // The reveal: the player's own role and spot once the coach has published (held migration 20261024100300). Without it
     // (not published, or the function not applied yet) there is none, which is the same "not shown" answer.
     const myLineup = open
@@ -1409,7 +1421,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
               event: { ...open, entries: [], playerRounds: ownRounds(open), team: { rounds: [], result: null }, field: null, lineup: { ...open.lineup, seen: null } },
               // Whether this player is in the lineup is the reveal (golf_tournament_my_lineup, held 20261024100300).
               reveal,
-              trip: null,
+              trip: trips?.ok ? tripFor(trips.value, open.rounds.map((r) => r.roundEventId)) : null,
               // No team result: it needs the round lineups and the field's scores, which RLS keeps the coach's (20261024100100;
               // held file 4 would widen them), so the page draws only the player's own line and names no team section.
               sharedNotes: shared,
@@ -1422,7 +1434,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
       },
     };
   });
