@@ -109,7 +109,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/OfflineBanner.tsx`
 
-- CTL-P001-091 84 `m.button` "Offline{· as of {clock}|} {{pe…" (onClick) CH-1901
+- CTL-P001-098 84 `m.button` "Offline{· as of {clock}|} {{pe…" (onClick) CH-1901
 
 ### `src/clubhouse/shell/PushAsk.tsx`
 
@@ -135,7 +135,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/StallLine.tsx`
 
-- CTL-P001-090 79 `Button` "{Trying again…|Try again}" (button, onClick) CH-1916
+- CTL-P001-097 79 `Button` "{Trying again…|Try again}" (button, onClick) CH-1916
 
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
