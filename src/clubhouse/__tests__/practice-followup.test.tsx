@@ -202,12 +202,12 @@ describe('make-up reads (CH-17215, CH-17216)', () => {
 
   it('a coach’s make-ups that fail to read carry makeupsError, never an empty list that reads as none', async () => {
     planWith({ error: { code: 'XX000', message: 'boom' } });
-    const failed = await loadPlanFollowUp('pl');
+    const failed = (await loadPlanFollowUp('pl')) as ChPlanFollowUp | null;
     expect(failed?.makeupsError).toBe(true);
     expect(failed?.makeups).toEqual([]);
     expect(logServer).toHaveBeenCalledWith('practice.followup', 'make-ups', expect.anything(), 'practice_plans');
     planWith({ data: [] });
-    const none = await loadPlanFollowUp('pl');
+    const none = (await loadPlanFollowUp('pl')) as ChPlanFollowUp | null;
     expect(none?.makeupsError).toBeUndefined();
     expect(none?.makeups).toEqual([]);
   });

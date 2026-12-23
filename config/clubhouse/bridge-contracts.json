@@ -24736,6 +24736,50 @@
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
+    "id": 170515,
+    "page": "P017",
+    "category": 5,
+    "item": 15,
+    "name": "A_PLAYER_IS_IN_TWO_OF_A",
+    "chCode": "CH-17120",
+    "meaning": "A player is in two of a plan's groups",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170516,
+    "page": "P017",
+    "category": 5,
+    "item": 16,
+    "name": "A_ROTATION_HAS_FEWER_TURNS_THAN_STATIONS",
+    "chCode": "CH-17121",
+    "meaning": "A rotation has fewer turns than stations",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170517,
+    "page": "P017",
+    "category": 5,
+    "item": 17,
+    "name": "A_PLAYERS_SCORES_OR_OWN_WORK_DONT",
+    "chCode": "CH-17122",
+    "meaning": "A player's scores or own work don't load on their plan",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170518,
+    "page": "P017",
+    "category": 5,
+    "item": 18,
+    "name": "THE_COACH_PUBLISHES_A_CHANGE_WHILE_A",
+    "chCode": "CH-17123",
+    "meaning": "The coach publishes a change while a player has the plan open during practice",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
     "id": 170601,
     "page": "P017",
     "category": 6,

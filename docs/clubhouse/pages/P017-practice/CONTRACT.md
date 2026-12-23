@@ -85,6 +85,10 @@ Rules from `RULES.md` (1 Dec 2026), enforced by `validatePlan`:
 | 170512 | CH-17117 | `A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED` | A cancelled practice's plan is published |
 | 170513 | CH-17118 | `A_PLAYER_AT_THE_PRACTICE_IS_IN` | A player at the practice is in no pairing of a Course block |
 | 170514 | CH-17119 | `A_PLAN_CANT_TURN_OVER_TO_ITS` | A plan can't turn over to its other layout |
+| 170515 | CH-17120 | `A_PLAYER_IS_IN_TWO_OF_A` | A player is in two of a plan's groups |
+| 170516 | CH-17121 | `A_ROTATION_HAS_FEWER_TURNS_THAN_STATIONS` | A rotation has fewer turns than stations |
+| 170517 | CH-17122 | `A_PLAYERS_SCORES_OR_OWN_WORK_DONT` | A player's scores or own work don't load on their plan |
+| 170518 | CH-17123 | `THE_COACH_PUBLISHES_A_CHANGE_WHILE_A` | The coach publishes a change while a player has the plan open during practice |
 
 ## 06 — Server / system error
 
@@ -293,7 +297,10 @@ Rules F3 and F4, what each side sees:
   still mark it after.
 - Coach plan page: "Make-up", or "Make-ups 1 of 3 done", opens the make-ups
   made from this plan (Done, Not done, Overdue) and a player and due date to
-  send a new one. When the make-ups' read fails, the button
+  send a new one. Nobody is picked to begin with, and Send stays off until
+  someone is. Players marked absent from this practice come first, as "Name ·
+  absent". A player who already has one from this plan can't be sent a second
+  from the sheet, which says so. When the make-ups' read fails, the button
   reads "Make-ups" and the sheet says they didn't load, with Try again
   (CH-17216); a new one can still be sent. It never reads as none.
 - Player Practice home: a card per make-up, "Make-up · due Fri", with its

@@ -29944,6 +29944,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/practice-plans.ts",
+          "anchor": "src/lib/auth/session"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/practice-publish.ts",
           "anchor": "src/lib/supabase/server"
         },

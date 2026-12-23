@@ -338,7 +338,15 @@ Labelled "Draft for compliance, not a certified record". Export CSV
 guarded). The browser's own print uses the shell's print styles plus
 `practice-insights.css`; there is no Print button. Calendar's Practice hours
 (attendance, division limits) is a different record, and the only page with
-that name.
+that name. Planned hours links to it as "Hours each player attended".
+
+## An open plan during practice
+
+A player's plan and Practice home look once a minute for a newer published
+version, only between the first stop's start and the last stop's end, with the
+page in view and a signal. When there is one the page reads it again and says
+"Your coach changed the plan" (CH-17123). `livePlanVersion` answers with the
+version number only, for a player on that plan's team.
 
 ## Previews
 
