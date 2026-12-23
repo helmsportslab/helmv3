@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { plural } from '../../lib/plural';
+import { useChClock } from '../../lib/use-clock';
 import { Button } from '../../ui/Button';
 import { HomeTile, TileBlock } from './HomeTile';
 import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
@@ -38,7 +39,7 @@ function useMinuteClock(serverNow: number): number {
   return now;
 }
 
-/** "3:30 PM" as the big time and its small PM; "All day" stays one piece. */
+/** "3:30 PM" as the big time and its small PM; "15:30" and "All day" stay one piece. */
 function TimeFigure({ time }: { time: string }) {
   const m = /^(\d{1,2}:\d{2})\s*([AP]M)$/i.exec(time);
   return (
@@ -211,6 +212,7 @@ export function TodaysPlanSkeleton() {
 /** The widget on the board: the loader's answer, drawn for the viewer's role. `serverNow` is when the page was read. */
 export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean; quiet?: boolean }) {
   const now = useMinuteClock(props.serverNow);
-  const view = props.who === 'coach' ? coachTodaysPlan(props.practice, now) : playerTodaysPlan(props.practice, now);
+  const clock = useChClock();
+  const view = props.who === 'coach' ? coachTodaysPlan(props.practice, now, clock) : playerTodaysPlan(props.practice, now, clock);
   return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} quiet={props.quiet} />;
 }

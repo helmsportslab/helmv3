@@ -1,3 +1,4 @@
+import { ChClockProvider } from '../../../lib/use-clock';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scoreKind } from '../../../ui/ScoreMark';
@@ -156,6 +157,18 @@ describe('Today’s plan model', () => {
     expect(states(at('19:55'))).toEqual(['past', 'next', 'later', 'later', 'later']); // 3:55 PM: second stop
     expect(states(at('21:30'))).toEqual(['past', 'past', 'past', 'past', 'past']); // after the day
   });
+  it('SET-C37: on a 24 hour clock the big time, the strip’s ends and the middle are all 24 hours, for both', () => {
+    const c = coachTodaysPlan(previewHomePractice('published'), HOME_PLAN_NOW, '24');
+    expect(c).toMatchObject({ time: '15:30', ends: { from: '15:30', mid: { label: '16:30', at: 0.75 }, to: '16:50' } });
+    // The clock changes the words only: the same block is on.
+    expect(c.kind === 'plan' && c.blocks).toEqual((coach('published') as Extract<ReturnType<typeof coach>, { kind: 'plan' }>).blocks);
+    expect(coachTodaysPlan(previewHomePractice('open'), HOME_PLAN_NOW, '24')).toMatchObject({ kind: 'noplan', time: '15:30' });
+    expect(coachTodaysPlan(previewHomePractice('done'), HOME_PLAN_NOW, '24')).toMatchObject({ kind: 'plan', time: '15:30' });
+    const p = playerTodaysPlan(previewPlayerHomePractice('published'), HOME_PLAN_NOW, '24');
+    expect(p).toMatchObject({ time: '15:30', ends: { from: '15:30', mid: { label: '16:10', at: 0.5 }, to: '16:50' } });
+    expect(playerTodaysPlan(previewPlayerHomePractice('draft'), HOME_PLAN_NOW, '24')).toMatchObject({ kind: 'unposted', time: '15:30' });
+    expect(playerTodaysPlan(previewPlayerHomePractice('done'), HOME_PLAN_NOW, '24')).toMatchObject({ kind: 'plan', time: '15:30' });
+  });
   it('a player: a plan that was posted and has run is done, not “not posted yet”', () => {
     expect(player('done')).toMatchObject({ kind: 'plan', chip: 'Done', time: '3:30 PM', title: 'Short-game block', blocks: [], ends: null });
   });
@@ -181,6 +194,15 @@ describe('Today’s plan card', () => {
     expect(segs[0]!.textContent).toBe('Putting rotation60 min');
     expect(segs[1]!.textContent).toBe('');
     expect(screen.getByRole('link', { name: 'Open today’s plan' })).toBeTruthy();
+  });
+  it('SET-C37: the card follows the clock the person chose, with no PM beside a 24 hour time', () => {
+    const { container } = render(
+      <ChClockProvider clock="24">
+        <TodaysPlan who="coach" practice={previewHomePractice('published')} serverNow={HOME_PLAN_NOW} />
+      </ChClockProvider>,
+    );
+    expect(container.querySelector('.ch-h-plan__time')!.textContent).toBe('15:30');
+    expect(container.textContent).not.toMatch(/\b[34]:\d\d|[AP]M/);
   });
   it('draft and updated carry their chip for the coach; a player never sees one', () => {
     draw('coach', 'draft');

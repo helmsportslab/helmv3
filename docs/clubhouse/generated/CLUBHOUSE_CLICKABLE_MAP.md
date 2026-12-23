@@ -279,9 +279,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/TodaysPlan.tsx`
 
-- CTL-P002-090 113 `Button` "New plan" (button, href)
-- CTL-P002-102 143 `Button` "New plan" (button, href)
-- CTL-P002-103 177 `HomeTile` "{title} {{detail}|} {{{label}|}|}" (href)
+- CTL-P002-090 114 `Button` "New plan" (button, href)
+- CTL-P002-102 144 `Button` "New plan" (button, href)
+- CTL-P002-103 178 `HomeTile` "{title} {{detail}|} {{{label}|}|}" (href)
 
 ### `src/clubhouse/screens/home/UpNext.tsx`
 

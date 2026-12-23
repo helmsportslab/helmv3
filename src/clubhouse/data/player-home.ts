@@ -10,7 +10,7 @@ import { loadHomeChanges, withChange, withWas } from './home-changes';
 import { lastTenHoleRounds, playerScoringAverage, playerStrokesGained } from './figure-window';
 import { loadOpenRound } from './rounds';
 import type { ChUnfinishedRound } from './rounds-shape';
-import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, roundsForSpan, type ChRound } from './season';
+import { countsForScoring, displayHandicap, isFull18, lastTenFloor, loadSeasonRounds, mean, roundsForSpan, type ChRound } from './season';
 import { spanSince, type ChSpan } from './span';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
@@ -262,7 +262,7 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
       ? { span: input.span, scoringAll: roundsRes.error ? null : { avg: mean(full.map((r) => r.total_score as number)), n: full.length } }
       : {}),
     tour: teamRes.data ? teamTour(teamRes.data) : null,
-    handicap: playerRes.data?.handicap_index ?? playerRes.data?.handicap ?? null,
+    handicap: displayHandicap(playerRes.data),
     legs,
     asks,
     // loadPlayerAsks answers null only when a read failed (nothing waiting is zeros): the row says so (CH-2225).

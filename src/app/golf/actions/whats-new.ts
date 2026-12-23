@@ -26,6 +26,7 @@ import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 
 // ============================================================================
 // TYPES
@@ -193,16 +194,11 @@ async function getWhatsNewForCoachImpl(): Promise<{
     }
     const teamId = team.teamId;
 
-    // The team's zone, read alongside everything else this action already
-    // fetches for `teamId`. A miss here is not a finding — the feed falls back
-    // to the viewer's own zone, which both renders then apply identically, so
-    // hydration still agrees.
-    const { data: teamRow } = await supabase
-      .from('golf_teams')
-      .select('timezone')
-      .eq('id', teamId)
-      .maybeSingle();
-    const timeZone: string | null = teamRow?.timezone ?? null;
+    // The team's zone, as Settings saves it. A failed read is not a finding —
+    // the feed falls back to the viewer's own zone, which both renders then
+    // apply identically, so hydration still agrees.
+    const zone = await readTeamZone(supabase, teamId);
+    const timeZone: string | null = zone.error ? null : zone.timeZone;
 
     // Roster — used to scope pattern_validated to team players
     const { data: rosterRows, error: rosterError } = await supabase

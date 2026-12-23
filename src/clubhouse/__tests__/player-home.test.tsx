@@ -660,6 +660,24 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     expect(data.handicap).toBe(2.1);
     expect(data.greeting).toMatch(/, Theo$/);
   });
+  it('SET-C36: a stored 0 with no index is not a known scratch; an index of 0 is', async () => {
+    const answer = (row: { handicap_index: number | null; handicap: number | null }) => ({
+      golf_team_settings: { data: { timezone: 'America/New_York' } },
+      golf_events: { data: [] },
+      golf_rounds: { data: [round(0)] },
+      golf_players: { data: row },
+      golf_teams: { data: { gender: 'men', created_by: null, organization_id: 'o1' } },
+      golf_coaches: { data: [] },
+      golf_holes: { data: [] },
+      golf_pga_standards: { data: [] },
+    });
+    tables.current = answer({ handicap_index: null, handicap: 0 });
+    expect((await loadPlayerHome(player)).handicap).toBeNull();
+    tables.current = answer({ handicap_index: 0, handicap: null });
+    expect((await loadPlayerHome(player)).handicap).toBe(0);
+    tables.current = answer({ handicap_index: null, handicap: 6 });
+    expect((await loadPlayerHome(player)).handicap).toBe(6);
+  });
 
   // `trackedHoles`: whether golf_round_tracked_holes (migration 20261216153200) is in the database. With it, which rounds were
   // shot-tracked is one RPC call; without it (PGRST202, before the migration is applied) the loader reads golf_shots as it did.

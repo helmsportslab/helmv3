@@ -14,7 +14,6 @@ const DRAWN = ['screens', 'shell', 'ui', 'live'];
 
 const WAITING = new Set([
   'screens/coachhelm/plan/sheet/plan-sheet-model.ts',
-  'screens/home/todays-plan-model.ts',
   'screens/practice/NewPlanSheet.tsx',
   'screens/practice/PlanAlerts.tsx',
   'screens/practice/PlanRun.tsx',
