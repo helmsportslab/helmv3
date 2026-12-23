@@ -2016,7 +2016,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   }
   /* A refusal only fades in: no 4px drop. */
   .ch-au-err {
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
     animation-name: ch-in;
   }
 }

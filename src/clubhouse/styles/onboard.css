@@ -2218,7 +2218,7 @@
   .ch-ox-team,
   .ch-ox-drop__in img,
   .ch-ox[data-moved].ch-ox--full .ch-ox-side:not([data-issued]) {
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
     animation-name: chOxFade;
   }
 }
