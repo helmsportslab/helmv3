@@ -156,10 +156,11 @@ export interface ShotRecord {
    */
   lieAfterRecovery?: boolean;
   /**
-   * On a water / unplayable penalty row: the stroke just before it was written by the same Penalty tap (`buildDroppedStroke`), so
-   * one Undo lifts both. Kept on the device only; the server does not store it.
+   * On a penalty row: whether the stroke just before it was written by the same Penalty tap (`buildDroppedStroke`), so one Undo lifts
+   * both. False once the row before it was deleted by hand (`relinkAfterDelete`): the one there now is another shot. Absent when nobody
+   * knows. Kept on the device only; the server does not store it.
    */
-  strokeAdded?: true;
+  strokeAdded?: boolean;
 }
 
 /**

@@ -366,6 +366,31 @@ describe('Round tracking: undo, penalty, moving between holes', () => {
       expect(screen.getByRole('button', { name: /2 strokes/ })).toBeInTheDocument();
     });
 
+    it.each([
+      [/Water hazard/, 'Add shot and penalty', { distanceToHoleAfter: 60, shotDistance: 90 }],
+      [/Out of bounds/, 'Add 1 stroke', { lieBefore: 'other' as const }],
+    ])('and keeps one that says nothing about a miss (%s)', async (type, add, entered) => {
+      const UNTAGGED = { ...DUFFED, missDirection: undefined, approachMissDirection: undefined, ...entered };
+      const { user } = setup({ initialShots: [TEE, UNTAGGED], initialShotNumber: 3 });
+      const sheet = await openPenalty(user, type);
+      await user.click(sheet.getByRole('radio', { name: /^My next shot from here/ }));
+      if (add === 'Add shot and penalty') {
+        await user.click(sheet.getByRole('radio', { name: 'Rough' }));
+        await user.type(sheet.getByLabelText('Distance left after the drop'), '40');
+      }
+      await user.click(sheet.getByRole('button', { name: add }));
+      await sheetGone();
+      await user.click(screen.getByRole('button', { name: /4 strokes/ }));
+      await user.click(screen.getByRole('button', { name: /^Change shot 3/ }));
+      const edit = within(code('CH-11505') as HTMLElement);
+      await user.click(edit.getByRole('button', { name: 'Delete' }));
+      await user.click(edit.getByRole('button', { name: 'Delete shot' }));
+      await sheetGone();
+      expect(screen.getByRole('button', { name: /3 strokes/ })).toBeInTheDocument();
+      await undo(user);
+      expect(screen.getByRole('button', { name: /2 strokes/ })).toBeInTheDocument();
+    });
+
     it('a drop on the green is stored in feet, and meters are converted', async () => {
       localStorage.setItem('golf_distance_unit_pref', 'meters');
       const onSaveShot = vi.fn((_shot: ShotRecord) => true);

@@ -318,8 +318,12 @@ export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: num
  * replay where they are: they sit where that stroke was hit, which is where
  * the shot before it ended, and replaying them from an earlier shot's start
  * is not what removing the stroke means.
+ *
+ * A penalty row that lost the row above it is marked: whatever stands there now
+ * was not written with it, so Undo lifts that penalty alone (`strokeAdded`).
  */
-export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: number, par?: number): RelinkResult {
+export function relinkAfterDelete(remaining: readonly ShotRecord[], removedIndex: number, par?: number): RelinkResult {
+  const history = remaining.map((s, i) => (i === removedIndex && isPenaltyRow(s) ? { ...s, strokeAdded: false } : s));
   const next = [...history];
   const changed = new Set<number>();
   const after = next[removedIndex];
