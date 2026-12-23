@@ -46,6 +46,32 @@ async function readByIds(client: Client, table: Table, cols: string, col: string
 const ids = (rows: DemoRow[], k = 'id') => [...new Set(rows.map((r) => String(r[k])))];
 
 /** The team's rows in every table the coverage check reads. */
+/**
+ * What a coach on the team can see. Old demo rows are set aside by an update,
+ * never deleted (a player off the roster, `is_test`, a deleted message), and
+ * the check must not fail on rows no screen shows.
+ */
+export function visibleToCoach(tables: { [K in CoverageTable]: DemoRow[] }): { [K in CoverageTable]: DemoRow[] } {
+  const members = tables.golf_team_members.filter((m) => m.status === 'active');
+  const onRoster = new Set(members.map((m) => m.player_id));
+  const shown = (rows: DemoRow[]) => rows.filter((r) => r.is_test !== true);
+  const rounds = shown(tables.golf_rounds).filter((r) => onRoster.has(r.player_id));
+  const roundIds = new Set(rounds.map((r) => r.id));
+  return {
+    ...tables,
+    golf_team_members: members,
+    golf_players: tables.golf_players.filter((p) => onRoster.has(p.id)),
+    golf_rounds: rounds,
+    golf_holes: tables.golf_holes.filter((h) => roundIds.has(h.round_id)),
+    golf_shots: tables.golf_shots.filter((s) => roundIds.has(s.round_id)),
+    golf_events: shown(tables.golf_events),
+    golf_qualifiers: shown(tables.golf_qualifiers),
+    golf_tasks: shown(tables.golf_tasks),
+    golf_announcements: shown(tables.golf_announcements),
+    golf_messages: shown(tables.golf_messages).filter((m) => m.is_deleted !== true),
+  };
+}
+
 export async function readDemoSnapshot(client: Client, teamId: string, today: string): Promise<DemoSnapshot> {
   const team = (q: Query) => q.eq('team_id', teamId);
   const members = await readAll(client, 'golf_team_members', '*', team);
@@ -78,5 +104,5 @@ export async function readDemoSnapshot(client: Client, teamId: string, today: st
     golf_announcements: await readAll(client, 'golf_announcements', '*', team),
     golf_messages: messages,
   };
-  return { today, tables };
+  return { today, tables: visibleToCoach(tables) };
 }

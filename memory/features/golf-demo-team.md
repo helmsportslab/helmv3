@@ -141,3 +141,13 @@ recognises both the app and the database refusal.
 - `src/app/api/cron/golf-demo-refresh/__tests__/route.test.ts`.
 - pgTAP: `supabase/tests/rls/golf_demo_generator.sql`,
   `supabase/tests/rls/golf_demo_write_guard.sql`.
+
+## Old rows are set aside, not deleted (2026-12-23)
+
+The owner chose updates over deletes for the rows the generator did not write:
+old memberships inactive, their unfinished rounds abandoned and off their
+qualifier, old posts, tasks, qualifiers and trips `is_test`, old team messages
+deleted (the app's own soft delete), old insights archived. The check reads only
+what a coach can see (`visibleToCoach` in `snapshot.ts`), so those rows do not
+fail the daily job. `scripts/sql/golf-demo-cleanup.sql` still deletes and was not
+used.
