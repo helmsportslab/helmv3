@@ -110,8 +110,8 @@ describe('ScramblingGenerator', () => {
     expect(agg!.failed_escape_n).toBe(2);
     expect(agg!.avg_leave_feet).toBeCloseTo(14, 1); // (12+14+16+14)/4
     expect(agg!.two_putt_after_reach_n).toBe(3);    // 3 of the 4 reached then 2-putt
-    // 67% reach (4/6) but only 1/4 up-and-down → lag, not escape.
-    expect(agg!.failure_mode).toBe('lag');
+    // Six sand shots are too few to name either half as the leak (CH-C56).
+    expect(agg!.failure_mode).toBe('mixed');
   });
 
   it("anchors a women's player to the LPGA Tour sand save (45%), never the men's 50% or a college figure (Q-88)", () => {
@@ -243,18 +243,36 @@ describe('audit row 28 — bunker play recomputed from raw shots', () => {
     expect(h4.map((s) => s.reached_green)).toEqual([false, true]);
   });
 
-  it('classifies escape vs lag from those shots', () => {
+  it('names no cause from five sand shots, and names the right half from enough of them (CH-C56)', () => {
     const shots = resolveSandShots(raw, flags);
     const reached = shots.filter((s) => s.reached_green);
-    const mode = classifyBunkerFailureMode({
-      attempts: shots.length,
-      reachedN: reached.length,
-      twoPuttAfterReachN: reached.filter((s) => s.putts_after >= 2).length,
-    });
-    // 4 of 5 escaped (80%); 3 of 4 reached greens were 2-putts → lag.
-    expect(mode).toBe('lag');
-    expect(classifyBunkerFailureMode({ attempts: 10, reachedN: 5, twoPuttAfterReachN: 5 })).toBe('escape');
-    expect(classifyBunkerFailureMode({ attempts: 10, reachedN: 9, twoPuttAfterReachN: 2 })).toBe('mixed');
+    const mode = (attempts: number, reachedN: number, twoPuttAfterReachN: number, tourSavePct = 50) =>
+      classifyBunkerFailureMode({ attempts, reachedN, twoPuttAfterReachN, tourSavePct });
+
+    // 4 of 5 escaped and 3 of 4 reached greens were 2-putts: a pattern in five shots is not a cause.
+    expect(mode(shots.length, reached.length, reached.filter((s) => s.putts_after >= 2).length)).toBe('mixed');
+    expect(mode(12, 9, 6)).toBe('mixed');
+    expect(mode(19, 2, 0)).toBe('mixed');
+
+    expect(mode(32, 24, 22)).toBe('lag');
+    expect(mode(30, 6, 1)).toBe('escape');
+    // Under half reached is not clearly worse than the Tour on 20 shots.
+    expect(mode(20, 9, 4)).toBe('mixed');
+    // Fewer than ten greens reached: the putting half can't be named.
+    expect(mode(20, 9, 9)).toBe('mixed');
+    // Both halves clearly worse: no single one is the cause.
+    expect(mode(60, 15, 14)).toBe('mixed');
+    // The bar is the player's own Tour.
+    expect(mode(30, 20, 14)).toBe('mixed');
+  });
+
+  it('twelve sand shots print the two numbers and no cause (CH-C56)', () => {
+    const c = new ScramblingGenerator(PLAYER_ID, 'sand').composeContent(makeAgg({
+      playerValue: 25, attempts: 12, rounds_played: 8, reached_green_n: 9, failed_escape_n: 3,
+      two_putt_after_reach_n: 6, failure_mode: 'mixed',
+    }));
+    expect(c.content).toContain('(12 attempts). 9 reached the green, and 3 of those 9 needed one putt or none.');
+    expect(`${c.title} ${c.content}`).not.toMatch(/the lag|is the leak|driver is|splash/i);
   });
 
   it('sand-save % counts each bunker HOLE once, so n is the rate\'s real denominator', () => {

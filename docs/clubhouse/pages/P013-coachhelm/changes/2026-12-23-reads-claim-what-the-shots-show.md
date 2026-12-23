@@ -1,0 +1,28 @@
+# CoachHelm — 2026-12-23 — reads claim what the shots show
+
+Eleven fixes where a read, a score or a line said more than the data behind it.
+
+- **Short game leaves (CH-C53).** "How close it finished" averages only shots
+  that finished on the green, and gives missed greens as a count beside it.
+- **Our own notes (CH-C54)** are out of three reads' words. A test fails if
+  they come back.
+- **Downhill putts (CH-C55)** need 30 putts and 8 misses before a read, and the
+  read says when longer putts even out.
+- **Sand (CH-C56)** says which half costs saves only when the shots show it.
+- **Track record (CH-C61, CH-C62).** Three answers stand apart: still true, got
+  better, was wrong. The score counts reads that were not wrong, so a player who
+  got better is no longer a miss. Under ten checks there is no score, only "1 of
+  the 10 checks needed so far".
+- **"Scoring better" and "scoring worse" (CH-C8)** leave out a player whose
+  newest round is older than the recent window, and each name carries its dates.
+- **What CoachHelm is (CH-C6).** "CoachHelm is AI and can be wrong" shows on
+  every size in Ask, and over a player's own reads.
+- **The phone's message bar** stands on the page's edge, 16px (20px on a large
+  phone). It was 12px.
+- **A player's plan (EAR-C44)** names the coach who made it. With two coaches it
+  could name the other one.
+- **Qualifier order (QUAL-C26).** Ask says that players level on to par and
+  strokes are tied and the coach's rule decides, not "more rounds played".
+
+Reads already saved keep their old words until
+`scripts/coachhelm/retire-overstated-reads.sql` is run, which needs Nick's yes.

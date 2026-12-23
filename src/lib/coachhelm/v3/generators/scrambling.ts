@@ -80,26 +80,46 @@ interface ScramblingAggregate extends GeneratorAggregate {
   save_source: 'hole_flag' | 'shot_heuristic';
 }
 
-/** Escape share below which the leak is getting out of the sand at all. */
-const ESCAPE_LEAK_RATE = 0.55;
+/** Sand shots needed before either half can be named as the leak. */
+const MIN_SAND_SHOTS_FOR_CAUSE = 20;
+/** Greens reached from sand needed before the putting half can be named. */
+const MIN_REACHED_FOR_CAUSE = 10;
 
 /**
  * Pure failure-mode rule (audit row 28 — exported so the classification can be
- * recomputed from raw shots in a test). ESCAPE when fewer than 55% of sand
- * shots reached the green; LAG when most escape but at least half of the
- * reached greens became 2-putts (with at least 3 reached); MIXED otherwise.
- * A decision rule, not a statistical test — the card says what it measured.
+ * recomputed from raw shots in a test). A sand save has two halves: reach the
+ * green (reached / attempts), then need one putt or none (one-putts / reached).
+ *
+ * A half is named only when it has enough shots and is CLEARLY worse than the
+ * Tour (CH-C56). No sourced Tour figure exists for either half, but a save
+ * needs both, so each Tour half is at least the Tour's sand-save rate
+ * (`tourSavePct`). A half whose 95% range sits wholly under that rate is worse
+ * than the Tour's on any split. ESCAPE or LAG when exactly one half is; MIXED
+ * otherwise, and the card then prints both numbers and names no cause.
  */
 export function classifyBunkerFailureMode(input: {
   attempts: number;
   reachedN: number;
   twoPuttAfterReachN: number;
+  /** The Tour's sand-save rate for this player's cohort, in percent. */
+  tourSavePct: number;
 }): ScramblingFailureMode {
-  const { attempts, reachedN, twoPuttAfterReachN } = input;
-  if (attempts <= 0) return 'mixed';
-  if (reachedN / attempts < ESCAPE_LEAK_RATE) return 'escape';
-  if (reachedN >= 3 && twoPuttAfterReachN / reachedN >= 0.5) return 'lag';
-  return 'mixed';
+  const { attempts, reachedN, twoPuttAfterReachN, tourSavePct } = input;
+  if (attempts < MIN_SAND_SHOTS_FOR_CAUSE) return 'mixed';
+  const clearlyWorse = (made: number, n: number): boolean => {
+    const range = wilsonInterval(made, n);
+    return range !== null && range.high < tourSavePct;
+  };
+  const escapeWorse = clearlyWorse(reachedN, attempts);
+  const lagWorse =
+    reachedN >= MIN_REACHED_FOR_CAUSE && clearlyWorse(reachedN - twoPuttAfterReachN, reachedN);
+  if (escapeWorse === lagWorse) return 'mixed';
+  return escapeWorse ? 'escape' : 'lag';
+}
+
+/** The Tour sand-save rate the card compares with, in percent. */
+function tourSandSavePct(gender: CohortGender): number {
+  return cohortAnchor('scrambling_pct_sand', gender) ?? 50;
 }
 
 /**
@@ -182,14 +202,11 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
     const cohort = await loadPlayerCohort(this.playerId);
     const attemptsPerRound = roundsPlayed > 0 ? attempts / roundsPlayed : 0;
 
-    // Failure mode: if a meaningful share never reaches the green it's an ESCAPE
-    // problem; if most reach but don't get up-and-down it's a LAG/proximity
-    // problem (Nick: 90% reach, single-digit up-and-down → lag). Mixed when
-    // neither clearly dominates.
     const failureMode = classifyBunkerFailureMode({
       attempts,
       reachedN,
       twoPuttAfterReachN: twoPuttAfterReach,
+      tourSavePct: tourSandSavePct(cohort.gender),
     });
 
     const lastRoundDate = await loadLastRoundDate(this.playerId);
@@ -224,7 +241,7 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
     const leaveDisp = agg.avg_leave_feet != null ? `${Math.round(agg.avg_leave_feet)} ft` : null;
 
     // The team's Tour (Q-88): LPGA for a women's team, PGA otherwise.
-    const anchor = cohortAnchor('scrambling_pct_sand', agg.cohort_gender) ?? 50;
+    const anchor = tourSandSavePct(agg.cohort_gender);
     const anchorLabel = cohortAnchorLabel(agg.cohort_gender, 'sand save');
 
     // A 5-hole rate moves 20 points per hole; print its 95% range beside it.
@@ -257,11 +274,16 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
           `splash a full cushion of sand under the ball, and accelerate through. ` +
           `${v.pick('Drill', 'Drill to assign')}: dollar-bill splash drill until 9/10 escape the lip.`;
       } else {
+        const onePutts = agg.reached_green_n - agg.two_putt_after_reach_n;
+        const thenPutted =
+          agg.reached_green_n > 0
+            ? `, and ${onePutts} of those ${agg.reached_green_n} needed one putt or none`
+            : '';
         title = `Sand save rate: ${saveDisp}`;
         driver =
-          `Across ${agg.rounds_played} rounds ${v.player} got up-and-down ${saveDisp} of the time from sand ` +
-          `(${agg.attempts} attempts, ${escapePct}% reached the green). No single failure mode ` +
-          `dominates yet. ${v.pick('Keep logging bunker shots to', 'More logged bunker shots will')} sharpen the read.`;
+          `Across ${agg.rounds_played} rounds ${v.player} got up-and-down ${saveDisp} of the time from sand (${agg.attempts} attempts). ` +
+          `${agg.reached_green_n} reached the green${thenPutted}. ` +
+          `The shots on file don't show which half costs more saves.`;
       }
       const content =
         `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ~${anchor}%.` +

@@ -232,7 +232,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   );
   if (part.status === 'failed' || part.value.state === 'unavailable') return notice('Track record unavailable right now', 'It shows again once the check runs. No number is shown in its place.');
   const r = part.value;
-  const { held, rechecked: checked } = r;
+  const { score, progress } = r;
   if (r.empty) return notice('No reads to check yet', 'Reads are re-checked against new rounds once the team has some.');
   return (
     <section className="card recc" data-ch-team-card="record" aria-label="How often CoachHelm is right">
@@ -241,17 +241,18 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
       </div>
       <div className="rec">
         <div className="big">
-          {checked > 0 && (
+          {score && (
             <b className="ch-num">
-              {held} of {checked}
+              {score.notWrong} of {score.rechecked}
             </b>
           )}
-          <span>{checked > 0 ? 'reads held up when re-checked' : r.program}</span>
+          <span className={score ? undefined : 'ch-num'}>{score ? 'reads were not wrong when re-checked' : progress}</span>
         </div>
+        {score && <p className="n ch-num" data-ch-record-split="">{score.split}</p>}
         {/* L-002: with no level drawn there is nothing to list; say it once, not five times. */}
         {r.rungs.every((g) => !g.bar) && (
           <p className="n" data-ch-record-none="">
-            {checked > 0 ? 'Not enough re-checked reads at any level yet.' : 'No reads re-checked yet.'}
+            {score ? 'Not enough re-checked reads at any level yet.' : 'Each read is checked against the rounds played after it.'}
           </p>
         )}
         {r.rungs.some((g) => g.bar) && r.rungs.map((g) => (
@@ -259,7 +260,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
             <span>{g.word}</span>
             {g.bar ? (
               <span className="t">
-                <i className={g.bar.target == null ? 'na' : ''} style={{ transform: `scaleX(${g.bar.of ? g.bar.held / g.bar.of : 0})` }} />
+                <i className={g.bar.target == null ? 'na' : ''} style={{ transform: `scaleX(${g.bar.of ? g.bar.judged / g.bar.of : 0})` }} />
                 {g.bar.target != null && <u style={{ left: `${g.bar.target * 10}%` }} title="target" />}
               </span>
             ) : (
@@ -267,8 +268,8 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
             )}
             <span className="n">
               {/* The rung named "Not enough yet" doesn't say so twice (QA-9). */}
-              {g.line === g.word ? null : g.line.replace(/ held$/, '')}
-              {desk && g.bar ? <b> · {g.bar.target == null ? 'no target yet' : `target ${/under/i.test(g.sub ?? '') ? 'under ' : ''}${g.bar.target * 10}%`}</b> : null}
+              {g.line === g.word ? null : g.line.replace(/ not wrong$/, '')}
+              {desk && g.bar ? <b> · {g.bar.target == null ? 'no target yet' : `target ${/fewer than/i.test(g.sub ?? '') ? 'under ' : ''}${g.bar.target * 10}%`}</b> : null}
             </span>
           </div>
         ))}

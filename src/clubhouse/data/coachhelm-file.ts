@@ -409,7 +409,8 @@ export async function loadPlayerYourWeek(input: { playerId: string }): Promise<{
     const rows = rowsRead.ok ? rowsRead.rows : [];
     const st = standing.status === 'ready' ? standing.data : null;
     const sg = sgRounds ? { ...toChFileSgOver(playerStrokesGained(sgRounds.rounds.filter((r) => r.player_id === playerId)), null, { you: true, first: '' }), mix: sgRounds.mix } : null;
-    const coach = proposals.list[0]?.coachName ?? 'Your coach';
+    // The coach who made this plan, from the plan's own row: with two coaches the first proposal in the list can be the other one's.
+    const coach = last?.coach_id ? await coachLabel(supabase, last.coach_id) : 'Your coach';
     const plan = toChFilePlan(last ?? null, null, null, null, coach, zone);
     const cards: ChFileCards = { ...playerCards(list, rows), sg, plan, field: field ?? null };
     // The standing rows' own window, said under a Team cell that comes from them.
@@ -442,7 +443,7 @@ async function newestDay(supabase: Supabase, playerId: string): Promise<string |
 async function latestFocus(supabase: Supabase, playerId: string, seasonStart: string): Promise<ChFocusRow | null | undefined> {
   const { data, error } = await supabase
     .from('golf_player_focus_areas')
-    .select('id, title, status, created_at, started_at, updated_at, from_insight_id')
+    .select('id, coach_id, title, status, created_at, started_at, updated_at, from_insight_id')
     .eq('player_id', playerId)
     .in('status', ['proposed', 'active', 'in_progress', 'declined'])
     .or(touchedSince(seasonStart))

@@ -50,6 +50,12 @@ describe('Your week’s states', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
+  it('CH-C6 says over the reads that CoachHelm is AI and can be wrong', () => {
+    render(<YourWeek load={{ status: 'ready', data: previewPlayerWeek('default') }} />, { wrapper: Wrap });
+    const line = screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind a read.');
+    expect(line.compareDocumentPosition(document.querySelector('.card')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('PL-CH-02, PL-CH-04 failed strokes gained, field and focus reads each say so in their card', () => {
     const data = previewPlayerWeek('default');
     render(<YourWeek load={{ status: 'ready', data: { ...data, failed: { sg: true, field: true, plan: true } } }} />, { wrapper: Wrap });

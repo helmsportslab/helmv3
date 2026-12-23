@@ -209,6 +209,8 @@ export function fileDay(iso: string | null | undefined, zone: string): string | 
 
 export interface ChFocusRow {
   id: string;
+  /** The coach who made the plan; null for one with no coach on it. */
+  coach_id?: string | null;
   title: string;
   status: string;
   created_at: string;

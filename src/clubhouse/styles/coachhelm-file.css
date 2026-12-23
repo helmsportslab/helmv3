@@ -70,6 +70,8 @@
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .ch-hl-h { row-gap: 4px; margin-bottom: var(--ch-gap-section); }
 .ch-hf.is-phone .dhead.is-week { margin-top: 20px; display: block; }
 .ch-hf.is-phone .dhead.is-week p { margin-top: 4px; }
+/* What CoachHelm is, under the head of the player's reads (CH-C6): it belongs to the head, so it closes up to it. */
+.ch-hf .ch-hf-ai { margin: -16px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hf .feat { color: var(--ch-hf-a-feat-1); }
 .ch-hf .ch-hf-coachline { margin: 0 -16px; }
 .ch-hf .goal svg .gl { stroke: var(--ch-hf-c-gain); stroke-width: 1.5; stroke-dasharray: 4 4; }

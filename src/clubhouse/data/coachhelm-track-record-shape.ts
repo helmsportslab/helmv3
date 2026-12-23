@@ -1,18 +1,22 @@
 /**
- * The coach's Track record (P013, `?view=track-record`; supercharge 02 §9 and 03 §7.3): how often the reads CoachHelm showed this
- * team held when they were rechecked, by claim level and by family, and what the staff said about them. Kept apart from the server
+ * The coach's Track record (P013, `?view=track-record`; supercharge 02 §9 and 03 §7.3): how the reads CoachHelm showed this
+ * team stood when they were rechecked (still true, got better, was wrong), by claim level and by family, and what the staff said. Kept apart from the server
  * loader (data/coachhelm-track-record.ts) so the screen, the preview and the tests all word it with the code the page does.
  *
  * Words and counts only: a level or a family with fewer than `TRACK_RECORD_MIN_RECHECKED` rechecked reads says "Not enough yet" and
  * how many it has, never a share of tiny numbers. No percent is printed anywhere; the bar beside a level that has enough is the
- * same count drawn, with the target as a thin line.
+ * same count drawn, with the target as a thin line. The season's own figure follows the same rule (CH-C61): under the minimum it is
+ * progress in words, with no score.
  */
 import {
   RUNG_TARGETS,
   TRACK_RECORD_MIN_RECHECKED,
+  judgedCount,
+  notWrongCount,
   type FamilyRow,
   type RungRow,
   type RungTarget,
+  type TrackCounts,
   type TrackRecord,
 } from '@/lib/coachhelm/v3/track-record/track-record';
 import type { LadderRung } from '@/lib/coachhelm/v3/support/ladder';
@@ -60,13 +64,13 @@ export type ChTrackTone = 'good' | 'warn' | 'plain';
 export interface ChTrackRung {
   id: LadderRung;
   word: string;
-  /** "12 of 14 held", or "Not enough yet". */
+  /** "13 of 14 not wrong", or "Not enough yet". */
   line: string;
   /** What the line stands on: the rechecked count still needed, or the target and where the level sits against it. */
   sub: string;
   tone: ChTrackTone;
-  /** Drawn only once the level has enough rechecked reads: the held count over the rechecked count, and the target in tenths. */
-  bar: { held: number; of: number; target: number | null } | null;
+  /** Drawn only once the level has enough rechecked reads: the count its target judges over the rechecked count, and the target in tenths. */
+  bar: { judged: number; of: number; target: number | null } | null;
 }
 
 export interface ChTrackFamily {
@@ -85,9 +89,13 @@ export type ChTrackRecord =
       since: string;
       /** The program line, 02 §9. */
       program: string;
-      /** Every rechecked read in the window, level or no level: the headline's figures, which the rungs' bars can't add up to. */
-      held: number;
-      rechecked: number;
+      /**
+       * The season's figure: every rechecked read in the window, level or no level, so the rungs' bars can't add up to it. Null until
+       * `TRACK_RECORD_MIN_RECHECKED` are rechecked; `progress` is then the line in its place.
+       */
+      score: { notWrong: number; rechecked: number; split: string } | null;
+      /** "1 of the 10 checks needed so far"; null once there is a score. */
+      progress: string | null;
       /** Reads shown before the claim ladder, counted in the program line and in no level; null when none. */
       unrated: string | null;
       /** The staff's corrections, 03 §7.3; null when corrections are not recorded yet. */
@@ -101,7 +109,17 @@ export type ChTrackRecord =
 
 function targetWords(target: RungTarget | null): string {
   if (!target) return 'No target set for this level';
-  return target.kind === 'at_least' ? `Target: at least ${target.tenths} in 10 hold` : `Expected: fewer than ${target.tenths} in 10 hold`;
+  return target.kind === 'at_least' ? `Target: at least ${target.tenths} in 10 not wrong` : `Expected: fewer than ${target.tenths} in 10 still true`;
+}
+
+/** "9 still true, 2 got better, 1 was wrong": a recheck's three answers, never added together. */
+function splitWords(c: TrackCounts): string {
+  return `${c.held} still true, ${c.cleared} got better, ${c.contradicted} ${pluralWord(c.contradicted, 'was', 'were')} wrong`;
+}
+
+/** How far the season is from a score, or null once it has one. */
+function progressLine(c: TrackCounts): string | null {
+  return c.rechecked < TRACK_RECORD_MIN_RECHECKED ? `${c.rechecked} of the ${TRACK_RECORD_MIN_RECHECKED} checks needed so far` : null;
 }
 
 function rungView(row: RungRow, sinceWord: string): ChTrackRung {
@@ -114,34 +132,36 @@ function rungView(row: RungRow, sinceWord: string): ChTrackRung {
         : `${row.rechecked} of ${row.shown} rechecked so far. Judged from ${TRACK_RECORD_MIN_RECHECKED}`;
     return { id: row.rung, word, line: TRACK_NOT_ENOUGH, sub, tone: 'plain', bar: null };
   }
-  const line = `${row.held} of ${row.rechecked} held`;
+  const judged = judgedCount(row, target);
+  const line = `${judged} of ${row.rechecked} ${target?.kind === 'below' ? 'still true' : 'not wrong'}`;
   const said =
     row.standing === 'on_target'
       ? 'on target'
       : row.standing === 'too_strict'
-        ? 'held too often, so its floors may be too strict'
+        ? 'still true too often, so its floors may be too strict'
         : row.standing === 'below_target'
           ? target?.kind === 'below'
-            ? 'held more often than expected'
+            ? 'still true more often than expected'
             : 'below target'
           : null;
-  const sub = said ? `${targetWords(target)}; ${said}` : targetWords(target);
+  const sub = `${splitWords(row)}. ${targetWords(target)}${said ? `; ${said}` : ''}`;
   const tone: ChTrackTone = row.standing === 'on_target' ? 'good' : row.standing === 'no_target' ? 'plain' : 'warn';
-  return { id: row.rung, word, line, sub, tone, bar: { held: row.held, of: row.rechecked, target: target?.tenths ?? null } };
+  return { id: row.rung, word, line, sub, tone, bar: { judged, of: row.rechecked, target: target?.tenths ?? null } };
 }
 
 function familyView(row: FamilyRow): ChTrackFamily {
   const parts = [`${row.shown} shown`];
   const enough = row.standing !== 'not_enough';
   if (!enough) parts.push(`${row.rechecked} rechecked`);
-  if (enough && row.cleared) parts.push(`${row.cleared} cleared`);
-  if (enough && row.contradicted) parts.push(`${row.contradicted} contradicted`);
+  if (enough && row.held) parts.push(`${row.held} still true`);
+  if (enough && row.cleared) parts.push(`${row.cleared} got better`);
+  if (enough && row.contradicted) parts.push(`${row.contradicted} wrong`);
   if (row.not_this) parts.push(`${row.not_this} not this`);
   if (row.confirm) parts.push(plural(row.confirm, 'good read'));
   return {
     id: row.family,
     label: familyLabel(row.family),
-    line: enough ? `${row.held} of ${row.rechecked} held` : TRACK_NOT_ENOUGH,
+    line: enough ? `${notWrongCount(row)} of ${row.rechecked} not wrong` : TRACK_NOT_ENOUGH,
     sub: parts.join(' · '),
   };
 }
@@ -150,13 +170,9 @@ function programLine(tr: TrackRecord, sinceWord: string): string {
   const p = tr.program;
   const shown = `Since ${sinceWord} CoachHelm showed ${plural(p.shown, 'read')} on this team.`;
   if (p.rechecked === 0) return `${shown} None has been rechecked yet: a read is rechecked only on rounds played after it was made, once they hold 20 new shots of its kind.`;
-  const parts = [
-    `${p.held} held when rechecked`,
-    `${p.cleared} cleared on ${p.cleared === 1 ? 'its' : 'their'} own`,
-    `${plural(p.contradicted, 'was', 'were')} contradicted by later rounds`,
-  ];
   const waiting = p.shown - p.rechecked;
-  return `${shown} ${parts.join(', ')}.${waiting > 0 ? ` ${waiting} not rechecked yet.` : ''}`;
+  const checked = progressLine(p) ?? `${p.rechecked} rechecked on later rounds: ${splitWords(p)}`;
+  return `${shown} ${checked}.${waiting > 0 ? ` ${waiting} not rechecked yet.` : ''}`;
 }
 
 function correctionsLine(tr: TrackRecord): string {
@@ -186,12 +202,13 @@ export function sinceWord(isoDate: string): string {
 export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correctionsAvailable: boolean }): ChTrackRecord {
   const since = sinceWord(opts.since);
   const unratedShown = tr.unrated.shown;
+  const progress = progressLine(tr.program);
   return {
     state: 'ready',
     since,
     program: programLine(tr, since),
-    held: tr.program.held,
-    rechecked: tr.program.rechecked,
+    score: progress == null ? { notWrong: notWrongCount(tr.program), rechecked: tr.program.rechecked, split: splitWords(tr.program) } : null,
+    progress,
     unrated:
       unratedShown > 0
         ? `${plural(unratedShown, 'read')} ${unratedShown === 1 ? 'was' : 'were'} shown before reads carried a level, so ${unratedShown === 1 ? 'it counts' : 'they count'} above and in no level below.`

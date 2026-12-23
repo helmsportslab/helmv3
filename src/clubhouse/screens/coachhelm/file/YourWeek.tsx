@@ -109,6 +109,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
           </Head>
         )}
         <div className="ch-hf-flow">
+          {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
           {empty ? (
             <section className="card">
               <EmptyState

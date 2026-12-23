@@ -463,6 +463,17 @@ describe('Your week reads only real, current data', () => {
     expect(or?.[1]).toMatch(/^created_at\.gte\.\d{4}-08-01,updated_at\.gte\.\d{4}-08-01,started_at\.gte\.\d{4}-08-01$/);
   });
 
+  it('EAR-C44: the plan names the coach who made it, not the coach of whichever proposal comes first', async () => {
+    db.tables.golf_rounds = { data: [], error: null };
+    db.tables.golf_player_focus_areas = { data: [{ id: 'f1', coach_id: 'coach-2', title: 'Lag putting', status: 'active', created_at: '2026-10-01T12:00:00Z', started_at: '2026-10-02T12:00:00Z', updated_at: null, from_insight_id: null }], error: null };
+    db.tables.golf_coaches = { data: { full_name: 'Dana Whitlock' }, error: null };
+    vi.mocked(loadProposals).mockResolvedValueOnce({ list: [{ id: 'f9', title: 'Tee shots', from: null, coachUserId: 'u1', coachName: 'Coach Reed' }], error: false });
+    const { load } = await loadPlayerYourWeek({ playerId: 'p1' });
+    if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+    expect(load.data.cards.plan?.coach).toBe('Coach Whitlock');
+    expect(db.calls.filter((c) => c.table === 'golf_coaches').map((c) => c.filters)).toContainEqual([['eq', 'id', 'coach-2']]);
+  });
+
   it('a failed focus read is flagged for the plan card, not drawn as no focus', async () => {
     db.tables.golf_rounds = { data: [], error: null };
     db.tables.golf_player_focus_areas = { data: null, error: { message: 'down' } };

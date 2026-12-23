@@ -362,7 +362,10 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
   // ── Performance movement — measured, not asserted ───────────────────────
   // Compares each player's last three recorded rounds against the three before,
   // and only speaks when the team-wide direction is consistent. A one-player
-  // swing is not "the team is declining".
+  // swing is not "the team is declining". A player whose newest round is older
+  // than the recent window has not moved lately, whatever the scores say, so
+  // they are left out, and each mover says which days it speaks of (CH-C8).
+  const movementSince = recentWindowStart(asOf);
   const byPlayer = new Map<string, { date: string; toPar: number }[]>();
   for (const r of rounds) {
     if (typeof r.score_to_par !== 'number') continue;
@@ -373,16 +376,19 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   let improved = 0;
   let declined = 0;
-  const movers: { name: string; delta: number }[] = [];
+  const movers: { name: string; delta: number; days: string }[] = [];
   for (const [pid, list] of byPlayer) {
-    if (list.length < 6) continue;
+    const newest = list[0];
+    const oldestOfThree = list[2];
+    if (list.length < 6 || !newest || !oldestOfThree) continue;
+    if (newest.date.slice(0, 10) < movementSince) continue;
     const recent = list.slice(0, 3).reduce((a, b) => a + b.toPar, 0) / 3;
     const prior = list.slice(3, 6).reduce((a, b) => a + b.toPar, 0) / 3;
     const delta = recent - prior;
     if (Math.abs(delta) < 1) continue;
     if (delta < 0) improved += 1;
     else declined += 1;
-    movers.push({ name: nameById.get(pid) ?? 'Player', delta });
+    movers.push({ name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date) });
   }
 
   if (declined >= 2 && declined > improved) {
@@ -392,7 +398,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
       headline: `${declined} players are scoring worse over their last three rounds`,
       evidence: worst
         .slice(0, 3)
-        .map((m) => `${m.name} +${m.delta.toFixed(1)} strokes`)
+        .map((m) => `${m.name} +${m.delta.toFixed(1)} strokes (${m.days})`)
         .join(' · '),
       tone: 'attention',
       weight: 80,
@@ -405,7 +411,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
       headline: `${improved} players are scoring better over their last three rounds`,
       evidence: best
         .slice(0, 3)
-        .map((m) => `${m.name} −${Math.abs(m.delta).toFixed(1)} strokes`)
+        .map((m) => `${m.name} −${Math.abs(m.delta).toFixed(1)} strokes (${m.days})`)
         .join(' · '),
       tone: 'positive',
       weight: 40,
@@ -599,6 +605,12 @@ export function coverageLine(pulse: ProgramPulse): string | null {
  */
 function formatDate(iso: string): string {
   return formatDateOnlyShort(iso);
+}
+
+/** "Sep 26 to Sep 28", or the one day when both ends are the same. */
+function daySpan(from: string, to: string): string {
+  const [a, b] = [formatDate(from), formatDate(to)];
+  return a === b ? a : `${a} to ${b}`;
 }
 
 function formatDateTime(iso: string, timezone: string): string {

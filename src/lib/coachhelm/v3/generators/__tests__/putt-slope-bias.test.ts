@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PuttSlopeBiasGenerator, selectDownhillPenaltyCut, bandForSlopePenalty } from '../putt-slope-bias';
+import { PuttSlopeBiasGenerator, selectDownhillPenaltyCut, bandForSlopePenalty, longerPuttsLevelOut } from '../putt-slope-bias';
 import type { PuttSlopeBiasAggregate, PuttSlopeRow } from '../putt-slope-bias';
 
 const gen = new PuttSlopeBiasGenerator('49ffe06d-9b22-4f2f-8c69-f56badbbde6b');
@@ -8,6 +8,7 @@ function agg(overrides: Partial<PuttSlopeBiasAggregate>): PuttSlopeBiasAggregate
   return {
     sampleN: 12, playerValue: 0, rounds_played: 12,
     band: '0-3 ft', downhill_pct: 55, level_pct: 96, gap_pp: 41, downhill_n: 13, level_n: 13,
+    longer: null,
     ...overrides,
   };
 }
@@ -78,14 +79,14 @@ describe('bandForSlopePenalty', () => {
 });
 
 describe('selectDownhillPenaltyCut — distance-band-controlled downhill vs level', () => {
-  it('emits when a player has a real downhill penalty in 0-3 ft (n>=8/side, real data shape)', () => {
-    // 0-3 ft: level 12/13 made (92.3%), downhill 6/13 made (46.2%) — a real,
-    // matched-distance pace-control gap at production's measured n>=8 floor.
+  it('emits when a player has a real downhill penalty in 0-3 ft (30 downhill putts, 16 misses)', () => {
+    // 0-3 ft: level 12/13 made (92.3%), downhill 14/30 made (46.7%) — a real,
+    // matched-distance gap with enough downhill putts and misses behind it.
     const rows = [
       ...Array(12).fill(0).map(() => row('level', 2, true)),
       ...Array(1).fill(0).map(() => row('level', 2, false)),
-      ...Array(6).fill(0).map(() => row('downhill', 2, true)),
-      ...Array(7).fill(0).map(() => row('downhill', 2, false)),
+      ...Array(14).fill(0).map(() => row('downhill', 2, true)),
+      ...Array(16).fill(0).map(() => row('downhill', 2, false)),
     ];
     const cut = selectDownhillPenaltyCut(rows);
     expect(cut).not.toBeNull();
@@ -149,23 +150,23 @@ describe('selectDownhillPenaltyCut — distance-band-controlled downhill vs leve
   });
 
   it('the z-test gate rejects a small-but-noisy gap even above the n minimum', () => {
-    // 0-3 ft: level 5/9 (55.6%) vs downhill 4/9 (44.4%) — an 11.1pp gap,
-    // below the 12pp effect floor, at n=9/side (above the 8 minimum).
+    // 0-3 ft: level 5/9 (55.6%) vs downhill 14/30 (46.7%) — an 8.9pp gap,
+    // below the 12pp effect floor, with both sides over their minimums.
     const rows = [
       ...Array(5).fill(0).map(() => row('level', 2, true)),
       ...Array(4).fill(0).map(() => row('level', 2, false)),
-      ...Array(4).fill(0).map(() => row('downhill', 2, true)),
-      ...Array(5).fill(0).map(() => row('downhill', 2, false)),
+      ...Array(14).fill(0).map(() => row('downhill', 2, true)),
+      ...Array(16).fill(0).map(() => row('downhill', 2, false)),
     ];
     expect(selectDownhillPenaltyCut(rows)).toBeNull();
   });
 
   it('never emits when downhill is actually the STRONGER side (backwards gap)', () => {
-    // A clearly significant gap in the wrong direction (downhill 86.7% vs
-    // level 46.7%, n=15/side) must not be reframed as a "downhill penalty".
+    // A clearly significant gap in the wrong direction (downhill 52/60 vs
+    // level 7/15) must not be reframed as a "downhill penalty".
     const rows = [
-      ...Array(13).fill(0).map(() => row('downhill', 2, true)),
-      ...Array(2).fill(0).map(() => row('downhill', 2, false)),
+      ...Array(52).fill(0).map(() => row('downhill', 2, true)),
+      ...Array(8).fill(0).map(() => row('downhill', 2, false)),
       ...Array(7).fill(0).map(() => row('level', 2, true)),
       ...Array(8).fill(0).map(() => row('level', 2, false)),
     ];
@@ -173,18 +174,18 @@ describe('selectDownhillPenaltyCut — distance-band-controlled downhill vs leve
   });
 
   it('picks the single strongest qualifying band when both qualify', () => {
-    // 0-3 ft: level 12/13 (92.3%) vs downhill 6/13 (46.2%) — ~46pp gap, both qualify.
-    // 4-6 ft: level 20/25 (80%) vs downhill 12/25 (48%) — ~32pp gap, both qualify too.
+    // 0-3 ft: level 12/13 (92.3%) vs downhill 14/30 (46.7%) — ~46pp gap, qualifies.
+    // 4-6 ft: level 20/25 (80%) vs downhill 15/31 (48%) — ~32pp gap, qualifies too.
     // The stronger cut (0-3 ft, ~46pp > ~32pp) must be the one returned.
     const rows = [
       ...Array(12).fill(0).map(() => row('level', 2, true)),
       ...Array(1).fill(0).map(() => row('level', 2, false)),
-      ...Array(6).fill(0).map(() => row('downhill', 2, true)),
-      ...Array(7).fill(0).map(() => row('downhill', 2, false)),
+      ...Array(14).fill(0).map(() => row('downhill', 2, true)),
+      ...Array(16).fill(0).map(() => row('downhill', 2, false)),
       ...Array(20).fill(0).map(() => row('level', 5, true)),
       ...Array(5).fill(0).map(() => row('level', 5, false)),
-      ...Array(12).fill(0).map(() => row('downhill', 5, true)),
-      ...Array(13).fill(0).map(() => row('downhill', 5, false)),
+      ...Array(15).fill(0).map(() => row('downhill', 5, true)),
+      ...Array(16).fill(0).map(() => row('downhill', 5, false)),
     ];
     const cut = selectDownhillPenaltyCut(rows);
     expect(cut).not.toBeNull();
@@ -207,13 +208,51 @@ describe('audit row 27 — the stored value is what the metric name says', () =>
 
 describe('audit row 27 — correction for the two-band search', () => {
   it('rejects a cut that is significant at 0.05 but not at the Bonferroni 0.025', () => {
-    // 0-3 ft: level 14/20 (70%) vs downhill 7/20 (35%), p ≈ 0.03.
+    // 0-3 ft: level 14/20 (70%) vs downhill 12/30 (40%), p ≈ 0.04.
     const rows = [
       ...Array(14).fill(0).map(() => row('level', 2, true)),
       ...Array(6).fill(0).map(() => row('level', 2, false)),
-      ...Array(7).fill(0).map(() => row('downhill', 2, true)),
-      ...Array(13).fill(0).map(() => row('downhill', 2, false)),
+      ...Array(12).fill(0).map(() => row('downhill', 2, true)),
+      ...Array(18).fill(0).map(() => row('downhill', 2, false)),
     ];
     expect(selectDownhillPenaltyCut(rows)).toBeNull();
+  });
+});
+
+describe('CH-C55 — a downhill read needs downhill misses, and "not beyond it" needs longer putts', () => {
+  const putts = (slope: string, dist: number, made: number, missed: number): PuttSlopeRow[] => [
+    ...Array.from({ length: made }, () => row(slope, dist, true)),
+    ...Array.from({ length: missed }, () => row(slope, dist, false)),
+  ];
+
+  it('three misses give no read, however many level putts went in', () => {
+    // 5 of 8 downhill against 40 of 40 level passes the z-test; it is still three putts.
+    expect(selectDownhillPenaltyCut([...putts('level', 2, 40, 0), ...putts('downhill', 2, 5, 3)])).toBeNull();
+  });
+
+  it('thirty downhill putts with seven misses give no read; eight do', () => {
+    const level = putts('level', 2, 60, 0);
+    expect(selectDownhillPenaltyCut([...level, ...putts('downhill', 2, 23, 7)])).toBeNull();
+    expect(selectDownhillPenaltyCut([...level, ...putts('downhill', 2, 22, 8)])).not.toBeNull();
+  });
+
+  it('says "not beyond it" only when longer putts are on file and show it, and prints both rates', () => {
+    const longer = longerPuttsLevelOut([...putts('level', 8, 20, 20), ...putts('downhill', 9, 20, 20)], 41);
+    expect(longer).toEqual({ downhill_pct: 50, level_pct: 50, downhill_n: 40, level_n: 40 });
+
+    const shown = gen.composeContent(agg({ longer: { ...longer!, downhill_pct: 47, level_pct: 51 } }));
+    expect(shown.content).toContain('not beyond it');
+    expect(shown.content).toContain('From 7-10 ft the rates are 47% downhill and 51% level.');
+
+    const notShown = gen.composeContent(agg({ longer: null }));
+    expect(notShown.content).not.toContain('not beyond it');
+    expect(notShown.content).toContain("the putts on file don't show whether it holds from longer range");
+  });
+
+  it('too few longer putts, or longer putts that show a gap too, do not support it', () => {
+    expect(longerPuttsLevelOut([...putts('level', 8, 15, 14), ...putts('downhill', 8, 20, 20)], 41)).toBeNull();
+    expect(longerPuttsLevelOut([...putts('level', 8, 28, 12), ...putts('downhill', 8, 16, 24)], 41)).toBeNull();
+    // Level rates on 30 a side still allow a gap of about 25 points, so they can't rule out one of 20.
+    expect(longerPuttsLevelOut([...putts('level', 8, 15, 15), ...putts('downhill', 8, 15, 15)], 20)).toBeNull();
   });
 });
