@@ -33,6 +33,7 @@ import { phaseIsNow, useLandingDriver, type TaskPhase } from './use-landing-driv
 import '../../styles/coachhelm-ask-v2.css';
 import '../../styles/coachhelm-ask.css';
 import '../../styles/coachhelm-ask-a.css';
+import '../../styles/answer-look.css';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 import { rememberQcTeam } from './qc-team';

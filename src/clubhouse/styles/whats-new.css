@@ -52,6 +52,26 @@
   }
 }
 
+/* Each day is a card: head and rows inside it, nothing carded again within. */
+.ch-wn .ch-sec {
+  gap: 0;
+  padding: 16px 16px 12px;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-app .ch-wn .ch-sec > .ch-sec__head {
+  padding: 0 0 12px;
+  border-top: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-app .ch-wn .ch-sec > .ch-sec__head ~ * {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
 /* Phone: the time opens the line under the title, so that line wraps when a long name needs it. */
 .ch-wn.is-phone .ch-wn-who {
   white-space: normal;

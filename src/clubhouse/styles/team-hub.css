@@ -40,7 +40,7 @@
 /* ---------- Card ---------- */
 .ch-hn-card {
   background: var(--ch-hn-card);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-shadow);
   padding: var(--ch-space-6) var(--ch-space-6);
   min-inline-size: 0;
@@ -218,9 +218,9 @@
 
 /* ---------- Focal card (forest) ---------- */
 .ch-hn-focal {
-  background: var(--ch-hn-forest);
+  background: var(--ch-feature-bg);
   color: var(--ch-hn-forest-ink);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-forest-shadow);
   padding: var(--ch-space-6) var(--ch-space-6) var(--ch-space-5);
 }
@@ -813,7 +813,7 @@
   inline-size: 100%;
   min-block-size: 52px;
   padding: 0 var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-hn-card);
   box-shadow: var(--ch-hn-shadow);
   border: 0;
@@ -1365,7 +1365,7 @@
   min-inline-size: 0;
   padding: var(--ch-space-5) var(--ch-space-4) var(--ch-space-4);
   background: var(--ch-hn-card);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-shadow);
   color: var(--ch-hn-ink);
   transition: transform var(--ch-dur-release) var(--ch-ease-ios);
@@ -1554,8 +1554,8 @@ html[data-motion='off'] .ch-sl-tile {
   block-size: 56px;
   padding: var(--ch-space-1) var(--ch-space-4) 0;
   border-radius: var(--ch-radius-lg) var(--ch-radius-lg) 0 0;
-  background: var(--ch-hn-card);
-  box-shadow: var(--ch-hn-edge);
+  background: var(--ch-paper-fill);
+  box-shadow: var(--ch-paper-edge);
   font: var(--ch-type-footnote);
   color: var(--ch-hn-ink-2);
 }
@@ -1595,9 +1595,9 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-slip {
   position: relative;
   display: grid;
-  background: var(--ch-hn-card);
+  background: var(--ch-paper-fill);
   border-radius: var(--ch-radius-lg);
-  box-shadow: var(--ch-hn-edge), var(--ch-elevation-cast);
+  box-shadow: var(--ch-paper-edge);
   overflow: hidden;
 }
 .ch-sl-slip__main {
@@ -1715,7 +1715,7 @@ html[data-motion='off'] .ch-sl-tile {
 
 /* ---------- Boarding pass ---------- */
 .ch-sl-tile.ch-sl-pass {
-  background: var(--ch-hn-forest);
+  background: var(--ch-feature-bg);
   color: var(--ch-hn-forest-ink);
   box-shadow: var(--ch-hn-forest-shadow);
   gap: var(--ch-space-4);
@@ -1934,8 +1934,9 @@ html[data-motion='off'] .ch-sl-tile {
   margin: 0;
   padding: var(--ch-space-1_5);
   list-style: none;
-  background: var(--ch-hn-well);
-  border-radius: var(--ch-radius-lg);
+  background: var(--ch-inset-well);
+  border-radius: var(--ch-radius-sm);
+  box-shadow: var(--ch-inset-edge);
 }
 .ch-sl-days li {
   display: grid;
@@ -2121,8 +2122,8 @@ html[data-motion='off'] .ch-sl-tile {
   gap: var(--ch-space-1);
   padding: var(--ch-space-3);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-hn-card);
-  box-shadow: var(--ch-hn-edge), var(--ch-elevation-cast);
+  background: var(--ch-paper-fill);
+  box-shadow: var(--ch-paper-edge);
   transform-origin: 50% 100%;
 }
 .ch-sl-paper.is-back {

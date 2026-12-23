@@ -83,6 +83,7 @@ export function FeatureCard({
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title button is the keyboard path
     <section data-ctl="CTL-P013-158"
       className="feat tap"
+      data-ch-pressable
       data-ch-hf-read="top"
       data-ch="file-feature"
       onClick={(e) => {

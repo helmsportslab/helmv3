@@ -160,7 +160,7 @@
 .ch-shs-card {
   position: relative;
   padding: 12px 16px 16px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-shs-s-card);
   box-shadow: var(--ch-stats-redesign-shadow-1);
   overflow: hidden;
@@ -303,7 +303,7 @@
   --ch-shs-s-loss-tint: var(--ch-feature-loss-tint);
   --ch-shs-s-flat-tint: var(--ch-feature-flat-tint);
   --ch-shs-s-card: var(--ch-green-800);
-  background: var(--ch-green-800);
+  background: var(--ch-feature-bg);
   box-shadow: var(--ch-feature-shadow);
 }
 .ch-shs-feature.ch-shs-sum[data-ch-pressed] {
@@ -1581,7 +1581,7 @@ li + li > .ch-shs-rrow::before {
 .ch-shs-screen .ch-gm-p__t {
   margin: 0 -16px 12px;
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
   font: var(--ch-type-headline);
   letter-spacing: 0;
   text-transform: none;
@@ -1615,7 +1615,7 @@ li + li > .ch-shs-rrow::before {
 .ch-shs-screen .ch-gd.is-phone .ch-gm.is-detail .ch-gm-p__t {
   margin: 0 -16px 12px;
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
   font: var(--ch-type-headline);
   letter-spacing: 0;
   text-transform: none;
@@ -2976,7 +2976,7 @@ p.ch-shs-mini-cap {
   --ch-shs-s-ink-3: var(--ch-feature-ink-2);
   margin: -12px -16px 12px;
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
 }
 .ch-shs-card.is-flushb:not(.ch-shs-feature) > .ch-shs-ah {
   margin: -12px 0 12px;
@@ -3059,7 +3059,7 @@ p.ch-shs-mini-cap {
 .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h {
   margin: -12px -16px 12px;
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
 }
 .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h h2 {
   color: var(--ch-feature-ink);
@@ -3072,7 +3072,7 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-screen .ch-surface > .ch-surface__head.ch-surface__head {
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
 }
 .ch-shs-screen .ch-surface > .ch-surface__head .ch-surface__title.ch-surface__title {
   color: var(--ch-feature-ink);

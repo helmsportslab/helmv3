@@ -8,8 +8,8 @@ import { chMotionModeNow, useChReducedMotion } from './reduced-motion';
 /** What a chart draws, as numbers in its own units (a bar's width in %, a point's y in the viewBox); null is a mark that isn't drawn. */
 export type ChGlideGeometry = ReadonlyArray<number | null>;
 
-/** A window change glides the marks, the line and the mean over the marks beat (360ms) on the iOS curve (MOTION-AND-VISUAL 3.7). */
-export const CH_GLIDE_MS = CH_DUR_MS.marks;
+/** A window change glides the marks, the line and the mean over the standard beat (525ms) on the iOS curve (MOTION-AND-VISUAL 3.7; RD-011). */
+export const CH_GLIDE_MS = CH_DUR_MS.standard;
 const ease = cubicBezier(...CH_EASE_IOS);
 
 const sameShape = (a: ChGlideGeometry, b: ChGlideGeometry) => a.length === b.length && a.every((v, i) => (v == null) === (b[i] == null));

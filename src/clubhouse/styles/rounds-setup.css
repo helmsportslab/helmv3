@@ -130,11 +130,10 @@
   min-width: 0;
 }
 .ch-rsu-card {
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-border-hairline),
-    var(--ch-elevation-cast);
+    var(--ch-card-shadow);
 }
 .ch-rsu-card__h {
   display: flex;
@@ -1440,10 +1439,11 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-cols .ch-rsu-card {
     overflow: visible;
     padding-top: 16px;
-    border-top: var(--ch-ledger-rule-double);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+    border-top: 0;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-card-shadow);
+    padding: 20px;
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-cols .ch-rsu-card__h {
     align-items: flex-end;
@@ -1525,10 +1525,10 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     width: calc(100% + 24px);
     min-height: 68px;
     margin: -8px -12px;
-    padding: 12px;
-    border-radius: var(--ch-radius-md);
-    background: none;
-    box-shadow: none;
+    padding: 14px 16px;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-card-shadow);
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-qual::before,
@@ -1920,8 +1920,8 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 @media (hover: hover) {
   .ch-rsu-qual:hover {
     box-shadow:
-      inset 0 0 0 1px rgb(176 149 96 / 0.8),
-      var(--ch-elevation-cast);
+      var(--ch-ring-card-hover),
+      var(--ch-elevation-card);
   }
 }
 .ch-rsu-qual[data-ch-pressed] .ch-rsu-qual__cta {

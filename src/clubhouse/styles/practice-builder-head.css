@@ -338,12 +338,13 @@
   min-width: 0;
   min-height: 44px;
   padding: var(--ch-space-3) var(--ch-space-4);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-elevated);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
 }
 .ch-prb-rain-row.is-desk {
   padding: var(--ch-space-3);
-  border: var(--ch-hairline-w) solid var(--ch-separator);
+  border: 0;
 }
 .ch-prb-rain-ico {
   flex: none;

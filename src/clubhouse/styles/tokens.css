@@ -213,7 +213,7 @@
   /* No wash: large soft gradients band on 8-bit displays (owner, 2026-10-06: the ivory looked grainy). */
   /* The one card (S1.3): a slightly whiter cream than the page (Nick, 17 Dec 2026: "a slightly whiter card like this
      cream"), never #ffffff. The ring and shadow carry the lift. --ch-card-bg is the same value. */
-  --ch-bg-surface: #fefdf9;
+  --ch-bg-surface: #f8f5ed;
   /* B4: what floats above the page (menus, popovers, the palette, toasts): a step lighter than the card (S1.6). */
   --ch-bg-elevated: #fffefb;
   /* The opaque paper of every overlay over content: a popover, a centred dialog, the team switcher (premium plan C2,
@@ -231,7 +231,7 @@
   /* Tiles and wells inside a card (S1.2): one recessed ivory, with a hairline edge where it needs one. */
   --ch-bg-subtle: #f1ede2;
   --ch-bg-inset: var(--ch-ivory-150);
-  --ch-bg-hover: var(--ch-ivory-50);
+  --ch-bg-hover: var(--ch-ivory-150);
   /* The selected row, active option or today tile: the linen wash, 1.18:1 on the card, always beside a cue that is not
      colour (audit S1.8b; MOTION-AND-VISUAL 1). It was green-50, 1.05:1, which read as nothing. */
   --ch-bg-selected: #ebe4d2;
@@ -714,6 +714,8 @@
   --ch-radius-lg: 16px;
   --ch-radius-xl: 20px;
   --ch-radius-full: 999px;
+  /* The card (RD-011 "Name plate"): every card, loaded or loading, rounds 14. */
+  --ch-radius-card: 14px;
   /* The Practice style's thumb sits 3px inside its well (MOTION-AND-VISUAL 4.2): the control's own geometry, not spacing. */
   --ch-seg-inset: 3px;
   --ch-radius-xs: 4px;
@@ -774,7 +776,11 @@
      contact shadow (0.07) and an ambient fall that drops further (6px, 16px blur, -6px spread, 0.14) so the card lifts
      off the linen below its edge and never hazes the page beside it (layered key and ambient shadows: Josh Comeau,
      "Designing beautiful shadows"; Fluent 2 elevation; Stripe's two-layer tinted shadow). */
-  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+  --ch-elevation-card: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 5px 0 1px #8f8b81, 0 12px 18px -8px rgb(28 25 18 / 0.3);
+  /* The card with its face pressed in (RD-011): the face sinks 4px while this shorter edge keeps the bottom line still. */
+  --ch-elevation-card-pressed: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 1px 0 1px #8f8b81, 0 8px 18px -8px rgb(28 25 18 / 0.3);
+  /* What is not a card but once read the card's depth (a pill, a button, a nested part, a floating list): the soft cast. */
+  --ch-elevation-soft: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
   --ch-glass-bg: color-mix(in oklab, var(--ch-workspace) 78%, transparent);
   /* The desk message header: glass over its own pane's tone, so it sits flush with the pane (the pane is --ch-page-mid). */
   --ch-glass-pane: color-mix(in oklab, var(--ch-page-mid) 78%, transparent);
@@ -849,15 +855,15 @@
   --ch-drop-ink: 0 0 0 1px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.35);
   /* Depth on the Frame's green (owner, 2026-10-07): the framed dashboard panel, and a plate or card lifted off the
      green (the selected nav row, the next-event card). A gilt ring, then a deeper drop than ivory needs. */
-  --ch-elevation-framed: var(--ch-elevation-card);
-  --ch-elevation-on-frame: var(--ch-elevation-card);
+  --ch-elevation-framed: var(--ch-elevation-soft);
+  --ch-elevation-on-frame: var(--ch-elevation-soft);
   /* The sidebar's selected row (P001-A2, owner 2026-10-08: "highlight ivory whichever tab you're on, not green"): an ivory
      plate with a champagne hairline and a soft drop, green text and icon on it (shell.css). */
   /* The current sidebar item: the ivory pill on green, the phone strip's (MOTION-AND-VISUAL 4.8). Flat paper on the card
      level; no champagne ring (champagne means attention) and no lit rim. */
   --ch-nav-well-bg: var(--ch-card-bg);
-  --ch-nav-well-shadow: var(--ch-elevation-card);
-  --ch-elevation-on-frame-hover: var(--ch-elevation-card);
+  --ch-nav-well-shadow: var(--ch-elevation-soft);
+  --ch-elevation-on-frame-hover: var(--ch-elevation-soft);
   /* The Ledger (owner, 2026-10-07: "flush, not so card heavy"): inside the framed workspace a section is a rule and a
      heading on the canvas, not a card. Engraved gilt-brown rules, forest ink for headings, the head's eyebrow brown. */
   --ch-ledger-rule: rgb(110 98 62 / 0.16);
@@ -877,11 +883,31 @@
   --ch-ledger-row-hover: rgb(110 98 62 / 0.05);
   /* A flush row's press: a deeper green tint, not a scale (lib/press.ts scales keys up to 240px only). */
   /* The section rule the phone board draws above a heading: an engraved double hairline. */
-  --ch-ledger-rule-double: 3px double rgb(110 98 62 / 0.22);
+  --ch-ledger-rule-double: 1px solid var(--ch-ledger-rule);
   /* Clubhouse refresh, PR 1 (design/refresh/DESIGN_LANGUAGE.md 3, 6, "Adopted from threads"). Additive: nothing reads them yet. */
   --ch-grouped-bg: var(--ch-workspace);
   /* The one card (S1.3, Nick 15 Nov 2026: "Ivory cards, deeper page"): the same value as --ch-bg-surface. */
   --ch-card-bg: var(--ch-bg-surface);
+  /* Charts and tables in the low-sun look (RD-011): the ruled inks, the graph paper, and the one tint a worst miss takes. */
+  --ch-look-ink: #1c1912;
+  --ch-look-ink-soft: #4a463c;
+  --ch-look-rule: rgb(28 25 18 / 0.16);
+  --ch-look-tick: rgb(28 25 18 / 0.42);
+  --ch-look-gain: #1f6b45;
+  --ch-look-loss: #8a4b08;
+  --ch-look-miss: #f3dfbd;
+  --ch-look-frame: rgb(28 25 18 / 0.3);
+  --ch-look-ruler: rgb(28 25 18 / 0.55);
+  --ch-look-axis: rgb(28 25 18 / 0.75);
+  --ch-look-figure: #155a39;
+  --ch-look-ring: 31 107 69;
+  --ch-ring-card-hover: inset 0 0 0 1px rgb(15 74 47 / 0.35);
+  /* Sunken wells (an inset strip, a receipt, the day strip) and paper on a card (a slip, a peek, a stack): the low-sun
+     look's flat well with a top shade, and a lighter sheet with a 3px edge. */
+  --ch-inset-well: #e7e3d8;
+  --ch-inset-edge: inset 0 2px 0 rgb(28 25 18 / 0.1);
+  --ch-paper-fill: #fefdf9;
+  --ch-paper-edge: 0 0 0 1px #8f8b81, 0 3px 0 #8f8b81;
   --ch-well-bg-flat: var(--ch-bg-subtle);
   --ch-separator: rgb(28 27 24 / 0.1);
   /* S1.4: the card's edge, 1.28:1 against the card on the canvas. */
@@ -1007,13 +1033,16 @@
   /* The one feature card: flat --ch-green-800 (#0b3a25; #123d29 at night), no radial light (DESIGN_LANGUAGE 4 and 9,
      SHARED-2). Its depth is a cast alone, in depth.css's green (rgb 8 43 28): a contact shadow and an ambient fall. No
      white top edge and no ring, which draw an outline on green. --ch-feature-shadow is the same value. */
-  --ch-feature-bg: var(--ch-green-800);
-  --ch-elevation-feature: var(--ch-elevation-card);
+  --ch-feature-bg: #0f4a2f;
+  /* The name-plate band across a stats card and a round review card (RD-011). */
+  --ch-nameplate-bg: #0f4a2f;
+  --ch-elevation-feature-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.2), 0 0 0 1px #082b1c, 0 1px 0 1px #082b1c, 0 8px 18px -8px rgb(8 43 28 / 0.5);
+  --ch-elevation-feature: inset 0 1.5px 0 rgb(255 255 255 / 0.2), 0 0 0 1px #082b1c, 0 5px 0 1px #082b1c, 0 12px 18px -8px rgb(8 43 28 / 0.5);
   /* A field-green board hung on the page (a scorecard nine, the round strip, a row's Out/In/Tot): a short green drop,
      a step deeper when its row is hovered. A lit data mark (the best round's dot, the putts bar, a hit green): a small
      green glow under it. Drop only; the caller keeps its own ring or inset edge. */
-  --ch-elevation-board: var(--ch-elevation-card);
-  --ch-elevation-board-hover: var(--ch-elevation-card);
+  --ch-elevation-board: var(--ch-elevation-soft);
+  --ch-elevation-board-hover: var(--ch-elevation-soft);
   --ch-elevation-mark: var(--ch-elevation-raised);
   /* The same small drop for the other data marks: amber under a loss bar, ink under a neutral mark, number or dot. A
      gold-ringed reading plate on the page (a zone's reading, the round's figures): a long, faint drop. The selected
@@ -1037,7 +1066,7 @@
   --ch-elevation-chip-hover: inset 0 0 0 1px var(--ch-border-control);
   --ch-elevation-choice-hover: 0 0 0 1.5px var(--ch-action);
   --ch-elevation-row-card-hover: var(--ch-elevation-card);
-  --ch-elevation-on-frame-card-hover: var(--ch-elevation-card);
+  --ch-elevation-on-frame-card-hover: var(--ch-elevation-soft);
   /* The action green (RD-011 "Fresh cut"): what a person can press or has chosen. The dark greens stay for the chrome
      (frame, sidebar, top bar, feature cards). Hover is for a pointer only; line is the green drawn as a ring or as words
      on the page; well is the tint behind a chosen or hovered quiet control. */
@@ -1431,6 +1460,22 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* Clubhouse refresh, PR 1. Dark Sophomore is #8B6B30 (DECISIONS: white reads 4.95:1; the language table's #8F6E31 gives 4.7). */
   --ch-grouped-bg: var(--ch-workspace);
   --ch-card-bg: var(--ch-bg-surface);
+  --ch-look-ink: #f4efe2;
+  --ch-look-ink-soft: #cfc8b7;
+  --ch-look-rule: rgb(237 231 216 / 0.16);
+  --ch-look-tick: rgb(237 231 216 / 0.45);
+  --ch-look-gain: #6db488;
+  --ch-look-loss: #e6a75c;
+  --ch-look-miss: #4a3414;
+  --ch-look-frame: rgb(237 231 216 / 0.3);
+  --ch-look-ruler: rgb(237 231 216 / 0.55);
+  --ch-look-axis: rgb(237 231 216 / 0.75);
+  --ch-look-figure: #84c9a0;
+  --ch-ring-card-hover: inset 0 0 0 1px rgb(132 201 160 / 0.4);
+  --ch-inset-well: #181d19;
+  --ch-inset-edge: none;
+  --ch-paper-fill: #363e37;
+  --ch-paper-edge: 0 0 0 1px #0a0d0b, 0 3px 0 #0a0d0b;
   --ch-well-bg-flat: var(--ch-bg-subtle);
   --ch-separator: rgb(241 236 223 / 0.1);
   --ch-card-ring: rgb(241 236 223 / 0.08);
@@ -1460,7 +1505,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-round-key-hover-shadow: 0 0 0 1px var(--ch-border-strong);
   --ch-chart-flat: #a39d90;
   --ch-chart-flat-ink: #151a16; /* initials on the flat coin at night: about 7:1 */
-  --ch-chart-track: #2c322d;
+  --ch-chart-track: #414941;
   --ch-separator-chart: #7a7568;
   --ch-chart-gilt: var(--ch-champagne-500);
   --ch-chart-zero: #ada697;
@@ -1609,12 +1654,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-page-loss-ink: #f5c982;
   --ch-danger-text: #ef8576;
   /* S1.3: the night card, 1.18:1 over the canvas (it was #1b201c, 1.09:1). Dark cards carry no shadow. */
-  --ch-bg-surface: #212722;
+  --ch-bg-surface: #2c322d;
   /* B4: what floats lifts by lightness, as iOS's elevated base does (Gray6 and Gray5, tinted green): a sheet, a menu
      or a popover sits visibly above the cards. The second step is for a layer on a layer, never under a text field
      (the placeholder ink falls under 4.5:1 there). */
   /* S1.6: 1.16:1 over the night card (it was #232925, 1.11:1). */
-  --ch-bg-elevated: #2c322d;
+  --ch-bg-elevated: #363e37;
   --ch-overlay-bg: var(--ch-bg-elevated);
   /* #2897: the sheet's fills a step up from its night paper, so the boxes still read. */
   --ch-sample-fill: var(--ch-ivory-300);
@@ -1622,7 +1667,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-bg-subtle: #181d19;
   --ch-bg-inset: #0e120f;
   --ch-bg-hover: #212722;
-  --ch-bg-selected: #2c322d;
+  --ch-bg-selected: #3a423b;
   --ch-selected-pill-bg: var(--ch-green-100);
   --ch-selected-pill-ring: rgb(107 187 140 / 0.3);
   --ch-text-on-accent: #f4eedd;
@@ -1687,7 +1732,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* S1.5: a night card is carried by tone and its ring; shadows do not read on near-black. */
   /* Depth pass (27 Nov): a night card is lighter than its page and now also casts, as raised surfaces do in dark on
      Atlassian's and Material's systems (Apple's elevated base is the lighter tone; a shadow below it deepens the step). */
-  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44);
+  --ch-elevation-card: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 5px 0 1px #0a0d0b, 0 12px 18px -8px #000;
+  --ch-elevation-card-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 1px 0 1px #0a0d0b, 0 8px 18px -8px #000;
+  --ch-elevation-soft: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44);
+  --ch-nameplate-bg: #155a39;
+  --ch-elevation-feature: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 0 0 1px #061a10, 0 5px 0 1px #061a10, 0 12px 18px -8px #000;
+  --ch-elevation-feature-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 0 0 1px #061a10, 0 1px 0 1px #061a10, 0 8px 18px -8px #000;
   --ch-elevation-cast: 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44);
   /* S1.5b at night, on --ch-bg-elevated. */
   --ch-elevation-raised: 0 0 0 1px rgb(241 236 223 / 0.1), 0 2px 6px rgb(0 0 0 / 0.36), 0 16px 36px -10px rgb(0 0 0 / 0.6);
@@ -1698,7 +1748,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-title-ink: var(--ch-ledger-ink);
   --ch-ledger-eyebrow: #c9b88a;
   --ch-ledger-row-hover: rgb(205 187 142 / 0.06);
-  --ch-ledger-rule-double: 3px double rgb(205 187 142 / 0.22);
+  --ch-ledger-rule-double: 1px solid var(--ch-ledger-rule);
   --ch-ledger-row-press: color-mix(in oklab, var(--ch-green-600) 12%, transparent);
   --ch-ledger-avatar-ring: 0 0 0 3px var(--ch-workspace), 0 0 0 4px var(--ch-ledger-rule), 0 10px 22px -12px rgb(0 0 0 / 0.6);
   --ch-btn-secondary-bg: transparent;
@@ -2341,13 +2391,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* The trip countdown figure (SPEC 3.1): past the hero step, as the prototype draws it; the phone's is a step down. */
   --ch-type-hn-count: 700 calc(64 * var(--ch-type-k))/calc(58 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-hn-count-phone: 700 calc(44 * var(--ch-type-k))/calc(42 * var(--ch-type-k)) var(--ch-font-sans);
-  --ch-hn-card: #fffdf8;
+  --ch-hn-card: var(--ch-card-bg);
   --ch-hn-line: rgb(28 25 18 / 0.09);
   --ch-hn-hair: rgb(28 25 18 / 0.08);
   --ch-hn-fill: rgb(28 25 18 / 0.05);
   /* The empty part of a progress bar: 3:1 on the card and on the drop zone (EAR-C81), where the hairline was 1.2:1. */
   --ch-hn-track: #8a867c;
-  --ch-hn-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.09), 0 1px 2px rgb(30 32 22 / 0.06), 0 8px 24px -12px rgb(30 40 26 / 0.1);
+  --ch-hn-shadow: var(--ch-elevation-card);
   --ch-hn-ink: #16150f;
   --ch-hn-ink-2: #3b3832;
   --ch-hn-ink-3: #58544c;
@@ -2362,7 +2412,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-hn-forest-ink-3: #cfe3d4;
   --ch-hn-forest-line: rgb(255 255 255 / 0.18);
   --ch-hn-forest-fill: rgb(255 255 255 / 0.12);
-  --ch-hn-forest-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 18px 40px -22px rgb(10 50 28 / 0.6);
+  --ch-hn-forest-shadow: var(--ch-elevation-feature);
   --ch-hn-countdown: #ecd9a6;
   --ch-hn-accent: #14512f;
   --ch-hn-brass: #644813;
@@ -2378,12 +2428,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
 }
 
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
-  --ch-hn-card: #262b27;
+  --ch-hn-card: var(--ch-card-bg);
   --ch-hn-line: rgb(255 255 255 / 0.08);
   --ch-hn-hair: rgb(255 255 255 / 0.08);
   --ch-hn-fill: rgb(255 255 255 / 0.06);
   --ch-hn-track: #7f8780;
-  --ch-hn-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --ch-hn-shadow: var(--ch-elevation-card);
   --ch-hn-ink: #f3f0e7;
   --ch-hn-ink-2: #d9d5ca;
   --ch-hn-ink-3: #b9b5aa;

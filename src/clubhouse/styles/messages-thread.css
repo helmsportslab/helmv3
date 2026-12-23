@@ -192,7 +192,7 @@
   padding: var(--ch-ms-px-5) var(--ch-ms-px-10);
   border-radius: var(--ch-radius-md);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);

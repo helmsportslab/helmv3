@@ -872,7 +872,7 @@
     margin: -8px 0 0;
     padding: var(--ch-space-3) var(--ch-space-4);
     border: 0;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
     color: inherit;
@@ -1522,7 +1522,7 @@
      (children of the page) change: the sheets' inset forms keep their cards. */
   .ch-setm-page > .ch-setm-group {
     padding: var(--ch-space-1) var(--ch-space-4);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -1816,7 +1816,7 @@ html[data-fw-theme='dark'] .ch-set-rank__n {
   .ch-set-rail {
     max-width: none;
     padding: var(--ch-space-2);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }

@@ -42,8 +42,8 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px 24px 20px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 .ch-rec-pipe__head {
@@ -2084,7 +2084,7 @@
   .ch-rec-cal.is-phone {
     margin: 0 0 var(--ch-space-3);
     padding: var(--ch-space-3) var(--ch-space-4);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
     font-size: calc(14 * var(--ch-type-k));
@@ -2220,13 +2220,13 @@
   .ch-rec-pipe.is-compact {
     padding: 16px 12px 12px;
     border: 0;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
   .ch-recm-list {
     padding: 4px 16px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -2255,13 +2255,13 @@
     width: fit-content;
     margin-top: var(--ch-space-3);
     padding: var(--ch-space-2) var(--ch-space-4);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
   .ch-rec[data-canopy] .ch-rec-pipe {
     padding: var(--ch-space-4) var(--ch-space-6) var(--ch-space-5);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -2270,7 +2270,7 @@
   .ch-rec[data-canopy] .ch-rec-body {
     gap: var(--ch-space-6);
     padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-2);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }

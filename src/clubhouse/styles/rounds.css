@@ -266,7 +266,7 @@
 .ch-rd-season {
   position: relative;
   padding: 20px 24px 16px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-sheet-bg);
   box-shadow: var(--ch-elevation-card);
 }
@@ -715,7 +715,7 @@
 .ch-rd-book {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 .ch-rd-sc {
   box-sizing: border-box;
@@ -1137,7 +1137,7 @@ a.ch-rd-sc:focus-visible {
   gap: 20px;
   min-height: 180px;
   padding: 24px 32px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   box-sizing: border-box;
   color: var(--ch-on-fill-100);
   background: var(--ch-green-800);
@@ -2240,9 +2240,9 @@ a.ch-trd-open:focus-visible {
   }
   .ch-rd.is-phone .ch-rd-unf {
     padding: 16px 16px 16px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-feature);
   }
   /* A notice on the card (the round couldn't be checked, its scores or its posting didn't load) takes the on-green inks,
      as on the shared feature card (shell.css); the card's own padding insets it. */
@@ -2255,10 +2255,10 @@ a.ch-trd-open:focus-visible {
   /* Season scoring: the label is the section's heading under the double rule; the average, then the figures between
      hairlines, then the ribbon. */
   .ch-rd.is-phone .ch-rd-season {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+    padding: 20px;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-card-shadow);
   }
   .ch-rd.is-phone .ch-rd-season .ch-rd-k {
     display: block;
@@ -2425,9 +2425,9 @@ a.ch-trd-open:focus-visible {
 .ch-rv-sk-phone > .ch-rv-hero {
     gap: 16px;
     padding: 16px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-feature);
   }
   .ch-rv.is-phone .ch-rv-hero h1,
 .ch-rv.is-phone .ch-rv-hero h2,
@@ -2804,8 +2804,7 @@ html[data-fw-theme='dark'] .ch-rv-step button {
 }
 html[data-fw-theme='dark'] .ch-rv-hero {
   box-shadow:
-    0 0 0 1px var(--ch-green-900),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-feature);
 }
 html[data-fw-theme='dark'] .ch-rv-figs {
   background: linear-gradient(180deg, var(--ch-ivory-25), var(--ch-green-25));
@@ -2883,12 +2882,16 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
       transition-duration: 0s;
     }
   }
-  .ch-rv[data-canopy] .ch-rv-hero {
+  .ch-rv[data-canopy] .ch-rv-hero[data-canopy-head] {
     align-items: flex-end;
     min-height: 0;
-    border-radius: 0;
+    border-radius: var(--ch-radius-card);
     color: var(--ch-text-primary);
-    background: none;
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-card-shadow);
+    padding: 24px 32px;
+    margin-top: 12px;
+    border-bottom: 0;
   }
   .ch-rv[data-canopy] .ch-rv-hero__k {
     font: var(--ch-type-11-medium);
@@ -3514,19 +3517,16 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
    on the card keep their ink. */
 .ch-rd-unf,
 .ch-rd.is-phone .ch-rd-unf {
-  background: var(--ch-light-sky), var(--ch-feature-bg);
+  background: var(--ch-feature-bg);
   box-shadow:
-    inset var(--ch-light-rim-x) 1px 0 color-mix(in oklab, var(--ch-light-rim) 30%, transparent),
-    0 0 0 1px var(--ch-green-900),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-feature);
 }
 /* The review's hero on the phone is the page's one green card, flat: no sky light and no lit rim, so the score reads in
    solid ink on one surface (#2917; DESIGN_LANGUAGE law 5). */
 .ch-rv.is-phone .ch-rv-hero {
   background: var(--ch-feature-bg);
   box-shadow:
-    0 0 0 1px var(--ch-green-900),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-feature);
 }
 /* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
 .ch-rv-hero__s b {
@@ -4010,14 +4010,21 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzstage,
 .ch-rv .ch-rzplate {
   position: relative;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background:
-    var(--ch-stage-bg);
+    var(--ch-feature-bg);
   box-shadow:
-    var(--ch-elevation-card);
+    var(--ch-elevation-feature);
+  --ch-stage-ink-soft: rgb(244 238 221 / 0.84);
+  --ch-stage-gold: #f0c77e;
 }
 .ch-rv .ch-rzstage {
   padding: 24px 24px 16px;
+}
+/* Inside a zone card the stage is a plate on the card, not a second card. */
+.ch-rv .ch-zn .ch-rzstage {
+  border-radius: 10px;
+  box-shadow: none;
 }
 .ch-rv .ch-rzplate {
   margin: 4px 0 16px;
@@ -4822,7 +4829,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   --ch-rcard-sub: 54px;
   --ch-rcard-mk: 22px;
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-sheet-bg);
   box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
@@ -5128,7 +5135,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   display: block;
   width: 100%;
   border-radius: var(--ch-radius-sm);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), var(--ch-elevation-card);
+  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), var(--ch-elevation-soft);
 }
 .ch-rcard-share__hold {
   aspect-ratio: 600 / 440;
@@ -5427,10 +5434,10 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   flex-direction: column;
   gap: 16px;
   padding: 20px 20px 16px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   color: var(--ch-stage-ink);
-  background: var(--ch-green-800);
-  box-shadow: 0 0 0 1px var(--ch-green-900);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-elevation-feature);
 }
 .ch-ch-hero__k {
   font: var(--ch-type-caption);
@@ -6440,9 +6447,9 @@ button.ch-hip__row:focus-visible,
    page, not a band between two rules on it. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-rd.ch-trd.is-phone .ch-fgr {
-    padding: 16px;
+    padding: 14px 16px;
     border: 0;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -6465,7 +6472,7 @@ button.ch-hip__row:focus-visible,
   --ch-chart-loss: var(--ch-feature-loss);
   margin-bottom: 8px;
   padding-block: 12px;
-  background: var(--ch-feature-bg);
+  background: var(--ch-nameplate-bg);
   color: var(--ch-feature-ink);
 }
 .ch-rv-card.ch-rv-card > .ch-rv-card__h.ch-rv-card__h :is(h2, h3) {
@@ -6563,7 +6570,7 @@ button.ch-hip__row:focus-visible,
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -6785,7 +6792,7 @@ button.ch-hip__row:focus-visible,
 .ch-trd:not(.is-phone) .ch-trb-ev {
   gap: 0;
   padding-bottom: var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -6801,14 +6808,22 @@ button.ch-hip__row:focus-visible,
   box-shadow: var(--ch-ring-board-rule);
 }
 
-/* Phone: the board section is flat, as the pictures draw it. A rule on top, the event's title row on the canvas, then ONE card
-   for the table. The refreshed phone Section (ui.css) would make the head and body one card, a card inside a card. */
+/* Phone: each event is one card, its title row and its board inside it; the board is a ruled table there, not a second card.
+   The refreshed phone Section (ui.css) draws the head and the body as two boxes, so both are flat here. */
 .ch-rd.ch-trd.is-phone .ch-trb-ev {
   gap: var(--ch-space-3);
+  padding: 20px;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-trb-board:not(.is-flat) {
+  border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-ring-board-rule);
 }
 .ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head {
-  padding: var(--ch-space-3) 0 0;
-  border-top: var(--ch-ledger-rule-double);
+  padding: 0;
+  border-top: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -7117,6 +7132,14 @@ button.ch-hip__row:focus-visible,
   white-space: normal;
 }
 
+/* The season's figures are a card on a desk too (the phone's is above). */
+.ch-trd:not(.is-phone) .ch-trb-figs dl.ch-fgr {
+  padding: 14px 20px;
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
+}
 /* Team rounds page: the tools row, the main column, the board grid. */
 .ch-trd:not(.is-phone) .ch-trb-figs {
   display: contents;
@@ -7219,7 +7242,7 @@ button.ch-hip__row:focus-visible,
 .ch-trd:not(.is-phone) .ch-trb-prac {
   gap: 0;
   padding-bottom: var(--ch-space-2);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -7232,10 +7255,19 @@ button.ch-hip__row:focus-visible,
 }
 .ch-rd.ch-trd.is-phone .ch-trb-prac {
   gap: var(--ch-space-3);
+  padding: 20px;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head ~ * {
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 .ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head {
-  padding: var(--ch-space-3) 0 0;
-  border-top: var(--ch-ledger-rule-double);
+  padding: 0;
+  border-top: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;

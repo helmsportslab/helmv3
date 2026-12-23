@@ -120,7 +120,7 @@
   display: block;
   margin: 0 var(--ch-page-x-phone) var(--ch-space-3);
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-card-shadow);
 }
@@ -162,7 +162,7 @@
   display: block;
   margin: 0 var(--ch-page-x-phone) var(--ch-space-3);
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-card-shadow);
 }

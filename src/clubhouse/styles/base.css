@@ -276,7 +276,7 @@ svg .ch-num {
 .ch-sheet {
   background: var(--ch-sheet-bg);
   box-shadow: var(--ch-sheet-shadow);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
 }
 /* System contrast modes suppress shadows; retain a visible surface boundary there. */
 @media (forced-colors: active) {
@@ -295,6 +295,13 @@ svg .ch-num {
 .ch-hd-rail,
 .ch-hd-dos,
 .ch-hv-next,
+.ch-h-tile, .ch-sl-tile, .ch-shs-card, .ch-shs-feature, .ch-surface, .ch-rs-ldr, .ch-rsx-req, .ch-rs-list, .ch-rs-tcard,
+.ch-rcard, .ch-notice[data-ch-bare], .ch-h-head--card, .ch-h-up, .ch-rv-hero, .ch-rzstage, .ch-zn, .ch-msv-card,
+.ch-ms-sec, .ch-setm-id, .ch-setm-group, .ch-set-rail, .ch-qf-fs, .ch-qv2-card, .ch-qv2-race, .ch-qv2-ins-card,
+.ch-lv-card, .ch-lv-panel, .ch-rec-cal, .ch-rec-pipe, .ch-recm-list, .ch-rec-body, .ch-rt-card, .ch-rt-panel,
+.ch-rsu-card, .ch-trb-board, .ch-trb-ev, .ch-trb-prac, .ch-trb-feat, .ch-fgr, .ch-prc-card, .ch-prc-list, .ch-prc-sec,
+.ch-prc-tile, .ch-prc-dpane, .ch-prb-card, .ch-htb .card, .ch-htb .feat, .ch-hf .card, .ch-hf .feat, .ch-cal-surface,
+.ch-hd-grp, .ch-cl-term, .ch-wn .ch-sec, .ch-hn-card, .ch-hn-focal, .ch-sl-pass,
 .ch-ox-stage,
 .ch-ox-mc {
     outline: 1px solid CanvasText;
