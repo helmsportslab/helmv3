@@ -4706,6 +4706,10 @@
         "definedIn": "supabase/migrations/20260613160100_course_library_normalize_fix.sql"
       },
       {
+        "id": "golf_organization_is_current",
+        "definedIn": "supabase/migrations/20261223231000_golf_reads_end_with_the_team.sql"
+      },
+      {
         "id": "golf_participants_identity_guard",
         "definedIn": "supabase/migrations/20261107090000_golf_participants_column_grants.sql"
       },
