@@ -61,6 +61,8 @@ export type RoundTrackingProps = ShotTrackingProps & {
   startPrompt?: ReactNode;
   /** Finished holes kept on this phone that the server doesn't have yet (RND-C6): the player has gone on from them. */
   waitingHoles?: readonly number[];
+  /** Nobody is signed in, so nothing can be saved until the player signs in (RND-C10): the save line says so. */
+  signedOut?: boolean;
 };
 
 // CH-11706: going to another hole is a selection tick. Module-level, so the
@@ -77,6 +79,8 @@ const SAVE_WORDS = {
   error: 'Not synced yet, retrying',
   device: 'Saved on this phone',
   syncing: 'Saved on this phone · syncing',
+  // RND-C10: the one state that needs the player. The banner above the shot screen has the Sign in button.
+  signin: 'On this phone · sign in to save',
   // Offline the shell's banner steps aside on this immersive screen (F-0011), so the line says it.
   offline: 'Offline · saved on this phone',
 } as const;
@@ -115,7 +119,7 @@ function useOffline(): boolean {
  * scorecard and submitting (see `round-sheets.tsx`).
  */
 export function RoundTracking(props: RoundTrackingProps) {
-  const { round, holes, currentHoleIndex, onExit, onNavigateToHole, onOpenScorecard, onAutoSave, statusSlot, holeShots, onReviewRound, startHole = 1, dataGapAsks, recoveryPrompt = false, startPrompt, waitingHoles = [] } = props;
+  const { round, holes, currentHoleIndex, onExit, onNavigateToHole, onOpenScorecard, onAutoSave, statusSlot, holeShots, onReviewRound, startHole = 1, dataGapAsks, recoveryPrompt = false, startPrompt, waitingHoles = [], signedOut = false } = props;
   // The hole just holed out, from the moment it is handed to the round screen. That screen moves on once the save has landed
   // or this phone holds the hole, so a move away from it that the player didn't make (`jump` below clears it) says which:
   // the new hole reads "Hole 4 saved · Birdie", or "Hole 4 kept on this phone · Birdie" while the server doesn't have it,
@@ -259,7 +263,7 @@ export function RoundTracking(props: RoundTrackingProps) {
   // "Round saved": the hole's own save is the truth then. Device, syncing and retrying still agree with it, so they stay.
   // Nor while a finished hole is still waiting on this phone: then the round is on the phone, whatever this shot's save said.
   const quiet = heldSaved === 'saved' && t.holeCheckpointStatus !== 'idle' ? 'idle' : heldSaved;
-  const saveState = waitingHoles.length > 0 && (quiet === 'idle' || quiet === 'saved') ? 'device' : quiet;
+  const saveState = signedOut ? 'signin' : waitingHoles.length > 0 && (quiet === 'idle' || quiet === 'saved') ? 'device' : quiet;
   const meta = [round.teeLabel && `${round.teeLabel} tees`, round.type && TYPE_LABEL[round.type]].filter(Boolean).join(' · ');
   const atStart = !!startPrompt && isRoundStartMoment({ holeScores: holes.map((h) => h.score), currentHoleIndex: viewIndex, startHole, shotCount: t.shotHistory.length });
   const asking = !!(puttAsk || recoveryAsk || atStart);
@@ -418,7 +422,7 @@ export function RoundTracking(props: RoundTrackingProps) {
                       <Icon icon={CloudOff} size={13} />
                     ) : saveState === 'saved' ? (
                       <Icon icon={Check} size={13} />
-                    ) : saveState === 'device' || saveState === 'syncing' ? (
+                    ) : saveState === 'device' || saveState === 'syncing' || saveState === 'signin' ? (
                       <Icon icon={Smartphone} size={13} />
                     ) : (
                       <Spinner size="sm" />

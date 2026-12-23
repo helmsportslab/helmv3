@@ -664,9 +664,10 @@ function computeInitialState(
  *   busy      — the server skipped it (another save holds the row).
  *   blocked   — the round changed on another device; writes wait for a reload.
  *   invalid   — the server refused a hole; resending the same shots can't help.
+ *   signed_out — nobody is signed in any more; the device copy holds the shots until the player signs in.
  *   discarded — the player discarded or left the round; nothing is written.
  */
-export type AutoSaveHoldReason = 'offline' | 'queued' | 'busy' | 'conflict' | 'blocked' | 'invalid' | 'discarded';
+export type AutoSaveHoldReason = 'offline' | 'queued' | 'busy' | 'conflict' | 'blocked' | 'invalid' | 'signed_out' | 'discarded';
 
 const AUTO_SAVE_HELD_KIND = 'golf.autosave_held';
 
@@ -696,7 +697,7 @@ export function isAutoSaveHeld(error: unknown): error is AutoSaveHeldError {
 
 /** Held saves a later resend can clear by itself: the connection or the other save comes back. */
 function isResendable(reason: AutoSaveHoldReason): boolean {
-  return reason === 'offline' || reason === 'queued' || reason === 'busy' || reason === 'conflict';
+  return reason === 'offline' || reason === 'queued' || reason === 'busy' || reason === 'conflict' || reason === 'signed_out';
 }
 
 /** How long a held save waits before it is sent again, when no `online` event comes first. */
@@ -712,7 +713,7 @@ export const HELD_AUTO_SAVE_RESEND_MAX_MS = 300_000;
 
 /** The wait before a held save is sent again: flat for `offline` and `queued`, doubling per consecutive server hold otherwise. */
 export function heldResendDelay(reason: AutoSaveHoldReason, serverHoldStreak: number): number {
-  if (reason !== 'busy' && reason !== 'conflict') return HELD_AUTO_SAVE_RESEND_MS;
+  if (reason !== 'busy' && reason !== 'conflict' && reason !== 'signed_out') return HELD_AUTO_SAVE_RESEND_MS;
   const doublings = Math.max(0, Math.min(serverHoldStreak - 1, 8));
   return Math.min(HELD_AUTO_SAVE_RESEND_MS * 2 ** doublings, HELD_AUTO_SAVE_RESEND_MAX_MS);
 }
@@ -868,7 +869,7 @@ export function useShotStateMachine({
       dispatch({ type: 'AUTO_SAVE_HELD', payload: { onDevice: held.onDevice } });
       recordHelmBreadcrumb('golf.round', 'autosave', { action: 'autosave', result: `held_${held.reason}` });
       heldResendableRef.current = isResendable(held.reason);
-      serverHoldStreakRef.current = held.reason === 'busy' || held.reason === 'conflict' ? serverHoldStreakRef.current + 1 : 0;
+      serverHoldStreakRef.current = held.reason === 'busy' || held.reason === 'conflict' || held.reason === 'signed_out' ? serverHoldStreakRef.current + 1 : 0;
       if (heldResendTimeoutRef.current) clearTimeout(heldResendTimeoutRef.current);
       heldResendTimeoutRef.current = heldResendableRef.current
         ? setTimeout(() => {

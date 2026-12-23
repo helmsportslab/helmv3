@@ -215,6 +215,17 @@ describe('R-1: an auto-save that did not reach the server says so', () => {
     expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
   });
 
+  it('RND-C10: signed out is its own state, held on the phone and never a failure', async () => {
+    const hook = await started();
+    mocks.savePartialRound.mockResolvedValue({ success: false, error: 'You must be signed in' });
+    for (let i = 0; i < 3; i++) {
+      const thrown = await autoSave(hook, [TEE]);
+      expect(isAutoSaveHeld(thrown) && (thrown as AutoSaveHeldError).reason).toBe('signed_out');
+    }
+    expect(hook.result.current.signedOut).toBe(true);
+    expect(ports.showToast).not.toHaveBeenCalled();
+  });
+
   it('busy: held, not resolved as saved', async () => {
     const hook = await started();
     mocks.savePartialRound.mockResolvedValue({ success: false, error: 'busy' });

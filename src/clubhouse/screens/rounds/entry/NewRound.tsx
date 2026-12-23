@@ -200,6 +200,9 @@ export function NewRound({
     onAutoSave: engine.handleAutoSave,
     autoSaveDisabled: engine.step === 'submitting' || !!engine.completedRoundId,
     waitingHoles: engine.waitingHoles,
+    signedOut: engine.signedOut,
+    // Before its first save the round has no page of its own: New round offers the copy on this phone.
+    resumeHref: engine.savedRoundIdRef.current ? `${LIBRARY}/continue/${engine.savedRoundIdRef.current}` : LOG_SOURCE.route,
     error: engine.error,
     setError: engine.setError,
     roundConflictBlocked: engine.roundConflictBlocked,

@@ -443,6 +443,15 @@ describe('Round tracking: holing out', () => {
     expect(screen.queryByText('Saved on this phone')).toBeNull();
   });
 
+  it('RND-C10: signed out, the save line says what the player has to do', () => {
+    render(
+      <ToastProvider>
+        <RoundTracking round={ROUND} holes={HOLES} currentHoleIndex={0} onHoleComplete={async () => true} onNavigateToHole={() => {}} onAutoSave={async () => {}} waitingHoles={[2]} signedOut />
+      </ToastProvider>,
+    );
+    expect(code('CH-11901')).toHaveTextContent('On this phone · sign in to save');
+  });
+
   it('a hole the player leaves on the strip while it saves is not announced when the save lands', async () => {
     let finish: (ok: boolean) => void = () => {};
     function Round() {

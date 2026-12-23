@@ -48,6 +48,7 @@ import {
   type RoundSessionRoutes,
 } from '@/lib/golf/round-session/routes';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
+import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
 import { HOLE_ANSWER_WAIT_MS, useWaitingHoles, withinTryLimit, type HoleHandoff, type HoleSaveOutcome } from '@/lib/golf/round-session/waiting-holes';
 import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from '@/lib/golf/round-session/play-order';
 import {
@@ -527,6 +528,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // RND-C6: finished holes the player has gone on from before the server had them. `resendWaitingRef` is filled in below,
   // where the finished-hole save lives.
   const resendWaitingRef = useRef<() => Promise<HoleSaveOutcome>>(async () => 'waiting');
+  // RND-C10: the server's last answer was that nobody is signed in. Every round write goes through `savePartialRoundTracked`,
+  // which sets it, and the next save that lands clears it.
+  const [signedOut, setSignedOut] = useState(false);
   const { waiting: waitingHoles, hold: holdHole, landed: holesLanded } = useWaitingHoles({
     send: () => resendWaitingRef.current(),
     canSend: () => canSendRoundRef.current(),
@@ -549,6 +553,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       // has no token, and giving up on one could make the round twice.
       const sending = savePartialRound(data, targetRoundId);
       const result = await (targetRoundId && data.expectedUpdatedAt ? withinTryLimit(sending) : sending);
+      setSignedOut(!result.success && isSignedOutError(result.error));
       if (result.success) holesLanded(data.holes, completedHoleStatsRef.current);
       // Discarded (here or on another device): this device stops saving it and never offers it back.
       if (!result.success && result.error === 'round_discarded' && targetRoundId) {
@@ -2200,6 +2205,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
           setError(describeRoundWriteResult(result));
           return 'refused';
         }
+        // RND-C10: asking again gets the same answer until the player signs in, which the screen now asks for.
+        if (isSignedOutError(result.error)) return 'waiting';
         if (result.error !== 'busy' && result.error !== 'retry') break;
       } catch {
         // Retry the finite checkpoint sequence below before asking the player
@@ -2538,6 +2545,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
             // row server-side (FOR UPDATE NOWAIT). Not a failure, so it must not
             // advance the circuit breaker or warn; held, so the tracker re-sends.
             throw new AutoSaveHeldError('busy', onDevice);
+          } else if (isSignedOutError(result.error)) {
+            // RND-C10: not a failed save. The round is on this phone and the screen asks for a sign-in.
+            throw new AutoSaveHeldError('signed_out', onDevice);
           } else if (isCompletedRoundError(result.error)) {
             redirectToCompletedRound();
           } else if (result.error === 'round_missing') {
@@ -3229,6 +3239,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
 
   return {
     waitingHoles,
+    signedOut,
     router,
     connectionStatus,
     showOfflineWarning,

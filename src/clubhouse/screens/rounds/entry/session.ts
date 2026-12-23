@@ -43,6 +43,10 @@ export interface ChRoundSession {
   autoSaveDisabled: boolean;
   /** Finished holes kept on this phone that the server doesn't have yet, as positions in the round (RND-C6). */
   waitingHoles?: readonly number[];
+  /** The server answered that nobody is signed in: saving waits for a sign-in, and the round is on this phone (RND-C10). */
+  signedOut?: boolean;
+  /** This round's own address, where signing in again comes back to. */
+  resumeHref?: string;
 
   /** The engine's one error sentence (it is shared by every step; `setError('')` clears it). */
   error: string;

@@ -21,7 +21,7 @@ import { CourseNudge } from './CourseNudge';
 import { reasonText } from './labels';
 import type { RoundNotices } from './ports';
 import { RecoveryDialog } from './RecoveryDialog';
-import { ReloadBanner, RoundErrorBanner } from './ReloadBanner';
+import { ReloadBanner, RoundErrorBanner, SignInBanner } from './ReloadBanner';
 import { QUALIFIER_CLOSED_REASON, SaveAsPracticeSheet } from './SaveAsPracticeSheet';
 import { cardHoles, outcomeOf, postedScore, recoveryFacts, summaryHoles, type ChRecovery, type ChRoundSession } from './session';
 import { useEntryFailureToast } from './failures';
@@ -333,6 +333,14 @@ export function RoundRuntime({
           window.location.reload();
         }}
       />
+    ) : session.signedOut && !session.submitting ? (
+      <SignInBanner
+        leaving={reloading}
+        onSignIn={() => {
+          setReloading(true);
+          window.location.assign(`/golf/login?returnTo=${encodeURIComponent(s.current.resumeHref ?? window.location.pathname)}`);
+        }}
+      />
     ) : session.error && !errorsHeld && !session.submitting && !exitOpen && running === null ? (
       <RoundErrorBanner message={session.error} onDismiss={() => s.current.setError('')} />
     ) : null;
@@ -380,6 +388,7 @@ export function RoundRuntime({
         autoSaveInterval={15000}
         autoSaveDisabled={session.autoSaveDisabled}
         waitingHoles={session.waitingHoles}
+        signedOut={session.signedOut}
         statusSlot={
           banner || ready ? (
             <>
