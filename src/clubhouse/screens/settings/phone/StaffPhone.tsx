@@ -59,7 +59,7 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
                 <span className="ch-setm-row__l">{m.fullName?.trim() || '—'}</span>
                 <span className="ch-setm-row__v">{label}</span>
                 {staff.isHead && m.coachId !== coachId && (
-                  <IconButton data-ctl="CTL-P008-133" icon={Ellipsis} label={`Change ${staffMemberName(m)}`} busy={staff.change.pending && staff.busyId === m.coachId} disabled={staff.change.pending} onClick={() => setChoosing(m)} />
+                  <IconButton data-ctl="CTL-P008-138" icon={Ellipsis} label={`Change ${staffMemberName(m)}`} busy={staff.change.pending && staff.busyId === m.coachId} disabled={staff.change.pending} onClick={() => setChoosing(m)} />
                 )}
                 {title && <span className="ch-setm-help">{title}</span>}
               </PresenceRow>
@@ -187,7 +187,7 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
               {invite.open.map((i) => (
                 <PresenceRow as="div" key={i.code} className="ch-setm-row is-info has-help">
                   <span className="ch-setm-row__l ch-num">{i.code}</span>
-                  <button data-ctl="CTL-P008-136" type="button" className="ch-setm-link is-quiet" aria-label={`Cancel invite ${i.code}`} disabled={invite.cancel.pending} onClick={() => void invite.cancel.run(i.code)}>
+                  <button data-ctl="CTL-P008-139" type="button" className="ch-setm-link is-quiet" aria-label={`Cancel invite ${i.code}`} disabled={invite.cancel.pending} onClick={() => void invite.cancel.run(i.code)}>
                     Cancel
                   </button>
                   <span className="ch-setm-help">{openInviteNote(i)}</span>

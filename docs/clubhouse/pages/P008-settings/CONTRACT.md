@@ -237,6 +237,10 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80649 | CH-8219 | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | The school calendar doesn't load (Team, coach) |
 | 80650 | CH-8215 | `THE_COACHING_STAFF_LIST_DOESNT_LOAD` | The coaching staff list doesn't load (Team, coach) |
 | 80651 | CH-8220 | `LIVE_ROUNDS_DOESNT_LOAD` | Live rounds doesn't load (player) |
+| 80652 | CH-8033 | `A_COACHS_ROLE_CHANGES_OR_DOESNT` | A coach's role changes, or doesn't (Team, head coach) |
+| 80653 | CH-8034 | `A_COACH_IS_REMOVED_FROM_THE_STAFF` | A coach is removed from the staff, or isn't (Team, head coach) |
+| 80654 | CH-8035 | `AN_OPEN_STAFF_INVITE_IS_CANCELLED_OR` | An open staff invite is cancelled, or isn't (Team, head coach) |
+| 80655 | CH-8221 | `THE_OPEN_STAFF_INVITES_DONT_LOAD` | The open staff invites don't load (Team, head coach) |
 
 ## 07 — Network / offline
 
@@ -371,6 +375,7 @@ count. Unsaved edits have their own confirms (category 12).
 | 81110 | CH-8513 | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | Save a new team timezone while events are coming (Team, head coach) |
 | 81111 | CH-8514 | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | Leave team while a round is still open (player) |
 | 81112 | CH-8515 | `WITHDRAW_PERMISSION_FOR_COACHHELM` | Withdraw permission for CoachHelm (Account) |
+| 81113 | CH-8516 | `CHANGE_ANOTHER_COACHS_ROLE_OR_REMOVE_THEM` | Change another coach's role, or remove them from the staff (Team, head coach) |
 
 ## 12 — State preservation
 
