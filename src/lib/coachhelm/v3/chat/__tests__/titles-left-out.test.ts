@@ -20,6 +20,7 @@ import { getDrillOutcomes } from '../drill-outcomes';
 import { getCalendar } from '../engine-reads';
 import type { ReadTool, ToolContext } from '../engine/tool';
 import { getPlanContents } from '../plan-contents';
+import { logServerError } from '@/lib/server-error-logger';
 import { PracticeDraftInput, practiceDraft } from '../practice-draft';
 import { getClassTimes, getDrillBank, getPlanFormat } from '../practice-reads';
 import { getFocusAreas, getOpenTasks, getTeamTravel } from '../read-tools';
@@ -279,6 +280,14 @@ describe('a title that names a left-out player, through Ask’s own tools', () =
     expect(built).toMatchObject({ ok: true, card: { drills: { 'team:d0': { name: NAMED, kind: 'random' }, 'team:d1': { name: PLAIN } }, alternatives: { b: [{ ref: 'team:d0', name: NAMED }] } } });
     // The model is told what it wrote, never the name.
     expect(built.message).not.toMatch(/\b82\b/);
+
+    // A name that can't be read is left off the card, and the failure is recorded.
+    vi.mocked(logServerError).mockClear();
+    server.client = db({ golf_team_drills: { error: { message: 'timed out' } } });
+    const unread = await practiceDraft(coach, input, new Map([['r1', sent]]));
+    expect(unread).toMatchObject({ ok: true, card: { drills: { 'team:d1': { name: PLAIN } }, alternatives: {} } });
+    expect(JSON.stringify(unread)).not.toContain('Title not included');
+    expect(logServerError).toHaveBeenCalledWith('plan card drill names failed: timed out', expect.objectContaining({ handled: true, userId: 'u1' }));
   });
 
   const qualifier = (name: string) => ({ id: name === PLAIN ? 'q2' : 'q1', name, status: 'active', startDate: day, endDate: null, course: null, numRounds: 2, squad: 5, picks: 1, entrants: 3, submitted: 0, leaders: [] });

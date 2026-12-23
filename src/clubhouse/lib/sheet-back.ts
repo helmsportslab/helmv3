@@ -36,7 +36,8 @@ function queue(ms = 0) {
   if (queued !== null) return;
   queued = window.setTimeout(() => {
     queued = null;
-    sync();
+    // A timer still waiting when the page is torn down (a test ending) has no history left to keep.
+    if (typeof window !== 'undefined') sync();
   }, ms);
 }
 
@@ -46,6 +47,7 @@ function step(by: number) {
 }
 
 function landed() {
+  if (typeof window === 'undefined') return;
   if (ownPop !== null) window.clearTimeout(ownPop);
   ownPop = null;
   queue();
@@ -54,8 +56,9 @@ function landed() {
 function sync() {
   if (ownPop !== null) return;
   const at = level();
+  // A reload keeps the entry's `chSheet` and forgets `base`, so the first pop up after one says where it stands too.
+  if (live.length && (at === 0 || !base)) base = window.location.pathname;
   if (at < live.length) {
-    if (at === 0) base = window.location.pathname;
     // The state under it goes along (Next's own, a pushed phone screen's, a deep link's), so each still reads its step.
     for (let n = at + 1; n <= live.length; n++) window.history.pushState({ ...(window.history.state as object | null), chSheet: n }, '');
   } else if (at > live.length) {

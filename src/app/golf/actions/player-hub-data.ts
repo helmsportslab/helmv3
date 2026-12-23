@@ -27,7 +27,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
-import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
 /**
@@ -151,7 +151,6 @@ async function getPlayerHubSummaryDataImpl(
     throw new Error('Unauthorized: not this player, and not a coach of this team');
   }
 
-  const eventSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const tripsSince = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   // No CoachHelm insight is read here (prod launch-readiness 2026-11-15, DF-P-02): `getTopInsightForPlayer` records what it returns as
@@ -179,7 +178,7 @@ async function getPlayerHubSummaryDataImpl(
     supabase.rpc('get_player_hub_events', {
       p_team_id: teamId,
       p_player_id: playerId,
-      p_since: eventSince,
+      p_since: hubEventsSince(Date.now()),
     }),
 
     getPlayerHubAnnouncements(teamId, playerId),

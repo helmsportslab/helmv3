@@ -23,7 +23,7 @@ import { HomeSkeleton } from '../HomeSkeleton';
 import { PlayerHome } from '../PlayerHome';
 import { QueueTile } from '../QueueTile';
 import { WeekTile } from '../WeekTile';
-import { askNote, firstAsk } from '../asks-parts';
+import { askNote, firstAsk, keepInView } from '../asks-parts';
 import { coachQueueTile, playerAsksTile } from '../board-model';
 import { upNextCoins } from '../UpNext';
 
@@ -62,6 +62,15 @@ describe('From your coach names the ask to answer first', () => {
     expect(firstAsk([], today)).toBeNull();
     // Without the team's day no task is called overdue.
     expect(firstAsk([ev('a'), task('late', '2026-10-10')], null)).toMatchObject({ id: 'a' });
+  });
+
+  it('the ask the card names is always in the list it opens, however many come before it', () => {
+    const all = [ev('a'), ev('b'), ack('c'), ack('d'), task('late', '2026-10-10')];
+    expect(keepInView(all, firstAsk(all, today), 3).map((x) => x.id)).toEqual(['late', 'a', 'b', 'c', 'd']);
+    // One that is drawn anyway keeps its place.
+    const few = [ev('a'), ack('c'), task('late', '2026-10-10')];
+    expect(keepInView(few, firstAsk(few, today), 3)).toEqual(few);
+    expect(keepInView(all, null, 3)).toEqual(all);
   });
 
   it('the note says what it wants and by when', () => {
