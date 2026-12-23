@@ -2288,7 +2288,8 @@ describe('Team Hub · phone', () => {
     show(PREVIEW_HUB_COACH);
     const chooser = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await create(user, 'Add files');
-    expect(chooser).toHaveBeenCalledTimes(1);
+    // The menu's Back entry comes off before its action runs (ui/Menu), so the chooser opens a moment later.
+    await waitFor(() => expect(chooser).toHaveBeenCalledTimes(1));
     chooser.mockRestore();
     cleanup();
     // A player has no create action: the bar keeps its title alone.
