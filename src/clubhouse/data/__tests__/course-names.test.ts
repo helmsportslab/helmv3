@@ -93,6 +93,28 @@ describe('the course page', () => {
     expect(res.names!.offer).toBeNull();
   });
 
+  it('still says so once the kept name’s rounds count under a library course, and asks nothing about the name just taken off', async () => {
+    const lib = 'a0000000-0000-4000-8000-000000000001';
+    db.tables.golf_rounds = [...(db.tables.golf_rounds as object[]), { ...round('d', 'Pine Hollow', '2026-10-04'), course_id: lib }] as never;
+    db.tables.golf_courses = [{ id: lib, name: 'Pine Hollow Golf Club', city: null, state: null }];
+    db.tables.golf_course_same_names = [listed()];
+    const res = await read(lib);
+    if (res.kind !== 'ok') throw new Error(res.kind);
+    expect(res.data.rounds.map((r) => r.id).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(res.names!.joined).toEqual([{ line: expect.objectContaining({ from: 'n-pine', to: 'n-pine%20hollow' }), rounds: 2 }]);
+    expect(res.names!.offer).toBeNull();
+  });
+
+  it('still says so when the name that moved is also a library course’s name', async () => {
+    const lib = 'a0000000-0000-4000-8000-000000000002';
+    db.tables.golf_rounds = [...(db.tables.golf_rounds as object[]), { ...round('d', 'Pine', '2026-10-04'), course_id: lib }] as never;
+    db.tables.golf_course_same_names = [listed()];
+    const res = await read('n-pine%20hollow');
+    if (res.kind !== 'ok') throw new Error(res.kind);
+    expect(res.data.rounds.map((r) => r.id).sort()).toEqual(['a', 'b', 'c']);
+    expect(res.names!.joined.map((j) => [j.line.from, j.rounds])).toEqual([['n-pine', 2]]);
+  });
+
   it('sends the old name’s address to the course it counts as', async () => {
     db.tables.golf_course_same_names = [listed()];
     expect(await read('n-pine')).toEqual({ kind: 'redirect', to: 'n-pine%20hollow' });

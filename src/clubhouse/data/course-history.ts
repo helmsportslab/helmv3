@@ -5,7 +5,7 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { toCourseHistory, type ChCourseHistory, type ChCourseListRow, type ChCourseWindow } from './course-page-shape';
-import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey } from './course-key';
+import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey, roundCourseKey } from './course-key';
 import { loadCourseNames } from '@/lib/golf/course-same-names';
 import { sameCourseKey, sameCourseOffer, underSameCourse, type ChCourseNameLine, type ChCoursePageNames } from './same-course';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
@@ -40,10 +40,15 @@ type Group = ReturnType<typeof groupCourseRounds<ChCourseListRow>> extends Map<s
 /** What a coach is shown about this course's names, from the rounds as they were logged and the team's list. */
 function pageNames(teamId: string, group: Group, groups: ReadonlyMap<string, Group>, logged: ChCourseListRow[], lines: readonly ChCourseNameLine[]): ChCoursePageNames {
   const key = courseKeyString(group.key);
-  const asLogged = groupCourseRounds(logged);
+  // By where the rounds ended up, not where the line points: the name kept may itself count under a library course by now.
+  const here = new Set(group.rounds.map((r) => r.id));
+  const underName = (from: string) => logged.filter((r) => {
+    const own = roundCourseKey(r);
+    return own != null && here.has(r.id) && courseKeyString(own) === from;
+  }).length;
   const joined = lines
-    .filter((l) => l.same && l.from !== key && sameCourseKey(l.from, lines) === key)
-    .map((line) => ({ line, rounds: asLogged.get(line.from)?.rounds.length ?? 0 }))
+    .filter((l) => l.same && l.from !== key)
+    .map((line) => ({ line, rounds: underName(line.from) }))
     // Only a spelling this player's rounds use: the page is about them.
     .filter((j) => j.rounds > 0);
   const offer = sameCourseOffer(group, groups.values(), lines);
