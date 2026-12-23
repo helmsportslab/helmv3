@@ -35,7 +35,6 @@ const sentry = vi.hoisted(() => {
 
 vi.mock('@sentry/nextjs', () => ({
   getClient: () => (sentry.state.client ? sentry.client : undefined),
-  getReplay: () => undefined,
   withScope: (cb: (scope: unknown) => void) =>
     cb({
       setContext: (key: string, value: unknown) => {

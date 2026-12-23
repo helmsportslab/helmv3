@@ -6,15 +6,10 @@ import { useContext, useEffect, useRef } from 'react';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { fullPrefetchAllowed } from '../lib/prefetch-guard';
 import { chReturning } from '../lib/pop-mark';
-import { chAfterArrival } from '../lib/nav-motion';
 import { noteSectionsChanged } from '../lib/section-scroll';
+import { joinAheadLine, prefetchAllowed, resetAheadLineForTests, whenIdle } from './ahead-line';
 
-/** Whether the device asked to save data or is offline: then nothing is fetched ahead of a tap. */
-export function prefetchAllowed(nav: Navigator | undefined): boolean {
-  if (!nav) return false;
-  if (nav.onLine === false) return false;
-  return (nav as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData !== true;
-}
+export { prefetchAllowed, whenIdle };
 
 /** How old a page shown from what was fetched ahead may be before it is brought up to date in place (P0-2, 2026-10-08). */
 export const CH_TAB_FRESH_MS = 30_000;
@@ -57,28 +52,6 @@ export function fetchAhead(router: Router, href: string, now: number): void {
   router.prefetch?.(href, { kind: PrefetchKind.FULL });
 }
 
-/** When the main thread is idle (iOS Safari has no requestIdleCallback, so a short timeout), cancellable. */
-export function whenIdle(run: () => void, timeout = 2000): () => void {
-  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-  // Idle and no page arriving (S2/B4): an idle moment inside a push's 520 ms still waits for it to land.
-  let after = () => {};
-  const go = () => {
-    after = chAfterArrival(run);
-  };
-  if (w.requestIdleCallback) {
-    const id = w.requestIdleCallback(go, { timeout });
-    return () => {
-      w.cancelIdleCallback?.(id);
-      after();
-    };
-  }
-  const id = window.setTimeout(go, 400);
-  return () => {
-    window.clearTimeout(id);
-    after();
-  };
-}
-
 /** Whether the document's first page is still to be seen: a hook mounted after it (a remount) did not load the page. */
 let documentPage = true;
 
@@ -93,16 +66,18 @@ let documentPage = true;
  * painted (`router.refresh()`, no skeleton), so what settles on screen is never more than 30s old, the 10-08 contract.
  * A held page reached from outside the strip's sections (Save for later lands on the rounds library from the round, and
  * its save does not revalidate) is refreshed whatever its age: what changed there is not in what was held. Not on a
- * Back, which returns to the page as it was left. A refresh drops every page Next held, so the other tabs are fetched
- * again when the thread is idle; a tap during the refresh wins, as Next drops a refresh a navigation overtakes (WebKit,
- * 700ms latency, a second tap 200–900ms after the first: 3 of 3 ended on it). The tabs are asked for once the document's
- * first page has painted and after every arrival; Next fetches only what it no longer holds.
+ * Back, which returns to the page as it was left. A refresh drops every page Next held. They are marked old and not
+ * fetched again behind it (ALL-C24): each refresh used to render every tab on the server once more, on the connection
+ * the reader's next tap needs. The next arrival asks for them. A tap during the refresh wins, as Next drops a refresh a
+ * navigation overtakes (WebKit, 700ms latency, a second tap 200–900ms after the first: 3 of 3 ended on it).
+ * The tabs are asked for once the document's first page has painted and after every arrival, the first `CH_TABS_FIRST`
+ * of them before anything else, one page at a time and only once the page on screen has come (`joinAheadLine`); Next
+ * fetches only what it no longer holds.
  * The last two other sections left (Roster, Settings, …) are kept the same way, so going back to one is instant too.
  * The rest of `sections` (the pages the strip reaches that are not tabs: Roster, Settings, Recruiting, …) are fetched
- * last, by an idle sweep (`sweepSections`) so the first visit to one shows the page, not a skeleton first (native-feel
- * audit 2026-10-08, P0-2; L10, 2026-10-19). Not as the
- * strip opens: with a real network that fetch raced the tap and the page was asked for twice (WebKit, 700ms latency:
- * skeleton at 944ms, page at 1711ms). Skipped with Data Saver on or offline.
+ * last, each at an idle moment, so the first visit to one shows the page, not a skeleton first (native-feel audit
+ * 2026-10-08, P0-2; L10, 2026-10-19). Not as the strip opens: with a real network that fetch raced the tap and the page
+ * was asked for twice (WebKit, 700ms latency: skeleton at 944ms, page at 1711ms). Skipped with Data Saver on or offline.
  * Next prefetches only in production builds.
  */
 export function usePrefetchTabs(hrefs: readonly string[], current: string, sections: readonly string[] = []): void {
@@ -134,16 +109,30 @@ export function usePrefetchTabs(hrefs: readonly string[], current: string, secti
     }
     if (!tabs.length || !prefetchAllowed(typeof navigator === 'undefined' ? undefined : navigator)) return;
     const sectionList = sectionKey ? sectionKey.split('|') : [];
-    let stopSweep = () => {};
+    let leave = () => {};
     const fetchOthers = () => {
-      for (const href of [...tabs, ...visited]) if (href !== current) fetchAhead(router, href, Date.now());
-      // After the tabs and the sections kept: the others, when idle, two at a time.
-      stopSweep = sweepSections(router, () => sweepQueue(sectionList, tabs, current, Date.now()));
+      const others = [...tabs, ...visited].filter((href) => href !== current && fullPrefetchAllowed(href));
+      const ask = (href: string) => fetchAhead(router, href, Date.now());
+      const out = [
+        joinAheadLine({ rank: 0, idle: false, wants: () => others.slice(0, CH_TABS_FIRST), ask }),
+        joinAheadLine({ rank: 1, idle: false, wants: () => others.slice(CH_TABS_FIRST), ask }),
+        // After the tabs and the sections kept: the others, each at an idle moment.
+        joinAheadLine({
+          rank: 1,
+          idle: true,
+          wants: () => sweepQueue(sectionList, tabs, current, Date.now()),
+          ask: (href) => {
+            sweptAt.set(href, Date.now());
+            ask(href);
+          },
+        }),
+      ];
+      leave = () => out.forEach((go) => go());
     };
     let cancel = () => {};
     if (refresh) {
-      // Once the held page has painted: bring it up to date in place, then fetch the others again behind the refresh,
-      // which drops every page Next held and empties its back/forward cache.
+      // Once the held page has painted: bring it up to date in place. That drops every page Next held and empties its
+      // back/forward cache, so the others are marked old here; the next arrival asks for them again.
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           router.refresh();
@@ -152,10 +141,6 @@ export function usePrefetchTabs(hrefs: readonly string[], current: string, secti
           shownAt.clear();
           fetchedAt.set(current, at);
           shownAt.set(current, at);
-          const later = window.setTimeout(() => {
-            cancel = whenIdle(fetchOthers);
-          }, 1000);
-          cancel = () => window.clearTimeout(later);
         });
       });
       cancel = () => cancelAnimationFrame(frame);
@@ -171,14 +156,13 @@ export function usePrefetchTabs(hrefs: readonly string[], current: string, secti
     }
     return () => {
       cancel();
-      stopSweep();
+      leave();
     };
   }, [key, sectionKey, current, router]);
 }
 
-/** How many sections one batch of the idle sweep asks for, and how long the sweep rests between batches. */
-export const CH_SWEEP_AT_ONCE = 2;
-export const CH_SWEEP_GAP_MS = 1500;
+/** How many of the main tabs are fetched before anything else: the ones used most, as the menu lists them first. */
+export const CH_TABS_FIRST = 3;
 /**
  * A section asked for by the sweep is not asked for again for this long, whatever happened to it. A refresh (every tab
  * revisit after 30s) drops every page Next held; without this each of them would render all of the sections again.
@@ -188,40 +172,15 @@ const sweptAt = new Map<string, number>();
 
 /**
  * The sections the sweep has still to ask for, in the strip's order: not a tab, not the page on screen, not one kept as a
- * visit (those were just asked for), not held by Next, and not asked for within the last `CH_SWEEP_AGAIN_MS`.
+ * visit (those are asked for before it), not CoachHelm (CH-R1), not held by Next, and not asked for within the last `CH_SWEEP_AGAIN_MS`.
  */
 export function sweepQueue(sections: readonly string[], tabs: readonly string[], current: string, now: number): string[] {
   return sections.filter((href) => {
-    if (tabs.includes(href) || href === current || visited.includes(href)) return false;
+    if (tabs.includes(href) || href === current || visited.includes(href) || !fullPrefetchAllowed(href)) return false;
     if (held(fetchedAt.get(href), shownAt.get(href), now)) return false;
     const asked = sweptAt.get(href);
     return asked === undefined || now - asked > CH_SWEEP_AGAIN_MS;
   });
-}
-
-/**
- * Asks for the queue's sections whole, `CH_SWEEP_AT_ONCE` at a time. Each batch waits for the thread to be idle, and the
- * next for the gap after it, so a phone is never fetching everything at once; Data Saver or going offline stops it. The
- * queue is read afresh for every batch (a page visited meanwhile is no longer waiting). Returns what stops it.
- */
-export function sweepSections(router: Router, queue: () => string[]): () => void {
-  let cancel = () => {};
-  const batch = () => {
-    cancel = whenIdle(() => {
-      if (!prefetchAllowed(typeof navigator === 'undefined' ? undefined : navigator)) return;
-      const now = Date.now();
-      const next = queue().slice(0, CH_SWEEP_AT_ONCE);
-      if (!next.length) return;
-      for (const href of next) {
-        sweptAt.set(href, now);
-        fetchAhead(router, href, now);
-      }
-      const later = window.setTimeout(batch, CH_SWEEP_GAP_MS);
-      cancel = () => window.clearTimeout(later);
-    });
-  };
-  batch();
-  return () => cancel();
 }
 
 /** The sections other than the tabs that were visited last, newest first, kept whole like the tabs. */
@@ -260,9 +219,23 @@ export function heldPage(href: string, now: number): boolean {
  */
 export function prefetchOnPress(router: Router, href: string, now: number): void {
   if (!prefetchAllowed(typeof navigator === 'undefined' ? undefined : navigator)) return;
+  if (!freshPage(href, now)) fetchAhead(router, href, now);
+}
+
+/** Whether Next holds `href` from a fetch in the last `CH_TAB_FRESH_MS`: nothing to fetch. */
+function freshPage(href: string, now: number): boolean {
   const at = fetchedAt.get(href);
-  if (at != null && heldPage(href, now) && now - at <= CH_TAB_FRESH_MS) return;
-  fetchAhead(router, href, now);
+  return at != null && heldPage(href, now) && now - at <= CH_TAB_FRESH_MS;
+}
+
+/** These pages in the line, after the main tabs' first: what a press on each would fetch, and nothing it would not. */
+function lineUp(router: Router, hrefs: readonly string[]): () => void {
+  return joinAheadLine({
+    rank: 0,
+    idle: false,
+    wants: () => hrefs.filter((href) => fullPrefetchAllowed(href) && !freshPage(href, Date.now())),
+    ask: (href) => prefetchOnPress(router, href, Date.now()),
+  });
 }
 
 /**
@@ -303,6 +276,7 @@ export function useIdleRowsAhead(pathname: string): void {
     let io: IntersectionObserver | null = null;
     let looks = 0;
     let cancel = () => {};
+    let leave = () => {};
     const look = () => {
       cancel = whenIdle(() => {
         if (!prefetchAllowed(typeof navigator === 'undefined' ? undefined : navigator)) return;
@@ -319,8 +293,7 @@ export function useIdleRowsAhead(pathname: string): void {
             .map((e) => e.target.getAttribute('data-ch-ahead'))
             .filter((href, i, all): href is string => !!href && all.indexOf(href) === i)
             .slice(0, CH_ROWS_AHEAD);
-          const now = Date.now();
-          for (const href of seen) prefetchOnPress(router, href, now);
+          leave = lineUp(router, seen);
         });
         for (const row of rows) io.observe(row);
       });
@@ -328,6 +301,7 @@ export function useIdleRowsAhead(pathname: string): void {
     look();
     return () => {
       cancel();
+      leave();
       io?.disconnect();
     };
   }, [pathname, router]);
@@ -426,10 +400,14 @@ export function useIdleFetchAhead(hrefs: readonly string[]): void {
   const key = hrefs.join('|');
   useEffect(() => {
     if (!key || !router) return;
-    return whenIdle(() => {
-      const now = Date.now();
-      for (const href of key.split('|')) prefetchOnPress(router, href, now);
+    let leave = () => {};
+    const cancel = whenIdle(() => {
+      leave = lineUp(router, key.split('|'));
     });
+    return () => {
+      cancel();
+      leave();
+    };
   }, [key, router]);
 }
 
@@ -440,4 +418,5 @@ export function resetPrefetchTabsForTests(): void {
   sweptAt.clear();
   visited.length = 0;
   documentPage = true;
+  resetAheadLineForTests();
 }

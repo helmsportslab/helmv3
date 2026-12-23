@@ -16,6 +16,8 @@ vi.mock('@/lib/error-logging', async (orig) => ({ ...(await orig<object>()), log
 
 import { CompactRouteErrorBoundary, RouteErrorBoundary } from '../RouteErrorBoundary';
 import { ClubhouseMarker } from '@/clubhouse/shell/context';
+import { ShellErrorViewProvider } from '@/clubhouse/lib/route-error';
+import { RouteErrorView } from '@/clubhouse/ui/Notices';
 
 const setOnline = (v: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => v });
 const failedFetch = () => new TypeError('Failed to fetch');
@@ -26,7 +28,9 @@ function inClubhouse(error: Error, reset = vi.fn()) {
     <div className="ch-root" data-ui="clubhouse">
       {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
       <ClubhouseMarker role="player">
-        <RouteErrorBoundary error={error} reset={reset} route="/golf/dashboard/rounds" homePath="/golf/dashboard" />
+        <ShellErrorViewProvider value={RouteErrorView}>
+          <RouteErrorBoundary error={error} reset={reset} route="/golf/dashboard/rounds" homePath="/golf/dashboard" />
+        </ShellErrorViewProvider>
       </ClubhouseMarker>
     </div>,
   );

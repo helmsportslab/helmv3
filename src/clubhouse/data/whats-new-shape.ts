@@ -11,6 +11,9 @@ import { isoDay } from '../lib/dates';
 
 export type ChWhatsNewKind = 'insights' | 'patterns' | 'focus';
 
+/** What can fail while the rest loads: a kind of update, or the players' names. */
+export type ChWhatsNewPart = ChWhatsNewKind | 'names';
+
 export interface ChWhatsNewItem {
   /** Unique in the feed: the event's type and the thing it is about. */
   key: string;
@@ -24,6 +27,8 @@ export interface ChWhatsNewItem {
   /** "3:42 PM", in the team's zone. */
   time: string;
   playerId: string;
+  /** The insight this row is about: the row opens it. Left out for a pattern or a focus area. */
+  insightId?: string;
   player: string;
   title: string;
   /** The insight's or focus area's own words, trimmed to a short passage; null when there are none. */
@@ -52,7 +57,7 @@ export interface ChWhatsNew {
    * The kinds whose read failed while the rest loaded (GAP-S-02): the page draws what loaded with one notice naming
    * what didn't, and an empty week is never claimed while any kind failed.
    */
-  failed: ChWhatsNewKind[];
+  failed: ChWhatsNewPart[];
   /** The coach has no active team: NoTeam, not "Nothing new this week" (GAP-S-36). */
   noTeam: boolean;
 }
@@ -107,7 +112,7 @@ export function passage(text: string | null | undefined): string | null {
 }
 
 /** The feed as the page draws it: newest first, grouped by the team's calendar day. `nowMs` is the server's clock. */
-export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number; zone?: string | null; truncated?: boolean; failed?: readonly ChWhatsNewKind[] }): ChWhatsNew {
+export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number; zone?: string | null; truncated?: boolean; failed?: readonly ChWhatsNewPart[] }): ChWhatsNew {
   const zone = validZone(opts.zone);
   const today = dayKey(opts.nowMs, zone);
   const time = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
@@ -121,7 +126,7 @@ export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number
     const key = `${it.type}:${about}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good, at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, player: it.playerName, title: it.title, detail: passage(it.description) });
+    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good, at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description) });
   }
   rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.key.localeCompare(b.key)));
   const days: ChWhatsNewDay[] = [];

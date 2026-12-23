@@ -31,7 +31,8 @@ vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoalsForPlayers: r
 vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({ loadPlayersStandingMap: reads.standing }));
 vi.mock('../data/coachhelm-track-record', () => ({ loadCoachTrackRecord: reads.record }));
 
-import { intelligenceTarget, toChCoachBrief } from '../data/coachhelm-coach-brief-shape';
+import { intelligenceTarget } from '@/lib/golf/old-addresses';
+import { toChCoachBrief } from '../data/coachhelm-coach-brief-shape';
 import { loadCoachBrief } from '../data/coachhelm-coach-brief';
 import { PREVIEW_COACH_BRIEF, PREVIEW_COACH_BRIEF_PARTIAL, PREVIEW_COACH_BRIEF_THIN } from '../preview/fixtures-coachhelm-coach-brief';
 import { PREVIEW_TRACK_RECORD } from '../preview/fixtures-coachhelm-track';

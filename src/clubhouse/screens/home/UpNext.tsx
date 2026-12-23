@@ -12,22 +12,41 @@ import { TYPE_LABEL } from '../calendar/model';
 import { MarkBadge, markSub, useRowMark } from '../calendar/change-note';
 import { MessageSquare } from 'lucide-react';
 import { MineBadge } from './CoachAsks';
-import { eventHref, whenLabel } from './event-links';
+import { dayOfSpan, dayWord, eventHref, onNow, whenLabel } from './event-links';
 import { AcceptEvent, asksToAccept, type ChAcceptWrite } from './UpNextAccept';
 import type { ChUpNextUnaccepted } from './UpNextUnaccepted';
 
-/** "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM": the kind, the day when it isn't today, the time; said once (I-20). */
+/**
+ * "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM", "Practice · Now, ends 1:06 PM", "Tournament · Day 2 of 3": the kind,
+ * the day when it isn't today, the time; said once (I-20).
+ */
 export function upNextLine(e: ChHomeEvent, now: Date | null, clockText: (s: string) => string): string {
   const kind = TYPE_LABEL[e.type];
-  const w = whenLabel(e, now).text;
-  const m = /^(Tomorrow|[A-Z][a-z]{2}) · /.exec(w);
-  const day = m && !w.startsWith('Today') ? m[1] : null;
-  if (e.trip) return w;
+  if (e.trip) return whenLabel(e, now).text;
+  const running = dayOfSpan(e, now) ?? onNow(e, now);
+  if (running) return `${kind} · ${clockText(running)}`;
   const time = e.allDay ? 'All day' : clockText(e.rangeLabel);
-  return [kind, day, time].filter(Boolean).join(' · ');
+  return [kind, dayWord(e.date, now, e.timezone), time].filter(Boolean).join(' · ');
 }
 
 const COINS = 6;
+
+/**
+ * The faces on the card: one per person, told apart by their golf_players id, so two players with one name are two coins and only
+ * the one who hasn't accepted is outlined. Names and ids line up only when every invitee has a name; without ids (a player's own
+ * Home) the coins go by place and none is outlined.
+ */
+export function upNextCoins(e: Pick<ChHomeEvent, 'invitees' | 'inviteeIds' | 'awaiting'>): { faces: Array<{ key: string; id: string | undefined; name: string; waiting: boolean }>; more: number } {
+  const people = e.invitees ?? [];
+  const ids = e.inviteeIds?.length === people.length ? e.inviteeIds : null;
+  const waitingIds = new Set((e.awaiting ?? []).map((p) => p.id));
+  const waitingNames = new Set((e.awaiting ?? []).map((p) => p.name));
+  const faces = people.slice(0, COINS).map((name, i) => {
+    const id = ids?.[i];
+    return { key: id ?? `${i}-${name}`, id, name, waiting: id ? waitingIds.has(id) : waitingNames.has(name) };
+  });
+  return { faces, more: people.length - faces.length };
+}
 
 /**
  * The Up next card (RD-002): the one green card. A label, the kind and time, the countdown, the title and place, a hairline, then
@@ -44,7 +63,7 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
   const mark = useRowMark()(e);
   const was = mark && !mark.change.partial ? markSub(e.location, mark.change, clock, false) : null;
   const people = e.invitees ?? [];
-  const waiting = new Set((e.awaiting ?? []).map((p) => p.name));
+  const coins = upNextCoins(e);
   const [answered, setAnswered] = useState(false);
   const asking = answered || asksToAccept(e);
   const boxed = asking || !!unaccepted;
@@ -73,11 +92,12 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
       {people.length > 0 && !asking && (
         <div className="ch-h-up__f">
           <span className="ch-h-up__coins" aria-hidden="true">
-            {people.slice(0, COINS).map((n) => (
-              <span key={n} className={'ch-h-up__coin' + (waiting.has(n) ? ' is-waiting' : '')}>
-                <Avatar name={n} size="sm" />
+            {coins.faces.map((f) => (
+              <span key={f.key} className={'ch-h-up__coin' + (f.waiting ? ' is-waiting' : '')}>
+                <Avatar name={f.name} id={f.id} size="sm" />
               </span>
             ))}
+            {coins.more > 0 && <span className="ch-h-up__more ch-num">+{coins.more}</span>}
           </span>
           <span className="ch-h-up__going ch-num">{e.going != null ? `${e.going} of ${people.length} going` : `${people.length} invited`}</span>
           {unaccepted?.nudge && (

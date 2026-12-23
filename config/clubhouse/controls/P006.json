@@ -65,7 +65,6 @@
   {"id":"CTL-P006-061","page":"P006","file":"src/clubhouse/screens/calendar/editor-round.tsx","element":"button","label":"Save round event (Enter)","description":"The round editor's hidden submit, so Enter in a field saves the form","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"},
   {"id":"CTL-P006-062","page":"P006","file":"src/clubhouse/screens/calendar/editor-round.tsx","element":"Button","label":"Keep editing","description":"\"Keep editing\" button: runs setDiscard","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6503","via":"button, onClick"},
   {"id":"CTL-P006-063","page":"P006","file":"src/clubhouse/screens/calendar/editor-round.tsx","element":"Button","label":"Discard","description":"\"Discard\" button: runs discard","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6503","via":"button, onClick"},
-  {"id":"CTL-P006-064","page":"P006","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","element":"input","label":"Track in Tournaments","description":"\"Track in Tournaments\" switch: runs onTrack","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6640","via":"role=switch, type=checkbox"},
   {"id":"CTL-P006-065","page":"P006","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","element":"Button","label":"Open Set up from calendar","description":"\"Open Set up from calendar\" link: goes to Tournaments (/golf/dashboard/tournaments)","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6144","via":"button, href"},
   {"id":"CTL-P006-066","page":"P006","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","element":"Button","label":"Open","description":"\"Open\" button: runs onOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P006-067","page":"P006","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","element":"Button","label":"Reload","description":"\"Reload\" button: runs onReload","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
@@ -178,5 +177,7 @@
   {"id":"CTL-P006-183","page":"P006","file":"src/clubhouse/screens/calendar/editor.tsx","element":"Button","label":"Use the latest","description":"\"Use the latest\" button: runs fill","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6026","via":"button, onClick"},
   {"id":"CTL-P006-184","page":"P006","file":"src/clubhouse/screens/calendar/editor.tsx","element":"Button","label":"Try again","description":"\"Try again\" button: runs practice.retry","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6506","via":"button, onClick"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P006-064","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","label":"Track in Tournaments","removedAt":"2026-12-23"}
+ ]
 }

@@ -191,8 +191,10 @@ function matches(query: string): boolean {
 
 function replayId(): string | undefined {
   try {
-    // The replay integration is app-wide (instrumentation-client.ts) and may not be recording this session.
-    const id = Sentry.getReplay?.()?.getReplayId?.();
+    // The recorder is added after the page is up (lib/observability/record-once-page-is-up.ts) and may not be recording this
+    // visit. Asked for by name: `Sentry.getReplay` would put the recorder's code in every page's first files (ALL-C11).
+    const recorder = Sentry.getClient?.()?.getIntegrationByName?.('Replay') as { getReplayId?: () => string | undefined } | undefined;
+    const id = recorder?.getReplayId?.();
     return typeof id === 'string' && HEX32.test(id) ? id : undefined;
   } catch {
     return undefined;

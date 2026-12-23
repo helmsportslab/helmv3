@@ -115,7 +115,7 @@ describe('Today’s plan model', () => {
     const p = coach('published');
     expect(p).toMatchObject({ kind: 'plan', chip: null, time: '3:30 PM', title: 'Short-game block', place: 'Practice green', minutes: 80, label: 'Putting rotation', href: '/golf/dashboard/practice/plan/p-today' });
     if (p.kind !== 'plan') throw new Error('plan');
-    expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[60, 'Putting rotation', 'next'], [13, null, 'later'], [7, null, 'later']]);
+    expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[60, 'Putting rotation', 'next'], [13, 'Chip to the circle', 'later'], [7, 'Cool-down', 'later']]);
     expect(p.ends).toEqual({ from: '3:30', mid: { label: '4:30', at: 0.75 }, to: '4:50' });
     expect(coach('draft')).toMatchObject({ kind: 'plan', chip: 'Draft', href: '/golf/dashboard/practice/plan/p-today/edit' });
     expect(coach('updated')).toMatchObject({ kind: 'plan', chip: 'Edits not published' });
@@ -142,7 +142,7 @@ describe('Today’s plan model', () => {
     const p = player('published');
     if (p.kind !== 'plan') throw new Error('plan');
     expect(p).toMatchObject({ chip: null, title: 'Short-game block', place: 'Green, back', minutes: 80, label: 'Putting rotation' });
-    expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[20, 'Lag ladder', 'next'], [20, 'Up and down', 'later'], [20, 'Clock drill', 'later'], [13, null, 'later'], [7, null, 'later']]);
+    expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[20, 'Lag ladder', 'next'], [20, 'Up and down', 'later'], [20, 'Clock drill', 'later'], [13, 'Chip to the circle', 'later'], [7, 'Cool-down', 'later']]);
     expect(p.ends).toEqual({ from: '3:30', mid: { label: '4:10', at: 0.5 }, to: '4:50' });
     expect(player('draft')).toEqual({ kind: 'unposted', time: '3:30 PM', title: 'Short-game block', place: 'Practice green', over: false });
     expect(player('none')).toEqual({ kind: 'none' });
@@ -158,6 +158,39 @@ describe('Today’s plan model', () => {
   });
   it('a player: a plan that was posted and has run is done, not “not posted yet”', () => {
     expect(player('done')).toMatchObject({ kind: 'plan', chip: 'Done', time: '3:30 PM', title: 'Short-game block', blocks: [], ends: null });
+  });
+});
+
+describe('Today’s practice against the clock', () => {
+  const at = (clock: string) => Date.parse(`2026-10-14T${clock}:00Z`);
+  const noPlan = (eventId: string | null) => {
+    const load = previewHomePractice('open');
+    if (load.status !== 'ready') throw new Error('ready');
+    const week = load.data.week.map((t) => (t.today ? { ...t, items: [{ time: '9:00 AM', state: 'No plan' as const, href: null, eventId }] } : t));
+    return { ...load, data: { ...load.data, week, open: eventId ? load.data.open : [] } };
+  };
+  it('a practice that ended with no plan is done, never "No practice today"', () => {
+    expect(coachTodaysPlan(noPlan(null), HOME_PLAN_NOW)).toEqual({ kind: 'done', time: '9:00 AM' });
+    render(<TodaysPlan who="coach" practice={noPlan(null)} serverNow={HOME_PLAN_NOW} />);
+    expect(screen.getByText('No plan added for today’s practice')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.queryByText('No practice today')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New plan' })).toBeNull();
+  });
+  it('a plan is On now while it runs and Done after its last block, for a coach and a player', () => {
+    const chip = (ms: number) => [coachTodaysPlan(previewHomePractice('published'), ms), playerTodaysPlan(previewPlayerHomePractice('published'), ms)].map((v) => (v.kind === 'plan' ? v.chip : v.kind));
+    expect(chip(at('18:40'))).toEqual([null, null]);
+    expect(chip(at('19:45'))).toEqual(['On now', 'On now']);
+    expect(chip(at('21:30'))).toEqual(['Done', 'Done']);
+    const draft = coachTodaysPlan(previewHomePractice('draft'), at('19:45'));
+    expect(draft).toMatchObject({ chip: 'Draft' });
+  });
+  it('every block’s name is on the card and read out, the short ones too', () => {
+    const { container } = render(<TodaysPlan who="player" practice={previewPlayerHomePractice('published')} serverNow={HOME_PLAN_NOW} />);
+    const names = ['Lag ladder', 'Up and down', 'Clock drill', 'Chip to the circle', 'Cool-down'];
+    expect(container.querySelector('.ch-h-plan__names')!.textContent).toBe(names.join(', '));
+    const read = screen.getByRole('img').getAttribute('aria-label')!;
+    for (const n of names) expect(read).toContain(n);
   });
 });
 

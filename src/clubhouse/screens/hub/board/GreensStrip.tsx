@@ -12,7 +12,7 @@ export function GreensStrip({ strip, className }: { strip: ChGreensStrip; classN
   return (
     <span className={'ch-sl-strip' + (className ? ` ${className}` : '')} aria-hidden="true" data-holes={strip.length}>
       {strip.map((g, h) => (
-        <i key={h} className={g === true ? 'is-hit' : g === false ? 'is-miss' : 'is-none'} data-slips-hole={g === true ? h : undefined} />
+        <i key={h} className={g === true ? 'is-hit' : g === false ? 'is-miss' : 'is-none'} />
       ))}
     </span>
   );
