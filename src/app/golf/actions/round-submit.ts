@@ -35,6 +35,7 @@ import { expectRows } from '@/lib/supabase/expect-rows';
 import { deriveLieAfter } from '@/lib/utils/shot-helpers';
 import type { Json } from '@/lib/types/database';
 import { getQualifierAutomaticTransition } from '@/lib/golf/qualifier-lifecycle';
+import { tournamentLinkOf } from '@/lib/golf/tournaments/round-link';
 import { assertHolesPlayedMatchesPayload } from '@/lib/golf/holes-played-assert';
 import { validateRoundEntry, validateHolesPlayed } from '@/lib/golf/round-entry-validation';
 import { recordRescuedStepOutcome } from '@/lib/observability/helm-flight-recorder';
@@ -75,6 +76,7 @@ const comprehensiveHoleSchema = z.object({
   holedOutType: z.string().nullable().optional(),
 });
 const NINE_IN_QUALIFIER = 'A qualifier round needs all 18 holes. Keep playing, or save it for later.';
+const NINE_IN_TOURNAMENT = 'A tournament round needs all 18 holes. Keep playing, or save it for later.';
 const golfRoundComprehensiveSchema = z.object({
   courseName: z.string().min(1).max(200),
   courseCity: z.string().max(100).optional(),
@@ -615,10 +617,26 @@ async function submitGolfRoundComprehensiveImpl(
       // 18-hole round submitted with 9 scored holes was saved as a completed
       // 9-hole round. The in-progress row carries the count it was started
       // with; a missing/non-9/18 value (older rows, test doubles) skips this.
-      // RND-C17: unless the player chose to finish it as nine, which a qualifier round never can.
+      // RND-C17: unless the player chose to finish it as nine, which a qualifier round never can, nor a round linked to a
+      // tournament (the event would count the nine as that player's whole round).
       const asNine = data.finishAsNine === true && roundEntry.holesPlayed === 9;
       if (asNine && (existingRound.round_type === 'qualifier' || existingRound.qualifier_id)) {
         return { success: false, error: NINE_IN_QUALIFIER, code: 'round_implausible' };
+      }
+      if (asNine) {
+        // The admin client, for a round already proven this player's: RLS hides the link from a player who has left the team.
+        const link = await tournamentLinkOf(createAdminClient(), existingRoundId);
+        if (link.error) {
+          void logServerError('Round submit held: could not read whether the round is linked to a tournament', {
+            action: 'submitGolfRoundComprehensive',
+            featureArea: 'shot_tracking',
+            roundId: existingRoundId,
+            playerId: player.id,
+            errorCode: link.error.code,
+          }, 'warning');
+          return { success: false, error: 'Failed to submit round. Your data was preserved on this device. Please try again.' };
+        }
+        if (link.linked) return { success: false, error: NINE_IN_TOURNAMENT, code: 'round_implausible' };
       }
       if (existingRound.status === 'in_progress' && !asNine) {
         const configuredIssue = validateHolesPlayed(

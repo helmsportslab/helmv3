@@ -457,6 +457,7 @@ describe('RND-C17 Exit: finish an 18-hole round as the nine that was played (CH-
 
   it.each([
     ['a qualifier round', { completedHoleStats: scored(1, 9), startHoleIndex: 9, setupData: { ...setupData, roundType: 'qualifier' as const, qualifierId: 'q1', qualifierRoundNumber: 1 } }],
+    ['a round linked to a tournament', { completedHoleStats: scored(1, 9), startHoleIndex: 9, inTournament: true }],
     ['a round with eight holes scored', { completedHoleStats: scored(1, 8), startHoleIndex: 8 }],
   ])('%s is not offered it', async (_name, over) => {
     await openExit(renderContinue({ holes: eighteen, ...over }));
