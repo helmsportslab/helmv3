@@ -54,11 +54,13 @@ describe('ScoreFlow is a slider over the holes (P-7, 7.2)', () => {
 });
 
 describe('the turning band (P-7, 4.5.2)', () => {
-  it('draws the stretch behind the line with its sentence, in place of the worst-hole label', () => {
+  it('draws the stretch behind the line, in place of the worst-hole label, and leaves its sentence above the chart', () => {
     const { container } = draw();
     const band = container.querySelector('.ch-rzband')!;
     expect(band.getAttribute('class')).toContain('is-loss');
-    expect(container.querySelector('.ch-rzband__label')!.textContent).toBe('Lost 3 on 13 to 14');
+    // RD-007 fix 4: the sentence is printed above the chart, so no words sit in the band.
+    expect(container.querySelector('.ch-rzband__label')).toBeNull();
+    expect([...container.querySelectorAll('svg text')].some((t) => t.textContent === 'Lost 3 on 13 to 14')).toBe(false);
     // Hole 14 is the worst and sits inside the band, so its own label gives way.
     expect([...container.querySelectorAll('text')].some((t) => t.textContent?.startsWith('Hole 14:'))).toBe(false);
     expect(container.querySelector('.ch-sr-only')!.textContent).toBe('Out in 35, minus 1. In in 39, plus 3. Lost 3 on 13 to 14.');

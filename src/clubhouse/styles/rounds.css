@@ -3982,9 +3982,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
     font-size: 22px;
   }
-  .ch-rv .ch-rzsvg__hint {
-    display: none;
-  }
 }
 /* A phone: the pictures are about 290px wide, so their words are set at 31 units (about 12px on screen) and the stages
    give the drawing more of the width. Every other hole number and score tick gives way where they would touch

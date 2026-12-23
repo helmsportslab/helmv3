@@ -567,9 +567,9 @@ export function RoundReview({
   };
   const ghostLine =
     ghostChoice === 'average' && ghosts?.average
-      ? { cum: ghosts.average, label: 'Average here', spoken: 'average here', legend: 'Average here' }
+      ? { cum: ghosts.average, spoken: 'average here', legend: 'Average here' }
       : ghostChoice === 'best' && ghosts?.best
-        ? { cum: ghosts.best.cum, label: `Best here · ${ghosts.best.score}`, spoken: 'best here', legend: `Best here, ${shortDate(ghosts.best.date)}` }
+        ? { cum: ghosts.best.cum, spoken: 'best here', legend: `Best here, ${shortDate(ghosts.best.date)}` }
         : null;
   const says = useMemo(
     () => saysFigures({ holes: r.holes, startHole: null, usual: r.history?.usual ?? null, nine: r.holesPlayed === 9, who: coach ? (r.playerName?.split(' ')[0] ?? null) : null }),
