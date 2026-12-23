@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMyMakeups, loadPlanFollowUp, type ChPlanFollowUp } from '../data/practice-followup';
-import { clearAllKeptScores, keptKey, readKept } from '../lib/kept-scores';
+import { clearAllKeptScores, keepScore, keptKey, readKept } from '../lib/kept-scores';
 import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
@@ -222,7 +222,7 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     fireEvent(window, new Event('online'));
     await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
     expect(record).toHaveBeenCalledTimes(1);
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({ planId: 'pl', blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8, keptAt: expect.any(Number) }));
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ planId: 'pl', blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8, keptAt: expect.any(Number), writerId: 'u1' }));
     expect(field().value).toBe('8');
     expect(screen.getByText('Saved')).toBeTruthy();
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -239,6 +239,42 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     expect((await screen.findByRole('alert')).textContent).toBe('Your 8/10 wasn’t saved. This practice was taken down.');
     expect(screen.queryByText('Saved')).toBeNull();
     expect(field().value).toBe('');
+  });
+
+  it('still says a refused score after the page is opened again', async () => {
+    record.mockImplementation(noSignal);
+    const first = render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(KEPT);
+    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.', code: 'CH-17112' });
+    fireEvent(window, new Event('online'));
+    await screen.findByRole('alert');
+    first.unmount();
+    expect(window.localStorage.getItem(keptKey('u1', 'pl')!)).toContain('This practice was taken down.');
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    expect((await screen.findByRole('alert')).textContent).toBe('Your 8/10 wasn’t saved. This practice was taken down.');
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a score, and the ones after it, when someone else is signed in by now, and sends them once their writer is back', async () => {
+    const second = { ...drill, blockId: 'b2', drillId: 'd2', name: 'Lag putts' };
+    const key = keptKey('u1', 'pl');
+    keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 }, Date.now() - 2000);
+    keepScore(key, { blockId: 'b2', drillId: 'd2', playerId: 'me', value: 5 }, Date.now() - 1000);
+    record.mockReset().mockResolvedValue({ success: false, error: 'Not signed in as the person who entered this score.', notWriter: true });
+    render(<><KeptSender userId="u1" planId="pl" /><PlayerScores planId="pl" playerId="me" drills={[drill, second]} results={[]} userId="u1" /></>);
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(readKept(key).map((k) => k.value)).toEqual([8, 5]);
+    expect(screen.getAllByText(KEPT)).toHaveLength(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+    record.mockReset().mockResolvedValue({ success: true, id: 'r' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(readKept(key)).toEqual([]));
+    expect(record.mock.calls.map((c) => (c[0] as { writerId: string; value: number }).value)).toEqual([8, 5]);
   });
 
   it('keeps a score when the server fails for a moment, sends the next one, and tries it again', async () => {

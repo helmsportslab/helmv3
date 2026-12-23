@@ -42,16 +42,20 @@ export function useWhenConnected(drain: () => void): void {
 /**
  * Sends one plan's kept scores, oldest first. keptAt goes with each, so a score entered since (another coach, another phone)
  * is never overwritten by this older one; sentAt is this phone's clock as it sends, which lets the server read keptAt on its own.
- * Only a real refusal (CH-17112, the server's own reason) drops a score: any other failure keeps it for the next try.
+ * writerId is who entered them: the server saves a score only while that person is the one signed in, whatever this page thinks,
+ * and otherwise it and the rest wait here for them. Only a real refusal (CH-17112, the server's own reason) stops a score from
+ * being sent again: any other failure keeps it for the next try.
  */
-export function sendPlanScores(key: string | null, planId: string): Promise<Array<KeptScore & { id: string }>> {
-  return sendKeptScores(key, async (k) => {
-    const r = await recordDrillScore({ planId, blockId: k.blockId, drillId: k.drillId, playerId: k.playerId, value: k.value, keptAt: k.keptAt, sentAt: Date.now() }).catch((err: unknown) => {
+export function sendPlanScores(writerId: string | null | undefined, planId: string): Promise<Array<KeptScore & { id: string }>> {
+  return sendKeptScores(keptKey(writerId, planId), async (k) => {
+    const r = await recordDrillScore({ planId, blockId: k.blockId, drillId: k.drillId, playerId: k.playerId, value: k.value, keptAt: k.keptAt, sentAt: Date.now(), writerId: writerId ?? '' }).catch((err: unknown) => {
       if (isNoSignal(err)) throw err;
       chReport(err, { surface: 'practice.scores', action: 'practice.sendKept', severity: 'medium' });
       return null;
     });
     if (r?.success) return { status: 'sent', id: r.id };
+    // Someone else is signed in by now, or nobody: it stays here for its writer, like one with no signal.
+    if (r?.notWriter) return { status: 'offline' };
     return r?.code === 'CH-17112' ? { status: 'refused', error: r.error ?? 'Couldn’t save the score.' } : { status: 'later' };
   });
 }
@@ -86,9 +90,9 @@ export function KeptSender({ userId, planId = null }: { userId: string; planId?:
       let sent = 0;
       for (const plan of keptPlans(userId)) {
         const key = keptKey(userId, plan);
-        const before = refusedScores(key).length;
-        sent += (await sendPlanScores(key, plan)).length;
-        const refused = refusedScores(key).slice(before);
+        const started = Date.now();
+        sent += (await sendPlanScores(userId, plan)).length;
+        const refused = refusedScores(key).filter((r) => r.refusedAt >= started);
         if (plan !== planId && alive.current && refused[0]) latest.current({ tone: 'error', title: `A score kept on this phone wasn’t saved. ${refused[0].error}` });
       }
       const ticks = await sendKeptTicks(tickKey(userId), sendTick);

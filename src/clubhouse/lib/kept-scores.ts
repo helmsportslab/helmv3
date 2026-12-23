@@ -16,8 +16,8 @@ import { useSyncExternalStore } from 'react';
  * - **Failures:** private mode, a full quota or bad JSON read as "nothing kept"; a refused write keeps nothing, and the
  *   caller says the save failed instead.
  * - **Sending:** `sendKeptScores` sends oldest first and stops at the first one that still has no connection. A refusal
- *   from the server (a bad value, the practice taken down) drops that score and comes back as its own row's error,
- *   never silently.
+ *   from the server (a bad value, the practice taken down) stops that score from being sent again and stays here with the
+ *   server's words for a week, or until that score is entered again, so its row says so however often the app is reopened.
  *
  * Read after mount only (`useKeptScores` answers [] on the server and while hydrating), so a page hydrates the same.
  */
@@ -38,6 +38,8 @@ export interface KeptScore {
 /** A kept score the server refused when it was sent: the row says so with the server's words. */
 export interface RefusedScore extends KeptScore {
   error: string;
+  /** When it was refused (epoch ms): it is said for as long after this as a kept score waits. */
+  refusedAt: number;
 }
 
 const same = (a: Pick<KeptScore, 'blockId' | 'drillId' | 'playerId'>, b: Pick<KeptScore, 'blockId' | 'drillId' | 'playerId'>) => a.blockId === b.blockId && a.drillId === b.drillId && a.playerId === b.playerId;
@@ -73,18 +75,29 @@ const valid = (s: unknown): s is KeptScore => {
   return !!k && typeof k.blockId === 'string' && typeof k.drillId === 'string' && typeof k.playerId === 'string' && Number.isInteger(k.value) && typeof k.keptAt === 'number';
 };
 
-export function readKept(key: string | null, now: number = Date.now()): KeptScore[] {
+const isRefused = (k: KeptScore | RefusedScore): k is RefusedScore => {
+  const r = k as Partial<RefusedScore>;
+  return typeof r.error === 'string' && typeof r.refusedAt === 'number';
+};
+
+/** Everything a key holds, oldest first: the scores waiting to go and the ones the server refused. */
+function readAll(key: string | null, now: number = Date.now()): Array<KeptScore | RefusedScore> {
   const s = key ? store() : null;
   if (!s || !key) return [];
   try {
     const raw = s.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    const list = Array.isArray(parsed) ? parsed.filter(valid).filter((k) => now - k.keptAt <= CH_KEPT_MAX_AGE_MS) : [];
+    const list = Array.isArray(parsed) ? parsed.filter(valid).filter((k) => now - (isRefused(k) ? k.refusedAt : k.keptAt) <= CH_KEPT_MAX_AGE_MS) : [];
     return list.sort((a, b) => a.keptAt - b.keptAt);
   } catch {
     return [];
   }
+}
+
+/** The scores waiting to be sent. */
+export function readKept(key: string | null, now: number = Date.now()): KeptScore[] {
+  return readAll(key, now).filter((k) => !isRefused(k));
 }
 
 const listeners = new Set<() => void>();
@@ -92,7 +105,7 @@ const changed = () => {
   for (const l of listeners) l();
 };
 
-function writeKept(key: string, list: KeptScore[]): boolean {
+function writeKept(key: string, list: Array<KeptScore | RefusedScore>): boolean {
   const s = store();
   if (!s) return false;
   try {
@@ -109,15 +122,16 @@ function writeKept(key: string, list: KeptScore[]): boolean {
 /** Keeps a score to send later, replacing a kept one for the same player and drill. False when nothing could be kept. */
 export function keepScore(key: string | null, score: Omit<KeptScore, 'keptAt'>, now: number = Date.now()): boolean {
   if (!key) return false;
-  const list = readKept(key, now).filter((k) => !same(k, score));
+  const list = readAll(key, now).filter((k) => !same(k, score));
   return writeKept(key, [...list, { ...score, keptAt: now }]);
 }
 
-/** Forgets a kept score: it was sent, refused, or the coach entered or cleared that player's score since. */
+/** Forgets a waiting score: it was sent, or the coach entered or cleared that player's score since. A refused one stays (`clearRefused`). */
 export function dropKept(key: string | null, score: Pick<KeptScore, 'blockId' | 'drillId' | 'playerId'>): void {
   if (!key) return;
-  const list = readKept(key);
-  if (list.some((k) => same(k, score))) writeKept(key, list.filter((k) => !same(k, score)));
+  const gone = (k: KeptScore | RefusedScore) => !isRefused(k) && same(k, score);
+  const list = readAll(key);
+  if (list.some(gone)) writeKept(key, list.filter((k) => !gone(k)));
 }
 
 /** Every kept score on this device, whoever kept it: sign-out calls this, so the next person on the phone sends none. */
@@ -134,7 +148,6 @@ export function clearAllKeptScores(): void {
   } catch {
     // Storage unreadable: there is nothing it could have kept either.
   }
-  refusedByKey.clear();
   changed();
 }
 
@@ -153,22 +166,16 @@ export function isNoSignal(err: unknown): boolean {
 /** What one send came to: sent (with the server's id), refused (the server's words), still no signal, or a failure that may pass (kept, tried again later). */
 export type KeptSend = { status: 'sent'; id: string } | { status: 'refused'; error: string } | { status: 'offline' } | { status: 'later' };
 
-const refusedByKey = new Map<string, RefusedScore[]>();
-
-/** The kept scores the server refused on their way out, for the rows to say so. Cleared when the coach enters that score again. */
-export function refusedScores(key: string | null): RefusedScore[] {
-  return (key && refusedByKey.get(key)) || [];
+/** The kept scores the server refused on their way out, for the rows to say so. Cleared when that score is entered again. */
+export function refusedScores(key: string | null, now: number = Date.now()): RefusedScore[] {
+  return readAll(key, now).filter(isRefused);
 }
 
 export function clearRefused(key: string | null, score: Pick<KeptScore, 'blockId' | 'drillId' | 'playerId'>): void {
   if (!key) return;
-  const list = refusedByKey.get(key);
-  if (!list?.some((r) => same(r, score))) return;
-  refusedByKey.set(
-    key,
-    list.filter((r) => !same(r, score)),
-  );
-  changed();
+  const gone = (k: KeptScore | RefusedScore) => isRefused(k) && same(k, score);
+  const list = readAll(key);
+  if (list.some(gone)) writeKept(key, list.filter((k) => !gone(k)));
 }
 
 let sending = new Set<string>();
@@ -187,14 +194,13 @@ export async function sendKeptScores(key: string | null, send: (score: KeptScore
       const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
       if (r.status === 'offline') break;
       if (r.status === 'later') continue;
-      // Entered again or cleared while this one was out: the newer entry stands, so this one is only dropped if unchanged.
+      // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
       const still = readKept(key).find((k) => same(k, score));
-      if (still && still.keptAt === score.keptAt) dropKept(key, score);
-      if (r.status === 'sent') sent.push({ ...score, id: r.id });
-      else {
-        refusedByKey.set(key, [...refusedScores(key).filter((x) => !same(x, score)), { ...score, error: r.error }]);
-        changed();
-      }
+      const unchanged = still?.keptAt === score.keptAt;
+      if (r.status === 'sent') {
+        if (unchanged) dropKept(key, score);
+        sent.push({ ...score, id: r.id });
+      } else if (unchanged) writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
     }
   } finally {
     const next = new Set(sending);

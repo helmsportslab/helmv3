@@ -53,12 +53,14 @@ function keptAtOnServerClock(keptAt: number, sentAt: number | undefined, now: nu
   return sentAt === undefined ? keptAt : keptAt + (now - sentAt);
 }
 
-async function recordDrillScoreImpl(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number }): Promise<PracticeResult<{ id: string }>> {
+async function recordDrillScoreImpl(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string }): Promise<PracticeResult<{ id: string }> & { notWriter?: true }> {
   if (!isUuid(input.planId) || !isUuid(input.drillId) || !isUuid(input.playerId) || !BLOCK_RE.test(input.blockId)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   if (!Number.isInteger(input.value)) return { success: false, error: 'Enter a whole number.', code: 'CH-17112' };
   if (input.keptAt !== undefined && !Number.isFinite(input.keptAt)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   if (input.sentAt !== undefined && !Number.isFinite(input.sentAt)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   const { sb, userId } = await who();
+  // A kept score is sent as the person who entered it. Anyone else signed in by now, or nobody, writes nothing.
+  if (input.writerId !== undefined && input.writerId !== userId) return { success: false, error: 'Not signed in as the person who entered this score.', notWriter: true };
   if (!userId) return { success: false, error: 'Not signed in.' };
   if (input.keptAt !== undefined && (await newerScoreSaved(sb, input, keptAtOnServerClock(input.keptAt, input.sentAt, Date.now())))) return { success: false, error: NEWER_SCORE, code: 'CH-17112' };
   const { data, error } = await practiceRpc(sb, 'golf_practice_drill_result_record', { p_plan: input.planId, p_block: input.blockId, p_drill: input.drillId, p_player: input.playerId, p_value: input.value });
@@ -99,7 +101,7 @@ const observedRecord = withAdminObserved('recordDrillScore', { sport: 'golf', fe
 const observedClear = withAdminObserved('clearDrillScore', { sport: 'golf', feature: 'practice_plans' }, clearDrillScoreImpl);
 const observedFormat = withAdminObserved('setDrillScoreFormat', { sport: 'golf', feature: 'practice_plans' }, setDrillScoreFormatImpl);
 
-export async function recordDrillScore(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number }) {
+export async function recordDrillScore(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string }) {
   return observedRecord(input);
 }
 export async function clearDrillScore(input: { resultId: string }) {

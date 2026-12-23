@@ -98,11 +98,11 @@ export function useKeptScoreSender(userId: string | null | undefined, planId: st
   const router = useRouter();
   const alive = useAlive();
   const drain = useCallback(() => {
-    void sendPlanScores(key, planId).then((sent) => {
+    void sendPlanScores(userId, planId).then((sent) => {
       // A background send of scores kept offline lands silently: the tap that kept them already happened.
       if (alive.current && sent.length) router.refresh();
     });
-  }, [key, planId, router, alive]);
+  }, [userId, planId, router, alive]);
   useWhenConnected(drain);
   return key;
 }
