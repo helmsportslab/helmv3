@@ -7,17 +7,18 @@ import { isSharingUsage, onUsageShare, usageShareNow, type UsageShare } from './
  *
  * - Always sent: errors with their trail, the masked last minute of screen before one, counts of crash-free visits, the
  *   browser's error log, and a problem a person reports.
- * - Only after a yes: page load, page change and tap timings (they carry the page and the person's id), profiles, and
- *   recordings of ordinary visits.
+ * - Only after a yes: everything else. Today that is page load, page change and tap timings (they carry the page and the
+ *   person's id), profiles, metrics, and recordings of ordinary visits.
  *
- * It sits where everything leaves the browser, so a new Sentry integration can't slip a timing past the choice. While the
- * choice is still being read it counts as no.
+ * It sits where everything leaves the browser and lists what may go, so a kind Sentry adds later waits for a yes too. While
+ * the choice is still being read it counts as no.
  */
 
 type Transport = ReturnType<NonNullable<BrowserOptions['transport']>>;
 type Envelope = Parameters<Transport['send']>[0];
 
-const USAGE_ITEMS = new Set(['transaction', 'span', 'profile', 'profile_chunk']);
+/** What goes without a yes. An attachment and a recording's parts belong to the error or report they travel with. */
+const ALWAYS_SENT = new Set(['event', 'attachment', 'session', 'sessions', 'feedback', 'user_report', 'log', 'client_report', 'replay_event', 'replay_recording']);
 
 /** The part of Sentry's recorder used here. */
 export interface Recorder {
@@ -39,7 +40,7 @@ export function withoutUsage(envelope: Envelope): Envelope | null {
   const [headers, items] = envelope as unknown as [unknown, Array<[{ type?: string }, unknown]>];
   const recording = items.find(([item]) => item.type === 'replay_event');
   if (recording && isOrdinaryRecording(recording[1])) return null;
-  const kept = items.filter(([item]) => !USAGE_ITEMS.has(item.type ?? ''));
+  const kept = items.filter(([item]) => ALWAYS_SENT.has(item.type ?? ''));
   if (kept.length === items.length) return envelope;
   return kept.length > 0 ? ([headers, kept] as unknown as Envelope) : null;
 }

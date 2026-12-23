@@ -57,13 +57,14 @@ describe.each<UsageShare>(['reading', 'off', 'shared-login'])('without a yes (%s
     ['a count of crash-free visits', [[{ type: 'session' }, {}]] as Item[]],
     ['a problem the person reported', [[{ type: 'feedback' }, {}]] as Item[]],
     ['the error log', [[{ type: 'log' }, {}]] as Item[]],
+    ['the count of what was held back', [[{ type: 'client_report' }, {}]] as Item[]],
   ])('sends %s', async (_, items) => {
     await expect(send(items)).resolves.toEqual({ statusCode: 200 });
     expect(sent).toEqual([items]);
     expect(held).not.toHaveBeenCalled();
   });
 
-  it.each(['transaction', 'span', 'profile', 'profile_chunk'])('holds back a %s: it says which page was open or what was tapped', async (type) => {
+  it.each(['transaction', 'span', 'profile', 'profile_chunk', 'metric', 'trace_metric', 'check_in', 'a kind Sentry adds later'])('holds back a %s: only what is listed may go', async (type) => {
     await expect(send([[{ type }, {}]])).resolves.toEqual({});
     expect(sent).toEqual([]);
   });

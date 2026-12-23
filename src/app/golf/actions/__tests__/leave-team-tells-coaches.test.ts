@@ -70,7 +70,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: state.log, logServerException: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { leaveGolfTeam } from '../teams';
+import { haveILeftGolfTeam, leaveGolfTeam } from '../teams';
 
 const FINISH = 'You have a round in progress. Finish or discard it, then leave.';
 
@@ -92,7 +92,7 @@ describe('a player leaves their team', () => {
     expect(await leaveGolfTeam('team-w')).toEqual({ success: true });
     expect(state.deletes).toEqual([[['player_id', 'player-1'], ['team_id', 'team-w']]]);
     expect(state.told.map((n) => n.user_id)).toEqual(['user-w-head', 'user-w-assistant']);
-    expect(state.told[0]).toMatchObject({ body: 'Made Up left Made Up Women’s Golf. Their rounds no longer show in Rounds.', read: false });
+    expect(state.told[0]).toMatchObject({ body: 'Made Up left Made Up Women’s Golf. Their rounds no longer show in that team’s Rounds.', read: false });
   });
 
   it('an open round is said first, with its id, and nothing is removed', async () => {
@@ -126,6 +126,18 @@ describe('a player leaves their team', () => {
     state.user = null;
     expect((await leaveGolfTeam('team-w')).success).toBe(false);
     expect(state.told).toEqual([]);
+  });
+
+  it('after a lost answer, a place a coach made inactive is still a place: only no place at all is having left', async () => {
+    expect(await haveILeftGolfTeam('team-w')).toBe(true);
+    state.places = [{ id: 'place-1', player_id: 'player-1', team_id: 'team-w', status: 'inactive' }];
+    expect(await haveILeftGolfTeam('team-w')).toBe(false);
+    state.places = [];
+    state.placesError = { message: 'down' };
+    expect(await haveILeftGolfTeam('team-w')).toBe(false);
+    state.placesError = null;
+    state.user = null;
+    expect(await haveILeftGolfTeam('team-w')).toBe(false);
   });
 
   it('they have still left when the coaches can’t be looked up, and that is written down', async () => {

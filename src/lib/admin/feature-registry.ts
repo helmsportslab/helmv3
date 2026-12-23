@@ -468,6 +468,8 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'acceptJoinRequest',
         'rejectJoinRequest',
         'cancelJoinRequest',
+        'leaveGolfTeam',
+        'haveILeftGolfTeam',
         'getPlayerJoinRequests',
         'addSecondTeam',
       ],
