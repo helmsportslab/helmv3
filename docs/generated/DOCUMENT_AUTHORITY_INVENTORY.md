@@ -533,7 +533,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
-| `.circleci/README.md` | current | - | - | - | - |
 | `.claude/workflows/README.md` | current | - | - | - | - |
 | `config/baselines/README.md` | current | - | - | - | - |
 | `design/README.md` | current | - | - | - | - |
@@ -867,7 +866,7 @@ them would bury everything above.
 | `design/refresh/stats-home/08-ACCEPTANCE.md` | current | - | - | - | - |
 | `docs/HELM_OS.md` | current | - | - | yes | - |
 | `docs/INDEX.md` | current | - | - | - | - |
-| `docs/REPO_MAP.md` | superseded | - | - | yes | 3 |
+| `docs/REPO_MAP.md` | superseded | - | - | yes | 2 |
 | `docs/agents/USAGE.md` | current | - | - | - | - |
 | `docs/ai-system/FEATURE_FLAGS.md` | current | yes | - | yes | - |
 | `docs/ai-system/GOLFHELM_ADVANCED_RELIABILITY_EXTENSION.md` | current | yes | - | yes | 9 |
@@ -1199,6 +1198,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-21-few-sample.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-ledger-ring-motion.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-22-liquid-glass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-no-team-right-now.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-offline-and-saving-sheets.md` | current | - | - | - | - |
@@ -1207,6 +1207,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-rd009-hub-large-text.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-roster-quiet-team.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-22-top-bar-coach-switch.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-unsent-work.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
@@ -2820,12 +2821,16 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-19-ask-flags-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-home-wait-answer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-player-look-and-access.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-ask-back-and-scroll.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-ask-rehearsal-fixes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-firm-reads-and-permission.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-follow-up-events.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-glass-message-bar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-laptop-top-bar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-older-chats.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-reply-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |
@@ -3193,7 +3198,7 @@ them would bury everything above.
 | `docs/operations/BASEBALLHELM_BUSINESS_CONTRACT_MATRIX.md` | current | - | - | yes | - |
 | `docs/operations/BASEBALLHELM_FEATURE_READINESS_MATRIX.md` | current | - | - | yes | 4 |
 | `docs/operations/BASEBALL_STATS_SOURCE_OF_TRUTH.md` | current | - | - | yes | - |
-| `docs/operations/COST_CONTROLS.md` | current | - | - | - | 1 |
+| `docs/operations/COST_CONTROLS.md` | current | - | - | - | - |
 | `docs/operations/DECLARATIVE_SCHEMA.md` | current | - | - | yes | - |
 | `docs/operations/GATES.md` | current | - | - | yes | - |
 | `docs/operations/GITHUB_LABELS_AND_PROJECT_SETUP.md` | current | - | - | yes | - |

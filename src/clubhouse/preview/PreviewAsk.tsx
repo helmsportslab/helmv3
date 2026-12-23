@@ -1,5 +1,6 @@
 'use client';
 
+import { CoachHelmSwitchStrip } from '../screens/coachhelm/SwitchStrip';
 import { revealMode, setRevealMode } from '../screens/coachhelm/chat/reveal';
 import type { UIMessage } from 'ai';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import { useCoachHelmChat, type UseCoachHelmChatOptions, type UseCoachHelmChatRe
 import { pendingDecisionKeys } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { askScript, installScriptedChat, isAskPace, SCRIPTED_CHAT_ENDPOINT, type AskScript } from './ask-script';
 import type { ChAskData, ChAskLoad } from '../data/coachhelm-chat-shape';
-import { Ask, type ChAskChat, type ChAskInitial } from '../screens/coachhelm/chat/Ask';
+import { Ask, type ChAskChat, type ChAskInitial, type ChAskLook } from '../screens/coachhelm/chat/Ask';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
 import { ASK_PULSE_FINDINGS, ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
 import { ASK_CARD_STATES } from './fixtures-ask-cards';
@@ -226,6 +227,12 @@ function useScriptedChat(options: UseCoachHelmChatOptions = {}): UseCoachHelmCha
  * `&stop=<ms>` presses Stop, `&retry=<ms>` presses Try again, `&isl=<ms>` presses the activity island and `&islstep=<ms>` then its first openable step, `&until=<ms>` freezes the response at that instant (a still
  * frame of a moment). Without `auto` the page waits for a person to type or tap a start.
  */
+/** The look the live page always asks for (routes/coachhelm.tsx) unless the address says `look=old`: left out, the preview drew the retired page (Nick, 22 Dec 2026). */
+const previewLook = (look?: string): ChAskLook | undefined => (look === 'old' ? undefined : 'a');
+
+/** The slash commands the live coach page turns on (routes/coachhelm.tsx). */
+const LIVE_SLASH = { plans: true, lineup: true };
+
 function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; look?: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -254,7 +261,7 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
   // The shell around a preview asks for consent before anything is sent. Nothing is sent here: the page itself answers.
   return (
     <CoachHelmConsentContext.Provider value={null}>
-      <Ask load={load} chat={useScriptedChat} rate={previewRate} look={look === 'a' ? 'a' : undefined} />
+      <Ask load={load} slashFlags={role === 'player' ? undefined : LIVE_SLASH} chat={useScriptedChat} rate={previewRate} look={previewLook(look)} />
     </CoachHelmConsentContext.Provider>
   );
 }
@@ -274,8 +281,15 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
  * of these, own and ownwait (their own question answered, and on its way), low, out and ownout (the week's Ask word, and out of it on the home and in a thread), nofocus. Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
-  if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} look={props.look} />;
-  return <PreviewAskStill {...props} />;
+  const ask = props.state === 'play' ? <PreviewAskPlay name={props.kind} role={props.role} look={props.look} /> : <PreviewAskStill {...props} />;
+  if (props.role === 'player') return ask;
+  // The route's switch, so the preview's top bar is the app's (routes/coachhelm.tsx).
+  return (
+    <>
+      <CoachHelmSwitchStrip who="coach" active="ask" />
+      {ask}
+    </>
+  );
 }
 
 /** What the player's route reads (`loadAskPlayer`): their own name, focus and allowance; no roster, pulse, digest, facts or chats. */
@@ -357,5 +371,5 @@ function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: 
   }, [state, kind, messages, busy, role]);
 
   if (state === 'loading') return <AskSkeleton player={role === 'player'} />;
-  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} look={look === 'a' ? 'a' : undefined} />;
+  return <Ask load={load} slashFlags={role === 'player' ? undefined : LIVE_SLASH} chat={chat} initial={initial} rate={previewRate} look={previewLook(look)} />;
 }

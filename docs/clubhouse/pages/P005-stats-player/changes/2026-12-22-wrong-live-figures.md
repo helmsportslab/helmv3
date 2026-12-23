@@ -13,14 +13,19 @@ Held items: none
 
 ### Changed
 
-- Greens hit by distance and by lie count where the approach finished. They asked whether the hole was a green in
-  regulation, so a full shot onto the green after a punch out or a penalty read as a miss. Both now cover the same shots,
-  from 50 yards out. Greens in regulation is its own figure and did not change.
-- The part of the game that costs most is ranked over the same rounds as the others, and marked early while it is under
-  its own floor. "What changed" takes its words from the same test as its color, so steady scoring says steady.
-- The putting lead in Game detail names the range that costs the most putts (the gap in make rate times how often it
-  comes up), with the cost, and an early mark under 30 putts.
-- CoachHelm Ask counts a green hit by lie the same way (`approach_on_green`), held by `ask-stats-parity.test.ts`.
+- Greens hit by distance and by lie count where the approach finished. They
+  asked whether the hole was a green in regulation, so a full shot onto the
+  green after a punch out or a penalty read as a miss. Both now cover the same
+  shots, from 50 yards out. Greens in regulation is its own figure and did not
+  change.
+- The part of the game that costs most is ranked over the same rounds as the
+  others, and marked early while it is under its own floor. "What changed" takes
+  its words from the same test as its color, so steady scoring says steady.
+- The putting lead in Game detail names the range that costs the most putts (the
+  gap in make rate times how often it comes up), with the cost, and an early
+  mark under 30 putts.
+- CoachHelm Ask counts a green hit by lie the same way (`approach_on_green`),
+  held by `ask-stats-parity.test.ts`.
 
 ### Verification
 
