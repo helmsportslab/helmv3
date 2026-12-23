@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1999 controls in 450 files; 21 forward their caller's id.
+2003 controls in 450 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1111,7 +1111,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-122 controls.
+126 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1156,13 +1156,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Notifications.tsx`
 
-- CTL-P008-018 121 `Button` "Open iOS Settings" (button, onClick) CH-8903
-- CTL-P008-019 140 `Button` "{Sending…|Send a test}" (button, onClick)
-- CTL-P008-020 239 `Button` "Mute push" (button, onClick)
-- CTL-P008-021 242 `Button` "Mute email" (button, onClick)
-- CTL-P008-022 245 `Button` "Reset" (button, onClick)
-- CTL-P008-023 314 `Button` "Cancel" (button, onClick) CH-8504
-- CTL-P008-024 317 `Button` "{action}" (button, onClick) CH-8504
+- CTL-P008-130 117 `Button` "Try again" (button, onClick) CH-8903
+- CTL-P008-131 122 `Button` "{Sending…|Send a test}" (button, onClick) CH-8903
+- CTL-P008-018 127 `Button` "Open iOS Settings" (button, onClick) CH-8903
+- CTL-P008-019 146 `Button` "{Sending…|Send a test}" (button, onClick)
+- CTL-P008-020 245 `Button` "Mute push" (button, onClick)
+- CTL-P008-021 248 `Button` "Mute email" (button, onClick)
+- CTL-P008-022 251 `Button` "Reset" (button, onClick)
+- CTL-P008-023 320 `Button` "Cancel" (button, onClick) CH-8504
+- CTL-P008-024 323 `Button` "{action}" (button, onClick) CH-8504
 
 ### `src/clubhouse/screens/settings/Preferences.tsx`
 
@@ -1236,11 +1238,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P008-064 118 `ActionRow` "{Sending a test…|Send a test}" (onClick)
 - CTL-P008-065 124 `NavRow` "{label}" (onClick)
-- CTL-P008-066 206 `ActionRow` "Open iOS Settings" (onClick) CH-8903
-- CTL-P008-067 265 `NavRow` "{label}" (onClick)
-- CTL-P008-118 271 `ActionRow` "Mute push" (onClick)
-- CTL-P008-119 272 `ActionRow` "Mute email" (onClick)
-- CTL-P008-120 273 `ActionRow` "Reset" (onClick)
+- CTL-P008-128 203 `ActionRow` "Try again" (onClick) CH-8903
+- CTL-P008-129 204 `ActionRow` "{Sending a test…|Send a test}" (onClick) CH-8903
+- CTL-P008-066 205 `ActionRow` "Open iOS Settings" (onClick) CH-8903
+- CTL-P008-067 264 `NavRow` "{label}" (onClick)
+- CTL-P008-118 270 `ActionRow` "Mute push" (onClick)
+- CTL-P008-119 271 `ActionRow` "Mute email" (onClick)
+- CTL-P008-120 272 `ActionRow` "Reset" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/PreferencesPhone.tsx`
 

@@ -94,7 +94,8 @@ export async function getUserNotificationPreferences(
 }
 
 /**
- * Check if user wants notifications for a specific type
+ * Check if user wants notifications for a specific type. Every type goes through `gatedDelivery`, the same gate push uses, so
+ * quiet mode holds an email back too. Reading the switch alone sent announcement emails to people who had quiet mode on.
  */
 export function shouldSendEmail(
   type: NotificationType,
@@ -106,40 +107,41 @@ export function shouldSendEmail(
   switch (type) {
     // Messages
     case 'new_message':
-      return prefs.email_messages;
+      return gatedDelivery(prefs, 'email_messages');
 
     // Pipeline/Recruiting
     case 'watchlist_add':
     case 'pipeline_stage_change':
-      return prefs.email_pipeline_updates;
+      return gatedDelivery(prefs, 'email_pipeline_updates');
 
     // Events
     case 'camp_registration':
     case 'event_rsvp_reminder':
     case 'qualifier_created':
     case 'qualifier_updated':
-      return prefs.email_event_reminders;
+      return gatedDelivery(prefs, 'email_event_reminders');
 
     // Profile activity
     case 'profile_view':
-      return prefs.email_profile_views;
+      return gatedDelivery(prefs, 'email_profile_views');
 
     // Announcements
     case 'team_announcement':
+    case 'team_join_approved':
     case 'round_submitted':
-      return prefs.email_announcements;
+      return gatedDelivery(prefs, 'email_announcements');
 
     // CoachHelm insights — separate so muting AI insights doesn't also
     // mute team announcements.
     case 'coachhelm_insight':
-      return prefs.email_coachhelm;
+      return gatedDelivery(prefs, 'email_coachhelm');
 
     // Tasks
     case 'task_reminder':
     case 'task_assigned':
     case 'task_completed':
     case 'dev_plan_assigned':
-      return prefs.email_task_reminders;
+      return gatedDelivery(prefs, 'email_task_reminders');
 
     default:
       return true;
@@ -799,6 +801,29 @@ function generateEmailTemplate(
           cta: { label: 'View Development Plan', url: planUrl },
         }),
         text: `New development plan from ${coachName}: ${planTitle}${areaLabel ? ` (${areaLabel})` : ''}\n\nView at: ${planUrl}`,
+      };
+    }
+
+    // ── TEAM JOIN APPROVED ────────────────────────────────────────────────────
+    case 'team_join_approved': {
+      const teamName = String(data.teamName || 'your team');
+      const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://helmsportslabs.com'}/golf/dashboard`;
+      const line = data.as === 'coach'
+        ? `You were approved as an assistant coach for ${teamName}. The team's roster, calendar and rounds are open to you now.`
+        : `Your request to join ${teamName} was approved. The team's calendar, tasks and messages are open to you now.`;
+      return {
+        subject: `You're on the team: ${teamName}`,
+        html: emailShell({
+          previewText: line,
+          headerLabel: 'Team',
+          headerIconKey: 'bell',
+          iconKey: 'bell',
+          greeting: String(data._greeting || ''),
+          title: "You're on the team",
+          body: `<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:${BRAND.darkMid};">${escapeHtml(line)}</p>`,
+          cta: { label: 'Open GolfHelm', url },
+        }),
+        text: `${line}\n\nOpen GolfHelm: ${url}`,
       };
     }
 

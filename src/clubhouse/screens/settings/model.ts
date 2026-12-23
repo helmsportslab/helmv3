@@ -518,10 +518,14 @@ export interface ChSettingsWrites {
  */
 export interface ChNativePush {
   status: 'checking' | 'prompt' | 'granted' | 'denied';
+  /** Whether this phone reached the server, once iOS allows push: On is only true when it did (settings-58). */
+  connection: 'connecting' | 'connected' | 'failed';
   /** iOS's prompt is up. */
   pending: boolean;
   /** Shows iOS's prompt (only while `prompt`); the row follows the answer. */
   turnOn: () => Promise<void>;
+  /** Connects this phone again after it failed. */
+  retry: () => Promise<void>;
   /** Opens GolfHelm's page in iOS Settings; absent where it can't (not the iOS app). */
   openSettings?: () => void;
 }

@@ -8,7 +8,7 @@ import { DELIVERY_NOTIFICATION_GROUPS, type DeliveryNotificationKey } from './ty
  * (`shouldSendPush`, `shouldSendEmail`). A new golf sender needs its line here: notice-rows.test.ts reads the senders and fails without one.
  *
  * Not here: a player's CoachHelm updates, which have a list of their own, kind by kind (`dispatch.ts`), and what only the bell shows
- * (requests to join, task reminders), which has no switch.
+ * (requests to join), which has no switch.
  */
 export type NoticeRole = 'coach' | 'player';
 export interface NoticeSender {
@@ -36,7 +36,11 @@ export const NOTICE_SENDERS: readonly NoticeSender[] = [
   { type: 'round_submitted', by: 'push', to: COACH, key: 'push_events' },
   { type: 'team_announcement', by: 'email', to: PLAYER, key: 'email_announcements' },
   { type: 'team_announcement', by: 'push', to: PLAYER, key: 'push_announcements' },
+  // A coach who asked to join gets this once too, before they are on a team, so it earns no row of its own on a coach's page.
+  { type: 'team_join_approved', by: 'email', to: PLAYER, key: 'email_announcements' },
+  { type: 'team_join_approved', by: 'push', to: PLAYER, key: 'push_announcements' },
   { type: 'task_assigned', by: 'email', to: PLAYER, key: 'email_task_reminders' },
+  { type: 'task_reminder', by: 'push', to: PLAYER, key: 'push_task_reminders' },
   { type: 'dev_plan_assigned', by: 'email', to: PLAYER, key: 'email_task_reminders' },
   { type: 'coachhelm_insight', by: 'push', to: COACH, key: 'push_coachhelm' },
 ];
@@ -58,7 +62,7 @@ const WORDS: Record<NoticeRole, Partial<Record<string, Pick<NoticeRow, 'label' |
   },
   player: {
     announcements: { label: 'Announcements', description: 'Team announcements and cancelled events.' },
-    tasks: { label: 'Tasks', description: 'New tasks and focus areas from your coach.' },
+    tasks: { label: 'Tasks', description: 'New tasks and focus areas from your coach, and task reminders.' },
   },
 };
 

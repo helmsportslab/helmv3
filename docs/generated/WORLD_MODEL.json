@@ -19656,6 +19656,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/coach-notices.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/coachless-teams.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -19914,6 +19919,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/__tests__/signup-gate-throttle.test.ts",
           "anchor": "src/lib/auth/rate-limit"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/coach-notices.ts",
+          "anchor": "src/lib/supabase/untyped"
         },
         {
           "kind": "import_graph",
@@ -24507,6 +24517,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/goal-name.ts",
+          "anchor": "src/lib/golf/metrics/display-registry"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/notifications/notify.ts",
           "anchor": "src/lib/golf/surface-registry"
         },
@@ -26822,6 +26837,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/teams.ts",
           "anchor": "src/lib/golf/coachless-teams"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/coach-notices"
         },
         {
           "kind": "import_graph",
@@ -30357,6 +30377,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/practice-publish.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/lifecycle"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/task-reminders.ts",
+          "anchor": "src/lib/coachhelm/v3/notifications/types"
         },
         {
           "kind": "import_graph",

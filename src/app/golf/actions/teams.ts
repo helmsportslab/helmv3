@@ -11,6 +11,8 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
 import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
+import { tellOtherCoaches } from '@/lib/golf/coach-notices';
+import { sendTeamApproval } from '@/lib/notifications/team-approval';
 import { comingEventsWithoutPlayer } from '@/lib/golf/new-player-events';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { readTeamTimezone } from '@/lib/golf/team-timezone';
@@ -1606,6 +1608,7 @@ async function acceptJoinRequestImpl(
           { action: 'teams.acceptJoinRequest', featureArea: 'teams' },
         );
       }
+      await sendTeamApproval(createAdminClient(), { userId: player.user_id, teamName: team.name, as: 'player', action: 'teams.acceptJoinRequest' });
     } catch (error) {
       // Don't fail the approval if notification fails
       await logServerError(
@@ -2512,7 +2515,7 @@ async function redeemStaffInviteImpl(
   // who already had one — a duplicate identity row, not a wrong message.
   const { data: existingCoach, error: existingCoachError } = await admin
     .from('golf_coaches')
-    .select('id, organization_id')
+    .select('id, organization_id, full_name')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -2533,6 +2536,8 @@ async function redeemStaffInviteImpl(
         user_id: user.id,
         organization_id: organizationId,
         full_name: fullName?.trim() || user.email || 'Coach',
+        // The address they signed in with, so their Settings and the program's lists have one from the start (login-13).
+        email: user.email ?? null,
         onboarding_completed: true,
       })
       .select('id')
@@ -2612,6 +2617,18 @@ async function redeemStaffInviteImpl(
         { action: 'teams.redeemStaffInvite' },
       );
       return fail('Could not add you to the team. Please try again.');
+    }
+    // Everyone already coaching those teams hears about it, once per team (login-12).
+    const joiner = existingCoach?.full_name?.trim() || fullName?.trim() || 'A new coach';
+    const added = new Set(rows.map((row) => row.team_id));
+    for (const team of targetTeams.filter((t) => added.has(t.id))) {
+      await tellOtherCoaches(admin, {
+        team,
+        except: [user.id],
+        title: 'New coach on staff',
+        body: `${joiner} joined ${team.name} as ${role === 'admin' ? 'a head coach' : 'an assistant coach'}.`,
+        action: 'teams.redeemStaffInvite',
+      });
     }
   }
 
@@ -2865,7 +2882,7 @@ export interface PendingAssistantCoach {
  */
 async function requireHeadCoachOfTeam(
   teamId: string,
-): Promise<{ ok: true; coachId: string; organizationId: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; userId: string; coachId: string; organizationId: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { ok: false, error: 'Not authenticated' };
@@ -2898,7 +2915,7 @@ async function requireHeadCoachOfTeam(
   }
   if (!staffRow) return { ok: false, error: 'Only a head coach of this team can do that.' };
 
-  return { ok: true, coachId: coach.id, organizationId: coach.organization_id };
+  return { ok: true, userId: user.id, coachId: coach.id, organizationId: coach.organization_id };
 }
 
 async function listPendingAssistantCoachesImpl(
@@ -3093,7 +3110,7 @@ async function approvePendingAssistantCoachImpl(
   try {
     const { data: approved, error: approvedError } = await admin
       .from('golf_coaches')
-      .select('user_id')
+      .select('user_id, full_name')
       .eq('id', coachId)
       .maybeSingle();
     const { data: team, error: teamReadError } = await admin
@@ -3122,6 +3139,15 @@ async function approvePendingAssistantCoachImpl(
           'warning',
         );
       }
+      const teamName = team?.name ?? 'your team';
+      await sendTeamApproval(admin, { userId: approved.user_id, teamName, as: 'coach', action: 'teams.approvePendingAssistantCoach' });
+      await tellOtherCoaches(admin, {
+        team: { id: teamId, name: teamName },
+        except: [approved.user_id, gate.userId],
+        title: 'New coach on staff',
+        body: `${approved.full_name?.trim() || 'A new coach'} joined ${teamName} as an assistant coach.`,
+        action: 'teams.approvePendingAssistantCoach',
+      });
     }
   } catch (error) {
     await logServerError(

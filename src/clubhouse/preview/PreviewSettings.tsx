@@ -84,8 +84,8 @@ export function PreviewSettings({ state, section }: { state?: string; section?: 
   }, [state]);
 
   // `nativeprompt`, `nativeon` and `nativeoff`: the iOS app, where web push is unsupported and the row is Apple's push
-  // before iOS has asked, allowed and turned off (CH-8902, CH-8903).
-  const nativeStatus = ({ nativeprompt: 'prompt', nativeon: 'granted', nativeoff: 'denied' } as const)[state as 'nativeprompt' | 'nativeon' | 'nativeoff'];
+  // before iOS has asked, allowed and turned off (CH-8902, CH-8903); `nativefailed` is allowed but not connected.
+  const nativeStatus = ({ nativeprompt: 'prompt', nativeon: 'granted', nativeoff: 'denied', nativefailed: 'granted' } as const)[state as 'nativeprompt' | 'nativeon' | 'nativeoff' | 'nativefailed'];
   const [nativeNow, setNativeNow] = useState<ChNativePush['status'] | undefined>(nativeStatus);
   const device: ChDevice = {
     native: true,
@@ -93,7 +93,7 @@ export function PreviewSettings({ state, section }: { state?: string; section?: 
       ? { status: 'unsupported', pending: false, subscribe: () => wait({ ok: false }), unsubscribe: () => wait({ ok: true }) }
       : { status: 'subscribed', pending: false, subscribe: () => wait({ ok: true }), unsubscribe: () => wait({ ok: true }), test: () => wait(state === 'failwrites' ? { ok: false, error: 'No device has push on yet.' } : { ok: true, sent: 1 }) },
     nativePush: nativeNow
-      ? { status: nativeNow, pending: false, turnOn: async () => setNativeNow('granted'), openSettings: () => {} }
+      ? { status: nativeNow, connection: state === 'nativefailed' ? 'failed' : 'connected', pending: false, turnOn: async () => setNativeNow('granted'), retry: async () => {}, openSettings: () => {} }
       : undefined,
   };
   const valid = ['account', 'notifications', 'team', 'golf', 'coachhelm', 'preferences'];

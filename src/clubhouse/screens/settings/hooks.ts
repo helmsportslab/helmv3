@@ -11,6 +11,7 @@ import { areHapticsEnabled, setHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { getNativeAppVersion } from '@/lib/utils/capacitor';
 import { useToast } from '../../ui/Toast';
 import { SIGN_OUT_FAILED } from '../../lib/sign-out-copy';
+import { formatWith } from '../../lib/dates';
 import { useChClock, useChClockPref } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
 import { sameClock } from '@/lib/golf/team-zone-options';
@@ -27,6 +28,7 @@ import {
   type ChCoachHelmSettings,
   type ChDevice,
   type ChMembership,
+  type ChNativePush,
   type ChPendingCoach,
   type ChResult,
   type ChScoring,
@@ -103,6 +105,18 @@ export function usePushToggle(push: ChDevice['push']) {
     }
   };
 }
+
+/** The iPhone's own push row, in words, for both layouts: what iOS says, and whether this phone is connected. */
+export function nativePushWords(push: ChNativePush): { value: string; help: string } {
+  if (push.status === 'denied') return { value: 'Off', help: 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.' };
+  if (push.status !== 'granted') return { value: 'Off', help: 'Lets GolfHelm send notifications to this iPhone.' };
+  if (push.connection === 'connected') return { value: 'On', help: 'Turn it off in iOS Settings.' };
+  if (push.connection === 'connecting') return { value: 'Connecting…', help: 'Finishing setup on this iPhone.' };
+  return { value: 'Not connected', help: 'iOS allows notifications, but this iPhone isn’t set up to get them yet.' };
+}
+
+/** This iPhone gets no alerts right now: push is off in iOS, or on and not connected. */
+export const nativePushOff = (push: ChNativePush) => push.status !== 'granted' || push.connection === 'failed';
 
 /** P008-C3: Send a test (push to this person's own devices, D1-6). The result is a toast; a failure says why (CH-8029). */
 export function useTestPush(push: ChDevice['push']) {
@@ -645,23 +659,26 @@ export function useDevicePrefs() {
   };
 }
 
-/** The release the web build was stamped with (the deploy's commit, NEXT_PUBLIC_SENTRY_RELEASE), short; null when unstamped. */
-export function releaseStamp(release: string | undefined = process.env.NEXT_PUBLIC_SENTRY_RELEASE): string | null {
-  const r = release?.trim();
-  return r ? r.slice(0, 7) : null;
+/** The day the web was built ("2026-12-23") in words; null when it isn't a day. */
+function builtOn(day: string | null | undefined): string | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  return formatWith(new Date(`${day}T00:00:00Z`), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** Settings' Version line: the app's version and build in the iOS app, and the release it runs everywhere. */
-export function versionLine(native: { version: string; build: string } | null, release: string | null): string {
-  const app = native ? `${native.version} (${native.build})` : null;
-  if (app && release) return `${app} · ${release}`;
-  return app ?? (release ? `Build ${release}` : 'Web');
+/**
+ * Settings' Version line: the app's version and build in the iOS app, the day it was built on the web. The release code
+ * is for us, not for a coach: a problem report carries it by itself (data/report-problem.ts).
+ */
+export function versionLine(native: { version: string; build: string } | null, builtDay: string | null | undefined): string {
+  if (native) return `${native.version} (${native.build})`;
+  const day = builtOn(builtDay);
+  return day ? `Web, ${day}` : 'Web';
 }
 
 /**
  * The Version row's words (A+ handoff 0.4, Settings: "an About row with the app version"). The first paint is the web
- * build's release, which the server knows too, so nothing mismatches on hydration; in the iOS app the version and build
- * arrive after mount from the native shell (src/lib/utils/capacitor.ts, the one place Capacitor is called).
+ * line, which the server knows too, so nothing mismatches on hydration; in the iOS app the version and build arrive
+ * after mount from the native shell (src/lib/utils/capacitor.ts, the one place Capacitor is called).
  */
 export function useAppVersion(): string {
   const [native, setNative] = useState<{ version: string; build: string } | null>(null);
@@ -672,7 +689,7 @@ export function useAppVersion(): string {
       live = false;
     };
   }, []);
-  return versionLine(native, releaseStamp());
+  return versionLine(native, process.env.NEXT_PUBLIC_BUILD_DAY);
 }
 
 /** The team's default tees and timezone (one row), each saved as it is picked: the new one shows at once, and goes back if the save fails (CH-8014). */

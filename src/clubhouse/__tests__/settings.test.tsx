@@ -120,7 +120,7 @@ function makeDevice(over: Partial<ChDevice['push']> = {}): ChDevice {
 function nativeDevice(status: NonNullable<ChDevice['nativePush']>['status'], over: Partial<NonNullable<ChDevice['nativePush']>> = {}): ChDevice {
   return {
     ...makeDevice({ status: 'unsupported' }),
-    nativePush: { status, pending: false, turnOn: vi.fn(() => Promise.resolve()), openSettings: vi.fn(), ...over },
+    nativePush: { status, connection: 'connected', pending: false, turnOn: vi.fn(() => Promise.resolve()), retry: vi.fn(() => Promise.resolve()), openSettings: vi.fn(), ...over },
   };
 }
 
@@ -247,10 +247,11 @@ describe('Settings · 80xx error toasts', () => {
     expect(screen.getByText(/Requests to join your team show in the bell\./)).toBeTruthy();
     coach.unmount();
     setup({ data: playerData(true), section: 'notifications' });
-    expect(names()).toHaveLength(7);
+    expect(names()).toHaveLength(8);
     expect(screen.getByRole('switch', { name: 'Tasks by email' })).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'Tasks by push' })).toBeNull();
-    expect(screen.getAllByText('Email only')).toHaveLength(1);
+    // Task reminders reach phones, so the switch that governs them is here.
+    expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeTruthy();
+    expect(screen.queryByText('Email only')).toBeNull();
     expect(screen.queryByText(/Requests to join your team show in the bell/)).toBeNull();
   });
 
@@ -3065,7 +3066,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     const sw = within(group).getByRole('switch', { name: 'Push on this device' });
     expect(sw).not.toBeChecked();
     expect(sw).not.toBeDisabled();
-    // The browser's test push is not offered in the app: its route sends web push only.
+    // No test before push is on here.
     expect(screen.queryByRole('button', { name: /Send a test/ })).toBeNull();
     expect(screen.getByText('Push is off on this device; push choices still apply to your other devices.')).toBeTruthy();
     await user.click(sw);
@@ -3089,6 +3090,32 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(screen.queryByText(/Push is off on this device/)).toBeNull();
     await user.click(within(group).getByRole('button', { name: 'Open iOS Settings' }));
     expect(device.nativePush!.openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('81901 CH-8903 allowed in iOS but not connected: "Not connected" and Try again, never On, and no test', async () => {
+    const device = nativeDevice('granted', { connection: 'failed' });
+    device.push.test = vi.fn(() => Promise.resolve({ ok: true, sent: 1 }));
+    const { user } = phone({ device });
+    await openRow(user, /^Notifications/);
+    const group = code('CH-8903') as HTMLElement;
+    expect(group.textContent).toMatch(/Push on this device\s*Not connected/);
+    expect(group.textContent).not.toMatch(/Push on this device\s*On/);
+    expect(within(group).queryByRole('button', { name: 'Send a test' })).toBeNull();
+    await user.click(within(group).getByRole('button', { name: 'Try again' }));
+    expect(device.nativePush!.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('81901 CH-8903 while the phone is still connecting it says so, and once connected Send a test reaches it', async () => {
+    const { user, unmount } = phone({ device: nativeDevice('granted', { connection: 'connecting' }) });
+    await openRow(user, /^Notifications/);
+    expect((code('CH-8903') as HTMLElement).textContent).toMatch(/Push on this device\s*Connecting/);
+    unmount();
+    const device = nativeDevice('granted');
+    device.push.test = vi.fn(() => Promise.resolve({ ok: true, sent: 1 }));
+    const again = phone({ device });
+    await openRow(again.user, /^Notifications/);
+    await again.user.click(within(code('CH-8903') as HTMLElement).getByRole('button', { name: 'Send a test' }));
+    expect(device.push.test).toHaveBeenCalledTimes(1);
   });
 
   it('81901 CH-8903 in the app with push turned off in iOS: the row says Off, where to turn it on, and opens iOS Settings', async () => {
@@ -3138,6 +3165,24 @@ describe('Settings · 89xx push in the iOS app on the wide layout', () => {
     expect(screen.getByText('Off on this device')).toBeTruthy();
     await user.click(within(pair).getByRole('switch', { name: 'Push on this device' }));
     expect(device.nativePush!.turnOn).toHaveBeenCalledTimes(1);
+  });
+
+  it('CH-8903 allowed but not connected: says so, with Try again; connected, Send a test is there', async () => {
+    const off = nativeDevice('granted', { connection: 'failed' });
+    off.push.test = vi.fn(() => Promise.resolve({ ok: true, sent: 1 }));
+    const first = setup({ section: 'notifications', device: off });
+    const pair = code('CH-8903') as HTMLElement;
+    expect(screen.queryByText('On. Turn it off in iOS Settings.')).toBeNull();
+    expect(screen.getByText(/^Not connected\./)).toBeTruthy();
+    expect(within(pair).queryByRole('button', { name: 'Send a test' })).toBeNull();
+    await first.user.click(within(pair).getByRole('button', { name: 'Try again' }));
+    expect(off.nativePush!.retry).toHaveBeenCalledTimes(1);
+    first.unmount();
+    const on = nativeDevice('granted');
+    on.push.test = vi.fn(() => Promise.resolve({ ok: true, sent: 1 }));
+    const second = setup({ section: 'notifications', device: on });
+    await second.user.click(within(code('CH-8903') as HTMLElement).getByRole('button', { name: 'Send a test' }));
+    expect(on.push.test).toHaveBeenCalledTimes(1);
   });
 
   it('CH-8903 allowed or turned off in iOS: what iOS says, and Open iOS Settings', async () => {

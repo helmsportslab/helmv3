@@ -2277,6 +2277,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-inactive-on-a-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-leave-team-and-coachhelm-updates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-notice-switches-by-role.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-23-notices-that-arrive.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-school-calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-team-defaults-and-handicap.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-team-timezone-asks-first.md` | current | - | - | - | - |

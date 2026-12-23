@@ -54,6 +54,7 @@ export function pushDeliveryKeyFor(type: NotificationType): DeliveryNotification
     // defect as the CoachHelm one called out immediately below; this is the
     // twin that was missed.
     case 'team_announcement':
+    case 'team_join_approved': // the team's own news, to one person
       return 'push_announcements';
     case 'qualifier_created':
     case 'qualifier_updated':
@@ -149,7 +150,7 @@ export function generatePushPayload(
     case 'task_reminder':
       return {
         title: 'Task Reminder',
-        body: `"${data.taskTitle}" is due soon`,
+        body: `"${data.taskTitle}" is due ${typeof data.dueOn === 'string' && data.dueOn ? `on ${data.dueOn}` : 'soon'}`,
         data: { url: idOf('taskId') ? `${baseUrl}/golf/dashboard/tasks?task=${idOf('taskId')}` : `${baseUrl}/golf/dashboard/tasks`, type },
       };
     case 'event_rsvp_reminder':
@@ -233,6 +234,12 @@ export function generatePushPayload(
         body: String(data.planTitle || ''),
         // The player's plan tab directly, not the /my-development redirect shim.
         data: { url: `${baseUrl}${surfaceHref('tab-plan-player')}`, type },
+      };
+    case 'team_join_approved':
+      return {
+        title: "You're on the team",
+        body: `${data.teamName ? `${data.teamName} let you in` : 'Your request was approved'}. Open the app to get started.`,
+        data: { url: `${baseUrl}/golf/dashboard`, type },
       };
     case 'class_summary':
       // P-10: the one "While you were in class" push a release sends. The composer wrote the text; nothing is added here.

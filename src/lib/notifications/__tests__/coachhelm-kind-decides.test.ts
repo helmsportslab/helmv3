@@ -5,7 +5,7 @@ vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn() }));
 
 import { shouldSendEmail } from '../email';
 import { shouldSendPush } from '../push';
-import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '../types';
+import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences, type NotificationType } from '../types';
 
 // SET-C12: a player picks CoachHelm updates kind by kind, and dispatch.ts checks that list before it sends (stamping
 // `coachhelm_category`). The general CoachHelm switch then dropped the same notice again, so "on" in the list sent nothing.
@@ -32,5 +32,20 @@ describe('a CoachHelm notice the player’s own list let through', () => {
 
   it('changes nothing for other kinds of notice', () => {
     expect(shouldSendPush('new_message', prefs({ push_messages: false }), fromList)).toBe(false);
+  });
+});
+
+// SET-C49: email read the switch alone, so quiet mode stopped pushes and let the emails through.
+describe('quiet mode and email', () => {
+  const held: NotificationType[] = ['team_announcement', 'round_submitted', 'event_rsvp_reminder', 'qualifier_updated', 'task_reminder', 'task_assigned', 'coachhelm_insight'];
+
+  it.each(held)('holds back a %s email, as it holds back the push', (type) => {
+    expect(shouldSendEmail(type, prefs({}))).toBe(true);
+    expect(shouldSendEmail(type, prefs({ quiet_mode: true }))).toBe(false);
+  });
+
+  it('treats messages the same on both', () => {
+    const quiet = prefs({ quiet_mode: true, push_messages: true, email_messages: true });
+    expect(shouldSendEmail('new_message', quiet)).toBe(shouldSendPush('new_message', quiet));
   });
 });

@@ -84,7 +84,7 @@ describe('who can get each notice (SET-C9)', () => {
       ['Messages', true, true],
       ['Events & reminders', true, true],
       ['Announcements', true, true],
-      ['Tasks', true, false],
+      ['Tasks', true, true],
     ]);
   });
 });

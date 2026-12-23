@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
-import { useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
+import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
@@ -74,7 +74,7 @@ function DeliveryPhone({
   const denied = push.status === 'denied';
   const native = device.nativePush;
   // Push is off on this device: the app's own push in the iOS app, the browser's elsewhere.
-  const offHere = native ? native.status !== 'granted' : push.status !== 'unsupported' && push.status !== 'subscribed';
+  const offHere = native ? nativePushOff(native) : push.status !== 'unsupported' && push.status !== 'subscribed';
   // Push goes to the phones signed in to the app: with none on the account, that comes before anything about this device.
   const pushNote =
     data.phoneSetUp === false && native?.status !== 'granted'
@@ -103,7 +103,7 @@ function DeliveryPhone({
       )}
 
       {native ? (
-        <NativePushGroup push={native} />
+        <NativePushGroup push={native} test={push.test ? test : null} />
       ) : push.status !== 'unsupported' && (
         <Group title="This device">
           <SwitchRow
@@ -190,19 +190,18 @@ function DeliveryPhone({
 
 /**
  * This device in the iOS app (CH-8902, CH-8903; docs/clubhouse/phone/push-opt-in.md): before iOS has asked, a switch
- * that shows its prompt; after, what iOS says, which only its Settings app changes, and the way there. No "Send a
- * test": the test route sends web push only.
+ * that shows its prompt; after, what iOS says, which only its Settings app changes, and the way there. "On" waits for
+ * the phone to reach the server: allowed and not connected is "Not connected", with Try again.
  */
-function NativePushGroup({ push }: { push: ChNativePush }) {
+function NativePushGroup({ push, test }: { push: ChNativePush; test: ReturnType<typeof useTestPush> | null }) {
   if (push.status === 'granted' || push.status === 'denied') {
-    const on = push.status === 'granted';
+    const words = nativePushWords(push);
+    const connected = push.status === 'granted' && push.connection === 'connected';
     return (
       <Group title="This device" code="CH-8903">
-        <InfoRow
-          label="Push on this device"
-          value={on ? 'On' : 'Off'}
-          help={on ? 'Turn it off in iOS Settings.' : 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.'}
-        />
+        <InfoRow label="Push on this device" value={words.value} help={words.help} />
+        {push.status === 'granted' && push.connection === 'failed' && <ActionRow data-ctl="CTL-P008-128" label="Try again" onClick={() => void push.retry()} />}
+        {connected && test && <ActionRow data-ctl="CTL-P008-129" label={test.busy ? 'Sending a test…' : 'Send a test'} disabled={test.busy} onClick={() => void test.run()} />}
         {push.openSettings && <ActionRow data-ctl="CTL-P008-066" label="Open iOS Settings" onClick={push.openSettings} />}
       </Group>
     );

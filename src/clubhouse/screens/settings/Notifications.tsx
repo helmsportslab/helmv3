@@ -10,7 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
 import { haptic } from '../../lib/haptics';
-import { useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
+import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
 import { useHoldDuringClass } from './hold-during-class';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
 
@@ -108,15 +108,21 @@ function DeliveryCard({
         <Row
           label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
           help={
-            native.status === 'granted'
-              ? 'On. Turn it off in iOS Settings.'
-              : native.status === 'denied'
-                ? 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.'
-                : 'Lets GolfHelm send notifications to this iPhone.'
+            native.status === 'granted' ? `${nativePushWords(native).value}. ${nativePushWords(native).help}` : nativePushWords(native).help
           }
         >
           {native.status === 'granted' || native.status === 'denied' ? (
             <span className="ch-set-pair" data-ch-code="CH-8903">
+              {native.status === 'granted' && native.connection === 'failed' && (
+                <Button data-ctl="CTL-P008-130" size="sm" onClick={() => void native.retry()}>
+                  Try again
+                </Button>
+              )}
+              {native.status === 'granted' && native.connection === 'connected' && push.test && (
+                <Button data-ctl="CTL-P008-131" size="sm" disabled={test.busy} onClick={() => void test.run()}>
+                  {test.busy ? 'Sending…' : 'Send a test'}
+                </Button>
+              )}
               {native.openSettings && (
                 <Button data-ctl="CTL-P008-018" size="sm" onClick={native.openSettings}>
                   Open iOS Settings
@@ -156,7 +162,7 @@ function DeliveryCard({
             {noPhone && native?.status !== 'granted' ? (
               <> <em className="ch-set-matrix__note">No phone set up yet</em></>
             ) : (
-              (native ? native.status !== 'granted' : push.status !== 'unsupported' && !onDevice) && <> <em className="ch-set-matrix__note">Off on this device</em></>
+              (native ? nativePushOff(native) : push.status !== 'unsupported' && !onDevice) && <> <em className="ch-set-matrix__note">Off on this device</em></>
             )}
           </span>
         </div>
