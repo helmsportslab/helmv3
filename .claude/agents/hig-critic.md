@@ -2,7 +2,7 @@
 name: hig-critic
 description: Reviews Helm iOS screenshots against Apple's Human Interface Guidelines and the repo's native-feel rules, and scores them. Use after helm-ios shots or verify, on the changed screens. Read-only.
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 
