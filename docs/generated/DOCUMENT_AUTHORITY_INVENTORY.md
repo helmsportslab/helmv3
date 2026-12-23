@@ -3167,6 +3167,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-an-old-score-waits-for-its-player.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-called-off-plans-templates-and-arrival.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-drills-groups-templates.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-kept-marks-at-sign-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-kept-scores-and-ticks-wait-for-their-player.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-no-practice-in-the-past.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-one-practice-time.md` | current | - | - | - | - |
