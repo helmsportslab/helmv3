@@ -11,7 +11,14 @@ vi.mock('@/app/golf/actions/coachhelm-ask', () => actions);
 const toasts = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../ui/Toast', () => ({ useToast: () => toasts }));
 
-import { AskKnowsPanel } from '../KnowsPanel';
+import type { ComponentProps } from 'react';
+import { AskKnowsPanel, useAskKnows } from '../KnowsPanel';
+
+/** The page around the sheet: it holds what was saved, and takes the panel away when the sheet closes. */
+function Panel({ open = true, ...p }: Omit<ComponentProps<typeof AskKnowsPanel>, 'kept'> & { open?: boolean }) {
+  const kept = useAskKnows(p.knows);
+  return open ? <AskKnowsPanel {...p} kept={kept} /> : null;
+}
 
 afterEach(() => {
   cleanup();
@@ -25,12 +32,12 @@ const radio = (name: string) => screen.queryByRole('radio', { name });
 // default tone exists (a migration, Nick's call): the control is a chat's, and a save that fails says so.
 describe('Ask’s tone setting', () => {
   it('shows no tone control when no chat is open', () => {
-    render(<AskKnowsPanel knows={knows} conversationId={null} />);
+    render(<Panel knows={knows} conversationId={null} />);
     expect(radio('Detailed')).toBeNull();
   });
 
   it('saves the tone on the open chat', async () => {
-    render(<AskKnowsPanel knows={knows} conversationId="c1" />);
+    render(<Panel knows={knows} conversationId="c1" />);
     await userEvent.click(radio('Detailed')!);
     expect(actions.setChatTone).toHaveBeenCalledWith('c1', 'detailed');
     expect(radio('Detailed')!.getAttribute('aria-checked')).toBe('true');
@@ -39,7 +46,7 @@ describe('Ask’s tone setting', () => {
 
   it('puts the pill back and says so when the save fails', async () => {
     actions.setChatTone.mockResolvedValueOnce({ success: false });
-    render(<AskKnowsPanel knows={knows} conversationId="c1" />);
+    render(<Panel knows={knows} conversationId="c1" />);
     await userEvent.click(radio('Team talk')!);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The tone wasn’t saved. Try again.'));
     expect(radio('Straight')!.getAttribute('aria-checked')).toBe('true');
@@ -54,7 +61,7 @@ describe('What CoachHelm knows, kept by the coach', () => {
   const last = () => toasts.mock.calls.at(-1)![0] as Raised;
 
   it('CH-13954 Undo brings a removed fact back and nothing was deleted', async () => {
-    render(<AskKnowsPanel knows={withFacts} conversationId={null} />);
+    render(<Panel knows={withFacts} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Remove: We practice on Tuesdays' }));
     expect(lines()).toEqual(['Avery is hurt']);
     act(() => last().action!.run());
@@ -68,7 +75,7 @@ describe('What CoachHelm knows, kept by the coach', () => {
     ['a dropped connection', () => Promise.reject(new Error('offline'))],
   ])('CH-13954 a delete that fails (%s) puts the fact back and says so', async (_n, answer) => {
     actions.deleteCoachFact.mockImplementationOnce(answer);
-    render(<AskKnowsPanel knows={withFacts} conversationId={null} />);
+    render(<Panel knows={withFacts} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Remove: We practice on Tuesdays' }));
     act(() => last().onExpire!());
     await waitFor(() => expect(lines()).toEqual(['We practice on Tuesdays', 'Avery is hurt']));
@@ -77,7 +84,7 @@ describe('What CoachHelm knows, kept by the coach', () => {
 
   it('CH-13954 closing the panel sends the delete once, and takes its Undo away', async () => {
     actions.deleteCoachFact.mockResolvedValue({ success: true });
-    render(<AskKnowsPanel knows={withFacts} conversationId={null} />);
+    render(<Panel knows={withFacts} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Remove: Avery is hurt' }));
     expect(actions.deleteCoachFact).not.toHaveBeenCalled();
     cleanup();
@@ -90,7 +97,7 @@ describe('What CoachHelm knows, kept by the coach', () => {
     ['a dropped connection', () => Promise.reject(new Error('offline'))],
   ])('a save that fails (%s) keeps the words that were typed', async (_n, answer) => {
     actions.saveCoachFact.mockImplementationOnce(answer);
-    render(<AskKnowsPanel knows={knows} conversationId={null} />);
+    render(<Panel knows={knows} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Tell it something' }));
     await userEvent.type(screen.getByRole('textbox'), 'Van leaves at 6');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -100,7 +107,7 @@ describe('What CoachHelm knows, kept by the coach', () => {
 
   it('tapping a fact changes that one', async () => {
     actions.saveCoachFact.mockResolvedValueOnce({ success: true, id: 'f1' });
-    render(<AskKnowsPanel knows={withFacts} conversationId={null} />);
+    render(<Panel knows={withFacts} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Change: We practice on Tuesdays' }));
     const box = screen.getByRole('textbox') as HTMLInputElement;
     expect(box.value).toBe('We practice on Tuesdays');
@@ -112,6 +119,54 @@ describe('What CoachHelm knows, kept by the coach', () => {
   });
 });
 
+describe('Closing and reopening Chat settings', () => {
+  const withFacts = { ...knows, facts: [{ id: 'f1', text: 'We practice on Tuesdays' }, { id: 'f2', text: 'Avery is hurt' }] };
+  const lines = () => screen.queryAllByRole('button', { name: /^Change: / }).map((b) => b.textContent);
+  const sheet = (open: boolean, conversationId: string | null = null) => <Panel open={open} knows={withFacts} conversationId={conversationId} />;
+
+  it('keeps a changed fact in its new words', async () => {
+    actions.saveCoachFact.mockResolvedValueOnce({ success: true, id: 'f1' });
+    const { rerender } = render(sheet(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Change: We practice on Tuesdays' }));
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), 'We practice on Mondays');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(lines()).toEqual(['We practice on Mondays', 'Avery is hurt']));
+    rerender(sheet(false));
+    rerender(sheet(true));
+    expect(lines()).toEqual(['We practice on Mondays', 'Avery is hurt']);
+  });
+
+  it('keeps a removed fact gone', async () => {
+    actions.deleteCoachFact.mockResolvedValue({ success: true });
+    const { rerender } = render(sheet(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Avery is hurt' }));
+    rerender(sheet(false));
+    await act(async () => {});
+    rerender(sheet(true));
+    expect(lines()).toEqual(['We practice on Tuesdays']);
+  });
+
+  it('puts a fact back and says so when the delete sent on closing failed', async () => {
+    actions.deleteCoachFact.mockResolvedValue({ success: false });
+    const { rerender } = render(sheet(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Avery is hurt' }));
+    rerender(sheet(false));
+    await act(async () => {});
+    rerender(sheet(true));
+    expect(lines()).toEqual(['We practice on Tuesdays', 'Avery is hurt']);
+    expect(screen.getByRole('alert').textContent).toBe('That wasn’t removed. Try again.');
+  });
+
+  it('keeps the tone picked for the chat', async () => {
+    const { rerender } = render(sheet(true, 'c1'));
+    await userEvent.click(radio('Detailed')!);
+    rerender(sheet(false, 'c1'));
+    rerender(sheet(true, 'c1'));
+    expect(radio('Detailed')!.getAttribute('aria-checked')).toBe('true');
+  });
+});
+
 // Owner rule, 11 Dec 2026: "No division comparison ever". What Ask says it can see names the Tour, never a college,
 // division or high-school average.
 describe('What CoachHelm can see', () => {
@@ -119,7 +174,7 @@ describe('What CoachHelm can see', () => {
     // jsdom has no modal dialog: open and close just toggle the attribute.
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
     HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
-    render(<AskKnowsPanel knows={knows} conversationId={null} />);
+    render(<Panel knows={knows} conversationId={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'What CoachHelm can see' }));
     const text = (await screen.findByText(/sourced golf reference/)).textContent ?? '';
     expect(text).toMatch(/Tour/);

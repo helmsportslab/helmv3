@@ -48,6 +48,26 @@ function AskCanSee() {
 
 type Fact = NonNullable<ChAskData['knows']>['facts'][number];
 type Removal = { fact: Fact; at: number; write: () => void };
+type Knows = NonNullable<ChAskData['knows']>;
+
+/**
+ * What the settings sheet has saved, held by the page and not by the sheet: the sheet takes its panel away when it closes, and the
+ * panel used to start again from what the page loaded with, so a changed fact came back in its old words and a removed one came
+ * back whole. A new load (another chat) is newer than anything held here, so it replaces it.
+ */
+export function useAskKnows(loaded: ChAskData['knows']) {
+  const [from, setFrom] = useState(loaded);
+  const [facts, setFacts] = useState<Knows['facts']>(loaded?.facts ?? []);
+  /** The tone picked here for each chat; a chat with none keeps the one it loaded with. */
+  const [tones, setTones] = useState<Record<string, Knows['tone']>>({});
+  const [error, setError] = useState<string | null>(null);
+  if (loaded !== from) {
+    setFrom(loaded);
+    setFacts(loaded?.facts ?? []);
+    setTones({});
+  }
+  return { facts, setFacts, tones, setTones, error, setError };
+}
 
 /** Tone and "CoachHelm knows". Facts come only from this panel, so nothing the model infers is ever saved (AK8).
  *
@@ -55,14 +75,12 @@ type Removal = { fact: Fact; at: number; write: () => void };
  * way to bring a deleted fact back, so Undo is the delete never sent. It is sent when Undo stops being offered, or at once when the
  * panel closes; one that fails puts the fact back where it was.
  */
-export function AskKnowsPanel({ knows, conversationId }: { knows: NonNullable<ChAskData['knows']>; conversationId: string | null }) {
-  const [tone, setTone] = useState(knows.tone);
-  const [facts, setFacts] = useState(knows.facts);
+export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; kept: ReturnType<typeof useAskKnows>; conversationId: string | null }) {
+  const { facts, setFacts, tones, setTones, error, setError } = kept;
   /** The line being written: a new one, the fact being changed, or none. */
   const [editing, setEditing] = useState<'new' | string | null>(null);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [seeing, setSeeing] = useState(false);
   const toast = useToast();
   const held = useRef(new Set<Removal>());
@@ -72,9 +90,11 @@ export function AskKnowsPanel({ knows, conversationId }: { knows: NonNullable<Ch
     window.addEventListener('pagehide', flush);
     return () => {
       window.removeEventListener('pagehide', flush);
+      // A line about this visit goes with it; a delete sent now that fails says so when the sheet is next opened.
+      setError(null);
       flush();
     };
-  }, []);
+  }, [setError]);
 
   const start = (id: 'new' | string, words = '') => {
     setEditing(id);
@@ -175,10 +195,11 @@ export function AskKnowsPanel({ knows, conversationId }: { knows: NonNullable<Ch
           label="Tone"
           block
           size="sm"
-          value={tone}
+          value={tones[conversationId] ?? knows.tone}
           options={TONES.map((t) => ({ value: t.id, label: t.label }))}
           onChange={(id) => {
-            const was = tone;
+            const was = tones[conversationId] ?? knows.tone;
+            const setTone = (t: Knows['tone']) => setTones((all) => ({ ...all, [conversationId]: t }));
             setTone(id);
             const failed = (msg?: string) => {
               setTone(was);
