@@ -194,6 +194,20 @@ describe('endsWithErrantStrokePair: a water or unplayable shot added with its pe
     expect(endsWithErrantStrokePair([inTheRough, penalty])).toBe(false);
   });
 
+  it.each(['ob', 'lost', 'water', 'unplayable'] as const)('never takes an entered shot that went nowhere and says no side (%s)', (type) => {
+    // Entry that asks for no side: an "other" shot from an "other" lie, 0 yards. The tap writes the same row for a shot not entered.
+    const wentNowhere = { ...teeShotIntoTrouble, lieBefore: 'other' as const, distanceToHoleAfter: teeShotIntoTrouble.distanceToHoleBefore, distanceUnitAfter: teeShotIntoTrouble.distanceUnitBefore, shotDistance: 0 };
+    const penalty = buildPenaltyShot({ ...atTheLandingSpot, shotHistory: [wentNowhere], currentLie: 'other', distanceToHole: wentNowhere.distanceToHoleAfter }, type, 'entered');
+    expect(endsWithErrantStrokePair([wentNowhere, penalty])).toBe(false);
+  });
+
+  it.each(['ob', 'lost'] as const)('still lifts a stroke the tap wrote itself (%s)', (type) => {
+    const state = standingState();
+    const pair = [buildErrantStroke(state, makeRoundHole({ par: 4 })), buildPenaltyShot(state, type, 'here', 2)];
+    expect(endsWithErrantStrokePair(pair)).toBe(true);
+    expect(endsWithErrantStrokePair(reloaded(pair))).toBe(true);
+  });
+
   it('never takes that shot either once its first penalty was deleted and another one added to it', () => {
     const [stroke] = added(drop({ lie: 'other' }));
     const again = buildPenaltyShot({ ...atTheLandingSpot, shotHistory: [stroke!] }, 'water');

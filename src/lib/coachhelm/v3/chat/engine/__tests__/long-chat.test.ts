@@ -56,6 +56,28 @@ describe('a long chat', () => {
     expect(rows).toHaveLength(1400);
   });
 
+  it('reads each row once when a new one is stored between two pages', async () => {
+    chat(400);
+    const saved = db.tables[TABLE]!.map((r) => r.id);
+    const from = (db.client as { from: (t: string) => { range: (a: number, b: number) => unknown } }).from;
+    let pages = 0;
+    const busy = {
+      from: (t: string) => {
+        const builder = from(t);
+        const range = builder.range.bind(builder);
+        builder.range = (a, b) => {
+          pages += 1;
+          if (pages === 2) db.tables[TABLE]!.push({ id: 'new', conversation_id: 'c1', role: 'user', content: 'New', created_at: at(5000), client_turn_id: 'new', status: null, ui_parts: null });
+          return range(a, b);
+        };
+        return builder;
+      },
+    } as never;
+    const { rows } = await loadConversation(busy, 'c1');
+    expect(pages).toBeGreaterThan(1);
+    expect(rows.map((r) => r.id)).toEqual(saved);
+  });
+
   it('asks again about someone whose words were read in the first turn, and sends none of the answers since when they have said no', async () => {
     chat(400);
     const asked: string[] = [];

@@ -562,8 +562,8 @@ export async function POST(req: NextRequest) {
       openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
-      // still carries the notes. So does a turn whose earlier ones may not be sent again: they took the notes with them.
-      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
+      // still carries the notes. So does a turn whose earlier ones may not be sent again, or are too old to be: they took the notes with them.
+      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed' && !r.past_replay);
       const line = [where.line, toneSentence(knows)].filter(Boolean).join(' ');
       // Only where the surface offers the read the sentence names.
       verified = tools.some((t) => t.name === 'get_verified_answer') ? matchVerified(input.text, ctx.roster) : null;

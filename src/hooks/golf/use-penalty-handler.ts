@@ -67,7 +67,7 @@ export function buildPenaltyShot(
   const distanceToHoleAfter = strokeAndDistance ? offending.distanceToHoleBefore : (drop?.distance ?? state.distanceToHole);
   const distanceUnitAfter = strokeAndDistance ? offending.distanceUnitBefore : (drop?.unit ?? state.distanceUnit);
 
-  return {
+  const row: ShotRecord = {
     shotNumber,
     shotType: 'penalty',
     clubType: 'non_driver',
@@ -82,6 +82,8 @@ export function buildPenaltyShot(
     penaltyType,
     ...(drop && { strokeAdded: true }),
   };
+  // The player entered the shot in front. Say so where the two rows alone would read as one entry, so Undo keeps it.
+  return origin === 'entered' && endsWithErrantStrokePair([...state.shotHistory, row]) ? { ...row, strokeAdded: false } : row;
 }
 
 /**
@@ -149,7 +151,8 @@ export function buildDroppedStroke(state: ShotTrackingState, currentHole: RoundH
  * (entry asks for it off the green), and the tap never writes a side. So a
  * stroke with one is the player's own and is never lifted, whatever else it
  * looks like: a duffed shot that gained no ground. Nor is any shot left in front
- * of the penalty after the added stroke was deleted (`strokeAdded` is false).
+ * of the penalty after the added stroke was deleted, nor one the penalty was put
+ * on by the player (`strokeAdded` is false).
  */
 export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): boolean {
   const penalty = shotHistory[shotHistory.length - 1];

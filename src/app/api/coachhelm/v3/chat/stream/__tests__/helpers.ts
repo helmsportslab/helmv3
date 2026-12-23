@@ -38,6 +38,7 @@ const UNIQUE: Record<string, string[]> = {
 };
 
 let seq = 0;
+let pageReads = 0;
 const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, '0')}`;
 
 /** A PostgREST-shaped query builder over arrays. Only what the chat code calls. */
@@ -69,6 +70,7 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
     const orders: { column: string; ascending: boolean }[] = [];
     let limit: number | null = null;
     let offset = 0;
+    let paged = false;
     let returning = false;
 
     const run = (): { data: Row[] | null; error: { code: string; message: string } | null } => {
@@ -79,12 +81,14 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
       if (op === 'select') {
         let out = match();
         if (orders.length > 0) {
-          // Rows that tie on every column keep an order of their own, as Postgres may give them: a caller that needs one asks for it.
+          // Rows that tie on every column asked for come in any order, and Postgres may change it between two pages of one read.
+          const ties = orders.some((o) => !o.ascending) !== (paged && (pageReads += 1) % 2 === 0) ? 1 : -1;
+          const place = new Map(out.map((r, i) => [r, i]));
           out = [...out].sort((a, b) => {
             for (const { column, ascending } of orders) {
               if (String(a[column]) !== String(b[column])) return (String(a[column]) < String(b[column]) ? -1 : 1) * (ascending ? 1 : -1);
             }
-            return orders.some((o) => !o.ascending) ? 1 : -1;
+            return (place.get(b)! - place.get(a)!) * ties;
           });
         }
         return { data: out.slice(offset, offset + Math.min(limit ?? ROW_CAP, ROW_CAP)), error: null };
@@ -175,6 +179,7 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
       },
       range(first: number, last: number) {
         offset = first;
+        paged = true;
         limit = last - first + 1;
         return builder;
       },
