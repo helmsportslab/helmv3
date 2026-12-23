@@ -69,39 +69,53 @@ const ORDINARY_WORDS: ReadonlySet<string> = new Set(
   'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes do an in on so no my he to van von der den del la le de'.split(' '),
 );
 
-/** Letters that have a plain one but don't come apart into it. */
-const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D' };
+/** Letters that have a plain spelling but don't come apart into it. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ß: 'ss', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe' };
 
-/** A name and a sentence, spelled the same way: no accents, one kind of space for a hyphen, and apostrophes gone (O’Brien, O'Brien, OBrien). */
+const APOSTROPHES = "['’‘ʼʻʽ`´′＇]";
+/** 's, 'll, 'd, 've, 're and 'm: the word before them stands on its own. */
+const CONTRACTION = new RegExp(`${APOSTROPHES}(?=(?:s|ll|d|ve|re|m)(?!\\p{L}))`, 'giu');
+const APOSTROPHE = new RegExp(APOSTROPHES, 'gu');
+
+/** A name and a sentence, spelled the same way: no accents, a space for a hyphen, no dots in initials, no apostrophes (O’Brien, O'Brien, OBrien). */
 const plain = (s: string): string =>
   s
-    .normalize('NFKD')
+    .replace(CONTRACTION, ' ')
+    .replace(APOSTROPHE, '')
+    .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[øØłŁđĐ]/g, (c) => PLAIN_LETTERS[c] ?? c)
-    .replace(/['’‘ʼ`](s)(?!\p{L})/giu, ' $1')
-    .replace(/['’‘ʼ`]/g, '')
+    .replace(/[øØłŁđĐßæÆœŒ]/g, (c) => PLAIN_LETTERS[c] ?? c)
+    .replace(/(?<!\p{L})(?:\p{L}\.){2,}/gu, (initials) => initials.replace(/\./g, ''))
     .replace(/[\s\p{Pd}]+/gu, ' ')
     .trim();
 
+/** What a player with no name on their profile is called. It names nobody. */
+const NO_NAME = 'Unnamed player';
+
 /**
- * Whether a sentence names a left-out player: their full name, first name or last name as a word of its own, however it is written
- * (accents, apostrophes, capitals, a possessive with or without its apostrophe). It would rather leave out a sentence about a teammate
- * with the same name than send one about them. A nickname or a misspelling that isn't on the roster can't be recognised.
+ * Whether a sentence names a left-out player: their full name, first name or last name (or half of a hyphenated one) as a word of its
+ * own, however it is written (accents, apostrophes, capitals, a possessive with or without its apostrophe). It would rather leave out a
+ * sentence about a teammate with the same name than send one about them. A nickname or a misspelling that isn't on the roster can't be
+ * recognised.
  */
 export function namesLeftOut(who: CoachChatContext, text: string): boolean {
   const sentence = plain(text);
-  const said = (name: string) => {
+  const said = (name: string, asWritten: boolean) => {
     const word = plain(name);
     if (word.length < 2) return false;
     const ordinary = ORDINARY_WORDS.has(word.toLowerCase());
-    const forms = ordinary ? `(?:${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}|${word.toUpperCase()})` : word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // "Blairs 82": a possessive typed without its apostrophe. Not for two letters, where it makes another word (Wa, was).
-    const s = word.length > 2 ? '[sS]?' : '';
-    return new RegExp(`(^|[^\\p{L}])${forms}${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu').test(sentence);
+    const forms = ordinary
+      ? [`${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`, word.toUpperCase(), ...(asWritten ? [word] : [])]
+      : [word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
+    // "Blairs 82": a possessive typed without its apostrophe. Not for a short name, where it makes another word (Thi, this; Les, less).
+    const s = word.length > 3 ? '[sS]?' : '';
+    return new RegExp(`(^|[^\\p{L}])(?:${forms.join('|')})${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu').test(sentence);
   };
   return (who.ai_left_out ?? []).some((p) => {
     const player = who.roster.find((r) => r.id === p.id);
-    return [player?.name, player?.first_name, player?.last_name, p.name, ...p.name.split(/\s+/)].some((n) => typeof n === 'string' && said(n));
+    if (p.name === NO_NAME) return false;
+    const whole = [player?.name, player?.first_name, player?.last_name, p.name].filter((n): n is string => !!n);
+    return whole.some((n) => said(n, true)) || whole.some((n) => n.split(/[\s\p{Pd}]+/u).some((part) => said(part, false)));
   });
 }
 

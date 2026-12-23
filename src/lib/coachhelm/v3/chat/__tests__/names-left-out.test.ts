@@ -27,6 +27,22 @@ describe('whether writing names a player who said no to AI', () => {
     ['Lee', 'van Dam', 'Van Dam shot 82'],
     ['Anna', 'Do', 'Do shot 82'],
     ['Mary-Kate', 'Olin', 'Mary-Kate shot 82'],
+    ['Mary-Kate', 'Olin', 'Kate shot 82'],
+    ['Anna', 'Smith-Jones', 'Jones shot 82'],
+    ['Blair', 'Stone', 'Blair’ll need to fix that 82'],
+    ['Blair', 'Stone', "Blair'd shot 82"],
+    ['Will', 'Stone', 'Will’ll shoot 82'],
+    ['Blair', 'Stone', 'Blair™ 82'],
+    ['Sean', "O'Brien", 'O´Brien shot 82'],
+    ['Sean', 'O′Brien', 'O’Brien shot 82'],
+    ['Kaʻimi', 'Stone', "Ka'imi shot 82"],
+    ['Jon', 'Weiß', 'Weiss shot 82'],
+    ['Jon', 'Mæhle', 'Maehle shot 82'],
+    ['J.T.', 'Olin', 'JT shot 82'],
+    ['JT', 'Olin', 'J.T. shot 82'],
+    ['James', 'Olin', 'James’ 82'],
+    ['mark', 'olin', 'mark shot 82'],
+    ['Lee', 'van Dam', 'van dam shot 82'],
   ])('%s %s: “%s” does', (first, last, text) => {
     expect(said(first, last, text)).toBe(true);
   });
@@ -37,6 +53,12 @@ describe('whether writing names a player who said no to AI', () => {
     ['Anna', 'Do', 'What do we need for the trip?'],
     ['Blair', 'Stone', 'The blairing horn'],
     ['Al', 'Stone', 'Also bring rain gear'],
+    ['Jae', 'Im', 'I’m driving the van'],
+    ['Bao', 'Thi', 'This is the plan'],
+    ['Les', 'Olin', 'Less is more'],
+    ['Min', 'Olin', 'Warm up for 30 mins'],
+    ['Shell', 'Olin', 'She’ll bring the towels'],
+    ['Unnamed', 'player', 'Every player brings water'],
   ])('%s %s: “%s” doesn’t', (first, last, text) => {
     expect(said(first, last, text)).toBe(false);
   });
