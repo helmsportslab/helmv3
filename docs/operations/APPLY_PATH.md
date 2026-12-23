@@ -4,8 +4,9 @@ A migration reaches production through `npm run db:apply` or a connected
 write-capable Supabase MCP. Everything before the selected path is preparation;
 each path prints PASS/FAIL and refuses to proceed on the first FAIL. You run
 the flow yourself once the migration is merged and reviewed; one that
-deletes or overwrites stored data also needs Nick's yes (AGENTS.md "Invariants"): rehearse risky kinds (RLS, grants, `DROP`, type
-changes, backfills) on the local Docker stack, apply, then verify.
+deletes or overwrites stored data also needs Nick's yes (AGENTS.md
+"Invariants"): rehearse risky kinds (RLS, grants, `DROP`, type changes,
+backfills) on the local Docker stack, apply, then verify.
 
 ## Flow
 
