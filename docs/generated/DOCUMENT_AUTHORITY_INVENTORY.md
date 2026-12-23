@@ -2088,6 +2088,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-scored-practice-stays.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-whose-event-it-is.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-23-calendar-majors.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P006-calendar/changes/2026-12-23-calendar-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P007-messages/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P007-messages/DESIGN.md` | current | - | - | yes | - |

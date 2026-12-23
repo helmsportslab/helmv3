@@ -255,6 +255,8 @@ interface EditRecurringEventInput {
     addAttendeeIds?: string[];
     /** The only way to take players off: each named player leaves every event in scope. */
     removeAttendeeIds?: string[];
+    /** The coach chose "Save and tell": each player taken off gets one notice for the series (CAL-C44). */
+    tellRemoved?: boolean;
   };
 }
 
@@ -1072,12 +1074,9 @@ async function createRecurringEventImpl(
       }
     }
 
-    // Notify every active team member that the series was created — same
-    // unconditional team-wide fan-out (in-app + email + push) that
-    // createGolfEventImpl runs for one-off events (2026-07-10 calendar-travel
-    // audit, P0: previously nobody was ever told a recurring series existed).
-    // Deferred via after() and fired ONCE for the whole series, not once per
-    // occurrence.
+    // Tell the players the coach picked that the series was created (in-app, email and push), as createGolfEventImpl does
+    // for a single event. Nobody picked means the series is open to the team and tells no one (Q-108, CAL-C45).
+    // Deferred via after() and fired ONCE for the whole series, not once per occurrence.
     const fanOutTeamId = teamId;
     const fanOutTitle = input.title;
     const fanOutStartDate = input.startDate;
@@ -1087,6 +1086,8 @@ async function createRecurringEventImpl(
       // Owner, 2026-10-08: RSVPs are off unless the coach turns them on, and players get no notification for an event
       // that doesn't ask for replies.
       if (!fanOutNotifies) return;
+      const invited = new Set(input.attendeeIds ?? []);
+      if (invited.size === 0) return;
       try {
         const adminClient = createAdminClient();
         // Same silent fan-out as createGolfEvent, and worse in scope: this one
@@ -1111,13 +1112,9 @@ async function createRecurringEventImpl(
           return;
         }
 
-        // A series with an invite list (a meeting, a 1:1 series) tells only those invited, as a single event does
-        // (Q-108): the whole roster heard about a private meeting series (audit 2026-10-31).
-        const invited = new Set(input.attendeeIds ?? []);
         const playerIds = (teamMembers ?? [])
           .map((m) => m.player_id)
-          .filter((id): id is string => Boolean(id))
-          .filter((id) => (invited.size > 0 ? invited.has(id) : input.eventType !== 'meeting'));
+          .filter((id): id is string => id !== null && invited.has(id));
         if (playerIds.length === 0) return;
 
         const { data: players, error: playersError } = await adminClient
@@ -1269,9 +1266,10 @@ async function datesWithList(supabase: Awaited<ReturnType<typeof createClient>>,
  */
 async function syncSeriesPlayers(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  opts: { teamId: string | null; openedId: string; eventIds: string[]; addIds: string[]; removeIds: string[]; notice: { title: string } | null },
-): Promise<{ invitationsError?: string; removeFailed?: boolean; noneAdded?: boolean }> {
-  const { teamId, openedId, eventIds, addIds, removeIds, notice } = opts;
+  opts: { teamId: string | null; openedId: string; eventIds: string[]; addIds: string[]; removeIds: string[]; tellRemoved: boolean; notice: { title: string } | null },
+): Promise<{ invitationsError?: string; tellError?: string; removeFailed?: boolean; noneAdded?: boolean }> {
+  const { teamId, openedId, eventIds, addIds, removeIds, tellRemoved, notice } = opts;
+  let tellError: string | undefined;
   let invitationsError: string | undefined;
   let noneAdded = false;
   const inviteFailed = async (error: unknown) => {
@@ -1315,8 +1313,9 @@ async function syncSeriesPlayers(
   }
 
   if (removeIds.length > 0) {
+    const removed: { event_id: string; player_id: string }[] = [];
     for (const ids of chunkArray(eventIds, ID_CHUNK_SIZE)) {
-      const { error } = await supabase.from('golf_event_attendance').delete().in('event_id', ids).in('player_id', removeIds);
+      const { data, error } = await supabase.from('golf_event_attendance').delete().in('event_id', ids).in('player_id', removeIds).select('event_id, player_id');
       if (error) {
         await logServerError(`editRecurringEvent attendee removal failed: ${describeError(error)}`, {
           action: 'recurring_events.editRecurringEvent.removeAttendees',
@@ -1325,14 +1324,19 @@ async function syncSeriesPlayers(
         });
         return { invitationsError, removeFailed: true };
       }
+      removed.push(...(data ?? []));
+    }
+    if (tellRemoved) {
+      const { tellRemovedPlayers } = await import('@/lib/calendar/removed-players');
+      tellError = await tellRemovedPlayers({ asked: removeIds, removed });
     }
   }
-  return { invitationsError, noneAdded };
+  return { invitationsError, tellError, noneAdded };
 }
 
 async function editRecurringEventImpl(
   input: EditRecurringEventInput
-): Promise<ActionResult<{ invitationsError?: string }>> {
+): Promise<ActionResult<{ invitationsError?: string; tellError?: string }>> {
   if (anyObjectionableLanguage([input.updates.title, input.updates.location, input.updates.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
@@ -1769,6 +1773,7 @@ async function editRecurringEventImpl(
     }
 
     let invitationsError: string | undefined;
+    let tellError: string | undefined;
     if (changesPlayers && playerDates?.length) {
       const players = await syncSeriesPlayers(supabase, {
         teamId: targetEvent.team_id,
@@ -1776,6 +1781,7 @@ async function editRecurringEventImpl(
         eventIds: playerDates,
         addIds,
         removeIds,
+        tellRemoved: input.updates.tellRemoved === true,
         notice:
           (literalUpdates.requires_rsvp ?? targetEvent.requires_rsvp) === true
             ? { title: `You're invited: ${input.updates.title || targetEvent.title}` }
@@ -1783,6 +1789,7 @@ async function editRecurringEventImpl(
       });
       if (players.removeFailed) return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
       invitationsError = players.invitationsError;
+      tellError = players.tellError;
       if (players.noneAdded) {
         const saved = startChanged || endChanged || removeIds.length > 0 || Object.keys(literalUpdates).length > 0 || input.updates.recurrenceRule !== undefined;
         const words = noneAddedWords((literalUpdates.event_type ?? targetEvent.event_type) === 'meeting', saved);
@@ -1852,7 +1859,7 @@ async function editRecurringEventImpl(
     }
 
     revalidatePath('/golf/dashboard/calendar');
-    return invitationsError ? { success: true, data: { invitationsError } } : { success: true };
+    return invitationsError || tellError ? { success: true, data: { ...(invitationsError ? { invitationsError } : {}), ...(tellError ? { tellError } : {}) } } : { success: true };
   } catch (error) {
     await logServerError(`[editRecurringEvent Error]: ${describeError(error)}`, {
       action: 'recurring_events.editRecurringEvent',
@@ -1871,7 +1878,7 @@ const observedEditRecurringEvent = withAdminObserved(
 
 export async function editRecurringEvent(
   input: EditRecurringEventInput
-): Promise<ActionResult<{ invitationsError?: string }>> {
+): Promise<ActionResult<{ invitationsError?: string; tellError?: string }>> {
   return observedEditRecurringEvent(input);
 }
 

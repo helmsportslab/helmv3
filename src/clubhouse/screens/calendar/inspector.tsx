@@ -87,7 +87,7 @@ import { chipNames } from '../../lib/names';
 import { roundLabel } from './round-label';
 import { EventLiveRow } from './live-events';
 import { FORMER_MEMBER } from '../../lib/person-fallback';
-import { nudgeLink, nudgeTargets } from './peek';
+import { nudgeLink, nudgeTargets, directionsHref } from './peek';
 import { useDeviceZone } from './device-zone';
 import { reportTally, tallyKey } from './attendance-tally';
 
@@ -168,6 +168,22 @@ function Fact({ icon, tone, children }: { icon: LucideIcon; tone?: 'team' | 'cla
       <Icon icon={icon} size={15} />
       <div>{children}</div>
     </div>
+  );
+}
+
+/** Where it is: off campus a link to Maps, on campus text (CAL-C70). `address` is what Maps is asked for. */
+function Place({ type, name, address = name }: { type: ChCalType; name: string; address?: string }) {
+  const href = directionsHref(type, address);
+  return (
+    <Fact icon={MapPin}>
+      {href ? (
+        <a data-ctl="CTL-P006-197" className="ch-in__place" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${name}, directions in Maps`}>
+          {name}
+        </a>
+      ) : (
+        name
+      )}
+    </Fact>
   );
 }
 
@@ -753,7 +769,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
             </>
           )}
         </Fact>
-        {place && <Fact icon={MapPin}>{place}</Fact>}
+        {place && <Place type={e.type} name={place} address={e.location ?? place} />}
       </div>
       </div>
       {/* CAL-4: the reply the player owes leads, above what changed and the facts. */}
@@ -978,7 +994,7 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
             <span className="ch-num">{times || 'All day'}</span>
             {times && ` · ${ctx.zoneLabel}`}
           </Fact>
-          {e.location && <Fact icon={MapPin}>{e.location}</Fact>}
+          {e.location && <Place type={e.type} name={e.location} />}
         </div>
       </div>
       <div className="ch-in__facts">

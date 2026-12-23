@@ -105,6 +105,7 @@ filtered empty state.
 | 120406 | CH-12307 | `AN_IMPORT_WHERE_EVERY_CLASS_IS_ALREADY` | An import where every class is already on the schedule |
 | 120407 | — | `FIRST_RUN_ONLY_WHEN_THE_READ_ANSWERED` | The first-run page (CH-12301) shows only when the classes read answered and the list is empty. A read that failed shows CH-12201 in its place, and the header keeps Import schedule and Add class (a failed read keeps the head and its primary action, owner decision 2026-10-08). Removing the last class returns to the first-run page. |
 | 120408 | CH-12308 | `PHONE_NO_CLASS_MEETS_TODAY` | Phone: no class meets today |
+| 120409 | CH-12309 | `THE_TERM_ON_SCREEN_HAS_NO_CLASSES` | The term on screen has no classes, and an earlier one does |
 
 ## 05 — Validation
 
@@ -270,7 +271,7 @@ editing (CH-12502). There is no Undo and no Delete all (Q-75).
 | --- | --- | --- | --- |
 | 121101 | CH-12501 | `REMOVE_CLASS` | Remove class |
 | 121102 | CH-12502 | `CANCEL_OR_CLOSE_A_FORM_THAT_HAS` | Cancel or close a form that has changes |
-| 121103 | CH-12503 | `DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO` | Delete all classes (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off |
+| 121103 | CH-12503 | `DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO` | Delete all classes, this term’s only (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off |
 | 121104 | CH-12504 | `START_OVER_IN_THE_IMPORT_REVIEW_ONCE` | Start over in the import review, once it holds three or more classes or one came off (an emptied review, or one or two classes as read, starts over at once) |
 | 121105 | CH-12570 | `THE_PLAYER_REMOVES_AN_EXAM` | The player removes an exam |
 
@@ -412,6 +413,7 @@ CH-1842, 11825 CH-1816.
 | 121805 | CH-12805 | `THE_IMPORTS_DROP_ZONE` | The import's drop zone |
 | 121806 | — | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | No axe violations on the six preview states (the board's Fall 2026, empty, failed, partial, no team and loading) at 1280px and 390px, run by npm run clubhouse:a11y from the entries in scripts/clubhouse/a11y.mjs. Reserved: it ran clean on 2026-09-30 (12 of 12), but it is a dev-server run, not a test, so no test names it. |
 | 121807 | CH-12870 | `THE_CLASS_STATUS_PANEL` | The Class status panel |
+| 121808 | CH-12873 | `CLASS_STATUS_BEFORE_THE_COACH_HAS_SET` | Class status before the coach has set the term |
 
 From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,
 11804 CH-1804, 11805 CH-1805, 11806 CH-1806, 11807 CH-1807, 11808 CH-1808,

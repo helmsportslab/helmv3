@@ -1698,7 +1698,7 @@ describe('Classes, one term at a time', () => {
   it('CAL-C74 a new term with nothing in it yet says so, and has no Delete all', () => {
     show(terms(four(10, 'Spring 2026')));
     expect(deckHeading()).toBe('Your classes0');
-    expect(screen.getByText('No classes for Fall 2026 yet.')).toBeTruthy();
+    expect(screen.getByText('No classes for Fall 2026 yet.').getAttribute('data-ch-code')).toBe('CH-12309');
     expect(screen.queryByRole('button', { name: 'More for your classes' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Past terms, 4 classes' })).toBeTruthy();
   });

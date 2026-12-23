@@ -355,7 +355,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     list.length > 0 && (
       <div className="ch-cl-terms">
         <button
-          data-ctl="CTL-P012-070"
+          data-ctl="CTL-P012-071"
           type="button"
           className="ch-cl-terms__h"
           aria-expanded={showing[which]}

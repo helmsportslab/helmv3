@@ -30,7 +30,7 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
-import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, isPastEvent, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
 import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
 import { useFreeDates } from './use-free-dates';
 import type { checkFreeDates } from '../../data/free-dates';
@@ -515,7 +515,11 @@ export function EventEditor({
   const tourState: ChTourState = { ...tour, name: title };
   const tourErrors: ChTourErrors = tracked ? validate(tourState) : {};
   const orphanRound = tracked && legacyTour ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
-  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Add event' : moved ? 'Move event' : 'Save changes';
+  // Who this save takes off the event. Until 23 Dec 2026 they weren't told, and found out by turning up: the coach now
+  // picks "Save and tell" or a plain "Save" (CAL-C44). An event that is over has no one to tell.
+  const takenOff = base ? base.people.filter((p) => !invited.includes(p)) : [];
+  const asksToTell = !tracked && takenOff.length > 0 && ((!!base?.seriesId && scope !== 'this') || !isPastEvent({ date: endDate, allDay, end: win[1] }, { date: today, hour: nowHour ?? 0 }));
+  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Add event' : asksToTell ? 'Save' : moved ? 'Move event' : 'Save changes';
   const invalidTitle = !tracked && !title.trim();
   // An end past the day's last minute can't be sent as a time of day (F4). An overnight event left as it was keeps its
   // stored end and sends none (keepEnd), and one moved to another day already asks for a new end (needsEnd).
@@ -542,7 +546,7 @@ export function EventEditor({
   };
 
   /** The write itself: one event, a repeating series, or an edit of either (with the scope a series asks for). */
-  const send = async () => {
+  const send = async (tell: boolean) => {
     if (tracked && teamId) {
       const payload = toCreatePayload(tourState, timezone, { teamId, requestId: '', fromEventId: base?.id ?? null, description: notes, requiresRsvp: rsvp, attendeeIds: invited });
       const { requestId: _unused, ...signature } = payload;
@@ -592,7 +596,7 @@ export function EventEditor({
       return createGolfEvent({ ...single, requestId: requestIdFor(single) });
     }
     const add = invited.filter((p) => !base.people.includes(p));
-    const remove = base.people.filter((p) => !invited.includes(p));
+    const tellRemoved = tell && takenOff.length > 0 ? { tellRemoved: true } : {};
     if (series && scope !== 'this') {
       return editRecurringEvent({
         eventId: base.id,
@@ -615,7 +619,7 @@ export function EventEditor({
           ...(type !== valuesOf(base).type ? { eventType: type } : {}),
           // Who was added or taken off here, on every date in scope; each date keeps the rest of its own list.
           ...(add.length ? { addAttendeeIds: add } : {}),
-          ...(remove.length ? { removeAttendeeIds: remove } : {}),
+          ...(takenOff.length ? { removeAttendeeIds: takenOff, ...tellRemoved } : {}),
           startDate: date,
           ...(keepEnd || runKept || noEnd ? {} : { endDate: end.date, endTime: end.time }),
           startTime,
@@ -632,7 +636,8 @@ export function EventEditor({
       location: loc.trim(),
       description: notes.trim(),
       addAttendeeIds: add.length ? add : undefined,
-      removeAttendeeIds: remove.length ? remove : undefined,
+      removeAttendeeIds: takenOff.length ? takenOff : undefined,
+      ...tellRemoved,
       requiresRsvp: rsvp,
       timezoneOffset: tz,
       // Only over the version this form shows: a newer change is never overwritten unseen (calendar-04).
@@ -644,15 +649,20 @@ export function EventEditor({
   // day) is part of the action, not of the button that started it, so the toast's Retry finishes the job too.
   // The event is saved but the server could not write its invitations: "players notified" would be false, so the
   // toast says what happened instead (the editor closes, the event is on the calendar).
-  const invitationsNote = (res: unknown): string | null => {
-    const note = (res as { data?: { invitationsError?: unknown } | null } | null | undefined)?.data?.invitationsError;
+  const noteIn = (res: unknown, key: 'invitationsError' | 'tellError'): string | null => {
+    const note = (res as { data?: Record<string, unknown> | null } | null | undefined)?.data?.[key];
     return typeof note === 'string' && note ? note : null;
   };
+  const invitationsNote = (res: unknown) => noteIn(res, 'invitationsError');
+  // The same for a player taken off who should have heard (CAL-C44).
+  const tellNote = (res: unknown) => noteIn(res, 'tellError');
   const isStale = (res: unknown) => (res as { code?: unknown } | null | undefined)?.code === 'stale';
   const refusedStale = useRef(false);
-  const save = useAction<[], unknown>(
+  const [telling, setTelling] = useState(false);
+  // The coach's choice is an argument, so the toast's Retry sends the same one.
+  const save = useAction<[boolean], unknown>(
     'calendar.saveEvent',
-    async () => {
+    async (tell) => {
       // A new one-off event goes on the calendar at once; a series, a run of days, an edit or a tournament waits.
       const draft: ChCalEvent | null =
         provisional && !base && !tracked && repeat === 'none' && extraDays === 0
@@ -662,7 +672,7 @@ export function EventEditor({
       let res: Awaited<ReturnType<typeof send>> | undefined;
       refusedStale.current = false;
       try {
-        res = await send();
+        res = await send(tell);
         // The form says this one itself (the notice above its fields), so the failure toast stays quiet.
         refusedStale.current = !tracked && isStale(res);
       } finally {
@@ -702,21 +712,22 @@ export function EventEditor({
         forgetDraft();
         onSaved(date);
         const note = invitationsNote(res);
-        if (note) {
+        const untold = tellNote(res);
+        if (note || untold) {
           // The invitations failed: a failed action is `error` in the haptic map, not `warning`.
           haptic('error');
           toast({
             tone: 'error',
-            title: `${!base ? 'Added' : 'Saved'} · ${title.trim()} · invitations didn’t go out`,
-            body: `${note} Open the event and invite them again.`,
+            title: `${!base ? 'Added' : 'Saved'} · ${title.trim()} · ${note ? 'invitations didn’t go out' : 'not everyone was told'}`,
+            body: [note && `${note} Open the event and invite them again.`, untold].filter(Boolean).join(' '),
           });
         }
       }
       return res;
     },
-    () => ({
+    (tell) => ({
       // Only an event that asks for replies notifies anyone (owner, 2026-10-08).
-      done: !base ? `Added · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : moved ? `Moved · ${title.trim()}` : `Saved · ${title.trim()}`,
+      done: !base ? `Added · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : `${moved ? 'Moved' : 'Saved'} · ${title.trim()}${tell && takenOff.length ? ` · ${plural(takenOff.length, 'player')} told` : ''}`,
       failed: !base ? `Couldn’t add ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
       hint: 'Your changes are still in the editor. Try again.',
       code: 'CH-6001',
@@ -725,7 +736,7 @@ export function EventEditor({
     // keeps the same order it had without one: the server's reason, then this hint. Only a save that landed without
     // its invitations is refined: it is quiet here because the action above already said so.
     // A tournament's outcome is drawn by the section (its toast with Open, or its inline notice), so it is quiet here.
-    (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success ? (invitationsNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success ? (invitationsNote(result) || tellNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
 
   /** Puts an event's own values in the form, as opening it would. */
@@ -789,11 +800,12 @@ export function EventEditor({
   useEffect(() => {
     if (!resend) return;
     resent.current = seed;
-    void save.run();
+    void save.run(telling);
   }, [resend]); // eslint-disable-line react-hooks/exhaustive-deps -- once, on the render that holds the newer version
 
-  const submit = async () => {
+  const submit = async (tell = false) => {
     setTouched(true);
+    setTelling(tell);
     if (tracked) {
       // Every error shows at once; focus goes to the first (4.1.10).
       const first = tourErrors.name ? 'ch-ed-title' : tourErrors.days ? 'ch-tfx-days' : tourErrors.course ? 'ch-tfx-course' : tourErrors.rounds ? 'ch-tfx-days' : tourErrors.counting ? 'ch-tfx-counting' : tourErrors.resultsUrl ? 'ch-tfx-results' : null;
@@ -804,7 +816,7 @@ export function EventEditor({
       }
       if (!teamId) return;
       chTrail(`calendar tournament ${base ? 'convert' : 'create'} submit`);
-      await save.run();
+      await save.run(tell);
       return;
     }
     if (invalidTitle || invalidTime) {
@@ -813,7 +825,7 @@ export function EventEditor({
       return;
     }
     chTrail(`calendar ${base ? 'edit' : 'create'} submit`);
-    await save.run();
+    await save.run(tell);
   };
 
   const allOn = invited.length === people.length;
@@ -895,13 +907,18 @@ export function EventEditor({
         footer={
           <>
             <span className="ch-in__quiet ch-ed__note" style={{ marginRight: 'auto' }}>
-              {invited.length ? (rsvp ? 'Attendees will be notified' : 'No notification sent') : 'No one invited yet'}
+              {asksToTell ? `${plural(takenOff.length, 'player')} ${takenOff.length === 1 ? 'comes' : 'come'} off. Save and tell lets ${takenOff.length === 1 ? 'them' : 'them all'} know.` : invited.length ? (rsvp ? 'Attendees will be notified' : 'No notification sent') : 'No one invited yet'}
             </span>
             <Button data-ctl="CTL-P006-070" variant="ghost" onClick={requestClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending} onClick={() => void submit()}>
-              {save.pending ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Adding…') : primary}
+            {asksToTell && (
+              <Button data-ctl="CTL-P006-196" className="ch-ed__tell" busy={save.pending && telling} disabled={save.pending} onClick={() => void submit(true)}>
+                {save.pending && telling ? 'Saving…' : 'Save and tell'}
+              </Button>
+            )}
+            <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending && !telling} disabled={save.pending && telling} onClick={() => void submit()}>
+              {save.pending && !telling ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Adding…') : primary}
             </Button>
 
     </>

@@ -7829,7 +7829,7 @@
     "item": 81,
     "name": "THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE",
     "chCode": "CH-6881",
-    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381) or “No warnings this week”",
+    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381), “Can’t check this week until your season dates are set” (a player: “until your coach sets the season dates”, CH-6384) or “No warnings this week”",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -17194,6 +17194,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120409,
+    "page": "P012",
+    "category": 4,
+    "item": 9,
+    "name": "THE_TERM_ON_SCREEN_HAS_NO_CLASSES",
+    "chCode": "CH-12309",
+    "meaning": "The term on screen has no classes, and an earlier one does",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120501,
     "page": "P012",
     "category": 5,
@@ -17811,7 +17822,7 @@
     "item": 3,
     "name": "DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO",
     "chCode": "CH-12503",
-    "meaning": "Delete all classes (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
+    "meaning": "Delete all classes, this term’s only (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -18104,6 +18115,17 @@
     "name": "THE_CLASS_STATUS_PANEL",
     "chCode": "CH-12870",
     "meaning": "The Class status panel",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 121808,
+    "page": "P012",
+    "category": 18,
+    "item": 8,
+    "name": "CLASS_STATUS_BEFORE_THE_COACH_HAS_SET",
+    "chCode": "CH-12873",
+    "meaning": "Class status before the coach has set the term",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },

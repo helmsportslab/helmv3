@@ -66,6 +66,7 @@ import {
   deleteRecurringEvent,
 } from '../recurring-events';
 import { MAX_SERIES_OCCURRENCES } from '@/lib/golf/recurrence';
+import { writeEventInvitationNotices } from '@/lib/calendar/rsvp';
 
 type Row = Record<string, unknown>;
 type RowFilter = (row: Row) => boolean;
@@ -1032,6 +1033,35 @@ describe('editRecurringEvent — series extension', () => {
 // ===========================================================================
 
 describe('createRecurringEvent', () => {
+  // CAL-C45: a single event with nobody picked is open to the team and tells no one (Q-108); a series rang the roster.
+  it.each([
+    ['nobody picked: tells no one', undefined, 0],
+    ['one player picked: tells that player', ['player-1'], 1],
+  ])('a new series that asks for replies, %s', async (_name, attendeeIds, told) => {
+    seed('u-coach', {
+      golf_coaches: [{ id: 'coach-1', user_id: 'u-coach', organization_id: 'org-1' }],
+      golf_team_coach_staff: [{ team_id: 'team-1', coach_id: 'coach-1' }],
+      golf_team_members: ['player-1', 'player-2'].map((id) => ({ team_id: 'team-1', player_id: id, status: 'active' })),
+      golf_players: [{ id: 'player-1', user_id: 'u-p1' }, { id: 'player-2', user_id: 'u-p2' }],
+      golf_events: [],
+    });
+    const result = await createRecurringEvent({
+      title: 'Practice',
+      eventType: 'practice',
+      startDate: '2026-06-01',
+      startTime: '09:00',
+      endTime: '11:00',
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=1;COUNT=2',
+      requiresRsvp: true,
+      attendeeIds,
+      timezoneOffset: 0,
+    });
+    expect(result.success).toBe(true);
+    for (const run of afterCallbacks) await run();
+    expect(writeEventInvitationNotices).toHaveBeenCalledTimes(told);
+    if (told) expect(writeEventInvitationNotices).toHaveBeenCalledWith(expect.objectContaining({ userIds: ['u-p1'] }));
+  });
+
   it('CAL-05 a weekly 3 PM series across the 1 Nov clock change stays at 3 PM local with the zone given', async () => {
     seed('u-coach', {
       golf_coaches: [{ id: 'coach-1', user_id: 'u-coach', organization_id: 'org-1' }],
@@ -1426,6 +1456,16 @@ describe('editRecurringEvent — type and players for the coming dates (CAL-C12)
   it('takes a player off the coming dates and keeps the played date’s mark', async () => {
     expect((await edit({ removeAttendeeIds: ['pl-1'] })).success).toBe(true);
     expect(who()).toEqual(['n2 pl-2 declined', 'p1 pl-1 attended']);
+  });
+
+  it('Save and tell sends a player taken off one notice for the whole series, and a plain save none (CAL-C44)', async () => {
+    tables.golf_players = ['pl-1', 'pl-2', 'pl-left'].map((id) => ({ id, user_id: `u-${id}` }));
+    tables.golf_calendar_notifications = [];
+    expect(await edit({ removeAttendeeIds: ['pl-2'] })).toEqual({ success: true });
+    expect(tables.golf_calendar_notifications).toEqual([]);
+    expect(await edit({ removeAttendeeIds: ['pl-1'], tellRemoved: true })).toEqual({ success: true });
+    expect(tables.golf_calendar_notifications).toHaveLength(1);
+    expect(tables.golf_calendar_notifications[0]).toMatchObject({ user_id: 'u-pl-1', event_id: 'n1', message: expect.stringMatching(/^Mon, Jun 15 at .* and 1 later$/) });
   });
 
   it('adds players along with a move', async () => {

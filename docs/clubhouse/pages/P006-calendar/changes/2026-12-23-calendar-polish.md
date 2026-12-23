@@ -5,8 +5,8 @@
 ```text
 Design package: none (fixes from the December audits)
 PR/commit:      #3156
-Contract IDs:   CH-6384 (new); CH-6881 (changed)
-Actions:        no new action; CTL-P006-190 to CTL-P006-195 (new)
+Contract IDs:   CH-6384 (new); CH-6001, CH-6881 (changed)
+Actions:        no new action; CTL-P006-190 to CTL-P006-197 (new)
 Data impact:    practice hours read the season's tournaments for a coach with no season dates; an event with no end keeps none; no migration
 Held items:     the fit of the round form's date line on a phone wasn't measured (no browser on the build machine)
 ```
@@ -26,6 +26,11 @@ Held items:     the fit of the round form's date line on a phone wasn't measured
   until they are set, because the limit outside the season is lower.
 - **An event with no end time** says only its start. It draws as an hour, sends no end until the
   coach picks one, and adds no practice hours.
+- **Taking a player off an event** gives two saves: Save, and Save and tell, which puts one notice
+  in that player's Bell. A series is one notice, not one for each date.
+- **A new series** that asks for replies tells only the players picked, and no one when none were.
+- **Replies** to an event a coach picked players for are for those players only.
+- **The place** of a tournament, qualifier or trip opens Maps. A room on campus stays text.
 
 ### Verification
 

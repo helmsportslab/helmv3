@@ -186,6 +186,20 @@ describe('The plate says when and where (CAL-C65)', () => {
   });
 });
 
+describe('The place opens Maps (CAL-C70)', () => {
+  it.each(['tournament', 'qualifier', 'travel'] as const)('for a %s, by the address on the event', (type) => {
+    mount([ev({ type, location: 'Pinehurst No. 2' })], {}, 'prac');
+    const link = screen.getByRole('link', { name: 'Pinehurst No. 2, directions in Maps' });
+    expect(link.getAttribute('href')).toBe('https://maps.apple.com/?q=Pinehurst%20No.%202');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+  it('a place on campus stays text', () => {
+    const { container } = mount([ev()], {}, 'prac');
+    expect(container.querySelector('.ch-in__plate')!.textContent).toContain('Practice green');
+    expect(container.querySelector('.ch-in__plate a')).toBeNull();
+  });
+});
+
 describe('Attendance is taken when it can be (CAL-C46)', () => {
   it('opens 30 minutes before the start, and stays open after', () => {
     const now = { date: DAY, hour: 14.5 };

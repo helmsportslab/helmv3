@@ -2378,6 +2378,16 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-in__plate .ch-in__yours {
   color: rgb(255 255 255 / 0.88);
 }
+/* The place, off campus, opens Maps (CAL-C70). The padding makes the line a finger's height without moving it. */
+.ch-in__place {
+  display: inline-block;
+  margin-block: calc(-1 * var(--ch-space-3));
+  padding-block: var(--ch-space-3);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.5);
+  text-underline-offset: 3px;
+}
 .ch-in__facts:empty {
   display: none;
 }
@@ -2728,6 +2738,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     margin: 0;
     text-align: center;
     font: var(--ch-type-callout);
+  }
+  /* Save and tell (CAL-C44), its own row, so Cancel and Save stay a pair. */
+  .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot .ch-ed__tell {
+    grid-column: 1 / -1;
   }
   .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot .ch-btn {
     min-height: calc(52 * var(--ch-type-k));
@@ -3753,7 +3767,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   }
   .ch-calm-month__dots {
     display: flex;
-    gap: 3px;
+    gap: var(--ch-space-0_5);
   }
   .ch-calm-month__c i.is-major,
   .ch-calm-month__lg i.is-major {

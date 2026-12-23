@@ -886,8 +886,8 @@ function parseMultiLineFormat(lines: string[], semester: string): ParsedClass[] 
     // Anchored: only a code at the START of the line opens a new class. See
     // parseLeadingCourseCode — an indented "Smith Hall 201" used to open one.
     // Codes in capitals make "Duke 208", under a class whose time is known, its room and not another class.
-    const isRoom = shouted && !!currentClass?.start_time && !currentClass.location && /^[A-Z][a-z]+\s+\d{1,4}[A-Za-z]?$/.test(line);
-    const courseCode = isRoom ? '' : parseLeadingCourseCode(line);
+    const isRoom: boolean = shouted && !!currentClass?.start_time && !currentClass.location && /^[A-Z][a-z]+\s+\d{1,4}[A-Za-z]?$/.test(line);
+    const courseCode: string = isRoom ? '' : parseLeadingCourseCode(line);
 
     if (courseCode) {
       // Flush previous class

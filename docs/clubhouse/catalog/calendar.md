@@ -28,7 +28,7 @@ same way.
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-6001 | Publishing or saving an event fails | "Couldn't add Short game" / "Couldn't save Short game" + "Your changes are still in the editor. Try again in a moment." Retry; the editor stays open. Done: "Added · Short game · players notified" / "Moved · …" / "Saved · …" | `EventEditor`, `useAction('calendar.saveEvent')` | calendar.test › CH-6001 |
+| CH-6001 | Publishing or saving an event fails | "Couldn't add Short game" / "Couldn't save Short game" + "Your changes are still in the editor. Try again in a moment." Retry; the editor stays open. Done: "Added · Short game · players notified" / "Moved · …" / "Saved · …". With a player taken off an event still to come there are two saves: "Save" tells no one, "Save and tell" gives each of them one notice in the Bell ("Saved · Short game · 1 player told", or "not everyone was told" with who was missed) | `EventEditor`, `useAction('calendar.saveEvent')` | calendar.test › CH-6001; repeat-days.test |
 | CH-6002 | Cancelling an event fails | "Couldn't cancel Travel briefing". Done: "Cancelled · Travel briefing · attendees notified" | `CancelEvent` | calendar.test › CH-6002 |
 | CH-6003 | Creating a calendar-app link fails | "Couldn’t create the calendar link". Done: "Team schedule link ready" | `SubscribeSheet` | calendar.test › CH-6003 |
 | CH-6004 | Copying a calendar-app link fails | "Couldn’t copy the link" + "Your browser blocked the clipboard. Select the link and copy it." Done: "Link copied · Team schedule" | `SubscribeSheet` | calendar.test › CH-6004 |

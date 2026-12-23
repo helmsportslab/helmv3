@@ -106,7 +106,7 @@ describe('A practice on more than one day a week (CAL-C12)', () => {
 
 describe('Editing a series: its type and its players (CAL-C12)', () => {
   const save = async (u: ReturnType<typeof userEvent.setup>, form: ReturnType<typeof within>) => {
-    await u.click(form.getByRole('button', { name: 'Save changes' }));
+    await u.click(form.getByRole('button', { name: /^Save( changes)?$/ }));
     await waitFor(() => expect(a.edit).toHaveBeenCalledTimes(1));
     return (a.edit.mock.calls[0]![0] as { updates: Record<string, unknown> }).updates;
   };
@@ -144,5 +144,64 @@ describe('Editing a series: its type and its players (CAL-C12)', () => {
     await u.type(form.getByRole('textbox', { name: 'Event title' }), ' and wedges');
     const updates = await save(u, form);
     for (const key of ['eventType', 'addAttendeeIds', 'removeAttendeeIds']) expect(key in updates).toBe(false);
+  });
+});
+
+describe('Taking a player off: tell them or not (CAL-C44)', () => {
+  const ONE = { ...EVENT, id: 'ev-9', seriesId: null, recurring: null } as unknown as ChCalEvent;
+  const sent = (mock: typeof a.update) => mock.mock.calls[0]![1] as Record<string, unknown>;
+  beforeEach(() => {
+    a.edit.mockClear();
+    a.update.mockClear().mockResolvedValue({ success: true, data: {} });
+  });
+
+  it('offers both saves once someone is off, and Save and tell asks for the notice', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: ONE });
+    expect(form.queryByRole('button', { name: 'Save and tell' })).toBeNull();
+    await u.click(form.getByRole('checkbox', { name: /Player One/ }));
+    expect(form.getByText('1 player comes off. Save and tell lets them know.')).toBeTruthy();
+    expect(form.getByRole('button', { name: 'Save' })).toBeTruthy();
+    await u.click(form.getByRole('button', { name: 'Save and tell' }));
+    await waitFor(() => expect(sent(a.update)).toMatchObject({ removeAttendeeIds: ['p1'], tellRemoved: true }));
+    expect(await screen.findByText('Saved · Range work · 1 player told')).toBeTruthy();
+  });
+
+  it('a plain Save tells no one', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: ONE });
+    await u.click(form.getByRole('checkbox', { name: /Player One/ }));
+    await u.click(form.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(a.update).toHaveBeenCalledTimes(1));
+    expect(sent(a.update).tellRemoved).toBeUndefined();
+  });
+
+  it('a series asks the same for every date in scope', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: EVENT });
+    await u.click(form.getByRole('radio', { name: 'All upcoming' }));
+    await u.click(form.getByRole('checkbox', { name: /Player One/ }));
+    await u.click(form.getByRole('button', { name: 'Save and tell' }));
+    await waitFor(() => expect(a.edit).toHaveBeenCalledTimes(1));
+    expect((a.edit.mock.calls[0]![0] as { updates: unknown }).updates).toMatchObject({ removeAttendeeIds: ['p1'], tellRemoved: true });
+  });
+
+  it('an event that is over has the one Save', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: { ...ONE, date: '2026-11-10', startIso: '2026-11-10T15:00:00' } });
+    await u.click(form.getByRole('checkbox', { name: /Player One/ }));
+    expect(form.queryByRole('button', { name: 'Save and tell' })).toBeNull();
+    expect(form.getByRole('button', { name: 'Save changes' })).toBeTruthy();
+  });
+
+  it('says when the save landed and the player wasn’t told', async () => {
+    a.update.mockResolvedValue({ success: true, data: { tellError: 'The changes were saved, but the player you took off wasn’t told.' } });
+    const u = userEvent.setup();
+    const { form } = show({ event: ONE });
+    await u.click(form.getByRole('checkbox', { name: /Player One/ }));
+    await u.click(form.getByRole('button', { name: 'Save and tell' }));
+    expect(await screen.findByText('Saved · Range work · not everyone was told')).toBeTruthy();
+    expect(screen.getByText('The changes were saved, but the player you took off wasn’t told.')).toBeTruthy();
+    expect(screen.queryByText(/invitations didn’t go out/)).toBeNull();
   });
 });
