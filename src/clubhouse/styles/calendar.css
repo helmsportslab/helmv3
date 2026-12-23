@@ -2340,6 +2340,9 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-in__plate .ch-cal-sub {
   color: rgb(255 255 255 / 0.84);
 }
+/* On the plate itself, in any container: a sheet is drawn outside the page's canopy, where the title fell back to the
+   page's dark ink. The second selector out-ranks the canopy's own heading ink on the desktop page. */
+.ch-root .ch-in__plate .ch-in__title,
 [data-ui='clubhouse'] main[data-canopy] .ch-in__plate h2.ch-in__title {
   color: var(--ch-stage-ink);
 }
@@ -2663,7 +2666,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 /* Editor */
 .ch-ed {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The half with the times and the course is the wider one: it holds the longer values. */
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
 .ch-ed__col {
   display: flex;
@@ -2731,18 +2735,13 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-ed__row {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-/* On the phone three across left each time 99px, which clipped "07:00 AM": the date takes its own line, the times share
-   the one under it. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-ed__row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ch-ed__row > [type='date'] {
-    grid-column: 1 / -1;
-  }
+/* The date takes its own line at every width and the times share the one under it: three across cut "07:00 AM" on the
+   phone and the date's weekday or year inside one half of the desktop form. */
+.ch-ed__row > .ch-df--row {
+  grid-column: 1 / -1;
 }
 .ch-ed__opts {
   display: flex;

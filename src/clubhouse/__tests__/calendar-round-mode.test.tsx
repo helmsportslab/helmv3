@@ -117,6 +117,13 @@ describe('P-5 round mode', () => {
     await waitFor(() => expect(code('CH-6041')?.textContent).toMatch(/R2 moved to .*, 9:30 AM/));
   });
 
+  it('names each time on the form, and Clear time is not a third one beside them', async () => {
+    const dlg = await openRound();
+    expect(within(dlg).getByText('First tee').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByText('Ends').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByRole('button', { name: 'Clear time' }).closest('.ch-ed__row')).toBeNull();
+  });
+
   it('Clear time makes the round all day', async () => {
     t.update.mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
     const dlg = await openRound();
