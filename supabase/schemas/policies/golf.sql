@@ -1501,3 +1501,11 @@ CREATE POLICY "golf_content_reports_update_admin" ON "public"."golf_content_repo
 CREATE POLICY "golf_user_blocks_select_own" ON "public"."golf_user_blocks" FOR SELECT TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 CREATE POLICY "golf_user_blocks_delete_own" ON "public"."golf_user_blocks" FOR DELETE TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_player_invites_select" ON "public"."golf_player_invites" FOR SELECT TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));
+
+CREATE POLICY "golf_player_invites_insert" ON "public"."golf_player_invites" FOR INSERT TO "authenticated" WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("invited_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+CREATE POLICY "golf_player_invites_update" ON "public"."golf_player_invites" FOR UPDATE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("invited_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+CREATE POLICY "golf_player_invites_delete" ON "public"."golf_player_invites" FOR DELETE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));

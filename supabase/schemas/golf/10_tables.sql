@@ -1384,6 +1384,16 @@ CREATE TABLE IF NOT EXISTS "public"."golf_player_genome" (
 
 ALTER TABLE "public"."golf_player_genome" OWNER TO "postgres";
 
+CREATE TABLE IF NOT EXISTS "public"."golf_player_invites" (
+    "team_id" "uuid" NOT NULL,
+    "email" "text" NOT NULL,
+    "invited_by" "uuid",
+    "sent_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_player_invites_email_shape" CHECK ((("email" = "lower"("btrim"("email"))) AND (("char_length"("email") >= 3) AND ("char_length"("email") <= 254))))
+);
+
+ALTER TABLE "public"."golf_player_invites" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."golf_player_notification_state" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "player_id" "uuid" NOT NULL,
@@ -2221,7 +2231,8 @@ CREATE TABLE IF NOT EXISTS "public"."golf_team_members" (
     "approved_by" "uuid",
     "approved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
-    "updated_at" timestamp with time zone DEFAULT "now"()
+    "updated_at" timestamp with time zone DEFAULT "now"(),
+    "redshirt" boolean DEFAULT false NOT NULL
 );
 
 ALTER TABLE "public"."golf_team_members" OWNER TO "postgres";

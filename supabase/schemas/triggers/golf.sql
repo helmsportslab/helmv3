@@ -241,6 +241,8 @@ CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPD
 
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_messages" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"('conversation_id', 'golf_conversations');
 
+CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_player_invites" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
+
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_practice_plans" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_entries" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"('qualifier_id', 'golf_qualifiers');

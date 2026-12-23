@@ -362,3 +362,7 @@ COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."stop_reason" IS 'Chat tur
 COMMENT ON TABLE "public"."golf_content_reports" IS 'Reports of objectionable team messages (App Store 1.2). Written by golf_report_message() only; the reporter reads their own, a platform admin reads and resolves all.';
 
 COMMENT ON TABLE "public"."golf_user_blocks" IS 'Who a person blocked in GolfHelm messages (App Store 1.2). Private to the blocker; golf_blocked_between() answers either direction.';
+
+COMMENT ON TABLE "public"."golf_player_invites" IS 'Clubhouse Roster, Invite players: the addresses a coach emailed an invite to and when it last went. Coaches of the team only.';
+
+COMMENT ON COLUMN "public"."golf_team_members"."redshirt" IS 'The player is taking a redshirt year. Set by a coach on Roster; read as out in the counts and the lineup. Never changes status or access.';

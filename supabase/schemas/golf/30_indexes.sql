@@ -871,3 +871,5 @@ CREATE INDEX "golf_content_reports_reported_user_idx" ON "public"."golf_content_
 CREATE INDEX "golf_content_reports_resolved_by_idx" ON "public"."golf_content_reports" USING "btree" ("resolved_by");
 
 CREATE INDEX "golf_user_blocks_blocked_idx" ON "public"."golf_user_blocks" USING "btree" ("blocked_id");
+
+CREATE INDEX "idx_golf_player_invites_invited_by" ON "public"."golf_player_invites" USING "btree" ("invited_by");

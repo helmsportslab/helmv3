@@ -424,6 +424,8 @@ ALTER TABLE "public"."golf_player_focus_areas" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_player_genome" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."golf_player_invites" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."golf_player_notification_state" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_player_standing" ENABLE ROW LEVEL SECURITY;
