@@ -1611,7 +1611,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/RoundZones.tsx`
 
-- CTL-P011-044 176 `svg` "Running score to par" (onClick)
+- CTL-P011-044 211 `svg` "Running score to par" (onClick)
 
 ### `src/clubhouse/screens/rounds/RoundsHere.tsx`
 
