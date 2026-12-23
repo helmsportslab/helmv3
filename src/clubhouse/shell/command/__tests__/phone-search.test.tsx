@@ -154,6 +154,22 @@ describe('the search on a phone (SET-C32)', () => {
     expect(screen.getByRole('button', { name: /^Menu/, hidden: true })).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('closed, focus goes back to the search button, or to Menu when the menu opened it', async () => {
+    mount();
+    key().focus();
+    await press(key());
+    expect(field()).toHaveFocus();
+    await press(within(sheet()!).getByRole('button', { name: 'Cancel' }));
+    expect(key()).toHaveFocus();
+
+    await press(screen.getByRole('button', { name: /^Menu/ }));
+    await press(within(screen.getByRole('dialog', { name: 'Sections' })).getByRole('button', { name: 'Search Clubhouse' }));
+    expect(sheet()).toBeInTheDocument();
+    await press(within(sheet()!).getByRole('button', { name: 'Cancel' }));
+    expect(sheet()).toBeNull();
+    expect(screen.getByRole('button', { name: /^Menu/ })).toHaveFocus();
+  });
+
   it('a player’s phone has neither way in: what it finds is a coach’s', async () => {
     mount('player');
     await press(screen.getByRole('button', { name: /^Menu/ }));

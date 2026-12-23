@@ -10,7 +10,8 @@ import { chReturning } from './pop-mark';
  * top and leaves one more page in the history; one that steps back whenever the browser has any history leaves the app
  * when the page before was somebody else's. This knows which page of ours came before the one showing:
  *
- * - Where the browser says so (the Navigation API: Chrome, Safari 26.2), it is asked. It lists only our own pages.
+ * - Where the browser says so (the Navigation API: Chrome, Safari 26.2), it is asked. It lists only our own pages,
+ *   the sign-in room and the public site among them: those are never one to go back to.
  * - Elsewhere (the app on an older iPhone) the pages are noted as they are shown (`chTrailShown`), and the history's length tells a
  *   page opened from one that took another's place. What it doesn't know, and a page it doesn't expect, sends Back to the parent.
  *
@@ -32,6 +33,9 @@ const pageOf = (href: string) => {
   const url = new URL(href, location.origin);
   return chNavPath(url.pathname, url.search);
 };
+
+/** A page of the app itself. The sign-in room and the public site are ours too, but nobody signed in means to go back to them. */
+const inApp = (page: string) => /^\/golf\/dashboard(?=[/?#]|$)/.test(page);
 
 let trail: string[] = [];
 let at = -1;
@@ -84,7 +88,8 @@ export function chPageBefore(): Before | null {
       const url = entries[i]?.url;
       // An entry that won't give its address is not one to send anybody to.
       if (!url) return null;
-      if (pageOf(url) !== here) return { path: pageOf(url), steps: now - i };
+      const path = pageOf(url);
+      if (path !== here) return inApp(path) ? { path, steps: now - i } : null;
     }
     return null;
   }

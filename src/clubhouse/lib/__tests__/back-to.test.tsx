@@ -105,6 +105,18 @@ describe('one Back for every page (practice-25, qualifiers-25)', () => {
     expect(chPageBefore()).toEqual({ path: LIST, steps: 2 });
   });
 
+  it('signed in from a link, Back goes to the parent and never to the sign-in or a public page', () => {
+    const nav = (urls: string[]) =>
+      Object.assign(window, { navigation: { entries: () => urls.map((url) => ({ url: new URL(url, location.origin).href })), currentEntry: { index: urls.length - 1 } } });
+    window.history.pushState({}, '', DETAIL);
+    for (const before of ['/golf/login?redirect=x', '/golf', '/', '/golf/dashboards', '/golf/join/x']) {
+      nav([D, before, DETAIL]);
+      expect(chPageBefore(), before).toBeNull();
+    }
+    nav(['/golf/login', LIST, DETAIL]);
+    expect(chPageBefore()).toEqual({ path: LIST, steps: 1 });
+  });
+
   it('a double tap is one Back', () => {
     open(LIST);
     open(DETAIL);
