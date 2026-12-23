@@ -128,7 +128,7 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
         ) : (
           <>
             <p className="ch-hn-big">
-              <HubFigure value={going.length} of={total} order={order} />
+              <HubFigure value={going.length} of={total} />
               <span> traveling</span>
             </p>
             {going.length ? (
@@ -230,7 +230,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
     <>
       <HubStep order={0}>
         <div ref={top}>
-          <TripFocal key={trip.id} trips={[trip]} coach={coach} order={0} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
+          <TripFocal key={trip.id} trips={[trip]} coach={coach} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
         </div>
       </HubStep>
       {/* The itinerary is the travelers' (team-hub-12): a player not on the trip has the line in the focal card instead. */}

@@ -1,6 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup as cleanupAll, render, screen, within } from '@testing-library/react';
+import { cleanup as cleanupAll, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -51,6 +52,7 @@ vi.mock('@/app/golf/actions/travel', () => ({
 import { PREVIEW_HUB_COACH, PREVIEW_HUB_PLAYER } from '../../../preview/fixtures-hub';
 import type { ChTeamHub } from '../../../data/hub';
 import { ToastProvider } from '../../../ui/Toast';
+import { HubFigure } from '../next/HubFigure';
 import { TeamHub, type ChHubTab } from '../TeamHub';
 import type { ChHubWrites } from '../writes';
 import '../../../__tests__/dialog-polyfill';
@@ -197,6 +199,11 @@ describe('Team Hub "Next up"', () => {
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
   });
 
+  // HUB-C39: the page arrived with 0 in every figure, then counted up to the real one.
+  it('a figure is sent with its real value', () => {
+    expect(renderToString(<HubFigure value={5} of={9} />).replace(/<!-- -->/g, '')).toMatch(/<span aria-hidden="true">5</);
+  });
+
   // Codex on #2986 (P1): the tab the page opens on draws in place; only a tab change plays the rise (src/clubhouse/AGENTS.md:
   // content is visible on the first frame, no first-paint stagger).
   it('the opening tab draws in place; a tab chosen after it rises', async () => {
@@ -216,6 +223,15 @@ describe('Team Hub "Next up"', () => {
     await user.click(tab(/^Tasks \d+$/));
     await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ });
     expect(hidden().length).toBeGreaterThan(0);
+    // EAR-C17: a tab already seen comes back in place, the opening one included. Read on the card's own step, since the
+    // panel that is leaving may still hold a card it never finished raising.
+    const step = (heading: HTMLElement) => heading.closest('section')!.parentElement!.style.opacity;
+    expect(step(screen.getByRole('heading', { name: /Tasks|Player assignments|To do/ }))).not.toBe('');
+    await user.click(tab(/^Home$/));
+    expect(step(await screen.findByRole('heading', { name: 'Waiting on' }))).toBe('');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Tasks|Player assignments|To do/ })).toBeNull(), { timeout: 3000 });
+    await user.click(tab(/^Tasks \d+$/));
+    expect(step(await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ }))).toBe('');
   });
 
   // Codex on #2986 (P2): a trip that departed in the last 60 days is loaded, so a link naming it opens it, even while
@@ -319,5 +335,13 @@ describe('Team Hub · a file that posts use', () => {
   it('an edited post says when', () => {
     show(withPost(PREVIEW_HUB_PLAYER, { edited: 'Today 3:10 PM' }), 'ann');
     expect(screen.getByText(/· Edited Today 3:10 PM/)).toBeTruthy();
+  });
+});
+
+describe('Team Hub · the latest card', () => {
+  it('with nothing posted, the card is named for the updates it shows', () => {
+    show({ ...PREVIEW_HUB_PLAYER, announcements: { error: false, rows: [] } });
+    expect(screen.getByRole('region', { name: 'Latest updates' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Latest post' })).toBeNull();
   });
 });

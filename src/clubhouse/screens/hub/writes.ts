@@ -2,7 +2,7 @@
 
 import { acknowledgeAnnouncement } from '@/app/golf/actions/communication';
 import { createEnrichedAnnouncement, deleteAnnouncement, getAnnouncementDetail, updateAnnouncement } from '@/app/golf/actions/announcements';
-import { markTravelSeen } from '@/app/golf/actions/player-notifications';
+import { markAnnouncementsSeen, markTravelSeen } from '@/app/golf/actions/player-notifications';
 import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { createGolfDocument, deleteGolfDocument, getDocumentPosts, getPreviewUrl, prepareGolfDocumentUpload } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
@@ -67,6 +67,8 @@ export interface ChHubWrites {
    * with `openDocument` as production's announcement card opens them. Optional so preview sets can leave it out.
    */
   announcementFiles?(announcementId: string): Promise<ServerResult<{ files: Array<{ id: string; title: string; type: string | null }> }>>;
+  /** A player's Announcements tab clears the posts up to `upTo`, the newest one it showed, from the badge. Optional so preview sets can leave it out. */
+  markAnnouncementsSeen?(upTo: string): Promise<ServerResult>;
   /** A player's Travel tab clears the travel part of Team Hub's badge, as production's Travel page does on a visit. */
   markTravelSeen?(): Promise<ServerResult>;
   /** Opening an update marks that notification read, as the bell does. */
@@ -171,6 +173,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       .map((d) => ({ id: d.document_id, title: d.document?.title?.trim() || 'Attachment', type: d.document?.file_type ?? null }));
     return { success: true, data: { files } };
   },
+  markAnnouncementsSeen: (upTo) => markAnnouncementsSeen(upTo),
   markTravelSeen: () => markTravelSeen(),
   markUpdateRead: (id, source) => markNotificationRead(id, source),
 };

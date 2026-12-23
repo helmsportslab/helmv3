@@ -152,6 +152,8 @@ async function getPlayerNotificationCountsImpl(
         .from('golf_announcements')
         .select('*')
         .eq('team_id', teamId)
+        // A test post is on no player's page, so a count of it could never be cleared.
+        .eq('is_test', false)
         .not('published_at', 'is', null)
         .gte('published_at', new Date(Date.now() - 30 * 86400000).toISOString())
         .order('published_at', { ascending: false }),
@@ -250,13 +252,14 @@ async function getPlayerNotificationCountsImpl(
       if (ann.requires_acknowledgement && !isAcked) {
         unreadAnnouncements++;
       } else if (!ann.requires_acknowledgement && ann.published_at) {
-        const age = Date.now() - new Date(ann.published_at).getTime();
-        if (age < 24 * 3600000) unreadAnnouncements++;
+        // One time for the whole tab, set when the player has Announcements on screen (markAnnouncementsSeen). It was
+        // "under a day old", which stayed after they had read it and went away at 24 hours if they never had.
+        if (!lastSeenAt || new Date(ann.published_at) > new Date(lastSeenAt)) unreadAnnouncements++;
       }
     }
-    // Unknown, not a count, when a read it rests on failed: the announcements, the player's acknowledgements, or who a
-    // targeted post is for. The badge then holds what it showed (placeholders audit, 3 Dec 2026, #14).
-    const announcementsUnknown = announcementsResult.error != null || acksResult.error != null || recipientGateUnresolved;
+    // Unknown, not a count, when a read it rests on failed: the announcements, the player's acknowledgements, when they
+    // last looked, or who a targeted post is for. The badge then holds what it showed (placeholders audit, 3 Dec 2026, #14).
+    const announcementsUnknown = announcementsResult.error != null || acksResult.error != null || notifStateResult.error != null || recipientGateUnresolved;
 
     // Get unseen announcements (for login modal)
     // Skip already-acknowledged announcements — they're clearly not "new" to the player
@@ -357,11 +360,14 @@ export async function getPlayerNotificationCounts(
 // ============================================================================
 
 /**
- * Updates last_announcements_seen_at to now, so the login modal won't show again
- * for announcements published before this timestamp.
+ * Moves last_announcements_seen_at on, clearing the posts up to then from this player's badge. `upTo` is the time of the
+ * newest post they had on screen: one posted since the page loaded still counts. It never moves back. Without it, now.
  */
-async function markAnnouncementsSeenImpl(): Promise<ActionResult> {
+async function markAnnouncementsSeenImpl(upTo?: string): Promise<ActionResult> {
   try {
+    const now = new Date();
+    if (upTo !== undefined && !Number.isFinite(Date.parse(upTo))) return { success: false, error: 'Failed to update notification state' };
+    const seenAt = upTo !== undefined && Date.parse(upTo) < now.getTime() ? upTo : now.toISOString();
     const supabase = await createClient();
 
     // Resilient, not raw — a transient GoTrue error must not read as logged out.
@@ -376,15 +382,22 @@ async function markAnnouncementsSeenImpl(): Promise<ActionResult> {
 
     if (!player) return { success: false, error: 'Player not found' };
 
+    const { data: state, error: stateError } = await supabase
+      .from('golf_player_notification_state')
+      .select('last_announcements_seen_at')
+      .eq('player_id', player.id)
+      .maybeSingle();
+    if (stateError) return { success: false, error: 'Failed to update notification state' };
+    if (state?.last_announcements_seen_at && Date.parse(state.last_announcements_seen_at) >= Date.parse(seenAt)) return { success: true };
+
     // Upsert notification state
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('golf_player_notification_state')
       .upsert(
         {
           player_id: player.id,
-          last_announcements_seen_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+          last_announcements_seen_at: seenAt,
+          updated_at: now.toISOString(),
         },
         { onConflict: 'player_id' }
       );
@@ -413,8 +426,8 @@ const observedMarkAnnouncementsSeen = withAdminObserved(
   markAnnouncementsSeenImpl,
 );
 
-export async function markAnnouncementsSeen(): Promise<ActionResult> {
-  return observedMarkAnnouncementsSeen();
+export async function markAnnouncementsSeen(upTo?: string): Promise<ActionResult> {
+  return observedMarkAnnouncementsSeen(upTo);
 }
 
 // ============================================================================

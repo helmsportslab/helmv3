@@ -20,6 +20,11 @@ describe('Team Hub due label', () => {
     expect(f.due('2026-11-24', today)).toBe('Tue 24');
   });
 
+  it('names a day over the month end by its own month, so it never reads as a day of this one', () => {
+    const dec = formatters('America/New_York', new Date('2026-12-28T15:00:00Z'));
+    expect(dec.due('2027-01-01', '2026-12-28')).toBe('Fri, Jan 1');
+  });
+
   it('gives the month to a day outside the week, earlier this month or months ago', () => {
     expect(f.due('2026-07-22', today)).toBe('Jul 22');
     expect(f.due('2026-11-03', today)).toBe('Nov 3');

@@ -52,14 +52,12 @@ function Rail({ t }: { t: ChHubTrip }) {
 export function TripFocal({
   trips,
   coach,
-  order,
   onItinerary,
   onEdit,
   onDelete,
 }: {
   trips: ChHubTrip[];
   coach: boolean;
-  order: number;
   onItinerary?: (t: ChHubTrip) => void;
   onEdit?: (t: ChHubTrip) => void;
   /** Travel's shown trip carries its own Delete, so a lone trip can be deleted too. */
@@ -107,7 +105,7 @@ export function TripFocal({
       <div className="ch-hn-focal__main">
         {cd && (
           <span className="ch-hn-count">
-            {cd.figure != null ? <HubFigure value={cd.figure} order={order} className="ch-hn-count__n" /> : <b className="ch-hn-count__w">{cd.word}</b>}
+            {cd.figure != null ? <HubFigure value={cd.figure} className="ch-hn-count__n" /> : <b className="ch-hn-count__w">{cd.word}</b>}
             {cd.figure != null ? <small>{cd.word}</small> : null}
           </span>
         )}
@@ -187,7 +185,7 @@ function UpNextFocal({ days, away }: { days: ChHubDay[]; away: ChHubTrip | null 
 }
 
 /** A coach's Waiting on (SPEC 3.2): today's figures, then one row per player who owes something. */
-function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
+function WaitingOn({ p }: { p: HubNextProps }) {
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const rows: ChHubLedgerRow[] = p.data.ledger ?? [];
@@ -239,7 +237,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           {figures.map((f, i) => (
             <span key={f.after} className={f.warn ? 'is-warn' : undefined}>
               {i > 0 ? ' · ' : ''}
-              <HubFigure value={f.n} order={order} />
+              <HubFigure value={f.n} />
               {f.after}
             </span>
           ))}
@@ -534,8 +532,10 @@ function LatestPost({ p }: { p: HubNextProps }) {
   const updates = p.data.updates.error || p.data.updates.rows?.length !== 0;
   const file = coach ? null : (p.docs.folders.flatMap((f) => f.files).sort((x, y) => (y.at ?? '').localeCompare(x.at ?? ''))[0] ?? null);
   if (!failed && !a && !updates && !file) return null;
+  // The card is named for what leads it: with no post, that is the updates, or a player's newest file.
+  const title = failed || a ? 'Latest post' : updates ? 'Latest updates' : 'Latest file';
   return (
-    <HubCard title="Latest post" id="ch-hn-post" aside={a ? <span className="ch-hn-aside ch-num">{a.when}</span> : null}>
+    <HubCard title={title} id="ch-hn-post" aside={a ? <span className="ch-hn-aside ch-num">{a.when}</span> : null}>
       {failed ? <RefreshNotice code="CH-10206" title="Announcements didn’t load." body="Everything else on this page is up to date." covered={p.covered} /> : null}
       {a ? (
         <div className="ch-hn-lp">
@@ -581,7 +581,16 @@ export function HubHome({ p }: { p: HubNextProps }) {
     return (
       <EmptyState
         size="page"
-        next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
+        {...(coach && p.onCompose
+          ? {
+              // The sentence asks for an announcement first, so that is the button (EAR-C16).
+              action: (
+                <Button data-ctl="CTL-P010-114" variant="primary" leftIcon={Megaphone} onClick={p.onCompose}>
+                  Post an announcement
+                </Button>
+              ),
+            }
+          : { next: 'none' as const })} // a player's coaches post
         code={coach ? 'CH-10305' : 'CH-10306'}
         shape="rows"
         icon={Megaphone}
@@ -607,7 +616,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
   const focal = p.data.trips.error ? (
     <HubFailed title="Next trip" id="ch-hn-trip" code="CH-10207" what="travel" covered={p.covered} />
   ) : trips.length ? (
-    <TripFocal trips={trips} coach={coach} order={0} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
+    <TripFocal trips={trips} coach={coach} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
   ) : (
     <UpNextFocal days={p.data.week.error ? [] : p.data.week.days} away={coach ? null : (p.upcoming[0] ?? null)} />
   );
@@ -620,7 +629,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
     ),
     owed: coach ? (
       <SectionBoundary surface="hub.waiting" label="Waiting on" code="CH-10205">
-        <WaitingOn p={p} order={1} />
+        <WaitingOn p={p} />
       </SectionBoundary>
     ) : (
       <SectionBoundary surface="hub.queue" label="Your queue" code="CH-10205">

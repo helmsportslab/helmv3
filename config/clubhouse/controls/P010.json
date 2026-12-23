@@ -59,7 +59,8 @@
   {"id":"CTL-P010-100","page":"P010","file":"src/clubhouse/screens/hub/next/travel.tsx","element":"button","label":null,"labelTemplate":"Delete {name}","description":"\"Delete {name}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P010-101","page":"P010","file":"src/clubhouse/screens/hub/next/home.tsx","element":"button","label":null,"labelTemplate":"Delete {name}","description":"\"Delete {name}\" button: runs onDelete","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P010-102","page":"P010","file":"src/clubhouse/screens/hub/trip-travelers.tsx","element":"Button","label":"Cancel","description":"\"Cancel\" button: runs onClose","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P010-103","page":"P010","file":"src/clubhouse/screens/hub/trip-travelers.tsx","element":"Button","label":null,"labelTemplate":"{Saving…|Save travelers}","description":"\"{Saving…|Save travelers}\" button: runs submit","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P010-103","page":"P010","file":"src/clubhouse/screens/hub/trip-travelers.tsx","element":"Button","label":null,"labelTemplate":"{Saving…|Save travelers}","description":"\"{Saving…|Save travelers}\" button: runs submit","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P010-114","page":"P010","file":"src/clubhouse/screens/hub/next/home.tsx","element":"Button","label":"Post an announcement","description":"\"Post an announcement\" button: runs p.onCompose","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
   {"id":"CTL-P010-003","file":"src/clubhouse/screens/hub/TeamHub.tsx","label":"{l}","removedAt":"2026-12-10"},

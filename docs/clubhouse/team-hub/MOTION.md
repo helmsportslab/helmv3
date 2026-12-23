@@ -44,14 +44,13 @@ widen `SLIDE` with a `distance` and `tween` option or accept 12px and the spring
 | Motion | Full | Token | Fade / Off |
 | ------ | ---- | ----- | ---------- |
 | Cards enter | Each card (`.ch-hub-step`, order in `--i`) rises from `translateY(10px)` with opacity 0 → 1, 460ms, starting 60ms after the panel, 40ms apart, at most 8 steps (card 9 onward shares step 8) | `--ch-hub-cascade-start` 60ms, `--ch-hub-cascade-step` 40ms, `--ch-hub-cascade-dur` 460ms | none: cards are simply there with the panel |
-| When | On a tab switch and on first paint after loading. Not on a refresh, a Try again that succeeds on one card (that card alone rises), or a return within the same tab | — | — |
+| When | The first time a tab is shown in a visit. Not on the tab the page opens on, a return to a tab already shown, a refresh, or a Try again that succeeds on one card (that card alone rises) | — | — |
 
 ## 4. Count-ups (exception)
 
 | Motion | Full | Token | Fade / Off |
 | -------- | ------ | ------- | ------------ |
-| Entrance | 0 → value over 520ms when the tab opens, timed with the card's cascade step | `--ch-dur-reveal` 520ms | final value at once |
-| Change | old → new over 360ms when the value changes in place (acknowledge, tick, delete) | `--ch-dur-marks` 360ms | at once |
+| Change | what is on screen → new over 360ms when the value changes in place by 3 or more (acknowledge, tick, delete); a smaller change is set at once | `--ch-dur-marks` 360ms | at once |
 | Easing | Solved on `CH_EASE_IOS` (a cubic-bezier solver, not a linear tick), rounded to whole numbers, tabular figures so nothing shifts | — | — |
 | Where | Waiting on figures, read margin "X of 10", Tasks board figures, Travelers "8 of 10", countdown days | — | — |
 | A11y | The element carries the final value in `aria-label` from the first frame; the counting text is `aria-hidden` | — | — |

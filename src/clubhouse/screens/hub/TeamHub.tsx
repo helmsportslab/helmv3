@@ -124,11 +124,11 @@ export function TeamHub({
   const tripFocused = () => setTripToFocus(null);
   // The thumb moves on the press (CH-10602, now ui/Segmented's); the panel renders just behind it.
   const shownTab = useDeferredValue(tab);
-  // The tab the page opened on draws in place (src/clubhouse/AGENTS.md: no first-paint stagger); every tab shown after a
-  // change plays its rise (HubStep). Kept here, above the Swap that remounts each tab's body.
-  const [openedTab] = useState(shownTab);
-  const [tabMoved, setTabMoved] = useState(false);
-  if (!tabMoved && shownTab !== openedTab) setTabMoved(true);
+  // The tab the page opened on draws in place (src/clubhouse/AGENTS.md: no first-paint stagger). Any other plays its rise
+  // (HubStep) the first time it is shown; after that the slide is the only motion (EAR-C17). Settled once per showing and
+  // kept here, above the Swap that remounts each tab's body, so a panel never changes its mind while it is up.
+  const [showing, setShowing] = useState(() => ({ tab: shownTab, rise: false, seen: new Set([shownTab]) }));
+  if (showing.tab !== shownTab) setShowing({ tab: shownTab, rise: !showing.seen.has(shownTab), seen: new Set(showing.seen).add(shownTab) });
   // "Next up" slides the panel the way the tabs were travelled (MOTION 2): right of the old tab, in from the right.
   const [tabDir, setTabDir] = useState<1 | -1>(1);
   const [replies, setReplies] = useState(() => new Map<string, ChRsvp>());
@@ -350,6 +350,25 @@ export function TeamHub({
     // recount reads the badge context of this render; it is stable enough for a one-off.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coach, shownTab, writes]);
+
+  // Announcements does the same for ordinary posts, up to the newest one it shows: once a visit, and again only if a newer
+  // post arrives while the tab is open. A post that asks for a Got it counts until it has one.
+  const newestPost = coach || data.announcements.error ? '' : data.announcements.rows.reduce((at, a) => (a.createdAt > at ? a.createdAt : at), '');
+  const postsSeen = useRef('');
+  useEffect(() => {
+    if (shownTab !== 'ann' || !newestPost || newestPost <= postsSeen.current || !writes.markAnnouncementsSeen) return;
+    postsSeen.current = newestPost;
+    void writes
+      .markAnnouncementsSeen(newestPost)
+      .then((res) => {
+        const seen = normalise(res);
+        if (seen.success) recount();
+        else chReport(new Error(seen.error || 'announcements seen mark failed'), { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' });
+      })
+      .catch((err: unknown) => chReport(err, { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' }));
+    // recount reads the badge context of this render; it is stable enough for a one-off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestPost, shownTab, writes]);
 
   const onReply = reply;
   const onAck = ack;
@@ -618,7 +637,7 @@ export function TeamHub({
                     is whitespace in a flex row, so it is read but not drawn. */}
                 {nextBadges[k] && ' '}
                 {nextBadges[k] && (
-                  <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late || (coach && k === 'tasks') ? ' is-warn' : '')}>
+                  <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late ? ' is-warn' : '')}>
                     {nextBadges[k]!.count > 99 ? '99+' : nextBadges[k]!.count}
                   </span>
                 )}
@@ -636,7 +655,7 @@ export function TeamHub({
           <HubNext
               data={data}
               tab={shownTab}
-              rise={tabMoved || shownTab !== openedTab}
+              rise={showing.rise}
               phone={phone}
               covered={covered}
               go={pick}
