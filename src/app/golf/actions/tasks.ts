@@ -290,6 +290,82 @@ export async function uncompleteTask(taskId: string): Promise<ActionResult> {
 // ============================================================================
 
 /**
+ * Tell players a task is theirs (fire-and-forget: a failure is logged, never thrown). `playerIds` must already be checked
+ * against the task's team.
+ */
+async function notifyAssignees(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  action: 'createTask' | 'updateTask',
+  input: { taskId: string; title: string; description?: string | null; dueDate?: string | null; coachName: string | null; playerIds: string[] },
+): Promise<void> {
+  const { taskId, title, description, dueDate, playerIds } = input;
+  try {
+    const coachName = input.coachName?.trim() || 'Your Coach';
+    const formattedDue = dueDate
+      ? new Date(dueDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : null;
+
+    // Both reads are CHECKED. Discarded, a failure left the list null, the
+    // guards below fell through, and NO notification went to anyone — while
+    // the task itself was created, so the coach saw success and reasonably
+    // believed their players had been told. The surrounding try/catch never
+    // fired for it either: supabase-js RESOLVES failures rather than
+    // throwing, so only a real exception ever reached it.
+    //
+    // Still fire-and-forget: the task is real and visible in-app either
+    // way, so this logs rather than failing the action. Only the silence
+    // changes.
+    const { data: playerRows, error: playerRowsError } = await supabase
+      .from('golf_players')
+      .select('user_id')
+      .in('id', playerIds);
+
+    if (playerRowsError) {
+      await logServerError(
+        `[${action}] notification recipient lookup failed for task ${taskId}; ${playerIds.length} assignee(s) were NOT notified: ${describeError(playerRowsError)}`,
+        { action: `tasks.${action}`, featureArea: 'tasks' },
+      );
+    }
+
+    if (playerRows?.length) {
+      // SERVICE-ROLE, not the caller's client. `public.users` only allows
+      // `users_select_own` and `admin_read_all`, so a coach reading a player's row
+      // gets nothing and the player is never told. Same fix as announcements.ts.
+      // Not a privilege widening: the ids come from playerIds, checked
+      // against this team's roster by verifyPlayersOnTeam before the task was written.
+      const { data: userRows, error: userRowsError } = await createAdminClient()
+        .from('users')
+        .select('id, email')
+        // `user_id` is nullable once an account is deleted and the player's history
+        // is preserved (20260819200000). A null is not a recipient — drop it so the
+        // rest of the batch still gets notified, matching the three fan-outs in
+        // golf.ts that already do this. NOT NULL in production today, so this
+        // removes nothing yet: that is what lets it ship before the migration.
+        .in('id', playerRows.map(p => p.user_id).filter((id): id is string => Boolean(id)));
+
+      if (userRowsError) {
+        await logServerError(
+          `[${action}] notification email lookup failed for task ${taskId}; ${playerRows.length} assignee(s) were NOT notified: ${describeError(userRowsError)}`,
+          { action: `tasks.${action}`, featureArea: 'tasks' },
+        );
+      }
+
+      if (userRows) {
+        await Promise.allSettled(
+          userRows.map(u =>
+            u.email
+              ? notifyTaskAssigned(u.id, u.email, title, description || null, formattedDue, coachName, taskId)
+              : Promise.resolve()
+          )
+        );
+      }
+    }
+  } catch (notifErr) {
+    await logServerError(`[${action}] Notification error (non-fatal): ${describeError(notifErr)}`, { action: `tasks.${action}` });
+  }
+}
+
+/**
  * Create a new task and assign to players (coach only)
  */
 async function createTaskImpl(
@@ -445,71 +521,7 @@ async function createTaskImpl(
         };
       }
 
-      // Notify assigned players (fire-and-forget)
-      try {
-        const coachName = coach.full_name?.trim() || 'Your Coach';
-        const formattedDue = dueDate
-          ? new Date(dueDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-          : null;
-
-        // Both reads are CHECKED. Discarded, a failure left the list null, the
-        // guards below fell through, and NO notification went to anyone — while
-        // the task itself was created, so the coach saw success and reasonably
-        // believed their players had been told. The surrounding try/catch never
-        // fired for it either: supabase-js RESOLVES failures rather than
-        // throwing, so only a real exception ever reached it.
-        //
-        // Still fire-and-forget: the task is real and visible in-app either
-        // way, so this logs rather than failing the action. Only the silence
-        // changes.
-        const { data: playerRows, error: playerRowsError } = await supabase
-          .from('golf_players')
-          .select('user_id')
-          .in('id', assignToPlayerIds);
-
-        if (playerRowsError) {
-          await logServerError(
-            `[createTask] notification recipient lookup failed for task ${task.id}; ${assignToPlayerIds.length} assignee(s) were NOT notified: ${describeError(playerRowsError)}`,
-            { action: 'tasks.createTask', featureArea: 'tasks' },
-          );
-        }
-
-        if (playerRows?.length) {
-          // SERVICE-ROLE, not the caller's client. `public.users` only allows
-          // `users_select_own` and `admin_read_all`, so a coach reading a player's row
-          // gets nothing and the player is never told. Same fix as announcements.ts.
-          // Not a privilege widening: the ids come from assignToPlayerIds, checked
-          // against this team's roster by verifyPlayersOnTeam before the task was written.
-          const { data: userRows, error: userRowsError } = await createAdminClient()
-            .from('users')
-            .select('id, email')
-            // `user_id` is nullable once an account is deleted and the player's history
-            // is preserved (20260819200000). A null is not a recipient — drop it so the
-            // rest of the batch still gets notified, matching the three fan-outs in
-            // golf.ts that already do this. NOT NULL in production today, so this
-            // removes nothing yet: that is what lets it ship before the migration.
-            .in('id', playerRows.map(p => p.user_id).filter((id): id is string => Boolean(id)));
-
-          if (userRowsError) {
-            await logServerError(
-              `[createTask] notification email lookup failed for task ${task.id}; ${playerRows.length} assignee(s) were NOT notified: ${describeError(userRowsError)}`,
-              { action: 'tasks.createTask', featureArea: 'tasks' },
-            );
-          }
-
-          if (userRows) {
-            await Promise.allSettled(
-              userRows.map(u =>
-                u.email
-                  ? notifyTaskAssigned(u.id, u.email, title, description || null, formattedDue, coachName, task.id)
-                  : Promise.resolve()
-              )
-            );
-          }
-        }
-      } catch (notifErr) {
-        await logServerError(`[createTask] Notification error (non-fatal): ${describeError(notifErr)}`, { action: 'tasks.createTask' });
-      }
+      await notifyAssignees(supabase, 'createTask', { taskId: task.id, title, description, dueDate, coachName: coach.full_name, playerIds: assignToPlayerIds });
     }
 
     // Tasks are Team Hub’s Tasks tab; /tasks and /tasks/templates only redirect (GAP-R-14).
@@ -822,7 +834,7 @@ export async function createRecurringTask(
 const TASK_AUTHZ_UNREADABLE = "Couldn't verify your access to this task. Please try again.";
 
 type TaskAuthzResult =
-  | { ok: true; coach: { id: string; organization_id: string | null }; task: { id: string; team_id: string } }
+  | { ok: true; coach: { id: string; organization_id: string | null; full_name: string | null }; task: { id: string; team_id: string } }
   | { ok: false; error: string };
 
 async function authorizeCoachForTask(
@@ -833,7 +845,7 @@ async function authorizeCoachForTask(
 ): Promise<TaskAuthzResult> {
   const { data: coach, error: coachError } = await supabase
     .from('golf_coaches')
-    .select('id, organization_id')
+    .select('id, organization_id, full_name')
     .eq('user_id', userId)
     .single();
 
@@ -897,6 +909,109 @@ async function authorizeCoachForTask(
   if (!staffRow) return { ok: false, error: 'Not authorized for this team' };
 
   return { ok: true, coach, task };
+}
+
+export interface UpdateTaskInput {
+  title: string;
+  description: string | null;
+  /** `YYYY-MM-DD`, or null for no due date. */
+  dueDate: string | null;
+  add: string[];
+  remove: string[];
+}
+
+/**
+ * Change a task that is already given (coach only): its words, its day, and only the players named in `add` and `remove`.
+ * A player who finished it is never taken off, even when they finish while the coach is saving. Every step can run twice,
+ * so a retry after a lost answer changes nothing more and tells nobody again.
+ */
+async function updateTaskImpl(taskId: string, input: UpdateTaskInput): Promise<ActionResult> {
+  const title = input.title.trim();
+  const description = input.description?.trim() || null;
+  if (title.length < 3) return { success: false, error: 'Name the task, at least three characters.' };
+  if (anyObjectionableLanguage([title, description ?? undefined])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+  try {
+    const supabase = await createClient();
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return { success: false, error: 'Not authenticated' };
+
+    const authz = await authorizeCoachForTask(supabase, user.id, taskId, 'Only coaches can change tasks');
+    if (!authz.ok) return { success: false, error: authz.error };
+
+    // The gate proves the caller coaches this task's team; the ids to add still come from the client (see createTask).
+    const roster = await verifyPlayersOnTeam(authz.task.team_id, input.add, supabase);
+    if (!roster.ok) {
+      return {
+        success: false,
+        error: roster.reason === 'unavailable'
+          ? "Couldn't confirm your roster just now, so nothing was changed. Please try again."
+          : 'Some selected players are not on this team',
+      };
+    }
+
+    const { data: saved, error: saveError } = await supabase
+      .from('golf_tasks')
+      .update({ title, description, due_date: input.dueDate || null })
+      .eq('id', taskId)
+      .select('id');
+    if (saveError || !saved?.length) {
+      await logServerError(`[updateTask Error]: ${saveError ? describeError(saveError) : 'no row changed'}`, { action: 'tasks.updateTask' });
+      return { success: false, error: "Couldn't save the task. Please try again." };
+    }
+
+    if (input.add.length > 0) {
+      const { data: added, error: addError } = await supabase
+        .from('golf_task_assignments')
+        .upsert(
+          input.add.map((playerId) => ({ task_id: taskId, player_id: playerId, status: 'pending', created_at: new Date().toISOString() })),
+          { onConflict: 'task_id,player_id', ignoreDuplicates: true },
+        )
+        .select('player_id');
+      if (addError) {
+        await logServerError(`[updateTask add]: ${describeError(addError)}`, { action: 'tasks.updateTask' });
+        return { success: false, error: "The task's words were saved, but its players weren't. Please try again." };
+      }
+      // Only rows this call made come back, so a retry tells nobody twice.
+      const newIds = (added ?? []).map((r) => r.player_id).filter((x): x is string => Boolean(x));
+      if (newIds.length > 0) {
+        await notifyAssignees(supabase, 'updateTask', { taskId, title, description, dueDate: input.dueDate, coachName: authz.coach.full_name, playerIds: newIds });
+      }
+    }
+
+    if (input.remove.length > 0) {
+      const { error: removeError } = await supabase
+        .from('golf_task_assignments')
+        .delete()
+        .eq('task_id', taskId)
+        .in('player_id', input.remove)
+        .or('status.is.null,status.neq.completed');
+      if (removeError) {
+        await logServerError(`[updateTask remove]: ${describeError(removeError)}`, { action: 'tasks.updateTask' });
+        return { success: false, error: "The task was saved, but the players you took off are still on it. Please try again." };
+      }
+    }
+
+    if (input.add.length > 0 || input.remove.length > 0) await syncTaskStatusFromAssignments(taskId);
+
+    // Tasks are Team Hub’s Tasks tab; /tasks and /tasks/templates only redirect (GAP-R-14).
+    revalidatePath('/golf/dashboard/team-hub');
+    updateTag(CACHE_TAGS.DASHBOARD);
+    return { success: true };
+  } catch (error) {
+    await logServerError(`[updateTask Error]: ${describeError(error)}`, { action: 'tasks.updateTask' });
+    return formatSafeErrorResponse(error);
+  }
+}
+
+const observedUpdateTask = withAdminObserved(
+  'updateTask',
+  { demoSafe: true, sport: 'golf', feature: 'task_management' },
+  updateTaskImpl,
+);
+
+export async function updateTask(taskId: string, input: UpdateTaskInput): Promise<ActionResult> {
+  return observedUpdateTask(taskId, input);
 }
 
 /**

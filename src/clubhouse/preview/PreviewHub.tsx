@@ -22,6 +22,7 @@ export function PreviewHub({ data, state, tab }: { data: ChTeamHub; state?: stri
       editAnnouncement: r,
       deleteAnnouncement: r,
       assignTask: r,
+      editTask: r,
       deleteTask: r,
       planTrip: r,
       editTrip: r,

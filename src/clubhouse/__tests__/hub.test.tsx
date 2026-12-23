@@ -3100,8 +3100,8 @@ describe('Team Hub · this file', () => {
   it('102401 every catalog row of kinds 0 to 5 that is not marked preview is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
     const read = (file: string) => readFileSync(join(root, file), 'utf8');
-    // Documents' own codes (HUB-C30) are proved in its own file.
-    const own = read('src/clubhouse/__tests__/hub.test.tsx') + read('src/clubhouse/__tests__/hub-documents.test.tsx');
+    // Documents' own codes (HUB-C30) and Edit task's (HUB-C44) are proved in their own files.
+    const own = read('src/clubhouse/__tests__/hub.test.tsx') + read('src/clubhouse/__tests__/hub-documents.test.tsx') + read('src/clubhouse/__tests__/task-edit.test.tsx');
     const rows = [...read('docs/clubhouse/catalog/hub.md').matchAll(/^\|\s*(CH-10[0-5]\d\d)\s*\|.*$/gm)]
       .filter((m) => !/\|\s*preview\s*\|\s*$/.test(m[0].trim()) && !/retired/i.test(m[0]))
       .map((m) => m[1]!);

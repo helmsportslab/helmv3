@@ -111,6 +111,9 @@ const TRIPS: ChHubTrip[] = [
   },
 ];
 
+/** Who a task went to: `open` haven't finished it, `never` weren't given it. */
+const givenTo = (open: string[], never: string[] = []) => PLAYERS.filter(([id]) => !never.includes(id)).map(([id]) => ({ id, done: !open.includes(id) }));
+
 const BASE = {
   teamId: 't1',
   teamName: 'Varsity',
@@ -223,10 +226,10 @@ export const PREVIEW_HUB_COACH: ChTeamHub = {
   tasks: {
     error: false,
     rows: [
-      { id: 't4', title: 'Submit eligibility form', category: 'Compliance', description: 'Print it, sign it and hand it to the compliance office.', dueDate: '2026-10-10', due: 'Oct 10', status: 'overdue', done: [0, 6] },
-      { id: 't2', title: 'Post two practice rounds', category: 'Qualifier eligibility', description: null, dueDate: '2026-10-15', due: 'Tomorrow', status: 'pending', done: [4, 6] },
-      { id: 't1', title: 'Sign travel waiver', category: 'Carolina Fall Invitational', description: null, dueDate: '2026-10-17', due: 'Fri, Oct 17', status: 'pending', done: [3, 5] },
-      { id: 't3', title: 'Upload class schedule', category: 'Fall term', description: null, dueDate: '2026-10-01', due: 'Oct 1', status: 'completed', done: [6, 6] },
+      { id: 't4', title: 'Submit eligibility form', category: 'Compliance', description: 'Print it, sign it and hand it to the compliance office.', dueDate: '2026-10-10', due: 'Oct 10', status: 'overdue', done: [0, 6], given: givenTo(['ava', 'eli', 'jonah', 'priya', 'sofia', 'theo']) },
+      { id: 't2', title: 'Post two practice rounds', category: 'Qualifier eligibility', description: null, dueDate: '2026-10-15', due: 'Tomorrow', status: 'pending', done: [4, 6], given: givenTo(['jonah', 'priya']) },
+      { id: 't1', title: 'Sign travel waiver', category: 'Carolina Fall Invitational', description: null, dueDate: '2026-10-17', due: 'Fri, Oct 17', status: 'pending', done: [3, 5], given: givenTo(['eli', 'jonah'], ['priya']) },
+      { id: 't3', title: 'Upload class schedule', category: 'Fall term', description: null, dueDate: '2026-10-01', due: 'Oct 1', status: 'completed', done: [6, 6], given: givenTo([]) },
     ],
     older: [{ id: 't0', title: 'Return the team rain suit', category: null, description: null, dueDate: '2026-06-05', due: 'Jun 5', status: 'overdue', done: [4, 6] }],
   },

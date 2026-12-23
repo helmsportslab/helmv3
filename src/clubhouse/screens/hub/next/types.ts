@@ -36,6 +36,7 @@ export interface HubNextProps {
   taskPending: (t: ChHubTask) => boolean;
   onToggle: (t: ChHubTask, nextDone: boolean) => Promise<ServerResult>;
   onAssign?: () => void;
+  onEditTask?: (t: ChHubTask) => void;
   onDeleteTask?: (t: ChHubTask) => void;
   taskToFocus: string | null;
   /** The post Home's card opened: Announcements opens on it. */

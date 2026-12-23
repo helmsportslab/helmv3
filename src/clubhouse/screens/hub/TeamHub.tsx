@@ -28,6 +28,7 @@ import { TripEditSheet } from './trip-edit';
 import { regroup, type ChHubFileEdit } from './file-edits';
 import { FileSheet, UploadSheet, type ChHubFileEditing, type ChHubUploadPlan } from './file-sheets';
 import { TripTravelersSheet } from './trip-travelers';
+import { TaskEditSheet } from './task-edit';
 import { HubNext } from './next/HubNext';
 import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
 import { ANNOUNCEMENT_CHANGED, announcementVersion } from '@/lib/golf/announcement-version';
@@ -156,6 +157,7 @@ export function TeamHub({
   // The trip open in the edit sheet.
   const [editingTrip, setEditingTrip] = useState<ChHubTrip | null>(null);
   const [editingTravelers, setEditingTravelers] = useState<ChHubTrip | null>(null);
+  const [editingTask, setEditingTask] = useState<ChHubTask | null>(null);
   const [assign, setAssign] = useState(false);
   // A post or a task drawn the moment it is sent (F-0045), until the page's next read brings the real row.
   const [provAnns, setProvAnns] = useState<ChHubAnnouncement[]>([]);
@@ -727,6 +729,7 @@ export function TeamHub({
               taskPending={taskPending}
               onToggle={onToggle}
               onAssign={coach ? () => setAssign(true) : undefined}
+              onEditTask={coach && writes.editTask ? setEditingTask : undefined}
               onDeleteTask={coach ? (t) => askDelete({ kind: 'task', t }) : undefined}
               taskToFocus={taskToFocus}
               postToFocus={postToFocus}
@@ -783,6 +786,7 @@ export function TeamHub({
           {writes.setTripTravelers && (
             <TripTravelersSheet trip={editingTravelers} onClose={() => setEditingTravelers(null)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
           )}
+          {writes.editTask && <TaskEditSheet task={editingTask} onClose={() => setEditingTask(null)} players={data.players} playersError={data.playersError} write={writes.editTask} onDone={refresh} />}
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
           <UploadSheet files={picked} folders={folderNames} onClose={() => setPicked(null)} onSend={(plan) => void onSend(plan)} />

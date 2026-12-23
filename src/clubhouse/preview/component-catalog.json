@@ -6466,6 +6466,33 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/hub/task-edit.tsx",
+      "group": "screens",
+      "exports": [
+        "TaskEditSheet"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-builder-editor.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-time.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/recruiting.css",
+        "src/clubhouse/styles/roster.css",
+        "src/clubhouse/styles/rounds.css",
+        "src/clubhouse/styles/settings.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-live.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/hub/trip-details.tsx",
       "group": "screens",
       "exports": [
@@ -31124,6 +31151,7 @@
         "ch-hn",
         "ch-hn-1line",
         "ch-hn-acks",
+        "ch-hn-acts",
         "ch-hn-aside",
         "ch-hn-big",
         "ch-hn-card",

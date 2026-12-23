@@ -6,7 +6,7 @@ import { markTravelSeen } from '@/app/golf/actions/player-notifications';
 import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { createGolfDocument, deleteGolfDocument, getDocumentPosts, getPreviewUrl, prepareGolfDocumentUpload, replaceGolfDocumentFile, updateDocument } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
-import { completeTask, createTask, deleteTask, uncompleteTask } from '@/app/golf/actions/tasks';
+import { completeTask, createTask, deleteTask, uncompleteTask, updateTask } from '@/app/golf/actions/tasks';
 import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, setGolfTripTravelers, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import type { ChHubUrgency } from '../../data/hub';
 import type { ChTravelerClass, ChTripWindow } from '../../data/hub-shape';
@@ -19,6 +19,15 @@ export interface ChHubFileChange {
   title?: string;
   folder?: string | null;
   playersCanOpen?: boolean;
+}
+
+/** A task's new words and day, and the players put on it or taken off it (never the whole list). */
+export interface ChTaskChange {
+  title: string;
+  detail: string;
+  dueDate: string | null;
+  add: string[];
+  remove: string[];
 }
 
 /**
@@ -47,6 +56,8 @@ export interface ChHubWrites {
   editAnnouncement(id: string, input: { title: string; body: string; urgency: ChHubUrgency; requiresAck: boolean; askAgain?: boolean }): Promise<ServerResult>;
   deleteAnnouncement(id: string): Promise<ServerResult>;
   assignTask(input: { teamId: string; title: string; detail: string; dueDate: string | null; playerIds: string[] }): Promise<ServerResult>;
+  /** Changes a given task. Players who finished it are never taken off, whatever `remove` says. */
+  editTask?(id: string, change: ChTaskChange): Promise<ServerResult>;
   deleteTask(id: string): Promise<ServerResult>;
   /** Saves the itinerary; `data.id` is the new trip's, so a retry of the travelers step never saves it twice. */
   planTrip(input: ChTripInput, tell?: ChTripTell | null): Promise<ServerResult<{ id: string }>>;
@@ -173,6 +184,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   editAnnouncement: (id, i) => updateAnnouncement(id, { title: i.title.trim(), body: i.body.trim(), urgency: i.urgency, requiresAcknowledgement: i.requiresAck, ...(i.askAgain ? { askAgain: true } : {}) }),
   deleteAnnouncement: (id) => deleteAnnouncement(id),
   assignTask: (i) => createTask(i.teamId, i.title.trim(), blank(i.detail), i.dueDate ?? undefined, undefined, i.playerIds),
+  editTask: (id, c) => updateTask(id, { title: c.title.trim(), description: blank(c.detail) ?? null, dueDate: c.dueDate, add: c.add, remove: c.remove }),
   deleteTask: (id) => deleteTask(id),
   planTrip: (i, tell) =>
     createGolfTravelItinerary({

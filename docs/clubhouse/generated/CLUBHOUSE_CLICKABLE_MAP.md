@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1995 controls in 450 files; 21 forward their caller's id.
+1999 controls in 451 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1418,12 +1418,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P010 Team Hub
 
-71 controls.
+75 controls.
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 648 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 658 `Button` "{label}" (button, onClick)
+- CTL-P010-001 650 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 660 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1473,9 +1473,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 
 - CTL-P010-094 126 `button` "{title} {|{text}} {{done} of {d…" (button, onClick)
-- CTL-P010-095 161 `Button` "Delete task" (button, onClick)
-- CTL-P010-096 215 `Button` "Assign a task" (button, onClick) CH-10303
-- CTL-P010-113 292 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-120 162 `Button` "Edit task" (button, onClick)
+- CTL-P010-095 167 `Button` "Delete task" (button, onClick)
+- CTL-P010-096 222 `Button` "Assign a task" (button, onClick) CH-10303
+- CTL-P010-113 299 `button` "{Show fewer|Show all {length}}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/travel.tsx`
 
@@ -1515,6 +1516,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P010-044 1090 `button` "Assign task (Enter) (ledger)" (button)
 - CTL-P010-045 1141 `Button` "Cancel" (button, onClick)
 - CTL-P010-046 1145 `Button` "{Deleting…|{action}}" (button, onClick)
+
+### `src/clubhouse/screens/hub/task-edit.tsx`
+
+- CTL-P010-117 113 `Button` "Cancel" (button, onClick)
+- CTL-P010-118 116 `Button` "{Saving…|Save task}" (button, onClick)
+- CTL-P010-119 146 `button` "Save task (Enter in the form) (ledger)" (button)
 
 ### `src/clubhouse/screens/hub/trip-edit.tsx`
 

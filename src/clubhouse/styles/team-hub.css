@@ -1219,6 +1219,14 @@
   padding: 0 0 var(--ch-space-4);
   justify-items: start;
 }
+.ch-hn-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1);
+}
+.ch-hn-acts:empty {
+  display: none;
+}
 .ch-hn-names-line {
   margin: 0;
   color: var(--ch-hn-ink-2);

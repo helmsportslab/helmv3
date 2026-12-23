@@ -13921,6 +13921,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100628,
+    "page": "P010",
+    "category": 6,
+    "item": 28,
+    "name": "CHANGING_A_TASK_AFTER_ITS_GIVEN_FAILS",
+    "chCode": "CH-10016",
+    "meaning": "Changing a task after it’s given fails (Edit task)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100701,
     "page": "P010",
     "category": 7,

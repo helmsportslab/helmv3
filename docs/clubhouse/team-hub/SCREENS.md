@@ -33,7 +33,7 @@ About 30 states per role per width: roughly 120 light frames plus about 20 dark.
 | 3 | Any tab | press the current tab | scrolls to top |
 | 4 | Your queue (player) | Got it | Acknowledged pop, row leaves, Posts badge drops by 1 |
 | 5 | Tasks (player) | tick a task | row slides out, "Task done" toast with Undo; Undo brings it back |
-| 6 | Tasks (coach) | expand a row | "Not done yet" names, Remind, Delete task |
+| 6 | Tasks (coach) | expand a row | "Not done yet" names, Remind, Edit task, Delete task |
 | 7 | Announcements (coach) | ⋯ → Delete | confirm sheet "Players can no longer see it. This can't be undone." |
 | 8 | Documents (coach) | add a file | Uploading… bar, then the row in its folder |
 | 9 | Several failed | Try again | banner and failed cards back to skeleton, then filled |

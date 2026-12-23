@@ -5,7 +5,7 @@
  * task with its done meter, expanding to who hasn't done it and Delete. Player: To do (overdue first, then by due) and
  * Done; a tick says "… done" (useTaskSave's toast) and the row moves.
  */
-import { CircleCheck, ClipboardList, Trash2, ChevronDown } from 'lucide-react';
+import { CircleCheck, ClipboardList, Pencil, Trash2, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChHubTask } from '../../../data/hub';
 import { isProvisional } from '../../../data/hub-shape';
@@ -157,11 +157,18 @@ function CoachRow({ t, p, names, lastSeason, open, onOpen }: CoachRowProps) {
               ) : t.done && t.done[0] >= t.done[1] ? (
                 <p className="ch-hn-meta">Everyone has done it.</p>
               ) : null}
-              {p.onDeleteTask && !provisional ? (
-                <Button data-ctl="CTL-P010-095" size="sm" variant="ghost" leftIcon={Trash2} onClick={() => p.onDeleteTask!(t)}>
-                  Delete task
-                </Button>
-              ) : null}
+              <div className="ch-hn-acts">
+                {p.onEditTask && t.given && !provisional ? (
+                  <Button data-ctl="CTL-P010-120" size="sm" variant="ghost" leftIcon={Pencil} onClick={() => p.onEditTask!(t)}>
+                    Edit task
+                  </Button>
+                ) : null}
+                {p.onDeleteTask && !provisional ? (
+                  <Button data-ctl="CTL-P010-095" size="sm" variant="ghost" leftIcon={Trash2} onClick={() => p.onDeleteTask!(t)}>
+                    Delete task
+                  </Button>
+                ) : null}
+              </div>
             </div>
           )}
         </div>

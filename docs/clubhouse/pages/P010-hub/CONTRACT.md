@@ -169,6 +169,7 @@ included (101401).
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
 | 100626 | CH-10014 | `CHANGING_A_FILE_FAILS` | Changing a file's name, folder or who can open it fails |
 | 100627 | CH-10015 | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | Saving who is on a trip fails (Edit on Travelers) |
+| 100628 | CH-10016 | `CHANGING_A_TASK_AFTER_ITS_GIVEN_FAILS` | Changing a task after it’s given fails (Edit task) |
 
 ## 07 — Network / offline
 

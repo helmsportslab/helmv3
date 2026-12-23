@@ -187,6 +187,8 @@ export interface ChHubTask {
   finished?: { on: string; at: string } | null;
   /** Coach: completed out of assigned, over today's roster. `[0, 0]` when no one it was given to is on the team any more; null when that didn't load. */
   done: [number, number] | null;
+  /** Coach: who on today's roster has it, and whether they finished (Edit task). Absent when that didn't load. */
+  given?: Array<{ id: string; done: boolean }>;
 }
 
 export interface ChHubFile {
@@ -652,6 +654,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
       due: t.due_date ? f.due(t.due_date, today) : null,
       status: taskStatus(t.due_date, a, tz),
       done: assignments.error || !a ? null : [a.done, a.total],
+      ...(known ? { given: assignments.peopleByTask.get(t.id) ?? [] } : {}),
     };
   };
   const annTitles = new Map(anns.map((a) => [a.id, a.title]));
@@ -1026,6 +1029,8 @@ export async function assignmentsFor(supabase: Awaited<ReturnType<typeof createC
   const byTask = new Map<string, { done: number; total: number }>();
   /** Each player's tasks not yet completed (Home's Waiting on), from the same rows. */
   const openByPlayer = new Map<string, string[]>();
+  /** Who each task was given to, and whether they finished it (Edit task). */
+  const peopleByTask = new Map<string, Array<{ id: string; done: boolean }>>();
   for (const ids of chunkIds(taskIds)) {
     // Paged: tasks times players passes PostgREST's 1000-row cap.
     const { data, error } = await fetchAllRowsResult((from, to) =>
@@ -1033,17 +1038,18 @@ export async function assignmentsFor(supabase: Awaited<ReturnType<typeof createC
     );
     if (error) {
       log('assignments', error);
-      return { byTask, openByPlayer, error: true };
+      return { byTask, openByPlayer, peopleByTask, error: true };
     }
     for (const a of data ?? []) {
       if (active && !(a.player_id && active.has(a.player_id))) continue;
       const cur = byTask.get(a.task_id) ?? { done: 0, total: 0 };
       const finished = a.status === 'completed';
       byTask.set(a.task_id, { done: cur.done + (finished ? 1 : 0), total: cur.total + 1 });
+      if (a.player_id) (peopleByTask.get(a.task_id) ?? peopleByTask.set(a.task_id, []).get(a.task_id)!).push({ id: a.player_id, done: finished });
       if (!finished && a.player_id) (openByPlayer.get(a.player_id) ?? openByPlayer.set(a.player_id, []).get(a.player_id)!).push(a.task_id);
     }
   }
-  return { byTask, openByPlayer, error: false };
+  return { byTask, openByPlayer, peopleByTask, error: false };
 }
 
 /**
