@@ -118,7 +118,7 @@ describe('Today’s plan model', () => {
     expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[60, 'Putting rotation', 'next'], [13, 'Chip to the circle', 'later'], [7, 'Cool-down', 'later']]);
     expect(p.ends).toEqual({ from: '3:30', mid: { label: '4:30', at: 0.75 }, to: '4:50' });
     expect(coach('draft')).toMatchObject({ kind: 'plan', chip: 'Draft', href: '/golf/dashboard/practice/plan/p-today/edit' });
-    expect(coach('updated')).toMatchObject({ kind: 'plan', chip: 'Updated' });
+    expect(coach('updated')).toMatchObject({ kind: 'plan', chip: 'Edits not published' });
   });
   it('the green fill moves on as a block’s start passes, and everything is past when the day is done', () => {
     const at = (clock: string) => Date.parse(`2026-10-14T${clock}:00Z`);
@@ -144,7 +144,7 @@ describe('Today’s plan model', () => {
     expect(p).toMatchObject({ chip: null, title: 'Short-game block', place: 'Green, back', minutes: 80, label: 'Putting rotation' });
     expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[20, 'Lag ladder', 'next'], [20, 'Up and down', 'later'], [20, 'Clock drill', 'later'], [13, 'Chip to the circle', 'later'], [7, 'Cool-down', 'later']]);
     expect(p.ends).toEqual({ from: '3:30', mid: { label: '4:10', at: 0.5 }, to: '4:50' });
-    expect(player('draft')).toEqual({ kind: 'unposted', time: '3:30 PM', title: 'Short-game block' });
+    expect(player('draft')).toEqual({ kind: 'unposted', time: '3:30 PM', title: 'Short-game block', place: 'Practice green', over: false });
     expect(player('none')).toEqual({ kind: 'none' });
     expect(player('failed')).toEqual({ kind: 'failed' });
     expect(player('unavailable')).toEqual({ kind: 'hidden' });
@@ -220,7 +220,7 @@ describe('Today’s plan card', () => {
     expect(screen.getByText('Draft')).toBeTruthy();
     cleanup();
     draw('player', 'published');
-    expect(container_text()).not.toMatch(/Draft|Updated/);
+    expect(container_text()).not.toMatch(/Draft|Updated|Edits not published/);
   });
   it('empty cards: the title line and sentence by role; a coach’s action once, never a player’s', () => {
     draw('coach', 'none');
@@ -236,8 +236,8 @@ describe('Today’s plan card', () => {
     expect(screen.queryByRole('link')).toBeNull();
     cleanup();
     draw('player', 'draft');
-    expect(screen.getByText('Plan not posted yet')).toBeTruthy();
-    expect(screen.getByText('Your coach is still writing it. The blocks show here once it’s posted.')).toBeTruthy();
+    expect(screen.getByText('No plan yet')).toBeTruthy();
+    expect(screen.getByText('You’ll get an alert when your coach posts it.')).toBeTruthy();
     cleanup();
     draw('coach', 'open');
     expect(screen.getByText('No plan written yet')).toBeTruthy();

@@ -22,7 +22,7 @@ export function PreviewPracticePlan({ state, copy }: { state?: string; copy: 'co
         plan={plan}
         playerPlanId={null}
         printHref={copy === 'coach' ? '/clubhouse-preview/coachhelm-practice-print' : null}
-        coachBar={copy === 'coach' ? <CoachPlanBar status={{ planId: 'preview', title: plan.title, version: 1, status: 'draft', edited: false, seen: null }} /> : null}
+        coachBar={copy === 'coach' ? <CoachPlanBar status={{ planId: 'preview', teamId: 'preview', title: plan.title, version: 1, status: 'draft', edited: false, seen: null }} /> : null}
       />
       <PracticePlanSheet plan={plan} />
     </main>

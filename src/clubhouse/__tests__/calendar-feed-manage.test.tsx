@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Calendar, Add to calendar app: a link can be replaced or removed (swap audit section 14, D3). Both end the link the
+ * Calendar, Subscribe in your calendar app: a link can be replaced or removed (swap audit section 14, D3). Both end the link the
  * person may already have shared, so each says so and asks first; nothing is sent until they confirm.
  */
 

@@ -5,9 +5,9 @@
  * agree whatever the machine's zone. "Today" is always the view's `data.now`, never the clock.
  */
 import { formatDateOnly } from '@/lib/golf/date-only';
-import { formatClock, isoDay } from '../../lib/dates';
+import { formatClock, isoDay, zoneShortName } from '../../lib/dates';
 import { formatFixed, formatSigned, formatToPar, MINUS } from '../../lib/format';
-import type { ChTourEvent, ChTourRecord, TourFormat } from './types';
+import type { ChTourEvent, ChTourRecord, ChTourRound, TourFormat } from './types';
 import { formatPct } from './standings';
 
 /** The kit's number formatters, re-exported so a view takes every figure from here (no `.toFixed(` in a view). */
@@ -53,17 +53,27 @@ export function inDays(now: string, iso: string): string {
   return n > 0 ? `In ${n} days` : `${-n} days ago`;
 }
 
-/** "7:50 AM" from an instant, in the instant's own offset (the team's zone as the server wrote it). */
-export function tourTime(instant: string): string {
-  const m = /T(\d{2}):(\d{2})/.exec(instant);
-  if (!m) return formatClock(instant);
-  const h = Number(m[1]);
-  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+/**
+ * "7:50 AM ET": an instant on the team's own clock, with its zone. Instants are stored in UTC, so the digits as written
+ * are hours off for every US team (TRN-C31).
+ */
+export function tourTime(instant: string, timezone: string): string {
+  const zone = zoneShortName(timezone, Date.parse(instant));
+  return `${formatClock(instant, timezone)}${zone ? ` ${zone}` : ''}`;
 }
 
-/** "Tue 7:50 AM". */
-export function tourDayTime(instant: string): string {
-  return `${tourDay(instant, { weekday: 'short' })} ${tourTime(instant)}`;
+/** "Tue, Oct 20, 7:50 AM ET". */
+export function tourDayTime(instant: string, timezone: string): string {
+  return `${tourDay(isoDay(instant, timezone), { weekday: 'short', month: 'short', day: 'numeric' })}, ${tourTime(instant, timezone)}`;
+}
+
+/**
+ * "First group 9:10 AM ET", or "Shotgun 9:10 AM ET" where everyone starts at once; null when no time is set (a round with
+ * only its date is stored as midnight UTC).
+ */
+export function firstTeeLabel(startType: ChTourRound['startType'], firstTeeAt: string | null, timezone: string): string | null {
+  if (!firstTeeAt || /T00:00:00(\.000)?(\+00:00|Z)$/.test(firstTeeAt)) return null;
+  return `${startType === 'shotgun' ? 'Shotgun' : 'First group'} ${tourTime(firstTeeAt, timezone)}`;
 }
 
 /** "54 holes" for the event's rounds at its format's hole count. */
@@ -117,6 +127,21 @@ export function closeLabel(close: { round: number; live: boolean }): string {
 }
 
 /**
+ * The round a coach starts today: the first one not over on an event whose day has come and whose lineup is out, null
+ * otherwise. `resume` when it was suspended. A round left open on an earlier day never gets here (`needs_closing`).
+ */
+export function roundToStart(e: Pick<ChTourEvent, 'show' | 'lineup' | 'rounds'>): { round: number; resume: boolean } | null {
+  if (e.show !== 'today' || (e.lineup.status !== 'published' && e.lineup.status !== 'locked')) return null;
+  const next = e.rounds.find((r) => !r.cancelled && (r.status === 'upcoming' || r.status === 'suspended'));
+  return next ? { round: next.number, resume: next.status === 'suspended' } : null;
+}
+
+/** "Start round 1", or "Resume round 1" after a delay. */
+export function startLabel(start: { round: number; resume: boolean }): string {
+  return `${start.resume ? 'Resume' : 'Start'} round ${start.round}`;
+}
+
+/**
  * The coach's word for an event now, on the team's day: "Needs closing" past its day and not final, "Live now" in play
  * today, "Today" on its first day before play, else how far off it is.
  */
@@ -130,6 +155,19 @@ export function showChip(e: { show: 'upcoming' | 'today' | 'live' | 'needs_closi
 /** The player's word for an event now: a past event the coach hasn't closed is "Scores pending" (closing is the coach's job). */
 export function playerShowChip(e: { show: 'upcoming' | 'today' | 'live' | 'needs_closing' | 'final'; startDate: string }, today: string): string {
   return e.show === 'needs_closing' ? 'Scores pending' : showChip(e, today);
+}
+
+/**
+ * The team's figure for an event, one way everywhere it is drawn: the total and the finish once every round is in, and
+ * until then what is in so far with "through 2 of 3 rounds" beside it (TRN-C15). Null with nothing in.
+ */
+export function teamFigure(e: Pick<ChTourEvent, 'team' | 'finish'>): { total: number; toPar: number | null; through: string | null; place: string | null } | null {
+  const r = e.team.result;
+  const finish = e.finish ? `${e.finish.place} ${finishTeams(e.finish)}` : null;
+  if (r?.total != null) return { total: r.total, toPar: r.toPar, through: null, place: finish };
+  const t = r?.through;
+  if (!t) return null;
+  return { total: t.total, toPar: t.toPar, through: `through ${t.rounds} of ${t.of} rounds`, place: finish ?? (t.place ? `${t.place} of ${t.among} teams` : null) };
 }
 
 /**

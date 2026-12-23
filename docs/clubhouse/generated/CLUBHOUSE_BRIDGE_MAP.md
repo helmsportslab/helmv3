@@ -159,22 +159,22 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | Page | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P001 | 3 | 2 | 1 | 7 | — | 22 | 13 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 128 |
-| P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
+| P002 | 5 | 2 | 1 | 18 | 8 | 32 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 98 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
+| P006 | 10 | 6 | 3 | 15 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 186 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
-| P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
-| P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
+| P012 | 3 | 3 | — | 9 | 21 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 8 | 1 | 1 | 1 | — | 1 | 1 | 3 | 104 |
+| P013 | 6 | 13 | — | 34 | 3 | 50 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 238 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 28 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 122 |
-| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
-| P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 150 |
+| P017 | — | — | — | — | 14 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 36 |
 
 ## P001 Shell
 
@@ -378,6 +378,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 20629 | CH-2224 | 06 Server / system error | `THE_SCHEDULE_CHANGES_DONT_LOAD` | implemented | The schedule changes don't load ("Since you last looked", phone, both roles) |
 | 20630 | CH-2225 | 06 Server / system error | `WHAT_THE_COACH_IS_WAITING_ON_DOESNT` | implemented | What the coach is waiting on doesn't load (player Home, "From your coach") |
 | 20631 | CH-2226 | 06 Server / system error | `THE_PLAYERS_LIVE_READ_FAILS_AND_THIS` | implemented | The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted) |
+| 20632 | CH-2073 | 06 Server / system error | `THE_TERM_DATES_OR_A_BREAK_SAVED` | implemented | The term dates or a break saved, but the classes on the calendar could not be brought in line |
 | 20701 | CH-2970 | 07 Network / offline | `THE_SHEET_IS_OPEN_WHILE_OFFLINE` | implemented | The sheet is open while offline |
 | 20801 | — | 08 Permission / authorization | `ROLE_PICKS_THE_HOME` | implemented | /golf/dashboard hands a coach with the Clubhouse flag on Coach Home and a player with it on Player Home, and everyone else the existing GolfHelm dashboard; a session holding both profiles is treated as a coach, no session is sent to sign in, and a session with neither profile to sign up. |
 | 20802 | — | 08 Permission / authorization | `TEAM_COMES_FROM_THE_SESSION` | implemented | The team Home reads is the coach's active team or the player's own active membership, taken from the session and never from the address; with no team nothing is read and the no-team page shows (CH-2307, CH-2313), and a player membership read that fails is the error page with Try again, never the no-team page. |
@@ -740,6 +741,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60408 | CH-6308 | 04 Empty | `A_DAY_WITH_NOTHING_ON_IT` | implemented | A day with nothing on it (phone Day view) |
 | 60409 | CH-6309 | 04 Empty | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | implemented | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | 04 Empty | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | implemented | The course picker (tournament section) finds no course for the search |
+| 60411 | CH-6383 | 04 Empty | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | implemented | Practice hours: a Division III team in season with no one day off for everyone (coach) |
+| 60412 | CH-6384 | 04 Empty | `PRACTICE_HOURS_A_DIVISION_I_OR_II` | implemented | Practice hours: a Division I or II team with no season dates (coach) |
 | 60480 | CH-6380 | 04 Empty | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | implemented | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | 04 Empty | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | implemented | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | 04 Empty | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | implemented | Practice hours: nothing on the calendar this week |
@@ -819,6 +822,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60658 | CH-6024 | 06 Server / system error | `OPENING_A_FILE_ATTACHED_TO_AN_EVENT` | implemented | Opening a file attached to an event fails (the signed link can't be made, or the file has no stored copy) |
 | 60659 | CH-6214 | 06 Server / system error | `THE_TEAMS_TRIPS_DONT_LOAD` | implemented | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | 06 Server / system error | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | implemented | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
+| 60661 | CH-6026 | 06 Server / system error | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | implemented | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
+| 60662 | CH-6062 | 06 Server / system error | `LINKING_A_TRIP_TO_THE_TOURNAMENT_ON` | implemented | Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach) |
+| 60663 | CH-6063 | 06 Server / system error | `A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES` | implemented | A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses |
 | 60680 | CH-6080 | 06 Server / system error | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | implemented | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | 06 Server / system error | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | implemented | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | 06 Server / system error | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | implemented | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -883,7 +889,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 61809 | CH-6842 | 18 Accessibility | `ESCAPE_WHILE_THE_TOURNAMENT_IS_BEING_CREATED` | implemented | Escape (or the close button) while the tournament is being created: the editor stays open and says "Still creating the tournament." |
 | 61810 | CH-6843 | 18 Accessibility | `A_ROUND_DROPPED_WHERE_IT_WOULD_START` | implemented | A round dropped (or moved with Alt and an arrow) where it would start before the round ahead of it, or after the one behind: it snaps back, felt as an error, nothing asked or written. One polite line: "R2 can’t move before R1. Move R1 first." (or "R2 can’t move after R3. Move R3 first.") |
 | 61880 | CH-6880 | 18 Accessibility | `PRACTICE_HOURS_DESKTOP_IS_A_TABLE_A` | implemented | Practice hours (desktop) is a table: a row header per player, a column a day, “Week” as “20.5 of 20”, Days off; a cell over a limit carries its warning in words, never colour alone, and the warnings row names each bylaw. On the phone each player is a list item with their days as a list |
-| 61881 | CH-6881 | 18 Accessibility | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | implemented | The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week” |
+| 61881 | CH-6881 | 18 Accessibility | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | implemented | The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381), “Can’t check this week until your season dates are set” (a player: “until your coach sets the season dates”, CH-6384) or “No warnings this week” |
 | 61901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below Calendar is the phone build, never a shrunken desktop: Day with a week strip, Month and List; an event opens in a sheet and New event is a sheet. State, writes and dialogs are the desktop's. |
 | 62001 | — | 20 Keyboard / input | `KEYBOARD_SHORTCUTS` | implemented | On the desktop N opens New event (coach), T goes to today, the left and right arrows step a day, week or month (not in the agenda), and Esc closes the open panel. None of them fires while typing in a field or with a dialog open. |
 | 62101 | — | 21 Performance | `LOADER_READS_IN_THREE_ROUNDS` | implemented | The server loader reads each table once for the whole screen, in three rounds and never per event or per player: the team's zone, name and roster; then events, class schedules and (for a coach) their busy time together; then every event's replies, one read for each 200 events. A read that fails is flagged and logged, never thrown. |
@@ -1731,6 +1737,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120406 | CH-12307 | 04 Empty | `AN_IMPORT_WHERE_EVERY_CLASS_IS_ALREADY` | implemented | An import where every class is already on the schedule |
 | 120407 | — | 04 Empty | `FIRST_RUN_ONLY_WHEN_THE_READ_ANSWERED` | implemented | The first-run page (CH-12301) shows only when the classes read answered and the list is empty. A read that failed shows CH-12201 in its place, and the header keeps Import schedule and Add class (a failed read keeps the head and its primary action, owner decision 2026-10-08). Removing the last class returns to the first-run page. |
 | 120408 | CH-12308 | 04 Empty | `PHONE_NO_CLASS_MEETS_TODAY` | implemented | Phone: no class meets today |
+| 120409 | CH-12309 | 04 Empty | `THE_TERM_ON_SCREEN_HAS_NO_CLASSES` | implemented | The term on screen has no classes, and an earlier one does |
 | 120501 | CH-12101 | 05 Validation | `SAVE_WITH_NO_COURSE_CODE` | implemented | Save with no course code |
 | 120502 | CH-12102 | 05 Validation | `SAVE_WITH_NO_COURSE_NAME` | implemented | Save with no course name |
 | 120503 | CH-12103 | 05 Validation | `SAVE_WITH_NO_TERM` | implemented | Save with no term |
@@ -1750,6 +1757,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120517 | CH-12170 | 05 Validation | `AN_EXAM_ENDS_AT_OR_BEFORE_IT` | implemented | An exam ends at or before it starts |
 | 120518 | CH-12171 | 05 Validation | `AN_EXAM_IS_LONGER_THAN_4_HOURS` | implemented | An exam is longer than 4 hours |
 | 120519 | CH-12172 | 05 Validation | `AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED` | implemented | An exam's date is outside the confirmed term (classes start to exams end) |
+| 120520 | CH-12115 | 05 Validation | `A_CLASS_IN_THE_IMPORT_REVIEW_CANT` | implemented | A class in the import review can't be saved as it is: no days, no time, or an end before its start |
+| 120521 | CH-12116 | 05 Validation | `THE_IMPORTS_TERM_HAS_ALREADY_ENDED` | implemented | The import's term has already ended |
 | 120601 | CH-12001 | 06 Server / system error | `ADDING_OR_UPDATING_A_CLASS_FAILS` | implemented | Adding or updating a class fails |
 | 120602 | CH-12002 | 06 Server / system error | `A_CLASS_SAVED_BUT_DID_NOT_REACH` | implemented | A class saved but did not reach the calendar (the sync failed, threw, wrote no meetings for a class that has them, was refused offline, or was skipped because another sync was still running, as when a class is saved while an import is being put on the calendar) |
 | 120603 | CH-12003 | 06 Server / system error | `REMOVING_A_CLASS_FAILS` | implemented | Removing a class fails (the calendar removal or the delete) |
@@ -1783,7 +1792,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120902 | — | 09 Success | `THE_IMPORT_RESULT_SAYS_WHAT_REACHED_THE_CALENDAR` | implemented | The Schedule imported view says how many classes were imported and counts as on the calendar only those that can be: "3 of 4 are on your calendar and repeat weekly until Dec 15" (until each class's own term end, or "until the end of their terms, Dec 15 and May 15" when they differ), then "Not on your calendar: PHIL 150 (no meeting days) and HIST 210 (no time set). Open the class to add what's missing." It says "Adding them to your calendar…" while the sync runs, and "Some didn't reach your calendar. Use Retry sync on the Classes page." when one failed. An import where no class can be on the calendar never says they are. |
 | 121101 | CH-12501 | 11 Destructive | `REMOVE_CLASS` | implemented | Remove class |
 | 121102 | CH-12502 | 11 Destructive | `CANCEL_OR_CLOSE_A_FORM_THAT_HAS` | implemented | Cancel or close a form that has changes |
-| 121103 | CH-12503 | 11 Destructive | `DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO` | implemented | Delete all classes (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off |
+| 121103 | CH-12503 | 11 Destructive | `DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO` | implemented | Delete all classes, this term’s only (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off |
 | 121104 | CH-12504 | 11 Destructive | `START_OVER_IN_THE_IMPORT_REVIEW_ONCE` | implemented | Start over in the import review, once it holds three or more classes or one came off (an emptied review, or one or two classes as read, starts over at once) |
 | 121105 | CH-12570 | 11 Destructive | `THE_PLAYER_REMOVES_AN_EXAM` | implemented | The player removes an exam |
 | 121201 | — | 12 State preservation | `FORM_KEPT_ON_FAILURE` | implemented | A class that fails to save leaves its sheet open with every field as typed; nothing is cleared until the save lands, and the failure toast is inside the open sheet so its Retry is where the person is looking. An import that fails to save leaves the review as it was. A remove that fails leaves the question open and the class in the list. Cancel or close on a form with changes asks first (CH-12502), and each time the sheet opens it starts from the class being edited, or blank. |
@@ -1809,6 +1818,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 121805 | CH-12805 | 18 Accessibility | `THE_IMPORTS_DROP_ZONE` | implemented | The import's drop zone |
 | 121806 | — | 18 Accessibility | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | reserved | No axe violations on the six preview states (the board's Fall 2026, empty, failed, partial, no team and loading) at 1280px and 390px, run by npm run clubhouse:a11y from the entries in scripts/clubhouse/a11y.mjs. Reserved: it ran clean on 2026-09-30 (12 of 12), but it is a dev-server run, not a test, so no test names it. |
 | 121807 | CH-12870 | 18 Accessibility | `THE_CLASS_STATUS_PANEL` | implemented | The Class status panel |
+| 121808 | CH-12873 | 18 Accessibility | `CLASS_STATUS_BEFORE_THE_COACH_HAS_SET` | implemented | Class status before the coach has set the term |
 | 121901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below Classes is the phone build, never a shrunken desktop: the shell's top bar reads "Classes" with "‹ More" going back to More, the page keeps its own header, and the same classes and actions are there; the sheets are bottom sheets. Below a 1000px container the side column goes under the deck, and below 640px the deck is one column, the overview stacks and the two header buttons share the row. |
 | 122001 | — | 20 Keyboard / input | `ENTER_SAVES_AND_ESC_CLOSES` | reserved | Enter in a field of the Add or Edit form saves it (the form has a hidden submit button and the same refusals as the Save button), and Esc closes any sheet through the same path as Cancel or Close, so a form with changes asks first (CH-12502), with focus returning to what opened it. The day picker's days are native buttons with a pressed state, and the import's drop zone is a native button (CH-12805). Not tested here: no test presses Enter or Esc. |
 | 122101 | — | 21 Performance | `LOADER_READS_IN_ONE_PASS` | implemented | The server loader reads the page before first paint in one pass: the team's time zone, then the player's classes and the team's events for the week together (each limited to 500 rows). Each failed read is flagged on its own (classes.error, week.error) and logged, never thrown, so the other still shows. "Today" is the team's day in the team's zone (in the evening in New York it is already tomorrow in UTC), and the week runs Monday to Sunday around it. |
@@ -1925,6 +1935,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 130653 | CH-13017 | 06 Server / system error | `COACHHELM_READS_WRONG_ON_THE_ANALYSTS_CARD` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads: Wrong (with its reason) on the analyst's card fails |
 | 130654 | CH-13215 | 06 Server / system error | `COACHHELM_READS_THE_COACHS_TEAM_READS_PAGE` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads (`coachhelm_reads_v1`): the coach's Team reads page (`?view=team-reads`) did not load (the roster, the names or the saved reads) |
 | 130655 | CH-13216 | 06 Server / system error | `COACHHELM_READS_THE_PLAYERS_OWN_READ_ON` | deprecated | (retired 2026-12-10, with CoachHelm reads) CoachHelm reads: the player's own read on Your week did not load (their team membership or the saved read) |
+| 130656 | CH-13287 | 06 Server / system error | `PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED` | implemented | Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10) |
 | 130690 | CH-13285 | 06 Server / system error | `WHATS_NEW_ONE_OR_TWO_KINDS_DONT` | implemented | What’s new: one or two kinds don’t load (insights, patterns or the roster behind them, focus areas) while the rest answered (GAP-S-02) |
 | 130691 | CH-13286 | 06 Server / system error | `PRACTICE_ONE_PART_OF_A_PAGE_DOESNT` | implemented | Practice: one part of a page doesn’t load: the team's plan format (on a plan, or on Plan format), a saved template picked for New plan, or part of the drill bank (GAP-S-03, GAP-S-07, GAP-S-28, GAP-S-37) |
 | 130701 | CH-13901 | 07 Network / offline | `AN_INSIGHT_IS_DISMISSED` | implemented | An insight is dismissed |
@@ -2331,6 +2342,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160424 | CH-16391 | 04 Empty | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | implemented | Player event: the event has no rounds yet |
 | 160425 | CH-16392 | 04 Empty | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | implemented | Player event: the coach has shared nothing |
 | 160426 | CH-16393 | 04 Empty | `PLAYER_EVENT_THE_TEAMS_RESULT_IS_NOT` | deprecated | Retired 2026-12-03: the team’s result is the coach’s (D-85). Player event: a "Team results" section that only ever said the result was elsewhere, even with every round final |
+| 160427 | CH-16383 | 04 Empty | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | implemented | Lineup builder: a save was refused because the event changed since the page was read |
+| 160428 | CH-16384 | 04 Empty | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | implemented | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
+| 160429 | CH-16385 | 04 Empty | `LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS` | implemented | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) |
 | 160480 | CH-16380 | 04 Empty | `IMPORT_RESULTS_NONE_OF_OUR_PLAYERS_ARE` | implemented | Import results: none of our players are in the file, or the file has team scores only |
 | 160481 | CH-16381 | 04 Empty | `ENTER_HOLES_NO_GRID_FOR_THE_ROUND` | implemented | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) |
 | 160482 | CH-16382 | 04 Empty | `LINEUP_BUILDER_THE_LINEUPS_LOCK_TIME_HAS` | implemented | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) |
@@ -2354,7 +2368,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160614 | CH-16051 | 06 Server / system error | `CANCEL_TOURNAMENT_CONFIRMED_ON_THE_DESK` | implemented | Cancel tournament confirmed on the desk (CH-16551) |
 | 160615 | CH-16052 | 06 Server / system error | `RESTORE_TOURNAMENT_ON_THE_DESK` | implemented | Restore tournament on the desk |
 | 160616 | CH-16053 | 06 Server / system error | `STOP_TRACKING_REFUSED_THE_RESULTS_ARE_OFFICIAL` | implemented | Stop tracking refused: the results are official |
-| 160617 | CH-16253 | 06 Server / system error | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | implemented | Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5) |
+| 160617 | CH-16253 | 06 Server / system error | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | implemented | The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`) |
 | 160618 | CH-16038 | 06 Server / system error | `LINK_ROUNDS_LINKING_A_GOLFHELM_ROUND_TO` | implemented | Link rounds: linking a GolfHelm round to an event round fails or is refused |
 | 160619 | CH-16039 | 06 Server / system error | `LINK_ROUNDS_NOT_A_TOURNAMENT_ROUND_FAILS` | implemented | Link rounds: "Not a tournament round" fails |
 | 160620 | CH-16060 | 06 Server / system error | `EDIT_EVENT_THE_SAVE_IS_REFUSED` | implemented | Edit event: the save is refused (stale, a round with scores, an out-of-order round, not a coach) |
@@ -2376,6 +2390,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160636 | CH-16024 | 06 Server / system error | `EVENT_DESK_SAVING_THE_FIELD_TYPED_BY` | implemented | Event desk: saving the field typed by hand fails or is refused (the results are official, more round totals than rounds, a team row that isn’t the event’s) |
 | 160637 | CH-16073 | 06 Server / system error | `LIVE_ROUND_SWAPPING_A_PLAYER_AFTER_THE` | implemented | Live round: swapping a player after the lineup locked fails or is refused (the round has started, the player isn’t in its lineup or already is, substitutions off) |
 | 160638 | CH-16074 | 06 Server / system error | `EVENT_DESK_MARKING_THE_RESULTS_OFFICIAL_OR` | implemented | Event desk: marking the results official, or reopening them, fails or is refused (a round that counts isn’t final, no reason given) |
+| 160639 | CH-16040 | 06 Server / system error | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | implemented | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
 | 160680 | CH-16080 | 06 Server / system error | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | implemented | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |
 | 160681 | CH-16081 | 06 Server / system error | `ENTER_HOLES_SAVING_THE_GRID_FAILS_OR` | implemented | Enter holes: saving the grid fails or is refused |
 | 160682 | CH-16082 | 06 Server / system error | `EXPORT_RESULTS_FAILS_THE_BROWSER_REFUSED_THE` | implemented | Export results fails: the browser refused the file (launch readiness F-02) |
@@ -2387,7 +2402,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160801 | CH-16609 | 08 Permission / authorization | `THE_COACH_HAS_NO_TEAM_OR_LOST` | implemented | Live: the coach has no active team, or a team they may not read (GAP-S-12) |
 | 160980 | — | 09 Success | `EXPORT_RESULTS_LANDED` | implemented | An export of an event's results that lands says so in a toast ("Results exported · 12 teams, 5 players") with the success haptic: a download on a computer, the share sheet on a phone. |
 | 160981 | — | 09 Success | `LINEUP_B_TEAM_SAVED` | implemented | A lineup saved with a B team sends each B player as an individual of squad B with their spot, and the B alternate; the A entries go as before. Before held migration 20261116091000 a B entry is refused ('A B team arrives with the next update. Nothing was saved.') and nothing is written. |
-| 161001 | CH-16920 | 10 Warning | `EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS` | implemented | Event desk: the host's published number differs from our scorecard (`officialTotal` set and unequal) |
+| 161001 | CH-16920 | 10 Warning | `EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS` | deprecated | Retired 2026-12-23: replaced by the Official results link. The app never holds the host's own numbers, so no event could show the note that the two differ |
 | 161002 | CH-16665 | 10 Warning | `A_ROUNDS_SHARING_WAS_CHANGED_30_TIMES` | implemented | A round's sharing was changed 30 times (slice 2) |
 | 161101 | CH-16550 | 11 Destructive | `STOP_TRACKING_FROM_THE_DESKS_TOURNAMENT_MENU` | implemented | Stop tracking, from the desk's tournament menu (P-5) |
 | 161102 | CH-16551 | 11 Destructive | `CANCEL_TOURNAMENT_FROM_THE_DESKS_TOURNAMENT_MENU` | implemented | Cancel tournament, from the desk's tournament menu (P-5; the calendar's CH-6541) |
@@ -2432,6 +2447,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170510 | CH-17115 | 05 Validation | `PUBLISHING_IS_HELD_BY_PROBLEMS_IN_THE` | implemented | Publishing is held by problems in the plan |
 | 170511 | CH-17116 | 05 Validation | `AN_EMPTY_PLAN_IS_PUBLISHED` | implemented | An empty plan is published |
 | 170512 | CH-17117 | 05 Validation | `A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED` | implemented | A cancelled practice's plan is published |
+| 170513 | CH-17118 | 05 Validation | `A_PLAYER_AT_THE_PRACTICE_IS_IN` | implemented | A player at the practice is in no pairing of a Course block |
+| 170514 | CH-17119 | 05 Validation | `A_PLAN_CANT_TURN_OVER_TO_ITS` | implemented | A plan can't turn over to its other layout |
 | 170601 | CH-17001 | 06 Server / system error | `A_PLAN_SAVE_FAILS` | implemented | A plan save fails |
 | 170602 | CH-17002 | 06 Server / system error | `PUBLISHING_A_PLAN_FAILS` | implemented | Publishing a plan fails |
 | 170603 | CH-17003 | 06 Server / system error | `REPUBLISHING_A_PLAN_FAILS` | implemented | Republishing a plan fails |

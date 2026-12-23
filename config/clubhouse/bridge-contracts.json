@@ -2175,6 +2175,17 @@
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
+    "id": 20632,
+    "page": "P002",
+    "category": 6,
+    "item": 32,
+    "name": "THE_TERM_DATES_OR_A_BREAK_SAVED",
+    "chCode": "CH-2073",
+    "meaning": "The term dates or a break saved, but the classes on the calendar could not be brought in line",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/home.md"
+  },
+  {
     "id": 20701,
     "page": "P002",
     "category": 7,
@@ -6148,6 +6159,28 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60411,
+    "page": "P006",
+    "category": 4,
+    "item": 11,
+    "name": "PRACTICE_HOURS_A_DIVISION_III_TEAM_IN",
+    "chCode": "CH-6383",
+    "meaning": "Practice hours: a Division III team in season with no one day off for everyone (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60412,
+    "page": "P006",
+    "category": 4,
+    "item": 12,
+    "name": "PRACTICE_HOURS_A_DIVISION_I_OR_II",
+    "chCode": "CH-6384",
+    "meaning": "Practice hours: a Division I or II team with no season dates (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60480,
     "page": "P006",
     "category": 4,
@@ -7017,6 +7050,39 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60661,
+    "page": "P006",
+    "category": 6,
+    "item": 61,
+    "name": "AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE",
+    "chCode": "CH-6026",
+    "meaning": "An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60662,
+    "page": "P006",
+    "category": 6,
+    "item": 62,
+    "name": "LINKING_A_TRIP_TO_THE_TOURNAMENT_ON",
+    "chCode": "CH-6062",
+    "meaning": "Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60663,
+    "page": "P006",
+    "category": 6,
+    "item": 63,
+    "name": "A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES",
+    "chCode": "CH-6063",
+    "meaning": "A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60680,
     "page": "P006",
     "category": 6,
@@ -7774,7 +7840,7 @@
     "item": 81,
     "name": "THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE",
     "chCode": "CH-6881",
-    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week”",
+    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381), “Can’t check this week until your season dates are set” (a player: “until your coach sets the season dates”, CH-6384) or “No warnings this week”",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -17205,6 +17271,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120409,
+    "page": "P012",
+    "category": 4,
+    "item": 9,
+    "name": "THE_TERM_ON_SCREEN_HAS_NO_CLASSES",
+    "chCode": "CH-12309",
+    "meaning": "The term on screen has no classes, and an earlier one does",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120501,
     "page": "P012",
     "category": 5,
@@ -17414,6 +17491,28 @@
     "name": "AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED",
     "chCode": "CH-12172",
     "meaning": "An exam's date is outside the confirmed term (classes start to exams end)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120520,
+    "page": "P012",
+    "category": 5,
+    "item": 20,
+    "name": "A_CLASS_IN_THE_IMPORT_REVIEW_CANT",
+    "chCode": "CH-12115",
+    "meaning": "A class in the import review can't be saved as it is: no days, no time, or an end before its start",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120521,
+    "page": "P012",
+    "category": 5,
+    "item": 21,
+    "name": "THE_IMPORTS_TERM_HAS_ALREADY_ENDED",
+    "chCode": "CH-12116",
+    "meaning": "The import's term has already ended",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -17800,7 +17899,7 @@
     "item": 3,
     "name": "DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO",
     "chCode": "CH-12503",
-    "meaning": "Delete all classes (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
+    "meaning": "Delete all classes, this term’s only (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -18093,6 +18192,17 @@
     "name": "THE_CLASS_STATUS_PANEL",
     "chCode": "CH-12870",
     "meaning": "The Class status panel",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 121808,
+    "page": "P012",
+    "category": 18,
+    "item": 8,
+    "name": "CLASS_STATUS_BEFORE_THE_COACH_HAS_SET",
+    "chCode": "CH-12873",
+    "meaning": "Class status before the coach has set the term",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -19340,6 +19450,17 @@
     "chCode": "CH-13216",
     "meaning": "(retired 2026-12-10, with CoachHelm reads) CoachHelm reads: the player's own read on Your week did not load (their team membership or the saved read)",
     "status": "deprecated",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
+    "id": 130656,
+    "page": "P013",
+    "category": 6,
+    "item": 56,
+    "name": "PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED",
+    "chCode": "CH-13287",
+    "meaning": "Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10)",
+    "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
@@ -23695,6 +23816,39 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160427,
+    "page": "P016",
+    "category": 4,
+    "item": 27,
+    "name": "LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE",
+    "chCode": "CH-16383",
+    "meaning": "Lineup builder: a save was refused because the event changed since the page was read",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160428,
+    "page": "P016",
+    "category": 4,
+    "item": 28,
+    "name": "LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR",
+    "chCode": "CH-16384",
+    "meaning": "Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160429,
+    "page": "P016",
+    "category": 4,
+    "item": 29,
+    "name": "LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS",
+    "chCode": "CH-16385",
+    "meaning": "Lineup builder: the linked qualifier’s read fails (`errors.qualifier`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160480,
     "page": "P016",
     "category": 4,
@@ -23954,7 +24108,7 @@
     "item": 17,
     "name": "HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED",
     "chCode": "CH-16253",
-    "meaning": "Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5)",
+    "meaning": "The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
@@ -24190,6 +24344,17 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160639,
+    "page": "P016",
+    "category": 6,
+    "item": 39,
+    "name": "LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS",
+    "chCode": "CH-16040",
+    "meaning": "Link rounds: \"Link 8 sure matches\" links none of them, or its Undo leaves some linked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160680,
     "page": "P016",
     "category": 6,
@@ -24321,8 +24486,8 @@
     "item": 1,
     "name": "EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS",
     "chCode": "CH-16920",
-    "meaning": "Event desk: the host's published number differs from our scorecard (`officialTotal` set and unequal)",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-23: replaced by the Official results link. The app never holds the host's own numbers, so no event could show the note that the two differ",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
@@ -24754,6 +24919,28 @@
     "name": "A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED",
     "chCode": "CH-17117",
     "meaning": "A cancelled practice's plan is published",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170513,
+    "page": "P017",
+    "category": 5,
+    "item": 13,
+    "name": "A_PLAYER_AT_THE_PRACTICE_IS_IN",
+    "chCode": "CH-17118",
+    "meaning": "A player at the practice is in no pairing of a Course block",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170514,
+    "page": "P017",
+    "category": 5,
+    "item": 14,
+    "name": "A_PLAN_CANT_TURN_OVER_TO_ITS",
+    "chCode": "CH-17119",
+    "meaning": "A plan can't turn over to its other layout",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },

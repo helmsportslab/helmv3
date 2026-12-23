@@ -1,7 +1,8 @@
 'use client';
 
 import { OUTBOX_PREFIX, outboxConversations, readOutbox, waitingEntries } from '@/lib/golf/message-outbox';
-import { CH_KEPT_PREFIX, readKept, refusedScores, sendKeptScores } from './kept-scores';
+import { CH_KEPT_PREFIX, keptKey, keptPlans, readKept, refusedScores, staleScores } from './kept-scores';
+import { readTicks, restoreTick, sendKeptTicks, staleTicks, tickKey } from './kept-ticks';
 import { CH_DRAFT_PREFIX, clearAllLocalDrafts } from './use-local-draft';
 
 /**
@@ -10,12 +11,14 @@ import { CH_DRAFT_PREFIX, clearAllLocalDrafts } from './use-local-draft';
  * that only runs out deletes nothing unsent: it stays under that person's id, shown to and sent for nobody else, and is
  * theirs again when they sign in.
  *
- * Unsent here means messages in the outbox (`golf.outbox:v1:<user>:`) and Practice scores kept for want of signal
- * (`ch-kept-scores:v1:<user>:`). Rounds have their own queue and rules (OfflineSync) and are not touched.
+ * Unsent here means messages in the outbox (`golf.outbox:v1:<user>:`) and what Practice kept for want of signal:
+ * scores (`ch-kept-scores:v1:<user>:`) and marks on own work and make-ups (`kept-ticks.ts`). Rounds have their own queue and rules (OfflineSync) and are not touched.
  */
 export interface Unsent {
   messages: number;
   scores: number;
+  /** Own work and make-ups a player marked. */
+  marks: number;
   /** How many of them would still send themselves later. The rest were refused and need the person. */
   waiting: number;
 }
@@ -61,33 +64,32 @@ function sweep(kind: 'localStorage' | 'sessionStorage', match: (key: string) => 
   }
 }
 
-const keptKeysOf = (userId: string): string[] => {
-  try {
-    return storageKeys(window.localStorage).filter((k) => k.startsWith(`${CH_KEPT_PREFIX}${userId}:`));
-  } catch {
-    return [];
-  }
-};
-
-function countUnsent(userId: string, scoreKeys: readonly string[]): Unsent | null {
+function countUnsent(userId: string): Unsent | null {
   const messages = outboxConversations(userId).reduce((n, c) => n + readOutbox(userId, c).length, 0);
-  const kept = scoreKeys.reduce((n, k) => n + readKept(k).length, 0);
-  const refused = scoreKeys.reduce((n, k) => n + refusedScores(k).length, 0);
-  if (!messages && !kept && !refused) return null;
-  return { messages, scores: kept + refused, waiting: waitingEntries(userId).length + kept };
+  const keys = keptPlans(userId).map((p) => keptKey(userId, p));
+  const total = (read: (key: string | null) => unknown[]) => keys.reduce((n, k) => n + read(k).length, 0);
+  const kept = total(readKept);
+  // Refused, or waited more than a week: neither sends by itself, and neither is dropped unasked.
+  const scores = kept + total(refusedScores) + total(staleScores);
+  const ticks = readTicks(tickKey(userId)).length;
+  const marks = ticks + staleTicks(tickKey(userId)).length;
+  if (!messages && !scores && !marks) return null;
+  return { messages, scores, marks, waiting: waitingEntries(userId).length + kept + ticks };
 }
 
-async function sendScores(keys: readonly string[], userId: string): Promise<void> {
-  const { recordDrillScore } = await import('@/app/golf/actions/practice-scores');
-  for (const key of keys) {
-    const planId = key.slice(`${CH_KEPT_PREFIX}${userId}:`.length);
-    await sendKeptScores(key, async ({ blockId, drillId, playerId, value, keptAt }) => {
-      const r = await recordDrillScore({ planId, blockId, drillId, playerId, value, keptAt, sentAt: Date.now(), writerId: userId });
-      // Someone else is signed in by now: it stays here for its writer, like one with no signal.
-      if (!r.success && r.notWriter) return { status: 'offline' };
-      return r.success ? { status: 'sent', id: r.id } : { status: 'refused', error: r.error ?? 'Couldn’t save the score.' };
-    });
-  }
+async function sendScores(userId: string): Promise<void> {
+  const plans = keptPlans(userId);
+  if (!plans.length) return;
+  const { sendPlanScores } = await import('./send-kept-scores');
+  for (const plan of plans) await sendPlanScores(userId, plan);
+}
+async function sendMarks(userId: string): Promise<void> {
+  const key = tickKey(userId);
+  if (!readTicks(key).length) return;
+  const { sendTick } = await import('./send-kept-ticks');
+  const { refused } = await sendKeptTicks(key, (t) => sendTick(userId, t));
+  // Sending forgets a refused mark because Practice says it at once. Here nothing has yet, so it goes back to be asked about.
+  for (const { error: _said, ...tick } of refused) restoreTick(key, tick);
 }
 async function sendMessages(userId: string): Promise<void> {
   const { drainMessageOutbox } = await import('@/hooks/golf/use-golf-messages');
@@ -96,15 +98,14 @@ async function sendMessages(userId: string): Promise<void> {
 
 /** Sends what this person has waiting, for a few seconds at most, and answers what is still here (null: nothing). */
 export async function sendUnsent(userId: string): Promise<Unsent | null> {
-  const scoreKeys = keptKeysOf(userId);
-  const before = countUnsent(userId, scoreKeys);
+  const before = countUnsent(userId);
   if (!before || !before.waiting || navigator.onLine === false) return before;
   host?.sending?.(before);
-  const sends = Promise.allSettled([waitingEntries(userId).length ? sendMessages(userId) : null, sendScores(scoreKeys, userId)]);
+  const sends = Promise.allSettled([waitingEntries(userId).length ? sendMessages(userId) : null, sendScores(userId), sendMarks(userId)]);
   let timer = 0;
   await Promise.race([sends, new Promise((done) => (timer = window.setTimeout(done, CH_SEND_BEFORE_SIGN_OUT_MS)))]);
   window.clearTimeout(timer);
-  return countUnsent(userId, scoreKeys);
+  return countUnsent(userId);
 }
 
 /** Session keys that belong to this device or this launch, not to what someone typed or opened. */
@@ -126,6 +127,6 @@ export function forgetTypedWork(userId: string | null, { unsent }: { unsent: boo
     return;
   }
   const gone = [`${CH_DRAFT_PREFIX}${userId}:`, ...(unsent ? [`${OUTBOX_PREFIX}${userId}:`, `${CH_KEPT_PREFIX}${userId}:`] : [])];
-  const own = new Set([`ch.msg.unread.${userId}`, `ch.msg.safety.${userId}`]);
+  const own = new Set([`ch.msg.unread.${userId}`, `ch.msg.safety.${userId}`, ...(unsent ? [tickKey(userId)] : [])]);
   sweep('localStorage', (k) => own.has(k) || gone.some((p) => k.startsWith(p)));
 }

@@ -10,17 +10,20 @@ import { Button } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
+import { isNoSignal } from '../../lib/kept-scores';
+import { dropTick, keepTick, restoreTick, sameTick, tickDone, tickKey, useKeptTicks } from '../../lib/kept-ticks';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { useRefresh } from '../../lib/use-refresh';
 import '../../styles/practice-followup.css';
+import { KeptLine } from './KeptSender';
 
 /**
  * RULES F4, the player's side: each make-up their coach sent, on Practice home ("Make-up · due Fri"), with what to do and
  * Mark done. There is no page of its own: the card is the make-up. `items` null: the read failed, so the section says the
  * make-ups didn't load (CH-17215) instead of leaving them off as if there were none.
  */
-export function MakeupCards({ items, preview = false }: { items: ChMyMakeup[] | null; preview?: boolean }) {
+export function MakeupCards({ items, userId = null, preview = false }: { items: ChMyMakeup[] | null; /** Who is signed in; null keeps nothing on the phone. */ userId?: string | null; preview?: boolean }) {
   const phone = useChPhone();
   const { refresh, refreshing } = useRefresh();
   if (items === null) {
@@ -37,33 +40,46 @@ export function MakeupCards({ items, preview = false }: { items: ChMyMakeup[] | 
       <h2 id="ch-prc-mk">Make-ups</h2>
       <div className={'ch-prc-mk' + (phone ? ' is-phone' : '')}>
         {items.map((m) => (
-          <MakeupCard key={m.id} item={m} preview={preview} />
+          <MakeupCard key={m.id} item={m} userId={userId} preview={preview} />
         ))}
       </div>
     </section>
   );
 }
 
-function MakeupCard({ item, preview }: { item: ChMyMakeup; preview: boolean }) {
+function MakeupCard({ item, userId, preview }: { item: ChMyMakeup; userId: string | null; preview: boolean }) {
   const router = useRouter();
   const toast = useToast();
-  const [done, setDone] = useState(item.done);
+  const key = tickKey(userId);
+  const tick = { kind: 'makeup' as const, planId: item.id, blockId: null };
+  const ticks = useKeptTicks(key);
+  const kept = ticks.kept.find((t) => sameTick(t, tick));
+  const [opened] = useState(() => Date.now());
+  // What a tap here has saved: over what the page read.
+  const [saved, setSaved] = useState<{ done: boolean; at: number } | null>(null);
+  const done = tickDone(ticks, tick, saved, opened, item.done);
   const [busy, setBusy] = useState(false);
   const mark = async (next: boolean) => {
-    if (preview) return setDone(next);
+    if (preview) return setSaved({ done: next, at: Date.now() });
     setBusy(true);
-    const r = await completePracticeMakeup({ planId: item.id, done: next }).catch((err: unknown) => {
+    // Off the phone while this one is out, so an older tick can't be sent over it.
+    const before = dropTick(key, tick);
+    const r = await completePracticeMakeup({ planId: item.id, done: next, writerId: userId ?? undefined }).catch((err: unknown) => {
+      if (isNoSignal(err) && keepTick(key, { ...tick, done: next, label: item.title })) return null;
       chReport(err, { surface: 'practice.makeups', action: 'practice.makeupDone', severity: 'medium' });
       return { success: false as const, error: 'Couldn’t mark the make-up done. Try again.' };
     });
     setBusy(false);
+    // Kept on this phone: the card reads as marked and says so. No haptic, because nothing is saved yet.
+    if (!r) return;
     if (!r.success) {
+      restoreTick(key, before);
       haptic('error');
       return toast({ tone: 'error', code: 'CH-17010', title: r.error ?? 'Couldn’t mark the make-up done. Try again.' });
     }
     // The write landed: its outcome is the key's one haptic, so the key itself stays silent (no feel).
     haptic('success');
-    setDone(next);
+    setSaved({ done: next, at: Date.now() });
     router.refresh();
   };
   return (
@@ -89,6 +105,7 @@ function MakeupCard({ item, preview }: { item: ChMyMakeup; preview: boolean }) {
           ))}
         </ol>
       )}
+      {kept && <KeptLine />}
       {done ? (
         <Button data-ctl="CTL-P017-109" variant="ghost" size="sm" leftIcon={RotateCcw} busy={busy} onClick={() => void mark(false)} className="ch-prc-mk__go">
           Not done yet
