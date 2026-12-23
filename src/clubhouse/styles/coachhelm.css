@@ -707,6 +707,12 @@
   min-width: 0;
   order: -1;
 }
+/* On a desk the coach's switch is the search field's height beside it, 36. */
+.ch-hsw[data-ch-switch='coach']:not(.is-phone) .ch-seg__b {
+  height: calc(30 * var(--ch-type-k));
+  font: var(--ch-type-14-strong);
+  line-height: var(--ch-lead-tight);
+}
 .ch-hsw > [data-ch-strip] {
   flex-wrap: nowrap;
   justify-content: flex-start;

@@ -1,5 +1,6 @@
 'use client';
 
+import { CoachHelmSwitchStrip } from '../screens/coachhelm/SwitchStrip';
 import { revealMode, setRevealMode } from '../screens/coachhelm/chat/reveal';
 import type { UIMessage } from 'ai';
 import { useEffect, useMemo, useState } from 'react';
@@ -274,8 +275,15 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
  * of these, own and ownwait (their own question answered, and on its way), low, out and ownout (the week's Ask word, and out of it on the home and in a thread), nofocus. Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
-  if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} look={props.look} />;
-  return <PreviewAskStill {...props} />;
+  const ask = props.state === 'play' ? <PreviewAskPlay name={props.kind} role={props.role} look={props.look} /> : <PreviewAskStill {...props} />;
+  if (props.role === 'player') return ask;
+  // The route's switch, so the preview's top bar is the app's (routes/coachhelm.tsx).
+  return (
+    <>
+      <CoachHelmSwitchStrip who="coach" active="ask" />
+      {ask}
+    </>
+  );
 }
 
 /** What the player's route reads (`loadAskPlayer`): their own name, focus and allowance; no roster, pulse, digest, facts or chats. */
