@@ -63,6 +63,11 @@ interface ClassFormData {
   credits: number | null;
   semester: string;
   semesterStartDate?: string; // Custom semester start date (YYYY-MM-DD)
+  /**
+   * The day a change starts (YYYY-MM-DD): meetings before it are left as they were held, and none is added there (CAL-C77). Left out, the whole
+   * term is written. Unlike `semesterStartDate` it never moves the class to another term, so it holds in a term's last weeks too.
+   */
+  keepBefore?: string;
   color: string;
   notes: string;
   /**
@@ -247,6 +252,8 @@ async function syncClassCore(
     // value and let parseSemesterDates' range validation plus the hard cap
     // in `meetingDates` bound the generation.
     const semester = ownedClass.semester ?? classData.semester;
+    const keepBefore = classData.keepBefore ?? '';
+    if (keepBefore && !/^\d{4}-\d{2}-\d{2}$/.test(keepBefore)) return { success: false, error: 'The day a change starts must look like YYYY-MM-DD.' };
     if (!classWindow(semester, NO_TEAM_DATES, classData.semesterStartDate)) {
       return { success: false, error: 'Could not determine semester dates. Please set a semester start date.' };
     }
@@ -356,6 +363,7 @@ async function syncClassCore(
     const dates = meetingDates(dayNumbers, semesterDates, context.dates.breaks);
     if (!dates) return { success: false, error: 'Semester range too large' };
     for (const dateStr of dates) {
+      if (dateStr < keepBefore) continue;
       desiredByDate.set(dateStr, {
         team_id: teamId,
         title,
@@ -399,6 +407,7 @@ async function syncClassCore(
     const staleIds: string[] = [];
     for (const row of (existingRows ?? []) as ExistingClassEventRow[]) {
       const key = localDateKey(row.start_time, tzOffset ?? 0);
+      if (key < keepBefore) continue;
       if (desiredByDate.has(key) && !matchedByDate.has(key)) {
         matchedByDate.set(key, row);
       } else {
@@ -478,7 +487,8 @@ async function syncClassCore(
 
     // Nothing wrong happened, and nothing landed on the calendar. Say so
     // explicitly — see `noMeetings` on CalendarSyncResult.
-    const noMeetings = desiredByDate.size === 0;
+    // A change that starts after the last meeting leaves the ones already held: not a class that missed the calendar.
+    const noMeetings = desiredByDate.size === 0 && !(keepBefore && dates.length > 0);
     const noMeetingsReason = !noMeetings
       ? undefined
       : dayNumbers.size === 0

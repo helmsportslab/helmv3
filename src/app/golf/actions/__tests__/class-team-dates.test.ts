@@ -140,6 +140,46 @@ describe('a class put on the calendar follows the team’s term and breaks (clas
   });
 });
 
+describe('a change of time once the term has begun (CAL-C77, classes-23)', () => {
+  const times = () => Object.fromEntries(db.tables.golf_events!.map((r) => [dayOf(r.start_time), timeOf(r.start_time)]));
+
+  it('from a day on, the meetings before it keep the time they were held at', async () => {
+    await sync({ start_time: '10:00', end_time: '10:50' });
+    const before = times();
+    expect((await sync({ start_time: '11:00', end_time: '11:50', keepBefore: '2026-10-15' })).success).toBe(true);
+    const after = times();
+    expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+    for (const [day, time] of Object.entries(after)) expect([day, time]).toEqual([day, day < '2026-10-15' ? '10:00' : '11:00']);
+  });
+
+  it('a day dropped from then on keeps its earlier meetings, and a day added gets none before', async () => {
+    await sync();
+    await sync({ days: ['F'], keepBefore: '2026-10-15' });
+    const on = days();
+    expect(on).toContain('2026-10-12');
+    expect(on).toContain('2026-10-14');
+    expect(on).not.toContain('2026-10-09');
+    expect(on).toContain('2026-10-16');
+    expect(on).not.toContain('2026-10-19');
+  });
+
+  it('works in the last weeks of a term, with no meeting left it is not a failure, and a day that is no date is refused', async () => {
+    await sync({ start_time: '10:00', end_time: '10:50' });
+    await sync({ start_time: '11:00', end_time: '11:50', keepBefore: '2026-12-01' });
+    expect(times()['2026-11-30']).toBe('10:00');
+    expect(times()['2026-12-02']).toBe('11:00');
+    expect(await sync({ days: ['M'], keepBefore: '2026-12-03' })).toMatchObject({ success: true });
+    expect((await sync({ keepBefore: '2026-12-03' }) as { noMeetings?: boolean }).noMeetings).toBeUndefined();
+    expect((await sync({ keepBefore: 'soon' })).success).toBe(false);
+  });
+
+  it('with no day given the whole term changes', async () => {
+    await sync({ start_time: '10:00', end_time: '10:50' });
+    await sync({ start_time: '11:00', end_time: '11:50' });
+    expect(new Set(Object.values(times()))).toEqual(new Set(['11:00']));
+  });
+});
+
 describe('saving a term or a break rebuilds the classes from today on (classes-02)', () => {
   const start = async () => {
     db.tables.golf_team_terms = [];

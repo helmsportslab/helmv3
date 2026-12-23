@@ -6,7 +6,7 @@ import { heldTable } from '@/lib/supabase/held-table';
 import { generateClassColor } from '@/lib/utils/schedule-parser';
 import { chReport } from '../../lib/track';
 import type { ServerResult } from '../../lib/use-action';
-import { classNameOf, hasTime, importKey, sortDays, timesFault, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
+import { classNameOf, hasTime, importKey, inputOf, sortDays, timesFault, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { readScheduleLive, type ChReadResult, type ChReadSource } from './import-read';
 import { pluralWord } from '../../lib/plural';
 
@@ -33,6 +33,12 @@ export interface ChRemoveAllData {
   offCalendar: string[];
 }
 
+/** Where a sync starts: `semesterStartDate` is the first day of a class imported mid-term, `keepBefore` the day a change starts, leaving the meetings held before it. Neither: the whole term. */
+export interface ChSyncFrom {
+  semesterStartDate?: string;
+  keepBefore?: string;
+}
+
 export interface ChClassesWrites {
   /** Insert (`editing` null, as the row `newId`) or update a class row. Returns the row as stored. A retry with the same `newId` finds the row its first attempt stored. */
   save(input: ChClassInput, editing: ChClass | null, newId: string): Promise<ServerResult<{ row: ChClassRow }>>;
@@ -45,13 +51,13 @@ export interface ChClassesWrites {
    */
   removeAll(ids: string[]): Promise<ServerResult<ChRemoveAllData>>;
   /** Put one saved class on the team calendar (a diff-upsert, so repeating it is safe). A class with no start or no end time is taken off the calendar instead. */
-  sync(c: ChClass, opts?: { semesterStartDate?: string }): Promise<ServerResult>;
+  sync(c: ChClass, opts?: ChSyncFrom): Promise<ServerResult>;
   /**
    * `sync`, for a list, in ONE server call: the sign-in and team checks and the team's zone are read once, the classes are written side by side, and
    * the calendar is revalidated once, where a call per class ran one after another and re-rendered the page each time. One result per class, in the
    * order given. Optional: a writes set without it (the preview's, a test's) is synced class by class.
    */
-  syncMany?(items: Array<{ c: ChClass; opts?: { semesterStartDate?: string } }>): Promise<ServerResult[]>;
+  syncMany?(items: Array<{ c: ChClass; opts?: ChSyncFrom }>): Promise<ServerResult[]>;
   /** Save the reviewed rows of an import, skipping classes already on the schedule. */
   /** `known`: the stored rows the skipped ones matched, so a page that never saw them (an earlier attempt's answer was lost) can show and sync them. */
   importRows(rows: ChImportRow[]): Promise<ServerResult<{ rows: ChClassRow[]; skipped: string[]; known?: ChClassRow[] }>>;
@@ -102,8 +108,22 @@ function valuesOf(input: ChClassInput, term: string) {
   };
 }
 
+type ChClassValues = ReturnType<typeof valuesOf>;
+
+/**
+ * The columns an edit changed, against the class the form opened on (CAL-C78): a page left open sends its new time and not the room another page
+ * has changed since. The start and the end go together, so one page's start never meets another's end.
+ */
+function changedValues(values: ChClassValues, editing: ChClass): Partial<ChClassValues> {
+  const was = valuesOf(inputOf(editing), '');
+  const differs = (k: keyof ChClassValues) => JSON.stringify(values[k]) !== JSON.stringify(was[k]);
+  const time = differs('start_time') || differs('end_time');
+  const keys = (Object.keys(values) as Array<keyof ChClassValues>).filter((k) => (k === 'start_time' || k === 'end_time' ? time : differs(k)));
+  return Object.fromEntries(keys.map((k) => [k, values[k]]));
+}
+
 /** What `syncClassToCalendar` takes for a saved class. The stored term is kept; a row with none gets the current one, as every legacy path does. */
-export function syncDataOf(c: ChClass, term: string, opts?: { semesterStartDate?: string }): Parameters<typeof syncClassToCalendar>[0] {
+export function syncDataOf(c: ChClass, term: string, opts?: ChSyncFrom): Parameters<typeof syncClassToCalendar>[0] {
   return {
     id: c.id,
     course_code: c.code,
@@ -118,6 +138,7 @@ export function syncDataOf(c: ChClass, term: string, opts?: { semesterStartDate?
     credits: c.credits,
     semester: c.semester || term,
     ...(opts?.semesterStartDate ? { semesterStartDate: opts.semesterStartDate } : {}),
+    ...(opts?.keepBefore ? { keepBefore: opts.keepBefore } : {}),
     color: c.color || generateClassColor(),
     notes: c.notes ?? '',
     // The wall-clock time typed is the time every meeting keeps: the zone name resolves the offset per date, across a daylight-saving change.
@@ -170,14 +191,14 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
       const fault = timesFault(input);
       if (fault) return { success: false, error: fault };
       const values = valuesOf(input, ctx.term);
-      const update = async (id: string, set: ReturnType<typeof valuesOf> & { color?: string | null }): Promise<ServerResult<{ row: ChClassRow }>> => {
+      const update = async (id: string, set: Partial<ChClassValues> & { color?: string | null }): Promise<ServerResult<{ row: ChClassRow }>> => {
         const { data, error } = await table().update(set).eq('id', id).eq('player_id', ctx.playerId).select(COLS);
         if (error) return res<{ row: ChClassRow }>(error);
         // An UPDATE a policy hides comes back with no error and no row: say so rather than "saved".
         const rows = data as ChClassRow[] | null;
         return rows?.length ? { success: true, data: { row: rows[0]! } } : { success: false, error: "Nothing was saved. This class was not found, or you can’t change it." };
       };
-      if (editing) return update(editing.id, { ...values, color: editing.color });
+      if (editing) return update(editing.id, { ...changedValues(values, editing), color: editing.color });
       const { data, error } = await table()
         // A flexible class (no days, or no start or end) starts off for class status: it has no set time to be in class at (P-10, 8.9).
         .insert({ id: newId, player_id: ctx.playerId, team_id: ctx.teamId, ...values, color: generateClassColor(), ...(input.days.length === 0 || !input.start || !input.end ? { status_enabled: false } : {}) })

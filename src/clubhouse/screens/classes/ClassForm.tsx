@@ -33,6 +33,7 @@ import { useChClock } from '../../lib/use-clock';
 import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
+import { ChoiceGroup } from '../../ui/ChoiceGroup';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
@@ -61,6 +62,7 @@ export function ClassForm({
   week,
   saving,
   saveLabel = 'Save changes',
+  asksFrom = false,
   onSave,
   onClose,
 }: {
@@ -73,7 +75,9 @@ export function ClassForm({
   saving: boolean;
   /** What an edit's button says. The import's review keeps the change and saves nothing yet, so it says Done. */
   saveLabel?: string;
-  onSave: (input: ChClassInput, editing: ChClass | null) => unknown;
+  /** The class's term is under way and it is on the calendar: new days or times ask whether they start today or change the whole term (CAL-C77). */
+  asksFrom?: boolean;
+  onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
   const uid = useId();
@@ -84,6 +88,7 @@ export function ClassForm({
   const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.forNew));
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [from, setFrom] = useState<'today' | 'term'>('today');
   // Each time the sheet opens it starts from the class being edited, or a blank one.
   if (open !== was) {
     setWas(open);
@@ -91,12 +96,16 @@ export function ClassForm({
       setV(draftOf(editing, term.forNew));
       setAttempted(false);
       setDiscarding(false);
+      setFrom('today');
     }
   }
   const initial = useMemo(() => draftOf(editing, term.forNew), [editing, term.forNew]);
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
+  const retimed = v.start !== initial.start || v.end !== initial.end || sortDays(v.days).join() !== sortDays(initial.days).join();
+  const wasTimed = !!initial.start && !!initial.end && initial.days.length > 0;
+  const askFrom = asksFrom && retimed && wasTimed && !!v.start && !!v.end && v.semester === initial.semester;
 
   const others = useMemo(() => classes.filter((c) => c.id !== editing?.id), [classes, editing]);
   const issues = useMemo(() => checkDraft(v, others, editing?.id ?? null, term.label), [v, others, editing, term.label]);
@@ -130,7 +139,7 @@ export function ClassForm({
       document.getElementById(FOCUS[first.field])?.focus();
       return;
     }
-    void onSave(inputFromDraft(v), editing);
+    void onSave(inputFromDraft(v), editing, askFrom && from === 'term');
   };
   const requestClose = () => {
     if (saving) return;
@@ -285,6 +294,17 @@ export function ClassForm({
             />
           )}
           {err('time')}
+          {askFrom && (
+            <ChoiceGroup
+              legend="Change the calendar"
+              value={from}
+              onChange={setFrom}
+              options={[
+                { value: 'today', label: 'From today', hint: 'Classes already held keep their old time.' },
+                { value: 'term', label: 'Whole term', hint: 'Every class changes, past ones too.' },
+              ]}
+            />
+          )}
           {clashes.length > 0 && (
             <div className="ch-cl-clash" role="status" data-ch-code="CH-12108">
               <Icon icon={TriangleAlert} size={15} />

@@ -111,6 +111,7 @@ import {
   termOptions,
   timeRange,
   toChClasses,
+  inputOf,
   toImportRow,
   toTeamEvent,
   weekDates,
@@ -767,6 +768,19 @@ describe('Classes live writes', () => {
     expect(await live().save(input(), cls, 'new-1')).toEqual({ success: false, error: 'denied' });
     client.answers['golf_player_classes.insert'] = { error: { message: 'no' } };
     expect(await live().save(input(), null, 'new-1')).toEqual({ success: false, error: 'no' });
+  });
+
+  it('CAL-C78 an edit sends only what was changed, so a page left open never puts back the room another one changed', async () => {
+    const cls = toChClasses([PREVIEW_CLASS_ROWS[0]!])[0]!;
+    client.answers['golf_player_classes.update'] = { data: [PREVIEW_CLASS_ROWS[0]] };
+    await live().save({ ...inputOf(cls), end: '10:20' }, cls, 'new-1');
+    // The two times go together, so one page's start can never meet another's end.
+    expect(last('update').args[0]).toEqual({ start_time: '09:00', end_time: '10:20', color: cls.color });
+    await live().save({ ...inputOf(cls), room: '', notes: 'Bring the lab book' }, cls, 'new-1');
+    expect(last('update').args[0]).toEqual({ room: null, notes: 'Bring the lab book', color: cls.color });
+    // A row saved before terms were stored gets the one the form shows.
+    await live().save(inputOf({ ...cls, semester: null }), { ...cls, semester: null }, 'new-1');
+    expect(last('update').args[0]).toEqual({ semester: 'Fall 2026', color: cls.color });
   });
 
   it('removing takes the class off the calendar first, and the class row only if that worked', async () => {
@@ -2685,6 +2699,61 @@ describe('Classes, calendar sync in the background', () => {
     await user.click(within(document.querySelector('.ch-cl-sync.is-failed') as HTMLElement).getByRole('button', { name: 'Retry sync' }));
     await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(2));
     for (const call of w.sync.mock.calls) expect(call[1]).toBeUndefined();
+  });
+});
+
+describe('Classes, a change once the term has begun (CAL-C77)', () => {
+  const editFirst = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.click(card(new RegExp(`^${code}`)));
+    await user.click(await screen.findByRole('button', { name: 'Edit class' }));
+    await screen.findByRole('dialog', { name: 'Edit class' });
+  };
+  const ask = () => within(sheet()).queryByRole('group', { name: 'Change the calendar' });
+  // October 14, 2026: Fall 2026 is under way.
+  it('a new time asks where it starts, and from today leaves the meetings already held alone', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    expect(ask()).toBeNull();
+    setField('Ends', '10:20');
+    expect((within(ask()!).getByRole('radio', { name: /^From today/ }) as HTMLInputElement).checked).toBe(true);
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toEqual({ keepBefore: PREVIEW_CLASSES.todayIso });
+  });
+
+  it('Whole term changes every meeting', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    setField('Ends', '10:20');
+    await user.click(within(ask()!).getByRole('radio', { name: /^Whole term/ }));
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toBeUndefined();
+  });
+
+  it('a new room asks nothing and leaves the meetings already held alone', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    setField('Room', '9');
+    expect(ask()).toBeNull();
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toEqual({ keepBefore: PREVIEW_CLASSES.todayIso });
+  });
+
+  it('a class that never reached the calendar goes on for its whole term when it is edited', async () => {
+    const user = userEvent.setup();
+    const stat = PREVIEW_CLASSES.classes.list.find((c) => c.code === 'STAT 201')!;
+    const w = show({ ...PREVIEW_CLASSES, offCalendar: [stat.id] });
+    await editFirst(user, 'STAT 201');
+    setField('Ends', '10:20');
+    expect(ask()).toBeNull();
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toBeUndefined();
   });
 });
 

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, inTerm, orderClasses, shortDay, splitByTerm, syncStartFor, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
+import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, orderClasses, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -20,7 +20,7 @@ import type { ChClassStatusWrites } from './class-status-writes';
 import { ClassForm } from './ClassForm';
 import { ImportSchedule } from './ImportSchedule';
 import { ClassCard, CoachNote, SyncStatus, timetableDays } from './parts';
-import { newClassId, type ChClassesWrites, type ChRemoveAllData } from './writes';
+import { newClassId, type ChClassesWrites, type ChRemoveAllData, type ChSyncFrom } from './writes';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
 import { pluralWord } from '../../lib/plural';
@@ -61,8 +61,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const [classes, setClasses] = useState(data.classes.list);
   // The classes missing from the calendar: the ones the load found with no meeting there, and the ones whose sync failed since.
   const [failedSync, setFailedSync] = useState<Set<string>>(() => new Set(data.offCalendar));
-  // The first day each class was last put on the calendar from (see `syncStartFor`), so a Retry starts where the attempt that failed did.
-  const startedFrom = useRef(new Map<string, string | undefined>());
+  // Where each class's last sync started (an import from next Monday, see `syncStartFor`; a change from today), so a Retry starts where the attempt that failed did.
+  const startedFrom = useRef(new Map<string, ChSyncFrom | undefined>());
   const [openId, setOpenId] = useState<string | null>(null);
   // `id` is the new class's row id, made when the sheet opens: a retry, or a second tap on Add after an answer was lost, reaches the same row.
   const [form, setForm] = useState<{ editing: ChClass | null; id: string } | null>(null);
@@ -91,11 +91,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     });
 
   // ── Calendar sync: one action for one class or many (CH-12002) ─────────────
-  const syncAction = async (list: ChClass[], starts: Record<string, string | undefined>): Promise<ServerResult<{ failed: string[]; total: number }>> => {
-    const optsOf = (c: ChClass) => {
-      const from = starts[c.id];
-      return from ? { semesterStartDate: from } : undefined;
-    };
+  const syncAction = async (list: ChClass[], starts: Record<string, ChSyncFrom | undefined>): Promise<ServerResult<{ failed: string[]; total: number }>> => {
+    const optsOf = (c: ChClass) => starts[c.id];
     // One server call for the whole list when the writes offer it (the live ones do): a schedule of five classes was five calls run one after another.
     const many = writes.syncMany ? await writes.syncMany(list.map((c) => ({ c, opts: optsOf(c) }))) : null;
     const results = many
@@ -120,7 +117,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     );
     return bad.length ? { success: false, error: bad[0]!.error, data: { failed: bad.map((x) => label(x.c)), total: list.length } } : { success: true };
   };
-  const sync = useAction<[ChClass[], Record<string, string | undefined>], { failed: string[]; total: number }>(
+  const sync = useAction<[ChClass[], Record<string, ChSyncFrom | undefined>], { failed: string[]; total: number }>(
     'classes.sync',
     syncAction,
     (list: ChClass[]) => ({
@@ -141,15 +138,16 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     },
   );
   /**
-   * Every sync starts here. `starts` says, per class, the first day to put it on the calendar from; left out, each class starts where its last
+   * Every sync starts here. `starts` says, per class, where on the calendar to start; left out, each class starts where its last
    * attempt did, so a Retry (the header's, a sheet's) repeats what failed and the toast's Retry, which replays these arguments, does too.
-   * A save passes none: it syncs the class's whole term, so a re-sync never removes the meetings already held.
+   * A new class gets its whole term. An edit made once the term has begun starts today and leaves the meetings already held as they were, unless
+   * the player says the whole term changes (CAL-C77) or the class never reached the calendar.
    *
    * A refusal never reached the sync, so those classes still aren't on the calendar: offline (CH-1903), or busy, which `useAction` returns
    * with no toast when another sync is running (a class saved while an import is still being put on the calendar). Either way the class
    * is flagged and the header offers Retry sync, so a saved class never quietly stays off the calendar.
    */
-  const syncClasses = async (list: ChClass[], starts?: Record<string, string | undefined>) => {
+  const syncClasses = async (list: ChClass[], starts?: Record<string, ChSyncFrom | undefined>) => {
     const from = starts ?? Object.fromEntries(list.map((c) => [c.id, startedFrom.current.get(c.id)]));
     for (const c of list) startedFrom.current.set(c.id, from[c.id]);
     const r = await sync.run(list, from);
@@ -162,7 +160,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   };
 
   // ── Save a class (CH-12001) ────────────────────────────────────────────────
-  const saveAction = async (input: ChClassInput, editing: ChClass | null, newId: string) => {
+  const saveAction = async (input: ChClassInput, editing: ChClass | null, newId: string, wholeTerm: boolean) => {
     const res = await writes.save(input, editing, newId);
     const r = normalise(res);
     if (r.success && r.data?.row) {
@@ -171,7 +169,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       setForm(null);
       // The class exists now. Putting it on the calendar is its own action, so its Retry never repeats the insert, and it isn't waited on:
       // the sheet is free and "Class added" shows while the calendar is still being told (the header says so, CH-12403).
-      void syncClasses([saved], {});
+      const fromToday = !!editing && !wholeTerm && !failedSync.has(saved.id) && saved.semester === editing.semester && termUnderWay(saved.semester, term, todayIso, data.teamTerms);
+      void syncClasses([saved], fromToday ? { [saved.id]: { keepBefore: todayIso } } : {});
     }
     return res;
   };
@@ -272,7 +271,12 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       setImported({ classes: added, skipped: (r.data?.skipped ?? []).filter((name) => !recovered.some((c) => classNameOf(c.code, c.name) === name)) });
       // Like the current importer, each class starts from next Monday, so a schedule read mid-term doesn't fill the calendar with meetings already held,
       // but only inside its own term (a class in next term, or one imported before its term begins, has the whole term). Not waited on, like a save.
-      if (added.length) void syncClasses(added, Object.fromEntries(added.map((c) => [c.id, syncStartFor(c.semester, term.label, todayIso)])));
+      if (added.length) void syncClasses(added, Object.fromEntries(
+          added.map((c) => {
+            const start = syncStartFor(c.semester, term.label, todayIso);
+            return [c.id, start ? { semesterStartDate: start } : undefined];
+          }),
+        ));
     }
     return res;
   };
@@ -578,7 +582,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         teamTerms={data.teamTerms}
         week={week}
         saving={save.pending}
-        onSave={(input, editing) => save.run(input, editing, form?.id || newClassId())}
+        asksFrom={!!form?.editing && !failedSync.has(form.editing.id) && termUnderWay(form.editing.semester, term, todayIso, data.teamTerms)}
+        onSave={(input, editing, wholeTerm) => save.run(input, editing, form?.id || newClassId(), wholeTerm)}
         onClose={() => setForm(null)}
       />
       <ImportSchedule

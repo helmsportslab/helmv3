@@ -389,6 +389,12 @@ export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'e
 /** The days a term runs, the team's own when the coach saved them, or null when its name can't be read. */
 export const termWindow = (semester: string, teamTerms: readonly TeamTermDates[] = []) => classWindow(semester, { terms: [...teamTerms], breaks: [] });
 
+/** The class's term has begun and isn't over: some of its meetings may already have been held, so a change has a day it starts (CAL-C77). */
+export function termUnderWay(semester: string | null, term: Pick<ChTerm, 'label'>, todayIso: string, teamTerms: readonly TeamTermDates[] = []): boolean {
+  const own = termWindow(semester || term.label, teamTerms);
+  return !!own && own.start < todayIso && todayIso <= own.end;
+}
+
 /** Why these times can't be saved, in words that name the class, or null. Every save goes through it: the form's, and the import's. */
 export function timesFault(c: Pick<ChClassInput, 'code' | 'name' | 'start' | 'end'>): string | null {
   const s = toMinutes(c.start);
