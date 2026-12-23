@@ -178,7 +178,7 @@ export function createLiveWrites(ctx: {
     },
 
     async changeTimezone(timezone) {
-      // Not in the generated types until 20261223200000 is applied. Until then the function isn't there, and nothing is saved.
+      // Not in the generated types until 20261223234500 is applied. Until then the function isn't there, and nothing is saved.
       const call = sb as unknown as { rpc: (name: string, args: { p_team_id: string; p_timezone: string }) => PromiseLike<{ error: { message?: string; code?: string } | null }> };
       const { error } = await call.rpc('golf_team_change_timezone', { p_team_id: ctx.teamId!, p_timezone: timezone });
       if (error?.code === 'PGRST202' || error?.code === '42883') return { success: false, error: 'Keeping the clock times isn’t ready yet. Nothing was changed.' };

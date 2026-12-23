@@ -1,5 +1,5 @@
 -- pgTAP contract for changing a team's timezone and keeping the clock times
--- (20261223200000_golf_team_timezone_keeps_clock_times.sql).
+-- (20261223234500_golf_team_timezone_keeps_clock_times.sql).
 
 BEGIN;
 \ir _helpers.sql

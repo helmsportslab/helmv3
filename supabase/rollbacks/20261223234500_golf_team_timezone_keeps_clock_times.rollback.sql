@@ -1,4 +1,4 @@
--- Undoes 20261223200000_golf_team_timezone_keeps_clock_times.sql: the two
+-- Undoes 20261223234500_golf_team_timezone_keeps_clock_times.sql: the two
 -- functions gone. The file changed no row, so none is put back; a timezone a
 -- coach has changed since stays as they left it, with its events.
 --
