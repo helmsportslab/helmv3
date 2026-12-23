@@ -1,3 +1,6 @@
+ALTER TABLE ONLY "public"."account_deletion_requests"
+    ADD CONSTRAINT "account_deletion_requests_pkey" PRIMARY KEY ("id");
+
 ALTER TABLE ONLY "public"."admin_allowlist"
     ADD CONSTRAINT "admin_allowlist_pkey" PRIMARY KEY ("user_id");
 
