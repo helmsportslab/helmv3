@@ -1,4 +1,4 @@
--- Undoes 20261223200000_golf_reads_end_with_the_team.sql: its two added rules
+-- Undoes 20261223231000_golf_reads_end_with_the_team.sql: its two added rules
 -- and its function gone, so the rules that were there before decide alone
 -- again. No row was changed, so none is put back.
 --

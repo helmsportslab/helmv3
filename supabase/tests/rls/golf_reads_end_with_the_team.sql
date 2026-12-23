@@ -1,4 +1,4 @@
--- pgTAP contract for 20261223200000_golf_reads_end_with_the_team.sql.
+-- pgTAP contract for 20261223231000_golf_reads_end_with_the_team.sql.
 --
 -- 1. A removed player reads none of the program's coaches; an active, an inactive and a pending one still do, and so do the
 --    coaches themselves. A coach with no organization still reads their own row.

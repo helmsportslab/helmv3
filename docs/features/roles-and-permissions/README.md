@@ -17,7 +17,7 @@ Who can open each address: [CLUBHOUSE_ROUTE_MAP](../../clubhouse/generated/CLUBH
 ## Implementation pointers
 - Server: `src/lib/auth/` (`golf-dashboard-role.ts`, `ownership.ts`, `verify-player-access.ts`, `session.ts`).
 - Database: RLS policies in `supabase/migrations/`, tested by pgTAP in `supabase/tests/`.
-- After a player leaves a team (migration 20261223200000, held): a removed
+- After a player leaves a team (migration 20261223231000, held): a removed
   player reads none of that program's coaches, and a coach reads a round's
   figures only for a round they can read. Each is a second, restrictive rule
   beside the one that was there: `supabase/tests/rls/golf_reads_end_with_the_team.sql`.
