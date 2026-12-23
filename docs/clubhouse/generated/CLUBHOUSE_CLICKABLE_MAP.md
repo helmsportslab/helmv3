@@ -146,9 +146,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 115 `Link` "{shown}" (link, href)
-- CTL-P001-063 135 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 153 `Link` "{label}" (link, href)
+- CTL-P001-040 116 `Link` "{shown}" (link, href)
+- CTL-P001-063 136 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 154 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
