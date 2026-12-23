@@ -1622,11 +1622,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/CoursePage.tsx`
 
-- CTL-P011-019 86 `Link` "{label}: {value}, {sub}. Open …" (link, href) CH-11291
-- CTL-P011-020 171 `Button` "Message {who}" (button, href)
-- CTL-P011-021 177 `Button` "Start a round here" (button, href)
-- CTL-P011-022 193 `Link` "{line}" (link, href)
-- CTL-P011-023 213 `button` "{Show less|Show all}" (button, onClick)
+- CTL-P011-019 95 `Link` "{body}" (link, href) CH-11291
+- CTL-P011-020 180 `Button` "Message {who}" (button, href)
+- CTL-P011-021 186 `Button` "Start a round here" (button, href)
+- CTL-P011-022 202 `Link` "{line}" (link, href)
+- CTL-P011-023 222 `button` "{Show less|Show all}" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/EventBoard.tsx`
 
@@ -1647,8 +1647,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-027 302 `button` "Previous hole" (button, onClick)
 - CTL-P011-028 305 `button` "Next hole" (button, onClick)
 - CTL-P011-029 325 `button` "{tileLabel}" (button, onClick)
-- CTL-P011-030 361 `Link` "{shortDate}: {score} on par {par}. Ope…" (link, href)
-- CTL-P011-031 367 `button` "All {length}" (button, onClick)
+- CTL-P011-030 361 `Link` "{shortDate} : {score} on par {par}. Op…" (link, href)
+- CTL-P011-031 370 `button` "All {length}" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/HowItPlays.tsx`
 
