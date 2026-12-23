@@ -362,3 +362,11 @@ COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."stop_reason" IS 'Chat tur
 COMMENT ON TABLE "public"."golf_content_reports" IS 'Reports of objectionable team messages (App Store 1.2). Written by golf_report_message() only; the reporter reads their own, a platform admin reads and resolves all.';
 
 COMMENT ON TABLE "public"."golf_user_blocks" IS 'Who a person blocked in GolfHelm messages (App Store 1.2). Private to the blocker; golf_blocked_between() answers either direction.';
+
+COMMENT ON COLUMN "public"."golf_announcements"."removed_attachments" IS 'Files deleted from Documents while this post carried them.';
+
+COMMENT ON COLUMN "public"."golf_announcements"."edited_at" IS 'When the title or body last changed after the post was published.';
+
+COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the whole team travels. False: the players in golf_trip_travelers. Null: never chosen.';
+
+COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';
