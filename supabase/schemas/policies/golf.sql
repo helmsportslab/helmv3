@@ -816,6 +816,9 @@ CREATE POLICY "golf_message_responses_update" ON "public"."golf_message_response
    FROM "public"."golf_messages" "m"
   WHERE (("m"."id" = "golf_message_responses"."message_id") AND "public"."golf_conversation_has_me"("m"."conversation_id"))))));
 
+-- An admin reads only the conversations they are in (HELD 20261223235000): it narrows "admin_read_all"
+CREATE POLICY "golf_messages_admin_in_conversation" ON "public"."golf_messages" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((( SELECT (NOT "public"."is_admin"())) OR ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
+
 CREATE POLICY "golf_messages_delete" ON "public"."golf_messages" FOR DELETE TO "authenticated" USING (("sender_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 CREATE POLICY "golf_messages_insert_v2" ON "public"."golf_messages" FOR INSERT WITH CHECK ((("sender_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
@@ -1399,7 +1402,7 @@ CREATE POLICY "golf_tournament_round_lineups_select_own" ON "public"."golf_tourn
   WHERE ("gp"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND "public"."is_golf_team_player"("team_id") AND (EXISTS ( SELECT 1
    FROM ("public"."golf_tournament_rounds" "r"
      JOIN "public"."golf_tournaments" "t" ON (("t"."id" = "r"."tournament_id")))
-  WHERE (("r"."round_event_id" = "golf_tournament_round_lineups"."round_event_id") AND ("t"."lineup_published_at" IS NOT NULL) AND ("t"."lineup_published_at" <= "now"())))));
+  WHERE (("r"."round_event_id" = "golf_tournament_round_lineups"."round_event_id") AND ("t"."lineup_published_at" IS NOT NULL) AND ("t"."lineup_published_at" <= "now"()))))));
 
 CREATE POLICY "golf_tournament_rounds_coach_write" ON "public"."golf_tournament_rounds" TO "authenticated" USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK ("public"."is_golf_team_coach"("team_id"));
 
