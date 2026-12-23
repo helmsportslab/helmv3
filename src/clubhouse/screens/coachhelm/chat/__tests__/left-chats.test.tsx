@@ -60,7 +60,7 @@ const tree = (load: ChAskLoad, rate?: RateAnswer) => (
           <RouteScope value={'/golf/dashboard/coachhelm\u0000team-1'}>
             <style>{'.ch-ask-scroll { overflow-y: auto }'}</style>
             <div className="ch-root" data-ui="clubhouse">
-              <Ask load={load} look="a" {...(rate ? { rate } : {})} />
+              <Ask load={load} {...(rate ? { rate } : {})} />
             </div>
           </RouteScope>
         </ClubhouseMarker>

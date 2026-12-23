@@ -7,7 +7,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 import { PREVIEW_ASK_DATA } from '../../../../preview/fixtures-ask';
 import { AskHomeA } from '../HomeA';
 import { AskEvidencePanel } from '../EvidencePanel';
-import { AskLook } from '../look';
 
 afterEach(cleanup);
 
@@ -36,17 +35,12 @@ describe('option A home on a desk', () => {
 
 describe('the panel of what was read', () => {
   const focus = { ref: 'x', label: 'x', kind: 'card' } as never;
-  it('is called "What I read" in option A and "Evidence" otherwise', () => {
+  it('is called "What I read"', () => {
     const a = render(
-      <AskLook.Provider value="a">
         <AskEvidencePanel focus={focus} messages={[]} phone={false} onClose={() => undefined} />
-      </AskLook.Provider>,
+      ,
     );
     expect(a.container.querySelector('aside')!.getAttribute('aria-label')).toBe('What I read');
     expect(a.container.querySelector('.ch-th-evp__titles b')!.textContent).toBe('What I read');
-    cleanup();
-    const off = render(<AskEvidencePanel focus={focus} messages={[]} phone={false} onClose={() => undefined} />);
-    expect(off.container.querySelector('aside')!.getAttribute('aria-label')).toBe('Evidence');
-    expect(off.container.querySelector('.ch-th-evp__titles b')!.textContent).toBe('Evidence');
   });
 });

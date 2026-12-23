@@ -2,7 +2,6 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../../shell/quick-chat/qc-seam';
-import { AskLook } from '../../look';
 import { TaskCard } from '../TaskCard';
 
 const view = (): AskProposalView =>
@@ -32,12 +31,10 @@ const view = (): AskProposalView =>
     receipt: null,
   }) as unknown as AskProposalView;
 
-const show = (look?: 'a') =>
+const show = () =>
   render(
     <QcSeam.Provider value={{ week: { days: [] } as never }}>
-      <AskLook.Provider value={look}>
         <TaskCard view={view()} onApprove={vi.fn()} onDeny={vi.fn()} />
-      </AskLook.Provider>
     </QcSeam.Provider>,
   );
 
@@ -45,17 +42,12 @@ afterEach(cleanup);
 
 describe('the publish card in option A', () => {
   it('names the plan, says where it posts, and leads with who hears it and what they see', () => {
-    show('a');
+    show();
     expect(screen.getByText('Publish Thursday’s plan')).toBeTruthy();
     expect(screen.getByText('Posts in Team chat and Practice plans')).toBeTruthy();
     expect(screen.getByText('11 players, Coach Reyes')).toBeTruthy();
     expect(screen.getByText('Team only')).toBeTruthy();
     expect(screen.getByText('What Jonah sees in Team chat')).toBeTruthy();
     expect(document.querySelector('.ch-akc-pubA__more')?.textContent).toBe('+8');
-  });
-
-  it('keeps the old card with the flag off', () => {
-    show(undefined);
-    expect(document.querySelector('.ch-akc-pubA')).toBeNull();
   });
 });
