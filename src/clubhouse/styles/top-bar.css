@@ -168,6 +168,20 @@ button.ch-teamswitch {
   .ch-topbar__lead ~ .ch-topbar__crumbs:has(> .is-team) {
     min-width: max-content;
   }
+  /* On a narrow desk a long name can outgrow the bar even with the field folded. There the trail starts from its own words and
+     may shrink, after the field has given all it has, so no key is pushed off the bar. */
+  @media (max-width: 1199px) {
+    .ch-topbar__lead ~ .ch-topbar__crumbs:has(> .is-team) {
+      flex-basis: auto;
+      min-width: 0;
+    }
+    .ch-topbar__crumbs:has(> .is-team) ~ .ch-topbar__find {
+      flex-shrink: 9999;
+    }
+    .ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb.is-team {
+      flex-shrink: 999;
+    }
+  }
   /* The one limit, for a name no bar could hold: past it the name ends in an ellipsis, and the sidebar has it whole. */
   .ch-topbar__lead ~ .ch-topbar__crumbs > .is-team > :not(svg) {
     max-width: min(44ch, 30vw);
