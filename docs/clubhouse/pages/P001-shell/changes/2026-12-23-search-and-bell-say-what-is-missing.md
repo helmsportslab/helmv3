@@ -8,7 +8,7 @@ PR/commit:      agent/settings-bell-search
 Contract IDs:   none
 Actions:        getUnifiedNotifications (one new, optional parameter)
 Data impact:    reads only, no schema change
-Held items:     inactive players show in the search once a database rule lets a coach read their names
+Held items:     none
 ```
 
 ### Changed

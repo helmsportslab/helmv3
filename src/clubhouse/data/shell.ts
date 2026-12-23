@@ -128,8 +128,8 @@ export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof crea
 
 /**
  * The coach's players, names and ids only, for the palette (owner, decision 16). Active and inactive members, as Roster
- * lists them, an inactive one labelled (SET-C68). RLS on golf_players (user_is_coach_of_golf_player) matches active
- * members only today, so an inactive player's name comes back empty and the row is left out until that rule allows it.
+ * lists them, an inactive one labelled (SET-C68). RLS on golf_players gives a coach both (user_is_coach_of_golf_player,
+ * user_coaches_inactive_golf_member); an inactive player who is active on another team has no name here and is left out.
  * RLS scopes it to the coach's own team; a roster is well under the row cap. Each row is rebuilt as `{ id, name }`, so
  * no other column can reach the client. Null on failure.
  *
