@@ -835,9 +835,9 @@
   border-radius: 0;
   font-size: calc(15 * var(--ch-type-k));
 }
-.ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home > :not(.ch-aka-home__hi, .ch-aka-home__box),
+.ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home > :not(.ch-aka-home__hi):not(.ch-aka-home__box),
 .ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-scroll.is-thread,
-.ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-aka-home > :not(.ch-aka-home__hi, .ch-aka-home__box),
+.ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-aka-home > :not(.ch-aka-home__hi):not(.ch-aka-home__box),
 .ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-ask-scroll.is-thread {
   filter: blur(7px);
 }
