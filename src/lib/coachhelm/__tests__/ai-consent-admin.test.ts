@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   },
 }));
 
-import { composeSubjectConsented, playerHasAiConsent, readAiConsentForUsers, readPlayersAiConsent } from '../ai-consent-admin';
+import { composeSubjectConsented, playerHasAiConsent, readAiConsentForUsers, readPlayersAiConsent, readPlayersWhoDeclinedAi } from '../ai-consent-admin';
 
 type Admin = Parameters<typeof readAiConsentForUsers>[1];
 
@@ -115,5 +115,41 @@ describe('composeSubjectConsented', () => {
     // The fake serves both profile tables from one map, so c1 resolves to u2.
     expect(await composeSubjectConsented({ player_id: null, coach_id: 'c1' }, admin)).toBe(true);
     expect(await composeSubjectConsented({ player_id: null, coach_id: null }, admin)).toBe(false);
+  });
+});
+
+describe('readPlayersWhoDeclinedAi (whose rounds a coach\u2019s Ask leaves out)', () => {
+  it('only a no is declined: a yes, no answer yet and no account of their own are included', async () => {
+    const { admin } = fakeAdmin({
+      players: { yes: 'u-yes', no: 'u-no', unasked: 'u-unasked', unlinked: null },
+      users: { 'u-yes': aiConsentPatch('granted'), 'u-no': aiConsentPatch('declined'), 'u-unasked': {} },
+    });
+    const out = await readPlayersWhoDeclinedAi(['yes', 'no', 'unasked', 'unlinked'], admin);
+    expect([...out.declined]).toEqual(['no']);
+    expect([...out.unread]).toEqual([]);
+    expect(logServerError).not.toHaveBeenCalled();
+  });
+
+  it('a no given to an older version of the wording is still a no', async () => {
+    const patch = aiConsentPatch('declined') as unknown as Record<string, Record<string, unknown>>;
+    const key = Object.keys(patch)[0]!;
+    const { admin } = fakeAdmin({ players: { p: 'u' }, users: { u: { [key]: { ...patch[key], version: 0 } } } });
+    expect([...(await readPlayersWhoDeclinedAi(['p'], admin)).declined]).toEqual(['p']);
+  });
+
+  it('a choice that can\u2019t be read is reported as unread, with one warning', async () => {
+    const { admin } = fakeAdmin({ players: { a: 'ua', b: 'ub', c: 'uc' }, users: { uc: aiConsentPatch('granted') }, failUsers: ['ua'], throwUsers: ['ub'] });
+    const out = await readPlayersWhoDeclinedAi(['a', 'b', 'c'], admin);
+    expect([...out.unread].sort()).toEqual(['a', 'b']);
+    expect(out.declined.size).toBe(0);
+    expect(logServerError).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed player read, or no service role, leaves everyone unread', async () => {
+    const { admin } = fakeAdmin({ players: { a: 'ua' }, failQuery: true });
+    expect([...(await readPlayersWhoDeclinedAi(['a'], admin)).unread]).toEqual(['a']);
+    expect([...(await readPlayersWhoDeclinedAi(['a'])).unread]).toEqual(['a']);
+    const none = await readPlayersWhoDeclinedAi([]);
+    expect(none.declined.size + none.unread.size).toBe(0);
   });
 });

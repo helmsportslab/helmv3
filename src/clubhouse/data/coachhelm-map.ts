@@ -5,6 +5,7 @@ import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { InsightEvidence, InsightUnit } from '@/lib/coachhelm/core/insights/types';
 import { getMetricDirection } from '@/lib/coachhelm/v3/metrics/registry';
 import { confidenceLabel, confidenceTier, type ConfidenceTier } from '@/lib/coachhelm/confidence-label';
+import { isStillLearning, STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { buildInsightUnit, fmtShortDate } from '@/lib/coachhelm/player-hub/buildPlayerHubViewModel';
 import { MINUS } from '../lib/format';
 import { plural } from '../lib/plural';
@@ -186,9 +187,11 @@ const READ_LEVEL: Record<ConfidenceTier, 1 | 2 | 3> = { solid: 3, early: 2, thin
 /**
  * The confidence read in the canonical words (Solid, Early, Thin read; the sample on a thin one), never the hub's Strong, Fair and
  * Early. Most v3 rows are `factors_measured: false`: their confidence is the sample ramp alone, which is what "Solid read" means
- * everywhere else (confidence-label.ts), so a read here is never stronger than the same row's on any other surface.
+ * everywhere else (confidence-label.ts), so a read here is never stronger than the same row's on any other surface. A read the
+ * support pass rated Not enough yet says that and no sample word, for a coach and a player alike (`lib/coachhelm/read-state.ts`).
  */
 function readFor(ev: InsightEvidence): ChHelmEvidence['read'] {
+  if (isStillLearning(ev)) return { level: 1, word: STILL_LEARNING_WORD };
   const tier = confidenceTier(ev.confidence);
   const word = confidenceLabel(ev.confidence, ev.sample_n);
   return tier && word ? { level: READ_LEVEL[tier], word } : null;
@@ -389,6 +392,7 @@ export function toChInsight(
     declined: !extra.assigned && (extra.declined ?? false),
     // Set only when true, so every other card is the shape it was.
     ...(isMeasuredZero(ev) ? { measuredZero: true } : {}),
+    ...(isStillLearning(ev) ? { learning: true } : {}),
     // Absent unless the loader passed engine inputs and the row carries what it draws (coachhelm-engine-shape.ts).
     ...(engine ? { engine } : {}),
   };

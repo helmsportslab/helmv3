@@ -14,7 +14,7 @@ import type { LiveLane } from '../../../live/model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { CrossWash, RankChip } from '../RankChip';
 import { lineCrossing } from '../rank-slide';
-import { plural, type ChQBoard, type ChQRow, type ChQStatus } from '../model';
+import { plural, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
 import { qualifierPeek } from '../parts';
 import { cutLine, foldRounds, foldStats, gapToLine, oneDecimal, onCourseNow, roundDots, zonesOf, type ChSegment, type ChZone } from './derive';
 import '../../../styles/qualifier-board-v2.css';
@@ -29,10 +29,11 @@ function Segments({ parts }: { parts: ChSegment[] }) {
 }
 
 /** The dashed line between two zones that count (SPEC §6): the score line between Inside and what follows, the travel cut after the bubble. */
-export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
-  if (!below) return null;
-  if (above.id === 'inside' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, 'score');
-  if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, 'travel');
+export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
+  // Players level at the cut are their own zone, so its head says it and no line splits them from the rest.
+  if (!below || above.id === 'tie' || below.id === 'tie') return null;
+  if (above.id === 'inside' || above.id === 'score' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, selectionState, 'score');
+  if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, selectionState, 'travel');
   return null;
 }
 
@@ -179,7 +180,7 @@ export function BoardV2Zones({
     setOpen(next);
     setSeen(new Set([...seen, ...next]));
   };
-  const zones = zonesOf(board, status);
+  const zones = zonesOf(board, status, data.selectionState);
   const liveBy = new Map(now == null ? [] : onCourseNow(lanes, data.id, now).map((l) => [l.playerId, l] as const));
   const confirmed = data.selectionState === 'selected';
 
@@ -294,7 +295,7 @@ export function BoardV2Zones({
   return (
     <div className="ch-qv2-zones">
       {zones.map((zone, i) => {
-        const line = cutBetween(board, status, zone, zones[i + 1]);
+        const line = cutBetween(board, status, data.selectionState, zone, zones[i + 1]);
         return (
           <Fragment key={zone.id}>
             <section className="ch-qv2-zone" data-zone={zone.id} aria-label={zone.label}>

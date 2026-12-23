@@ -891,13 +891,14 @@ export const PREVIEW_TEAM_LEDGER: ChTeamStats = {
   doublesPerRound: 1.4,
   biggestGap: 1,
   gapShare: 55,
-  mover: { playerId: 'priya', name: 'Priya Natarajan', leg: 3, delta: 1.4 },
+  movers: [{ playerId: 'jonah', name: 'Jonah Okafor', leg: 1, delta: -1.9 }, { playerId: 'priya', name: 'Priya Natarajan', leg: 3, delta: 1.4 }],
   events: [
     { id: 'ev-1', name: 'Old Town', startDate: '2026-09-21', endDate: '2026-09-22' },
     { id: 'ev-2', name: 'Fall Classic', startDate: '2026-10-05', endDate: '2026-10-06' },
   ],
   nextEvent: { id: 'ev-3', name: 'Spring Opener', startDate: '2027-02-09', endDate: '2027-02-10' },
   eventsError: false,
-  gapClosed: { pct: 21, from: -2.8, to: -2.2, fromWeek: '2026-08-31' },
+  sgWeekRounds: WEEKS.map((_, i) => (i === 0 ? 2 : 9)),
+  sgUsual: { lo: -2.7, hi: -2.2 },
   ledgerToday: '2026-12-14',
 };

@@ -21,6 +21,7 @@ import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supaba
 import { createClient } from '@/lib/supabase/server';
 import { logServerError } from '@/lib/server-error-logger';
 import { logBestEffortMiss } from '@/lib/coachhelm/best-effort-miss';
+import { readsClient } from '@/lib/coachhelm/delivery/own-reads-client';
 import { verifyPlayerAccess } from '@/lib/auth/verify-player-access';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { withAdminObserved } from '@/lib/admin/observed-action';
@@ -354,6 +355,8 @@ async function getTopInsightForPlayerImpl(
     playerInsightTeamFilter(supabase, playerId),
   ]);
   if (!access.allowed) return null;
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   // P1-09: the player's feedback overlay — used to hide a player-dismissed row
   // and attach feedback state, so the Hub signal card honors the same dismissal
@@ -389,7 +392,7 @@ async function getTopInsightForPlayerImpl(
   const { data, error } = await fetchAllRowsResult((from, to) =>
     scopeToTeams(
       applyInsightVisibility(
-        supabase
+        reads
           .from('golf_coach_insights')
           .select(INSIGHT_SELECT)
           .eq('player_id', playerId)
@@ -519,6 +522,8 @@ async function getInsightsForPlayerImpl(
     playerInsightTeamFilter(supabase, playerId),
   ]);
   if (!access.allowed) return [];
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 50);
 
@@ -533,7 +538,7 @@ async function getInsightsForPlayerImpl(
     fetchAllRowsResult((from, to) => {
       let query = scopeToTeams(
         applyInsightVisibility(
-          supabase
+          reads
             .from('golf_coach_insights')
             .select(INSIGHT_SELECT)
             .eq('player_id', playerId)
@@ -1125,6 +1130,8 @@ async function getRoundTakeawayInsightImpl(
 
   const access = await verifyPlayerAccess(playerId, user.id, supabase);
   if (!access.allowed) return null;
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   // Temporal match. Pull the round's date, look for insights created or
   // updated within a 24-hour window on either side, and pick the highest-impact
@@ -1164,7 +1171,7 @@ async function getRoundTakeawayInsightImpl(
   const { data, error } = await fetchAllRowsResult(
     (from, to) =>
       applyInsightVisibility(
-        supabase
+        reads
           .from('golf_coach_insights')
           .select(INSIGHT_SELECT)
           .eq('player_id', playerId)
@@ -1469,7 +1476,8 @@ function cleanSgByCategory(sg: ThemesSgInput | null | undefined): Partial<Record
 /**
  * Per-player query + assemble. Shared by both the player and coach paths
  * (themes are inherently per-player — the SG cascade is per-player). The
- * caller is responsible for auth BEFORE invoking this.
+ * caller is responsible for auth BEFORE invoking this, and hands in the client
+ * that reads for that person (`readsClient`).
  */
 async function assembleForPlayer(
   supabase: SupabaseClient,
@@ -1609,7 +1617,7 @@ async function getThemesForPlayerImpl(
     const access = await verifyPlayerAccess(playerId, user.id, supabase);
     if (!access.allowed) return { success: false, error: 'Forbidden' };
 
-    const data = await assembleForPlayer(supabase, playerId, opts.sg);
+    const data = await assembleForPlayer(readsClient(supabase, access), playerId, opts.sg);
     return { success: true, data };
   } catch (err) {
     await logServerError(
