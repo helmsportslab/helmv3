@@ -489,9 +489,12 @@ describe('the card is the truth', () => {
     const card = await plan('set_availability_note', SAMPLES.set_availability_note);
     expect(factOf(card, 'Replaces')).toBe('Class until two on Tuesdays');
     expect(card.visible_to).toBe('coaches');
+    // The model is told a card's summary and receipt, never its facts: the earlier written reason stays on the coach's screen.
+    expect(`${card.summary} ${card.notifications.join(' ')}`).not.toContain('Class until two');
     world.tables.golf_player_availability_coach_notes = [{ note: 'Injured wrist, back next week' }];
     const receipt = await commit('set_availability_note', card);
     expect(receipt).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
+    expect(receipt.summary).not.toMatch(/Class until two|Injured wrist/);
     expect(world.actionCalls).toEqual([]);
     // With nothing saved the card says so, and never takes a "replaces" from the model.
     world.tables.golf_player_availability_coach_notes = [];

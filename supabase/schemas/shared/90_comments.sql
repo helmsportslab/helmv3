@@ -34,6 +34,8 @@ COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of
 
 COMMENT ON TABLE "public"."crm_booking_opens" IS 'The booking page was opened through our own link. coach_id when the link was theirs; automated when a mail scanner opened it.';
 
+COMMENT ON TABLE "public"."crm_demo_opens" IS 'A coach''s own link to the live demo was opened. automated when a mail scanner opened it. Going in is a row in golf_demo_sessions.';
+
 COMMENT ON TABLE "public"."crm_competitors" IS 'One row per product. The import owns the rows from research and leaves the ones added by hand alone.';
 
 COMMENT ON COLUMN "public"."crm_competitors"."closeness" IS 'How close it is to GolfHelm: 5 is the closest rival, 0 is not ranked yet.';
@@ -127,3 +129,5 @@ COMMENT ON COLUMN "public"."push_subscriptions"."failed_count" IS 'Number of con
 COMMENT ON COLUMN "public"."users"."notification_preferences" IS 'User notification preferences for email and push notifications. Fields: email_messages, email_pipeline_updates, email_event_reminders, email_profile_views, email_announcements, push_messages, push_events';
 
 COMMENT ON TABLE "helm_private"."golf_demo_editors" IS 'Signed-in accounts the demo write guard lets edit the demo team: the owner''s own logins. Read only by helm_private.golf_demo_write_guard().';
+
+COMMENT ON TABLE "public"."account_deletion_requests" IS 'What is still to delete for an account that is gone: one row for each outside company, and own_logs for our own logs, which the nightly job clears. The email and account id go once the row is done.';

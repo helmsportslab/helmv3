@@ -101,13 +101,6 @@ so a job split/rename does not silently break protection.
 > longer load-bearing. Note `CLAUDE.md` rule 0 still describes force pushes as
 > "ENABLED on GitHub" — that sentence is now stale.
 >
-> **Not required, but real:** CircleCI posts two commit statuses,
-> `ci/circleci: android-compile` and `ci/circleci: ios-compile`. They are
-> genuine gates that nothing enforces. They were deliberately NOT added here,
-> because the `ios` workflow only triggers on `main`/`release/*`/`ios/*`/
-> `capacitor/*` — requiring a context that does not post on every PR
-> re-creates the exact bug this section documents.
->
 > `CodeRabbit` is **no longer required** (dropped 2026-07-20). The bullet below is
 > kept struck through rather than deleted so the change is visible to anyone
 > re-applying these settings from this file.

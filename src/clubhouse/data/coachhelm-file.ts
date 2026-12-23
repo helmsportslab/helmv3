@@ -283,20 +283,21 @@ function coachCards(list: ChDeepInsight[], rows: readonly PlayerStanding[], clea
     list.map((d) => d.base),
     undefined,
   );
-  const feat = list.find((d) => d.base.id === focus?.id) ?? list[0] ?? null;
+  // A read still learning never leads the file; it is in the list's own closed group.
+  const feat = list.find((d) => d.base.id === focus?.id) ?? list.find((d) => !d.base.learning) ?? null;
   return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: list, cleared, working: [], more: 0 };
 }
 
 /** The Board's own caps, in the Board's order, so the lens and the player's "Your week" draw the same reads (S-FILE.lens 3). */
-export function playerCards(list: ChDeepInsight[], rows: readonly PlayerStanding[]): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more' | 'dismissed'> {
+export function playerCards(list: ChDeepInsight[], rows: readonly PlayerStanding[]): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'learning' | 'more' | 'dismissed'> {
   const by = new Map(list.map((d) => [d.base.id, d]));
-  const { focus, also, working, more } = partitionInsights(
+  const { focus, also, working, learning, more } = partitionInsights(
     list.map((d) => d.base),
     undefined,
   );
   const pick = (ids: ReadonlyArray<{ id: string }>) => ids.map((i) => by.get(i.id)).filter((d): d is ChDeepInsight => !!d);
   const feat = focus ? (by.get(focus.id) ?? null) : null;
-  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: pick(also), cleared: [], working: pick(working), more, dismissed: [] };
+  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: pick(also), cleared: [], working: pick(working), learning: pick(learning), more, dismissed: [] };
 }
 
 /** One coach's file on one player: one `coach_feed` set per view (W-LNS-3); the lens records nothing (W-LNS-4). */

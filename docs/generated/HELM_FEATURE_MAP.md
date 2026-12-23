@@ -179,7 +179,7 @@ is a second thing to keep true.
 **Team Operations** · active · criticality high · owner product
 
 - **Behaviour:** `memory/features/team-operations.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/team-hub/**`, `src/app/golf/(dashboard)/dashboard/practice/**`, `src/components/golf/documents/**`, `src/clubhouse/screens/home/**`, `src/clubhouse/screens/hub/**`, `src/clubhouse/screens/practice/**` … and 30 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/team-hub/**`, `src/app/golf/(dashboard)/dashboard/practice/**`, `src/components/golf/documents/**`, `src/clubhouse/screens/home/**`, `src/clubhouse/screens/hub/**`, `src/clubhouse/screens/practice/**` … and 32 more in the registry
 - **Telemetry:** `task_management` (golfhelm, med), `documents` (golfhelm, low), `travel` (golfhelm, low), `coach_dashboard` (golfhelm, high), `practice_plans` (golfhelm, med)
 - **Incidents:** none recorded
 - **Repair units:** none in the queue
@@ -223,7 +223,7 @@ is a second thing to keep true.
 **Settings And Preferences** · active · criticality medium · owner product
 
 - **Behaviour:** `memory/features/settings-preferences.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/settings/**`, `src/clubhouse/screens/settings/**`, `src/clubhouse/styles/settings.css`, `src/app/golf/actions/v3/notification-prefs.ts`, `src/app/golf/actions/coaching-philosophy.ts`, `src/app/golf/actions/teams.ts` … and 11 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/settings/**`, `src/clubhouse/screens/settings/**`, `src/clubhouse/styles/settings.css`, `src/app/golf/actions/v3/notification-prefs.ts`, `src/app/golf/actions/coaching-philosophy.ts`, `src/app/golf/actions/teams.ts` … and 14 more in the registry
 - **Telemetry:** `settings` (golfhelm, low), `whats_new` (golfhelm, low)
 - **Incidents:** none recorded
 - **Repair units:** none in the queue

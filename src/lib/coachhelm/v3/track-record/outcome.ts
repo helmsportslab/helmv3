@@ -13,6 +13,9 @@
  *   - When the newest recheck is `inconclusive` or `thin` (or absent), the
  *     read's history decides: cleared when it was cleared and not reopened
  *     since, held when it held at one checkpoint or more.
+ *   - A recheck with no `since` was saved before a read was checked only on
+ *     rounds played after it. It graded the read on its own rounds, so it and
+ *     the history built on it say nothing.
  *   - Otherwise none: the read was never rechecked, and counts as shown only.
  *
  * Pure: data in, value out.
@@ -33,6 +36,7 @@ export function readOutcomeFromLifecycle(meta: ReadLifecycleMeta | null | undefi
     return { outcome: 'contradicted', at: conflict.computed_at ?? '' };
   }
   const recheck = meta.recheck;
+  if (recheck && !recheck.since) return null;
   if (recheck?.outcome === 'cleared') return { outcome: 'cleared', at: recheck.computed_at ?? meta.cleared_at ?? '' };
   if (recheck?.outcome === 'holds') return { outcome: 'held', at: recheck.computed_at ?? meta.last_checkpoint_at ?? '' };
   const clearedAt = meta.cleared_at ?? null;

@@ -5,6 +5,7 @@ import { formatComparison } from './coachhelm-map';
 import { holeToPar, readPoints, roundNote, roundsAfter, TREND_LAST, TREND_MIN, windowFigure, type ChReadExtras } from './coachhelm-read-extras-shape';
 import { namesWithheldArm } from '@/lib/coachhelm/reads/player-cause';
 import { confidenceTier } from '@/lib/coachhelm/confidence-label';
+import { isStillLearning, STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { sureSentence } from '@/lib/coachhelm/shared/confidence-reason';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { ChReadCalls } from './coachhelm-read-calls';
@@ -339,7 +340,7 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
     // 06 S-READ.sure: a player reads the count alone. A coach reads whether it is enough (READ-S1: "27 approaches. Enough for a solid read."), in the same tier as the word beside it.
     const noun = (deep.base.evidence.sample ?? '').match(/\d+\s+(.+)$/)?.[1]?.trim() ?? '';
     const said = [String(sampleN), noun].filter(Boolean).join(' ');
-    rows.push({ k: 'Sample', have: sampleN, need, text: role === 'player' ? said : sureSentence(said, confidenceTier(num(ev.confidence))) });
+    rows.push({ k: 'Sample', have: sampleN, need, text: role === 'player' ? said : isStillLearning(ev) ? `${said}. ${STILL_LEARNING_WORD}.` : sureSentence(said, confidenceTier(num(ev.confidence))) });
   }
   // 03 §9: a real measure only when the engine says it measured it, and said as a share of its own window.
   if (factors?.factors_measured === true && factors.recency != null) rows.push({ k: 'Recent', have: factors.recency, need: 1, text: factors.recency >= 0.5 ? 'Most rounds in the last 45 days' : 'Few rounds in the last 45 days' });

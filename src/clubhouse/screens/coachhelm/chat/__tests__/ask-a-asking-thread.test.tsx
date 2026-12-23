@@ -13,15 +13,13 @@ vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), c
 
 import { ASK_MSGS_ASKING, ASK_PLAYERS } from '../../../../preview/fixtures-ask-thread';
 import { ToastProvider } from '../../../../ui/Toast';
-import { AskLook } from '../look';
 import { AskThread } from '../Thread';
 
-const show = (look?: 'a') =>
+const show = () =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <div className="ch-root" data-ui="clubhouse">
-          <AskLook.Provider value={look}>
             <AskThread
               messages={ASK_MSGS_ASKING}
               busy
@@ -38,7 +36,6 @@ const show = (look?: 'a') =>
               evidenceFocus={null}
               onOpenEvidence={vi.fn()}
             />
-          </AskLook.Provider>
         </div>
       </ToastProvider>
     </LazyMotion>,
@@ -47,8 +44,8 @@ const show = (look?: 'a') =>
 describe('Ask option A, step 3: a live turn in the real thread', () => {
   afterEach(cleanup);
 
-  it('look a: one status line named by the running step, the finished steps with what each found, and the first read’s figures already drawn', () => {
-    show('a');
+  it('one status line named by the running step, the finished steps with what each found, and no figure until the words are in', () => {
+    show();
     const line = screen.getByRole('button', { name: /^Comparing 3 distance bands/ });
     expect(line.getAttribute('aria-expanded')).toBe('true');
     const page = document.querySelector('.ch-ak-page.is-last')!;
@@ -59,14 +56,8 @@ describe('Ask option A, step 3: a live turn in the real thread', () => {
     const rows = [...page.querySelectorAll('.ch-aka-work .steps .st')];
     expect(rows.filter((r) => r.classList.contains('is-done')).length).toBeGreaterThanOrEqual(2);
     expect(rows.filter((r) => r.querySelector('.dt')?.textContent).length).toBeGreaterThanOrEqual(2);
-    // Before any words: the first read worth drawing is a card under the work, and only one.
+    // Before any words nothing is drawn under the work: words would land above it and push it down.
     expect(page.querySelector('.prose')).toBeNull();
-    expect(page.querySelectorAll('.ch-aka-figs > *')).toHaveLength(1);
-  });
-
-  it('today’s look: the same turn is today’s island, with no chips', () => {
-    show();
-    expect(screen.getByRole('button', { name: /Working on your question/ })).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'What CoachHelm read' })).toBeNull();
+    expect(page.querySelector('.ch-aka-figs')).toBeNull();
   });
 });

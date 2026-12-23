@@ -111,14 +111,19 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
         title="Travelers"
         id={`ch-hn-trav-${t.id}`}
         aside={
-          p.onEditTrip ? (
-            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTrip!(t)}>
+          // Travelers that didn't load can't be edited: a save would replace a list nobody saw.
+          p.onEditTravelers && (t.travelers != null || t.wholeTeam) ? (
+            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTravelers!(t)}>
               Edit
             </Button>
           ) : null
         }
       >
-        {t.travelers == null ? (
+        {t.wholeTeam ? (
+          <p className="ch-hn-big">
+            Whole team{t.travelers?.length ? <span> · {plural(t.travelers.length, 'player')}</span> : null}
+          </p>
+        ) : t.travelers == null ? (
           <p className="ch-hn-quiet">Who’s traveling didn’t load.</p>
         ) : (
           <>
@@ -228,7 +233,8 @@ export function HubTravel({ p }: { p: HubNextProps }) {
           <TripFocal key={trip.id} trips={[trip]} coach={coach} order={0} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
         </div>
       </HubStep>
-      <Itinerary t={trip} p={p} order={1} />
+      {/* The itinerary is the travelers' (team-hub-12): a player not on the trip has the line in the focal card instead. */}
+      {!coach && trip.mine === false ? null : <Itinerary t={trip} p={p} order={1} />}
     </>
   );
   const side = (

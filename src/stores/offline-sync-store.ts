@@ -378,8 +378,8 @@ export const useOfflineSyncStore = create<OfflineSyncStore>()(
         },
 
         cancelSync: () => {
-          const engine = getSyncEngine();
-          engine.stop();
+          // Ends the pass under way, never the shared sender: only the app shell stops that (rounds-05).
+          getSyncEngine().cancelPass();
 
           set((s) => {
             s.isSyncing = false;
@@ -644,7 +644,6 @@ export const useOfflineSyncStore = create<OfflineSyncStore>()(
         cleanup: () => {
           const engine = getSyncEngine();
           engine.unregisterCallback(callbackId);
-          engine.stop();
         },
       };
     }),

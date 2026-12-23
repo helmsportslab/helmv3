@@ -141,13 +141,13 @@ function Hero({
           {roundNote}
         </>
       ) : (
-        <div className="top">
-          <div>
-            <div className="hk">Where {data.team.name} gives back strokes</div>
+        <>
+          <div className="hk">Where {data.team.name} gives back strokes</div>
+          <div className="top">
             {figure}
+            {chips}
           </div>
-          {chips}
-        </div>
+        </>
       )}
       {!phone && roundNote}
       <div className={'hole' + (station === 'course' ? ' offh' : '')}>

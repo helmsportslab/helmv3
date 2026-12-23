@@ -35,5 +35,6 @@ export const TIMELINE_CONFIG: Record<TimelineSource, TimelineSourceConfig> = {
   demo_session: { iconKey: 'IconMonitor', label: 'Demo' },
   demo_request: { iconKey: 'IconMessage', label: 'Demo request' },
   booking_open: { iconKey: 'IconCalendar', label: 'Your times' },
+  demo_open: { iconKey: 'IconMonitor', label: 'Demo link' },
   stage: { iconKey: 'IconFlag', label: 'Stage' },
 };
