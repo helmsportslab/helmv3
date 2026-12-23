@@ -80,6 +80,35 @@ describe('prospects in a CoachHelm answer', () => {
     expect(await getRecruits.run(ctx(), { limit: 20, name: 'Nobody' })).toMatchObject({ summary: expect.stringContaining('No recruit on the list has that name') });
   });
 
+  it('what a coach wrote about a player who said no stays out, and the prospects beside it are still labels', async () => {
+    const who = coachWho();
+    const quiet = who.roster[0]!;
+    const words = (id: number, first_name: string, last_name: string, notes: string, next_step_label: string | null) => ({ ...MADE_UP[0]!, id: `60000000-0000-4000-8000-00000000000${id}`, first_name, last_name, notes, next_step_label });
+    const rows = [
+      // Names the player, and a prospect: the whole note goes, not just the names in it. The step names only the prospect.
+      words(3, 'Ozzie', 'Quillfeather', `Ozzie putts better than ${quiet.name}.`, 'Call Ozzie'),
+      // Names a prospect only: kept, with the label.
+      words(4, 'Brindle', 'Thackeray', 'Brindle Thackeray played with Ozzie Quillfeather.', null),
+      // Is the player: a prospect who has since joined the team. Nothing written on the row goes, though neither piece names them.
+      { ...words(5, 'x', 'x', 'Yips on short putts.', 'Talk about the yips'), first_name: quiet.name.split(' ')[0]!, last_name: quiet.name.split(' ').slice(1).join(' ') },
+    ];
+    const out = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: quiet.id, name: quiet.name }] }), { limit: 20 })) as {
+      model_text: string;
+      coverage_note: string;
+      detail: { recruits: Array<{ name: string; notes: string | null; next_step: string | null }> };
+    };
+    const [first, second, third] = rows.map((r) => prospectLabel(r.id)) as [string, string, string];
+    expect(out.detail.recruits.map((r) => [r.name, r.next_step, r.notes])).toEqual([
+      [first, `Call ${first}`, null],
+      [second, null, `${second} played with ${first}.`],
+      [third, null, null],
+    ]);
+    expect(out.coverage_note).toBe('3 pieces of writing aren’t included: they name a player whose data CoachHelm’s AI doesn’t use.');
+    expect(out.model_text).not.toMatch(A_NAME);
+    expect(out.model_text).not.toMatch(/yips|putts/i);
+    for (const name of quiet.name.split(' ')) expect(out.model_text).not.toContain(name);
+  });
+
   it.each([
     ['one asked for by name', { limit: 20, name: 'ozzie' }],
     ['past the end of the list', { limit: 1 }],

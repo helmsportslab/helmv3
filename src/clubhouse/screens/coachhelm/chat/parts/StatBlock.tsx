@@ -54,7 +54,7 @@ function movedTag(rows: StatShape['rows']): string | null {
   return worst ? `${worst.label.replace('-', '\u2013')} ${minus(worst.delta)}${Math.abs(worst.delta)}%` : null;
 }
 
-export function StatBlock({ shape, envelope, verified, grow = false }: { shape: StatShape; envelope: ToolEnvelope; /** The verified answer's id: the mark is drawn inside the card, once. */ verified: string | null; /** A live answer: its bars grow in once. Never for a thread restored from history, and the figure never counts (DESIGN_RULES, chat visuals). */ grow?: boolean }) {
+export function StatBlock({ shape, envelope, verified, grow = false }: { shape: StatShape; envelope: ToolEnvelope; /** The verified answer: the mark is drawn inside the card, once, and names its page to a screen reader. */ verified: { id: string; basis: string } | null; /** A live answer: its bars grow in once. Never for a thread restored from history, and the figure never counts (DESIGN_RULES, chat visuals). */ grow?: boolean }) {
   const zone = useLightPlace().timeZone;
   const { head, rows, series } = shape;
   const tag = movedTag(rows);
@@ -73,9 +73,10 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
           {head.metric_label} · {head.entity.kind === 'team' ? 'team' : head.entity.label}
         </span>
         {verified && (
-          <span className="ch-aka-verified ch-aka-stat__tag is-verified" data-ch-verified={verified}>
+          <span className="ch-aka-verified ch-aka-stat__tag is-verified" data-ch-verified={verified.id}>
             <Icon icon={BadgeCheck} size={13} />
             Verified
+            <span className="ch-sr-only">: the same figures as the {verified.basis}</span>
           </span>
         )}
       </header>

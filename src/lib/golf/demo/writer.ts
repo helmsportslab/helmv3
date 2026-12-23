@@ -7,13 +7,28 @@
  * difference: rows that are new or changed, and rows it wrote before that the
  * team no longer has. Everything goes through four functions of migration
  * 20261115211000, which run as the owner, are callable by the service role
- * only and refuse every team but `DEMO_TEAM_ID`:
+ * only and refuse every team but `DEMO_TEAM_ID` (applied in production on
+ * 2026-11-16):
  *
  *   golf_demo_begin          drops ledger rows whose table row is gone, returns the ledger
  *   golf_demo_apply          upserts one table's rows; skips (and returns) a key it did not write
  *   golf_demo_remove         deletes rows it wrote
  *   golf_demo_finish_rounds  totals, stats cache and strokes gained for the rounds it wrote,
  *                            recorded in the ledger as finished
+ *
+ * One direct delete sits beside them. Since migration 20261202130000 the
+ * database gives every new tournament its own "our team" field row, which the
+ * generator did not write and which would block its own (one per tournament).
+ * The writer removes that stand-in, for the demo team's generated tournaments
+ * only, just before writing its row.
+ *
+ * The same migration freezes a tournament's scorecards once it is official or a
+ * round of it is final. To write them, the writer holds those tournaments open:
+ * it sends the tournament as not yet official and its rounds as not yet played,
+ * writes the scores, then sends both as they really are. The open rows carry
+ * their own hashes, so a run that stops half way is closed by the next one.
+ * Tournaments are removed before their children for the same reason: the
+ * cascade is not frozen.
  *
  * This module refuses any other team before it sends anything, so the guard
  * holds twice. Nothing here reads a clock: the caller passes the day.
@@ -46,13 +61,21 @@ export interface DemoWriteItem {
   row: DemoRow;
 }
 
-/** The four database calls the writer makes. `supabaseDemoPort` is the real one; tests use a fake. */
+/** The team's own field row of one tournament, as the generator writes it. */
+export interface DemoUsRow {
+  tournamentId: string;
+  id: string;
+}
+
+/** The database calls the writer makes. `supabaseDemoPort` is the real one; tests use a fake. */
 export interface DemoWritePort {
   /** `prune: false` reads the ledger without changing it (a dry run). */
   begin(teamId: string, opts?: { prune?: boolean }): Promise<{ pruned: number; ledger: DemoLedger }>;
   apply(teamId: string, table: DemoTable, items: DemoWriteItem[], version: number): Promise<{ written: number; skipped: string[] }>;
   remove(teamId: string, table: DemoTable, keys: Array<Record<string, Json>>): Promise<number>;
   finishRounds(teamId: string, rounds: DemoRoundToFinish[], version: number): Promise<number>;
+  /** Removes any other "our team" field row of these tournaments; returns how many. */
+  clearUsRows(teamId: string, rows: DemoUsRow[]): Promise<number>;
 }
 
 export interface DemoTablePlan {
@@ -72,6 +95,52 @@ export interface DemoWritePlan {
    * (or that never were): their totals and stats are recomputed after the write.
    */
   roundsToFinish: DemoRoundToFinish[];
+  /** Tournaments whose scores this plan touches, held open while it writes them. */
+  held: DemoHeldTournaments;
+}
+
+export interface DemoHeldTournaments {
+  /** The held rows as they really are, sent last. */
+  tournaments: DemoWriteItem[];
+  rounds: DemoWriteItem[];
+  /** Ledger keys of those the database already has: opened before anything else. */
+  existing: Set<string>;
+}
+
+type HeldTable = 'golf_tournaments' | 'golf_tournament_rounds';
+
+/** A held row as it is sent while its scores are written: not official, not yet played. */
+function openItem(table: HeldTable, item: DemoWriteItem): DemoWriteItem {
+  const row = { ...item.row, ...(table === 'golf_tournaments' ? { official_at: null } : { status: 'upcoming' }) };
+  return { hash: rowHash(row), row };
+}
+
+/**
+ * The tournaments whose frozen rows the plan writes or removes: a player's
+ * round, or a hole, a shot or the recompute of a golf round linked to one.
+ */
+function heldTournaments(dataset: DemoDataset, ledger: DemoLedger, tables: DemoTablePlan[], finish: DemoRoundToFinish[]): DemoHeldTournaments {
+  const of = (table: DemoTable) => tables.find((t) => t.table === table)!;
+  const tournamentOfEvent = new Map(dataset.tables.golf_tournament_rounds.map((r) => [String(r.round_event_id), String(r.tournament_id)]));
+  const eventOfRound = new Map(
+    dataset.tables.golf_tournament_player_rounds.filter((r) => r.round_id).map((r) => [String(r.round_id), String(r.round_event_id)]),
+  );
+  const events = [
+    ...of('golf_tournament_player_rounds').upserts.map((u) => String(u.row.round_event_id)),
+    ...of('golf_tournament_player_rounds').removes.map((k) => String(k.round_event_id)),
+    ...[...of('golf_holes').upserts, ...of('golf_shots').upserts].map((u) => eventOfRound.get(String(u.row.round_id)) ?? ''),
+    ...finish.map((r) => eventOfRound.get(r.id) ?? ''),
+  ];
+  const ids = new Set(events.map((e) => tournamentOfEvent.get(e)).filter((t): t is string => !!t));
+  const held = (table: HeldTable, column: string) =>
+    dataset.tables[table].filter((r) => ids.has(String(r[column]))).map((row) => ({ hash: rowHash(row), row }));
+  const tournaments = held('golf_tournaments', 'id');
+  const rounds = held('golf_tournament_rounds', 'tournament_id');
+  const existing = new Set<string>([
+    ...tournaments.map((i) => rowKey('golf_tournaments', i.row)).filter((k) => ledger.golf_tournaments?.[k]),
+    ...rounds.map((i) => rowKey('golf_tournament_rounds', i.row)).filter((k) => ledger.golf_tournament_rounds?.[k]),
+  ]);
+  return { tournaments, rounds, existing };
 }
 
 export interface DemoWriteResult {
@@ -177,7 +246,7 @@ export function planDemoWrite(dataset: DemoDataset, ledger: DemoLedger, opts: { 
     if (opts.full || finished[id] !== hash) roundsToFinish.push({ id, hash });
   }
   roundsToFinish.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { teamId: dataset.teamId, version: dataset.version, tables, roundsToFinish };
+  return { teamId: dataset.teamId, version: dataset.version, tables, roundsToFinish, held: heldTournaments(dataset, ledger, tables, roundsToFinish) };
 }
 
 /** Groups rows by their column set: one apply call takes rows with the same columns. */
@@ -214,7 +283,31 @@ export async function applyDemoWrite(port: DemoWritePort, plan: DemoWritePlan, l
     plan.tables.map((t) => [t.table, { table: t.table, upserted: 0, skipped: [], removed: 0, unchanged: t.unchanged }]),
   );
 
-  for (const t of [...plan.tables].reverse()) {
+  const held: Array<[HeldTable, DemoWriteItem[]]> = [
+    ['golf_tournaments', plan.held.tournaments],
+    ['golf_tournament_rounds', plan.held.rounds],
+  ];
+  const send = async (table: DemoTable, items: DemoWriteItem[]) => {
+    const skipped: string[] = [];
+    let written = 0;
+    for (const group of byColumns(items)) {
+      for (const batch of chunks(group, APPLY_BATCH)) {
+        const r = await port.apply(plan.teamId, table, batch.map((i) => ({ hash: i.hash, row: clean(i.row) })), plan.version);
+        written += r.written;
+        skipped.push(...r.skipped);
+      }
+    }
+    return { written, skipped };
+  };
+
+  for (const [table, items] of held) {
+    const known = items.filter((i) => plan.held.existing.has(rowKey(table, i.row)));
+    if (known.length) await send(table, known.map((i) => openItem(table, i)));
+  }
+
+  // Tournaments go first: the cascade takes their scores past the freeze.
+  const removal = [...plan.tables].reverse().sort((a, b) => Number(b.table === 'golf_tournaments') - Number(a.table === 'golf_tournaments'));
+  for (const t of removal) {
     for (const keys of chunks(t.removes, REMOVE_BATCH)) {
       const removed = await port.remove(plan.teamId, t.table, keys);
       result.get(t.table)!.removed += removed;
@@ -224,22 +317,38 @@ export async function applyDemoWrite(port: DemoWritePort, plan: DemoWritePlan, l
   }
 
   for (const t of plan.tables) {
-    for (const group of byColumns(t.upserts)) {
-      for (const batch of chunks(group, APPLY_BATCH)) {
-        const items = batch.map((i) => ({ hash: i.hash, row: clean(i.row) }));
-        const { written, skipped } = await port.apply(plan.teamId, t.table, items, plan.version);
-        const r = result.get(t.table)!;
-        r.upserted += written;
-        r.skipped.push(...skipped);
-      }
+    if (t.table === 'golf_tournament_field_teams') {
+      const skipped = new Set(result.get('golf_tournaments')!.skipped);
+      const ours = t.upserts
+        .map((u) => u.row)
+        .filter((r) => r.is_us === true && !skipped.has(String(r.tournament_id)))
+        .map((r) => ({ tournamentId: String(r.tournament_id), id: String(r.id) }));
+      const cleared = ours.length ? await port.clearUsRows(plan.teamId, ours) : 0;
+      if (cleared) log(`removed ${cleared} stand-in field rows the database added with a new tournament`);
     }
+    // A held row the database does not have yet goes in open; one it has was opened above.
+    const holding = held.find(([table]) => table === t.table);
+    const heldKeys = new Set(holding?.[1].map((i) => rowKey(t.table, i.row)));
+    const inPlace = t.upserts.filter((u) => !heldKeys.has(rowKey(t.table, u.row)));
+    const newlyHeld = holding ? holding[1].filter((i) => !plan.held.existing.has(rowKey(t.table, i.row))).map((i) => openItem(holding[0], i)) : [];
+    const { written, skipped } = await send(t.table, [...inPlace, ...newlyHeld]);
     const r = result.get(t.table)!;
-    if (t.upserts.length) log(`wrote ${r.upserted} ${t.table}${r.skipped.length ? `, skipped ${r.skipped.length} that were not the generator's` : ''}`);
+    r.upserted += written - newlyHeld.length;
+    r.skipped.push(...skipped);
+    if (inPlace.length) log(`wrote ${r.upserted} ${t.table}${r.skipped.length ? `, skipped ${r.skipped.length} that were not the generator's` : ''}`);
   }
 
   let roundsFinished = 0;
   for (const rounds of chunks(plan.roundsToFinish, FINISH_BATCH)) roundsFinished += await port.finishRounds(plan.teamId, rounds, plan.version);
   if (plan.roundsToFinish.length) log(`recomputed totals, stats and strokes gained for ${roundsFinished} rounds`);
+
+  // Last: the held tournaments as they really are, which freezes them again.
+  for (const [table, items] of held) {
+    if (!items.length) continue;
+    const { written } = await send(table, items);
+    result.get(table)!.upserted += written;
+    log(`closed ${written} ${table}`);
+  }
 
   return { tables: [...result.values()], roundsFinished };
 }
@@ -250,9 +359,17 @@ interface RpcError {
   message: string;
   code?: string;
 }
-/** The one client method the writer needs. The four functions are not in the generated types until the migration is applied. */
+interface FieldRowDelete {
+  eq(column: string, value: unknown): FieldRowDelete;
+  in(column: string, values: string[]): FieldRowDelete;
+  not(column: string, operator: string, value: string): FieldRowDelete;
+  select(columns: string): PromiseLike<{ data: unknown[] | null; error: RpcError | null }>;
+}
+
+/** What the writer needs of a client, so a test can stand in with plain functions. */
 export interface DemoRpcClient {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: RpcError | null }>;
+  from(table: 'golf_tournament_field_teams'): { delete(): FieldRowDelete };
 }
 
 function isMissingFunction(error: RpcError): boolean {
@@ -288,6 +405,19 @@ export function supabaseDemoPort(client: DemoRpcClient): DemoWritePort {
     },
     async finishRounds(teamId, rounds, version) {
       return (await call<number>(client, 'golf_demo_finish_rounds', { p_team: teamId, p_rounds: rounds, p_version: version })) ?? 0;
+    },
+    async clearUsRows(teamId, rows) {
+      assertDemoTeam(teamId);
+      const { data, error } = await client
+        .from('golf_tournament_field_teams')
+        .delete()
+        .eq('team_id', teamId)
+        .eq('is_us', true)
+        .in('tournament_id', rows.map((r) => r.tournamentId))
+        .not('id', 'in', `(${rows.map((r) => r.id).join(',')})`)
+        .select('id');
+      if (error) throw new Error(`Removing the stand-in field rows failed: ${error.message}${error.code ? ` (${error.code})` : ''}`);
+      return data?.length ?? 0;
     },
   };
 }

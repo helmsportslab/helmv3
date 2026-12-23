@@ -1758,6 +1758,11 @@
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
 }
+/* A first question kept for the connection is alone on the page, and the shell's offline strip lies over the top of it: it starts
+   below the strip's two lines. */
+.ch-ask.ch-ask-a.is-phone .ch-ak-th .ch-aka-queued:not(.ch-ak-page ~ *) {
+  margin-top: var(--ch-space-12);
+}
 /* An error is a card in the conversation, never a toast: what stopped, what is still true, and the one way forward. Amber, not red. */
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice {
   box-sizing: border-box;

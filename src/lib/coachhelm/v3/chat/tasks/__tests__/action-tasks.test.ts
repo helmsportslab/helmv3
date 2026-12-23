@@ -250,4 +250,36 @@ describe('get_recruits', () => {
     expect(r.model_text).not.toMatch(/m@x\.test|555/);
     expect(await getRecruits.run(toolCtx(sb, playerWho(), 'player'), { limit: 20 })).toMatchObject({ coverage: 'unavailable' });
   });
+
+  it('leaves out a note that names a player who said no to AI, keeps the recruit, and says so', async () => {
+    const who = coachWho();
+    const [out] = who.roster;
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', hs_class: 2027, status: 'watched', notes: `Longer than ${out!.name}, who shot 82` },
+      { id: 'r2', team_id: TEAM, first_name: 'Remy', last_name: 'Vale', hs_class: 2028, status: 'watched', notes: 'Strong wedges' },
+    ];
+    const read = async (w: typeof who & { ai_left_out?: Array<{ id: string; name: string }> }) => (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, w), { limit: 20 })) as { model_text: string; coverage: string; coverage_note: string | null; detail: unknown };
+    const r = await read({ ...who, ai_left_out: [{ id: out!.id, name: out!.name }] });
+    expect(JSON.stringify(r)).not.toMatch(/shot 82/);
+    expect(r.model_text).toContain(`${prospectLabel('r1')}, class of 2027, watching [recruit r1]`);
+    expect(r.model_text).toContain('Notes: Strong wedges');
+    expect([r.coverage, r.coverage_note]).toEqual(['partial', '1 piece of writing isn’t included: it names a player whose data CoachHelm’s AI doesn’t use.']);
+    expect(r.model_text).toContain(r.coverage_note);
+    expect((await read(who)).model_text).toContain('who shot 82');
+  });
+
+  it('leaves out a next step that names them, and everything written about a recruit who is that player', async () => {
+    const who = coachWho();
+    const out = who.roster[0]!;
+    const [first, ...rest] = out.name.split(' ');
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', status: 'watched', next_step_label: `Call after ${first}’s 82`, notes: 'Strong wedges' },
+      { id: 'r2', team_id: TEAM, first_name: first, last_name: rest.join(' '), status: 'committed', next_step_label: 'Go over the 79', notes: 'Shot 82 in the rain' },
+    ];
+    const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string };
+    expect(JSON.stringify(r)).not.toMatch(/82|79/);
+    expect(r.model_text).toContain(`${prospectLabel('r1')}, watching. Notes: Strong wedges [recruit r1]`);
+    expect(r.model_text).toContain(`${prospectLabel('r2')}, committed [recruit r2]`);
+    expect(r.coverage_note).toContain('3 pieces of writing aren’t included');
+  });
 });
