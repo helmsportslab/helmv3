@@ -186,7 +186,7 @@ the warning haptic (50501).
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 50501 | CH-5101 | `A_FOCUS_AREA_WITH_A_NAME_UNDER` | A focus area with a name under three characters |
-| 50502 | CH-5102 | `THE_FILTERS_DATE_RANGE_STARTS_AFTER_IT` | The filter's date range starts after it ends, and Done is tapped |
+| 50502 | CH-5102 | `THE_FILTERS_DATE_RANGE_STARTS_AFTER_IT` | The filter's date range starts after it ends, and the bottom button is tapped |
 | 50503 | CH-5103 | `SET_A_GOAL_THE_TARGET_IS_EMPTY` | Set a goal: the target is empty or not a number |
 
 ## 06 — Server / system error

@@ -5027,7 +5027,7 @@
     "item": 2,
     "name": "THE_FILTERS_DATE_RANGE_STARTS_AFTER_IT",
     "chCode": "CH-5102",
-    "meaning": "The filter's date range starts after it ends, and Done is tapped",
+    "meaning": "The filter's date range starts after it ends, and the bottom button is tapped",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-player.md"
   },

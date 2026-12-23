@@ -638,7 +638,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 50422 | CH-5324 | 04 Empty | `NO_ROUND_OF_THE_DEFAULT_LENGTH_BUT` | implemented | No round of the default length (18 holes), but this player has 9-hole rounds in this window |
 | 50423 | CH-5325 | 04 Empty | `SET_A_GOAL_NO_STARTING_POINT_TO` | implemented | Set a goal: no starting point to base a target on (the stat has no standing yet, or the look-up failed) |
 | 50501 | CH-5101 | 05 Validation | `A_FOCUS_AREA_WITH_A_NAME_UNDER` | implemented | A focus area with a name under three characters |
-| 50502 | CH-5102 | 05 Validation | `THE_FILTERS_DATE_RANGE_STARTS_AFTER_IT` | implemented | The filter's date range starts after it ends, and Done is tapped |
+| 50502 | CH-5102 | 05 Validation | `THE_FILTERS_DATE_RANGE_STARTS_AFTER_IT` | implemented | The filter's date range starts after it ends, and the bottom button is tapped |
 | 50503 | CH-5103 | 05 Validation | `SET_A_GOAL_THE_TARGET_IS_EMPTY` | implemented | Set a goal: the target is empty or not a number |
 | 50601 | CH-5001 | 06 Server / system error | `PROPOSING_A_FOCUS_AREA_FAILS` | implemented | Proposing a focus area fails |
 | 50602 | CH-5201 | 06 Server / system error | `ROUNDS_DONT_LOAD` | implemented | Rounds don't load |
