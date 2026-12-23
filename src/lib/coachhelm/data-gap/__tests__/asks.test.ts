@@ -122,6 +122,18 @@ describe('matchesGap', () => {
     expect(holds(25.1)).toEqual([[25, null]]);
   });
 
+  // The same edges as the engine's own count (`holeOccurrences`, root-cause.ts): over the low one, up to and including the high one.
+  it.each([
+    { range: [5, 10], counted: [5.1, 7, 9.9, 10], not: [4.9, 5, 10.1] },
+    { range: [10, 15], counted: [10.1, 15], not: [10, 15.1] },
+    { range: [25, null], counted: [25.1, 60], not: [25] },
+    { range: [0, 3], counted: [0, 1, 3], not: [3.1] },
+  ] as const)('matches a missed first putt in $range only where the read counts it', ({ range, counted, not }) => {
+    const filter = { ...f, distance_feet: range };
+    for (const distance_feet of counted) expect(matchesGap(shot({ distance_feet }), filter), `${distance_feet} ft`).toBe(true);
+    for (const distance_feet of not) expect(matchesGap(shot({ distance_feet }), filter), `${distance_feet} ft`).toBe(false);
+  });
+
   it('excludes holed putts, later putts, non-putts, penalties and unknown distances', () => {
     expect(matchesGap(shot({ holed: true }), f)).toBe(false);
     expect(matchesGap(shot({ first_putt: false }), f)).toBe(false);

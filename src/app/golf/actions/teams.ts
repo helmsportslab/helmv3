@@ -3269,9 +3269,8 @@ async function changeStaff(
     admin.from('golf_coaches').select('user_id, full_name').eq('id', coachId).maybeSingle(),
     admin.from('golf_teams').select('name').eq('id', teamId).maybeSingle(),
   ]);
-  for (const read of [who, team]) {
-    if (read.error) await logServerError(`staff change: name read failed: ${describeError(read.error)}`, where, 'warning');
-  }
+  const nameError = who.error ?? team.error;
+  if (nameError) await logServerError(`staff change: name read failed: ${describeError(nameError)}`, where, 'warning');
 
   const supabase = await createClient();
   // Not in the generated types until 20261223235000 is applied.
