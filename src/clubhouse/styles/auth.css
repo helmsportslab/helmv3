@@ -2437,22 +2437,20 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
 }
 
 /* ── Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?") ─────────────────────────────────────────────
-   The panel (a sheet on the phone) is one pane of the house glass over the course. The boxes and the key on it stay
-   solid: glass is never laid on glass. Gate screens keep their paper. Without a backdrop filter the panel stays paper. */
+   The panel (a sheet on the phone) is one pane of Liquid Glass over the course (--ch-lg-*, as Ask's message bar). The
+   boxes and the key on it stay solid: glass is never laid on glass. Gate screens keep their paper. Without a backdrop
+   filter the panel stays paper. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .ch-au[data-sheet='hug'] .ch-au-panel,
   html[data-fw-theme='dark'] .ch-au[data-sheet='hug'] .ch-au-panel {
-    background-color: var(--ch-glass-bg);
-    background-image: var(--ch-au-glass-sheen);
-    -webkit-backdrop-filter: var(--ch-glass-filter);
-    backdrop-filter: var(--ch-glass-filter);
-    box-shadow: var(--ch-glass-specular), var(--ch-au-glass-edge), var(--ch-au-glass-lift);
+    background: var(--ch-au-pane);
+    -webkit-backdrop-filter: var(--ch-lg-filter);
+    backdrop-filter: var(--ch-lg-filter);
+    box-shadow: var(--ch-lg-inner), var(--ch-lg-shadow), var(--ch-au-pane-lift);
   }
-}
-/* Light glass over the night course went a flat grey: after dark it holds more of its own ivory. Mixed with the house
-   fill, so it is still solid wherever that is. */
-html:not([data-fw-theme='dark']) .ch-au[data-sheet='hug'] .ch-au-photo[data-dark] ~ .ch-au-panel {
-  background-color: color-mix(in oklab, var(--ch-workspace) 50%, var(--ch-glass-bg));
+  .ch-au[data-sheet='hug'] .ch-au-photo[data-dark] ~ .ch-au-panel {
+    background: var(--ch-au-pane-night);
+  }
 }
 /* The smallest line on the pane takes the second ink: the third read 4.03:1 over the dark phone sheet's lawn. */
 .ch-au[data-sheet='hug'] .ch-au-panel .ch-au-hsl {
@@ -2468,6 +2466,13 @@ html:not([data-fw-theme='dark']) .ch-au[data-sheet='hug'] .ch-au-photo[data-dark
     --ch-au-inl: 0px;
     --ch-au-inr: 0px;
   }
+  /* The pin's red cloth stands behind the pane, where it blurred to a red smudge by a label: it comes in as the pane goes. */
+  .ch-au[data-sheet='hug'] .ch-au-pinflag {
+    transition: opacity var(--ch-au-t-fade) linear;
+  }
+  .ch-au[data-sheet='hug']:not([data-phase='opening']) .ch-au-pinflag {
+    opacity: 0;
+  }
   .ch-au[data-sheet='hug'] .ch-au-panel {
     top: var(--ch-space-6);
     right: var(--ch-space-6);
@@ -2482,7 +2487,7 @@ html:not([data-fw-theme='dark']) .ch-au[data-sheet='hug'] .ch-au-photo[data-dark
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .ch-au[data-sheet='hug'] .ch-au-panel,
     html[data-fw-theme='dark'] .ch-au[data-sheet='hug'] .ch-au-panel {
-      box-shadow: var(--ch-glass-specular), var(--ch-au-glass-edge), var(--ch-au-glass-lift), var(--ch-au-glass-foot);
+      box-shadow: var(--ch-lg-inner), var(--ch-lg-shadow), var(--ch-au-pane-lift), var(--ch-au-sheet-foot);
     }
   }
   /* The art's shade runs on under the sheet, so the course is not bare at its two round corners. */

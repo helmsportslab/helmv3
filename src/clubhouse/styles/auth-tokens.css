@@ -57,12 +57,12 @@
   --ch-type-au-lockup-say: 600 min(calc(40 * var(--ch-type-k)), 46px)/1.02 var(--ch-font-sans);
   --ch-au-sheet-depth: 0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5);
   --ch-au-sheet-foot: 0 45vh 0 0 var(--ch-bg-page);
-  /* Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?"): the house glass (--ch-glass-bg, -filter,
-     -specular) with a pane's edge, its lift off the course, and the light across its top corner. */
-  --ch-au-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.28);
-  --ch-au-glass-lift: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 24px 60px -20px rgb(0 0 0 / 0.55);
-  --ch-au-glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 38%);
-  --ch-au-glass-foot: 0 45vh 0 0 var(--ch-glass-bg);
+  /* Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?"): the Liquid Glass material (--ch-lg-*) with a
+     body under it, since a whole form is read through this pane. It holds more ivory over the night course, where clear
+     light glass went a flat grey. */
+  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 52%, transparent);
+  --ch-au-pane-night: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 80%, transparent);
+  --ch-au-pane-lift: 0 0 0 0.5px rgb(16 36 24 / 0.3), 0 24px 60px -20px rgb(0 0 0 / 0.5);
   --ch-au-fields-ring: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
   --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
@@ -165,19 +165,19 @@
   --ch-au-input-invalid: inset 0 0 0 2px var(--ch-danger-600);
 }
 
-/* Sign in's glass in the dark: a fainter edge and light. Solid (Reduce Transparency, Increase Contrast) it has neither;
-   the fill and the blur go solid with the house tokens (tokens.css). */
+/* Sign in's glass in the dark, and solid where glass is not wanted (the rim, light and filter go with --ch-lg-*). */
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
-  --ch-au-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.1);
-  --ch-au-glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 38%);
+  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 76%, transparent);
+  --ch-au-pane-night: var(--ch-au-pane);
+  --ch-au-pane-lift: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -20px rgb(0 0 0 / 0.6);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :is(html, html[data-fw-theme='dark']) [data-ui='clubhouse'] {
-    --ch-au-glass-edge: inset 0 0 0 1px var(--ch-border-subtle);
-    --ch-au-glass-sheen: none;
+    --ch-au-pane: var(--ch-bg-page);
+    --ch-au-pane-night: var(--ch-bg-page);
   }
 }
 :is(html[data-reduce-transparency], html[data-reduce-transparency][data-fw-theme='dark']) [data-ui='clubhouse'] {
-  --ch-au-glass-edge: inset 0 0 0 1px var(--ch-border-subtle);
-  --ch-au-glass-sheen: none;
+  --ch-au-pane: var(--ch-bg-page);
+  --ch-au-pane-night: var(--ch-bg-page);
 }
