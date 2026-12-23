@@ -19,13 +19,13 @@
 		"preferredContentMode": "mobile",
 		"contentInset": "never",
 		"appendUserAgent": "HelmSportsLabsApp",
-		"backgroundColor": "#FBF9F4"
+		"backgroundColor": "#E4DDCC"
 	},
 	"android": {
 		"appendUserAgent": "HelmSportsLabsApp",
 		"allowMixedContent": false,
 		"webContentsDebuggingEnabled": false,
-		"backgroundColor": "#FBF9F4"
+		"backgroundColor": "#E4DDCC"
 	},
 	"plugins": {
 		"Keyboard": {

@@ -26,7 +26,7 @@ function globalErrorHome(pathname: string | undefined): string {
 const noSubscription = () => () => {};
 
 /** The page around the screen: the root layout's own margins and canvas are gone with it. */
-const PAGE_STYLE = 'html,body{margin:0;min-height:100%;background:#fbf9f4}@media (prefers-color-scheme:dark){html,body{background:#101411}}body{-webkit-text-size-adjust:100%;text-size-adjust:100%}';
+const PAGE_STYLE = 'html,body{margin:0;min-height:100%;background:#e4ddcc}@media (prefers-color-scheme:dark){html,body{background:#101411}}body{-webkit-text-size-adjust:100%;text-size-adjust:100%}';
 
 export default function GlobalError({
   error,

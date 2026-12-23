@@ -423,6 +423,18 @@ describe('the answer leads with the worked-out result, and a recovered failure s
     expect(t.reads!.every((r) => r.name === 'Worked out the figures')).toBe(true);
   });
 
+  it('six retries of one drawing in a row read as one line with the count (Nick, 17 Dec 2026)', () => {
+    const draw = (id: string, state: 'done' | 'failed') => ({ type: 'data-progress', id: `dv-${id}`, data: { label: 'Building the visual', tool: 'show_visual', state, done: 'Built the visual' } });
+    const t = turn(step('1', 'summarise_data', 'done'), ...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => draw(id, 'failed')), draw('g', 'done'));
+    expect(t.steps.map((s) => s.done)).toEqual(['Worked out the figures', '6 drawings were retried', 'Built the visual']);
+  });
+
+  it('a single retry keeps its plain line', () => {
+    const draw = (id: string, state: 'done' | 'failed') => ({ type: 'data-progress', id: `dv-${id}`, data: { label: 'Building the visual', tool: 'show_visual', state, done: 'Built the visual' } });
+    const t = turn(draw('a', 'failed'), draw('b', 'done'));
+    expect(t.steps.map((s) => s.done)).toEqual(['One drawing was retried', 'Built the visual']);
+  });
+
   it('still tells the coach when nothing recovered, in a plain sentence', () => {
     const t = turn(step('1', 'summarise_data', 'failed'), ev('e1', 'summarise_data', failedSummary));
     expect(text(t)).toMatch(/could not be completed/);

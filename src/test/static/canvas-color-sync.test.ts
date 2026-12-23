@@ -97,11 +97,11 @@ describe('native canvas palettes (config/native-canvas.json) match their tokens'
 
   it('clubhouse is --ch-bg-page, and it has one light value', () => {
     // The flat light ivory page (Nick, 17 Dec 2026; the 15 Nov linen was #e8e3d5).
-    expect(chLightToken).toEqual(hexToRgb('#fbf9f4'));
+    expect(chLightToken).toEqual(hexToRgb('#e4ddcc'));
     // No phone-only page colour comes back without this file and the native palette hearing of it.
     expect(chLight.match(new RegExp(chPage.source, 'g'))).toHaveLength(1);
     // The colour behind a rubber-band on the phone is the page's.
-    expect(ch).toMatch(/html:has\(\[data-ui='clubhouse'\]\) body \{\s*background: #fbf9f4;/);
+    expect(ch).toMatch(/html:has\(\[data-ui='clubhouse'\]\) body \{\s*background: #e4ddcc;/);
     expect(hexToRgb(native.palettes.clubhouse!.light)).toEqual(chLightToken);
     expect(hexToRgb(native.palettes.clubhouse!.dark)).toEqual(chDarkToken);
   });
