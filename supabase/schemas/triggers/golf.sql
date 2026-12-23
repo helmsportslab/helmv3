@@ -300,5 +300,8 @@ CREATE OR REPLACE TRIGGER "golf_messages_sync_bell" AFTER UPDATE OF "content", "
 
 CREATE OR REPLACE TRIGGER "golf_participants_seat_start" BEFORE INSERT ON "public"."golf_conversation_participants" FOR EACH ROW EXECUTE FUNCTION "public"."golf_participants_seat_start"();
 
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();
+
 -- The server's own marks on a player (HELD 20261223200000).
 CREATE OR REPLACE TRIGGER "golf_players_server_marks" BEFORE INSERT OR UPDATE OF "is_test", "anonymized_at" ON "public"."golf_players" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_players_server_marks"();
