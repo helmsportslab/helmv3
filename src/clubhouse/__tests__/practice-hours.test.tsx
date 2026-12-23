@@ -396,6 +396,24 @@ describe('Practice hours · states', () => {
     expect(document.querySelector('[data-ch-code="CH-6380"]')!.textContent).toContain('No players on the team yet');
   });
 
+  it('PRAC-C29 no player is flagged but some events have no times: never an all clear', () => {
+    const untimed = PREVIEW_HOURS.events.filter((e) => e.type === 'practice').slice(0, 2).map((e) => ({ ...e, allDay: true, start: null, end: null }));
+    page({ ...PREVIEW_HOURS, events: untimed });
+    expect(warningLine().textContent).toBe('Can’t check this week');
+    expect(warningLine().className).toContain('is-warn');
+    expect(document.querySelector('[data-ch-code="CH-6381"]')!.textContent).toContain('2 events have no times, so their hours aren’t counted');
+  });
+
+  it('PRAC-C29 an event of 12 hours or more says so, never that it has no times', () => {
+    const [first] = PREVIEW_HOURS.events.filter((e) => e.type === 'practice');
+    page({ ...PREVIEW_HOURS, events: [{ ...first!, title: 'Range day', allDay: false, start: 7, end: 21 }] });
+    expect(warningLine().textContent).toBe('Can’t check this week');
+    const note = document.querySelector('[data-ch-code="CH-6381"]')!.textContent!;
+    expect(note).toContain('Range day runs 12 hours or more, so its hours aren’t counted');
+    expect(note).toContain('Fix the times on the calendar');
+    expect(screen.getByText('Runs 12 hours or more on the calendar, so no hours counted')).toBeTruthy();
+  });
+
   it('CH-6382 nothing on the calendar this week', () => {
     page({ ...PREVIEW_HOURS, events: [] });
     expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('No events this week');

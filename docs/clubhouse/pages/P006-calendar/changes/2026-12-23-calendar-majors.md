@@ -26,6 +26,9 @@ Held items:     the roster keeps no leave date, so a player who left is marked w
 - **Practice hours** ask once what an untimed practice counts as, show a player which
   events weren't theirs, keep people who left in past weeks, and for Division III look
   for one day off shared by the whole team (CH-6383).
+- **Practice hours never say all clear when they couldn't check.** With no warning but an
+  event whose hours can't be read, the line says "Can't check this week". An event of 12
+  hours or more says that, not that it has no times (CH-6381, CH-6881).
 - **Prospects' dated next steps** show on the coach's calendar as all-day rows that open
   the prospect. Players never see them and their calendar never asks for them.
 - **On the phone** the month follows the finger, and a drag stays with the finger that

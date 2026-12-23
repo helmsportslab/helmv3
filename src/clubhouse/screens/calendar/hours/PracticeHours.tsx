@@ -20,7 +20,7 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
-import { draftHours, FORMER_LABEL, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
+import { draftHours, FORMER_LABEL, GAP_WORDS, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
 import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, SEGMENT_LABEL, type ChHoursLimits } from './rules';
 import { AdjustSheet, LimitsSheet } from './sheets';
 import { UntimedAsk } from './UntimedAsk';
@@ -308,7 +308,14 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
         ? coach
           ? [week.teamFlags.length > 0 && 'A team warning', week.flagged > 0 && `${plural(week.flagged, 'player')} with a warning`].filter(Boolean).join(' · ')
           : 'A warning this week'
-        : 'No warnings this week';
+        : week.noTimes.length // Never an all clear the page couldn't check (PRAC-C29).
+          ? 'Can’t check this week'
+          : 'No warnings this week';
+  const noneTimed = week.noTimes.every((l) => l.gap === 'none');
+  const gapWords =
+    week.noTimes.length === 1
+      ? `${week.noTimes[0]!.title} ${GAP_WORDS[week.noTimes[0]!.gap ?? 'none'].event}, so its hours aren’t counted`
+      : `${week.noTimes.length} events have ${noneTimed ? 'no times' : 'times we can’t count'}, so their hours aren’t counted`;
 
   const stepper = (
     <div className="ch-hrs-step" role="group" aria-label="Week">
@@ -372,7 +379,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       </header>
 
       {status && (
-        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
+        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
           {status}
         </p>
       )}
@@ -460,15 +467,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
           ))}
           {week.noTimes.length > 0 && (
             <div className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
-              <b>
-                {week.noTimes.length === 1
-                  ? `${week.noTimes[0]!.title} has no times, so its hours aren’t counted`
-                  : `${week.noTimes.length} events have no times, so their hours aren’t counted`}
-              </b>
+              <b>{gapWords}</b>
               <span>
                 {canSave
-                  ? 'Figures marked + leave those hours out. Add times on the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.'
-                  : 'Figures marked + leave those hours out until times are added.'}
+                  ? `Figures marked + leave those hours out. ${noneTimed ? 'Add times on' : 'Fix the times on'} the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.`
+                  : `Figures marked + leave those hours out until times are ${noneTimed ? 'added' : 'fixed'}.`}
               </span>
               {canSave && data.untimedHours == null && (
                 <UntimedAsk teamId={data.teamId} settings={data.settings} usual={usualPractice(data.events)} count={week.noTimes.length} onSaved={refresh} />

@@ -97,6 +97,9 @@ export interface ChHoursRow {
 }
 
 /** One event on one day, as the list under the week shows it: whether it counted, how much, and why. */
+/** Why an event's own times give no hours: none on it, a run over the whole day, or an end that isn't after its start. */
+export type ChHoursGap = 'none' | 'long' | 'backwards';
+
 export interface ChHoursLine {
   key: string;
   eventId: string;
@@ -113,6 +116,8 @@ export interface ChHoursLine {
   sharedWith: string | null;
   players: number;
   adjustment: ChHoursAdjustment | null;
+  /** Why a counted event gave no hours of its own; null when it did, or doesn't count. */
+  gap: ChHoursGap | null;
 }
 
 export interface ChHoursWeek {
@@ -120,7 +125,7 @@ export interface ChHoursWeek {
   limits: ChHoursLimits;
   rows: ChHoursRow[];
   lines: ChHoursLine[];
-  /** Counted events with no times, whose hours aren't in the figures. */
+  /** Counted events with no hours to read (no times, or times that can't be a session), so not in the figures. */
   noTimes: ChHoursLine[];
   /** Warnings about the team as a whole, said once: Division III's day off (CAL-C21). Empty on a player's own page. */
   teamFlags: ChHoursFlag[];
@@ -149,11 +154,19 @@ const sameText = (a: string | null | undefined, b: string | null | undefined) =>
  * not a session). Real calendars often save practice as an all-day event (Guilford College, staging, fall 2026: every
  * practice), so a team can set the hours an untimed practice or meeting counts (`untimedHours`).
  */
-function length(e: ChHoursEventIn): number | null {
-  if (e.allDay || e.start == null || e.end == null) return null;
+function length(e: ChHoursEventIn): { hours: number; gap: null } | { hours: null; gap: ChHoursGap } {
+  if (e.allDay || e.start == null || e.end == null) return { hours: null, gap: 'none' };
   const h = e.end - e.start;
-  return h > 0 && h < 12 ? h : null;
+  if (h <= 0) return { hours: null, gap: 'backwards' };
+  return h < 12 ? { hours: h, gap: null } : { hours: null, gap: 'long' };
 }
+
+/** What a gap says after the event's name, and on its line in What counted (PRAC-C29: a 12-hour event has times, so say what's wrong). */
+export const GAP_WORDS: Record<ChHoursGap, { event: string; line: string }> = {
+  none: { event: 'has no times', line: 'No times on the calendar' },
+  long: { event: 'runs 12 hours or more', line: 'Runs 12 hours or more on the calendar' },
+  backwards: { event: 'ends before it starts', line: 'Ends before it starts on the calendar' },
+};
 
 /**
  * How long this week's practices with times usually ran (the middle one), to start the question about the ones without
@@ -162,7 +175,7 @@ function length(e: ChHoursEventIn): number | null {
 export function usualPractice(events: readonly ChHoursEventIn[]): number | null {
   const ran = events
     .filter((e) => e.type === 'practice' && !e.cancelled)
-    .map(length)
+    .map((e) => length(e).hours)
     .filter((h): h is number => h != null)
     .sort((a, b) => a - b);
   return ran[Math.floor((ran.length - 1) / 2)] ?? null;
@@ -235,7 +248,7 @@ function draftEntry(
   const when: ChHoursWhen = { allDay: e.allDay, start: e.start, end: e.end, date: e.date, span: e.span };
   const base = { key, eventId: e.id, title: e.title, type: e.type, when };
   const off = (why: string): Drafted => ({
-    line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, sharedWith: null, players: 0, adjustment: adj },
+    line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, sharedWith: null, players: 0, adjustment: adj, gap: null },
     item: { ...base, rule: 'unknown', hours: null, practiceRound: false },
     who: e.type === 'travel' && !e.cancelled ? who : [],
     rsvp: e.rsvp,
@@ -263,6 +276,7 @@ function draftEntry(
   let hours: number | null;
   let rule: ChHoursRule;
   let why: string;
+  let gap: ChHoursGap | null = null;
   if (adj && adj.hours != null) {
     hours = adj.hours;
     rule = 'adjusted';
@@ -276,20 +290,22 @@ function draftEntry(
     rule = 'eve';
     why = `Practice round at the tournament site the day before: counts ${fmtHours(hours)}`;
   } else {
-    hours = length(e);
+    const ran = length(e);
+    hours = ran.hours;
+    gap = ran.gap;
     rule = hours == null ? 'unknown' : 'length';
     why = practiceRound ? 'Practice round: counts what it ran' : 'Counts what it ran';
     if (hours == null && ctx.untimedHours != null && ctx.untimedHours > 0) {
       hours = ctx.untimedHours;
       rule = 'standard';
-      why = `No times: counts your ${fmtHours(hours)}-hour standard`;
+      why = `${gap === 'none' ? 'No times' : GAP_WORDS[gap!].line}: counts your ${fmtHours(hours)}-hour standard`;
     } else if (hours == null) {
-      why = 'No times on the calendar, so no hours counted';
+      why = `${GAP_WORDS[gap!].line}, so no hours counted`;
     }
   }
   const lastCompetitionDay = competition && (!e.span || e.span.to === e.date);
   return {
-    line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj },
+    line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj, gap },
     item: { ...base, rule, hours, practiceRound },
     who,
     rsvp: e.rsvp,
