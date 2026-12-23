@@ -1,4 +1,5 @@
 import { parseSemesterDates, termInProgress } from '@/lib/golf/semester';
+import { plural, pluralWord } from '../../lib/plural';
 import { busyFor, dayNum, dowOf, monthName, overlaps, type ChCalEvent, type ChCalPerson } from './model';
 
 /*
@@ -90,11 +91,11 @@ export function seriesWords(checks: readonly ChFreeCheck[], total: number, o: { 
   const said: string[] = [];
   if (hit.length) {
     const next = hit.slice(0, 2).map((c) => day(c.date));
-    said.push(`${hit.length} of ${total} dates ${hit.length === 1 ? 'clashes' : 'clash'}: ${next.join(' and ')}${hit.length > 2 ? ` and ${hit.length - 2} more` : ''}.`);
+    said.push(`${hit.length} of ${total} dates ${pluralWord(hit.length, 'clashes', 'clash')}: ${next.join(' and ')}${hit.length > 2 ? ` and ${hit.length - 2} more` : ''}.`);
   }
   const left = total - checks.length;
-  if (left > 0 && o.pending) said.push(`Checking ${left} later ${left === 1 ? 'date' : 'dates'}.`);
-  else if (left > 0 && o.failed) said.push(`${left} later ${left === 1 ? 'date' : 'dates'} couldn’t be checked.`);
+  if (left > 0 && o.pending) said.push(`Checking ${plural(left, 'later date')}.`);
+  else if (left > 0 && o.failed) said.push(`${plural(left, 'later date')} couldn’t be checked.`);
   const unknown = new Set(checks.flatMap((c) => c.unscheduled)).size;
   if (!o.classesRead) said.push('Class schedules didn’t load, so classes weren’t checked.');
   else if (unknown) said.push(unknown === o.invited ? 'No class schedules saved, so only team events were checked.' : `No class schedule for ${unknown}.`);

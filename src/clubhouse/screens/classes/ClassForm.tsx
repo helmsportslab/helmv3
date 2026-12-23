@@ -36,6 +36,7 @@ import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { addMinutes } from '../../ui/date-time';
 import { TimeField } from '../../ui/TimeField';
@@ -278,21 +279,13 @@ export function ClassForm({
             </div>
           </div>
           {lengths.length > 0 && (
-            <div className="ch-cl-len" role="group" aria-label="Class length">
-              {lengths.map((l) => (
-                <button data-ctl="CTL-P012-070"
-                  key={l.minutes}
-                  type="button"
-                  aria-pressed={v.end === l.end}
-                  onClick={() => {
-                    haptic('select');
-                    set('end', l.end);
-                  }}
-                >
-                  {l.minutes} min
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Class length"
+              block
+              value={lengths.find((l) => l.end === v.end)?.end ?? null}
+              options={lengths.map((l) => ({ value: l.end, label: `${l.minutes} min` }))}
+              onChange={(end) => set('end', end)}
+            />
           )}
           {err('time')}
           {clashes.length > 0 && (

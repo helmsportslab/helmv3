@@ -233,6 +233,23 @@
       ]
     },
     {
+      "id": "ACT-P006-LINK-TRIP",
+      "label": "Link a trip to the tournament on its days (coach)",
+      "component": "src/clubhouse/screens/calendar/inspector.tsx#TripFits",
+      "handler": "link (useAction calendar.trip.link)",
+      "useAction": "calendar.trip.link",
+      "service": "src/app/golf/actions/travel.ts#updateGolfTravelItinerary",
+      "data": [
+        "golf_travel_itineraries"
+      ],
+      "bridge": {
+        "failure": 60662
+      },
+      "tests": [
+        "src/clubhouse/__tests__/calendar-trips.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P006-REPLY",
       "label": "Reply to an event (player)",
       "component": "src/clubhouse/screens/calendar/inspector.tsx#PlayerReply",
@@ -586,6 +603,24 @@
       "bridge": {
         "validation": 60580,
         "success": 60980,
+        "failure": 60680
+      },
+      "tests": [
+        "src/clubhouse/__tests__/practice-hours.test.tsx",
+        "src/app/golf/actions/__tests__/hours.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P006-HOURS-STANDARD",
+      "label": "Set the hours an event with no times counts for (coach)",
+      "component": "src/clubhouse/screens/calendar/hours/UntimedAsk.tsx#UntimedAsk",
+      "handler": "save (useAction calendar.hours.saveStandard)",
+      "useAction": "calendar.hours.saveStandard",
+      "service": "src/app/golf/actions/hours.ts#saveHoursSettings",
+      "data": [
+        "golf_team_hours_settings (migration 20261115232000, held)"
+      ],
+      "bridge": {
         "failure": 60680
       },
       "tests": [

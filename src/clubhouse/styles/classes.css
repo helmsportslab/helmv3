@@ -280,32 +280,6 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
-/* The usual lengths under the two times: the end in one tap. */
-.ch-cl-len {
-  display: flex;
-  gap: 8px;
-}
-.ch-cl-len button {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-inset);
-  color: var(--ch-ink-600);
-  font: var(--ch-type-detail);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-cl-len button[aria-pressed='true'] {
-  background: var(--ch-green-50);
-  color: var(--ch-green-700);
-  font-weight: 600;
-}
-.ch-cl-len button:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
 
 /* A class's detail */
 .ch-cl-detail {
@@ -641,10 +615,6 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 4px 12px;
-}
-.ch-cl-rv__term > label {
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-600);
 }
 .ch-cl-rv__term > span:last-child {
   grid-column: 2;

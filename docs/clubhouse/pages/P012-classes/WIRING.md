@@ -145,6 +145,8 @@ RLS:      the RLS-scoped client for the reads and the three direct writes: the b
           server actions check the caller first (120803)
 Read path:  the loader, on the server, in one pass (122101); both lists are limited to 500. A week with a meeting
             adds one read after the events: its invite count (D2-8), and a failed count hides nothing
+            A class that could be missing from the calendar adds one read of the player's own class meetings this term;
+            when that read fails or comes back full, no class is named as missing
 Write path: the browser client to golf_player_classes, and the server actions above, through writes.ts
 ```
 

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { saveHoursSettings } from '@/app/golf/actions/hours';
 import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
+import { pluralWord } from '../../../lib/plural';
 import { useAction } from '../../../lib/use-action';
 import { checkHoursSettings, fmtHours, type ChHoursSettings } from './rules';
 import { figure } from './sheets';
@@ -54,7 +55,7 @@ export function UntimedAsk({
         submit();
       }}
     >
-      <label htmlFor={id}>{count === 1 ? 'Count it as' : 'Count each as'}</label>
+      <label htmlFor={id}>{pluralWord(count, 'Count it as', 'Count each as')}</label>
       <Input
         kind="decimal"
         id={id}

@@ -379,7 +379,9 @@ export function ImportSchedule({
               )}
               {rows.length > 0 && (
                 <div className="ch-cl-rv__term">
-                  <label htmlFor={`${uid}-term`}>Term</label>
+                  <label htmlFor={`${uid}-term`} className="ch-field__label">
+                    Term
+                  </label>
                   <Select
                     id={`${uid}-term`}
                     value={semester ?? ''}

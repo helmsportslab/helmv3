@@ -1986,18 +1986,18 @@ describe('Classes, import', () => {
     await reviewArrived();
     await user.click(inSheet().getByRole('button', { name: /^Edit PHIL 150/ }));
     const form = within(await screen.findByRole('dialog', { name: 'Edit class' }));
-    expect(form.queryByRole('group', { name: 'Class length' })).toBeNull();
+    expect(form.queryByRole('radiogroup', { name: 'Class length' })).toBeNull();
     await user.click(form.getAllByRole('button', { name: 'Pick a time' })[0]!);
     const times = within(await screen.findByRole('listbox', { name: 'Times' }));
     expect(times.getByRole('option', { name: '9:50 AM' })).toBeTruthy();
     expect(times.getByRole('option', { name: '9:55 AM' })).toBeTruthy();
     await user.keyboard('{Escape}');
     fireEvent.change(form.getByLabelText('Starts'), { target: { value: '09:50' } });
-    const lengths = within(form.getByRole('group', { name: 'Class length' }));
-    expect(lengths.getAllByRole('button').map((b) => b.textContent)).toEqual(['50 min', '75 min', '110 min']);
-    await user.click(lengths.getByRole('button', { name: '75 min' }));
-    expect(lengths.getByRole('button', { name: '75 min' }).getAttribute('aria-pressed')).toBe('true');
-    expect(lengths.getByRole('button', { name: '50 min' }).getAttribute('aria-pressed')).toBe('false');
+    const lengths = within(form.getByRole('radiogroup', { name: 'Class length' }));
+    expect(lengths.getAllByRole('radio').map((b) => b.textContent)).toEqual(['50 min', '75 min', '110 min']);
+    await user.click(lengths.getByRole('radio', { name: '75 min' }));
+    expect(lengths.getByRole('radio', { name: '75 min' }).getAttribute('aria-checked')).toBe('true');
+    expect(lengths.getByRole('radio', { name: '50 min' }).getAttribute('aria-checked')).toBe('false');
     expect((form.getByLabelText('Ends') as HTMLInputElement).value).toBe('11:05 AM');
   });
 
@@ -2013,7 +2013,7 @@ describe('Classes, import', () => {
     fireEvent.change(within(form).getByLabelText('Course name'), { target: { value: 'Ethics and Society' } });
     await user.click(within(form).getByRole('button', { name: 'Fri' }));
     fireEvent.change(within(form).getByLabelText('Starts'), { target: { value: '09:00' } });
-    await user.click(within(form).getByRole('button', { name: '50 min' }));
+    await user.click(within(form).getByRole('radio', { name: '50 min' }));
     await user.click(within(form).getByRole('button', { name: 'Done' }));
     expect(await screen.findByRole('dialog', { name: 'Review your schedule' })).toBeTruthy();
     expect(w.save).not.toHaveBeenCalled();

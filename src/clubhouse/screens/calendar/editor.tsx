@@ -1071,7 +1071,7 @@ export function EventEditor({
                 />
               )}
               {!base && repeat === 'weekly' && (
-                <div className="ch-ed__days" role="group" aria-label="Repeats on">
+                <div className="ch-pills ch-ed__days" role="group" aria-label="Repeats on">
                   {WEEKDAYS.map((name, d) => {
                     const own = d === weekdayOf(date);
                     const on = own || moreDays.includes(d);
@@ -1080,6 +1080,7 @@ export function EventEditor({
                         key={name}
                         type="button"
                         data-ctl="CTL-P006-187"
+                        className="ch-pill ch-pill--solid"
                         aria-label={own ? `${name}, the first date’s day` : name}
                         aria-pressed={on}
                         aria-disabled={own || undefined}
