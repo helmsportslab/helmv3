@@ -278,7 +278,7 @@ export function TeamHub({
         : p.kind === 'task'
           ? writes.deleteTask(p.t.id)
           : p.kind === 'trip'
-            ? writes.deleteTrip(p.t.id)
+            ? writes.deleteTrip(p.t.id, p.t.upcoming)
             : p.f.planId
               ? deletePracticePlan({ planId: p.f.planId })
               : writes.deleteDocument(p.f.id));
@@ -687,7 +687,7 @@ export function TeamHub({
                 : confirm?.kind === 'task'
                   ? `${confirm.t.done ? `It leaves ${plural(confirm.t.done[1], 'player’s list', 'players’ lists')}` : 'It leaves every player’s list'}, done or not. This can’t be undone.`
                   : confirm?.kind === 'trip'
-                    ? 'Players stop seeing the itinerary. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.'
+                    ? `Players stop seeing the itinerary${confirm.t.upcoming ? ', and its travelers get a notice that it was removed' : ''}. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.`
                     : 'Players can no longer open it. This can’t be undone.'
             }
             code={confirm?.kind === 'ann' ? 'CH-10501' : confirm?.kind === 'task' ? 'CH-10502' : confirm?.kind === 'trip' ? 'CH-10504' : 'CH-10503'}

@@ -161,7 +161,7 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     await openDelete(user, SEA);
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
 
-    await waitFor(() => expect(w.deleteTrip).toHaveBeenCalledWith('sea'));
+    await waitFor(() => expect(w.deleteTrip).toHaveBeenCalledWith('sea', true));
     expect(w.deleteTrip).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByText(SEA)).toBeNull());
     expect(await screen.findByText(`Deleted ${SEA}`)).toBeTruthy();
@@ -188,7 +188,7 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     // The toast moves into the open dialog once it is up, so the button is found again.
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(deleteTrip).toHaveBeenCalledTimes(2));
-    expect(deleteTrip).toHaveBeenLastCalledWith('sea');
+    expect(deleteTrip).toHaveBeenLastCalledWith('sea', true);
     await waitFor(() => expect(screen.queryByText(SEA)).toBeNull());
   });
 
@@ -247,12 +247,23 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
         returnTime: '',
         hotel: 'Hotel Ballast Wilmington',
         notes: '',
-      }),
+      }, true),
     );
     expect(await screen.findByText(`${SEA} updated`)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit trip' })).toBeNull());
     expect(router.refresh).toHaveBeenCalled();
     expect(hapticSpy).toHaveBeenCalledWith('success');
+  });
+
+  it('HUB-C10 with the switch off, Save tells nobody', async () => {
+    const { user, w } = show();
+    await openEdit(user, SEA);
+    const d = await editSheet();
+    await user.clear(d.getByLabelText('Hotel Optional'));
+    await user.type(d.getByLabelText('Hotel Optional'), 'Hotel Ballast');
+    await user.click(d.getByRole('switch', { name: 'Tell the travelers' }));
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ hotel: 'Hotel Ballast' }), false));
   });
 
   it('a wrong date and a wrong time can be fixed: the changed values are what is sent', async () => {
@@ -263,7 +274,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     const leaveAt = d.getByLabelText('Departure time') as HTMLInputElement;
     fireDate(leaveAt, '13:30');
     await user.click(d.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'cfi', departDate: '2026-11-04', departTime: '13:30', returnDate: '2026-11-05', returnTime: '17:00' })));
+    await waitFor(() => expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'cfi', departDate: '2026-11-04', departTime: '13:30', returnDate: '2026-11-05', returnTime: '17:00' }), true));
   });
 
   it('CH-8509 I-79 closing Edit trip with changes asks first: Keep editing brings them back, Discard puts the trip back as saved', async () => {
@@ -311,7 +322,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
 
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(editTrip).toHaveBeenCalledTimes(2));
-    expect(editTrip).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'sea', name: 'Seahawk Classic' }));
+    expect(editTrip).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'sea', name: 'Seahawk Classic' }), true);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit trip' })).toBeNull());
   });
 
@@ -426,6 +437,7 @@ describe('Team Hub · Travel · the live trip writes (D2)', () => {
       return_time: '',
       hotel_name: '',
       notes: 'Bus leaves on time',
+      tell_travelers: false,
     });
   });
 
@@ -437,7 +449,7 @@ describe('Team Hub · Travel · the live trip writes (D2)', () => {
 
   it('deleteTrip calls deleteGolfTravelItinerary with the trip and returns its answer', async () => {
     travel.deleteGolfTravelItinerary.mockResolvedValue({ success: false, error: 'Itinerary not found' });
-    await expect(LIVE_HUB_WRITES.deleteTrip('sea')).resolves.toEqual({ success: false, error: 'Itinerary not found' });
-    expect(travel.deleteGolfTravelItinerary).toHaveBeenCalledWith('sea');
+    await expect(LIVE_HUB_WRITES.deleteTrip('sea', true)).resolves.toEqual({ success: false, error: 'Itinerary not found' });
+    expect(travel.deleteGolfTravelItinerary).toHaveBeenCalledWith('sea', true);
   });
 });

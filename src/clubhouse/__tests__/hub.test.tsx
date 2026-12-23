@@ -751,7 +751,7 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await expectCode('CH-10403', /Saving…/);
-    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ eventId: null, name: 'Seahawk', destination: 'Wilmington', departDate: '2026-11-14', returnDate: '2026-11-16', transport: 'bus', teamId: 't1' }));
+    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ eventId: null, name: 'Seahawk', destination: 'Wilmington', departDate: '2026-11-14', returnDate: '2026-11-16', transport: 'bus', teamId: 't1' }), { playerIds: null });
     release({ success: false });
     await expectCode('CH-10006', /Couldn’t save Seahawk/);
     // Back returns to Logistics with everything kept.
@@ -839,7 +839,8 @@ describe('Team Hub · coach', () => {
     expect(d.getByText('2 from ECU Intercollegiate')).toBeTruthy();
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(w.setTravelers).toHaveBeenCalledWith('e-ecu', { add: ['theo', 'eli'], remove: [] }));
-    expect(w.planTrip).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e-ecu', name: 'ECU Intercollegiate' }));
+    // The travelers save after the trip, so the notice names the ones chosen here.
+    expect(w.planTrip).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e-ecu', name: 'ECU Intercollegiate' }), { playerIds: ['theo', 'eli'] });
   });
 
   it("CH-10006 a travelers write that fails after the trip saved says so, and Retry writes only the travelers, never a second trip", async () => {
@@ -987,7 +988,7 @@ describe('Team Hub · coach', () => {
     await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Edit trip' })).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-10013', /Couldn’t update Seahawk Intercollegiate/);
-    expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }));
+    expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }), true);
     expect(screen.getByRole('dialog', { name: 'Edit trip' })).toBeTruthy();
   });
 

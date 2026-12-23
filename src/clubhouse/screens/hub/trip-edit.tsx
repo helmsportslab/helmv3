@@ -7,6 +7,7 @@ import type { ChHubTrip } from '../../data/hub';
 import { Button } from '../../ui/Button';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
+import { Switch } from '../../ui/Switch';
 import { normalise, useAction } from '../../lib/use-action';
 import { Field, TRANSPORTS } from './sheets';
 import type { ChHubWrites, ChTripEdit, ChTripInput } from './writes';
@@ -54,10 +55,12 @@ export function TripEditSheet({
   const [last, setLast] = useState<ChHubTrip | null>(trip);
   const [v, setV] = useState<Draft>(() => draftOf(trip));
   const [tried, setTried] = useState(false);
+  const [tell, setTell] = useState(true);
   if (trip && trip !== last) {
     setLast(trip);
     setV(draftOf(trip));
     setTried(false);
+    setTell(true);
   }
   const t = trip ?? last;
 
@@ -73,8 +76,8 @@ export function TripEditSheet({
   // What follows a landed save (the close and the page's re-read) is inside the action, so the toast's Retry does it too.
   const save = useAction(
     'hub.editTrip',
-    async (input: ChTripEdit) => {
-      const res = await write(input);
+    async ({ tell: tellThem, ...input }: ChTripEdit & { tell: boolean }) => {
+      const res = await write(input, tellThem);
       if (normalise(res).success) {
         onClose();
         onDone();
@@ -94,7 +97,7 @@ export function TripEditSheet({
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    void save.run({ id: t.id, ...v });
+    void save.run({ id: t.id, ...v, tell: tell && t.upcoming });
   };
 
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return saves the trip
@@ -175,6 +178,12 @@ export function TripEditSheet({
         <Field label="Itinerary for the players" id={`${id}-notes`} optional>
           <Textarea kind="notes" id={`${id}-notes`} className="ch-textarea" rows={4} value={v.notes} onChange={set('notes')} />
         </Field>
+        {t?.upcoming && (
+          <div className="ch-hb-opts">
+            <Switch checked={tell} onChange={setTell} label="Tell the travelers" />
+            <span className="ch-field__help">They get a notice when a day, time, place, ride or the hotel changes. Other edits send nothing.</span>
+          </div>
+        )}
         <button data-ctl="CTL-P010-050" type="submit" hidden />
       </form>
     </Modal>

@@ -38,7 +38,7 @@ export interface ChHubWrites {
   assignTask(input: { teamId: string; title: string; detail: string; dueDate: string | null; playerIds: string[] }): Promise<ServerResult>;
   deleteTask(id: string): Promise<ServerResult>;
   /** Saves the itinerary; `data.id` is the new trip's, so a retry of the travelers step never saves it twice. */
-  planTrip(input: ChTripInput): Promise<ServerResult<{ id: string }>>;
+  planTrip(input: ChTripInput, tell?: ChTripTell | null): Promise<ServerResult<{ id: string }>>;
   /** Who travels: the linked event's invitees (updateGolfEvent adds and removes explicitly; it never widens to the team). */
   setTravelers(eventId: string, change: { add: string[]; remove: string[] }): Promise<ServerResult>;
   /**
@@ -49,9 +49,9 @@ export interface ChHubWrites {
   uploadDocument(input: { teamId: string; file: File; folder: string | null }): Promise<ServerResult>;
   deleteDocument(id: string): Promise<ServerResult>;
   /** Saves what Edit shows: the trip's fields and its dates and times, a blank clearing one. */
-  editTrip(input: ChTripEdit): Promise<ServerResult>;
+  editTrip(input: ChTripEdit, tell?: boolean): Promise<ServerResult>;
   /** Deletes the itinerary (its expenses and budgets go with it; the calendar event stays). */
-  deleteTrip(id: string): Promise<ServerResult>;
+  deleteTrip(id: string, tell?: boolean): Promise<ServerResult>;
   /**
    * A read: the files attached to a post (getAnnouncementDetail, which holds a targeted post to its recipients), opened
    * with `openDocument` as production's announcement card opens them. Optional so preview sets can leave it out.
@@ -61,6 +61,11 @@ export interface ChHubWrites {
   markTravelSeen?(): Promise<ServerResult>;
   /** Opening an update marks that notification read, as the bell does. */
   markUpdateRead?(id: string, source: 'notifications' | 'golf_calendar_notifications'): Promise<ServerResult>;
+}
+
+/** Who is told about a new trip: these players, or with `null` everyone invited to its event (the whole team when it has none). */
+export interface ChTripTell {
+  playerIds: string[] | null;
 }
 
 /** What Edit sends: every field the sheet shows, as typed. A blank string clears the field. */
@@ -113,7 +118,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   deleteAnnouncement: (id) => deleteAnnouncement(id),
   assignTask: (i) => createTask(i.teamId, i.title.trim(), blank(i.detail), i.dueDate ?? undefined, undefined, i.playerIds),
   deleteTask: (id) => deleteTask(id),
-  planTrip: (i) =>
+  planTrip: (i, tell) =>
     createGolfTravelItinerary({
       team_id: i.teamId,
       event_id: i.eventId ?? undefined,
@@ -127,13 +132,15 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       return_time: blank(i.returnTime),
       hotel_name: blank(i.hotel),
       notes: blank(i.notes),
+      tell_travelers: !!tell,
+      ...(tell?.playerIds && { traveler_player_ids: tell.playerIds }),
     }) as Promise<ServerResult<{ id: string }>>,
   setTravelers: (eventId, c) => updateGolfEvent(eventId, { addAttendeeIds: c.add, removeAttendeeIds: c.remove }) as Promise<ServerResult>,
   travelerClasses: (i) => getTravelerClassConflicts(i),
   // UP-1: the file goes straight to Storage on a signed URL, never through a server action's body (hub/upload.ts).
   uploadDocument: (i) => uploadTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), create: createGolfDocument }, i),
   deleteDocument: (id) => deleteGolfDocument(id),
-  editTrip: (i) =>
+  editTrip: (i, tell) =>
     updateGolfTravelItinerary({
       id: i.id,
       event_name: i.name.trim(),
@@ -146,8 +153,9 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       return_time: i.returnTime,
       hotel_name: i.hotel.trim(),
       notes: i.notes.trim(),
+      tell_travelers: !!tell,
     }) as Promise<ServerResult>,
-  deleteTrip: (id) => deleteGolfTravelItinerary(id),
+  deleteTrip: (id, tell) => deleteGolfTravelItinerary(id, !!tell),
   async announcementFiles(id) {
     const res = await getAnnouncementDetail(id);
     if (!res.success || !res.data) return { success: false, error: res.error };

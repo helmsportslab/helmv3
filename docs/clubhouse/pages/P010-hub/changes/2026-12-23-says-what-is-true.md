@@ -30,8 +30,14 @@ Held items:     none
   since August 1. Older ones are listed under "From last season".
 - A task whose players have all left says "No one left to do this", offers Delete
   and no longer hides the summary.
+- Travelers hear about a trip. Planning one, changing a day, time, place, ride or
+  the hotel, and removing one each send them one notice in the app and on their
+  phone, naming what changed ("Leaves at 6:15 AM, was 7:00 AM."). No email. The
+  coach can switch it off on the form. Edits to anything else, and trips already
+  over, send nothing.
 
 ### Verification
 
 - `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
-  `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`.
+  `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`,
+  `src/lib/golf/__tests__/trip-notice.test.ts`, `src/app/golf/actions/__tests__/travel.test.ts`.

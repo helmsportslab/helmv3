@@ -524,6 +524,7 @@ export function TripSheet({
   const [step, setStep] = useState(0);
   const [travelers, setTravelers] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
+  const [tell, setTell] = useState(true);
   // The trip this sheet already saved, when only its travelers are left to write.
   const [savedId, setSavedId] = useState<string | null>(null);
   // The same, read by the action: a toast's Retry runs the action as it was first made, so state would still say none.
@@ -548,6 +549,7 @@ export function TripSheet({
     setStep(0);
     setTravelers([]);
     setTried(false);
+    setTell(true);
     setSavedId(null);
     savedRef.current = null;
   };
@@ -566,10 +568,12 @@ export function TripSheet({
   };
   const plan = useAction(
     'hub.planTrip',
-    async (i: { trip: ChTripInput; travelers: string[] }) => {
+    async (i: { trip: ChTripInput; travelers: string[]; tell: boolean }) => {
       let tripId = savedRef.current;
       if (!tripId) {
-        const res = await write(i.trip);
+        // The travelers are saved after the trip, so the notice is given the ones chosen here, not the event's as it was.
+        const chosen = events.rows.find((e) => e.id === i.trip.eventId)?.invited ? i.travelers : null;
+        const res = await write(i.trip, i.tell ? { playerIds: chosen } : null);
         const landed = normalise(res);
         if (!landed.success) return res;
         tripId = landed.data?.id ?? 'saved';
@@ -627,7 +631,7 @@ export function TripSheet({
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
-    void plan.run({ trip: { ...v, teamId }, travelers });
+    void plan.run({ trip: { ...v, teamId }, travelers, tell });
   };
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return submits the step
   // (Next on the early steps, Publish on the last), so the key reads Go rather than moving field to field.
@@ -788,6 +792,11 @@ export function TripSheet({
               </div>
             </dl>
             {span && <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />}
+            {!savedId && (
+              <div className="ch-hb-opts">
+                <Switch checked={tell} onChange={setTell} label={event ? 'Tell the travelers' : 'Tell the team'} />
+              </div>
+            )}
           </>
         )}
         {/* Enter in a field submits, which is Next until the last step (a form with several fields needs a submit button for it). */}
