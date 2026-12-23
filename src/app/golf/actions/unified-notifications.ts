@@ -38,16 +38,15 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
+import { readAppIconNumber } from '@/lib/golf/app-icon-number';
+import { countUnreadNotifications, countsAsUnread, expiredReceipts } from '@/lib/golf/bell-count';
 import {
   MESSAGE_NOTIFICATION_TYPE,
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
   composeFirstPage,
-  insightIdOfReceipt,
   mergeAndSortNotifications,
   normalizeCalendarNotificationRow,
-  partitionExpiredReceipts,
   normalizeNotificationRow,
   notificationTeamRef,
   type NotificationSource,
@@ -89,41 +88,6 @@ export interface UnifiedNotificationsResult {
 // ============================================================================
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
-
-/** SET-C7: a CoachHelm row older than the calendar's cutoff no longer counts as unread; every other kind still does. */
-const countsAsUnread = () => `data->>coachhelm_category.is.null,created_at.gte.${calendarUnreadCutoffIso()}`;
-
-const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
-/** Ids of the user's CoachHelm receipts whose insight is no longer visible,
- *  and how many of those are unread. */
-async function expiredReceipts(
-  supabase: ServerClient,
-  userId: string,
-  pageRows: ReadonlyArray<{ id: string; read_at: string | null; created_at: string | null; data: RawNotificationRow['data'] }>,
-): Promise<{ expired: Set<string>; expiredUnread: number }> {
-  const none = { expired: new Set<string>(), expiredUnread: 0 };
-  try {
-    const { data: unreadRows, error } = await supabase
-      .from('notifications')
-      .select('id, read_at, created_at, data')
-      .eq('user_id', userId)
-      .is('read_at', null)
-      .or(countsAsUnread())
-      .not('data->>insightId', 'is', null)
-      .limit(RECEIPT_EXPIRY_SCAN_LIMIT);
-    if (error) return none;
-
-    const rows = [...pageRows, ...((unreadRows ?? []) as typeof pageRows)];
-    const insightIds = [...new Set(rows.map((r) => insightIdOfReceipt(r.data)).filter((id): id is string => !!id))];
-    if (insightIds.length === 0) return none;
-
-    const visible = await visibleReadIds(supabase, userId, insightIds);
-    if (!visible) return none;
-    return partitionExpiredReceipts(rows, visible, calendarUnreadCutoffIso());
-  } catch {
-    return none;
-  }
-}
 
 /**
  * The team each item is for (coach audit 13 Nov 2026, §2 and §7: with Guilford active, the bell showed Demo University's
@@ -334,20 +298,10 @@ async function getNotificationsUnreadCountImpl(): Promise<ActionResult<{ unread:
   }
 
   try {
-    const { count, error } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .is('read_at', null)
-      .or(countsAsUnread());
-
-    if (error) {
-      return { success: false, error: 'Failed to fetch unread count' };
-    }
-
     // Same expiry as the feed, so the badge never counts a receipt the feed hides.
-    const { expiredUnread } = await expiredReceipts(supabase, user.id, []);
-    return { success: true, data: { unread: Math.max(0, (count ?? 0) - expiredUnread) } };
+    const unread = await countUnreadNotifications(supabase, user.id);
+    if (unread === null) return { success: false, error: 'Failed to fetch unread count' };
+    return { success: true, data: { unread } };
   } catch (error) {
     await logServerError(`getNotificationsUnreadCount failed: ${describeError(error)}`, {
       action: 'getNotificationsUnreadCount',
@@ -365,6 +319,26 @@ const observedGetNotificationsUnreadCount = withAdminObserved(
 
 export async function getNotificationsUnreadCount(): Promise<ActionResult<{ unread: number }>> {
   return observedGetNotificationsUnreadCount();
+}
+
+// ============================================================================
+// THE NUMBER ON THE PHONE'S APP ICON (messages-18): Messages and the bell, every team's. `null`: couldn't be read.
+// ============================================================================
+
+async function getAppIconNumberImpl(): Promise<number | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user ? readAppIconNumber(supabase, user.id, { onBehalf: false }) : null;
+}
+
+const observedGetAppIconNumber = withAdminObserved(
+  'getAppIconNumber',
+  { sport: 'golf', feature: 'notifications' },
+  getAppIconNumberImpl,
+);
+
+export async function getAppIconNumber(): Promise<number | null> {
+  return observedGetAppIconNumber();
 }
 
 // ============================================================================
