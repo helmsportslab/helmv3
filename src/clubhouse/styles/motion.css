@@ -100,14 +100,15 @@
   }
 }
 
-/* Ask's thinking words (RD-010, Nick's pick, 23 Dec 2026): a soft light passes over them while the turn works. The window of
-   light runs this forward and the words inside it run it backward, so they stay put (styles/coachhelm-ask-a.css). */
+/* Ask's thinking words (RD-010, Nick's pick, 23 Dec 2026): a soft light passes over them while the turn works. The one keyframe
+   that moves a background, and only there (styles/coachhelm-ask-a.css). A two-layer transform version drew the words twice in
+   WebKit, whose two animations drift apart, so it stays one element. */
 @keyframes ch-ask-shimmer {
   from {
-    transform: translateX(-100%);
+    background-position: 100% 0;
   }
   to {
-    transform: translateX(100%);
+    background-position: 0 0;
   }
 }
 

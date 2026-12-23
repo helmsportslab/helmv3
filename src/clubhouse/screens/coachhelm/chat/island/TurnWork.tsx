@@ -70,13 +70,6 @@ export function TurnWork({ model, summary, meta, words, instead = null, open, al
         {title && (
           <span key={title} className="t" aria-hidden={lines || undefined}>
             {title}
-            {/* The thinking words' passing light: a second set of the same words in full ink behind a soft window that travels
-                over them. It is drawn from the attribute, so nothing is read or found twice. */}
-            {!over && (
-              <span className="ch-aka-shim" aria-hidden="true">
-                <span className="ch-aka-shim__in" data-words={title} />
-              </span>
-            )}
             {/* What it came to keeps to the last word: a title on two lines never leaves it alone at the far edge. */}
             {over && !model.live && meta && (
               <span className="m is-meta ch-num" aria-hidden="true">

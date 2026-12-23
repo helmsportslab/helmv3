@@ -378,6 +378,15 @@
   .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head__t {
     color: var(--ch-on-green-ink);
   }
+  /* The rest of the head is on the green too: New chat, and a player's week of Ask with its bar. */
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__btn.is-accent,
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ak-meter {
+    color: var(--ch-on-green-ink);
+  }
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ak-meter i {
+    --ch-ask-accent: var(--ch-on-green-ink);
+    background-color: color-mix(in oklab, var(--ch-on-green-ink) 24%, transparent);
+  }
   .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-scroll:not(.is-home) {
     -webkit-mask-image: linear-gradient(transparent, var(--ch-ask-a-ink) var(--ch-space-6));
     mask-image: linear-gradient(transparent, var(--ch-ask-a-ink) var(--ch-space-6));
@@ -1028,9 +1037,8 @@
   stroke: var(--ch-ask-a-ink3);
 }
 /* RD-010, "Thinking": while it works the line leads with a still 8 pt green dot, not a ring, and a soft light passes over its
-   words (ink-3, ink, ink-3). The light is a second set of the words in full ink, seen through a soft window that travels across
-   them: the window moves one way and its words the other, so only the light moves, on the compositor. Reduce Motion and
-   Animations off: no light, and the words stand in ink-2 (the motion block below). */
+   words (ink-3, ink, ink-3: the Build Doc's 260% background). One element, so the words can never draw twice.
+   Reduce Motion and Animations off: the words stand still in ink-2 (the motion block below). */
 .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk svg {
   display: none;
 }
@@ -1042,33 +1050,14 @@
   background: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
-  position: relative;
-  color: var(--ch-ask-a-ink3);
-}
-.ch-ask.ch-ask-a .ch-aka-shim {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  color: var(--ch-ask-a-ink);
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 20%, var(--ch-mask-solid) 50%, transparent 80%);
-  mask-image: linear-gradient(90deg, transparent 20%, var(--ch-mask-solid) 50%, transparent 80%);
-}
-.ch-ask.ch-ask-a .ch-aka-shim__in {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.ch-ask.ch-ask-a .ch-aka-shim__in::before {
-  content: attr(data-words);
-}
-.ch-ask.ch-ask-a .ch-aka-shim,
-.ch-ask.ch-ask-a .ch-aka-shim__in {
-  animation: ch-ask-shimmer var(--ch-ask-dur-shimmer) linear infinite;
-}
-.ch-ask.ch-ask-a .ch-aka-shim__in {
-  animation-direction: reverse;
+  background-image: linear-gradient(90deg, var(--ch-ask-a-ink3) 38%, var(--ch-ask-a-ink) 50%, var(--ch-ask-a-ink3) 62%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    ch-ask-shimmer var(--ch-ask-dur-shimmer) linear infinite,
+    ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards;
 }
 
 /* The steps on their rail. The marks become dots: done, a green dot; running, a ring around a dot; later, a dim ring. */
@@ -2741,10 +2730,10 @@
   }
   /* The shimmer is off: the words stand in ink-2. */
   .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
+    background-image: none;
     color: var(--ch-ask-a-ink2);
-  }
-  .ch-ask.ch-ask-a .ch-aka-shim {
-    display: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
   }
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
     --ch-arrive-o: 0;
@@ -2756,11 +2745,10 @@
 /* Animations off: the same still words (the durations are already 0). */
 .ch-ask.ch-ask-a:where([data-motion='off']) .ch-aka-work.is-live .hd[data-working] > .t,
 .ch-ask.ch-ask-a:where([data-motion='off'] *) .ch-aka-work.is-live .hd[data-working] > .t {
+  background-image: none;
   color: var(--ch-ask-a-ink2);
-}
-.ch-ask.ch-ask-a:where([data-motion='off']) .ch-aka-shim,
-.ch-ask.ch-ask-a:where([data-motion='off'] *) .ch-aka-shim {
-  display: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
 }
 
 /* ── Answer block (design "Stat answer"): the figure and the bands it is made of, one card ─────────────────────────── */
@@ -3108,9 +3096,8 @@
     border: 1px solid CanvasText;
   }
   .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
+    background-image: none;
     color: CanvasText;
-  }
-  .ch-ask.ch-ask-a .ch-aka-shim {
-    display: none;
+    -webkit-text-fill-color: CanvasText;
   }
 }

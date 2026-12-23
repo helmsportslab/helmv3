@@ -18,18 +18,16 @@ describe('option A motion', () => {
     expect([...ask.matchAll(/\binfinite\b/g)]).toHaveLength(1);
   });
 
-  it('the shimmer is transform only, on a token, and is gone under Reduce Motion, Animations off and forced colours', () => {
+  it('the shimmer moves only the background, on a token, and stands still under Reduce Motion, Animations off and forced colours', () => {
     const motion = readFileSync(join(styles, 'motion.css'), 'utf8');
-    expect(motion).toMatch(/@keyframes ch-ask-shimmer \{\s*from \{\s*transform: translateX\(-100%\);\s*\}\s*to \{\s*transform: translateX\(100%\);\s*\}\s*\}/);
-    // The words run the same beat backwards, so only the window of light moves.
-    expect(ask).toMatch(/\.ch-aka-shim__in \{\s*animation-direction: reverse;\s*\}/);
+    expect(motion).toMatch(/@keyframes ch-ask-shimmer \{\s*from \{\s*background-position: 100% 0;\s*\}\s*to \{\s*background-position: 0 0;\s*\}\s*\}/);
     expect(tokens).toContain('--ch-ask-dur-shimmer: 1.8s');
     expect(tokens).toContain('--ch-ask-dur-shimmer: 0s');
-    const gone = [...ask.matchAll(/([^{}]*\.ch-aka-shim)\s*\{\s*display: none;\s*\}/g)].map((m) => m[1]!);
-    expect(gone.some((s) => s.includes("[data-motion='off']"))).toBe(true);
+    const still = [...ask.matchAll(/([^{}]*\.hd\[data-working\] > \.t)\s*\{([^{}]*)\}/g)].filter((m) => /background-image: none;/.test(m[2]!));
+    expect(still.some((m) => m[1]!.includes("[data-motion='off']"))).toBe(true);
     for (const query of ['prefers-reduced-motion: reduce', 'forced-colors: active']) {
       const block = ask.slice(ask.lastIndexOf(`@media (${query})`));
-      expect(block, query).toMatch(/\.ch-aka-shim \{\s*display: none;/);
+      expect(block, query).toMatch(/\.hd\[data-working\] > \.t \{\s*background-image: none;/);
     }
   });
 

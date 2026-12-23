@@ -87,6 +87,9 @@ describe('the completion tick', () => {
 
 describe('motion.css stays on the compositor and the tokens', () => {
   it('no paint keyframe, no literal duration, no infinite loop (the working beat loops where its users set it)', () => {
-    expect(counts(css)).toEqual({ literal: 0, infinite: 0, paint: 0 });
+    // One exception, the owner's pick (RD-010, 23 Dec 2026): Ask's thinking words move a background position.
+    const shimmer = /@keyframes ch-ask-shimmer \{\s*from \{\s*background-position: 100% 0;\s*\}\s*to \{\s*background-position: 0 0;\s*\}\s*\}/;
+    expect(css).toMatch(shimmer);
+    expect(counts(css.replace(shimmer, ''))).toEqual({ literal: 0, infinite: 0, paint: 0 });
   });
 });

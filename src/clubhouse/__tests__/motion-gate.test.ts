@@ -88,7 +88,8 @@ const sheets = files(join(ROOT, 'src/clubhouse'), /\.css$/).map((path) => ({ fil
  * loop, keyframe or painted property still counts.
  */
 const OWNER_SHIMMER: Record<string, RegExp> = {
-  'src/clubhouse/styles/coachhelm-ask-a.css': /ch-ask-shimmer var\(--ch-ask-dur-shimmer\) linear infinite;/,
+  [MOTION_CSS]: /@keyframes ch-ask-shimmer \{\s*from \{\s*background-position: 100% 0;\s*\}\s*to \{\s*background-position: 0 0;\s*\}\s*\}/,
+  'src/clubhouse/styles/coachhelm-ask-a.css': /ch-ask-shimmer var\(--ch-ask-dur-shimmer\) linear infinite,/,
 };
 
 describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {

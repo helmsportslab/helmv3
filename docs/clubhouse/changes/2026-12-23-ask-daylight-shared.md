@@ -17,8 +17,9 @@ Held items:     none
   screen. Ask's menus use it; every other menu is as it was.
 - `styles/tokens.css`: Ask's Daylight tokens and beats. Under Reduce
   Transparency and Increase Contrast, Ask's menus turn solid with its sheets.
-- `styles/motion.css`: `ch-ask-shimmer`, the light over Ask's thinking words,
-  `transform` only.
+- `styles/motion.css`: `ch-ask-shimmer`, the light over Ask's thinking words.
+  It moves a background position, the one keyframe there that is not transform
+  or opacity; the tests name it as the exception.
 
 ### Why
 
