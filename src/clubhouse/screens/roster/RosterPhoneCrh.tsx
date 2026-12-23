@@ -43,6 +43,7 @@ import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLin
 import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, type RosterLimitControl } from './RosterLimit';
@@ -257,6 +258,11 @@ export function RosterPhoneCrh({
             {data.statsError && (
               <div className="ch-rsx-sec is-tight">
                 <InlineNotice code="CH-3202" title="Season stats didn’t load" body="The roster is complete, but averages, form and strokes gained are missing until the rounds load." onRetry={onRetry} covered={covered} />
+              </div>
+            )}
+            {!data.statsError && data.quietLine && (
+              <div className="ch-rsx-sec is-tight">
+                <RosterQuietLine text={data.quietLine} />
               </div>
             )}
             {/* Without season stats there is one order, by name, so there is nothing to choose and no control is drawn

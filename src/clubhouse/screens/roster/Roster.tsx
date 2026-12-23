@@ -42,6 +42,7 @@ import { useCopyText, useInviteShare } from './useCopyText';
 import { availabilityCopy, RosterPeek, type AvailabilityControl } from './RosterPeek';
 import { FirstRunCard, RequestsRow, RequestsSheetCrh, RosterPhoneCrh } from './RosterPhoneCrh';
 import { RosterLeaders } from './RosterLeaders';
+import { RosterQuietLine } from './RosterQuietLine';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, useRosterLimit } from './RosterLimit';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
@@ -586,6 +587,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         />
       ) : (
         <>
+          {!data.statsError && <RosterQuietLine text={data.quietLine} />}
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
             <div className="ch-rs-bar__r">

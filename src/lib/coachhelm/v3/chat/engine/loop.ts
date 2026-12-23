@@ -17,6 +17,7 @@
 import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from '../context';
 import { inputProblems } from '../input-problems';
+import { hideProspects, prospectNames, restoreProspects } from '../prospect-names';
 import type { ToolEnvelope } from '../provenance';
 import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRequest, MODEL_CALL_MIN_MS, MODEL_CALL_TIMEOUT_MS, rejectionOf, withoutGroup, type ChatFeatures, type FeatureGroup, type ModelRejection, type ModelClient, type ModelMessage, type ModelProfile, type ModelResponse, type SearchResultBlock, type SystemPrompt, type ToolResultBlock, type ToolUseBlock, type UsageTotals } from './model';
 import { disagreements } from './cross-check';
@@ -286,8 +287,17 @@ function endDrafts(deps: LoopDeps, state: LoopState, ok: boolean, keep: Readonly
 }
 
 /** One streamed model call, with the features given. Only an unparseable tool input is retried here (twice). */
+/**
+ * The messages as the model is given them: no full name of a prospect it knows by a label (prospect-names.ts). The model's own
+ * blocks are sent back as they came, as the API requires.
+ */
+function unnamed(state: LoopState): ModelMessage[] {
+  const names = prospectNames(state.reads.values());
+  return names.size ? state.messages.map((m) => (m.role === 'user' ? hideProspects(m, names) : m)) : state.messages;
+}
+
 async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean): Promise<Call> {
-  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: state.messages, profile: state.profile, features: state.features, answerOnly, container: state.container, previousMessageId: state.lastMessageId });
+  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: unnamed(state), profile: state.profile, features: state.features, answerOnly, container: state.container, previousMessageId: state.lastMessageId });
   const names = deps.toolContext.who.roster.flatMap((p) => [p.name, p.first_name, p.last_name].filter((n): n is string => Boolean(n && n.trim().length > 1)));
   for (let attempt = 0; ; attempt += 1) {
     let streamedText = false;
@@ -694,20 +704,22 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             settled();
             return;
           }
+          // The tool is asked in names, not in the labels the model knows prospects by: what it saves or shows is for people.
+          const input = restoreProspects(parsed.data, prospectNames(state.reads.values()));
           if (tool.kind === 'read') {
             if (tool.direct_only && isProgrammatic(block)) {
               noteTool(state, tool.name, 'refused');
               results[block.id] = { is_error: true, content: 'This cannot be called from code. Call it directly. Nothing was changed.' };
               return;
             }
-            const ran = await runRead(deps, state, tool, parsed.data, progressId, refNumber, isProgrammatic(block));
+            const ran = await runRead(deps, state, tool, input, progressId, refNumber, isProgrammatic(block));
             endDraft(deps, state, block.id, !ran.result.is_error);
             results[block.id] = ran.result;
             if (ran.endTurn) endTurn = true;
             return;
           }
           // Shown, refused or fallen over: whatever became of this one, the next card is not left waiting for it.
-          const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting, earlierShown).finally(settled);
+          const planned = await runTask(deps, state, tool, input, block, progressId, codeWaiting, earlierShown).finally(settled);
           noteTool(state, tool.name, planned.task ? 'proposed' : planned.refused ? 'refused' : 'not_prepared');
           // (An accepted draft is ended inside `runTask`, just before its card.) One that could not be planned failed.
           endDraft(deps, state, block.id, false);

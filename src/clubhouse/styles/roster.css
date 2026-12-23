@@ -2633,6 +2633,13 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);
 }
+/* roster-02: the team's quiet spell, once above the list (RosterQuietLine), in the ink of the leaders' rule. */
+.ch-rs-quiet {
+  margin: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+  text-wrap: pretty;
+}
 @media print {
   [data-ch-crh='on'] .ch-rs-ldrs__rule {
     display: none;

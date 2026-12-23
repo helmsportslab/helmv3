@@ -33,7 +33,8 @@ import { sgBaseline, type ChSgTour } from '../lib/sg';
 import { playerStrokesGained, roundsForFigures } from './figure-window';
 import { sgWindowOf, type ChSgWindow } from './sg-window';
 import { loadSgRounds, teamTour, TEAM_TOUR_COLUMNS } from './stats-common';
-import { QUIET_DAYS, quietDaysSince, quietOf } from '../screens/home/model';
+import { QUIET_DAYS, quietDaysSince, quietOf, teamQuietLine } from '../screens/home/model';
+import { roundType, type ChRoundType } from './rounds-shape';
 
 /**
  * Coach Roster (Clubhouse). Server-read, final on first paint, every section
@@ -74,7 +75,7 @@ export interface ChRosterPlayer {
   /** Each trend score's date (YYYY-MM-DD), beside `trend` (CH-11); absent in older fixtures, when the line spaces rounds evenly. */
   trendDates?: string[];
   form: ChForm;
-  recent: Array<{ id: string; course: string; date: string; score: number; toPar: number | null }>;
+  recent: Array<{ id: string; course: string; date: string; score: number; toPar: number | null; /** roster-07: a practice round is marked. Absent in fixtures. */ type?: ChRoundType | null }>;
   focusAreas: number | null;
   goals: number | null;
   coachNote: string | null;
@@ -85,6 +86,8 @@ export interface ChRosterPlayer {
    * available" restores it at once instead of leaving the Needs a look chip gone until a refresh. Absent reads as null.
    */
   attentionIfAvailable?: ChRosterPlayer['attention'];
+  /** roster-02: this player's quiet spell is in the team's line (`quietLine`), so their row doesn't say it again. */
+  quietInTeamLine?: true;
   /**
    * Can they play right now (golf_team_members.availability). Display only, on the coach's roster: it never changes team
    * access, which is `status` (Mark inactive). Inactive players can carry it too. The word comes from the team row; the
@@ -147,6 +150,8 @@ export interface ChRoster {
    * Stats shows by default (18 holes). Null with no such round or when the season read failed.
    */
   teamAvg: number | null;
+  /** roster-02: said once above the list when the team has gone quiet (`teamQuietLine`, Home's sentence); null when it hasn't. Absent in fixtures. */
+  quietLine?: string | null;
   requests: ChJoinRequest[];
   requestsError: boolean;
   /**
@@ -191,14 +196,17 @@ function quietDaysFrom(roundDate: string, now: Date, tz: string) {
 }
 
 /**
- * "Needs a look": deterministic, from data the coach can verify.
- *   quiet     - an active player with no round in QUIET_DAYS+ team-local days (Home's rule and day count), whether or not the
+ * "Needs a look": deterministic, from data the coach can verify, the first that holds.
+ *   slipping  - the SE-cleared form status Home's leaderboard uses (`summarizePlayer().status`): "Scoring 4.0 worse" (a rise
+ *               in strokes read as worse, never "Scoring up", which read as good news; §8 #5). First: it is about their golf, and
+ *               a quiet spell in front of it hid it (roster-02).
+ *   quiet     - an active player with no scoring round in QUIET_DAYS+ team-local days (Home's rule and day count), whether or not the
  *               team is posting: Home flags him either way, and the two must agree (coach audit 13 Nov 2026, §8 #6). `quiet` is
  *               Home's own count (`quietOf`): from the newest counted round in the year's read, or, with none, from the season's
- *               start or the player's joining, said "No rounds this season" (DF-C-04: a player with no round this season was
+ *               start or the player's joining, said "No scoring round this season" (DF-C-04: a player with no round this season was
  *               never flagged, so the quietest players were never named). Without it, the season's last round is read.
- *   slipping  - the SE-cleared form status Home's leaderboard uses (`summarizePlayer().status`): "Scoring 4.0 worse" (a rise
- *               in strokes read as worse, never "Scoring up", which read as good news; §8 #5)
+ *               `practiced` is a practice round newer than that, named so the row never reads as "hasn't played" (roster-07).
+ *               `inTeamLine`: the team's line already says it, so there is no note here (roster-02).
  *   hot       - the last four rounds all under their season average
  * A player who is injured or away is not asked about: the coach already knows why (their availability says so).
  */
@@ -207,17 +215,17 @@ export function attentionFor(
   now: Date,
   availability: ChAvailability = 'available',
   tz: string = SEASON_DEFAULT_TZ,
-  quiet?: { days: number; none: boolean },
+  quiet?: { days: number; none: boolean; practiced?: string | null; inTeamLine?: boolean },
 ): ChRosterPlayer['attention'] {
   if (availability !== 'available') return null;
-  if (quiet) {
-    if (quiet.days >= QUIET_DAYS) return { tone: 'warning', text: quiet.none ? 'No rounds this season' : `No rounds in ${quiet.days} days` };
-  } else if (s.lastRoundDate) {
-    const days = quietDaysFrom(s.lastRoundDate, now, tz);
-    if (days >= QUIET_DAYS) return { tone: 'warning', text: `No rounds in ${days} days` };
-  }
   if (s.status === 'slipping' && s.formChange != null && s.formChange > 0) {
     return { tone: 'loss', text: `Scoring ${formatFixed(s.formChange, 1)} worse` };
+  }
+  const days = quiet ? quiet.days : s.lastRoundDate ? quietDaysFrom(s.lastRoundDate, now, tz) : 0;
+  if (days >= QUIET_DAYS) {
+    if (quiet?.inTeamLine) return null;
+    const since = quiet?.none ? 'No scoring round this season' : `No scoring round in ${days} days`;
+    return { tone: 'warning', text: quiet?.practiced ? `${since}. Practiced ${shortDate(quiet.practiced)}` : since };
   }
   const last4 = s.recent.slice(0, 4).map((r) => r.total_score as number);
   if (s.avg != null && s.rounds >= 8 && last4.length === 4 && last4.every((x) => x < s.avg!)) {
@@ -300,7 +308,24 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     const d = r.round_date.slice(0, 10);
     if (!lastCounted.has(r.player_id) || d > lastCounted.get(r.player_id)!) lastCounted.set(r.player_id, d);
   }
+  // The newest round of any kind: a practice round after the last scoring one is said beside the quiet days (roster-07).
+  const lastPractice = new Map<string, string>();
+  for (const r of wide.rounds) {
+    const d = r.round_date.slice(0, 10);
+    if (roundType(r.round_type) === 'practice' && d > (lastPractice.get(r.player_id) ?? '')) lastPractice.set(r.player_id, d);
+  }
   const today = isoDay(now, tz);
+  const quietFor = (m: (typeof members)[number]) => quietOf(lastCounted.get(m.player.id) ?? null, { seasonStart: seasonFrom, joined: m.joined_at }, today);
+  const quietLine = season.error
+    ? null
+    : teamQuietLine(
+        members
+          .filter((m) => m.status !== 'inactive')
+          .map((m) => {
+            const quiet = quietFor(m);
+            return { name: fullName(m.player), status: 'early' as const, quietDays: quiet.days, none: quiet.none, availability: parseAvailability(m.availability) };
+          }),
+      );
 
   const players: ChRosterPlayer[] = members.map((m) => {
     const p = m.player;
@@ -311,7 +336,10 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     const sg = playerStrokesGained(wideByPlayer.get(p.id) ?? []);
     const status = m.status === 'inactive' ? 'inactive' : 'active';
     const availability: ChAvailability = parseAvailability(m.availability);
-    const quiet = quietOf(lastCounted.get(p.id) ?? null, { seasonStart: seasonFrom, joined: m.joined_at }, today);
+    const practice = lastPractice.get(p.id) ?? null;
+    // The team's line counts only players who can play, so only they leave their own note to it.
+    const inTeamLine = quietLine != null && availability === 'available';
+    const quiet = { ...quietFor(m), practiced: practice && practice > (lastCounted.get(p.id) ?? '') ? practice : null, inTeamLine };
     return {
       id: p.id,
       name: fullName(p),
@@ -341,12 +369,14 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
         date: (r.holes_played ?? 18) === 9 ? `${shortDate(r.round_date)} \u00b7 9 holes` : shortDate(r.round_date),
         score: r.total_score as number,
         toPar: r.score_to_par,
+        type: roundType(r.round_type),
       })),
       focusAreas: focus.error ? null : (focus.counts.get(p.id) ?? 0),
       goals: goals.error ? null : (goals.counts.get(p.id) ?? 0),
       coachNote: notes.notes.get(p.id) ?? null,
       attention: status === 'active' && !season.error ? attentionFor(s, now, availability, tz, quiet) : null,
       attentionIfAvailable: status === 'active' && !season.error ? attentionFor(s, now, 'available', tz, quiet) : null,
+      ...(inTeamLine && status === 'active' && quiet.days >= QUIET_DAYS ? { quietInTeamLine: true as const } : {}),
       availability,
       availabilityUpdated: m.availability_updated_at,
       availabilityCoachNote: availNotes.notes.get(p.id) ?? null,
@@ -397,6 +427,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     statsError: season.error,
     ...(wide.sgUnknown ? { sgBasisUnknown: true as const } : {}),
     teamAvg,
+    quietLine,
     requests,
     requestsError: !requestsRes.success,
     helm,

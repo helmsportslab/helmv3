@@ -14,7 +14,7 @@ import { NoData } from '../../ui/NoData';
 import { sgWindowLine } from '../../lib/sg-window-line';
 import { rebuiltHref } from '../../shell/nav';
 import { AvailabilityPanel, CoachNote, HelmPanel, type AvailabilityControl, type NoteSaved } from './RosterPeek';
-import { AVAILABILITY_WORD, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
+import { AVAILABILITY_WORD, roundDay, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
 
 /**
  * The pushed profile behind the lane's flag (06 8): centred head on the page, then cards in the order 05 S-ROSTER.profile.order gives:
@@ -153,20 +153,7 @@ export function RosterProfileCrh({
               ) : undefined
             }
           >
-            <ul className="ch-group" style={{ ['--ch-group-inset' as string]: '16px' }}>
-              {p.recent.map((r) => (
-                <li key={r.id} className="ch-group__row" data-two-line="">
-                  <span className="ch-rsx-row__b">
-                    <b>{r.course}</b>
-                    <span>{r.date}</span>
-                  </span>
-                  <span className="ch-rsx-well">
-                    <b className="ch-num">{r.score}</b>
-                    <span className={'ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>{formatToPar(r.toPar)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RecentRounds rounds={p.recent} />
           </Surface>
         </div>
       )}
@@ -194,5 +181,25 @@ export function RosterProfileCrh({
         <HelmPanel p={p} helm={helm} />
       </div>
     </article>
+  );
+}
+
+/** The last rounds they posted, of any kind; a practice round says it is one (roster-07). */
+export function RecentRounds({ rounds }: { rounds: ChRosterPlayer['recent'] }) {
+  return (
+    <ul className="ch-group" style={{ ['--ch-group-inset' as string]: '16px' }}>
+      {rounds.map((r) => (
+        <li key={r.id} className="ch-group__row" data-two-line="">
+          <span className="ch-rsx-row__b">
+            <b>{r.course}</b>
+            <span>{roundDay(r)}</span>
+          </span>
+          <span className="ch-rsx-well">
+            <b className="ch-num">{r.score}</b>
+            <span className={'ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>{formatToPar(r.toPar)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
