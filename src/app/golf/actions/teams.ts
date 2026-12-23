@@ -1238,7 +1238,7 @@ export async function createTeamJoinRequest(
   return observedCreateTeamJoinRequest(joinCode, playerId, message);
 }
 
-/** Whether a player's place on a team is gone. Read past the player's own rules, which hide an inactive place; a read that failed is a no. */
+/** Whether a player's place on a team is gone, however it stands. Read past the player's own rules, which hide an inactive place; a read that failed is a no. */
 async function hasLeft(playerId: string, teamId: string): Promise<boolean> {
   const { data, error } = await createAdminClient().from('golf_team_members').select('id').eq('player_id', playerId).eq('team_id', teamId).limit(1);
   if (error) await logServerError(`place unread after nothing was removed: ${describeError(error)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
@@ -1305,7 +1305,7 @@ async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ rou
           type: 'team_join' as const,
           title: 'Player left the team',
           // Clubhouse shows a coach the rounds of players on the team now, so this never says they can still open them.
-          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds no longer show in Rounds.`,
+          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds no longer show in that team’s Rounds.`,
           action_url: '/golf/dashboard/roster',
           data: { player_id: player.id, player_name: playerName, team_id: teamId, team_name: team?.name ?? null, left: true },
           read: false,
@@ -1327,6 +1327,21 @@ const observedLeaveGolfTeam = withAdminObserved('leaveGolfTeam', { sport: 'golf'
 
 export async function leaveGolfTeam(teamId: string): Promise<TeamActionResult<{ roundId: string | null }>> {
   return observedLeaveGolfTeam(teamId);
+}
+
+/** After a leave whose answer never arrived: whether the signed-in player's own place is gone. No session, or a failed read, is a no. */
+async function haveILeftGolfTeamImpl(teamId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { user } = await getUserResilient(supabase);
+  if (!user) return false;
+  const { data: player } = await supabase.from('golf_players').select('id').eq('user_id', user.id).maybeSingle();
+  return !!player && hasLeft(player.id, teamId);
+}
+
+const observedHaveILeftGolfTeam = withAdminObserved('haveILeftGolfTeam', { sport: 'golf', feature: 'join_team_flow' }, haveILeftGolfTeamImpl);
+
+export async function haveILeftGolfTeam(teamId: string): Promise<boolean> {
+  return observedHaveILeftGolfTeam(teamId);
 }
 
 /**

@@ -65,7 +65,9 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   or a recruit's notes and next step that name a player who said no aren't sent
   either (`namesLeftOut`, `freeWriting`); accents, apostrophes and capitals
   don't matter, but a nickname that isn't on the roster can't be recognised, and
-  the titles of threads and trips aren't checked. A thread read keeps whose
+  the titles of threads, trips, tasks and announcements aren't checked. A name
+  that is also an everyday word, or a short half of a hyphenated one (Ji-Won),
+  counts only with its capital. A thread read keeps whose
   words it held on the stored turn (`data-turn-words-from`, account ids, never
   sent to the model or the browser). They are asked about again on every later
   turn (`withWithdrawnWords`), and that turn stays out once any of them has said
