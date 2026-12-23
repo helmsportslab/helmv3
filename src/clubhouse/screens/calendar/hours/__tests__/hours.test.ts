@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { civicDayOf, DEFAULT_HOURS_SETTINGS, divisionFromText, limitsFor, limitsLine, segmentOf, type ChHoursSettings } from '../rules';
+import { civicDayOf, DEFAULT_HOURS_SETTINGS, divisionFromText, limitsFor, limitsLine, segmentOf, suggestSeasons, type ChHoursSettings } from '../rules';
 import { draftHours, hoursCsv, hoursWeek, sharedWords, weekTitle, whoCounts, type ChHoursEventIn } from '../model';
 
 /** Launch readiness F-03: the practice-hours log, drafted from the calendar and read against the bylaws (2026-27 Manuals). */
@@ -408,7 +408,7 @@ describe('week and export', () => {
   it('builds the team’s week from its first day and titles it', () => {
     expect(hoursWeek('2026-11-15', 1)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
     expect(hoursWeek('2026-11-15', 0)[0]).toBe('2026-11-15');
-    expect(weekTitle(hoursWeek('2026-11-01', 1))).toBe('Oct 26 – Nov 1');
+    expect(weekTitle(hoursWeek('2026-11-01', 1), '2026-11-11')).toBe('Week of Mon Oct 26 to Sun Nov 1');
   });
 
   it('writes one row a player a day, then the week, with bare numbers and the warnings in words', () => {
@@ -420,4 +420,53 @@ describe('week and export', () => {
     expect(f.rows[1]).toEqual(['2026-11-09', 'Ava Lindqvist', 'Jr', '2026-11-10', 'Tue', 5, 'Practice (5)', false, 'Tue, Nov 10: 5 hours, over the 4-hour day']);
     expect(f.rows[7]).toEqual(['2026-11-09', 'Ava Lindqvist', 'Jr', null, 'Week', 5, null, 6, null]);
   });
+});
+
+describe('the week’s title says which days, and the year when it isn’t this one (CAL-C55)', () => {
+  it('names the first and last day', () => expect(weekTitle(hoursWeek('2026-12-23', 1), '2026-12-23')).toBe('Week of Mon Dec 21 to Sun Dec 27'));
+  it('adds the year for a week last year', () => expect(weekTitle(hoursWeek('2025-12-23', 1), '2026-12-23')).toBe('Week of Mon Dec 22 to Sun Dec 28, 2025'));
+  it('puts the year on the side that is not this year', () => {
+    expect(weekTitle(hoursWeek('2026-12-30', 1), '2026-12-30')).toBe('Week of Mon Dec 28 to Sun Jan 3, 2027');
+    expect(weekTitle(hoursWeek('2026-12-30', 1), '2027-01-02')).toBe('Week of Mon Dec 28, 2026 to Sun Jan 3');
+  });
+});
+
+describe('what is done and what is still planned (CAL-C54)', () => {
+  const at = (day: number, start: number, end: number, over: Partial<ChHoursEventIn> = {}) => ev({ id: `d${day}-${start}`, date: WEEK[day]!, start, end, ...over });
+  const week = (events: ChHoursEventIn[], now?: { date: string; hour: number }) => rowOf(draftHours({ days: WEEK, events, people: PEOPLE, limits: D1, ...(now && { now }) }), 'ava');
+  const plan = [at(0, 8, 12), at(1, 8, 12), at(2, 14, 18), at(3, 14, 18), at(4, 14, 16)];
+
+  it('splits a week of 8 done and 10 planned on Tuesday evening', () => {
+    const r = week(plan, { date: WEEK[1]!, hour: 19 });
+    expect([r.total, r.done]).toEqual([18, 8]);
+    expect(r.flags.filter((f) => f.kind === 'week')).toEqual([]);
+  });
+
+  it('counts today’s event as done once it has ended', () => {
+    expect(week(plan, { date: WEEK[1]!, hour: 11 }).done).toBe(4);
+    expect(week(plan, { date: WEEK[1]!, hour: 12 }).done).toBe(8);
+  });
+
+  it('warns while there is time to change the plan, and says how it gets there', () => {
+    const over = [...plan, at(5, 9, 13)];
+    const text = (now: { date: string; hour: number }) => week(over, now).flags.find((f) => f.kind === 'week')?.text;
+    expect(text({ date: WEEK[1]!, hour: 19 })).toBe('8 hours done and 14 planned will reach 22 this week, over 20');
+    expect(text({ date: '2026-11-01', hour: 9 })).toBe('22 hours planned this week, over 20');
+    expect(text({ date: '2026-11-20', hour: 9 })).toBe('22 hours this week, over 20');
+  });
+
+  it('writes the split on the export’s week row', () => {
+    const w = draftHours({ days: WEEK, events: plan, people: PEOPLE, limits: D1, now: { date: WEEK[1]!, hour: 19 } });
+    expect(hoursCsv(w, 'Demo').rows.find((r) => r[4] === 'Week')![6]).toBe('8 done, 10 planned');
+  });
+});
+
+describe('season dates suggested from the tournaments (CAL-C53)', () => {
+  it('runs each season from the week of its first tournament to the last day of its last', () =>
+    expect(suggestSeasons([{ from: '2027-04-10', to: '2027-04-12' }, { from: '2026-09-12', to: '2026-09-13' }, { from: '2026-10-26', to: '2026-10-27' }, { from: '2027-02-15', to: '2027-02-16' }], 1)).toEqual({
+      fall: { from: '2026-09-07', to: '2026-10-27' },
+      spring: { from: '2027-02-15', to: '2027-04-12' },
+    }));
+  it('suggests nothing with no tournaments', () => expect(suggestSeasons([], 1)).toBeNull());
+  it('leaves out a season with none', () => expect(suggestSeasons([{ from: '2026-09-12', to: '2026-09-13' }], 1)).toEqual({ fall: { from: '2026-09-07', to: '2026-09-13' }, spring: null }));
 });

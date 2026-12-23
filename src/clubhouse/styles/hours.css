@@ -69,7 +69,8 @@
   gap: var(--ch-space-2);
 }
 .ch-hrs-step__t {
-  min-width: 112px;
+  min-width: 0;
+  text-wrap: balance;
   font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-15);
   text-align: center;
@@ -318,6 +319,13 @@
   display: inline-grid;
   justify-items: end;
   gap: var(--ch-space-1);
+}
+/* Hours done and still planned, under the week's figure (CAL-C54). */
+.ch-hrs-split {
+  display: block;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-wrap: balance;
 }
 .ch-hrs-fill {
   display: block;

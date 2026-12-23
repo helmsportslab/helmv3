@@ -68,7 +68,9 @@ const page = (data: Data = PREVIEW_HOURS) =>
     </LazyMotion>,
   );
 
-const table = () => screen.getByRole('table', { name: 'Practice hours, Nov 9 – 15' });
+const IN_SEASON = { ...PREVIEW_HOURS.settings, fall: { from: '2026-09-07', to: '2026-11-22' } };
+
+const table = () => screen.getByRole('table', { name: 'Practice hours, Week of Mon Nov 9 to Sun Nov 15' });
 const rowOf = (name: string) =>
   within(table())
     .getByRole('rowheader', { name: new RegExp(name) })
@@ -97,13 +99,13 @@ describe('Practice hours · the coach’s week', () => {
     expect(screen.getByText('4 a day · 20 a week · 1 day off')).toBeTruthy();
     expect(screen.getByText(/No season dates set, so every week counts as in season\. Limits from your division in Settings > Team\./) /* L-070 */).toBeTruthy();
     // Ava travels: practice Mon to Wed, the practice round the day before counts 3, the two tournament days 3 each.
-    expect(cells('Ava Lindqvist')).toEqual(['4', '3.5', '4', '3', '3', '3', 'Off', '20.5 of 20', '1']);
+    expect(cells('Ava Lindqvist')).toEqual(['4', '3.5', '4', '3', '3', '3', 'Off', '20.5 of 20 7.5 done, 13 planned', '1']);
     // Theo's evening session takes Monday to 6.
-    expect(cells('Theo Marchetti')).toEqual(['6', '3.5', '4', '3', '3', '3', 'Off', '22.5 of 20', '1']);
+    expect(cells('Theo Marchetti')).toEqual(['6', '3.5', '4', '3', '3', '3', 'Off', '22.5 of 20 9.5 done, 13 planned', '1']);
     // Mila missed Wednesday's practice (no-show): only the briefing counts that day.
-    expect(cells('Mila Okafor')).toEqual(['4', '3.5', '1', '3', '3', '3', 'Off', '17.5 of 20', '1']);
+    expect(cells('Mila Okafor')).toEqual(['4', '3.5', '1', '3', '3', '3', 'Off', '17.5 of 20 7.5 done, 10 planned', '1']);
     // Jonah stays home: Saturday's practice has no times, so the day and the week say they may be short.
-    expect(cells('Jonah Reyes')).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off', '11.5+ of 20', '3']);
+    expect(cells('Jonah Reyes')).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off', '11.5+ of 20 7.5 done, 4 planned', '3']);
   });
 
   it('CH-6881 60181 says who has a warning, each in words with the bylaw behind it, and marks the cell it is about', () => {
@@ -112,7 +114,7 @@ describe('Practice hours · the coach’s week', () => {
     expect(warningLine().getAttribute('data-ch-code')).toBe('CH-6881');
     const theo = rowOf('Theo Marchetti').parentElement!;
     expect(within(theo).getByText('Mon, Nov 9: 6 hours, over the 4-hour day')).toBeTruthy();
-    expect(within(theo).getByText('22.5 hours this week, over 20')).toBeTruthy();
+    expect(within(theo).getByText('9.5 hours done and 13 planned will reach 22.5 this week, over 20')).toBeTruthy();
     expect(within(theo).getAllByText('Bylaw 17.1.7.1')).toHaveLength(2);
     const [mon] = within(rowOf('Theo Marchetti')).getAllByRole('cell');
     expect(mon!.className).toContain('is-warn');
@@ -191,9 +193,9 @@ describe('Practice hours · the coach’s week', () => {
       null,
       'Week',
       22.5,
-      null,
+      '9.5 done, 13 planned',
       1,
-      '22.5 hours this week, over 20',
+      '9.5 hours done and 13 planned will reach 22.5 this week, over 20',
     ]);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Practice hours exported · 5 players' }));
   });
@@ -325,7 +327,7 @@ describe('Practice hours · a player’s own week', () => {
     page(PREVIEW_HOURS_PLAYER);
     expect(screen.getByRole('heading', { level: 1, name: 'Your practice hours' })).toBeTruthy();
     expect(within(table()).getAllByRole('rowheader')).toHaveLength(1);
-    expect(cells('Jonah Reyes')).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off', '11.5+ of 20', '3']);
+    expect(cells('Jonah Reyes')).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off', '11.5+ of 20 7.5 done, 4 planned', '3']);
     expect(screen.queryByRole('button', { name: 'Limits' })).toBeNull();
     expect(screen.queryAllByRole('button', { name: /^Change how/ })).toHaveLength(0);
     expect(screen.queryByText('Practice round')).toBeNull();
@@ -398,7 +400,7 @@ describe('Practice hours · states', () => {
 
   it('PRAC-C29 no player is flagged but some events have no times: never an all clear', () => {
     const untimed = PREVIEW_HOURS.events.filter((e) => e.type === 'practice').slice(0, 2).map((e) => ({ ...e, allDay: true, start: null, end: null }));
-    page({ ...PREVIEW_HOURS, events: untimed });
+    page({ ...PREVIEW_HOURS, settings: IN_SEASON, events: untimed });
     expect(warningLine().textContent).toBe('Can’t check this week');
     expect(warningLine().className).toContain('is-warn');
     expect(document.querySelector('[data-ch-code="CH-6381"]')!.textContent).toContain('2 events have no times, so their hours aren’t counted');
@@ -406,7 +408,7 @@ describe('Practice hours · states', () => {
 
   it('PRAC-C29 an event of 12 hours or more says so, never that it has no times', () => {
     const [first] = PREVIEW_HOURS.events.filter((e) => e.type === 'practice');
-    page({ ...PREVIEW_HOURS, events: [{ ...first!, title: 'Range day', allDay: false, start: 7, end: 21 }] });
+    page({ ...PREVIEW_HOURS, settings: IN_SEASON, events: [{ ...first!, title: 'Range day', allDay: false, start: 7, end: 21 }] });
     expect(warningLine().textContent).toBe('Can’t check this week');
     const note = document.querySelector('[data-ch-code="CH-6381"]')!.textContent!;
     expect(note).toContain('Range day runs 12 hours or more, so its hours aren’t counted');
@@ -418,5 +420,44 @@ describe('Practice hours · states', () => {
     page({ ...PREVIEW_HOURS, events: [] });
     expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('No events this week');
     expect(warningLine().textContent).toBe('No warnings this week');
+  });
+});
+
+describe('Practice hours · no season dates (CAL-C53)', () => {
+  const DEC = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'];
+  const quiet: Data = { ...PREVIEW_HOURS, today: '2026-12-23', days: DEC, events: [{ ...PREVIEW_HOURS.events[0]!, id: 'dec', date: DEC[0]!, start: 14, end: 17 }], marks: {} };
+
+  it('never says a week passes until the season is set, and asks the coach for the dates', async () => {
+    page(quiet);
+    expect(screen.queryByText('No warnings this week')).toBeNull();
+    expect(warningLine().textContent).toBe('Can’t check this week until your season dates are set');
+    expect(screen.getByText('When does your season run?')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Set season dates' }));
+    expect(await screen.findByRole('dialog', { name: 'Practice hour limits' })).toBeTruthy();
+  });
+
+  it('offers the dates of the tournaments, and saves them on one press', async () => {
+    page({ ...quiet, seasonIdea: { fall: { from: '2026-09-07', to: '2026-10-27' }, spring: { from: '2027-02-15', to: '2027-04-12' } } });
+    expect(screen.getByText(/Fall Sep 7 to Oct 27, spring Feb 15 to Apr 12/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Use these dates' }));
+    await waitFor(() =>
+      expect(saveSettings).toHaveBeenCalledWith({
+        teamId: quiet.teamId,
+        settings: { ...quiet.settings, fall: { from: '2026-09-07', to: '2026-10-27' }, spring: { from: '2027-02-15', to: '2027-04-12' } },
+        untimedHours: null,
+      }),
+    );
+  });
+
+  it('tells a player the week can’t be checked, and asks them nothing', () => {
+    page({ ...PREVIEW_HOURS_PLAYER, today: quiet.today, days: DEC, events: quiet.events, marks: {} });
+    expect(warningLine().textContent).toBe('Can’t check this week until your coach sets the season dates');
+    expect(screen.queryByText('When does your season run?')).toBeNull();
+  });
+
+  it('asks nothing where the season changes no hour limit', () => {
+    page({ ...quiet, settings: { ...quiet.settings, division: 'd3' } });
+    expect(warningLine().textContent).toBe('No warnings this week');
+    expect(screen.queryByText('When does your season run?')).toBeNull();
   });
 });

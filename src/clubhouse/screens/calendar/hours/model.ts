@@ -52,6 +52,8 @@ export interface ChHoursItem {
   hours: number | null;
   rule: ChHoursRule;
   practiceRound: boolean;
+  /** It has ended, so its hours are done, not planned (CAL-C54). */
+  done: boolean;
   /** The earlier event it shares time with, that player's day: the shared time is already in that one's hours. */
   sharedWith?: string;
   /** Why it has no hours, when its times can't be counted. */
@@ -93,7 +95,10 @@ export interface ChHoursRow {
   /** Off the active roster now: only the events they were marked at count for them. */
   former?: ChHoursFormer;
   days: ChHoursDay[];
+  /** The week's hours, done and still planned. */
   total: number;
+  /** The part of `total` from events that have ended (CAL-C54). */
+  done: number;
   off: number;
   flags: ChHoursFlag[];
 }
@@ -240,6 +245,7 @@ function draftEntry(
     untimedHours: number | null;
     /** Whose change it is, in the reader's words: "your change" to the coach, "your coach’s change" to a player. */
     changedBy: string;
+    now: { date: string; hour: number } | null;
   },
 ): Drafted {
   const adj = ctx.adjustments[e.id] ?? null;
@@ -248,10 +254,12 @@ function draftEntry(
   const who = [...whoCounts(e, ctx.roster, ctx.marks[e.id]), ...was];
   const key = `${e.id}:${e.date}`;
   const when: ChHoursWhen = { allDay: e.allDay, start: e.start, end: e.end, date: e.date, span: e.span };
+  // Today's event is done once it ends; one with no end, or all day, is done when its day is.
+  const done = !ctx.now || e.date < ctx.now.date || (e.date === ctx.now.date && !e.allDay && e.end != null && e.end <= ctx.now.hour);
   const base = { key, eventId: e.id, title: e.title, type: e.type, when };
   const off = (why: string): Drafted => ({
     line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, sharedWith: null, players: 0, adjustment: adj, gap: null },
-    item: { ...base, rule: 'unknown', hours: null, practiceRound: false },
+    item: { ...base, rule: 'unknown', hours: null, practiceRound: false, done },
     who: e.type === 'travel' && !e.cancelled ? who : [],
     rsvp: e.rsvp,
     lastCompetitionDay: false,
@@ -308,7 +316,7 @@ function draftEntry(
   const lastCompetitionDay = competition && (!e.span || e.span.to === e.date);
   return {
     line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj, gap },
-    item: { ...base, rule, hours, practiceRound, ...(gap && hours == null ? { gap } : {}) },
+    item: { ...base, rule, hours, practiceRound, done, ...(gap && hours == null ? { gap } : {}) },
     who,
     rsvp: e.rsvp,
     lastCompetitionDay,
@@ -345,6 +353,8 @@ export function draftHours(input: {
   untimedHours?: number | null;
   /** Who reads it: a coach's changes are "your change" to a coach and "your coach’s change" to a player. */
   viewer?: 'coach' | 'player';
+  /** The team's date and hour now, to tell hours done from hours planned; without it the week reads as done. */
+  now?: { date: string; hour: number } | null;
 }): ChHoursWeek {
   const { days, limits } = input;
   const former = input.people.filter((p) => p.former).map((p) => p.id);
@@ -366,6 +376,7 @@ export function draftHours(input: {
     tournamentStarts,
     untimedHours: input.untimedHours ?? null,
     changedBy: input.viewer === 'player' ? 'your coach’s change' : 'your change',
+    now: input.now ?? null,
   };
   const drafted = input.events
     .filter((e) => inWeek.has(e.date) && e.type !== 'class' && e.type !== 'busy')
@@ -459,9 +470,10 @@ export function draftHours(input: {
       return { date, hours, unknown, items, competition: !!comp, travel, off };
     });
     const total = dayRows.reduce((s, d) => s + d.hours, 0);
+    const done = dayRows.reduce((s, d) => s + d.items.reduce((n, i) => n + (i.done ? (i.hours ?? 0) : 0), 0), 0);
     const off = dayRows.filter((d) => d.off).length;
     if (limits.week != null && total > limits.week) {
-      flags.push({ kind: 'week', date: null, text: `${fmtHours(total)} hours this week, over ${fmtHours(limits.week)}`, bylaw: by('week') });
+      flags.push({ kind: 'week', date: null, text: weekOver(done, total, limits.week), bylaw: by('week') });
     }
     if (off < limits.daysOff && !teamRule) {
       flags.push({
@@ -476,7 +488,7 @@ export function draftHours(input: {
         bylaw: by('dayOff'),
       });
     }
-    return { id: p.id, name: p.name, year: p.year, ...(p.former && { former: p.former }), days: dayRows, total, off, flags };
+    return { id: p.id, name: p.name, year: p.year, ...(p.former && { former: p.former }), days: dayRows, total, done, off, flags };
   });
 
   const sharing = new Map(rows.flatMap((r) => r.days.flatMap((d) => d.items.flatMap((i) => (i.sharedWith ? [[i.key, i.sharedWith] as const] : [])))));
@@ -507,13 +519,36 @@ export function hoursWeek(date: string, weekStartsOn: number): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
-/** "Nov 9 – 15", "Oct 27 – Nov 2". */
-export function weekTitle(days: readonly string[]): string {
+/** "Nov 9". */
+export function monthDay(date: string): string {
+  return `${monthName(date).slice(0, 3)} ${dayNum(date)}`;
+}
+
+/**
+ * "Week of Mon Dec 21 to Sun Dec 27": the days it runs, since a team's week needn't start where the calendar's does
+ * (CAL-C55). A date outside `today`'s year says its own, once when both are.
+ */
+export function weekTitle(days: readonly string[], today: string): string {
   const a = days[0]!;
   const b = days[days.length - 1]!;
-  const ma = monthName(a).slice(0, 3);
-  const mb = monthName(b).slice(0, 3);
-  return ma === mb ? `${ma} ${dayNum(a)} – ${dayNum(b)}` : `${ma} ${dayNum(a)} – ${mb} ${dayNum(b)}`;
+  const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? '' : `, ${d.slice(0, 4)}`);
+  const from = year(a) === year(b) ? '' : year(a);
+  return `Week of ${dowOf(a)} ${monthDay(a)}${from} to ${dowOf(b)} ${monthDay(b)}${year(b)}`;
+}
+
+/** The week's warning: over already, or on the way there while the plan can still change (CAL-C54). */
+function weekOver(done: number, total: number, limit: number): string {
+  if (done === total) return `${fmtHours(total)} hours this week, over ${fmtHours(limit)}`;
+  if (done === 0) return `${fmtHours(total)} hours planned this week, over ${fmtHours(limit)}`;
+  if (done > limit) return `${fmtHours(done)} hours done this week, over ${fmtHours(limit)}, and ${fmtHours(total - done)} more planned`;
+  return `${fmtHours(done)} hours done and ${fmtHours(total - done)} planned will reach ${fmtHours(total)} this week, over ${fmtHours(limit)}`;
+}
+
+/** "8 done, 10 planned" while a week has both; "Planned" before any of it has happened; null once it is all done. */
+export function splitWords(r: Pick<ChHoursRow, 'done' | 'total'>): string | null {
+  const left = r.total - r.done;
+  if (left <= 0) return null;
+  return r.done > 0 ? `${fmtHours(r.done)} done, ${fmtHours(left)} planned` : 'Planned';
 }
 
 /** What a line that shares its time says under itself, or null. */
@@ -550,7 +585,7 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
       rows.push([first, name, r.year, d.date, dowOf(d.date), csvRound(d.hours, 2), what || null, d.off, warnings || null]);
     }
     const weekly = r.flags.filter((f) => f.date == null).map((f) => f.text);
-    rows.push([first, name, r.year, null, 'Week', csvRound(r.total, 2), null, r.off, weekly.join('; ') || null]);
+    rows.push([first, name, r.year, null, 'Week', csvRound(r.total, 2), splitWords(r), r.off, weekly.join('; ') || null]);
   }
   if (week.teamFlags.length) {
     const off = week.days.filter((_, i) => week.rows.every((r) => r.days[i]!.off)).length;

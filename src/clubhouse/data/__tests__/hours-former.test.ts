@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 const tables: Record<string, { data: unknown[] | null; error: { message: string } | null }> = {};
 const query = (table: string) => {
   const q: Record<string, unknown> = {};
-  for (const k of ['select', 'eq', 'in', 'order', 'range']) q[k] = () => q;
+  for (const k of ['select', 'eq', 'in', 'order', 'range', 'neq', 'gte', 'lt']) q[k] = () => q;
   q.then = (ok: (v: unknown) => unknown) => Promise.resolve(tables[table] ?? { data: [], error: null }).then(ok);
   return q;
 };
@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db }));
 vi.mock('@/lib/golf/practice-hours', async (orig) => ({ ...(await orig<object>()), hoursTables: () => db }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: vi.fn() }));
 const cal = vi.fn();
-vi.mock('../calendar', () => ({ loadCalendar: () => cal() }));
+vi.mock('../calendar', () => ({ loadCalendar: () => cal(), zoned: (iso: string, tz: string) => ({ date: new Date(iso).toLocaleDateString('en-CA', { timeZone: tz }), hour: 0 }) }));
 vi.mock('../attendance-counts', () => ({ loadAttendanceCounts: async () => null }));
 vi.mock('../hours-settings', () => ({
   loadHoursSettings: async () => ({
@@ -35,7 +35,7 @@ const load = (role: 'coach' | 'player' = 'coach') => loadHours({ role, teamId: '
 
 beforeEach(() => {
   cal.mockResolvedValue({
-    anchor: '2026-09-15', timezone: 'America/New_York', today: '2026-12-01', teamName: 'Demo', eventsError: false, membersError: false,
+    anchor: '2026-09-15', timezone: 'America/New_York', today: '2026-12-01', nowHour: 9, teamName: 'Demo', eventsError: false, membersError: false,
     people: [{ id: 'ann', name: 'Ann Active', year: 'Jr' }],
     events: [practice('mon', '2026-09-14'), practice('tue', '2026-09-15')],
   });
@@ -64,5 +64,18 @@ describe('Practice hours for a past week', () => {
     expect(data.people).toHaveLength(1);
     expect(data.partial).toBe(true);
     expect((await load('player')).people.map((p) => p.id)).toEqual(['ann']);
+  });
+});
+
+describe('season dates to suggest', () => {
+  const contest = (start_time: string, end_time: string | null, all_day = false) => ({ start_time, end_time, all_day });
+  it('reads the season’s tournaments for the coach, on the team’s own days', async () => {
+    tables.golf_events = { data: [contest('2026-09-12T12:00:00Z', '2026-09-14T01:00:00Z'), contest('2027-04-10T00:00:00Z', '2027-04-12T00:00:00Z', true)], error: null };
+    expect((await load()).seasonIdea).toEqual({ fall: { from: '2026-09-07', to: '2026-09-13' }, spring: { from: '2027-04-05', to: '2027-04-12' } });
+    expect((await load('player')).seasonIdea).toBeNull();
+  });
+  it('suggests nothing when the read fails', async () => {
+    tables.golf_events = { data: null, error: { message: 'down' } };
+    expect((await load()).seasonIdea).toBeNull();
   });
 });

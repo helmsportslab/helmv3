@@ -21,7 +21,8 @@ import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
 import { draftHours, FORMER_LABEL, GAP_WORDS, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
-import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, SEGMENT_LABEL, type ChHoursLimits } from './rules';
+import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, seasonDecides, SEGMENT_LABEL, type ChHoursLimits } from './rules';
+import { SeasonAsk } from './SeasonAsk';
 import { AdjustSheet, LimitsSheet } from './sheets';
 import { UntimedAsk } from './UntimedAsk';
 import { WeekFigure } from './WeekFigure';
@@ -289,10 +290,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
         limits,
         untimedHours: data.untimedHours,
         viewer: data.role,
+        now: { date: data.today, hour: data.nowHour },
       }),
     [data, limits],
   );
-  const title = weekTitle(data.days);
+  const title = weekTitle(data.days, data.today);
   const thisWeek = data.days.includes(data.today);
   const go = (date: string | null) => startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
   const noRoster = coach && !data.membersError && data.people.length === 0;
@@ -301,6 +303,8 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const busy = refreshing || moving;
 
   const kicker = [data.teamName, divisionLabel(limits.division), SEGMENT_LABEL[limits.segment]].filter(Boolean).join(' · ');
+  // A week with nothing on it is within either limit.
+  const unknownSeason = seasonDecides(data.settings) && week.lines.length > 0;
   const status =
     blocked || noRoster
       ? null
@@ -308,9 +312,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
         ? coach
           ? [week.teamFlags.length > 0 && 'A team warning', week.flagged > 0 && `${plural(week.flagged, 'player')} with a warning`].filter(Boolean).join(' · ')
           : 'A warning this week'
-        : week.noTimes.length // Never an all clear the page couldn't check (PRAC-C29).
-          ? 'Can’t check this week'
-          : 'No warnings this week';
+        : unknownSeason // The limits may be the lower ones outside the season, so a pass isn't known (CAL-C53).
+          ? `Can’t check this week until ${coach ? 'your season dates are set' : 'your coach sets the season dates'}`
+          : week.noTimes.length // Never an all clear the page couldn't check (PRAC-C29).
+            ? 'Can’t check this week'
+            : 'No warnings this week';
   const noneTimed = week.noTimes.every((l) => l.gap === 'none');
   const gapWords =
     week.noTimes.length === 1
@@ -379,7 +385,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       </header>
 
       {status && (
-        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
+        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length || unknownSeason ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
           {status}
         </p>
       )}
@@ -455,6 +461,9 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
               onRetry={refresh}
               retrying={refreshing}
             />
+          )}
+          {canSave && unknownSeason && (
+            <SeasonAsk teamId={data.teamId} settings={data.settings} untimedHours={data.untimedHours} idea={data.seasonIdea} onSet={() => setLimitsOpen(true)} onSaved={refresh} />
           )}
           {week.teamFlags.map((f) => (
             <div key={f.kind} className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6383">

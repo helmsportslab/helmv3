@@ -1,14 +1,14 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { loadCalendar } from './calendar';
+import { loadCalendar, zoned } from './calendar';
 import { loadAttendanceCounts } from './attendance-counts';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { addDays } from '../screens/calendar/model';
 import { classYearLabel, fullName } from './season';
 import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark, type ChHoursPerson } from '../screens/calendar/hours/model';
-import type { ChHoursSettings } from '../screens/calendar/hours/rules';
+import { seasonDecides, suggestSeasons, type ChHoursSettings } from '../screens/calendar/hours/rules';
 import { loadHoursSettings, type ChHoursSettingsFrom } from './hours-settings';
 import { adjustmentFromRow, hoursTables, isHoursStoreMissing, type HoursAdjustmentRow } from '@/lib/golf/practice-hours';
 
@@ -43,6 +43,8 @@ export interface ChHoursData {
   teamName: string | null;
   timezone: string;
   today: string;
+  /** The team's clock now, as a decimal hour, to tell hours done from hours planned (CAL-C54). */
+  nowHour: number;
   /** The team's week shown, seven dates from the day it starts. */
   days: string[];
   settings: ChHoursSettings;
@@ -57,6 +59,8 @@ export interface ChHoursData {
    * saved, so a save never overwrites the stored seasons and custom limits with the defaults (CH-6285).
    */
   settingsError: boolean;
+  /** Season dates to offer a coach whose team has none, from its tournaments (CAL-C53); null when there is nothing to offer. */
+  seasonIdea: ReturnType<typeof suggestSeasons>;
   events: ChHoursEventIn[];
   /** The active roster, plus anyone off it now who attendance has at one of the week's events (CAL-C22). */
   people: ChHoursPerson[];
@@ -105,6 +109,35 @@ async function loadFormer(sb: Awaited<ReturnType<typeof createClient>>, teamId: 
   return { people, error: null };
 }
 
+/**
+ * The tournaments of the season a week falls in (1 August to 31 July), as season dates to offer. Only a suggestion, so a
+ * failed read offers none and the coach writes their own.
+ */
+async function loadSeasonIdea(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, day: string, timezone: string, weekStartsOn: number): Promise<ReturnType<typeof suggestSeasons>> {
+  const year = Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) >= 8 ? 0 : 1);
+  const res = await fetchAllRowsResult<{ start_time: string; end_time: string | null; all_day: boolean | null }>((from, to) =>
+    sb
+      .from('golf_events')
+      .select('start_time, end_time, all_day')
+      .eq('team_id', teamId)
+      .eq('event_type', 'tournament')
+      .neq('status', 'cancelled')
+      .gte('start_time', `${year}-08-01`)
+      .lt('start_time', `${year + 1}-08-01`)
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  if (res.error) {
+    chLogServer('hours', 'season', res.error, 'calendar');
+    return null;
+  }
+  const dayOf = (iso: string, allDay: boolean | null) => (allDay ? iso.slice(0, 10) : zoned(iso, timezone).date);
+  return suggestSeasons(
+    (res.data ?? []).map((e) => ({ from: dayOf(e.start_time, e.all_day), to: dayOf(e.end_time ?? e.start_time, e.all_day) })),
+    weekStartsOn,
+  );
+}
+
 export async function loadHours(input: {
   role: 'coach' | 'player';
   teamId: string;
@@ -135,7 +168,7 @@ export async function loadHours(input: {
   const shown = cal.events.filter((e) => window.has(e.date) && e.type !== 'class' && e.type !== 'busy');
   const ids = [...new Set(shown.map((e) => e.id))];
 
-  const [marksRes, counts, adjRes] = await Promise.all([
+  const [marksRes, counts, adjRes, seasonIdea] = await Promise.all([
     ids.length
       ? readByEvents<MarkRow>(ids, (chunk, from, to) =>
           sb.from('golf_event_attendance').select('event_id, player_id, attendance_status, checked_in, checked_in_at').in('event_id', chunk).order('id', { ascending: true }).range(from, to),
@@ -147,6 +180,7 @@ export async function loadHours(input: {
           db.from('golf_hours_adjustments').select('event_id, counted, hours, note').eq('team_id', input.teamId).in('event_id', chunk).order('event_id', { ascending: true }).range(from, to),
         )
       : Promise.resolve({ data: [] as HoursAdjustmentRow[], error: null }),
+    input.role === 'coach' && !storeMissing && !settingsError && seasonDecides(settings) ? loadSeasonIdea(sb, input.teamId, days[0]!, cal.timezone, settings.weekStartsOn) : null,
   ]);
 
   let partial = false;
@@ -215,12 +249,14 @@ export async function loadHours(input: {
     teamName: cal.teamName,
     timezone: cal.timezone,
     today: cal.today,
+    nowHour: cal.nowHour,
     days,
     settings,
     untimedHours,
     settingsFrom,
     storeMissing,
     settingsError,
+    seasonIdea,
     events,
     people: [...cal.people, ...former.people],
     marks,
