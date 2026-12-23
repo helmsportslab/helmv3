@@ -11,6 +11,9 @@ static previews at
 (add `&long=1` for
 the whole thread on one tall page).
 
+Status, 22 Dec: the study's preview and its stylesheet are deleted, and its
+address opens the real Ask preview. This file is the record.
+
 Status, 11 Nov: the owner dropped directions B and C. Their preview code and
 styles are deleted; the preview draws direction A only and no longer reads
 `dir`. The B and C sections below stay as the record of what was compared.
