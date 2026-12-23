@@ -10323,6 +10323,17 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 80648,
+    "page": "P008",
+    "category": 6,
+    "item": 48,
+    "name": "SHARE_HOW_I_USE_THE_APP_DOESNT",
+    "chCode": "CH-8032",
+    "meaning": "\"Share how I use the app\" doesn't save (Account, Privacy)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 80701,
     "page": "P008",
     "category": 7,
@@ -10648,6 +10659,17 @@
     "name": "DECLINE_AN_ASSISTANT_COACH_REQUEST",
     "chCode": "CH-8511",
     "meaning": "Decline an assistant coach request (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81109,
+    "page": "P008",
+    "category": 11,
+    "item": 9,
+    "name": "DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE",
+    "chCode": "CH-8512",
+    "meaning": "Delete account, when the person is the only coach of a team with players",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },

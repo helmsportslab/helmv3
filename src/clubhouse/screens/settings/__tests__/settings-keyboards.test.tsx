@@ -65,7 +65,7 @@ onTouchKeyboard();
 
 describe('Settings › Account on the desk', () => {
   const desk = (data: ChSettingsData, writes = makeWrites()) => {
-    wrap(<AccountSection data={data} writes={writes} onDeleted={vi.fn()} />);
+    wrap(<AccountSection data={data} writes={writes} onDeleted={vi.fn()} onInvite={vi.fn()} />);
     return writes;
   };
 

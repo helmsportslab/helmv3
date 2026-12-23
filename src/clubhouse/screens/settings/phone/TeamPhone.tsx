@@ -3,7 +3,9 @@
 import { useId, useRef, useState } from 'react';
 import {
   HANDICAP_OPTIONS,
+  HEAD_COACH_ONLY,
   hoursLabel,
+  isAssistantCoach,
   minutesLabel,
   programCodeLabel,
   programCodePhrase,
@@ -49,6 +51,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   const failed = teamReadsFailed(data);
   const covered = failed.length > 1;
+  const readOnly = isAssistantCoach(data);
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
@@ -57,7 +60,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
           <ReadFailed bare what="Your team code" code="CH-8206" onRetry={writes.refresh} covered={covered} />
         </Group>
       ) : (
-        data.joinCode && <InvitePhone code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} />
+        data.joinCode && <InvitePhone code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />
       )}
       <StaffPhone coachId={data.coachId} writes={writes} />
       {data.team?.error && (
@@ -65,7 +68,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
           <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
         </Group>
       )}
-      {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} />}
+      {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
       {data.scoring?.error ? (
         <Group title="Scoring and format">
           <ReadFailed bare what="Scoring settings" code="CH-8207" onRetry={writes.refresh} covered={covered} />
@@ -90,7 +93,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
  * (the Mobile clubhouse pass, owner 2026-10-08): the code is what a coach most often opens Team for, so it sits first,
  * on the frame's green, with Share as its action and New code as the quiet way to replace it.
  */
-function InvitePhone({ code: initial, writes, program = null }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes> }) {
+function InvitePhone({ code: initial, writes, program = null, readOnly }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [asking, setAsking] = useState(false);
   const labelId = useId();
@@ -118,7 +121,7 @@ function InvitePhone({ code: initial, writes, program = null }: { code: string; 
           <button data-ctl="CTL-P008-085" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('code')}>
             {copied === 'code' ? 'Copied' : 'Copy code'}
           </button>
-          {!program && (
+          {!program && !readOnly && (
             <button data-ctl="CTL-P008-086" type="button" className="ch-setm-link is-on-green is-quiet" disabled={regen.pending} onClick={() => setAsking(true)}>
               {regen.pending ? 'Making…' : 'New code'}
             </button>
@@ -127,7 +130,7 @@ function InvitePhone({ code: initial, writes, program = null }: { code: string; 
       </section>
       {program?.others.map((t) => <OtherTeamCodePhone key={t.teamId} team={t} />)}
       {/* Two teams: every code card is the same, and replacing a code is its own row naming the team being viewed. */}
-      {program && program.active && (
+      {program && program.active && !readOnly && (
         <Group note={`Replaces the code for ${programCodePhrase(program.active)}, the team you’re viewing. To replace another team’s code, switch to that team.`}>
           <NavRow data-ctl="CTL-P008-087" label={regen.pending ? 'Making…' : 'New code'} disabled={regen.pending} onClick={() => setAsking(true)} />
         </Group>
@@ -216,18 +219,21 @@ type Scoring = ReturnType<typeof useScoring>;
  * Team details: the name (which opens the details sheet: name and school), the computed season and the team timezone, which lives
  * with the scoring settings, so it needs their read too.
  */
-function DetailsPhone({ team, scoring, writes, season }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string }) {
+function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
   const [editing, setEditing] = useState(false);
   return (
     <>
       {/* The timezone row is here, so the sentence about it is too (wave-6 #19). */}
       <Group title="Team details" note={scoring.s ? 'The timezone sets when every event and reminder happens.' : undefined}>
-        {team && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
+        {team && !readOnly && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
+        {/* An assistant reads the name and school here: there is no sheet to open that they could save. */}
+        {team && readOnly && <InfoRow label="Team name" value={team.name} help={HEAD_COACH_ONLY} />}
+        {team?.org && readOnly && <InfoRow label="School" value={team.org.name} />}
         {/* #2865: the season is computed (1 August in the team's zone), as on every other tab; nothing for a coach to keep up to date. */}
         {team && <InfoRow label="Season" value={season} help="Turns over on August 1." />}
         {scoring.s && <PickerRow label="Team timezone" value={scoring.s.timezone} options={TIMEZONE_OPTIONS} disabled={scoring.busy} onPick={(v) => scoring.pick('timezone', v)} />}
       </Group>
-      {team && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
+      {team && !readOnly && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
     </>
   );
 }

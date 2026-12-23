@@ -21,6 +21,8 @@ const state = {
   racingRow: null as Row | null,
   staffError: null as null | { message: string },
   deletes: [] as Array<{ table: string; id: unknown }>,
+  /** Which login each delete ran as: only the service role can see a team that has no staff row yet. */
+  deletedAs: [] as Array<{ table: string; as: 'coach' | 'service' }>,
   writes: [] as Array<{ table: string; op: string }>,
 };
 
@@ -62,7 +64,10 @@ function client(admin: boolean) {
       const filters: Record<string, unknown> = {};
       const run = async (): Promise<Result> => {
         if (op !== 'select') state.writes.push({ table, op });
-        if (op === 'delete') state.deletes.push({ table, id: filters.id });
+        if (op === 'delete') {
+          state.deletes.push({ table, id: filters.id });
+          state.deletedAs.push({ table, as: admin ? 'service' : 'coach' });
+        }
         if (table === 'golf_coaches') return runCoaches(op, row, filters, columns);
         if (table === 'golf_team_coach_staff' && op === 'insert') return { data: null, error: state.staffError };
         if (table === 'organizations' && op === 'insert') return { data: { id: 'org-new' }, error: null };
@@ -110,7 +115,7 @@ const ROW = { user_id: USER_ID, organization_id: 'org-new', full_name: 'Jane Coa
 
 describe('completeCoachOnboarding: saving the coach row', () => {
   beforeEach(() => {
-    Object.assign(state, { coaches: [], racingRow: null, staffError: null, deletes: [], writes: [] });
+    Object.assign(state, { coaches: [], racingRow: null, staffError: null, deletes: [], deletedAs: [], writes: [] });
   });
 
   it('finishes for a brand new head coach who gives an e-mail and a phone', async () => {
@@ -151,5 +156,16 @@ describe('completeCoachOnboarding: saving the coach row', () => {
     expect(await completeCoachOnboarding(FORM)).toMatchObject({ success: false });
     expect(state.deletes).toContainEqual({ table: 'golf_coaches', id: 'coach-new' });
     expect(state.coaches).toEqual([]);
+  });
+  it('takes away the half-made team, coach and school as the service role, so the next try starts clean', async () => {
+    state.staffError = { message: 'staff insert failed' };
+
+    expect(await completeCoachOnboarding(FORM)).toMatchObject({ success: false });
+    expect(state.deletes).toEqual([
+      { table: 'golf_teams', id: 'team-new' },
+      { table: 'golf_coaches', id: 'coach-new' },
+      { table: 'organizations', id: 'org-new' },
+    ]);
+    expect(state.deletedAs.map((d) => d.as)).toEqual(['service', 'service', 'service']);
   });
 });

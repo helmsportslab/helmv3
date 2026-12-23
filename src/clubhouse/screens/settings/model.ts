@@ -1,3 +1,4 @@
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { ChClock } from '../../lib/clock-cookie';
@@ -446,6 +447,17 @@ export function viewerRoleLabel(data: Pick<ChSettingsData, 'role' | 'coachhelm'>
   return data.coachhelm && !data.coachhelm.error && data.coachhelm.value.team?.isHeadCoach ? staffRoleLabel('head_coach') : 'Coach';
 }
 
+/** Said on the team's own settings to a coach who isn't the head coach, and when the database refuses their save. */
+export const HEAD_COACH_ONLY = 'Only the head coach can change this.';
+
+/**
+ * Whether this coach is known to be an assistant, so the team name, school and code are drawn read only. A check that
+ * failed is not "an assistant" (80804): the fields stay, and a refused save says why.
+ */
+export function isAssistantCoach(data: Pick<ChSettingsData, 'role' | 'coachhelm'>): boolean {
+  return data.role === 'coach' && !!data.coachhelm && !data.coachhelm.error && data.coachhelm.value.team?.isHeadCoach === false;
+}
+
 const sameWords = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** The coach's own title, or null when it is empty or only repeats the role pill ("Head Coach" beside "Head coach"). */
@@ -483,7 +495,8 @@ export interface ChSettingsWrites {
   setCoachHelmTeam: (enabled: boolean) => Promise<ChResult>;
   /** Creates the philosophy row on first save; returns its id. */
   savePhilosophy: (id: string | null, patch: Partial<CoachPhilosophy>) => Promise<ChResult<{ id: string }>>;
-  deleteAccount: () => Promise<ChResult>;
+  /** Deletes the account, or answers `soleCoachOf` with nothing removed when a team would be left with no coach; `anyway` is the answer to that. */
+  deleteAccount: (anyway?: boolean) => Promise<ChResult & { soleCoachOf?: SoleCoachTeam[] }>;
   signOut: () => Promise<void>;
   /** After a successful delete: clear this device's session and caches, then leave. */
   cleanupAfterDelete: () => Promise<void>;

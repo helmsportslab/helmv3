@@ -6,6 +6,7 @@ import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/c
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { useDistanceUnits } from '@/hooks/golf/use-distance-units';
 import type { DistancePreference } from '@/lib/golf/distance-units';
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { areHapticsEnabled, setHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { getNativeAppVersion } from '@/lib/utils/capacitor';
 import { useToast } from '../../ui/Toast';
@@ -34,7 +35,7 @@ import {
   type ChStaffRole,
   type ChStaffWrites,
 } from './model';
-import { useInstantSave, useSaveAction } from './parts';
+import { refineSaveFailure, useInstantSave, useSaveAction } from './parts';
 
 /**
  * The behaviour of Settings that desktop cards and phone screens share. Each
@@ -513,7 +514,23 @@ export function useSignOut(writes: ChSettingsWrites) {
 
 /** Delete the account (CH-8023). The caller asks first; `landed` runs when it is gone. */
 export function useDeleteAccount(writes: ChSettingsWrites, landed: () => void) {
-  return useSaveAction('settings.deleteAccount', writes.deleteAccount, SAVE_COPY.delete, landed);
+  /** The teams this person is the only coach of: the server's question, asked with nothing removed yet. */
+  const [soleCoachOf, setSoleCoachOf] = useState<SoleCoachTeam[] | null>(null);
+  const asked = useRef(false);
+  const del = useAction(
+    'settings.deleteAccount',
+    async (anyway: boolean) => {
+      const r = await writes.deleteAccount(anyway);
+      asked.current = !!r.soleCoachOf?.length;
+      if (asked.current) setSoleCoachOf(r.soleCoachOf ?? null);
+      else if (r.success || r.ok) landed();
+      return r;
+    },
+    SAVE_COPY.delete,
+    // The question is drawn by the dialog, so it is not told as a deleted account.
+    (result, copy) => (asked.current ? { ...copy, quiet: true } : refineSaveFailure(result, copy)),
+  );
+  return { ...del, soleCoachOf, clearSoleCoach: () => setSoleCoachOf(null) };
 }
 
 /**

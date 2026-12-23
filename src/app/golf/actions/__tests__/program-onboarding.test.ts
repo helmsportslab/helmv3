@@ -39,6 +39,7 @@ function buildSupabaseMock() {
     chain.delete = vi.fn(() => chain);
     chain.eq = vi.fn(() => chain);
     chain.in = vi.fn(() => chain);
+    chain.ilike = vi.fn(() => chain);
     chain.filter = vi.fn(() => chain);
     chain.order = vi.fn(() => chain);
     chain.limit = vi.fn(() => chain);
@@ -243,6 +244,10 @@ describe('completeCoachOnboarding', () => {
       code: '23505',
     };
     serverMock.seed('organizations', null, dupErr);
+    // The school has a golf team with a coach on it.
+    adminMock.seed('organizations', [{ id: 'org-1' }]);
+    adminMock.seed('golf_teams', [{ id: 'team-1' }]);
+    adminMock.seed('golf_team_coach_staff', [{ team_id: 'team-1' }]);
 
     const result = await completeCoachOnboarding({
       orgName: 'Duke University ',
@@ -263,6 +268,21 @@ describe('completeCoachOnboarding', () => {
     expect(result.error).toMatch(/staff invite/i);
     expect(result.error).not.toMatch(/team code/i);
     // Must NOT proceed to create a coach/team after the org collision.
+    expect(serverMock.insertCalls.find((c) => c.table === 'golf_coaches')).toBeUndefined();
+  });
+
+  it('says who to write to when the school’s last golf coach has gone', async () => {
+    serverMock.seed('organizations', null, { message: 'duplicate key value violates unique constraint "organizations_normalized_name_uidx"', code: '23505' } as { message: string });
+    adminMock.seed('organizations', [{ id: 'org-1' }]);
+    adminMock.seed('golf_teams', [{ id: 'team-1' }]);
+    adminMock.seed('golf_team_coach_staff', []);
+
+    const result = await completeCoachOnboarding({ orgName: 'Duke University', fullName: 'Jane Coach', gender: 'mens' as const });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/no golf coach is there now/i);
+    // Nobody is left to send a staff invite, so it doesn't send them to ask for one.
+    expect(result.error).not.toMatch(/staff invite/i);
     expect(serverMock.insertCalls.find((c) => c.table === 'golf_coaches')).toBeUndefined();
   });
 

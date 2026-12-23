@@ -594,13 +594,15 @@ describe('Settings · the live writes', () => {
     expect(await playerWrites().saveProfile({ firstName: 'Jonah', lastName: 'Okafor', fullName: '', avatarUrl: null, title: '' })).toEqual(none('Your profile'));
     expect(await playerWrites().saveGolf({ handicap: '', handicapIndex: '', graduationYear: '', hometown: '', state: '', phone: '' })).toEqual(none('Your golf profile'));
 
-    // A school the coach may not change stops the save there; the team row is not touched.
+    // The team and its school are the head coach's: an assistant's save says so. The school stops it; the team row is not touched.
+    const headOnly = { success: false, error: 'Only the head coach can change this.' };
     clientTables.current = { organizations: { count: 0 }, golf_teams: record('golf_teams') };
     const org = { id: 'org1', name: 'UNC', city: '', state: '', division: '', conference: '' };
-    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(none('The school'));
+    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(headOnly);
     expect(called('golf_teams')).toHaveLength(0);
     clientTables.current = { organizations: { count: 1 }, golf_teams: { count: 0 } };
-    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(none('The team'));
+    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(headOnly);
+    expect(friendlyReason(headOnly.error)).toBe(headOnly.error);
 
     clientTables.current = { golf_coach_philosophy: { count: 0 } };
     expect(await coachWrites().savePhilosophy('ph1', { declineThreshold: 3 })).toEqual(none('Your coaching settings'));
