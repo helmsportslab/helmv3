@@ -13,6 +13,13 @@ const store: {
   failLookup: boolean;
 } = { notices: [], suggestions: [], failLookup: false };
 
+/** Both players turned team standing on: it is off until somebody does (`DEFAULT_CHANNELS`). Every other kind is on its default. */
+const savedChoices = ['p1', 'p2'].map((player_id) => ({
+  player_id,
+  quiet_mode: false,
+  prefs: { standing_percentile_changed: { push: false, email: false, in_app: true } },
+}));
+
 /** Just enough of a query for these reads and writes: filters are collected, then run over the rows. */
 function query<T extends Record<string, unknown>>(rows: T[], after: (hit: T[]) => unknown = (hit) => ({ data: hit, error: null })) {
   const tests: Array<(row: T) => boolean> = [];
@@ -40,7 +47,7 @@ function query<T extends Record<string, unknown>>(rows: T[], after: (hit: T[]) =
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      if (table === 'golf_player_notification_state') return { select: () => query([]) };
+      if (table === 'golf_player_notification_state') return { select: () => query(savedChoices) };
       if (table === 'golf_players') {
         return { select: () => query([{ id: 'p1', user_id: 'u1', users: { email: null } }, { id: 'p2', user_id: 'u2', users: { email: null } }]) };
       }

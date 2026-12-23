@@ -119,7 +119,7 @@ function DeliveryCard({
                 </Button>
               )}
               {native.status === 'granted' && native.connection === 'connected' && push.test && (
-                <Button data-ctl="CTL-P008-131" size="sm" disabled={test.busy} onClick={() => void test.run()}>
+                <Button data-ctl="CTL-P008-131" size="sm" busy={test.busy} onClick={() => void test.run()}>
                   {test.busy ? 'Sending…' : 'Send a test'}
                 </Button>
               )}
