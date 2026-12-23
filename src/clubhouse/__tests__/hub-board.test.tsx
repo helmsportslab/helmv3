@@ -155,6 +155,20 @@ describe('a workspace opens from its tile and closes back to it', () => {
     expect(document.activeElement).toBe(tile('docs').querySelector('.ch-sl-open'));
   });
 
+  it('two quick ways out of a workspace go back once, never off Team Hub', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_HUB_COACH);
+    await openWorkspace(user, 'Documents');
+    const back = vi.spyOn(window.history, 'back');
+    const close = screen.getByRole('button', { name: 'Close' });
+    await user.click(close);
+    await user.click(close);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(workspace()).toBeNull());
+    back.mockRestore();
+  });
+
   it('Escape closes it (the dialog’s cancel)', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);

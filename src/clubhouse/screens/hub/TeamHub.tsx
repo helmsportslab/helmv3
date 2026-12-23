@@ -466,6 +466,9 @@ export function TeamHub({
   // pushState, not router.push: the same entry, with no read of the page's data again.
   const tileRef = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
+  // A close that went through history.back() and has not landed yet: a second press (Close, Esc, the scrim, a swipe) before it does
+  // would go back again, off Team Hub. popstate clears it; the timer is only for a back that never lands.
+  const backing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openWorkspace = useCallback((t: ChHubTab, tile?: HTMLElement | null) => {
     if (t === 'home') return;
     haptic('select');
@@ -484,6 +487,10 @@ export function TeamHub({
     if (tab === 'tasks' && taskGone) setTaskToFocus(null);
     if (tab === 'travel' && tripGone) setTripToFocus(null);
     if (pushed.current) {
+      if (backing.current) return;
+      backing.current = setTimeout(() => {
+        backing.current = null;
+      }, 1500);
       window.history.back();
       return;
     }
@@ -495,6 +502,10 @@ export function TeamHub({
   // The browser's Back and Forward: the address says which workspace is open.
   useEffect(() => {
     const on = () => {
+      if (backing.current) {
+        clearTimeout(backing.current);
+        backing.current = null;
+      }
       const t = parseHubTab(new URL(window.location.href).searchParams.get('tab') ?? undefined, data.role);
       if (t === 'home') pushed.current = false;
       setTab(t);
@@ -605,10 +616,12 @@ export function TeamHub({
 
   return (
     <main className={'ch-hb' + (phone ? ' is-phone' : '') + ' is-next'} aria-labelledby="ch-hb-title" data-canopy={phone ? undefined : ''}>
-      {phone && !coach && <PhoneTop start title="Team Hub" heading={false} />}
-      {/* The coach's create actions are the top bar's plus on the phone: a menu of the four things a coach makes here, each
-          left out when its read failed. A player's bar holds the shell's bell alone. */}
-      {phone && coach && <PhoneTop title="Team Hub" start heading={false} action={createActions ? <CreateMenu actions={createActions} /> : undefined} />}
+      <div className="ch-sl-top" inert={tab !== 'home' || undefined} aria-hidden={tab !== 'home' || undefined}>
+        {phone && !coach && <PhoneTop start title="Team Hub" heading={false} />}
+        {/* The coach's create actions are the top bar's plus on the phone: a menu of the four things a coach makes here, each
+            left out when its read failed. A player's bar holds the shell's bell alone. */}
+        {phone && coach && <PhoneTop title="Team Hub" start heading={false} action={createActions ? <CreateMenu actions={createActions} /> : undefined} />}
+      </div>
       {/* The board stays drawn under an open workspace (the tile it grows from is the way back), and is inert while one is open. */}
       <div className="ch-sl-page" inert={tab !== 'home' || undefined} aria-hidden={tab !== 'home' || undefined}>
         <header className="ch-hb-h" data-canopy-head="tight" data-ch-phone-head="bar">
