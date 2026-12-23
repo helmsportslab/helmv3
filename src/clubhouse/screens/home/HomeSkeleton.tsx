@@ -41,7 +41,8 @@ function BoardSkel({ phone }: { phone: boolean }) {
   const player = role === 'player';
   /** A card whose name depends on who is looking keeps it back until the role is known: a player never sees a coach's titles flash by. */
   const titled = (coachs: string, players: string) => (role == null ? '' : player ? players : coachs);
-  const row = phone && player ? 69 : 38;
+  /** An older round's row: a coach's holds a name over its day and kind, a player's wraps on a phone. */
+  const row = player ? (phone ? 69 : 38) : 47;
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
       <UpNextSkel player={player} />
@@ -51,6 +52,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
         <Block w="100%" h={phone ? 82 : player ? 104 : 138} />
       </HomeTile>
       <HomeTile tile="scoring" title={titled('Team scoring', 'Scoring')} mode="loading">
+        {phone && !player && <Block w={220} h={32} />}
         <Block w={120} h={phone ? 44 : 56} />
         <Block w="70%" h={22} />
         <Block w="100%" h={146} />

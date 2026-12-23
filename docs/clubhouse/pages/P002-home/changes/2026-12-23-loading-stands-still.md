@@ -19,6 +19,8 @@ Held items:     none
   it stands for, for a coach and for a player, on a phone and a wide screen.
 - The player's loading head on a wide screen is the same card as the loaded
   one.
+- On a coach's phone, Team scoring's outline leaves room for its choice of rounds,
+  and a coach's older rounds have room for the day and kind under the name.
 
 ### Verified
 

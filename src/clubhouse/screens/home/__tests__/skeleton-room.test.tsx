@@ -50,9 +50,12 @@ describe('Home loading: the cards stand where the loaded ones will', () => {
       const root = draw(who).querySelector('.is-phone')!;
       return Object.fromEntries(['plan', 'scoring', 'rounds', 'queue'].map((t) => [t, tall(root, t)]));
     };
-    expect(phone('coach')).toEqual({ plan: 201, scoring: 236, rounds: 258, queue: 100 });
+    expect(phone('coach')).toEqual({ plan: 201, scoring: 280, rounds: 276, queue: 100 });
     cleanup();
     expect(phone('player')).toEqual({ plan: 162, scoring: 236, rounds: 320, queue: 100 });
+    cleanup();
+    const wide = draw('coach').querySelector('.ch-h-board:not(.is-phone)')!;
+    expect({ scoring: tall(wide, 'scoring'), rounds: tall(wide, 'rounds') }).toEqual({ scoring: 248, rounds: 273 });
     cleanup();
     const desk = draw('player').querySelector('.ch-h-board:not(.is-phone)')!;
     expect({ plan: tall(desk, 'plan'), scoring: tall(desk, 'scoring'), rounds: tall(desk, 'rounds') }).toEqual({ plan: 162, scoring: 248, rounds: 255 });
