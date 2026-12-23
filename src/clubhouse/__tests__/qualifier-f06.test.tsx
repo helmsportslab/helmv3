@@ -91,6 +91,19 @@ describe('Qualifier counting rounds · the shared helper (F-06)', () => {
     expect(countedRoundIndexes(r.slice(0, 2), 2)).toEqual([0, 1]);
   });
 
+  it('on the board, an extra nine-hole round never costs the leader their place, and the dropped round is the nine', () => {
+    const three = [...entrants, { playerId: 'cy', name: 'Cy', classYear: null }];
+    const card = (id: string, toPars: number[]) => toPars.map((p, i) => rd(id, i + 1, 72 + p));
+    const nine: ChQRound = { ...rd('ann', 3, 39), toPar: 3, holesPlayed: 9 };
+    const b = buildBoard({
+      entrants: three,
+      rounds: [...card('ann', [4, 5]), nine, ...card('bea', [10, 10, 10]), ...card('cy', [12, 12, 12])],
+      squad: 1, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3, tieRule: 'last_round', countBest: 2,
+    });
+    expect(b.rows.map((r) => [r.name, r.toPar])).toEqual([['Ann', 9], ['Bea', 20], ['Cy', 24]]);
+    expect(b.rows[0]!.dropped).toEqual(['ann-3']);
+  });
+
   it('says the rule only when it drops a round', () => {
     expect(countBestSentence(2, 3)).toBe('Counts each player’s best 2 of 3 rounds: the worst round is dropped.');
     expect(countBestSentence(2, 4)).toBe('Counts each player’s best 2 of 4 rounds: the worst 2 rounds are dropped.');

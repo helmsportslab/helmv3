@@ -3,8 +3,9 @@
  * tie order once, and both Clubhouse and Fairway use it").
  *
  * The rule is the Clubhouse board's (`boardOrder` below; owner decision 10 and decision A, "Match the board"):
- *   1. once the standings are final, a short card (fewer rounds in than the most anyone ranked has, or fewer holes than most) goes
- *      below every full card; while play is on, cards are compared per 18 holes instead (`comparePace`);
+ *   1. once the standings are final, full cards come first, then cards with every round in but fewer holes than most, then
+ *      cards a round short of the most anyone ranked has; while play is on, cards are compared per 18 holes instead
+ *      (`comparePace`);
  *   2. then total to par, then total strokes (`compareStandings`);
  *   3. then the qualifier's tie rule (launch readiness F-04, owner 2026-11-15): `last_round`, the default for a new
  *      qualifier, separates players level on to par and strokes by the lower last round, then the round before, and
@@ -109,7 +110,10 @@ export function standingsFinal(status: string | null | undefined, selectionState
 export interface BoardOrder {
   /** Fewer rounds in than the most anyone in the set has. */
   short: (k: Pick<StandingKey, 'played'>) => boolean;
-  /** Once final, full cards first (every round, and as many holes as most cards), then `compareStandings`; before, on pace. */
+  /**
+   * Once final: full cards (every round, and as many holes as most cards), then every round in but fewer holes, then a
+   * round missing; inside each group, `compareStandings`. Before, on pace.
+   */
   compare: (a: StandingKey, b: StandingKey) => number;
   /** In the same group, level on to par and strokes, and not separated by the tie rule. */
   level: (a: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>, b: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>) => boolean;
@@ -136,13 +140,13 @@ export function boardOrder(ranked: Iterable<Pick<StandingKey, 'played' | 'holes'
   const usual = usualHoles(cards.filter((k) => k.played === most));
   const short = (k: Pick<StandingKey, 'played'>) => k.played < most;
   // Q3: a short card goes below the full ones only once the standings are final; before, every card is compared on pace.
-  // A nine-hole card among 18s is short too, though no round is missing (`usualHoles`).
-  const demoted = (k: Pick<StandingKey, 'played' | 'holes'>) => final && (short(k) || cardHoles(k) < usual);
+  // A nine-hole card among 18s goes below them too (`usualHoles`), but no round is missing, so it stays above one that is.
+  const group = (k: Pick<StandingKey, 'played' | 'holes'>): 0 | 1 | 2 => (!final ? 0 : short(k) ? 2 : cardHoles(k) < usual ? 1 : 0);
   return {
     short,
-    compare: (a, b) => Number(demoted(a)) - Number(demoted(b)) || (final ? compareStandings(a, b, rule) : comparePace(a, b, rule)),
+    compare: (a, b) => group(a) - group(b) || (final ? compareStandings(a, b, rule) : comparePace(a, b, rule)),
     level: (a, b) =>
-      demoted(a) === demoted(b) && (final ? sameStanding(a, b) : samePace(a, b)) && (rule !== 'last_round' || countback(a, b) === 0),
+      group(a) === group(b) && (final ? sameStanding(a, b) : samePace(a, b)) && (rule !== 'last_round' || countback(a, b) === 0),
   };
 }
 
@@ -192,17 +196,22 @@ export function roundsOwed(played: number, numRounds: number, countBest: number 
 }
 
 /**
- * F-06: the rounds that count when a qualifier counts each player's best `best` rounds. Lower to par is better, then
- * fewer strokes, then the earlier round (so the same rounds are dropped on every surface). With `best` null, or a player
+ * F-06: the rounds that count when a qualifier counts each player's best `best` rounds. Full rounds count before shorter
+ * ones, so a low nine-hole score never replaces a full round and costs the player their place; a shorter round only makes
+ * up the number. Then lower to par per 18 holes is better, then fewer strokes per 18, then the earlier round (so the same
+ * rounds are dropped on every surface). `holes` left out is 18. With `best` null, or a player
  * with no more rounds than it, every round counts. Returns the indexes of the counted rounds, in input order, so a caller
  * sums its own fields and marks the rest dropped.
  */
-export function countedRoundIndexes(rounds: ReadonlyArray<{ toPar: number; total: number }>, best: number | null): number[] {
+export function countedRoundIndexes(rounds: ReadonlyArray<{ toPar: number; total: number; holes?: number }>, best: number | null): number[] {
   const all = rounds.map((_, i) => i);
   if (best == null || rounds.length <= best) return all;
+  const holes = (i: number) => roundHoles(rounds[i]!.holes);
+  const isShort = (i: number) => Number(holes(i) < 18);
+  const per18 = (a: number, b: number, key: 'toPar' | 'total') => rounds[a]![key] * holes(b) - rounds[b]![key] * holes(a);
   return all
     .slice()
-    .sort((a, b) => rounds[a]!.toPar - rounds[b]!.toPar || rounds[a]!.total - rounds[b]!.total || a - b)
+    .sort((a, b) => isShort(a) - isShort(b) || per18(a, b, 'toPar') || per18(a, b, 'total') || a - b)
     .slice(0, best)
     .sort((a, b) => a - b);
 }

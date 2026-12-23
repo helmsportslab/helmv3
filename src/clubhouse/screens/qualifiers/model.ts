@@ -345,7 +345,7 @@ function rankRows(
     const full = withScore.filter(isFullRound);
     // F-06: a qualifier that counts each player's best N sums only those (the one helper, so the workspace drops the
     // same rounds). The average and the short-round count stay over every round played: they describe the golf.
-    const keep = countedRoundIndexes(withScore.map((r) => ({ toPar: r.toPar as number, total: r.total as number })), countBest);
+    const keep = countedRoundIndexes(withScore.map((r) => ({ toPar: r.toPar as number, total: r.total as number, holes: roundHoles(r.holesPlayed) })), countBest);
     const counts = keep.map((i) => withScore[i]!);
     const dropped = withScore.filter((_, i) => !keep.includes(i)).map((r) => r.id);
     const holes = counts.reduce((s, r) => s + roundHoles(r.holesPlayed), 0);

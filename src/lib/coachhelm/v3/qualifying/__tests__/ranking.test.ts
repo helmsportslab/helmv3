@@ -4,7 +4,7 @@
  * a card a round short below every full card, then to par, strokes, more rounds, name.
  */
 import { describe, expect, it } from 'vitest';
-import { rankStandings, type StandingKey } from '../ranking';
+import { countedRoundIndexes, rankStandings, type StandingKey } from '../ranking';
 
 const k = (name: string, played: number, total: number, toPar: number): StandingKey => ({ name, played, total, toPar });
 const place = (keys: StandingKey[]) =>
@@ -92,5 +92,45 @@ describe('rankStandings: nine-hole cards (QUAL-C8)', () => {
 
   it('a nine-hole round for everyone but one player pushes nobody down', () => {
     expect(order([nine('a', 36, 0), nine('b', 37, 1), k('c', 1, 84, 12)], true)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('once final, a player who skipped a round stays below one who played nine holes in it', () => {
+    const keys = [k('a', 1, 75, 3), nine('b', 113, 5, 2, 27), k('c', 2, 156, 12), k('d', 2, 158, 14)];
+    expect(order(keys, true)).toEqual(['c', 'd', 'b', 'a']);
+  });
+
+  it('a skipped round and a nine-hole one, level on to par and strokes, share no position', () => {
+    const placed = rankStandings([k('a', 1, 113, 5), nine('b', 113, 5, 2, 27), k('c', 2, 156, 12), k('d', 2, 158, 14)], (x) => x, 'coach', true);
+    expect(placed.map((p) => [p.item.name, p.position, p.tied])).toEqual([['c', 1, false], ['d', 2, false], ['b', 3, false], ['a', 4, false]]);
+  });
+});
+
+describe('countedRoundIndexes: best N with a nine-hole round in (QUAL-C8)', () => {
+  const full = (toPar: number) => ({ toPar, total: 72 + toPar, holes: 18 });
+  const nine = (toPar: number) => ({ toPar, total: 36 + toPar, holes: 9 });
+
+  it('counts the best full rounds when there are enough, however low the nine-hole one is', () => {
+    expect(countedRoundIndexes([full(4), full(5), nine(3)], 2)).toEqual([0, 1]);
+    expect(countedRoundIndexes([nine(-2), full(9), full(5), full(4)], 2)).toEqual([2, 3]);
+  });
+
+  it('uses a nine-hole round only to make up the number, the best one first', () => {
+    expect(countedRoundIndexes([nine(3), full(12), nine(1)], 2)).toEqual([1, 2]);
+  });
+
+  it('compares short rounds of different lengths per 18 holes', () => {
+    // +3 over nine is +6 a round; +4 over 14 is just over +5.
+    expect(countedRoundIndexes([nine(3), { toPar: 4, total: 60, holes: 14 }, full(8)], 2)).toEqual([1, 2]);
+  });
+
+  it('an extra nine-hole round never costs a player their place', () => {
+    const card = (name: string, rounds: Array<ReturnType<typeof full>>): StandingKey => {
+      const kept = countedRoundIndexes(rounds, 2).map((i) => rounds[i]!);
+      const sum = (f: 'toPar' | 'total' | 'holes') => kept.reduce((s, r) => s + r[f], 0);
+      return { name, played: kept.length, toPar: sum('toPar'), total: sum('total'), holes: sum('holes') };
+    };
+    const field = [card('a', [full(4), full(5), nine(3)]), card('b', [full(10), full(10), full(10)]), card('c', [full(12), full(12), full(12)])];
+    for (const final of [true, false]) expect(rankStandings(field, (x) => x, 'coach', final).map((p) => p.item.name)).toEqual(['a', 'b', 'c']);
+    expect(field[0]).toMatchObject({ toPar: 9, holes: 36 });
   });
 });
