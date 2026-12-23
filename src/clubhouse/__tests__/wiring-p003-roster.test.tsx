@@ -14,6 +14,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../lib/track-server', () => ({ chLogServer: vi.fn() }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
+vi.mock('@/lib/supabase/admin', async () => {
+  const client = await (await import('./supabase-fake')).fakeServer(tables).createClient();
+  return { createAdminClient: () => client };
+});
 const actions = vi.hoisted(() => ({ requests: vi.fn(), accept: vi.fn(), reject: vi.fn() }));
 vi.mock('@/app/golf/actions/teams', () => ({ getTeamJoinRequests: actions.requests, acceptJoinRequest: actions.accept, rejectJoinRequest: actions.reject }));
 vi.mock('@/app/golf/actions/roster', () => ({ removePlayerFromTeam: vi.fn() }));
