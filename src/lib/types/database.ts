@@ -9829,6 +9829,52 @@ export type Database = {
           },
         ]
       }
+      crm_competitors: {
+        Row: {
+          closeness: number
+          company: string | null
+          first_seen_at: string
+          id: string
+          in_latest: boolean
+          kind: string
+          last_seen_at: string
+          name: string
+          price_line: string | null
+          profile: NonNullable<Json>
+          short_name: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          closeness?: number
+          company?: string | null
+          first_seen_at?: string
+          id: string
+          in_latest?: boolean
+          kind: string
+          last_seen_at?: string
+          name: string
+          price_line?: string | null
+          profile?: NonNullable<Json>
+          short_name: string
+          source?: string
+        }
+        Update: {
+          closeness?: number
+          company?: string | null
+          first_seen_at?: string
+          id?: string
+          in_latest?: boolean
+          kind?: string
+          last_seen_at?: string
+          name?: string
+          price_line?: string | null
+          profile?: NonNullable<Json>
+          short_name?: string
+          source?: string
+        }
+        Relationships: []
+      }
       crm_contact_log: {
         Row: {
           coach_id: string
@@ -10349,6 +10395,186 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      crm_school_answers: {
+        Row: {
+          answer: string
+          answered_at: string
+          answered_by: string | null
+          came_from: string
+          coach_id: string | null
+          competitor_id: string
+          id: string
+          program: string | null
+          said: string | null
+          school_key: string
+          school_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          answered_at?: string
+          answered_by?: string | null
+          came_from: string
+          coach_id?: string | null
+          competitor_id: string
+          id?: string
+          program?: string | null
+          said?: string | null
+          school_key: string
+          school_name: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          answered_by?: string | null
+          came_from?: string
+          coach_id?: string | null
+          competitor_id?: string
+          id?: string
+          program?: string | null
+          said?: string | null
+          school_key?: string
+          school_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_school_answers_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_school_answers_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coach_engagement"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_school_answers_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_school_answers_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coach_signal_summary"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_school_answers_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coaches_by_school"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_school_answers_competitor_id_fkey"
+            columns: ["competitor_id"]
+            isOneToOne: false
+            referencedRelation: "crm_competitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_school_evidence: {
+        Row: {
+          competitor_id: string
+          confidence: string
+          division: string | null
+          evidence_date_text: string | null
+          evidence_exact: string | null
+          evidence_on: string | null
+          evidence_type: string | null
+          first_seen_at: string
+          id: string
+          in_latest: boolean
+          last_seen_at: string
+          natural_key: string
+          page_opened: boolean
+          program: string
+          school_name: string
+          source_url: string
+          status: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          competitor_id: string
+          confidence: string
+          division?: string | null
+          evidence_date_text?: string | null
+          evidence_exact?: string | null
+          evidence_on?: string | null
+          evidence_type?: string | null
+          first_seen_at?: string
+          id?: string
+          in_latest?: boolean
+          last_seen_at?: string
+          natural_key: string
+          page_opened: boolean
+          program: string
+          school_name: string
+          source_url: string
+          status: string
+          summary: string
+        }
+        Update: {
+          competitor_id?: string
+          confidence?: string
+          division?: string | null
+          evidence_date_text?: string | null
+          evidence_exact?: string | null
+          evidence_on?: string | null
+          evidence_type?: string | null
+          first_seen_at?: string
+          id?: string
+          in_latest?: boolean
+          last_seen_at?: string
+          natural_key?: string
+          page_opened?: boolean
+          program?: string
+          school_name?: string
+          source_url?: string
+          status?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_school_evidence_competitor_id_fkey"
+            columns: ["competitor_id"]
+            isOneToOne: false
+            referencedRelation: "crm_competitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_school_names: {
+        Row: {
+          decided_at: string
+          found_key: string
+          found_name: string
+          school_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          decided_at?: string
+          found_key: string
+          found_name: string
+          school_name?: string | null
+        }
+        Update: {
+          decided_at?: string
+          found_key?: string
+          found_name?: string
+          school_name?: string | null
+        }
+        Relationships: []
       }
       crm_segments: {
         Row: {
@@ -25117,6 +25343,27 @@ export type Database = {
           },
         ]
       }
+      v_crm_school_uses: {
+        Row: {
+          answer: string | null
+          answer_program: string | null
+          answered_at: string | null
+          competitor_id: string | null
+          found_word: string | null
+          in_latest: boolean | null
+          newest_exact: string | null
+          newest_found_at: string | null
+          newest_on: string | null
+          programs: string[] | null
+          proofs: number | null
+          school: string | null
+          school_key: string | null
+          sure_programs: string[] | null
+          word: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       __admin_rollup_b_gate: {
@@ -25278,6 +25525,7 @@ export type Database = {
         Returns: boolean
       }
       college_level_of: { Args: { p_division: string }; Returns: string }
+      crm_school_key: { Args: { name: string }; Returns: string }
       current_coach_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_player_id: { Args: Record<PropertyKey, never>; Returns: string }
       find_baseball_player_by_email_for_roster: {
@@ -26830,6 +27078,10 @@ export type Database = {
         Returns: number
       }
       hypopg_reset: { Args: Record<PropertyKey, never>; Returns: undefined }
+      import_crm_competitor_research: {
+        Args: { p_apply: boolean; p_products: Json; p_proofs: Json }
+        Returns: Json
+      }
       ingest_external_round_atomic: {
         Args: { p_holes: Json; p_round: Json; p_shots: Json }
         Returns: Json
