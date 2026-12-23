@@ -22,7 +22,7 @@ async function getGolfClosedChatsImpl(conversationIds: string[]): Promise<{ succ
   return closed ? { success: true, closed } : { success: false };
 }
 
-const observedGetGolfClosedChats = withAdminObserved('getGolfClosedChats', { sport: 'golf', feature: 'messaging', demoSafe: true }, getGolfClosedChatsImpl);
+const observedGetGolfClosedChats = withAdminObserved('getGolfClosedChats', { sport: 'golf', feature: 'messaging' }, getGolfClosedChatsImpl);
 
 export async function getGolfClosedChats(conversationIds: string[]): Promise<{ success: boolean; closed?: string[] }> {
   return observedGetGolfClosedChats(conversationIds);
