@@ -25,8 +25,8 @@ export interface ChOwnWorkItem {
   done: boolean;
 }
 
-/** The player's own Own work lines on a plan's live version, each with whether they marked it done. null: none, or unread. */
-export async function loadOwnWork(planId: string, playerId: string): Promise<ChOwnWorkItem[] | null> {
+/** The player's own Own work lines on a plan's live version, each with whether they marked it done. null: none. 'failed': the read failed, and the page says so (PRAC-C48). */
+export async function loadOwnWork(planId: string, playerId: string): Promise<ChOwnWorkItem[] | null | 'failed'> {
   const sb = await createClient();
   const db = practiceTables(sb);
   // RLS: a player reads only their own lines, and only in a live version.
@@ -36,8 +36,9 @@ export async function loadOwnWork(planId: string, playerId: string): Promise<ChO
   ]);
   if (lines.error || marks.error) {
     const e = lines.error ?? marks.error!;
-    if (!isPracticeMissing(e.code)) chLogServer('practice.ownwork', 'own work', e, 'practice_plans');
-    return null;
+    if (isPracticeMissing(e.code)) return null;
+    chLogServer('practice.ownwork', 'own work', e, 'practice_plans');
+    return 'failed';
   }
   const rows = (lines.data ?? []) as Array<{ block_id: string; line: string; version: number }>;
   if (!rows.length) return null;
@@ -55,6 +56,8 @@ export interface ChMakeupRow {
 export interface ChPlanFollowUp {
   planId: string;
   ownWork: { done: number; of: number; notDone: Array<{ name: string; done: number; of: number; overdue: boolean }> } | null;
+  /** The own work read failed (a missing table is not this): `ownWork` is unknown, not none (PRAC-C48). */
+  ownWorkError?: boolean;
   makeups: ChMakeupRow[];
   /** The make-ups read failed (a missing table is not this): `makeups` is unknown, not none (CH-17216). */
   makeupsError?: boolean;
@@ -64,14 +67,15 @@ export interface ChPlanFollowUp {
   lastDue: string;
 }
 
-/** A coach's follow-up on a published plan: who has done their own work, and the make-ups made from it. null when not published or unread. */
-export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp | null> {
+/** A coach's follow-up on a published plan: who has done their own work, and the make-ups made from it. null when not published. 'failed': the read failed, and the page says so (PRAC-C48). */
+export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp | null | 'failed'> {
   const sb = await createClient();
   const db = practiceTables(sb);
   const { data, error } = await db.from('golf_practice_plans').select('id, team_id, kind, status, event_id, published_version').eq('id', planId).maybeSingle();
   if (error) {
-    if (!isPracticeMissing(error.code)) chLogServer('practice.followup', 'plan', error, 'practice_plans');
-    return null;
+    if (isPracticeMissing(error.code)) return null;
+    chLogServer('practice.followup', 'plan', error, 'practice_plans');
+    return 'failed';
   }
   const plan = data as { id: string; team_id: string; kind: string; status: string; event_id: string | null; published_version: number | null } | null;
   if (!plan || plan.kind !== 'event' || plan.status !== 'published' || plan.published_version == null || !plan.event_id) return null;
@@ -87,7 +91,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   ]);
   if (event.error || version.error || profiles.error) {
     chLogServer('practice.followup', 'context', event.error ?? version.error ?? profiles.error ?? { message: 'context failed' }, 'practice_plans');
-    return null;
+    return 'failed';
   }
   const names = new Map(profiles.data.map((p) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ') || 'A player']));
   const name = (id: string) => names.get(id) ?? 'A player';
@@ -96,9 +100,11 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   const start = windows.byEvent.get(plan.event_id)?.start ?? (event.data as { start_time: string } | null)?.start_time;
   // Own work: unread lines or marks leave the roll-up off rather than say "0 of 8".
   let ownWork: ChPlanFollowUp['ownWork'] = null;
+  let ownWorkError = false;
   if (lines.error || marks.error) {
     const e = lines.error ?? marks.error!;
-    if (!isPracticeMissing(e.code)) chLogServer('practice.followup', 'own work', e, 'practice_plans');
+    ownWorkError = !isPracticeMissing(e.code);
+    if (ownWorkError) chLogServer('practice.followup', 'own work', e, 'practice_plans');
   } else {
     // Only lines on an Own work block the live version still has count (migration review 2 Dec): "x of y done" never counts a
     // line, or a mark, on a block the coach has since removed.
@@ -115,6 +121,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   return {
     planId: plan.id,
     ownWork,
+    ...(ownWorkError ? { ownWorkError: true } : {}),
     ...(makeupsError ? { makeupsError: true } : {}),
     makeups: rows.map((m) => ({ id: m.id, name: name(m.for_player_id), due: dueWords(m.due_on, zone, now), state: m.completed_at ? 'done' : isMakeupOverdue({ dueOn: m.due_on, completedAt: null }, zone, now) ? 'overdue' : 'open' })),
     players: (live?.players ?? []).map((id) => ({ id, name: name(id) })).sort((a, b) => a.name.localeCompare(b.name)),

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
-import { parsePlanBody, toSaveBody, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { parsePlanBody, playersInTwoGroups, toSaveBody, twoGroupsWords, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
@@ -40,7 +40,9 @@ async function savePracticePlanImpl(input: { eventId?: string | null; planId?: s
   const { data, error } = await practiceRpc(sb, 'golf_practice_plan_save', { p_event_id: input.eventId ?? null, p_plan_id: input.planId ?? null, p_expected_version: input.expectedVersion, p_title: input.title ?? null, p_step: input.step ?? 'blocks', p_body: toSaveBody(body) });
   if (error) {
     await logServerError(`savePracticePlan: ${error.message}`, { action: 'practice.save', errorCode: 'CH-17001' }, 'warning');
-    const failed = fail(error);
+    // The database answers one word for "in two groups" and "not in this plan"; the coach reads which one it is (PRAC-C36).
+    const twice = error.message.includes('practice_plan_group_player') ? playersInTwoGroups(body)[0] : undefined;
+    const failed = twice ? { ...fail(error), error: twoGroupsWords('A player', twice.groups), code: 'CH-17120' } : fail(error);
     // RULES R14: a stale save says who saved first, so the builder can name them.
     return failed.stale && input.planId ? { ...failed, staleBy: await lastSavedBy(sb, input.planId) } : failed;
   }

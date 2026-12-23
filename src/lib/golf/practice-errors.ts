@@ -29,7 +29,7 @@ export const PRACTICE_ERRORS: Readonly<Record<string, { code: string; message: s
   practice_plan_groups: { code: 'CH-17109', message: 'A plan can have up to 6 groups.' },
   practice_plan_group_player: { code: 'CH-17001', message: 'A group names a player who isn’t in this plan.' },
   practice_plan_layout: { code: 'CH-17109', message: 'A plan can have up to 40 blocks and 6 hours.' },
-  practice_plan_station: { code: 'CH-17109', message: 'A block can have up to 8 stations.' },
+  practice_plan_station: { code: 'CH-17109', message: 'Each station needs a place, and a block can have up to 8.' },
   practice_plan_course: { code: 'CH-17114', message: 'Pick the holes for Course.' },
   practice_plan_own: { code: 'CH-17001', message: 'An own-work line is up to 140 characters.' },
   practice_plan_drill: { code: 'CH-17001', message: 'That drill isn’t in the bank.' },
