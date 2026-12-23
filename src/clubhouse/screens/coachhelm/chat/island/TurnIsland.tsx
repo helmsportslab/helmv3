@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../../ui/Icon';
 import { useAskLook } from '../look';
 import { LeadMark, StepRow } from './ActivityIsland';
@@ -42,9 +42,9 @@ export interface TurnIslandProps {
  *
  * Option A draws the same model as a status line over a short list (`TurnWork`).
  */
-export function TurnIsland({ boxRef, ...props }: TurnIslandProps & { boxRef?: Ref<HTMLElement> }) {
+export function TurnIsland(props: TurnIslandProps) {
   const lookA = useAskLook() === 'a';
-  return lookA ? <TurnWork {...props} boxRef={boxRef} /> : <IslandPanel {...props} />;
+  return lookA ? <TurnWork {...props} /> : <IslandPanel {...props} />;
 }
 
 function IslandPanel({ model, summary, meta, words, instead = null, open, onToggle, onOpenStep }: TurnIslandProps) {

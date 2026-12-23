@@ -935,12 +935,6 @@
   animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
 }
 
-/* The words take the height the folded list had, less the one gap the list's box no longer adds, so the figures under them
-   stand still as the answer starts. A restored answer has no room to keep. */
-.ch-ask.ch-ask-a .msg-a > .ch-ak-say {
-  min-block-size: calc(var(--ch-aka-room, 0px) - var(--ch-space-4));
-}
-
 /* ───────── Step 4: the answer (SPEC "Conversation" and "Blocks") ─────────
    Option A has no leaf. The answer is a headline sentence with its one figure in green (or the loss colour), a sentence or
    two of body, then each figure as a white card of its own; the foot is one source line and the answer's round keys; the
@@ -2412,6 +2406,19 @@
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip)); }
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip) * 2); }
 
+/* The answer's figures come once the last word is in (AnswerCard), each a rise and a fade into a place it keeps; the sources and
+   keys follow the first by a beat, and the follow-ups come after (above). Only in a turn this visit watched. */
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+}
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving > :nth-child(2) { animation-delay: var(--ch-ask-step-chip); }
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving ~ .ch-aka-foot {
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-ask-step-chip) * 2) backwards;
+}
+
 /* A card whose time changed glows once: a green ring that fades over 1.6 s (not the card's own box). */
 .ch-ask.ch-ask-a .ch-akc {
   position: relative;
@@ -2472,6 +2479,7 @@
   .ch-ask.ch-ask-a .ch-aka-starters li,
   .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,
   .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,
+  .ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk,
   .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
     --ch-arrive-t: none;
     --ch-rm-animation: var(--ch-dur-quick);

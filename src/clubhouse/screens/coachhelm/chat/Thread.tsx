@@ -112,6 +112,9 @@ export interface AskThreadProps {
 const startOf = (root: HTMLElement, col: HTMLElement, sp: HTMLElement): number =>
   root.getBoundingClientRect().top - sp.getBoundingClientRect().top + sp.scrollTop + (col.offsetParent === root ? root.clientTop + col.offsetTop : col.offsetTop - root.offsetTop);
 
+/** Where an answer's figures come to rest for a coach at the live edge: this far down the view, the last words still above them. */
+const FIGURE_AT = 0.3;
+
 /** A page: one question and everything that answers it, until the next question (SPEC, Rule P). */
 interface Page {
   id: string;
@@ -238,7 +241,13 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
     const sp = scrollParentOf(rootRef.current);
     if (!sp || !follow.current) return;
     const now = performance.now();
-    const to = sp.scrollHeight;
+    // An answer's figures land in one go, often taller than the screen. Its end would be past them: the thread stops with their
+    // top in view, under the last words, and the coach reads on from there.
+    const figs = rootRef.current?.querySelector<HTMLElement>('.ch-ak-page.is-last .ch-aka-figs.is-arriving');
+    const top = figs ? figs.getBoundingClientRect().top - sp.getBoundingClientRect().top + sp.scrollTop - sp.clientHeight * FIGURE_AT : 0;
+    const stops = top > sp.scrollTop && top < sp.scrollHeight - sp.clientHeight;
+    const to = stops ? Math.round(top) + sp.clientHeight : sp.scrollHeight;
+    if (stops) follow.current = false;
     const far = to - sp.clientHeight - sp.scrollTop;
     if (far < 1) return;
     const going = now < glide.current.until;
@@ -246,11 +255,11 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
     if (!reduced && (going || far > TURN_TIMING.glide) && typeof sp.scrollTo === 'function') {
       glide.current = { until: now + TURN_TIMING.gliding, to };
       ours.current = now + TURN_TIMING.gliding;
-      sp.scrollTo({ top: to, behavior: 'smooth' });
+      sp.scrollTo({ top: stops ? to - sp.clientHeight : to, behavior: 'smooth' });
       return;
     }
     ours.current = Math.max(ours.current, now + 80);
-    sp.scrollTop = to;
+    sp.scrollTop = stops ? to - sp.clientHeight : to;
   }, [reduced]);
   // When the coach's hand was last on the page, and where the thread was at the last scroll heard.
   const hand = useRef(0);
