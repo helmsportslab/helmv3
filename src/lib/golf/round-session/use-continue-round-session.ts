@@ -32,6 +32,7 @@ import {
   writeRoundRecreatingIfMissing,
   ROUND_CONFLICT_MESSAGE,
   describeRoundWriteResult,
+  describeUnsentRound,
   isQualifierClosedError,
 } from '@/lib/golf/round-missing-recovery';
 import { isUnreadableWriteFailure } from '@/lib/golf/round-write-outcome';
@@ -1559,12 +1560,8 @@ export function useContinueRoundSession({
       if (isRecoverableRoundSubmitError(message)) {
         await persistFailedSubmission(allHoleStats, submitSetupData);
         isSubmittingRef.current = false;
-        setSubmitting(false);
-        setError('');
-        showToast('Round saved on this device. Opening recovery flow.', 'warning');
-        startTransition(() => {
-          router.push(routesRef.current.recover);
-        });
+        // Stay in `submitting`: the overlay says the round is safe and offers Try again.
+        setError(describeUnsentRound(message));
         return;
       }
 

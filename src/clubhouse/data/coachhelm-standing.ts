@@ -6,7 +6,7 @@ import { loadPlayerSeasonStandingMap, loadPlayerStandingMap } from '@/lib/coachh
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import type { MetricId } from '@/lib/coachhelm/v3/metrics/registry';
 import { chLogServer } from '../lib/track-server';
-import { earliestStaleFloor, loadPlayerDismissed, loadVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
+import { earliestStaleFloor, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
 import { isOpenFinding } from './coachhelm-classify';
 import { seasonStartDate } from './season';
 import { loadPlayerSeasonFigures, loadPlayerTeamZone } from './season-figures';
@@ -107,7 +107,7 @@ async function readLadderReads(supabase: Supabase, playerId: string, viewer: ChV
     ]);
     if (team.error || team.tourError) return { status: 'failed' };
     if (feed.length === 0) {
-      const [visible, dismissed] = await Promise.all([loadVisible(supabase, [playerId]), loadPlayerDismissed(supabase, playerId)]);
+      const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, playerId), loadPlayerDismissed(supabase, playerId)]);
       if (visible.error || dismissed.error) return { status: 'failed' };
       // Reads the player has not dismissed that the feed could draw: the feed failed without saying so.
       const undrawn = visible.rows.filter((r) => !dismissed.ids.has(r.id)).length;

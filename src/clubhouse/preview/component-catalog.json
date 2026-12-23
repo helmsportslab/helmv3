@@ -13417,7 +13417,6 @@
       "exports": [
         "LedgerChip",
         "LedgerDot",
-        "LedgerRing",
         "LedgerSpark"
       ],
       "styles": [
@@ -15579,6 +15578,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/shell/offline-nav.tsx",
+      "group": "shell",
+      "exports": [
+        "OfflineNav"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/shell/phone-chrome.tsx",
       "group": "shell",
       "exports": [
@@ -15685,6 +15694,7 @@
         "src/clubhouse/styles/rounds-track.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/tournaments.css",
         "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
@@ -16184,6 +16194,16 @@
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/ui.css"
       ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/ui/DiscardAsk.tsx",
+      "group": "ui",
+      "exports": [
+        "DiscardAsk"
+      ],
+      "styles": [],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -21419,6 +21439,7 @@
         "ch-hf-cx",
         "ch-hf-flow",
         "ch-hf-holes",
+        "ch-hf-learn",
         "ch-hf-none",
         "ch-hf-partfail",
         "ch-hf-prop",
@@ -23943,13 +23964,16 @@
         "ch-lv-name",
         "ch-lv-note",
         "ch-lv-own",
+        "ch-lv-own__course",
         "ch-lv-own__figure",
         "ch-lv-own__legs",
         "ch-lv-own__mark",
         "ch-lv-own__marks",
+        "ch-lv-own__meta",
         "ch-lv-own__next",
         "ch-lv-own__par",
         "ch-lv-own__resume",
+        "ch-lv-own__saved",
         "ch-lv-own__thru",
         "ch-lv-own__title",
         "ch-lv-panel",
@@ -24173,6 +24197,16 @@
           "name": "--ch-msd-sw-track",
           "value": "var(--ch-dur-msg-pill-out)",
           "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "78dvh",
+          "scope": ".ch-msd-votes .ch-modal__panel"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "82dvh",
+          "scope": "@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) → .ch-msd-votes .ch-modal__panel"
         }
       ]
     },
@@ -24632,7 +24666,6 @@
         "ch-msv-txtbtn",
         "ch-msv-typing",
         "ch-msv-typing__dots",
-        "ch-msv-votes",
         "ch-notice",
         "ch-num",
         "ch-pscreen",
@@ -27735,6 +27768,7 @@
         "ch-rt-danger",
         "ch-rt-delq",
         "ch-rt-dist",
+        "ch-rt-drop",
         "ch-rt-edit",
         "ch-rt-error",
         "ch-rt-exit__opts",
@@ -29373,8 +29407,7 @@
         "ch-stl-heat__tot",
         "ch-stl-heat__who",
         "ch-stl-hero__fig",
-        "ch-stl-hero__ring",
-        "ch-stl-hero__ringt",
+        "ch-stl-hero__said",
         "ch-stl-hero__top",
         "ch-stl-hero__v",
         "ch-stl-keep",
@@ -29391,6 +29424,10 @@
         "ch-stl-meter",
         "ch-stl-meter__fill",
         "ch-stl-meter__tour",
+        "ch-stl-mrow",
+        "ch-stl-mrow__v",
+        "ch-stl-mrow__who",
+        "ch-stl-mrows",
         "ch-stl-note",
         "ch-stl-pillar",
         "ch-stl-pillar__chev",
@@ -29408,10 +29445,6 @@
         "ch-stl-prow__fig",
         "ch-stl-prow__id",
         "ch-stl-prow__v",
-        "ch-stl-ring",
-        "ch-stl-ring__track",
-        "ch-stl-ring__v",
-        "ch-stl-ring__value",
         "ch-stl-row1",
         "ch-stl-row3",
         "ch-stl-sech",
@@ -29441,9 +29474,11 @@
         "ch-stl-trend__pin",
         "ch-stl-trend__pinname",
         "ch-stl-trend__svg",
+        "ch-stl-trend__thin",
         "ch-stl-trend__tick",
         "ch-stl-trend__tip",
         "ch-stl-trend__tour",
+        "ch-stl-trend__usual",
         "ch-stl-trend__wash"
       ],
       "tokens": []
@@ -29506,6 +29541,7 @@
         "ch-shs-chart",
         "ch-shs-chev",
         "ch-shs-cmp",
+        "ch-shs-cmp-ends",
         "ch-shs-cmp-h",
         "ch-shs-cmp-row",
         "ch-shs-cmp-track",
@@ -40054,6 +40090,7 @@
       "classes": [
         "ch-btn",
         "ch-intro__eyebrow",
+        "ch-modal",
         "ch-tour",
         "ch-tour--skel",
         "ch-tour-changed",

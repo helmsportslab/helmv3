@@ -494,6 +494,8 @@ export function RoundTracking(props: RoundTrackingProps) {
           currentLie={t.currentLie}
           currentDistance={t.distanceToHole}
           currentUnit={t.distanceUnit}
+          par={hole.par}
+          usedDriver={t.usedDriver}
           pref={distancePref}
           dispatch={t.dispatch}
           onConfirm={t.confirmPenalty}

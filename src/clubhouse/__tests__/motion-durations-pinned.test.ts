@@ -197,7 +197,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   it('the Strokes ledger exception: its timings, its rules entry, and a count in two named files only', () => {
     expect(CH_STATS_LEDGER).toEqual({
       cardStartMs: 60, cardStepMs: 40, cardMs: 460, cardRisePx: 10, figureStartMs: 120, figureMs: 520, lineStartMs: 180, lineMs: 520,
-      ringStartMs: 300, ringMs: 360, barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
+      barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
       pinStartMs: 700, pinMs: 180, fadeMs: 180,
     });
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
