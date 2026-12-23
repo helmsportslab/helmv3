@@ -59,6 +59,7 @@ const a = vi.hoisted(() => ({
   getAttendanceReport: vi.fn(),
   markAttendance: vi.fn(),
   getItineraryForEvent: vi.fn(),
+  readPracticeOnEvent: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/calendar-events', () => ({
   createGolfEvent: a.createGolfEvent,
@@ -77,6 +78,7 @@ vi.mock('@/app/golf/actions/event-documents', () => ({ getEventDocuments: a.getE
 vi.mock('@/app/golf/actions/documents', () => ({ getDocuments: a.getDocuments, getPreviewUrl: a.getPreviewUrl }));
 vi.mock('@/app/golf/actions/attendance', () => ({ getAttendanceReport: a.getAttendanceReport, markAttendance: a.markAttendance }));
 // The linked trip on an open event (LinkedTrip): none, unless a case says otherwise.
+vi.mock('@/app/golf/actions/practice-event', () => ({ readPracticeOnEvent: a.readPracticeOnEvent }));
 vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: a.getItineraryForEvent }));
 
 import { getGolfSessionProfile } from '@/lib/auth/session';
@@ -139,6 +141,7 @@ beforeEach(() => {
   tables.current = {};
   for (const f of Object.values(a)) f.mockReset();
   a.getItineraryForEvent.mockResolvedValue({ success: true, data: null });
+  a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
   a.getEventDocuments.mockResolvedValue({ success: true, data: [] });
   a.getCalendarFeeds.mockResolvedValue({ success: true, data: [] });
   a.getDocuments.mockResolvedValue({ success: true, data: [] });
@@ -2705,6 +2708,60 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
     await expectCode('CH-6506', /is erased\. This can’t be undone\./);
+  });
+
+  describe('a practice: what its plan and scores mean for the delete (PRAC-C11)', () => {
+    const cancelledPractice = () => cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e10' ? { ...e, cancelled: true } : e)) });
+    const ask = async (user: User) => {
+      wrap(cancelledPractice(), { initialEvent: 'e10' });
+      await eventMenu(user, 'Delete permanently');
+    };
+    const question = () => within(code('CH-6506') as HTMLElement);
+
+    it('CH-6506 a plan is named, and Delete waits for that answer', async () => {
+      const user = userEvent.setup();
+      let answer: (v: unknown) => void = () => {};
+      a.readPracticeOnEvent.mockReturnValue(new Promise((r) => (answer = r)));
+      await ask(user);
+      expect((question().getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(true);
+      expect((question().getByRole('button', { name: 'Keep event' }) as HTMLButtonElement).disabled).toBe(false);
+      await act(async () => answer({ success: true, plans: 1, scores: 0 }));
+      await expectCode('CH-6506', /This also deletes its practice plan\. Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(a.readPracticeOnEvent).toHaveBeenCalledWith('e10');
+      expect((question().getByRole('button', { name: 'Delete permanently' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('CH-6506 players’ scores keep it: it says how many, and offers no delete', async () => {
+      const user = userEvent.setup();
+      a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 1, scores: 12 });
+      await ask(user);
+      await expectCode('CH-6506', /Keep Course prep · 9 holes\?.*Its plan has 12 drill scores from players, so this practice can’t be deleted\. It stays cancelled on the calendar\./);
+      expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
+      expect(question().getByRole('button', { name: 'Keep event' })).toBeTruthy();
+      expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
+    });
+
+    it('CH-6506 when the check fails it says so and tries again; a practice with no plan reads as it does today', async () => {
+      const user = userEvent.setup();
+      a.readPracticeOnEvent.mockResolvedValueOnce({ success: false, error: 'Couldn’t check this practice for a plan or scores. Try again.' });
+      await ask(user);
+      await expectCode('CH-6506', /Couldn’t check this practice for a plan or scores\./);
+      expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
+      a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
+      await user.click(question().getByRole('button', { name: 'Try again' }));
+      await question().findByRole('button', { name: 'Delete permanently' });
+      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(a.readPracticeOnEvent).toHaveBeenCalledTimes(2);
+    });
+
+    it('CH-6501 cancelling the rest of a practice series says its plans go too', async () => {
+      const user = userEvent.setup();
+      wrap(cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e10' ? { ...e, seriesId: 's1' } : e)) }), { initialEvent: 'e10' });
+      await eventMenu(user, 'Cancel event');
+      expect(code('CH-6501')!.textContent).not.toMatch(/Plans on those practices/);
+      await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
+      await expectCode('CH-6501', /Plans on those practices are deleted too\. Practices with players’ scores can’t be\./);
+    });
   });
 
   it('a live event offers neither, and a player never gets them (the server refuses a player too)', async () => {

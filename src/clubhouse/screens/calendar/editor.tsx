@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
+import { readPracticeOnEvent, type PracticeOnEventResult } from '@/app/golf/actions/practice-event';
 import { createRecurringEvent, deleteRecurringEvent, editRecurringEvent } from '@/app/golf/actions/recurring-events';
 import { createCalendarFeed, deleteCalendarFeed, getCalendarFeeds, regenerateCalendarFeed } from '@/app/golf/actions/calendar-feeds';
 import { serializeRecurrenceRule } from '@/lib/golf/recurrence';
@@ -1201,6 +1202,8 @@ export function EventEditor({
 export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
   const [scope, setScope] = useState<Scope>('this');
   useEffect(() => setScope('this'), [event]);
+  // A series delete takes the practices' plans with it, and the server refuses it when one of them holds players' scores (PRAC-C11).
+  const plansGo = event?.type === 'practice' ? ' Plans on those practices are deleted too. Practices with players’ scores can’t be.' : '';
   // The close and the re-read that follow a landed cancel are part of the action, so the toast's Retry does them too.
   const cancel = useAction(
     'calendar.cancelEvent',
@@ -1225,10 +1228,10 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
         // Only an event that asks for replies notifies anyone of its cancellation (owner, 2026-10-08).
         event?.rsvpRequired
           ? event.seriesId && scope !== 'this'
-            ? 'Everyone invited is notified. Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance.'
+            ? `Everyone invited is notified. Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance.${plansGo}`
             : 'Everyone invited is notified. Replies and attendance are kept, and the event stays on the calendar marked cancelled.'
           : event?.seriesId && scope !== 'this'
-            ? 'No one is notified, since these events don’t ask players to accept. Dates still to come are removed from the calendar. Dates already played stay, with their attendance.'
+            ? `No one is notified, since these events don’t ask players to accept. Dates still to come are removed from the calendar. Dates already played stay, with their attendance.${plansGo}`
             : 'No one is notified, since this event doesn’t ask players to accept. Attendance is kept, and the event stays on the calendar marked cancelled.'
       }
       footer={
@@ -1262,14 +1265,48 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
   );
 }
 
+/** What a delete would take with a practice: its plan, and any drill scores players put in it. Null for an event that has none to read. */
+function usePracticeOnEvent(event: ChCalEvent | null, preview?: boolean) {
+  const id = event && !preview && (event.type === 'practice' || event.plan) ? event.id : null;
+  const [answer, setAnswer] = useState<{ id: string; res: PracticeOnEventResult } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setAnswer(null);
+    if (!id) return;
+    const failed = (err: unknown) => {
+      chReport(err, { surface: 'calendar.delete', severity: 'low' });
+      setAnswer({ id, res: { success: false, error: 'Couldn’t check this practice for a plan or scores. Try again.' } });
+    };
+    readPracticeOnEvent(id)
+      .then((res) => {
+        if (live) setAnswer({ id, res });
+      })
+      .catch((err) => {
+        if (live) failed(err);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, attempt]);
+  // An answer for another event, still held for the render before the effect clears it, is not this one's.
+  const res = answer && answer.id === id ? answer.res : null;
+  return { reading: id != null && res == null, res: id ? res : null, retry: () => setAttempt((n) => n + 1) };
+}
+
 /**
  * Delete permanently (a cancelled event's menu, coach), as Fairway's EventActionsMenu offers it: `deleteGolfEventPermanently`,
  * which the server allows only for a cancelled event (or one with no attendance rows), and which erases its replies and
- * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
+ * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). A practice's plan goes with it, and one
+ * with players' scores can't be deleted, so both are read before Delete is offered (PRAC-C11). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
 export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void; preview?: boolean }) {
   const trip = useLinkedTrip(event?.id ?? null, preview);
   const tripName = trip?.event_name || trip?.destination;
+  const practice = usePracticeOnEvent(event, preview);
+  const unread = practice.res && !practice.res.success ? practice.res.error : null;
+  const scores = practice.res?.success ? practice.res.scores : 0;
+  const planGoes = practice.res?.success && practice.res.plans > 0;
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.
   const remove = useAction(
     'calendar.deleteEvent',
@@ -1287,16 +1324,28 @@ export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalE
       open={event != null}
       onClose={onClose}
       icon={Trash2}
-      title={`Delete ${event?.title ?? 'this event'} permanently?`}
-      description={`Every reply and attendance record for it is erased. ${trip ? `The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it. ` : ''}This can’t be undone.`}
+      title={scores > 0 ? `Keep ${event?.title ?? 'this event'}?` : `Delete ${event?.title ?? 'this event'} permanently?`}
+      description={
+        unread
+          ? unread
+          : scores > 0
+            ? `Its plan has ${plural(scores, 'drill score')} from players, so this practice can’t be deleted. It stays cancelled on the calendar.`
+            : `${planGoes ? 'This also deletes its practice plan. ' : ''}Every reply and attendance record for it is erased. ${trip ? `The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it. ` : ''}This can’t be undone.`
+      }
       footer={
         <>
           <Button data-ctl="CTL-P006-081" variant="ghost" onClick={onClose}>
             Keep event
           </Button>
-          <Button data-ctl="CTL-P006-082" variant="danger" busy={remove.pending} onClick={() => void remove.run()}>
-            {remove.pending ? 'Deleting…' : 'Delete permanently'}
-          </Button>
+          {unread ? (
+            <Button data-ctl="CTL-P006-184" onClick={practice.retry}>
+              Try again
+            </Button>
+          ) : scores > 0 ? null : (
+            <Button data-ctl="CTL-P006-082" variant="danger" busy={remove.pending} disabled={practice.reading} onClick={() => void remove.run()}>
+              {remove.pending ? 'Deleting…' : practice.reading ? 'Checking…' : 'Delete permanently'}
+            </Button>
+          )}
         </>
       }
     />
