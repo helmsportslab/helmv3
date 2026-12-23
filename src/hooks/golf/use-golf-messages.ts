@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { sendGolfMessage, markGolfMessagesAsRead, updateGolfMessage, deleteGolfMessage, getGolfActiveTeamConversationIds, getGolfConversationParticipantIdentities } from '@/app/golf/actions/messages';
+import { isSignedInAs } from '@/lib/golf/signed-in-as';
 import { isTransientNetworkErrorMessage, withOneTransportRetry } from '@/lib/transient-network-error';
 import type { GolfMessageRow } from '@/lib/types';
 import { logError } from '@/lib/error-logging';
@@ -18,6 +19,8 @@ import {
   writeCachedResourceIfCurrent,
   getCacheEpoch,
 } from '@/lib/golf/client-resource-cache';
+import { HIDDEN_FROM_ME, leaveOutHidden } from '@/lib/golf/hidden-messages';
+import { beforeFilter, readBackTo, useOlderMessages, type MessageCursor, type MessagePage } from '@/hooks/golf/use-older-messages';
 import { addToOutbox, markOutboxEntry, readOutbox, removeFromOutbox, waitingEntries, type OutboxEntry } from '@/lib/golf/message-outbox';
 
 /** Pause before the single transport-failure retry of a message send. */
@@ -40,6 +43,9 @@ export const QUEUED = 'queued' as const;
  */
 const MARK_READ_ON_ARRIVAL_DEBOUNCE_MS = 900;
 const MAX_IDENTITY_CONVERSATIONS_PER_REQUEST = 100;
+
+/** The newest messages a thread opens with; older ones come a page at a time as the reader scrolls up. */
+const THREAD_PAGE = 200;
 
 export interface GolfConversationParticipant {
   id: string;
@@ -483,7 +489,8 @@ export function conversationsCacheKey(userId: string, teamId?: string | null): s
  * must not be revived from cache as if they had been sent.
  */
 function cacheableMessages(rows: MessageWithReadStatus[]): MessageWithReadStatus[] {
-  return rows.filter((m) => !m.sendFailed && !m.waiting);
+  // The newest page only: a conversation read far back would otherwise fill this device's storage.
+  return rows.filter((m) => !m.sendFailed && !m.waiting).slice(-THREAD_PAGE);
 }
 
 /**
@@ -539,24 +546,33 @@ export type OutboxPhase = 'sending' | 'sent' | 'refused' | 'waiting';
 /**
  * How a drain ended: `done` (nothing left waiting it could send), `offline` (the device says so; the next `online` event
  * drains), or `stalled` (a send failed on the wire with the device saying it is online, as WKWebView's "Load failed"
- * does while the radio comes back; the caller drains again after DRAIN_BACKOFF_MS).
+ * does while the radio comes back; the caller drains again after DRAIN_BACKOFF_MS), or `not-theirs` (someone else is signed
+ * in on this browser now, or nobody: what waits stays its writer's, and goes the next time the app opens as them).
  */
-export type DrainOutcome = 'done' | 'offline' | 'stalled';
+export type DrainOutcome = 'done' | 'offline' | 'stalled' | 'not-theirs';
 
 /** MSG-1: the waits before draining again after a stalled drain; the last repeats. An `online` event starts over. */
 export const DRAIN_BACKOFF_MS = [2_000, 5_000, 15_000, 30_000] as const;
 
+type OutboxListener = (entry: OutboxEntry, phase: OutboxPhase) => void;
+/** Who redraws as a waiting message goes: the open thread, whichever part of the page started the drain. */
+const outboxListeners = new Set<OutboxListener>();
+const outboxPhase: OutboxListener = (entry, phase) => outboxListeners.forEach((l) => l(entry, phase));
+
 /** One drain at a time on this page: a second call (signal back, Send now, a new send) waits behind the one running. */
 let drainChain: Promise<unknown> = Promise.resolve();
 
-function sendOutboxEntry(e: OutboxEntry) {
-  // The same three call shapes as a send from the composer (sendMessage below).
-  return e.notifyAnyway
-    ? sendGolfMessage(e.conversationId, e.content, e.id, e.replyToId ?? null, { notifyAnyway: true })
-    : e.replyToId
-      ? sendGolfMessage(e.conversationId, e.content, e.id, e.replyToId)
-      : sendGolfMessage(e.conversationId, e.content, e.id);
+/**
+ * The one way a message leaves this page, whoever starts it (the composer, Try again, the outbox): with the person who
+ * wrote it, so the server refuses it when anyone else is signed in by the time it arrives.
+ */
+function sendAs(writerId: string | null | undefined, m: Pick<OutboxEntry, 'id' | 'conversationId' | 'content' | 'replyToId' | 'notifyAnyway'>) {
+  return sendGolfMessage(m.conversationId, m.content, m.id, m.replyToId ?? null, {
+    ...(writerId ? { writerId } : {}),
+    ...(m.notifyAnyway ? { notifyAnyway: true } : {}),
+  });
 }
+const heldForWriter = (result: unknown): boolean => (result as { notWriter?: boolean } | null | undefined)?.notWriter === true;
 
 /**
  * MSG-1: send the signed-in user's waiting messages, oldest first, each under the id it was written with. Running one
@@ -564,11 +580,12 @@ function sendOutboxEntry(e: OutboxEntry) {
  * own row and answers success before any fan-out (sendMessage's 23505 path), so nothing is posted or pushed twice. That
  * is why a send that fails on the wire stays WAITING here (unlike a composer send, which reads "Couldn't confirm" and
  * leaves the retry to the person, 71501): the drain stops there, so nothing overtakes it, and the caller tries again
- * after a backoff. Only a refusal (the server answered no) is kept as Not delivered for its thread to show. `onPhase`
- * lets the open thread redraw each one. Only `userId`'s own outbox is read: a list another person left on this device
- * never sends.
+ * after a backoff. Only a refusal (the server answered no) is kept as Not delivered for its thread to show. The open
+ * thread hears of each one (`outboxListeners`), because the shell drains too, from any page. Only `userId`'s own outbox
+ * is read: a list another person left on this device never sends. The page can outlive its session, so who is signed in
+ * is checked again before each one, here and by the server.
  */
-export function drainMessageOutbox(userId: string | null | undefined, onPhase?: (entry: OutboxEntry, phase: OutboxPhase) => void): Promise<DrainOutcome> {
+export function drainMessageOutbox(userId: string | null | undefined): Promise<DrainOutcome> {
   if (!userId) return Promise.resolve('done');
   const run = drainChain.then(async (): Promise<DrainOutcome> => {
     const tried = new Set<string>();
@@ -577,10 +594,15 @@ export function drainMessageOutbox(userId: string | null | undefined, onPhase?: 
       const next = waitingEntries(userId).find((e) => !tried.has(e.id));
       if (!next) return 'done';
       tried.add(next.id);
-      onPhase?.(next, 'sending');
+      if (!(await isSignedInAs(userId))) return 'not-theirs';
+      outboxPhase(next, 'sending');
       let phase: OutboxPhase;
       try {
-        const result = await withOneTransportRetry(() => sendOutboxEntry(next), SEND_TRANSPORT_RETRY_DELAY_MS);
+        const result = await withOneTransportRetry(() => sendAs(userId, next), SEND_TRANSPORT_RETRY_DELAY_MS);
+        if (heldForWriter(result)) {
+          outboxPhase(next, 'waiting');
+          return 'not-theirs';
+        }
         phase = result && result.success && !('error' in result && result.error) ? 'sent' : 'refused';
       } catch (error) {
         const onWire = isTransientNetworkErrorMessage(error instanceof Error ? error.message : String(error));
@@ -595,7 +617,7 @@ export function drainMessageOutbox(userId: string | null | undefined, onPhase?: 
       }
       if (phase === 'sent') removeFromOutbox(userId, next.conversationId, next.id);
       else if (phase === 'refused') markOutboxEntry(userId, next.conversationId, next.id, 'refused');
-      onPhase?.(next, phase);
+      outboxPhase(next, phase);
       if (phase === 'waiting') return navigator.onLine === false ? 'offline' : 'stalled';
     }
   });
@@ -892,6 +914,68 @@ export function useGolfMessages(
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [conversationId]);
 
+  /** One page of the thread, newest first: the newest messages, or the ones before a message already loaded. */
+  const readPage = useCallback(
+    async (id: string, limit: number, before: MessageCursor | null): Promise<MessagePage<MessageWithReadStatus>> => {
+      const readPlain = () => {
+        const page = supabase
+          .from('golf_messages')
+          // `has_attachments` is REQUIRED here, not decorative. MessageThreadPane
+          // only calls getGolfMessageAttachments for messages whose
+          // `has_attachments` is truthy, so omitting the column from this select
+          // made it `undefined` on every message loaded from the database — the
+          // signing fetch never fired and the bubble rendered empty.
+          //
+          // It looked intermittent rather than broken because the realtime INSERT
+          // handler below takes `payload.new`, which is the FULL row and does
+          // carry the flag. So an image was visible to whoever had the thread open
+          // when it arrived, and disappeared for everyone the next time the
+          // conversation was opened. That is the "Can't see pics" report from the
+          // team chat: the sender saw it send, the recipients opened the thread
+          // later and saw nothing.
+          //
+          // `kind` and `payload` are required for the same reason: a poll (P-2) is
+          // `kind = 'poll'` with its question in `payload`. Without them a poll drew
+          // as a card only for whoever had the thread open when it arrived, and as
+          // its plain-text copy for everyone who opened the thread later.
+          .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload')
+          .eq('conversation_id', id)
+          .eq('is_deleted', false);
+        return (before ? page.or(beforeFilter(before)) : page).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
+      };
+      // P-10: the caption's two columns ride along (untyped: the migration is held, so the generated types lack them). A load that fails only
+      // because they are not there yet (42703) repeats as the ordinary read; any other failure is the answer.
+      const withCaption = heldTable(supabase, 'golf_messages')
+        .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload, notify_anyway, notify_anyway_pushed_at')
+        .eq('conversation_id', id)
+        .eq('is_deleted', false);
+      const captioned = await (before ? withCaption.or(beforeFilter(before)) : withCaption).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
+      const missingColumn = !!captioned.error && (captioned.error as { code?: string }).code === '42703';
+      const { data, error: pageError } = missingColumn ? await readPlain() : captioned;
+      return { rows: (data ?? []) as MessageWithReadStatus[], error: pageError };
+    },
+    [supabase],
+  );
+
+  /** Where a message sits in the thread; null when it is gone, or was never in this conversation. */
+  const locateMessage = useCallback(
+    async (id: string, messageId: string): Promise<MessageCursor | null> => {
+      const { data } = await supabase.from('golf_messages').select('id, created_at').eq('conversation_id', id).eq('id', messageId).eq('is_deleted', false).maybeSingle();
+      return data?.created_at ? { id: data.id, createdAt: data.created_at } : null;
+    },
+    [supabase],
+  );
+
+  const { older, reachOf, landed } = useOlderMessages<MessageWithReadStatus>(conversationId, {
+    read: readPage,
+    locate: locateMessage,
+    setMessages,
+    onError: (err, id) => {
+      if (cutOffByLeaving(err, threadLeft(leftRef, liveConversationIdRef, id))) return;
+      logError(err instanceof Error ? err : new Error(describeError(err)), { component: 'useGolfMessages', action: 'load-older', sport: 'golf', conversationId: id, ...postgrestErrorContext(err) }, 'low');
+    },
+  });
+
   const fetchMessages = useCallback(async () => {
     if (!conversationId) {
       setLoading(false);
@@ -912,43 +996,9 @@ export function useGolfMessages(
       setLoading(true);
     }
     setError(false);
-    // Fetch most recent 200 messages (descending for limit), then reverse for display order
-    const readPlain = () =>
-      supabase
-        .from('golf_messages')
-        // `has_attachments` is REQUIRED here, not decorative. MessageThreadPane
-        // only calls getGolfMessageAttachments for messages whose
-        // `has_attachments` is truthy, so omitting the column from this select
-        // made it `undefined` on every message loaded from the database — the
-        // signing fetch never fired and the bubble rendered empty.
-        //
-        // It looked intermittent rather than broken because the realtime INSERT
-        // handler below takes `payload.new`, which is the FULL row and does
-        // carry the flag. So an image was visible to whoever had the thread open
-        // when it arrived, and disappeared for everyone the next time the
-        // conversation was opened. That is the "Can't see pics" report from the
-        // team chat: the sender saw it send, the recipients opened the thread
-        // later and saw nothing.
-        //
-        // `kind` and `payload` are required for the same reason: a poll (P-2) is
-        // `kind = 'poll'` with its question in `payload`. Without them a poll drew
-        // as a card only for whoever had the thread open when it arrived, and as
-        // its plain-text copy for everyone who opened the thread later.
-        .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload')
-        .eq('conversation_id', conversationId)
-        .eq('is_deleted', false)
-        .order('created_at', { ascending: false })
-        .limit(200);
-    // P-10: the caption's two columns ride along (untyped: the migration is held, so the generated types lack them). A load that fails only
-    // because they are not there yet (42703) repeats as the ordinary read; any other failure is the answer.
-    const captioned = await heldTable(supabase, 'golf_messages')
-      .select('id, conversation_id, sender_id, content, read, has_attachments, created_at, is_deleted, edited_at, reply_to_id, kind, payload, notify_anyway, notify_anyway_pushed_at')
-      .eq('conversation_id', conversationId)
-      .eq('is_deleted', false)
-      .order('created_at', { ascending: false })
-      .limit(200);
-    const missingColumn = !!captioned.error && (captioned.error as { code?: string }).code === '42703';
-    const { data, error: fetchError } = !missingColumn ? (captioned as unknown as Awaited<ReturnType<typeof readPlain>>) : await readPlain();
+    // The newest page, then on back to the oldest message already loaded (use-older-messages.ts), newest first.
+    const reachAtStart = reachOf(conversationId);
+    const { rows: data, error: fetchError, more } = await readBackTo(readPage, conversationId, THREAD_PAGE, reachAtStart?.oldest ?? null);
 
     // P258: a failed fetch must NOT masquerade as an empty thread. Capture the
     // error so the thread can render a recoverable error state with Retry; leave
@@ -983,11 +1033,14 @@ export function useGolfMessages(
     if (liveConversationIdRef.current !== conversationId) return;
 
     const fresh = ((data || []) as MessageWithReadStatus[]).reverse();
+    // An older page that landed while this read was on its way sits above what this read covers: it stays.
+    const pagedMeanwhile = reachOf(conversationId)?.oldest?.id !== reachAtStart?.oldest?.id;
+    if (!pagedMeanwhile) landed(conversationId, fresh[0], more);
     // currentUserIdRef.current may have resolved DURING the fetch (uidAtStart
     // was captured before it); prefer the fresh value, and skip caching
     // entirely rather than guess at an unscoped key.
     const uidNow = currentUserIdRef.current ?? uidAtStart;
-    if (uidNow) writeCachedResourceIfCurrent(messagesCacheKey(conversationId, uidNow), fresh, fetchEpoch);
+    if (uidNow) writeCachedResourceIfCurrent(messagesCacheKey(conversationId, uidNow), cacheableMessages(fresh), fetchEpoch);
     // A send that failed (or is still on its way) is only on this device: a refetch, or a trip to another thread and
     // back, replaced the list with the server's and the bubble and its words were gone (audit 2026-10-31; contracts
     // 71201, 71301). They are kept beside the server's rows until sent or discarded.
@@ -1003,6 +1056,7 @@ export function useGolfMessages(
       for (const m of prev) if ((m.sendFailed || m.pending || m.waiting) && m.conversation_id === conversationId) here.set(m.id, m);
       const keep = [...here.values()].filter((m) => !fresh.some((f) => f.id === m.id));
       store.set(conversationId, keep.filter((m) => m.sendFailed));
+      if (pagedMeanwhile && fresh[0]) keep.push(...prev.filter((m) => m.conversation_id === conversationId && !here.has(m.id) && compareByCreatedAtThenId(m, fresh[0]!) < 0));
       // MSG-1: the outbox is drawn in last; it is the one source of a waiting row, so a reload keeps it.
       if (!keep.length) return withOutbox(fresh, uidNow, conversationId);
       return withOutbox([...fresh, ...keep].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))), uidNow, conversationId);
@@ -1364,7 +1418,7 @@ export function useGolfMessages(
     const retry = drainRetryRef.current;
     if (retry.timer) clearTimeout(retry.timer);
     retry.timer = null;
-    const outcome = await drainMessageOutbox(currentUserIdRef.current, (e, phase) => onOutboxPhaseRef.current(e, phase));
+    const outcome = await drainMessageOutbox(currentUserIdRef.current);
     if (outcome === 'stalled' && retry.timer === null) {
       const wait = DRAIN_BACKOFF_MS[Math.min(retry.step, DRAIN_BACKOFF_MS.length - 1)];
       retry.step += 1;
@@ -1384,6 +1438,8 @@ export function useGolfMessages(
   useEffect(() => {
     if (!currentUserId) return;
     const retry = drainRetryRef.current;
+    const redraw: OutboxListener = (e, phase) => onOutboxPhaseRef.current(e, phase);
+    outboxListeners.add(redraw);
     void sendWaitingNow();
     const back = () => {
       retry.step = 0;
@@ -1395,6 +1451,7 @@ export function useGolfMessages(
     window.addEventListener('online', back);
     document.addEventListener('visibilitychange', shown);
     return () => {
+      outboxListeners.delete(redraw);
       window.removeEventListener('online', back);
       document.removeEventListener('visibilitychange', shown);
       if (retry.timer) clearTimeout(retry.timer);
@@ -1490,11 +1547,7 @@ export function useGolfMessages(
       // reports it back as the success it is (see sendMessage/action's 23505
       // handling) instead of creating a second, duplicate row.
       const result = await withOneTransportRetry(
-        () => notifyAnyway
-          ? sendGolfMessage(conversationId, content, optimisticId, replyToId ?? null, { notifyAnyway: true })
-          : replyToId
-            ? sendGolfMessage(conversationId, content, optimisticId, replyToId)
-            : sendGolfMessage(conversationId, content, optimisticId),
+        () => sendAs(currentUserIdRef.current, { id: optimisticId, conversationId, content, replyToId: replyToId ?? null, notifyAnyway }),
         SEND_TRANSPORT_RETRY_DELAY_MS,
       );
 
@@ -1558,11 +1611,7 @@ export function useGolfMessages(
 
     try {
       const result = await withOneTransportRetry(
-        () => target.notify_anyway === true
-          ? sendGolfMessage(conversationId, target.content, messageId, target.reply_to_id ?? null, { notifyAnyway: true })
-          : target.reply_to_id
-            ? sendGolfMessage(conversationId, target.content, messageId, target.reply_to_id)
-            : sendGolfMessage(conversationId, target.content, messageId),
+        () => sendAs(currentUserIdRef.current, { id: messageId, conversationId, content: target.content, replyToId: target.reply_to_id ?? null, notifyAnyway: target.notify_anyway === true }),
         SEND_TRANSPORT_RETRY_DELAY_MS,
       );
       if (!result || !result.success || ('error' in result && result.error)) {
@@ -1685,6 +1734,8 @@ export function useGolfMessages(
     editMessage,
     removeMessage,
     refetch: fetchMessages,
+    /** messages-01: what is above the messages loaded, a page at a time. */
+    older,
     /**
      * A row the server just confirmed (a sent poll, D27): drawn at once, deduped by id against the realtime insert that
      * follows, kept in order by its time.
@@ -2036,26 +2087,18 @@ export async function loadGolfConversationRail(
           const lastReadAt = lastReadByConv.get(cid) ?? null;
 
           // Latest message in this chat (single row, server-ordered).
-          const lastMsgQuery = supabase
-            .from('golf_messages')
-            .select('content, created_at, sender_id')
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+          const lastMsgQuery = leaveOutHidden((hide) => {
+            const q = supabase.from('golf_messages').select('content, created_at, sender_id').eq('conversation_id', cid).eq('is_deleted', false);
+            return (hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q).order('created_at', { ascending: false }).limit(1).maybeSingle();
+          });
 
           // Unread = others' messages newer than the user's last_read_at.
           // count-only (head) → no rows transferred, no 1000-row truncation.
-          let unreadQuery = supabase
-            .from('golf_messages')
-            .select('id', { count: 'exact', head: true })
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .neq('sender_id', userId);
-          if (lastReadAt) {
-            unreadQuery = unreadQuery.gt('created_at', lastReadAt);
-          }
+          const unreadQuery = leaveOutHidden((hide) => {
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
+            return lastReadAt ? q.gt('created_at', lastReadAt) : q;
+          });
 
           const [{ data: lastMsg, error: lastMsgError }, { count: unreadCount }] = await Promise.all([
             lastMsgQuery,
@@ -2199,15 +2242,11 @@ export async function loadGolfConversationRail(
       await Promise.all(
         perViewerTargets.map(async (cid) => {
           const lastReadAt = lastReadByConv.get(cid) ?? null;
-          let unreadQuery = supabase
-            .from('golf_messages')
-            .select('id', { count: 'exact', head: true })
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .neq('sender_id', userId);
-          if (lastReadAt) {
-            unreadQuery = unreadQuery.gt('created_at', lastReadAt);
-          }
+          const unreadQuery = leaveOutHidden((hide) => {
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
+            return lastReadAt ? q.gt('created_at', lastReadAt) : q;
+          });
 
           const { count, error: unreadError } = await unreadQuery;
           if (unreadError) {

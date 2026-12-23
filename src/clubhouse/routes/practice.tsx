@@ -37,6 +37,7 @@ import { DrillScoring } from '../screens/practice/ScoreFormatField';
 import { loadMyMakeups, loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
+import { WaitingScores } from '../screens/practice/WaitingScores';
 import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import '../styles/coachhelm-plan.css';
@@ -96,7 +97,7 @@ export async function PracticeHomeRoute({ newPlan, template, event }: { newPlan?
     return (
       <>
         <KeptSender userId={session.userId} />
-        <PlayerPracticeHome data={load.data} makeups={<MakeupCards items={makeups} userId={session.userId} />} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+        <PlayerPracticeHome data={load.data} makeups={<><WaitingScores userId={session.userId} /><MakeupCards items={makeups} userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
       </>
     );
   }
@@ -116,7 +117,7 @@ export async function PracticeHomeRoute({ newPlan, template, event }: { newPlan?
     const hit = saved.status === 'ready' ? saved.data.find((t) => t.id === template) : undefined;
     if (hit) from = { name: hit.name, body: hit.body, minutes: hit.minutes };
   }
-  return <PracticeHome data={load.data} openNew={!!newPlan} newEvent={event ?? null} template={from} templateFailed={templateFailed && !!template && !starter} templates={templates} templatesFailed={templateFailed} savedGroups={savedGroups} />;
+  return <><KeptSender userId={session.userId} /><PracticeHome waiting={<WaitingScores userId={session.userId} />} data={load.data} openNew={!!newPlan} newEvent={event ?? null} template={from} templateFailed={templateFailed && !!template && !starter} templates={templates} templatesFailed={templateFailed} savedGroups={savedGroups} /></>;
 }
 
 /** GAP-R-08: one read of a plan or a drill per request, shared by the page and its tab title (generateMetadata). */
@@ -297,7 +298,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
     // This practice's scores and the few before it, so the page never carries a season of them.
     const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
     const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
-    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} userId={session.userId} /> : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
+    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={<><WaitingScores userId={session.userId} planId={planId} />{scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} userId={session.userId} /> : null}</>} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.

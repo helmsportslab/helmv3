@@ -41,7 +41,7 @@ import { classifyProviderFault, providerFaultSeverity } from '@/lib/admin/provid
 import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
-import { readPlayersWhoDeclinedAi } from '@/lib/coachhelm/ai-consent-admin';
+import { readAiConsentForUsers, readPlayersWhoDeclinedAi } from '@/lib/coachhelm/ai-consent-admin';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { linkProposalsToMessage, runOwnerFor } from '@/lib/coachhelm/v3/chat/action-runs';
 import { chatCoachOf } from '@/lib/coachhelm/v3/chat/chat-coach';
@@ -51,7 +51,7 @@ import { turnContext } from '@/lib/coachhelm/v3/chat/context/screen-context';
 import { CHAT_MAX_STEPS, MissingModelKeyError, anthropicModelClient, callPromptTokens, chatFeatures, onLongCard, profileFor, promptTokens, turnCostUsd, type UsageTotals } from '@/lib/coachhelm/v3/chat/engine/model';
 import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, retryBegan, stillAnswering, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { stopTurn } from '@/lib/coachhelm/v3/chat/engine/running';
-import { leftOutNow, loadConversation, loadTurn, markRetried, markStopped, replayable, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
+import { leftOutNow, loadConversation, loadTurn, markRetried, markStopped, replayable, stopWasAsked, type LoadedConversation, type TurnRow, withWithdrawnWords } from '@/lib/coachhelm/v3/chat/engine/store';
 import { chatTurnResponse, type TurnInput, type TurnSummary } from '@/lib/coachhelm/v3/chat/engine/turn';
 import type { ChatSurface, PlayerChatContext, ScreenLoaders } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { groundingCheck } from '@/lib/coachhelm/v3/chat/grounding';
@@ -432,6 +432,13 @@ export async function POST(req: NextRequest) {
     return refuse(404, 'Conversation not found', 'gone');
   }
 
+  // The roster could not be read, so nobody on it was asked about AI and no read could leave out a player who said no. Nothing is claimed,
+  // stored or sent, for a question or a card: the coach tries again. An answer already stored is still sent above, as it calls no model.
+  if (ctx.roster_failed) {
+    await logServerError('chat/stream: the roster could not be read, so nobody’s choice about AI could be', { action: 'v3.chat.stream.roster' });
+    return refuse(503, 'CoachHelm couldn’t load your roster. Try again.', null);
+  }
+
   // The budget is claimed before anything is created, so an exhausted budget leaves no orphan conversation or user turn. The claim is the
   // check: it is one compare-and-swap on the day's row, so two turns that start together cannot both pass on the same remaining dollars. It is
   // settled for what the turn really cost when the turn ends (`recordTurn`). A decision is not gated: the card was offered under the budget,
@@ -531,6 +538,8 @@ export async function POST(req: NextRequest) {
   }
   const convId: string = conversationId;
   try {
+    // Before anything earlier is sent again: whoever wrote the messages this chat has read is asked about once more.
+    loaded = await withWithdrawnWords(loaded, (ids) => readAiConsentForUsers(ids, admin));
 
     // Nothing that changes during a conversation's life is in the prompt: the policy block is the same for every team, the team block changes
     // only with the roster. Today's date, the screen the chat was opened from, the conversation's tone and (on a conversation's first

@@ -6,7 +6,6 @@ import type { ChatErrorNotice } from '../../../../data/coachhelm-chat-error';
 import { Button } from '../../../../ui/Button';
 import { OFFLINE_LINE } from '../../../../ui/Retry';
 import { saysNothingHappened } from './said-nothing';
-import { useAskLook } from '../look';
 import { bringIntoView } from '../thread-place';
 
 /**
@@ -23,7 +22,6 @@ export type TurnEnd = { kind: 'stopped'; restored?: boolean; note?: string | nul
 export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end: TurnEnd; offline: boolean; changed: { changedNothing: boolean; unconfirmedWrite: boolean }; onRetry: () => void; onNewChat: () => void }) {
   const failed = end.kind === 'failed';
   // Option A puts the way on underneath, as two large keys: Try again, then a fresh chat.
-  const lookA = useAskLook() === 'a' && failed;
   // A turn that was cut off on an earlier visit says so itself (its own note, above): this line says what to do about it.
   const message = failed ? end.notice.message : end.restored ? (end.note ?? 'Ask it again for the whole answer.') : 'Stopped.';
   // Silent: the notice is drawn when a turn ends (or is restored), not by a write the coach made (Article XX).
@@ -38,7 +36,7 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
     if (at && at.bottom > 0 && at.top < window.innerHeight) bringIntoView(row.current);
   }, [pressed]);
   return (
-    <div ref={row} className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped') + (lookA ? ' is-keys' : '')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
+    <div ref={row} className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped') + (failed ? ' is-keys' : '')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
       {failed && (
         <span className="mk" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -57,7 +55,7 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
           </p>
         )}
       </div>
-      {lookA && recovery !== 'none' ? (
+      {failed && recovery !== 'none' ? (
         <div className="keys">
           {recovery === 'retry' && (
             <Button data-ctl="CTL-P013-110" size="md" variant="primary" leftIcon={RotateCw} disabled={offlineRetry} onClick={onRetry} data={{ 'data-ch-ask-retry': '' }}>

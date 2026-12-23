@@ -149,7 +149,7 @@ const realOpen = window.open;
 beforeEach(() => {
   sessionStorage.clear();
   // jsdom has no Web Animations.
-  HTMLElement.prototype.animate = (() => ({ cancel: () => {}, finish: () => {}, finished: Promise.resolve(), onfinish: null })) as never;
+  HTMLElement.prototype.animate = (() => ({ cancel: () => {}, pause: () => {}, play: () => {}, finish: () => {}, finished: Promise.resolve(), onfinish: null })) as never;
   HTMLElement.prototype.getAnimations = (() => []) as never;
   window.matchMedia = ((q: string) => ({ matches: /min-width/.test(q), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as never;
   hapticSpy.mockClear();

@@ -13,6 +13,10 @@
  * that have newly been played and moves statuses forward (a qualifier goes
  * live, a tournament goes final). Rows that fall out of the window are
  * removed by the writer.
+ *
+ * Between the terms the team is not idle (calendar.ts `offSeason`,
+ * offseason.ts): players log rounds on their own, the coach holds a weekly
+ * video call and posts, and nothing required is left overdue.
  */
 import type { Json, TablesInsert } from '@/lib/types/database';
 import { toSaveBody, type PlanBodyV2, type PlanBlock } from '@/lib/coachhelm/v3/practice-plan/model';
@@ -29,6 +33,7 @@ import {
   type PlannedTournament,
   type SeasonPlan,
 } from './calendar';
+import { breakAnnouncements, breakMessages, breakTasks } from './offseason';
 import { Rng, stableUuid } from './rng';
 import { daySkill, playRound, type SimRound } from './round-sim';
 import {
@@ -172,12 +177,23 @@ interface PlayedRound {
   qualifierRound: number | null;
   tournamentKey: string | null;
   tournamentRound: number | null;
+  /** Played on the player's own, outside the team's schedule. */
+  ownRound: boolean;
   endsAt: string;
 }
 
 const LOOKBACK_DAYS = 120;
 const LOOKAHEAD_DAYS = 100;
 const WEATHER = ['Sunny, light wind', 'Overcast, calm', 'Breezy, 10 to 15 mph', 'Warm and humid', 'Cool morning, sunny afternoon', 'Gusty, 20 mph'] as const;
+const WINTER_WEATHER = ['Sunny and cool', 'Overcast, calm', 'Breezy, 10 to 15 mph', 'Cold, light wind', 'Cool morning, sunny afternoon', 'Gusty, 20 mph'] as const;
+/** In a break a player has this chance of playing on a given round day ... */
+const OWN_ROUND_CHANCE = 0.6;
+/** ... and always plays once this many days have passed without a round. */
+const BREAK_MAX_QUIET_DAYS = 10;
+/** In a term a player goes out on a Saturday after this many days without a round. */
+const TERM_MAX_QUIET_DAYS = 14;
+/** How far back break messages stay in the channel. */
+const BREAK_MESSAGE_DAYS = 45;
 
 /** Story day offset → skill shift, phased in over the ramp. */
 function shiftsAt(story: DemoPlayerStory, dayOffset: number): Partial<Skill> {
@@ -242,7 +258,10 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
     buildSeasonPlan({ startYear: y, anchor: `${y}-08-01`, label: `${y}-${String((y + 1) % 100).padStart(2, '0')}` }),
   );
   const current = plans[1]!;
-  const roundFrom = [current.fall.from, addDays(today, -LOOKBACK_DAYS)].sort()[0]!;
+  // The lookback starts on the first of its month, so old rounds roll off once a
+  // month and not a few every day.
+  const lookbackMonth = `${addDays(today, -LOOKBACK_DAYS).slice(0, 7)}-01`;
+  const roundFrom = [current.fall.from, lookbackMonth].sort()[0]!;
   const eventFrom = addDays(today, -LOOKBACK_DAYS);
   const eventTo = addDays(today, LOOKAHEAD_DAYS);
   const inEventWindow = (d: string) => d >= eventFrom && d <= eventTo;
@@ -309,22 +328,27 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
   // Shot detail follows a golden-ratio sequence per player and season, so
   // every player sits near the share instead of wherever chance lands; the
   // sequence only grows, so a past round never changes its mind.
+  // Own rounds count on their own sequence, so a past in-term round keeps its
+  // shots whatever players did on their own.
   const detailCount = new Map<string, number>();
+  /** The latest round day per player and academic year, as far as the loop has got. */
+  const lastPlayed = new Map<string, string>();
   const playRoundFor = (plan: SeasonPlan, p: PlayerRecord, date: string, type: PlayedRound['type'], venueKey: string, slot: string, extra: Partial<PlayedRound>, endsAt: string): PlayedRound => {
     const key = `round:${plan.year.startYear}:${p.story.key}:${date}:${slot}`;
     const rng = new Rng(seed, key);
     const shifted = shiftsAt(p.story, daysBetween(plan.year.anchor, date));
     const s = daySkill(rng, p.story.skill, shifted, p.story.key === 'boom_or_bust' ? 0.3 : 0);
     const sim = playRound(rng, venue(venueKey).holes, s);
-    const dk = `${plan.year.startYear}:${p.story.key}`;
+    const dk = `${plan.year.startYear}:${p.story.key}${extra.ownRound ? ':own' : ''}`;
     const n = detailCount.get(dk) ?? 0;
     detailCount.set(dk, n + 1);
     const withShots = (new Rng(seed, `detail:${dk}`).next() + n * GOLDEN) % 1 < SHOT_DETAIL_SHARE;
     const r: PlayedRound = {
       id: id(key), player: p, date, type, venueKey, sim, withShots,
-      qualifierKey: null, qualifierRound: null, tournamentKey: null, tournamentRound: null, endsAt, ...extra,
+      qualifierKey: null, qualifierRound: null, tournamentKey: null, tournamentRound: null, ownRound: false, endsAt, ...extra,
     };
     played.push(r);
+    lastPlayed.set(`${plan.year.startYear}:${p.story.key}`, date);
     return r;
   };
 
@@ -348,12 +372,30 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
 
   for (const plan of plans) {
     const roster = players.filter((p) => onTeamInYear(p.story, plan, year));
-    const days = new Set<string>([...plan.practiceRoundDays, ...plan.qualifiers.flatMap((q) => q.days), ...plan.tournaments.flatMap((t) => t.days)]);
+    const days = new Set<string>([...plan.practiceRoundDays, ...plan.qualifiers.flatMap((q) => q.days), ...plan.tournaments.flatMap((t) => t.days), ...plan.offSeason.roundDays, ...plan.catchUpDays]);
     const ordered = [...days].filter((d) => d < today).sort();
     const pastRoundsOf = (pk: string, before: string, types: PlayedRound['type'][]) =>
       played.filter((r) => r.player.story.key === pk && r.date < before && types.includes(r.type));
 
+    const breakDays = new Set(plan.offSeason.roundDays);
+    const catchUpDays = new Set(plan.catchUpDays);
+
     for (const date of ordered) {
+      // Players on their own, so nobody available goes quiet for long: often in
+      // a break, and in a term only on a Saturday after two weeks without a round.
+      if (breakDays.has(date) || catchUpDays.has(date)) {
+        const inBreak = breakDays.has(date);
+        for (const p of roster) {
+          if (!available(p.story, plan, date)) continue;
+          const last = lastPlayed.get(`${plan.year.startYear}:${p.story.key}`);
+          const quiet = last ? daysBetween(last, date) : null;
+          if (inBreak) {
+            const due = quiet === null || quiet >= BREAK_MAX_QUIET_DAYS;
+            if (!due && !new Rng(seed, `own-round:${plan.year.startYear}:${p.story.key}:${date}`).chance(OWN_ROUND_CHANCE)) continue;
+          } else if (quiet === null || quiet < TERM_MAX_QUIET_DAYS) continue;
+          playRoundFor(plan, p, date, 'practice', inBreak ? p.story.breakVenue : 'home', 'o', { ownRound: true }, at(date, '15:30'));
+        }
+      }
       // Practice rounds: most of the available players go out.
       if (plan.practiceRoundDays.includes(date)) {
         for (const p of roster) {
@@ -487,7 +529,7 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
       total_gir: r.sim.gir,
       total_gir_possible: 18,
       total_penalties: r.sim.penalties,
-      weather_conditions: new Rng(seed, `${r.id}:weather`).pick(WEATHER),
+      weather_conditions: new Rng(seed, `${r.id}:weather`).pick(r.ownRound && isCoolMonth(r.date) ? WINTER_WEATHER : WEATHER),
       notes: null,
       qualifier_id: qId,
       qualifier_round_number: r.qualifierRound,
@@ -651,6 +693,22 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
     }
   }
 
+  // Breaks: a weekly video call, optional sessions before report day, and the
+  // report day itself. No attendance: none of it is required.
+  for (const plan of plans) {
+    const breakEvents = (days: string[], key: string, start: string, end: string, e: Pick<TablesInsert<'golf_events'>, 'title' | 'event_type' | 'location' | 'description'>) => {
+      for (const d of days) {
+        if (!inEventWindow(d)) continue;
+        addEvent(plan, `${key}:${d}`, { ...e, start_time: at(d, start), end_time: at(d, end), all_day: false, requires_rsvp: false }, d, false);
+      }
+    };
+    const off = plan.offSeason;
+    breakEvents(off.callDays, 'call', '18:00', '18:45', { title: 'Team video call', event_type: 'meeting', location: 'Video call', description: 'A check-in from wherever you are: how everyone is playing and what is coming up.' });
+    breakEvents(off.rangeDays, 'open-range', '10:00', '12:00', { title: 'Optional range session', event_type: 'other', location: homeLocation, description: 'Range and putting green open for anyone who is back early.' });
+    breakEvents(off.liftDays, 'open-lift', '10:00', '11:00', { title: 'Optional lift', event_type: 'other', location: 'Athletics center', description: 'For anyone who is back early.' });
+    breakEvents(off.reportDays, 'report', '17:00', '18:00', { title: 'Players report back', event_type: 'other', location: 'Golf team room', description: 'Move back in, then a welcome-back meeting.' });
+  }
+
   // ---------------------------------------------------------- qualifiers
   const qualifierRows = new Map<string, { id: string; status: string }>();
   for (const plan of plans) {
@@ -775,7 +833,9 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
       const last = t.days[t.days.length - 1]!;
       // A tournament shows once it is within the look-ahead, or once the qualifier for it does.
       const shown = first <= eventTo || plan.qualifiers.some((q) => q.forTournamentKey === t.key && q.days[0]! <= eventTo);
-      if (!(last >= roundFrom && shown)) continue;
+      // A tournament leaves whole, before any of its rounds does: its scores
+      // are frozen once official, and only removing the tournament frees them.
+      if (!(first >= roundFrom && shown)) continue;
       const tId = id(`tournament:${plan.year.startYear}:${t.key}`);
       const v = venue(t.venueKey);
       const lu = lineups.get(`${plan.year.startYear}:${t.key}`)!;
@@ -1026,13 +1086,19 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
   }
 
   // ------------------------------------------------------- practice plans
-  const practiceEvents = tables.golf_events.filter((e) => e.event_type === 'practice' && e.title === 'Team practice');
-  for (const e of practiceEvents) {
-    const local = localDate(String(e.start_time), timeZone);
+  const practiceEvents = tables.golf_events
+    .filter((e) => e.event_type === 'practice' && e.title === 'Team practice')
+    .map((e) => ({ e, local: localDate(String(e.start_time), timeZone) }))
+    .sort((a, b) => (a.local < b.local ? -1 : a.local > b.local ? 1 : 0));
+  const before = practiceEvents.filter((x) => x.local < today).length;
+  for (const [i, { e, local }] of practiceEvents.entries()) {
     const offset = daysBetween(today, local);
     // Plans for the last four weeks of sessions and the next two; the coach
     // publishes two days ahead, so the sessions after that are still drafts.
-    if (offset < -28 || offset > 14) continue;
+    // In a break that would be none at all, and the demo's welcome offers one
+    // (CH-1915): the newest eight stay, and the first session back is a draft.
+    const kept = i >= before - 8 && i <= before;
+    if ((offset < -28 || offset > 14) && !kept) continue;
     const planId = id(`plan:${String(e.id)}`);
     const focus = new Rng(seed, `plan-focus:${planId}`).pick(PLAN_FOCI);
     const plan = plans.find((pl) => pl.year.startYear === academicYearFor(local).startYear)!;
@@ -1040,7 +1106,10 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
     const body = planBody(planId, focus, roster);
     const isDraft = offset > 1;
     const publishedAt = at(addDays(local, -2), '17:00');
-    const createdAt = at(addDays(local, -3), '10:00');
+    // Written two weeks ahead, or just after the session before it when a break is longer than that.
+    const lastBefore = i > 0 ? addDays(practiceEvents[i - 1]!.local, 1) : null;
+    const ahead = addDays(local, -15);
+    const createdAt = at(lastBefore && lastBefore < ahead ? lastBefore : ahead, '10:00');
     put('golf_practice_plans', {
       id: planId,
       team_id: teamId,
@@ -1150,8 +1219,86 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
     }
   }
 
+  // Break tasks and announcements. A task past its due date is done, so
+  // nothing sits overdue while the team is away.
+  for (const plan of plans) {
+    for (const t of breakTasks(plan)) {
+      if (t.created >= today || !inEventWindow(t.due)) continue;
+      const taskId = id(`task:${plan.year.startYear}:break:${t.key}`);
+      const done = t.due < today;
+      put('golf_tasks', {
+        id: taskId,
+        team_id: teamId,
+        title: t.title,
+        description: t.description,
+        due_date: t.due,
+        priority: 'medium',
+        status: done ? 'completed' : 'pending',
+        category: t.category,
+        task_type: t.taskType,
+        assigned_by: coachId,
+        is_test: false,
+        completed_at: done ? at(t.due, '20:00') : null,
+        created_at: at(t.created, '09:00'),
+        updated_at: at(done ? t.due : t.created, '20:00'),
+      } satisfies TablesInsert<'golf_tasks'>);
+      for (const p of memberIdsOn(plan, t.created)) {
+        // Each player gets to it on their own day; everyone has by the due date.
+        const own = addDays(t.created, new Rng(seed, `task-done:${taskId}:${p.story.key}`).int(2, 20));
+        const doneOn = own < t.due ? own : addDays(t.due, -1);
+        const finished = done || own < today && own < t.due;
+        put('golf_task_assignments', {
+          id: id(`task-assignment:${taskId}:${p.story.key}`),
+          task_id: taskId,
+          player_id: p.id,
+          status: finished ? 'completed' : 'pending',
+          completed_at: finished ? at(doneOn, '21:00') : null,
+          assigned_at: at(t.created, '09:00'),
+          created_at: at(t.created, '09:00'),
+          updated_at: at(t.created, '09:00'),
+        } satisfies TablesInsert<'golf_task_assignments'>);
+      }
+    }
+    for (const a of breakAnnouncements(plan)) {
+      if (a.date >= today || !inEventWindow(a.date)) continue;
+      put('golf_announcements', {
+        id: id(`announcement:${plan.year.startYear}:break:${a.key}`),
+        team_id: teamId,
+        title: a.title,
+        body: a.body,
+        urgency: 'normal',
+        requires_acknowledgement: false,
+        send_email: false,
+        send_push: false,
+        publish_at: at(a.date, '16:00'),
+        published_at: at(a.date, '16:00'),
+        is_test: false,
+        created_by: coachId,
+        created_at: at(a.date, '15:30'),
+        updated_at: at(a.date, '16:00'),
+      } satisfies TablesInsert<'golf_announcements'>);
+    }
+  }
+
   // ------------------------------------------------------------ messages
   if (input.teamChannelId) {
+    for (const plan of plans) {
+      for (const m of breakMessages(plan, seed)) {
+        if (m.date >= today || daysBetween(m.date, today) > BREAK_MESSAGE_DAYS) continue;
+        put('golf_messages', {
+          id: id(`message:${plan.year.startYear}:break:${m.key}`),
+          conversation_id: input.teamChannelId,
+          sender_id: coachUserId,
+          content: m.content,
+          kind: 'text',
+          payload: null,
+          has_attachments: false,
+          is_deleted: false,
+          notify_anyway: false,
+          created_at: at(m.date, '19:00'),
+        } satisfies TablesInsert<'golf_messages'>);
+      }
+    }
     const recent = tables.golf_events
       .filter((e) => (e.event_type === 'practice' || e.event_type === 'qualifier' || e.event_type === 'travel'))
       .map((e) => ({ e, date: localDate(String(e.start_time), timeZone) }))
@@ -1206,6 +1353,12 @@ export function generateDemoTeam(input: GenerateInput): DemoDataset {
   });
 
   return { version: GENERATOR_VERSION, seed, teamId, today, year, tables, players: summaries, highlights };
+}
+
+/** November to March. */
+function isCoolMonth(iso: string): boolean {
+  const month = Number(iso.slice(5, 7));
+  return month >= 11 || month <= 3;
 }
 
 function localDate(iso: string, timeZone: string): string {

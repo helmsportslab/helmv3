@@ -85,9 +85,7 @@ that reproduces the same DDL, and note the reconciliation in the PR.
   reconciled, or every PR fails on history this PR didn't create.
 - Squawk (`.github/workflows/ci.yml`, `supabase` job) lints only the
   migration files a PR adds — pinned `squawk-cli@1.5.1`, blocking, checks
-  for exclusive locks, missing `CONCURRENTLY`, and unsafe type changes. The
-  weekly CircleCI `squawk-migrations` job stays as a full-history advisory
-  sweep (`.circleci/README.md`).
+  for exclusive locks, missing `CONCURRENTLY`, and unsafe type changes.
 
 ## `supabase db diff --remote` is not a schema-file check
 

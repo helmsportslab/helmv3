@@ -110,6 +110,24 @@ describe('a figure read leaves out a player who said no', () => {
     expect(JSON.stringify(out)).not.toContain('58.7');
   });
 
+  it('get_reference, a course: the team’s scoring by hole is worked out without them, and says so', async () => {
+    const COURSE = '00000000-0000-4000-8000-0000000000c1';
+    const round = (id: string, player_id: string) => ({ id, player_id, team_id: 'team-1', course_id: COURSE, status: 'completed', is_test: false, round_date: '2026-11-02' });
+    const hole = (round_id: string, score: number) => ({ id: `${round_id}-h1`, round_id, hole_number: 1, par: 4, score });
+    const tables: Tables = {
+      golf_course_tees: { rows: [{ id: 'tee-1', course_id: COURSE }] },
+      golf_course_tee_holes: { rows: [{ tee_id: 'tee-1', hole_number: 1, par: 4, yardage: 400, handicap_index: 1 }] },
+      golf_rounds: { rows: [round('r-eli', ELI), round('r-maya', MAYA), round('r-left', 'not-on-the-team-now')] },
+      golf_holes: { rows: [hole('r-eli', 5), hole('r-maya', 9), hole('r-left', 8)] },
+    };
+    const teamOn1 = (r: ToolResult) => (r.detail as { holes: Array<{ team: unknown }> }).holes[0]!.team;
+    const out = await run(coach, 'get_reference', { topic: 'course', course_id: COURSE }, {}, tables);
+    expect(teamOn1(out)).toMatchObject({ to_par: 1, rounds: 1 });
+    expect(out.coverage_note).toMatch(/1 player isn’t included: they said no to CoachHelm’s AI/);
+    // With nobody left out it is the players on the team today, as the other team reads are.
+    expect(teamOn1(await run(base, 'get_reference', { topic: 'course', course_id: COURSE }, {}, tables))).toMatchObject({ to_par: 3, rounds: 2 });
+  });
+
   it('nobody has said no: the read is exactly what it was', async () => {
     const out = await run(base, 'get_rounds', { list: 10 }, { teamRounds });
     expect(given(out)).toContain('Maya Ortiz');

@@ -249,8 +249,8 @@ purpose: this repo keeps no PreToolUse hook outside an audit session, see
   `momentic` call at its pinned form.
 - **On-demand tools** (not dependencies, so they do not bloat every install):
   `npx --yes promptfoo@0.124.0 <cmd>`; `npx --yes momentic@3.63.1 <cmd>`.
-  The pins live in `ON_DEMAND_TOOLS` in the hook, `package.json` and
-  `.circleci/config.yml`; bump them together.
+  The pins live in `ON_DEMAND_TOOLS` in the hook and `package.json`;
+  bump them together.
 
 Tests: `scripts/__tests__/hooks/deps-hygiene.test.mjs`,
 `scripts/__tests__/deps-store.test.ts`,
