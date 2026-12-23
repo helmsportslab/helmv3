@@ -566,6 +566,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P017-practice/evidence/rd-001/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/prototype/README.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/README.md` | current | - | - | - | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/team-stats-ledger/README.md` | current | - | - | yes | - |
@@ -1619,6 +1620,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-rd009-dark-up-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-round-not-posted.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-replies.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-close-ended-qualifier.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-home-words-and-counts.md` | current | - | - | - | - |
@@ -2462,6 +2464,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trip-details-and-uploads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trips-posts-files.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-badge-posts-not-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
@@ -2861,6 +2864,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-older-chats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-reply-order.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-all-day-reply.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-team-day-and-plain-cause.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
@@ -3148,6 +3152,12 @@ them would bury everything above.
 | `docs/clubhouse/qualifier-leaderboard/SPEC.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/STATES.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/renders/CONTRAST.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/BUILD.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/DATA-CONTRACT.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/MOTION.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/OPEN-DECISIONS.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/SPEC.md` | current | - | - | - | - |
+| `docs/clubhouse/round-post-summary/STATES.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/classes.md` | current | - | - | - | - |
