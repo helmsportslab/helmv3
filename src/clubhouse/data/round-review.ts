@@ -6,6 +6,7 @@ import { fullName } from './season';
 import { tourForGender } from './stats-common';
 import { readRoundTypeOptions } from './rounds-type-options';
 import { loadRoundDebrief } from './round-debrief';
+import type { ChDebrief } from './round-debrief-shape';
 import { historyTeam, type ChReviewHistoryInput } from './round-history';
 import { currentRoundType, reviewTour, toHoles, toReview, type ChHoleRow, type ChReviewRoundRow, type ChReviewTypeEdit, type ChRoundReview, type ChShotRow } from './round-review-shape';
 
@@ -34,8 +35,9 @@ export type ChReviewViewer = { role: 'player'; playerId: string; teamId?: string
  * `typeEdit`: changing the round's type (CH-11522), for the owning player or a coach of the player's team (both are the only viewers who get here).
  * `historyFrom`: what P-7 stage 3 (`loadReviewHistory`, the round against the player's other rounds) needs, read here and nothing more:
  * the route streams that history after the review, so the review still paints after its two waves (rounds-reads.test.ts).
+ * `debrief`: reads CoachHelm's debrief when asked (RND-C28); it never rejects, and null is "no debrief". The route streams it too, and Ask, which has no use for it, never pays for it.
  */
-export type ChRoundReviewResult = { kind: 'ok'; review: ChRoundReview; typeEdit: ChReviewTypeEdit; historyFrom: ChReviewHistoryInput } | { kind: 'notFound' } | { kind: 'inProgress'; playerId: string } | { kind: 'error' };
+export type ChRoundReviewResult = { kind: 'ok'; review: ChRoundReview; typeEdit: ChReviewTypeEdit; historyFrom: ChReviewHistoryInput; debrief: () => Promise<ChDebrief | null> } | { kind: 'notFound' } | { kind: 'inProgress'; playerId: string } | { kind: 'error' };
 
 const ROUND_COLUMNS =
   'id, player_id, status, course_name, tees_played, tee_id, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_fairways_hit, total_fairways, total_gir, total_gir_possible, course_rating, course_slope, ai_recap, notes, is_test, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, team_id, qualifier_id, qualifier_round_number, course_id, created_at';
@@ -145,12 +147,13 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
       created_at: row.created_at ?? null,
     },
   };
-  // CoachHelm chs-30: the player's 30-second debrief on their own round (a coach's view reads nothing for it).
-  const debrief = await loadRoundDebrief(supabase, review, viewer);
   return {
     kind: 'ok',
     typeEdit: { viewer: viewer.role, current: currentRoundType(row), options: typeOptions },
-    review: debrief ? { ...review, debrief } : review,
+    review,
     historyFrom,
+    // CoachHelm chs-30: the player's 30-second debrief on their own round (a coach's view reads nothing for it). Its three reads run
+    // one after another, so the review does not wait for them (RND-C28).
+    debrief: () => loadRoundDebrief(supabase, review, viewer),
   };
 }

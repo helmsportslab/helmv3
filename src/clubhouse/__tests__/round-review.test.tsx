@@ -26,6 +26,9 @@ vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: () => Promise.reso
 const teamOf = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../routes/team', () => ({ resolveClubhouseTeam: () => Promise.resolve(teamOf.current) }));
 
+const debrief = vi.hoisted(() => ({ read: vi.fn(() => Promise.resolve(null as unknown)) }));
+vi.mock('../data/round-debrief', () => ({ loadRoundDebrief: debrief.read }));
+
 import { loadRoundReview } from '../data/round-review';
 import { distribution, nineOf, toHoles, toShot, type ChRoundReview, type ChShotRow } from '../data/round-review-shape';
 import { HISTORY_FAILED } from '../data/round-history-shape';
@@ -571,6 +574,16 @@ describe('Round review route', () => {
     await expectCode('CH-11206', /This round didn’t load/);
     await user.click(screen.getByRole('button', { name: /Try again/ }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it('RND-C28 a debrief that never finishes does not hold the page: the player’s score and card are drawn', async () => {
+    session.current = { userId: 'u2', coach: null, player: { id: 'p1' } };
+    teamOf.current = { role: 'player', teamId: 'team1', playerId: 'p1' };
+    tables.current = { golf_rounds: { data: { ...PREVIEW_REVIEW_ROUND, player_id: 'p1', status: 'completed', is_test: false } }, golf_holes: { data: PREVIEW_REVIEW_HOLES }, golf_shots: { data: [] } };
+    debrief.read.mockReturnValueOnce(new Promise(() => {}));
+    wrap(await ClubhouseRoundReviewRoute({ id: PREVIEW_REVIEW_ROUND.id }));
+    expect(document.querySelector('.ch-rv-hero__s b')!.textContent).toBe('74');
+    expect(screen.getByTestId('debrief-pending')).toBeTruthy();
   });
 
   it('110109 a round still being played goes to be continued, as on the legacy page', async () => {

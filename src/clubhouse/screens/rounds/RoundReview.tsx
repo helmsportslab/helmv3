@@ -27,7 +27,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Swap } from '../../ui/Swap';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { EmptyState } from '../../ui/States';
+import { EmptyState, SkelLine } from '../../ui/States';
 import { TeeSwatch, TYPE_LABEL } from './parts';
 import { kickerDay } from './labels';
 import { approachFinish, costliest, flow, headline, puttSplit, teeMisses, turningStretch } from './round-insights';
@@ -470,6 +470,7 @@ export function bestHereWord(best: { score: number; earlier: boolean }, score: n
 export function RoundReview({
   review: given,
   history: historyIn,
+  debrief: debriefIn,
   typeEdit = null,
   initialHole = null,
   fromRounds = false,
@@ -478,6 +479,8 @@ export function RoundReview({
   review: ChRoundReview;
   /** P-7 stage 3, streamed by the server after the review (it never rejects); a fixture puts it in `review.history` instead. */
   history?: PromiseLike<ChReviewHistory | null>;
+  /** CoachHelm's debrief, streamed the same way (RND-C28); a fixture puts it in `review.debrief` instead. */
+  debrief?: PromiseLike<ChDebrief | null>;
   typeEdit?: ChReviewTypeEdit | null;
   /** P-7: `?hole=`, a hole to open on. */ initialHole?: number | null;
   /** `?from=rounds`, Team rounds' own link: the server knows where Back goes, so it is right on the first paint and after a reload. */
@@ -498,7 +501,26 @@ export function RoundReview({
       live = false;
     };
   }, [historyIn]);
-  const review = useMemo(() => (streamed && streamed.from === historyIn ? { ...given, history: streamed.history } : given), [given, streamed, historyIn]);
+  const [debriefed, setDebriefed] = useState<{ from: PromiseLike<ChDebrief | null>; debrief: ChDebrief | null } | null>(null);
+  useEffect(() => {
+    if (!debriefIn) return;
+    let live = true;
+    // A stream cut off in the browser is no debrief: the recap stands in its place, as when there is nothing to say.
+    Promise.resolve(debriefIn).then(
+      (debrief) => live && setDebriefed({ from: debriefIn, debrief }),
+      () => live && setDebriefed({ from: debriefIn, debrief: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [debriefIn]);
+  const debriefHere = debriefed && debriefed.from === debriefIn ? debriefed.debrief : null;
+  // Until it is known whether there is a debrief, neither it nor the recap is drawn, so one never replaces the other on screen.
+  const debriefPending = !!debriefIn && debriefed?.from !== debriefIn && !given.debrief;
+  const review = useMemo(
+    () => ({ ...given, ...(streamed && streamed.from === historyIn ? { history: streamed.history } : {}), ...(debriefHere ? { debrief: debriefHere } : {}) }),
+    [given, streamed, historyIn, debriefHere],
+  );
   // The history is still on its way: the records row holds its place (F3) so the hero never drops when it lands.
   const historyPending = !!historyIn && !(streamed && streamed.from === historyIn) && given.history == null;
   const phone = useChPhone();
@@ -523,7 +545,7 @@ export function RoundReview({
   // The stored recap, or the one written now for a completed round that has none (useRoundRecap, as the Fairway page
   // does); then D13: less any sentence its own figures contradict (recap-check.ts).
   // With the debrief drawn in its place (chs-30), no recap is asked for.
-  const recapText = useRoundRecap(r.id, r.recap, r.recapPending === true && !r.debrief);
+  const recapText = useRoundRecap(r.id, r.recap, r.recapPending === true && !r.debrief && !debriefPending);
   // The round's CoachHelm review, written once on open when it has none (as the Fairway review page did). Asked after
   // the recap, so the recap the page draws is not queued behind it.
   useCoachHelmReview(r.id, r.playerId, r.coachHelmPending === true);
@@ -975,11 +997,17 @@ export function RoundReview({
               </SectionBoundary>
             </Zone>
 
-            {(r.debrief || recap || r.notes || r.coachNote || r.coachNoteError || coach) && (
+            {(debriefPending || r.debrief || recap || r.notes || r.coachNote || r.coachNoteError || coach) && (
               <Zone
                 title="In words"
               >
-                {r.debrief ? (
+                {debriefPending ? (
+                  <div className="ch-rv-recap" data-testid="debrief-pending">
+                    <SkelLine line={18} bar={11} width={96} />
+                    <SkelLine line={24} bar={14} width="92%" />
+                    <SkelLine line={24} bar={14} width="74%" />
+                  </div>
+                ) : r.debrief ? (
                   <RoundDebrief debrief={r.debrief} />
                 ) : (
                   recap && (
