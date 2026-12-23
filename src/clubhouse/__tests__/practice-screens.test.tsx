@@ -440,6 +440,25 @@ describe('the builder', () => {
     }
   });
 
+  it('Delete draft inside the hold takes the publish back first, so nothing is sent for a plan that is gone', async () => {
+    del.mockResolvedValue({ success: true });
+    const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
+    const page = show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      await screen.findByText(/Sending to 2 players/);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
+      await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+      page.unmount();
+      await act(() => vi.advanceTimersByTimeAsync(11000));
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-13082 Delete draft asks first and stays put when refused; CH-13083 is the bank’s toast', async () => {
     del.mockResolvedValue({ success: false, error: 'no' });
     const base = emptyBody('Lakeside', [], false);

@@ -234,11 +234,62 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     fireEvent.change(field(), { target: { value: '8' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByText(KEPT);
-    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.' });
+    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.', code: 'CH-17112' });
     fireEvent(window, new Event('online'));
     expect((await screen.findByRole('alert')).textContent).toBe('Your 8/10 wasn’t saved. This practice was taken down.');
     expect(screen.queryByText('Saved')).toBeNull();
     expect(field().value).toBe('');
+  });
+
+  it('keeps a score when the server fails for a moment, sends the next one, and tries it again', async () => {
+    const second = { ...drill, blockId: 'b2', drillId: 'd2', name: 'Lag putts' };
+    record.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" planId="pl" /><PlayerScores planId="pl" playerId="me" drills={[drill, second]} results={[]} userId="u1" /></>);
+    for (const [name, value] of [['Six-footers', '8'], ['Lag putts', '5']] as const) {
+      const box = screen.getByRole('textbox', { name: `Your score for ${name}` });
+      fireEvent.change(box, { target: { value } });
+      fireEvent.click(box.closest('.ch-prc-score__row')!.querySelector('.ch-prc-score__act button')!);
+      await waitFor(() => expect(readKept(keptKey('u1', 'pl')).some((k) => k.value === Number(value))).toBe(true));
+    }
+    record.mockReset().mockResolvedValueOnce({ success: false, error: 'Couldn’t save the score.', code: 'CH-17006' }).mockResolvedValue({ success: true, id: 'r' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(readKept(keptKey('u1', 'pl')).map((k) => k.drillId)).toEqual(['d1']));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(field().value).toBe('8');
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(readKept(keptKey('u1', 'pl'))).toEqual([]));
+  });
+
+  it('a refused score entered again and refused again never reads Saved', async () => {
+    record.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(KEPT);
+    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.', code: 'CH-17112' });
+    fireEvent(window, new Event('online'));
+    await screen.findByRole('alert');
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This practice was taken down.' })));
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('a refused make-up marked again and refused again never reads done', async () => {
+    complete.mockImplementation(noSignal);
+    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
+    render(<><KeptSender userId="u1" /><MakeupCards items={makeup} userId="u1" /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+    await screen.findByText(KEPT);
+    complete.mockReset().mockResolvedValue({ success: false, error: 'This make-up was taken back.' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark done' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Mark done' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Not done yet' })).toBeNull();
   });
 
   it('keeps an own work tick and a make-up, and sends both from Practice home', async () => {

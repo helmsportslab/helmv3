@@ -57,7 +57,10 @@ function MakeupCard({ item, userId, preview }: { item: ChMyMakeup; userId: strin
   // What was marked here since the page opened. A kept tick is one too (PRAC-C6), so once it is sent the card stays as it reads.
   const [marked, setDone] = useState<boolean | null>(null);
   if (kept && marked !== kept.done) setDone(kept.done);
-  const done = ticks.refused.some((t) => sameTick(t, tick)) ? item.done : (marked ?? item.done);
+  // Refused, so it isn't saved: forgotten here, or marking it again and failing again would read as done.
+  const refused = ticks.refused.some((t) => sameTick(t, tick));
+  if (refused && !kept && marked !== null) setDone(null);
+  const done = refused ? item.done : (marked ?? item.done);
   const [busy, setBusy] = useState(false);
   const mark = async (next: boolean) => {
     if (preview) return setDone(next);

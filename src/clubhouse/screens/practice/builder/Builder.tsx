@@ -344,6 +344,8 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   };
   const doDelete = async () => {
     if (previewing) return setAskDelete(false);
+    // A publish still inside its hold is taken back first, or leaving this page would send it for a plan that is gone.
+    publish.undo();
     setDeleting(true);
     try {
       const res = await deletePracticePlan({ planId: data.planId });

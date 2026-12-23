@@ -150,8 +150,8 @@ export function isNoSignal(err: unknown): boolean {
   return /load failed|failed to fetch|network ?error|networkerror|the internet connection appears to be offline/i.test(message);
 }
 
-/** What one send came to: sent (with the server's id), refused (the server's words), or still no signal. */
-export type KeptSend = { status: 'sent'; id: string } | { status: 'refused'; error: string } | { status: 'offline' };
+/** What one send came to: sent (with the server's id), refused (the server's words), still no signal, or a failure that may pass (kept, tried again later). */
+export type KeptSend = { status: 'sent'; id: string } | { status: 'refused'; error: string } | { status: 'offline' } | { status: 'later' };
 
 const refusedByKey = new Map<string, RefusedScore[]>();
 
@@ -175,7 +175,7 @@ let sending = new Set<string>();
 
 /**
  * Sends a plan's kept scores, oldest first, through `send` (the same `recordDrillScore` call a save makes). Stops at the first
- * that still has no signal and keeps it and the rest. Answers what was sent, so the page can show the scores as saved.
+ * that still has no signal and keeps it and the rest; one that failed for a moment is kept and the next one is tried. Answers what was sent, so the page can show the scores as saved.
  * One run a key at a time: a second call while one is out answers nothing.
  */
 export async function sendKeptScores(key: string | null, send: (score: KeptScore) => Promise<KeptSend>): Promise<Array<KeptScore & { id: string }>> {
@@ -186,6 +186,7 @@ export async function sendKeptScores(key: string | null, send: (score: KeptScore
     for (const score of readKept(key)) {
       const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
       if (r.status === 'offline') break;
+      if (r.status === 'later') continue;
       // Entered again or cleared while this one was out: the newer entry stands, so this one is only dropped if unchanged.
       const still = readKept(key).find((k) => same(k, score));
       if (still && still.keptAt === score.keptAt) dropKept(key, score);

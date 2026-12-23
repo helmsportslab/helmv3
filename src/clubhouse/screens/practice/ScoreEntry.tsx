@@ -311,6 +311,8 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
   // What this page entered since it opened. A kept score is one too, so once it is sent it goes on reading as saved.
   const [entered, setEntered] = useState<Entered | null>(null);
   if (kept && entered?.value !== kept.value) setEntered(scoreNow(kept.value));
+  // Refused, so it isn't saved: forgotten here, or entering it again and failing again would read as saved.
+  if (refused && !kept && entered) setEntered(null);
   // The score as it is saved, with the scoring it was saved under: "Saved" needs both to match what is in the field.
   const saved: Entered | null = (refused ? null : entered) ?? today ?? null;
   // Null until something is typed: the field shows the kept score, then the saved one.
