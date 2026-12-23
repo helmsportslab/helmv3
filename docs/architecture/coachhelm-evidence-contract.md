@@ -838,7 +838,7 @@ callers left in `src/`/`e2e`/`scripts` — a dead-code finding, left in place
 
 | Measure | `evidence.metric` / key | Unit | Numerator | Denominator | Eligibility | Direction | Comparator | Producer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Green-hit rate per band | `approach_proximity_{50_125ft,125_175ft,175_plus_ft}` (registry id kept; `polarity: higher_better`, `unit: percent`, label "Greens hit from …") | percent | approaches from the band finishing on the green (`result` green/hole/gir) | approaches from the band in the 90-day window | ≥ 5 attempts in band; intent unknown (a par-5 lay-up logged as an approach counts — addendum A2 separates it) | higher_better | `greenHitAnchor(bucket, gender)`: men's approximate Tour band figure (`pga_baseline`), women's derived target (`estimated_target`) | `v3/generators/approach-miss.ts` |
+| Distance left per band | `approach_proximity_{50_125ft,125_175ft,175_plus_ft}` (`polarity: lower_better`, `unit: feet`, label "Distance left from …") | feet | sum of finish distance over the counted approaches, misses included | approaches from the band in the 90-day window, par-5 lay-ups left out (`detail.layups_left_out`) | ≥ 8 attempts in band; greens hit stays in `detail.green_hit_*` as a plain count with no Tour figure, since none is published by distance | lower_better | the Tour's measured distance for the band (`pga_baseline`: 19, 30, 45 ft); a women's team gets no read (Q-88) | `v3/generators/approach-miss.ts` |
 | On-green proximity per band (generator's own headline, `agg.playerValue` / `evidence.detail.proximity_when_hit_feet`) | same registry id; NOT `standing.metric_id` | feet | sum of finish distance for green-finding approaches | green-finding approaches (≥ 3) | as above, on-green finishes only | lower_better | none — `counterfactualComparable = false` (unchanged by Package 7B; this is a different quantity than `pga_value` and stays on-green-only for the insight card headline) | approach-miss aggregate; `v3/generators/approach-miss.ts` |
 | Approach-proximity STANDING per band (`golf_player_standing` row) | same registry id; `standing.metric_id`, `standing.player_value` | feet | Package 7B (2026-09-22, migration `20260922120000_*`): ALL-SHOT — sum of finish distance for every eligible approach in the band, misses included | eligible approaches in the band | ≥ 10 attempts AND ≥ 3 distinct rounds (addendum A2 §5.2 floor, replacing the old MIN_GREENS=3); 175+ yd par-5 approaches missing the green excluded as likely lay-ups (`layup_excluded_n`), not counted as misses | lower_better | team tick (same basis either way). Tour marker draws when `basis = 'all_shot'` (`standing/tour-basis.ts` `isStandingTourComparable`); withheld (`pga_omitted: true, pga_omitted_reason: 'basis_mismatch'`) for `basis` null/`'on_green'` — a row not yet refreshed onto the new basis fails closed, same as every row before this migration. `pga_value` is all-shot proximity (unchanged). The pre-migration on-green-only figure is preserved in `on_green_proximity_feet` for `short-approach-proximity-gap.ts` | `refresh_player_standing_shot_metrics`; `standing/refresh.ts` |
 | Short-approach on-green leave (composite) | `approach_proximity_50_125ft` on the `short_approach_proximity_gap` composite; `polarity: lower_better`, `unit: feet` | feet | `detail.proximity_when_hit_feet` of the source approach_miss GENERATOR aggregate (not the `golf_player_standing` row — that one moved to all-shot under Package 7B) | green-finding approaches only | fires above `DIAL_IN_TARGET_FT` (22 ft) AND weak scrambling | lower_better | the rule's own threshold as `estimated_target` ("Dial-in target ~22 ft (est., on-green only)") — never a Tour all-shot proximity; unaffected by Package 7B, which is why `on_green_proximity_feet` was added to the standing row instead of changing this generator aggregate | `v3/composite/rules/short-approach-proximity-gap.ts` |
@@ -2042,12 +2042,11 @@ Per generator (attempts per round; gap; strokes per event; notes):
 - `approach_miss`
   - Attempts: band attempts / every round in the 90-day window with an
     approach.
-  - Gap: green-hit anchor minus green-hit %.
-  - Strokes per event: the player's own mean expected strokes after a miss
-    minus after a hit (`getExpectedStrokes`); reference 0.61 when fewer than
-    3 of either.
-  - 175+ yd excludes par-5 second shots. The target is the green-hit anchor
-    (no team/level green-hit cohort exists yet). Inputs are in
+  - Cost (since 2026-12-23): the average, over the counted approaches, of the
+    strokes each lost against the Tour from where it started to where it
+    finished (`approachStrokesLost`). The feet beside it are the average over
+    the same shots.
+  - Par-5 lay-ups are in neither number. Inputs are in
     `detail.strokes_impact_inputs`.
 - `par_scoring`
   - Attempts: the player's own holes of that par per round.
@@ -2314,10 +2313,9 @@ Always on (the `coachhelm_team_pattern_v1` flag was removed on 2026-12-10).
 - **LPGA approach anchors.** Production `golf_pga_standards` (read
   2026-10-21) has `tour = 'lpga'` rows for `approach_proximity_50_125ft`,
   `_125_175ft`, `_175_plus_ft`, `gir_pct` and `sg_approach`, each with a
-  source; `TOUR_STANDARDS.lpga.approachProximityFt` mirrors them. There is
-  no LPGA green-hit-by-band figure, which is what the approach read is
-  built on, so `greenHitAnchor(band, 'womens')` stays null: a women's team
-  gets no approach read and its standing omits the Tour marker
+  source; `TOUR_STANDARDS.lpga.approachProximityFt` mirrors them. The
+  approach read is held back for women's teams until the LPGA distances are
+  approved for it (Q-88): a women's team gets no approach read and its standing omits the Tour marker
   (`pga_omitted`). No PGA number is ever used for a women's read, and no
   rows were seeded.
 
@@ -2326,7 +2324,7 @@ Always on (the `coachhelm_team_pattern_v1` flag was removed on 2026-12-10).
 1. Append to `InsightComparisonSource` and `COMPARISON_SOURCES` in `types.ts`.
 2. Add a registry entry at the right key in `baseline-registry.ts` — unless the
    source's values are owned elsewhere: `estimated_target` has no registry
-   entries because its cohort anchors (`greenHitAnchor`, `cohortAnchor`,
+   entries because its cohort anchors (`cohortAnchor`,
    `DIAL_IN_TARGET_FT`) are derived per band/gender in
    `v3/counterfactual/cohort-baselines.ts` and the composite rules, and the
    label is built beside the value (`cohortAnchorLabel`) so the triple still

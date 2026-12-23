@@ -390,7 +390,7 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
     // would otherwise overstate the pool's events. Without it the pool is the
     // prior only.
     const poolSample =
-      def.shape === 'rate_per_round' ? teamPool.exposureRounds : def.shape === 'proportion' ? teamPool.n : null;
+      def.shape === 'rate_per_round' ? teamPool.exposureRounds : def.shape === 'proportion' || def.family === 'approach_leave' ? teamPool.n : null;
     if (poolSample !== null) {
       usedBenchmark = {
         source: 'team',
@@ -411,12 +411,7 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
     case 'proportion': {
       let k: number | null = null;
       let total: number | null;
-      if (def.family === 'approach_green_hit') {
-        total = num(detail?.attempts) ?? sampleN;
-        k = num(detail?.green_hit_n);
-        const pct = num(detail?.green_hit_pct) ?? yourValue;
-        if (k === null && pct !== null && total !== null) k = Math.round((pct / 100) * total);
-      } else if (def.family === 'sand_save') {
+      if (def.family === 'sand_save') {
         total = num(detail?.save_n) ?? sampleN;
         k = num(detail?.saves_made);
         if (k === null && yourValue !== null && total !== null) k = Math.round((yourValue / 100) * total);
@@ -493,6 +488,14 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         // `meanInterval` is a normal 95% interval: se = half-width / 1.96.
         if (lo !== null && hi !== null && hi > lo) se = (hi - lo) / (2 * 1.959963984540054);
         if (sampleN !== null) df = Math.max(1, sampleN - 1);
+      } else if (def.family === 'approach_leave' && evidence.unit === 'feet') {
+        // Rows written before CH-C52 led with a greens-hit percent and carry no spread in feet: untestable, never guessed.
+        se = num(detail?.distance_left_se);
+        const attempts = num(detail?.attempts) ?? sampleN;
+        if (attempts !== null) {
+          n = attempts;
+          df = Math.max(1, attempts - 1);
+        }
       }
       if (se === null || !(se > 0) || yourValue === null || !usedBenchmark) {
         untestableReason = 'no_standard_error';
@@ -504,7 +507,12 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         se,
         df,
         benchmark: usedBenchmark.value,
-        ...(pool > 0 ? { benchmarkSe: se / Math.sqrt(pool) } : {}),
+        // A pooled value's own error, taking teammates' shots to scatter as this player's do.
+        ...(pooledN > 0
+          ? { benchmarkSe: se * Math.sqrt(n / pooledN) }
+          : pool > 0
+            ? { benchmarkSe: se / Math.sqrt(pool) }
+            : {}),
         polarity: polarityOf(evidence, 'lower_better'),
       };
       break;

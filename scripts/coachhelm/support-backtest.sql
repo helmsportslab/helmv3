@@ -52,6 +52,7 @@ select json_agg(jsonb_strip_nulls(jsonb_build_object(
   'at', (l.e->'detail'->>'attempts')::numeric,
   'gh', (l.e->'detail'->>'green_hit_n')::numeric,
   'gp', round((l.e->'detail'->>'green_hit_pct')::numeric, 3),
+  'ds', round((l.e->'detail'->>'distance_left_se')::numeric, 3),
   'sv', (l.e->'detail'->>'save_n')::numeric,
   'sk', (l.e->'detail'->>'saves_made')::numeric,
   'dn', (l.e->'detail'->>'downhill_n')::numeric,

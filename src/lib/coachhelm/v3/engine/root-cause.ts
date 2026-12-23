@@ -780,7 +780,7 @@ const LABEL_RANK: Record<DiagnosisHypothesisLabel, number> = { corroborated: 2, 
  * when no A5 family speaks to it. Only families whose domain matches the
  * metric are considered: `par5_opportunity_loss` for par-5 scoring (fed by
  * the real A3 `computeParOpportunities` rows), the approach families
- * (`short_bias`/`rough_gap`/`insufficient`) for green-hit bands.
+ * (`short_bias`/`rough_gap`/`insufficient`) for approach bands.
  */
 export function relevantHypothesis(
   target: SequenceTarget | null,

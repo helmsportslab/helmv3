@@ -211,7 +211,7 @@ describe('angle families: matched by metric, settings from ANGLE_FAMILIES', () =
 
   it('a non-angle row with an angle insight type keeps its old family', () => {
     expect(familyFor('putting', 'putts_made_3_5ft_pct').family).toBe('putt_distance');
-    expect(familyFor('approach', 'approach_proximity_50_125ft').family).toBe('approach_green_hit');
+    expect(familyFor('approach', 'approach_proximity_50_125ft').family).toBe('approach_leave');
     expect(familyFor('short_game', 'scrambling_pct_sand').family).toBe('sand_save');
     expect(familyFor('scoring', 'big_number_rate').family).toBe('big_number');
     // And the old metric-first match still wins for slope rows.

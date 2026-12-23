@@ -266,16 +266,16 @@ const DEFS: readonly MatchedDef[] = [
     allowStrength: true,
   },
   {
-    family: 'approach_green_hit',
+    family: 'approach_leave',
     match: (t, m) => t === 'approach_miss' || m.startsWith('approach_proximity_'),
-    shape: 'proportion',
+    shape: 'mean',
     nUnit: 'attempts',
     ...floorsFrom('approach_miss'),
     kappa: KAPPA.attempts,
     cap: 'seen_repeatedly',
-    // The row's standing is on-green PROXIMITY (feet), not the green-hit
-    // percent the card leads with (production 2026-10-20: mean |player_value −
-    // your_value| = 35 on 156 rows), so it cannot be the benchmark.
+    // The standing's average includes par-3 tee shots and runs over the
+    // season, not this read's own 90 days, so it cannot be the benchmark. The
+    // team pool (`approach_leave`) counts exactly the read's shots.
     teamBenchmark: false,
     allowStrength: true,
   },

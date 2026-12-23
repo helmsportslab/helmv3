@@ -300,7 +300,7 @@ export function buildDiagnosis(
   const driver: DiagnosisDriver = {
     metric: evidence.metric || metricId,
     // The evidence label names what `your_value` actually is; the metric id
-    // may be a registry id whose quantity differs (approach_miss).
+    // may be a registry id whose quantity differs (older approach_miss rows).
     label: evidence.metric_label,
     value: evidence.your_value,
     unit: evidence.unit,

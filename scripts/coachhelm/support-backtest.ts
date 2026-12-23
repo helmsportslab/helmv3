@@ -49,6 +49,7 @@ const SHORT_KEYS: Record<string, string[]> = {
   at: ['detail', 'attempts'],
   gh: ['detail', 'green_hit_n'],
   gp: ['detail', 'green_hit_pct'],
+  ds: ['detail', 'distance_left_se'],
   sv: ['detail', 'save_n'],
   sk: ['detail', 'saves_made'],
   dn: ['detail', 'downhill_n'],
