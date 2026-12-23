@@ -221,6 +221,9 @@ went green (the account runs at most 20 jobs at once). The changes:
 - **Superseded runs are not red.** `CI aggregate` and `Review Gate
   aggregate` excuse cancelled or skipped jobs only when the PR head has
   moved on. Drafts still fail on purpose (#2049).
+- **Main keeps only its newest run.** A newer merge cancels the older CI
+  run on main, and `CI aggregate` excuses it once main has moved on. CodeQL
+  is unchanged.
 - **Supabase job pulls less.** 19 of 26 failures of this job were ghcr.io
   `toomanyrequests`. It now starts only Postgres, Auth and Storage
   (`supabase start -x ...`) and runs `pg_prove` once over every suite

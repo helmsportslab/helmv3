@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../preview/fixtures-tournaments';
+import { teamFigure } from '../../screens/tournaments/format';
 import type { ChTourEvent } from '../../screens/tournaments/types';
 import { rowsOf } from '../../__tests__/tournament-rows';
 import { classYear, linkedRoundOf, lineupStateOf, roundStatusOf, seasonIdOf, shapeEvent, shapeHoles } from '../tournaments-shape';
@@ -54,6 +55,41 @@ describe('shapeEvent: Oakmont (e33) from rows', () => {
     const entered = shapeEvent(rowsOf(fixture, { entered: true }), NOW);
     expect(entered.team.result?.total).toBe(858);
     expect(entered.playerRounds.every((p) => p.source === 'coach' && !p.holesKnown && !p.shotData && p.roundId === null)).toBe(true);
+  });
+});
+
+describe('shapeEvent: an event with a round still missing (TRN-C15)', () => {
+  const fixture = ready.desks.e33!.event;
+  const last = fixture.rounds[2]!.roundEventId;
+  /** Oakmont before anyone, us or the field, has a third round. */
+  const early = () => {
+    const raw = rowsOf(fixture, { official: false });
+    raw.rounds = raw.rounds.map((r) => (r.round_event_id === last ? { ...r, status: 'upcoming' as const } : r));
+    raw.playerRounds = raw.playerRounds.filter((p) => p.round_event_id !== last);
+    raw.fieldScores = raw.fieldScores.filter((s) => s.round_number !== 3);
+    raw.fieldTeams = raw.fieldTeams.map((f) => ({ ...f, final_total: null, final_place: null, final_place_tied: false }));
+    return raw;
+  };
+
+  it('gives the total and the place on the two rounds that are in, and never as the event’s own', () => {
+    const e = shapeEvent(early(), NOW);
+    const two = fixture.field!.teams.filter((t) => t.rounds[0] != null && t.rounds[1] != null).map((t) => ({ us: t.us, total: t.rounds[0]! + t.rounds[1]! }));
+    const better = two.filter((t) => t.total < 573).length;
+    expect(e.team.result).toMatchObject({ kind: 'live', total: null, through: { rounds: 2, of: 3, total: 573, among: two.length } });
+    expect(Number(e.team.result!.through!.place!.replace('T', ''))).toBe(better + 1);
+    expect(e.finish).toBeNull();
+    expect(e.record).toBeNull();
+    expect(teamFigure(e)).toMatchObject({ total: 573, through: 'through 2 of 3 rounds' });
+  });
+
+  it('a team with only one of those rounds is not ranked, and a cancelled round is not waited for', () => {
+    const raw = early();
+    const them = raw.fieldTeams.find((f) => !f.is_us)!.id;
+    const all = shapeEvent(raw, NOW).team.result!.through!.among;
+    raw.fieldScores = raw.fieldScores.filter((s) => !(s.field_team_id === them && s.round_number === 2));
+    expect(shapeEvent(raw, NOW).team.result!.through!.among).toBe(all - 1);
+    raw.rounds = raw.rounds.map((r) => (r.round_event_id === last ? { ...r, cancelled: true } : r));
+    expect(shapeEvent(raw, NOW).team.result).toMatchObject({ kind: 'complete', total: 573, through: null });
   });
 });
 
@@ -131,6 +167,15 @@ describe('the small mappings', () => {
     expect(classYear(null, 2027)).toBe('');
   });
 
+  it('an individual event counts everyone entered, an old lineup spot too, as the lineup page does', () => {
+    const fixture = ready.desks.e33!.event;
+    const raw = rowsOf(fixture, { official: false });
+    const one = raw.entries.find((e) => e.role === 'lineup')!;
+    const entries = [one, { ...one, player_id: 'p-solo', role: 'individual' as const }, { ...one, player_id: 'p-alt', role: 'alternate' as const }];
+    expect(lineupStateOf(raw.t, raw.rounds, entries, { ...fixture.format, kind: 'individual' }, NOW)).toMatchObject({ set: 2, of: 2 });
+    expect(lineupStateOf(raw.t, raw.rounds, entries, fixture.format, NOW)).toMatchObject({ set: 1, of: fixture.format.players });
+  });
+
   it('a lineup published for later is scheduled', () => {
     const fixture = ready.desks.e34!.event;
     const raw = rowsOf(fixture, { official: false });
@@ -169,5 +214,36 @@ describe('linkedRoundOf (a tournament scored hole by hole)', () => {
 
   it('a completed round keeps its own total, whatever the holes add to', () => {
     expect(linkedRoundOf(r({ status: 'completed', total_score: 71 }), { n: 18, sum: 99 }, true)).toMatchObject({ total: 71, completed: true });
+  });
+
+  it('a posted nine never counts in an eighteen-hole event, and says how many holes it has', () => {
+    const nine = r({ status: 'completed', total_score: 38, holes_played: 9 });
+    expect(linkedRoundOf(nine, { n: 9, sum: 38 }, true, 18)).toEqual({ total: null, completed: false, submitted: true, holes: true, shots: false, wrongHoles: 9 });
+    expect(linkedRoundOf(nine, { n: 9, sum: 38 }, true, 9)).toMatchObject({ total: 38, completed: true });
+  });
+
+  it('a posted eighteen never counts in a nine-hole event', () => {
+    expect(linkedRoundOf(r({ status: 'completed', total_score: 74 }), { n: 18, sum: 74 }, true, 9)).toMatchObject({ total: null, completed: false, wrongHoles: 18 });
+  });
+
+  it('an open card is finished at the event’s holes, not at the round’s own', () => {
+    expect(linkedRoundOf(r({ holes_played: 9 }), { n: 9, sum: 38 }, true, 18)).toMatchObject({ total: null, completed: false });
+    expect(linkedRoundOf(r({ holes_played: 9 }), { n: 18, sum: 76 }, true, 18)).toMatchObject({ total: 76, completed: true });
+  });
+
+  it('a round that doesn’t say how many holes it has keeps its total', () => {
+    expect(linkedRoundOf(r({ status: 'completed', total_score: 71, holes_played: null }), undefined, false, 18)).toMatchObject({ total: 71, completed: true });
+  });
+});
+
+describe('shapeEvent: a nine linked to an eighteen-hole round', () => {
+  it('leaves the nine out of the team score and says why, rather than counting 38 as a round', () => {
+    const raw = rowsOf(ready.desks.e33!.event);
+    const theo = raw.playerRounds.find((p) => p.player_id === 'theo' && p.round_event_id === 'e33-r1')!;
+    raw.linked = { ...raw.linked, [theo.round_id!]: linkedRoundOf({ status: 'completed', total_score: 38, strokes_gained_total: null, holes_played: 9 }, { n: 9, sum: 38 }, true, 18) };
+    const shaped = shapeEvent(raw, NOW);
+    // As a disqualified 70 does: the next score counts instead.
+    expect(shaped.team.rounds[0]!.total).toBe(292);
+    expect(shaped.playerRounds.find((p) => p.playerId === 'theo' && p.roundNumber === 1)).toMatchObject({ total: null, toPar: null, wrongHoles: 9 });
   });
 });

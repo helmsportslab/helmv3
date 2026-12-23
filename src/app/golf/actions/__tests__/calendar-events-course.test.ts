@@ -141,3 +141,21 @@ describe('WP-P5: a tournament round cannot be deleted on its own', () => {
     expect(await deleteGolfEventPermanently(EVENT)).toEqual({ success: false, error: 'Failed to delete event' });
   });
 });
+
+describe('PRAC-C11: an event that holds players’ drill scores is kept', () => {
+  const cancelled = { id: EVENT, team_id: 'team-1', title: 'Practice', status: 'cancelled', start_time: '2099-11-06T00:00:00+00:00' };
+
+  it('refuses the delete and names the scores', async () => {
+    const t = install({ ...tables(), golf_practice_plans: [{ id: 'plan-1', event_id: EVENT }], golf_practice_drill_results: [1, 2, 3].map((n) => ({ id: `s${n}`, plan_id: 'plan-1' })) });
+    t.golf_events!.push({ ...cancelled });
+    expect(await deleteGolfEventPermanently(EVENT)).toEqual({ success: false, error: 'Players’ scores are saved here (3 drill scores), so this practice stays on the calendar.' });
+    expect(t.golf_events).toHaveLength(1);
+  });
+
+  it('a plan with no scores still goes with its event', async () => {
+    const t = install({ ...tables(), golf_practice_plans: [{ id: 'plan-1', event_id: EVENT }], golf_practice_drill_results: [] });
+    t.golf_events!.push({ ...cancelled });
+    expect(await deleteGolfEventPermanently(EVENT)).toEqual({ success: true });
+    expect(t.golf_events).toHaveLength(0);
+  });
+});

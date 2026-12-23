@@ -50,8 +50,8 @@ export function homeLineFor(input: { day: ChClassDay | null; now: number | null;
     if (day.nextTerm) {
       return make(`Classes start ${shortDate(day.nextTerm.classesStart)}`, coverage && coverage.players > 0 ? `${coverage.players} of ${total} have added classes` : null);
     }
-    if (coverage && coverage.players > 0) {
-      return make('Set this term’s dates to show class status', `${[coverage.label, `${coverage.players} of ${total} have added classes`].filter(Boolean).join(' · ')}`, 'term');
+    if (coverage?.label) {
+      return make(`Set ${coverage.label} dates to show class status`, `${coverage.inLabel} of ${total} have added classes`, 'term');
     }
     return null;
   }
