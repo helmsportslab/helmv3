@@ -1,7 +1,6 @@
 # Python lint tools for CI, pinned with hashes for every transitive dependency.
 # Installed with:  pip install --require-hashes -r .github/requirements-lint.txt
-# Used by: .github/workflows/review-gate.yml (Install linters) and
-#          .circleci/config.yml (sql-lint-full).
+# Used by: .github/workflows/review-gate.yml (Install linters).
 #
 # Why pinned: these four floated to latest on every CI run. The SQLFluff
 # ratchet (config/baselines/.sqlfluff-baseline.json) is only meaningful under the version that

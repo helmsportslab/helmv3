@@ -6,15 +6,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearDrillScore, recordDrillScore } from '@/app/golf/actions/practice-scores';
 import { checkScore, clampScore, formatWords, planScores, sameFormat, savedWords, scoreText, type DrillResult, type ScoredDrill, type ScoreFormat } from '@/lib/golf/practice-scores';
 import { haptic } from '../../lib/haptics';
-import { clearRefused, dropKept, isNoSignal, keepScore, keptKey as keyFor, useKeptScores, useRefusedScores } from '../../lib/kept-scores';
+import { clearRefused, dropKept, isNoSignal, keepScore, keptKey as keyFor, refusedScores, useKeptScores, useRefusedScores, useSentScores } from '../../lib/kept-scores';
 import { chipNames } from '../../lib/names';
 import { plural } from '../../lib/plural';
+import { sendPlanScores } from '../../lib/send-kept-scores';
 import { useNow } from '../../lib/use-now';
 import { chReport } from '../../lib/track';
 import { Button, IconButton } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
 import '../../styles/practice-scores.css';
-import { KeptLine, sendPlanScores, useWhenConnected } from './KeptSender';
+import { KeptLine, useWhenConnected } from './KeptSender';
 import { Input } from '../../ui/Input';
 
 /**
@@ -44,6 +45,8 @@ const typed = (s: string): number => (/^-?\d{1,4}$/.test(s.trim()) ? Number(s.tr
 export const shown = (r: { value: number } | undefined): string => (r ? String(r.value) : '');
 
 type Entered = Pick<DrillResult, 'format' | 'value' | 'attempts'>;
+/** A drill's scoring, as a result written under it carries it. */
+const scoringOf = (f: ScoreFormat): Pick<DrillResult, 'format' | 'attempts'> => ({ format: f.type, attempts: f.type === 'makes' ? f.attempts : null });
 
 /** The same for a saved score under the drill's scoring now: blank when it was scored another way (PRAC-C16), so 8 of 10 never reads as 8 of 20. */
 const shownFor = (format: ScoreFormat, r: DrillResult | undefined): string => (r && sameFormat(r, format) ? shown(r) : '');
@@ -77,7 +80,7 @@ export function ScoreKeypad({ format, outcomes = [], text, onText, label }: { fo
  * Save one score through the action, in the words the page shows. A save that never reached the server for want of signal says so
  * (`offline`), so Run can keep it on the phone (PRAC-5); a refusal, or any other failure, is the error it always was.
  */
-async function save(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number }): Promise<{ ok: true; id: string } | { ok: false; error: string; offline?: boolean }> {
+async function save(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; /** Who is entering it: the server saves it only while they are the one signed in. */ writerId?: string }): Promise<{ ok: true; id: string } | { ok: false; error: string; offline?: boolean }> {
   const r = await recordDrillScore(input).catch((err: unknown) => {
     if (isNoSignal(err)) return { success: false as const, error: 'No signal.', offline: true };
     chReport(err, { surface: 'practice.scores', action: 'practice.recordScore', severity: 'high' });
@@ -98,11 +101,13 @@ export function useKeptScoreSender(userId: string | null | undefined, planId: st
   const router = useRouter();
   const alive = useAlive();
   const drain = useCallback(() => {
-    void sendPlanScores(key, planId).then((sent) => {
-      // A background send of scores kept offline lands silently: the tap that kept them already happened.
-      if (alive.current && sent.length) router.refresh();
+    const started = Date.now();
+    void sendPlanScores(userId, planId).then((sent) => {
+      // A background send of scores kept offline lands silently: the tap that kept them already happened. A refusal means
+      // the page is behind too: something was saved since it was read.
+      if (alive.current && (sent.length || refusedScores(key).some((r) => r.refusedAt >= started))) router.refresh();
     });
-  }, [key, planId, router, alive]);
+  }, [userId, planId, key, router, alive]);
   useWhenConnected(drain);
   return key;
 }
@@ -116,32 +121,37 @@ export function savedFeelsSuccess(alive: boolean, endsAt: number | undefined, no
 }
 
 /** Run's scores for the block under way: pick a player, enter, save; the next player without a score is picked for you. */
-export function RunScores({ planId, blockId, drills, results, players, preview = false, endsAt, keptKey = null }: { planId: string; blockId: string | undefined; drills: ScoredDrill[]; results: DrillResult[]; players: Array<{ id: string; name: string }>; preview?: boolean; /** When practice ends (epoch ms): a save that lands at or after it leaves the success to PlanRun. */ endsAt?: number; /** PRAC-5: where this coach's scores for this plan are kept with no signal; null keeps none. */ keptKey?: string | null }) {
+export function RunScores({ planId, blockId, drills, results, players, userId = null, preview = false, endsAt, keptKey = null }: { planId: string; blockId: string | undefined; drills: ScoredDrill[]; results: DrillResult[]; players: Array<{ id: string; name: string }>; /** Who is signed in. */ userId?: string | null; preview?: boolean; /** When practice ends (epoch ms): a save that lands at or after it leaves the success to PlanRun. */ endsAt?: number; /** PRAC-5: where this coach's scores for this plan are kept with no signal; null keeps none. */ keptKey?: string | null }) {
   const here = drills.filter((d) => d.blockId === blockId);
   if (!blockId || !here.length || !players.length) return null;
   return (
     <>
       {here.map((d) => (
-        <RunDrill key={d.drillId} planId={planId} drill={d} results={results} players={players} preview={preview} endsAt={endsAt} keptKey={keptKey} />
+        <RunDrill key={d.drillId} planId={planId} drill={d} results={results} players={players} userId={userId} preview={preview} endsAt={endsAt} keptKey={keptKey} />
       ))}
     </>
   );
 }
 
-function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }: { planId: string; drill: ScoredDrill; results: DrillResult[]; players: Array<{ id: string; name: string }>; preview: boolean; endsAt?: number; keptKey: string | null }) {
+function RunDrill({ planId, drill, results, players, userId, preview, endsAt, keptKey }: { planId: string; drill: ScoredDrill; results: DrillResult[]; players: Array<{ id: string; name: string }>; userId: string | null; preview: boolean; endsAt?: number; keptKey: string | null }) {
   const toast = useToast();
   const alive = useAlive();
   // What the server has (it re-reads after kept scores send), under what this screen saved or cleared since (null: cleared).
   const server = useMemo(() => new Map(results.filter((r) => r.blockId === drill.blockId && r.drillId === drill.drillId).map((r) => [key(r.blockId, r.drillId, r.playerId), r])), [results, drill.blockId, drill.drillId]);
   const [local, setLocal] = useState<Map<string, DrillResult | null>>(() => new Map());
+  // PRAC-5: the scores kept on this phone that the server refused when they were sent. One saved here before a refusal gives way
+  // to what the page reads: something newer may be saved.
+  const allRefused = useRefusedScores(keptKey);
   const saved = useMemo(() => {
     const m = new Map(server);
+    const refusedAt = new Map(allRefused.map((r) => [key(r.blockId, r.drillId, r.playerId), r.refusedAt]));
     for (const [k, r] of local) {
+      if (r && Date.parse(r.enteredAt) <= (refusedAt.get(k) ?? 0)) continue;
       if (r) m.set(k, r);
       else m.delete(k);
     }
     return m;
-  }, [server, local]);
+  }, [server, local, allRefused]);
   const setSaved = (next: Map<string, DrillResult>) => {
     const changes = new Map(local);
     for (const k of new Set([...saved.keys(), ...next.keys()])) {
@@ -149,9 +159,9 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
     }
     setLocal(changes);
   };
-  // PRAC-5: this drill's scores kept on the phone, and any the server refused when they were sent.
+  // PRAC-5: this drill's scores kept on the phone, and the refused ones.
   const kept = useKeptScores(keptKey).filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
-  const refused = useRefusedScores(keptKey).filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
+  const refused = allRefused.filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
   const keptOf = (playerId: string) => kept.find((k) => k.playerId === playerId);
   const scoreOf = (playerId: string) => saved.get(key(drill.blockId, drill.drillId, playerId));
   const fieldFor = (playerId: string) => shown(keptOf(playerId)) || shownFor(drill.format, scoreOf(playerId));
@@ -164,20 +174,21 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
   };
   const value = typed(text);
   const bad = Number.isNaN(value) ? 'Enter a whole number.' : checkScore(drill.format, value);
+  const scoring = scoringOf(drill.format);
   const enter = async () => {
     if (bad || busy) return;
     setBusy(true);
     const entry = { blockId: drill.blockId, drillId: drill.drillId, playerId: who };
-    const r = preview ? { ok: true as const, id: `preview-${who}` } : await save({ planId, ...entry, value });
+    const r = preview ? { ok: true as const, id: `preview-${who}` } : await save({ planId, ...entry, value, writerId: userId ?? undefined });
     setBusy(false);
-    clearRefused(keptKey, entry);
     let next = saved;
     if (!r.ok) {
       // PRAC-5: no signal keeps the score on this phone (a champagne dot on the chip) and moves on, as a save does; no haptic,
       // because nothing is saved yet. Anything else, or nowhere to keep it, is the error it always was.
-      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
+      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText({ value, ...scoring }), player: whoChip }, format: { type: scoring.format, attempts: scoring.attempts } })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     } else {
       dropKept(keptKey, entry);
+      clearRefused(keptKey, entry);
       if (savedFeelsSuccess(alive.current, endsAt)) haptic('success');
       next = new Map(saved).set(key(drill.blockId, drill.drillId, who), { id: r.id, planId, blockId: drill.blockId, drillId: drill.drillId, playerId: who, format: drill.format.type, value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null, enteredAt: new Date().toISOString() });
       setSaved(next);
@@ -211,7 +222,8 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
     const next = new Map(saved);
     next.delete(key(drill.blockId, drill.drillId, who));
     setSaved(next);
-    dropKept(keptKey, { blockId: drill.blockId, drillId: drill.drillId, playerId: who });
+    dropKept(keptKey, entry);
+    clearRefused(keptKey, entry);
     setText('');
   };
   const done = players.filter((p) => scoreOf(p.id) || keptOf(p.id)).length;
@@ -238,7 +250,7 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
             <button data-ctl="CTL-P017-162" key={p.id} type="button" className="ch-pill" aria-pressed={p.id === who} onClick={() => pick(p.id)}>
               {k && <span className="ch-prc-score__kept" aria-hidden="true" />}
               {chips[i]}
-              {k ? <span className="ch-num"> · {scoreText({ format: drill.format.type, value: k.value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null })}</span> : s && <span className="ch-num"> · {scoreText(s)}</span>}
+              {k ? <span className="ch-num"> · {k.label?.score ?? scoreText({ value: k.value, ...scoring })}</span> : s && <span className="ch-num"> · {scoreText(s)}</span>}
               {k && <span className="ch-sr-only">, kept on this phone</span>}
             </button>
           );
@@ -264,7 +276,7 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
       )}
       {refused.map((r) => (
         <p key={r.playerId} className="ch-prc-note ch-prc-score__error" role="alert">
-          {nameOf(r.playerId)}’s {scoreText({ format: drill.format.type, value: r.value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null })} wasn’t saved. {r.error}
+          {nameOf(r.playerId)}’s {r.label?.score ?? scoreText({ value: r.value, ...scoring })} wasn’t saved. {r.error}
         </p>
       ))}
     </div>
@@ -292,14 +304,14 @@ export function PlayerScores({ planId, playerId, drills, results, opens = null, 
       <h2 className="ch-prc-score__title">Your scores</h2>
       {early && <p className="ch-prc-score__opens">Scores open at {opens.time}</p>}
       {drills.map((d) => (
-        <PlayerDrill key={`${d.blockId}:${d.drillId}`} planId={planId} playerId={playerId} drill={d} today={today.find((r) => r.drillId === d.drillId && r.blockId === d.blockId)} earlier={earlier.filter((r) => r.drillId === d.drillId)} early={early} keptKey={keyFor(userId, planId)} preview={preview} />
+        <PlayerDrill key={`${d.blockId}:${d.drillId}`} planId={planId} playerId={playerId} drill={d} today={today.find((r) => r.drillId === d.drillId && r.blockId === d.blockId)} earlier={earlier.filter((r) => r.drillId === d.drillId)} early={early} userId={userId} keptKey={keyFor(userId, planId)} preview={preview} />
       ))}
       <p className="ch-prc-score__note">Only you and your coaches see your scores.</p>
     </section>
   );
 }
 
-function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, preview }: { planId: string; playerId: string; drill: ScoredDrill; today: DrillResult | undefined; earlier: DrillResult[]; early: boolean; keptKey: string | null; preview: boolean }) {
+function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, keptKey, preview }: { planId: string; playerId: string; drill: ScoredDrill; today: DrillResult | undefined; earlier: DrillResult[]; early: boolean; userId: string | null; keptKey: string | null; preview: boolean }) {
   const toast = useToast();
   const alive = useAlive();
   const entry = { blockId: drill.blockId, drillId: drill.drillId, playerId };
@@ -307,14 +319,18 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
   // PRAC-C6: this score kept on the phone with no signal, or refused when it was sent.
   const kept = useKeptScores(keptKey).find(mine);
   const refused = useRefusedScores(keptKey).find(mine);
-  const scoreNow = (v: number): Entered => ({ format: drill.format.type, value: v, attempts: drill.format.type === 'makes' ? drill.format.attempts : null });
-  // What this page entered since it opened. A kept score is one too, so once it is sent it goes on reading as saved.
-  const [entered, setEntered] = useState<Entered | null>(null);
-  if (kept && entered?.value !== kept.value) setEntered(scoreNow(kept.value));
-  // Refused, so it isn't saved: forgotten here, or entering it again and failing again would read as saved.
-  if (refused && !kept && entered) setEntered(null);
+  const [opened] = useState(() => Date.now());
+  // Saved here before a refusal is no longer known to be the saved score (a newer one may be), so the page's own read says it.
+  const since = refused?.refusedAt ?? 0;
+  const sent = useSentScores(keptKey).find((k) => mine(k) && k.sentAt >= opened && k.sentAt > since);
+  const scoring = scoringOf(drill.format);
+  const scoreNow = (v: number): Entered => ({ value: v, ...scoring });
+  // What this page saved since it opened: entered here, or kept here and sent since. Only something saved is ever "Saved".
+  const [lastEntered, setEntered] = useState<(Entered & { at: number }) | null>(null);
+  const entered = lastEntered && lastEntered.at > since ? lastEntered : null;
+  const landed = sent && (!entered || sent.sentAt >= entered.at) ? { value: sent.value, ...(sent.format ? { format: sent.format.type, attempts: sent.format.attempts } : scoring) } : entered;
   // The score as it is saved, with the scoring it was saved under: "Saved" needs both to match what is in the field.
-  const saved: Entered | null = (refused ? null : entered) ?? today ?? null;
+  const saved: Entered | null = landed ?? today ?? null;
   // Null until something is typed: the field shows the kept score, then the saved one.
   const [draft, setText] = useState<string | null>(null);
   const text = draft ?? (kept ? shown(kept) : saved && sameFormat(saved, drill.format) ? shown(saved) : '');
@@ -322,21 +338,21 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
   const value = typed(text);
   const bad = Number.isNaN(value) ? 'Enter a whole number.' : checkScore(drill.format, value);
   const current = !!saved && sameFormat(saved, drill.format);
-  const unchanged = current && saved.value === value;
+  const unchanged = kept ? kept.value === value : current && saved.value === value;
   const enter = async () => {
     if (bad || busy) return;
     setBusy(true);
-    const r = preview ? { ok: true as const, id: 'preview' } : await save({ planId, ...entry, value });
+    const r = preview ? { ok: true as const, id: 'preview' } : await save({ planId, ...entry, value, writerId: userId ?? undefined });
     setBusy(false);
-    clearRefused(keptKey, entry);
     if (!r.ok) {
       // No haptic: nothing is saved yet, and the line under the score says where it is.
-      if (r.offline && keepScore(keptKey, { ...entry, value })) return setText(null);
+      if (r.offline && keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText(scoreNow(value)) }, format: { type: scoring.format, attempts: scoring.attempts } })) return setText(null);
       return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     }
     dropKept(keptKey, entry);
+    clearRefused(keptKey, entry);
     if (alive.current) haptic('success');
-    setEntered(scoreNow(value));
+    setEntered({ ...scoreNow(value), at: Date.now() });
     setText(null);
   };
   return (
@@ -349,8 +365,8 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
         <div className="ch-prc-score__act">
           {saved && (early || !current) ? <span className="ch-prc-score__ok ch-num">{savedWords(saved)}</span> : unchanged && !kept && <span className="ch-prc-score__ok">Saved</span>}
           {!early && (
-            <Button data-ctl="CTL-P017-115" variant={saved ? 'secondary' : 'primary'} busy={busy} disabled={!!bad || unchanged} onClick={() => void enter()}>
-              {saved ? 'Update' : 'Save'}
+            <Button data-ctl="CTL-P017-115" variant={saved || kept ? 'secondary' : 'primary'} busy={busy} disabled={!!bad || unchanged} onClick={() => void enter()}>
+              {saved || kept ? 'Update' : 'Save'}
             </Button>
           )}
         </div>
@@ -358,7 +374,7 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
       {kept && <KeptLine />}
       {refused && (
         <p className="ch-prc-note ch-prc-score__error" role="alert">
-          Your {scoreText(scoreNow(refused.value))} wasn’t saved. {refused.error}
+          Your {refused.label?.score ?? scoreText(scoreNow(refused.value))} wasn’t saved. {refused.error}
         </p>
       )}
       {earlier.length > 0 && <p className="ch-prc-score__last ch-num">Last: {earlier.map(scoreText).join(' · ')}</p>}

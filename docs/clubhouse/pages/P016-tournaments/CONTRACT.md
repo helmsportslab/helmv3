@@ -159,7 +159,7 @@ flags and its lane's rows.
 | 160614 | CH-16051 | `CANCEL_TOURNAMENT_CONFIRMED_ON_THE_DESK` | Cancel tournament confirmed on the desk (CH-16551) |
 | 160615 | CH-16052 | `RESTORE_TOURNAMENT_ON_THE_DESK` | Restore tournament on the desk |
 | 160616 | CH-16053 | `STOP_TRACKING_REFUSED_THE_RESULTS_ARE_OFFICIAL` | Stop tracking refused: the results are official |
-| 160617 | CH-16253 | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5) |
+| 160617 | CH-16253 | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`) |
 | 160618 | CH-16038 | `LINK_ROUNDS_LINKING_A_GOLFHELM_ROUND_TO` | Link rounds: linking a GolfHelm round to an event round fails or is refused |
 | 160619 | CH-16039 | `LINK_ROUNDS_NOT_A_TOURNAMENT_ROUND_FAILS` | Link rounds: "Not a tournament round" fails |
 | 160620 | CH-16060 | `EDIT_EVENT_THE_SAVE_IS_REFUSED` | Edit event: the save is refused (stale, a round with scores, an out-of-order round, not a coach) |
@@ -202,7 +202,7 @@ whole of it today; the live round's outbox (5L.8.5) adds its own.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1914, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

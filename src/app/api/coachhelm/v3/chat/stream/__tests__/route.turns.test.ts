@@ -40,6 +40,10 @@ const h = vi.hoisted(() => ({
   loadPlayersFigures: vi.fn(async (..._args: unknown[]) => new Map()),
   /** Who on the roster has said no to CoachHelm's AI: nobody, except where a test says so. */
   readPlayersWhoDeclinedAi: vi.fn(async (..._args: unknown[]) => ({ declined: new Set<string>(), unread: new Set<string>() })),
+  /** The accounts that have said no since: everyone else asked about allows it. */
+  saidNoSince: new Set<string>(),
+  readAiConsentForUsers: vi.fn(async (ids: readonly string[], ..._args: unknown[]) => new Map<string, boolean>(ids.map((id) => [id, true]))),
+  rosterFailed: false,
   loadTeamRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadTeamStrokesGained: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadPlayerProfile: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
@@ -79,7 +83,7 @@ vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlaye
 vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
 vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: h.loadTeamRounds }));
 vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: h.loadTeamStrokesGained }));
-vi.mock('@/lib/coachhelm/ai-consent-admin', async (original) => ({ ...(await original<typeof import('@/lib/coachhelm/ai-consent-admin')>()), readPlayersWhoDeclinedAi: h.readPlayersWhoDeclinedAi }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', async (original) => ({ ...(await original<typeof import('@/lib/coachhelm/ai-consent-admin')>()), readPlayersWhoDeclinedAi: h.readPlayersWhoDeclinedAi, readAiConsentForUsers: h.readAiConsentForUsers }));
 // The team a coach is acting in comes from a cookie; there is none here.
 vi.mock('@/lib/golf/resolve-team-server', async (original) => ({ ...(await original<typeof import('@/lib/golf/resolve-team-server')>()), resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
@@ -112,7 +116,7 @@ vi.mock('@/lib/coachhelm/v3/chat/context', async (original) => {
     ...real,
     resolveCoachChatContext: vi.fn(async () => {
       if (h.role === 'player') throw Object.assign(new real.CoachContextError('Ask CoachHelm is for coaches.', 403), { reason: 'not_a_coach' });
-      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] };
+      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', ...(h.rosterFailed ? { roster: [], roster_failed: true } : { roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] }) };
     }),
   };
 });
@@ -184,6 +188,10 @@ function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColu
   h.modelId = null;
   h.notes = null;
   h.flags = new Set();
+  h.rosterFailed = false;
+  h.saidNoSince = new Set();
+  h.readAiConsentForUsers.mockClear();
+  h.readAiConsentForUsers.mockImplementation(async (ids) => new Map(ids.map((id) => [id, !h.saidNoSince.has(id)])));
   const coachTools: ChatTool[] = asTools(
     readTool('get_player_stats', log, 71.4),
     readTool('get_team_stats', log, 74.2),
@@ -4000,6 +4008,129 @@ describe('an older chat, after a player says no to AI', () => {
     expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
     expect(JSON.stringify(events)).not.toContain('turn-left-out');
     expect(JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never))).not.toContain('turn-left-out');
+  });
+});
+
+// The same promise for messages: a thread's words went only from people who allowed AI then, and any of them can say no later. They need not
+// be on the roster (another coach, a player who has left), so they are asked about by account.
+describe('an older chat that read a thread, after someone in it says no to AI', () => {
+  const partOf = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-words-from')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  const readThread = async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2', 'user-left'] }) };
+    h.toolsFor.mockImplementation(() => asTools(thread, readTool('get_team_stats', log, 74.2)));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Jordan wrote that the van leaves at six.')] });
+    return conversationOf((await ask('What did they say?')).events);
+  };
+
+  it('is sent again while they all still allow it, and they are asked about each time', async () => {
+    const conversationId = await readThread();
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(h.readAiConsentForUsers).toHaveBeenLastCalledWith(['user-coach-2', 'user-left'], expect.anything());
+    expect(sent(model)).toContain('van leaves at six');
+  });
+
+  it('is not sent again once one of them has said no, though nobody on the roster has', async () => {
+    const conversationId = await readThread();
+    h.saidNoSince = new Set(['user-left']);
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(sent(model)).not.toContain('van leaves at six');
+    expect(sent(model)).not.toContain('get_messages is 1');
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('van leaves at six');
+  });
+
+  it('whose words were read is the server’s own record: stored, never sent to the model or the browser', async () => {
+    const conversationId = await readThread();
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-left'] });
+    const model = script({ content: [text('Sure.')] });
+    const { events } = await ask('Thanks', conversationId);
+    expect(partOf(assistantRows()[1])).toBeUndefined();
+    const shown = JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never));
+    for (const out of [sent(model), JSON.stringify(events), shown]) {
+      expect(out).not.toContain('user-coach-2');
+      expect(out).not.toContain('turn-words-from');
+      expect(out).not.toContain('words_from');
+    }
+  });
+
+  it('a thread that held nobody else’s words says so, so the chat keeps its memory', async () => {
+    const read = readTool('get_messages', log, 1);
+    h.toolsFor.mockImplementation(() => asTools({ ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [] }) }));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Nobody else in that thread allows AI.')] });
+    const conversationId = conversationOf((await ask('What did they say?')).events);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: [] });
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(model)).toContain('Nobody else in that thread allows AI.');
+  });
+
+  it('a card carried on after the thread was read keeps whose words they were', async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2'] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+    script({ content: [text('Done.')] });
+    expect((await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } })).response.status).toBe(200);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+  });
+
+  it('a second thread read after the card is answered adds its people to the first one’s', async () => {
+    let calls = 0;
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [`user-coach-${(calls += 1) + 1}`] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    // The turn that read the thread never tells the browser whose words it held.
+    expect(JSON.stringify(first.events)).not.toContain('user-coach-2');
+    script({ content: [toolUse('tu_2', 'get_messages', {})] }, { content: [text('Done.')] });
+    const { response } = await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } });
+    expect(response.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-coach-3'] });
+  });
+
+  it('a chat that read no thread asks nobody', async () => {
+    script({ content: [text('Hi.')] });
+    const conversationId = conversationOf((await ask('Hi')).events);
+    script({ content: [text('Hi again.')] });
+    await ask('Hi again', conversationId);
+    expect(h.readAiConsentForUsers).not.toHaveBeenCalled();
+  });
+});
+
+// A roster that did not read comes back empty, so nobody on it was asked about AI and nobody would be left out of the reads that find
+// their own rounds. The turn is refused before anything runs.
+describe('the roster could not be read', () => {
+  it('a question is refused as one to try again: no model, no claim, nothing stored', async () => {
+    h.rosterFailed = true;
+    const model = script({ content: [text('Never said.')] });
+    const { response } = await post({ message: 'How is the team scoring?' });
+    expect(response.status).toBe(503);
+    expect(model.requests).toHaveLength(0);
+    expect(h.reserveBudget).not.toHaveBeenCalled();
+    expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
+  });
+
+  it('a card stays as it was, and can be confirmed once the roster reads', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    const body = { conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } };
+    h.rosterFailed = true;
+    expect((await post(body)).response.status).toBe(503);
+    expect(log.commits).toHaveLength(0);
+    h.rosterFailed = false;
+    script({ content: [text('Done.')] });
+    expect((await post(body)).response.status).toBe(200);
   });
 });
 

@@ -13,7 +13,6 @@ import { Icon } from '../../../../ui/Icon';
 import { announceLanding } from '../../../../shell/quick-chat/landing';
 import { bringIntoView } from '../thread-place';
 import { flyDraftHome } from '../ask-flight';
-import { useAskLook } from '../look';
 import { CardBody, cardCopy, drawsSubject, isOutOfDate, isUnclear, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
 import { landsOf, phaseOfReceipt, Receipt, type ReceiptPhase } from './ConfirmCard';
 import { dayParts } from '../cards/facts';
@@ -54,11 +53,6 @@ export interface TaskCardProps {
   revision?: { accepted: boolean; reason?: string } | null;
   /** The card's edit form opened or closed: what is on screen is not what would be confirmed, so nothing may confirm it meanwhile. */
   onEditOpen?: (key: string, open: boolean) => void;
-  /**
-   * "Save now and open": the write is in and the coach goes to the thing. The shell navigates its own way (quick chat pushes, so
-   * its landing survives). Absent: the page is loaded at the address.
-   */
-  onOpenReceipt?: (view: AskProposalView, receipt: ActionReceipt, href: string) => void;
   /** Rises by one when this card is undone together with others (the batch bar's Undo). */
   undoSignal?: number;
   /**
@@ -78,12 +72,11 @@ export interface TaskCardProps {
  * that it is not saved, then the thing itself. Who is told and where it appears is the body's one quiet line under its
  * rule (the shell hands it the place). No icon tile, and no "On confirm" row repeating what the body already says.
  */
-export function TaskCard({ view, density = 'full', fresh = false, busy = false, roster = [], team, evidence, onApprove, onDeny, onSend, onPhase, onEdit, revision = null, onEditOpen, onOpenReceipt, undoSignal = 0, together = null }: TaskCardProps) {
+export function TaskCard({ view, density = 'full', fresh = false, busy = false, roster = [], team, evidence, onApprove, onDeny, onSend, onPhase, onEdit, revision = null, onEditOpen, undoSignal = 0, together = null }: TaskCardProps) {
   const { proposal: p, status } = view;
   const copy = cardCopy(view.tool, p);
   const receipt = view.receipt;
   const reduced = useChReducedMotion();
-  const lookA = useAskLook() === 'a';
   const cardRef = useRef<HTMLElement>(null);
   const [own, setPressed] = useState<'confirm' | 'cancel' | null>(null);
   const pressed = own ?? (together === 'sending' ? 'confirm' : null);
@@ -185,12 +178,12 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     (ok ? onApprove : onDeny)(view.approvalId);
   };
   const badge =
-    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'unclear' ? 'Unclear' : phase === 'failed' ? (isOutOfDate(ended) ? 'Out of date' : lookA && view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
+    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'unclear' ? 'Unclear' : phase === 'failed' ? (isOutOfDate(ended) ? 'Out of date' : view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
   // An event's tile is its day, as the design draws it; every other task keeps its icon.
   // Publishing says what it posts and where, in the plan's own name, with the megaphone.
-  const pubA = lookA && p.publish ? { head: p.publish.heading, sub: p.publish.teamChat ? `Posts in Team chat and ${p.publish.folder}` : `Files in ${p.publish.folder}` } : null;
+  const pubA = p.publish ? { head: p.publish.heading, sub: p.publish.teamChat ? `Posts in Team chat and ${p.publish.folder}` : `Files in ${p.publish.folder}` } : null;
   // The quiet key ("Not now", or the catalogue's own word where Cancel is the action itself) leaves on Confirm but keeps its box, so the
   // working button keeps its place (MO-7-4). Option A draws the verb first, so it is first for the keyboard and a screen reader too.
   const quietKey = (
@@ -200,13 +193,12 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
       </Button>
     </span>
   );
-  const dateTile = lookA && view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
+  const dateTile = view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
       <div className="hd">
         {/* Option A: the head says what this will become, with its own tile and one quiet line for who it reaches. */}
-        {lookA && (
-          <span className={'ch-akt-tile' + (dateTile ? ' is-date' : '')} aria-hidden="true">
+        <span className={'ch-akt-tile' + (dateTile ? ' is-date' : '')} aria-hidden="true">
             {dateTile ? (
               <>
                 <small>{dateTile.weekday}</small>
@@ -216,13 +208,12 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
               <Icon icon={pubA ? Megaphone : copy.icon} size={20} />
             )}
           </span>
-        )}
         <span className="tt">
           <b role="heading" aria-level={3}>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
-          {lookA && <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>}
+          <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>
         </span>
         {/* Option A says nothing in the head while the card waits: the card is the question. */}
-        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && (phase === 'proposed' || !!pubA)}>
+        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={phase === 'proposed' || !!pubA}>
           <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'unclear' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
         </span>
       </div>
@@ -254,7 +245,6 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
       {undecided && editOpen && p.missing.length === 0 && <p className="ch-ak-needs">{editing ? 'Updating the card…' : 'Update or discard your changes first.'}</p>}
       {(undecided || (status === 'confirmed' && !receipt)) && (
         <div className="btns">
-          {!lookA && quietKey}
           {phase === 'confirming' ? (
             <span className="p cap" role="status">
               {copy.busy}
@@ -264,7 +254,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
               {copy.primary}
             </Button>
           )}
-          {lookA && quietKey}
+          {quietKey}
         </div>
       )}
       {phase === 'cancelled' && <p className="cxl">Set aside. {copy.asItWas}</p>}
@@ -274,12 +264,11 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           receipt={receipt}
           idempotencyKey={view.key}
           undoneLine={copy.undone}
-          failedTitle={lookA && view.tool === 'create_event' ? 'Couldn’t add the event' : undefined}
-          failedLine={lookA && sends ? 'Nothing was saved and nobody was told.' : copy.untouched}
+          failedTitle={view.tool === 'create_event' ? 'Couldn’t add the event' : undefined}
+          failedLine={sends ? 'Nothing was saved and nobody was told.' : copy.untouched}
           doing={copy.busy}
           holdLine={(seconds) => copy.hold(seconds)}
           telling={sends}
-          coins={p.affects.filter((a) => a.kind === 'player').map((a) => a.label)}
           onPhase={(now, r) => {
             setWrite(now);
             setHeard(r ?? null);
@@ -289,12 +278,6 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           onRetry={onSend ? () => void onSend(`Try that again: ${p.action}, ${p.summary}`) : undefined}
           onAskAgain={onSend ? () => void onSend(`Prepare this again from what is true now: ${p.summary}`) : undefined}
           onOpen={(r) => announceLanding({ key: view.key, tool: view.tool, label: p.summary, id: (r.created[0] as { id?: string } | undefined)?.id ?? null })}
-          onOpenNow={(r, href) => {
-            // The shell goes there its own way and marks the landing with what it knows. With no shell listening, the page loads there.
-            if (onOpenReceipt) return onOpenReceipt(view, r, href);
-            announceLanding({ key: view.key, tool: view.tool, label: p.summary, id: (r.created[0] as { id?: string } | undefined)?.id ?? null });
-            window.location.assign(href);
-          }}
           undoSignal={undoSignal}
           quiet={!!together}
         />

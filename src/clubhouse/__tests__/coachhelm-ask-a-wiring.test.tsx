@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GolfSessionProfile } from '@/lib/auth/session';
 
 /**
- * CoachHelm Ask option A (docs/clubhouse/coachhelm-ask/BUILD.md): a coach's Ask is always `look="a"` (no flag: a redesign
- * replaces its page on the route), and since 21 Dec 2026 so is a player's. Every option A rule is scoped to .ch-ask-a (the class
- * Ask adds beside data-ask-look='a'), so nothing in the new stylesheet reaches another page.
+ * CoachHelm Ask option A (docs/clubhouse/coachhelm-ask/BUILD.md): the one design Ask has, for a coach and a player.
+ * The look it replaced is deleted (22 Dec 2026), so no route, preview or test can ask for it. Every rule is scoped to .ch-ask-a (the
+ * class Ask always wears), so nothing in the stylesheet reaches another page.
  */
 
 vi.mock('server-only', () => ({}));
@@ -48,14 +48,13 @@ beforeEach(() => {
 describe('the coach’s Ask is option A', () => {
   it('Ask gets look "a" with the read', async () => {
     const el = await askElement();
-    expect(el.props.look).toBe('a');
-    expect(el.props.load).toBe(READY);
+    expect(el.props).toEqual({ load: READY });
   });
 
   it('the gate lookup failed: the did-not-load page wears option A too', async () => {
     gate.coach.mockResolvedValue({ status: 'failed' });
     const el = await askElement();
-    expect(el.props).toMatchObject({ look: 'a', load: { status: 'failed' } });
+    expect(el.props).toEqual({ load: { status: 'failed' } });
     expect(askRead.load).not.toHaveBeenCalled();
   });
 
@@ -67,8 +66,7 @@ describe('the coach’s Ask is option A', () => {
     team.resolve.mockResolvedValue({ role: 'player', teamId: 'team-p', playerId: 'player-1' });
     const el = (await resolved(await ClubhouseCoachHelmRoute({ view: 'ask' }))) as ReactElement<{ look?: string; load: unknown }>;
     expect(el.type).toBe(Ask);
-    expect(el.props.look).toBe('a');
-    expect(el.props.load).toBe(READY);
+    expect(el.props).toEqual({ load: READY });
   });
 });
 
