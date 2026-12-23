@@ -19,6 +19,7 @@ vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => true, CH_PHONE_QUER
 
 import { CH_BUSY } from '../../../lib/motion';
 import { ClubhouseMarker } from '../../../shell/context';
+import { useAskBack } from '../chat/AskBack';
 import { COACHHELM_HREF, type CoachHelmView } from '../chat/SubTabs';
 import { CoachHelmSwitchFrame } from '../SwitchFrame';
 import { useCoachHelmSwitchOff } from '../SwitchStrip';
@@ -76,31 +77,44 @@ afterEach(() => {
 
 describe('N13C-67 · N13P-18 the CoachHelm switch is mounted once, above the view', () => {
   it('a view change keeps the same switch: the same element, not drawn again, with the new view chosen', () => {
-    const { rerender } = render(
+    const at = (active: 'board' | 'standing') => (
       // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-      <ClubhouseMarker role="coach">
-        <CoachHelmSwitchFrame who="coach" active="board">
-          <p>Team view</p>
+      <ClubhouseMarker role="player">
+        <CoachHelmSwitchFrame who="player" active={active}>
+          <p>{active} view</p>
         </CoachHelmSwitchFrame>
-      </ClubhouseMarker>,
+      </ClubhouseMarker>
     );
-    const row = document.querySelector('.ch-hsw');
-    const group = screen.getByRole('radiogroup', { name: 'CoachHelm view' });
-    expect(row).not.toBeNull();
-    expect(within(group).getByRole('radio', { name: 'Team' })).toHaveAttribute('aria-checked', 'true');
-    rerender(
+    const { rerender } = render(at('board'));
+    const row = document.querySelector('.ch-hsw') as HTMLElement;
+    expect(within(row).getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true');
+    rerender(at('standing'));
+    expect(document.querySelectorAll('.ch-hsw')).toHaveLength(1);
+    expect(document.querySelector('.ch-hsw')).toBe(row);
+    expect(within(row).getByRole('radio', { name: 'Standing' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('standing view')).toBeTruthy();
+  });
+
+  it('on the phone Ask has no switch, and its back arrow leads to the Team page, which has it (owner, 22 Dec 2026)', () => {
+    function Back() {
+      const back = useAskBack();
+      return (
+        <button type="button" onClick={back.onBack}>
+          {back.ariaLabel}
+        </button>
+      );
+    }
+    render(
       // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
       <ClubhouseMarker role="coach">
         <CoachHelmSwitchFrame who="coach" active="ask">
-          <p>Ask view</p>
+          <Back />
         </CoachHelmSwitchFrame>
       </ClubhouseMarker>,
     );
-    expect(document.querySelectorAll('.ch-hsw')).toHaveLength(1);
-    expect(document.querySelector('.ch-hsw')).toBe(row);
-    expect(screen.getByRole('radiogroup', { name: 'CoachHelm view' })).toBe(group);
-    expect(within(group).getByRole('radio', { name: 'Ask' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Ask view')).toBeTruthy();
+    expect(document.querySelector('.ch-hsw')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Team' }));
+    expect(router.push).toHaveBeenCalledWith(COACHHELM_HREF.board);
   });
 
   it('the player’s four views share one switch row too, with the row before the view', () => {
@@ -147,24 +161,22 @@ describe('N13C-67 · N13P-18 the CoachHelm switch is mounted once, above the vie
       const answer = deferred();
       renderPage(() => answer.promise);
       expect(screen.getByTestId('view').textContent).toBe('Team view');
-      const row = document.querySelector('.ch-hsw');
       await act(async () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Ask' }));
       });
       expect(router.push).toHaveBeenCalledWith(COACHHELM_HREF.ask);
-      // The old view is gone in the tap's own commit; Ask's skeleton holds its place under the switch, which has moved and stayed put.
+      // The old view is gone in the tap's own commit; Ask's skeleton holds its place and the switch has given way to Ask's back arrow.
       expect(screen.queryByTestId('view')).toBeNull();
       expect(screen.getByRole('main', { name: 'Loading Ask CoachHelm' })).toBeTruthy();
-      expect(document.querySelector('.ch-hsw')).toBe(row);
-      expect(screen.getByRole('radio', { name: 'Ask' })).toHaveAttribute('aria-checked', 'true');
-      // Seconds later the server answers: the view lands under the same switch.
+      expect(document.querySelector('.ch-hsw')).toBeNull();
+      // Seconds later the server answers and the view lands.
       await wait(20);
       expect(screen.queryByTestId('view')).toBeNull();
       // The server answers before the busy delay: no skeleton block has shown, so the view takes the place at once.
       await act(async () => answer.resolve());
       await wait(20);
       expect(screen.getByTestId('view').textContent).toBe('Ask view');
-      expect(document.querySelector('.ch-hsw')).toBe(row);
+      expect(document.querySelector('.ch-hsw')).toBeNull();
     } finally {
       held.mockRestore();
     }

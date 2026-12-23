@@ -344,8 +344,7 @@ Eight traps found with concrete repo evidence (not assumed from memory).
    design** (cost control) — a red/skipped Vercel preview check on a PR is
    expected, not a CI failure to chase. `docs/archive/audits-2026-08/REPO_UNTANGLE_AND_CLEAN_BASE.md:96`
    (archived) attributed a red `lighthouse-preview` check to this — that job
-   was never defined in `.circleci/config.yml`; see `.circleci/README.md` and
-   `.claude/rules/integrations.md` for the correction. Flipping the Ignored Build Step back on is a
+   was never defined. Flipping the Ignored Build Step back on is a
    manual, owner-gated step (line 127) — easy to forget, don't do it
    unprompted.
 
