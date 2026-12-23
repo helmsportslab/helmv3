@@ -1,4 +1,5 @@
 import type { HoleStats, RoundHole, ShotRecord } from '@/lib/types/golf';
+import type { FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
 import type { DataGapAsk } from '@/lib/coachhelm/data-gap/asks';
 import type { EmergencySaveData } from '@/lib/utils/emergency-save';
 import { roundType, teeColorFor } from '../../../data/rounds-shape';
@@ -66,6 +67,11 @@ export interface ChRoundSession {
   showFinishConfirm: boolean;
   setShowFinishConfirm: (open: boolean) => void;
   submit: (stats: HoleStats[]) => Promise<unknown>;
+  /** The nine an 18-hole round can be posted as now (RND-C17); null when it can't be: a qualifier round, or one linked to a tournament, always. */
+  nineToFinish?: FinishedNine | null;
+  finishAsNine?: () => Promise<unknown>;
+  /** The nine being posted, while the submit overlay is up for one. */
+  finishingNine?: FinishedNine | null;
   submitting: boolean;
   completedRoundId: string | null;
   qualifierClosed: boolean;

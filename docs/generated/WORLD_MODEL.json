@@ -19992,6 +19992,18 @@
     },
     {
       "source": "golf_round_lifecycle",
+      "target": "clubhouse",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-submit.ts",
+          "anchor": "src/lib/golf/tournaments/round-link"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
       "target": "coach_intelligence_triage",
       "kind": "feature_relation",
       "evidence": [

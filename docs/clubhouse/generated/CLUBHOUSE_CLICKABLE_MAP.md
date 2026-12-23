@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1987 controls in 452 files; 21 forward their caller's id.
+1990 controls in 452 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1516,7 +1516,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P011 Rounds
 
-198 controls.
+201 controls.
 
 ### `src/clubhouse/live/FreshnessChip.tsx`
 
@@ -1839,19 +1839,22 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/round-sheets.tsx`
 
-- CTL-P011-149 181 `Button` "Keep it" (button, onClick) CH-11507
-- CTL-P011-150 182 `Button` "{Discarding…|Discard r…" (button, onClick) CH-11507
-- CTL-P011-151 188 `button` "{Saving…|Save for late…" (button, onClick) CH-11506
-- CTL-P011-152 195 `button` "Keep playing Back to h…" (button, onClick) CH-11506
-- CTL-P011-153 203 `button` "Change round type {lab…" (button, onClick) CH-11506
-- CTL-P011-154 212 `button` "Sharing {label} now. W…" (button, onClick) CH-11506
-- CTL-P011-155 220 `button` "Discard round Deletes …" (button, onClick) CH-11506
-- CTL-P011-156 293 `Button` "Back to hole {backHole}" (button, onClick) CH-11508
-- CTL-P011-157 294 `button` "Post round" (button, onClick) CH-11508
-- CTL-P011-158 388 `a` "Rounds" (link, href) CH-11909
-- CTL-P011-159 434 `a` "View round review" (link, onClick, href)
-- CTL-P011-160 463 `Button` "Try again" (button, onClick)
-- CTL-P011-161 465 `Button` "Go back" (button, onClick)
+- CTL-P011-149 194 `Button` "Keep it" (button, onClick) CH-11507
+- CTL-P011-150 195 `Button` "{Discarding…|Discard r…" (button, onClick) CH-11507
+- CTL-P011-207 207 `Button` "Not yet" (button, onClick) CH-11524
+- CTL-P011-208 208 `Button` "Post nine holes" (button, onClick) CH-11524
+- CTL-P011-151 221 `button` "{Saving…|Save for late…" (button, onClick) CH-11506
+- CTL-P011-152 228 `button` "Keep playing Back to h…" (button, onClick) CH-11506
+- CTL-P011-206 236 `button` "Finish as nine holes P…" (button, onClick) CH-11506
+- CTL-P011-153 247 `button` "Change round type {lab…" (button, onClick) CH-11506
+- CTL-P011-154 256 `button` "Sharing {label} now. W…" (button, onClick) CH-11506
+- CTL-P011-155 264 `button` "Discard round Deletes …" (button, onClick) CH-11506
+- CTL-P011-156 337 `Button` "Back to hole {backHole}" (button, onClick) CH-11508
+- CTL-P011-157 338 `button` "Post round" (button, onClick) CH-11508
+- CTL-P011-158 432 `a` "Rounds" (link, href) CH-11909
+- CTL-P011-159 478 `a` "View round review" (link, onClick, href)
+- CTL-P011-160 507 `Button` "Try again" (button, onClick)
+- CTL-P011-161 509 `Button` "Go back" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/track/sheets.tsx`
 

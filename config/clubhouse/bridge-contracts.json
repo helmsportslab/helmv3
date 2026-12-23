@@ -16487,6 +16487,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 111125,
+    "page": "P011",
+    "category": 11,
+    "item": 25,
+    "name": "FINISH_AS_NINE_HOLES_FROM_EXIT",
+    "chCode": "CH-11524",
+    "meaning": "Finish as nine holes, from Exit",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 111201,
     "page": "P011",
     "category": 12,

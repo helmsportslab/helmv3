@@ -40,6 +40,7 @@ import { updateRoundType } from '@/app/golf/actions/round-type';
 import { useRoundStatusSync } from '@/hooks/golf/use-round-status-sync';
 import { useActiveWork } from '@/lib/recovery/use-active-work';
 import { resolveRoundRoutes, type RoundSessionRoutes } from '@/lib/golf/round-session/routes';
+import { finishedNine, type FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
 import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
 import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
@@ -174,6 +175,8 @@ export function useContinueRoundSession({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
+  /** The nine being posted, while the submit overlay is up for one; null for a full round. */
+  const [finishingNine, setFinishingNine] = useState<FinishedNine | null>(null);
   const [inProgressShotsByHole, setInProgressShotsByHole] = useState<Record<number, ShotRecord[]>>(() => {
     // Use the full map of in-progress shots from all non-completed holes if available
     if (initialInProgressShotsByHole && Object.keys(initialInProgressShotsByHole).length > 0) {
@@ -1479,9 +1482,11 @@ export function useContinueRoundSession({
     showAutoSaveWarning,
   ]);
 
+  /** `nine`: the player finished an 18-hole round as these nine holes (RND-C17). The device copy keeps the whole round. */
   const handleRoundSubmit = async (
     allHoleStats: HoleStats[],
     qualifierRoundNumberOverride?: number,
+    nine: FinishedNine | null = null,
   ) => {
     if (isSubmittingRef.current) return;
     // B2: never let a submit from a device already proven behind the server
@@ -1495,6 +1500,7 @@ export function useContinueRoundSession({
       : { ...setupData, qualifierRoundNumber: qualifierRoundNumberOverride };
     isSubmittingRef.current = true;
     setSubmitting(true);
+    setFinishingNine(nine);
     setError('');
     setQualifierClosed(false);
     // Clear any queued auto-save to prevent race conditions during submit
@@ -1509,8 +1515,8 @@ export function useContinueRoundSession({
         setupData: submitSetupData,
         holes,
         completedHoleStats: allHoleStats,
-        inProgressShotsByHole: {},
-        currentHoleIndex: holes.length - 1,
+        inProgressShotsByHole: nine ? inProgressShotsByHole : {},
+        currentHoleIndex: nine ? currentHoleIndex : holes.length - 1,
       });
 
       // Wait for any in-flight background save to complete before submitting
@@ -1575,9 +1581,10 @@ export function useContinueRoundSession({
         teesPlayed: submitSetupData.teesPlayed || undefined,
         roundType: submitSetupData.roundType,
         roundDate: submitSetupData.roundDate,
-        holes: allHoleStats,
+        holes: nine?.holes ?? allHoleStats,
         qualifierId: submitSetupData.qualifierId,
         qualifierRoundNumber: submitSetupData.qualifierRoundNumber,
+        ...(nine ? { finishAsNine: true } : {}),
       };
 
       // A `round_missing` answer means the server PROVED this id has no row.
@@ -1648,7 +1655,8 @@ export function useContinueRoundSession({
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit round';
       if (isRecoverableRoundSubmitError(message)) {
-        await persistFailedSubmission(allHoleStats, submitSetupData);
+        // A nine is never queued to send itself: after Go back the player can still play the other holes.
+        if (!nine) await persistFailedSubmission(allHoleStats, submitSetupData);
         isSubmittingRef.current = false;
         // Stay in `submitting`: the overlay says the round is safe and offers Try again.
         setError(describeUnsentRound(message));
@@ -1878,6 +1886,12 @@ export function useContinueRoundSession({
     void handleRoundSubmit(pendingFinalStats, selectedQualifierRoundNumber);
   };
 
+  /** The nine this round can be posted as now, and posting it. The screen leaves the offer out of a qualifier round. */
+  const nineToFinish = finishedNine(holes, completedHoleStats, inProgressShotsByHole);
+  const handleFinishAsNine = async () => {
+    if (nineToFinish) await handleRoundSubmit(completedHoleStats, undefined, nineToFinish);
+  };
+
   // The submit overlay's actions. Each one clears the submit flag the overlay's screen was holding, so no renderer
   // has to know `isSubmittingRef` exists.
   const handleSubmitGoBack = () => {
@@ -1893,7 +1907,8 @@ export function useContinueRoundSession({
   const handleSubmitRetry = () => {
     setError('');
     isSubmittingRef.current = false;
-    if (pendingFinalStats) void requestRoundSubmission(pendingFinalStats);
+    if (finishingNine) void handleRoundSubmit(completedHoleStats, undefined, finishingNine);
+    else if (pendingFinalStats) void requestRoundSubmission(pendingFinalStats);
   };
   const handleSubmitSaveAndExit = async () => {
     setError('');
@@ -1909,6 +1924,9 @@ export function useContinueRoundSession({
   };
 
   return {
+    nineToFinish,
+    finishingNine,
+    handleFinishAsNine,
     waitingHoles,
     signedOut,
     roundId,

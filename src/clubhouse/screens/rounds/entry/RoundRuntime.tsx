@@ -361,7 +361,8 @@ export function RoundRuntime({
   // The course nudge (CH-11962) at the round's start and before posting; one view, so a link or a Skip holds in both places.
   const nudge = session.courseNudge ?? null;
   const current = session.holes[session.currentHoleIndex]?.number ?? 1;
-  const shots = (session.pendingFinalStats ?? session.completedHoleStats).reduce((n, h) => n + (h?.shots.length ?? 0), 0);
+  const finishingNine = session.finishingNine ?? null;
+  const shots = (finishingNine?.holes ?? session.pendingFinalStats ?? session.completedHoleStats).reduce((n, h) => n + (h?.shots.length ?? 0), 0);
 
   return (
     <>
@@ -411,6 +412,17 @@ export function RoundRuntime({
         onDiscard={() => void discard.run('exit')}
         // Rounds is where a discard lands: fetched as the question opens, so the delete is the only wait (F-0045).
         onConfirmOpen={() => router.prefetch(routes.library)}
+        finishNine={
+          session.nineToFinish && session.finishAsNine
+            ? {
+                nine: session.nineToFinish,
+                onFinish: () => {
+                  closeExit();
+                  void s.current.finishAsNine?.();
+                },
+              }
+            : undefined
+        }
         roundType={
           roundType && {
             label: roundType.label,
@@ -455,7 +467,7 @@ export function RoundRuntime({
           course={course}
           shots={shots}
           coach={null}
-          score={postedScore(card)}
+          score={finishingNine ?? postedScore(card)}
           reviewHref={session.completedRoundId ? `${routes.review(session.completedRoundId)}${JUST_SUBMITTED}` : null}
           error={session.error || null}
           onRetry={() => s.current.submitRetry()}
