@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { LinkPending } from "./LinkPending";
 import { navLinkPrefetch } from "./link-prefetch";
@@ -22,7 +23,7 @@ import { chReport } from "../lib/track";
 import { openReportProblem } from "./report-open";
 import { openSendSuggestion } from "./suggestion-open";
 import { TeamSwitch } from "./TeamSwitch";
-import { useTeamSwitch, type ChTeamSwitch } from "./team-switch";
+import { unreadCount, useOtherTeamsUnread, useTeamSwitch, type ChTeamSwitch } from "./team-switch";
 import { BrandLine, useBrandWrite } from './BrandWord';
 import { RailTip, useRailTip } from './RailTip';
 import { HelmGlyph } from '../ui/HelmGlyph';
@@ -154,8 +155,14 @@ const WHATS_NEW_HREF = "/golf/dashboard/whats-new";
 /** A head coach on more than one team: the account menu lists the teams too, the current one ticked (useTeamSwitch). */
 function IdentityMenuWithTeams({ userData, headCoach, teamSwitch }: { userData: GolfUserData; headCoach: boolean; teamSwitch: ChTeamSwitch }) {
   const sw = useTeamSwitch(teamSwitch);
-  const teams: MenuItem[] = teamSwitch.choices.map((c) => ({ label: c.label, icon: Users, checked: c.id === sw.shownId, onSelect: () => sw.pick(c.id) }));
-  return <IdentityMenu userData={userData} headCoach={headCoach} teams={teams} />;
+  const [open, setOpen] = useState(false);
+  const unread = useOtherTeamsUnread(open);
+  const teams: MenuItem[] = teamSwitch.choices.map((c) => {
+    const checked = c.id === sw.shownId;
+    const waiting = checked ? undefined : unread[c.id];
+    return { label: c.label, icon: Users, checked, count: waiting ? unreadCount(waiting) : undefined, onSelect: () => sw.pick(c.id) };
+  });
+  return <IdentityMenu userData={userData} headCoach={headCoach} teams={teams} onOpenChange={setOpen} />;
 }
 
 /**
@@ -163,7 +170,7 @@ function IdentityMenuWithTeams({ userData, headCoach, teamSwitch }: { userData: 
  * Report a problem, Send a suggestion and Sign out, the desktop's version of the phone's account sheet. Closed, it looks as the static block did; on the folded
  * rail the avatar is the key. Sign out is the one way everywhere (lib/sign-out.ts), its failure the same toast.
  */
-function IdentityMenu({ userData, headCoach, teams = [] }: { userData: GolfUserData; headCoach: boolean; teams?: MenuItem[] }) {
+function IdentityMenu({ userData, headCoach, teams = [], onOpenChange }: { userData: GolfUserData; headCoach: boolean; teams?: MenuItem[]; onOpenChange?: (open: boolean) => void }) {
   const toast = useToast();
   const signOut = async () => {
     try {
@@ -192,6 +199,7 @@ function IdentityMenu({ userData, headCoach, teams = [] }: { userData: GolfUserD
       label="Account"
       align="start"
       items={items}
+      onOpenChange={onOpenChange}
       trigger={(t) => (
         <button data-ctl="CTL-P001-036"
           ref={t.ref}
