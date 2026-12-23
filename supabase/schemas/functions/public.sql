@@ -3367,7 +3367,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone, "demo_at" timestamp with time zone)
     LANGUAGE "sql" STABLE
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3378,7 +3378,8 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     max(s.at) FILTER (WHERE s.kind = 'open'),
     max(s.at) FILTER (WHERE s.kind = 'times'),
     max(s.at) FILTER (WHERE s.kind = 'booked'),
-    min(s.at) FILTER (WHERE s.kind = 'meeting')
+    min(s.at) FILTER (WHERE s.kind = 'meeting'),
+    max(s.at) FILTER (WHERE s.kind = 'demo')
   FROM (
     SELECT a.coach_id, a.kind, a.answered_at AS at FROM v_crm_answers a
     UNION ALL
@@ -3386,6 +3387,10 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     SELECT cl.coach_id, 'open', p.occurred_at
     FROM v_crm_people_events p
     JOIN crm_contact_log cl ON cl.id = p.contact_log_id
+    UNION ALL
+    SELECT o.coach_id, 'demo', o.opened_at
+    FROM crm_demo_opens o
+    WHERE o.traffic_quality <> 'automated'
     UNION ALL
     -- Not finished yet. After two weeks nobody is asked how it went any more.
     SELECT e.coach_id, 'meeting', e.start_time
@@ -3400,7 +3405,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_coach_signs"() OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
+COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened its link, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone, "booked" integer)
     LANGUAGE "sql" STABLE
@@ -3483,6 +3488,13 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp w
   FROM (
     SELECT 'contacted' AS step, l.coach_id, l.contact_date AS at
     FROM crm_contact_log l WHERE l.contact_type IN ('email', 'call')
+    UNION ALL
+    -- Whoever went in had the door open, also from a link without their name.
+    SELECT 'looked', o.coach_id, o.opened_at
+    FROM crm_demo_opens o WHERE o.traffic_quality <> 'automated'
+    UNION ALL
+    SELECT 'looked', a.coach_id, a.answered_at
+    FROM v_crm_answers a WHERE a.kind = 'visit'
     UNION ALL
     SELECT CASE a.kind
         WHEN 'visit' THEN 'toured'
@@ -7949,6 +7961,157 @@ CREATE OR REPLACE FUNCTION "public"."hypopg_reset"() RETURNS "void"
 $$;
 
 ALTER FUNCTION "public"."hypopg_reset"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) RETURNS "jsonb"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    result jsonb;
+BEGIN
+    IF jsonb_array_length(p_products) = 0 OR jsonb_array_length(p_proofs) = 0 THEN
+        RAISE EXCEPTION 'The research file is empty';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('import_crm_competitor_research'));
+
+    CREATE TEMP TABLE new_products ON COMMIT DROP AS
+    SELECT * FROM jsonb_to_recordset(p_products) AS x (
+        id text, name text, short_name text, company text, kind text,
+        closeness bigint, price_line text, profile jsonb
+    );
+
+    -- The same school, team, product, page and summary is the same proof.
+    CREATE TEMP TABLE new_proofs ON COMMIT DROP AS
+    SELECT DISTINCT ON (y.natural_key) y.*
+    FROM (
+        SELECT
+            encode(sha256(convert_to(concat_ws(
+                E'\x1f', public.crm_school_key(x.school_name), x.program,
+                x.competitor_id, x.source_url, x.summary
+            ), 'UTF8')), 'hex') AS natural_key,
+            x.*
+        FROM ROWS FROM (
+            jsonb_to_recordset(p_proofs) AS (
+                competitor_id text, school_name text, division text,
+                program text, summary text, evidence_type text,
+                evidence_on date, evidence_exact text,
+                evidence_date_text text, status text, confidence text,
+                source_url text, page_opened boolean
+            )
+        ) WITH ORDINALITY AS x
+    ) AS y
+    ORDER BY y.natural_key, y.ordinality;
+
+    SELECT jsonb_build_object(
+        'products_new', (
+            SELECT count(*) FROM pg_temp.new_products AS n
+            WHERE NOT EXISTS (
+                SELECT 1 FROM public.crm_competitors AS c WHERE c.id = n.id
+            )
+        ),
+        'products_gone', (
+            SELECT count(*) FROM public.crm_competitors AS c
+            WHERE c.source = 'research' AND c.in_latest AND NOT EXISTS (
+                SELECT 1 FROM pg_temp.new_products AS n WHERE n.id = c.id
+            )
+        ),
+        'proofs_in_file', (SELECT count(*) FROM pg_temp.new_proofs),
+        'proofs_new', (
+            SELECT count(*) FROM pg_temp.new_proofs AS n
+            WHERE NOT EXISTS (
+                SELECT 1 FROM public.crm_school_evidence AS e
+                WHERE e.natural_key = n.natural_key
+            )
+        ),
+        'proofs_changed', (
+            SELECT count(*)
+            FROM pg_temp.new_proofs AS n
+            INNER JOIN public.crm_school_evidence AS e USING (natural_key)
+            WHERE (
+                e.division, e.evidence_type, e.evidence_on, e.evidence_exact,
+                substring(e.evidence_date_text, 'live [-0-9]+'),
+                e.status, e.confidence, e.page_opened
+            ) IS DISTINCT FROM (
+                n.division, n.evidence_type, n.evidence_on, n.evidence_exact,
+                substring(n.evidence_date_text, 'live [-0-9]+'),
+                n.status, n.confidence, n.page_opened
+            )
+        ),
+        'proofs_gone', (
+            SELECT count(*) FROM public.crm_school_evidence AS e
+            WHERE e.in_latest AND NOT EXISTS (
+                SELECT 1 FROM pg_temp.new_proofs AS n
+                WHERE n.natural_key = e.natural_key
+            )
+        )
+    ) INTO result;
+
+    IF p_apply THEN
+        INSERT INTO public.crm_competitors AS c (
+            id, name, short_name, company, kind, closeness, price_line, profile
+        )
+        SELECT
+            n.id, n.name, n.short_name, n.company, n.kind,
+            coalesce(n.closeness, 0), n.price_line, coalesce(n.profile, '{}')
+        FROM pg_temp.new_products AS n
+        ON CONFLICT (id) DO UPDATE SET
+            name = excluded.name,
+            short_name = excluded.short_name,
+            company = excluded.company,
+            kind = excluded.kind,
+            closeness = excluded.closeness,
+            price_line = excluded.price_line,
+            profile = excluded.profile,
+            in_latest = true,
+            last_seen_at = now()
+        WHERE c.source = 'research';
+
+        UPDATE public.crm_competitors AS c SET in_latest = false
+        WHERE c.source = 'research' AND c.in_latest AND NOT EXISTS (
+            SELECT 1 FROM pg_temp.new_products AS n WHERE n.id = c.id
+        );
+
+        INSERT INTO public.crm_school_evidence AS e (
+            natural_key, competitor_id, school_name, division, program, summary,
+            evidence_type, evidence_on, evidence_exact, evidence_date_text,
+            status, confidence, source_url, page_opened
+        )
+        SELECT
+            n.natural_key, n.competitor_id, n.school_name, n.division,
+            n.program, n.summary, n.evidence_type, n.evidence_on,
+            n.evidence_exact, n.evidence_date_text, n.status, n.confidence,
+            n.source_url, n.page_opened
+        FROM pg_temp.new_proofs AS n
+        ON CONFLICT (natural_key) DO UPDATE SET
+            school_name = excluded.school_name,
+            division = excluded.division,
+            evidence_type = excluded.evidence_type,
+            evidence_on = excluded.evidence_on,
+            evidence_exact = excluded.evidence_exact,
+            evidence_date_text = excluded.evidence_date_text,
+            status = excluded.status,
+            first_seen_at = CASE e.status WHEN excluded.status
+                THEN e.first_seen_at ELSE now() END,
+            confidence = excluded.confidence,
+            page_opened = excluded.page_opened,
+            in_latest = true,
+            last_seen_at = now();
+
+        UPDATE public.crm_school_evidence AS e SET in_latest = false
+        WHERE e.in_latest AND NOT EXISTS (
+            SELECT 1 FROM pg_temp.new_proofs AS n
+            WHERE n.natural_key = e.natural_key
+        );
+    END IF;
+
+    DROP TABLE pg_temp.new_products, pg_temp.new_proofs;
+    RETURN result;
+END;
+$$;
+
+ALTER FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) IS 'Takes a research file, all or nothing, and says what is new. With p_apply false it only counts. Never touches answers, names or coaches.';
 
 CREATE OR REPLACE FUNCTION "public"."ingest_external_round_atomic"("p_round" "jsonb", "p_holes" "jsonb", "p_shots" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER

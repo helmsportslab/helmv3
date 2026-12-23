@@ -34,6 +34,22 @@ COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of
 
 COMMENT ON TABLE "public"."crm_booking_opens" IS 'The booking page was opened through our own link. coach_id when the link was theirs; automated when a mail scanner opened it.';
 
+COMMENT ON TABLE "public"."crm_demo_opens" IS 'A coach''s own link to the live demo was opened. automated when a mail scanner opened it. Going in is a row in golf_demo_sessions.';
+
+COMMENT ON TABLE "public"."crm_competitors" IS 'One row per product. The import owns the rows from research and leaves the ones added by hand alone.';
+
+COMMENT ON COLUMN "public"."crm_competitors"."closeness" IS 'How close it is to GolfHelm: 5 is the closest rival, 0 is not ranked yet.';
+
+COMMENT ON TABLE "public"."crm_school_evidence" IS 'One row per proof that a school uses a product. Only the import writes it. A proof missing from the newest file stays, with in_latest false.';
+
+COMMENT ON COLUMN "public"."crm_school_evidence"."evidence_exact" IS 'How much of evidence_on is known. A month is stored as its first day.';
+
+COMMENT ON TABLE "public"."crm_school_answers" IS 'What a coach said, or what was decided by hand, about one school and one product. The import never writes it, and it wins over research.';
+
+COMMENT ON TABLE "public"."crm_school_names" IS 'A school name from research that is one of our schools under another spelling, or one to leave out.';
+
+COMMENT ON COLUMN "public"."crm_school_names"."school_name" IS 'The school it is. Null when the name is left out. The same name again means it was decided to be a school of its own.';
+
 COMMENT ON COLUMN "public"."crm_events"."source" IS 'google when it was read from the calendar, crm when it was scheduled here.';
 
 COMMENT ON COLUMN "public"."crm_events"."booked_at" IS 'When it was put on the Google calendar. Null for one scheduled here.';

@@ -79,6 +79,9 @@ ALTER TABLE ONLY "public"."crm_email_templates"
 ALTER TABLE ONLY "public"."crm_booking_opens"
     ADD CONSTRAINT "crm_booking_opens_pkey" PRIMARY KEY ("id");
 
+ALTER TABLE ONLY "public"."crm_demo_opens"
+    ADD CONSTRAINT "crm_demo_opens_pkey" PRIMARY KEY ("id");
+
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_google_event_id_key" UNIQUE ("google_event_id");
 
@@ -96,6 +99,24 @@ ALTER TABLE ONLY "public"."crm_replies"
 
 ALTER TABLE ONLY "public"."crm_replies"
     ADD CONSTRAINT "crm_replies_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."crm_competitors"
+    ADD CONSTRAINT "crm_competitors_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."crm_school_answers"
+    ADD CONSTRAINT "crm_school_answers_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."crm_school_answers"
+    ADD CONSTRAINT "crm_school_answers_school_key_competitor_id_key" UNIQUE ("school_key", "competitor_id");
+
+ALTER TABLE ONLY "public"."crm_school_evidence"
+    ADD CONSTRAINT "crm_school_evidence_natural_key_key" UNIQUE ("natural_key");
+
+ALTER TABLE ONLY "public"."crm_school_evidence"
+    ADD CONSTRAINT "crm_school_evidence_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."crm_school_names"
+    ADD CONSTRAINT "crm_school_names_pkey" PRIMARY KEY ("found_key");
 
 ALTER TABLE ONLY "public"."crm_school_pages"
     ADD CONSTRAINT "crm_school_pages_pkey" PRIMARY KEY ("school_key");
@@ -244,6 +265,9 @@ ALTER TABLE ONLY "public"."crm_email_templates"
 ALTER TABLE ONLY "public"."crm_booking_opens"
     ADD CONSTRAINT "crm_booking_opens_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
+ALTER TABLE ONLY "public"."crm_demo_opens"
+    ADD CONSTRAINT "crm_demo_opens_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
+
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;
 
@@ -267,6 +291,18 @@ ALTER TABLE ONLY "public"."crm_replies"
 
 ALTER TABLE ONLY "public"."crm_replies"
     ADD CONSTRAINT "crm_replies_contact_log_id_fkey" FOREIGN KEY ("contact_log_id") REFERENCES "public"."crm_contact_log"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."crm_school_answers"
+    ADD CONSTRAINT "crm_school_answers_answered_by_fkey" FOREIGN KEY ("answered_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."crm_school_answers"
+    ADD CONSTRAINT "crm_school_answers_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."crm_school_answers"
+    ADD CONSTRAINT "crm_school_answers_competitor_id_fkey" FOREIGN KEY ("competitor_id") REFERENCES "public"."crm_competitors"("id");
+
+ALTER TABLE ONLY "public"."crm_school_evidence"
+    ADD CONSTRAINT "crm_school_evidence_competitor_id_fkey" FOREIGN KEY ("competitor_id") REFERENCES "public"."crm_competitors"("id");
 
 ALTER TABLE ONLY "public"."crm_segments"
     ADD CONSTRAINT "crm_segments_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;

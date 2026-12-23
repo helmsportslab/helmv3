@@ -230,6 +230,8 @@ ALTER TABLE "public"."crm_email_templates" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_booking_opens" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_demo_opens" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_events" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
@@ -237,6 +239,14 @@ ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."crm_notes" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_replies" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_competitors" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_answers" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_evidence" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_names" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_school_pages" ENABLE ROW LEVEL SECURITY;
 
