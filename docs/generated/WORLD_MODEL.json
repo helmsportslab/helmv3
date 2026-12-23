@@ -2863,6 +2863,12 @@
     ],
     "tables": [
       {
+        "id": "account_deletion_requests",
+        "definedIn": [
+          "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
+        ]
+      },
+      {
         "id": "admin_allowlist",
         "definedIn": [
           "supabase/migrations/20260701110000_admin_allowlist_is_super_admin.sql"
@@ -4334,6 +4340,10 @@
       {
         "id": "find_baseball_player_by_email_for_roster",
         "definedIn": "supabase/migrations/20260729000100_baseball_tenant_isolation_rls_a_additive.sql"
+      },
+      {
+        "id": "finish_account_deletion_request",
+        "definedIn": "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
       },
       {
         "id": "get_active_sessions",
@@ -26929,6 +26939,17 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/golf/__tests__/roster-limit.test.ts"
+        }
+      ]
+    },
+    {
+      "source": "settings_preferences",
+      "target": "account_deletion_requests",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
         }
       ]
     },

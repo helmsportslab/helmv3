@@ -1096,6 +1096,17 @@ $$;
 
 ALTER FUNCTION "public"."find_baseball_player_by_email_for_roster"("p_team_id" "uuid", "p_email" "text") OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") RETURNS "void"
+    LANGUAGE "sql"
+    SET "search_path" TO ''
+    AS $$
+  update public.account_deletion_requests
+  set done_at = now(), answer = p_answer, user_id = null, email = null
+  where id = p_id and done_at is null;
+$$;
+
+ALTER FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."get_active_sessions"("p_user_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
