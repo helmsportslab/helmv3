@@ -5913,6 +5913,8 @@ begin
         new.high_school_name := null;
         new.graduation_year := null;
         new.gpa := null;
+        new.handicap := null;
+        new.handicap_index := null;
         new.anonymized_at := now();
     end if;
     return new;

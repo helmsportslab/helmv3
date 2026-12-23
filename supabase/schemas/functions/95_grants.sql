@@ -4,6 +4,14 @@ REVOKE ALL ON FUNCTION "helm_private"."email_pattern"("p_email" "text") FROM PUB
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_holes_round_live"() FROM PUBLIC, "anon", "authenticated";
 
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget_on_unlink"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_unlink_rules"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_without_notes"("p_items" "jsonb") FROM PUBLIC;
+
 REVOKE ALL ON FUNCTION "helm_private"."golf_live_broadcast"("p_topic" "text", "p_event" "text", "p_payload" "jsonb") FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_round_live_emit"("p_new" "public"."golf_round_live", "p_old_team" "uuid", "p_old_share" "text", "p_changed" "jsonb", "p_late" boolean) FROM PUBLIC, "anon", "authenticated";
