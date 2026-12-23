@@ -1639,3 +1639,15 @@ ALTER TABLE ONLY "public"."golf_trip_travelers"
 
 ALTER TABLE ONLY "public"."golf_trip_travelers"
     ADD CONSTRAINT "golf_trip_travelers_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_pair_key" UNIQUE ("team_id", "from_key", "to_key");
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;

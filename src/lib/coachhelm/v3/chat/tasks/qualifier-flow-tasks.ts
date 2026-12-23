@@ -309,6 +309,7 @@ export const updateQualifierTool: TaskTool<UpdateInput, StoredProposal> = {
       const have = new Set((current ?? []).map((e) => e.player_id));
       const added = want.filter((id) => !have.has(id));
       const removed = [...have].filter((id) => !want.includes(id));
+      if (frozen && (added.length || removed.length)) throw new Error(`The squad for ${q.name} is confirmed, so who is entered cannot change. Reopen the squad on the Qualifiers screen first.`);
       if (removed.length) {
         // The action's own refusal, read first: a player with a round or a squad place in it cannot be taken out.
         const [rounds, picks] = await Promise.all([

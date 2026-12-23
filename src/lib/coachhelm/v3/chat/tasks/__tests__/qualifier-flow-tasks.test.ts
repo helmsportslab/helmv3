@@ -201,6 +201,13 @@ describe('update_qualifier', () => {
     await expect(updateQualifierTool.plan(toolCtx(db({ selection_state: 'closed' }).sb, coachWho()), { qualifier_id: Q, start_selecting: true })).rejects.toThrow(/already closed for selection/);
   });
 
+  it('QUAL-C39 a confirmed squad refuses a change to who is entered before the card shows; the same players are no change', async () => {
+    const locked = () => toolCtx(db({ status: 'completed', selection_state: 'selected' }).sb, coachWho());
+    await expect(updateQualifierTool.plan(locked(), { qualifier_id: Q, entrant_ids: [AVERY, BLAKE] })).rejects.toThrow('The squad for Fall qualifier is confirmed, so who is entered cannot change. Reopen the squad on the Qualifiers screen first.');
+    const p = await updateQualifierTool.plan(locked(), { qualifier_id: Q, entrant_ids: [AVERY], status: 'in_progress' }).catch((e: Error) => e.message);
+    expect(p).toBe('The squad for Fall qualifier is confirmed. Reopen the squad first.');
+  });
+
   it('runs each part in the screen’s order through the app’s actions, and a later failure is partial', async () => {
     const { sb } = db();
     const p = stored(await updateQualifierTool.plan(toolCtx(sb, coachWho()), { qualifier_id: Q, entrant_ids: [AVERY, BLAKE], start_selecting: true }));

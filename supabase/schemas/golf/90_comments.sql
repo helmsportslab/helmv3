@@ -370,3 +370,5 @@ COMMENT ON COLUMN "public"."golf_announcements"."edited_at" IS 'When the title o
 COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the whole team travels. False: the players in golf_trip_travelers. Null: never chosen.';
 
 COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';
+
+COMMENT ON TABLE "public"."golf_course_same_names" IS 'A team''s list of course names: rounds logged under from_* read as to_* (same_course true), or the two are known to be different courses (false). Written by a coach on a player''s course page.';

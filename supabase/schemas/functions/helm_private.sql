@@ -2883,3 +2883,82 @@ END;
 $$;
 
 ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_confirmed_squad_lock"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_rows jsonb[];
+  v_row jsonb;
+  v_state text;
+  v_changed boolean := false;
+BEGIN
+  -- Service role, migrations and the SQL editor carry no user.
+  IF auth.uid() IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  -- The qualifier's own row: the trigger's WHEN already says it was and stays
+  -- confirmed, and that its size, rounds or course changed.
+  IF TG_TABLE_NAME = 'golf_qualifiers' THEN
+    v_rows := ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)];
+    -- Its course is being deleted, which clears course_id and nothing else.
+    IF v_rows[2]->>'course_id' IS NULL
+      AND (v_rows[1] - 'course_id' - 'updated_at') = (v_rows[2] - 'course_id' - 'updated_at')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.golf_courses AS c WHERE c.id = (v_rows[1]->>'course_id')::uuid
+      ) THEN
+      RETURN NULL;
+    END IF;
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END IF;
+
+  v_rows := CASE TG_OP
+    WHEN 'INSERT' THEN ARRAY[pg_catalog.to_jsonb(NEW)]
+    WHEN 'DELETE' THEN ARRAY[pg_catalog.to_jsonb(OLD)]
+    ELSE ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)]
+  END;
+
+  -- An update counts only when a column named by the trigger really changes, so
+  -- saving a form with nothing new in it goes through.
+  IF TG_OP = 'UPDATE' THEN
+    FOR i IN 0 .. TG_NARGS - 1 LOOP
+      v_changed := v_changed
+        OR (v_rows[1]->TG_ARGV[i]) IS DISTINCT FROM (v_rows[2]->TG_ARGV[i]);
+    END LOOP;
+    IF NOT v_changed THEN
+      RETURN NULL;
+    END IF;
+  END IF;
+
+  -- A place on score is written by the confirm itself, just after the state.
+  IF TG_TABLE_NAME = 'golf_qualifier_selections'
+    AND v_rows[1]->>'selection_type' <> 'coach_pick'
+    AND v_rows[pg_catalog.cardinality(v_rows)]->>'selection_type' <> 'coach_pick' THEN
+    RETURN NULL;
+  END IF;
+
+  FOREACH v_row IN ARRAY v_rows LOOP
+    -- FOR SHARE waits for a confirm or a reopen that is under way, then reads
+    -- the state it left. No row: the qualifier is being deleted.
+    SELECT q.selection_state INTO v_state
+      FROM public.golf_qualifiers AS q
+     WHERE q.id = (v_row->>'qualifier_id')::uuid
+       FOR SHARE;
+    CONTINUE WHEN v_state IS DISTINCT FROM 'selected';
+
+    -- The player's own row is gone: their account is being deleted.
+    CONTINUE WHEN TG_OP = 'DELETE' AND v_row ? 'player_id' AND NOT EXISTS (
+      SELECT 1 FROM public.golf_players AS p WHERE p.id = (v_row->>'player_id')::uuid
+    );
+
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_confirmed_squad_lock"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() IS 'Refuses a change to who is entered, the courses, the coach''s picks, the rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way to change them.';

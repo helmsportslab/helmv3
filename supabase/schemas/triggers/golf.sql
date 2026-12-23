@@ -295,3 +295,15 @@ CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_del
 CREATE OR REPLACE TRIGGER "golf_documents_mark_posts" BEFORE DELETE ON "public"."golf_documents" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_documents_mark_posts"();
 
 CREATE OR REPLACE TRIGGER "golf_announcements_mark_edited" BEFORE UPDATE ON "public"."golf_announcements" FOR EACH ROW WHEN ((("old"."published_at" IS NOT NULL) AND (("old"."title" IS DISTINCT FROM "new"."title") OR ("old"."body" IS DISTINCT FROM "new"."body")))) EXECUTE FUNCTION "helm_private"."golf_announcements_mark_edited"();
+
+-- Course names (HELD 20261223160000).
+CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_course_same_names" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
+
+-- Confirmed squad (HELD 20261223200000).
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE OF "qualifier_id", "player_id", "status" ON "public"."golf_qualifier_entries" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'player_id', 'status');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_round_courses" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'round_number', 'course_id', 'course_name', 'tee_id');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_selections" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'player_id', 'selection_type', 'coach_reasoning');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER UPDATE OF "selection_slots_total", "selection_slots_coach_pick", "num_rounds", "course_id", "course_name" ON "public"."golf_qualifiers" FOR EACH ROW WHEN ((("old"."selection_state" = 'selected'::"text") AND ("new"."selection_state" = 'selected'::"text") AND (("old"."selection_slots_total" IS DISTINCT FROM "new"."selection_slots_total") OR ("old"."selection_slots_coach_pick" IS DISTINCT FROM "new"."selection_slots_coach_pick") OR ("old"."num_rounds" IS DISTINCT FROM "new"."num_rounds") OR ("old"."course_id" IS DISTINCT FROM "new"."course_id") OR ("old"."course_name" IS DISTINCT FROM "new"."course_name")))) EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"();
