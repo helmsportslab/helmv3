@@ -101,6 +101,8 @@ export function WeekWorkspace({ p }: { p: HubNextProps }) {
   const rsvp = (id: string) => (data.rsvps.error ? null : (data.rsvps.rows.find((r) => r.eventId === id) ?? null));
   return (
     <div className="ch-hn-stack">
+      {/* The week loaded but the replies did not: the events show, the reply controls cannot, and the notice says so with Try again. */}
+      {data.rsvps.error ? <TileFailed what={coach ? 'the replies' : 'your replies'} code="CH-10201" covered={p.covered} /> : null}
       <HubCard title="The next 7 days">
         <ol className="ch-sl-ws__list">
           {week.days.map((d) => (

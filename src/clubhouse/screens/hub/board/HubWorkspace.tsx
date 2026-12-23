@@ -51,6 +51,15 @@ const OPEN_MS = CH_DUR_MS.reveal;
 
 type Where = { phone: boolean; desk: boolean };
 
+/** A workspace's own address part (`?tab=`, `?compose=`) is not a different page: closing it must return the board to where it was scrolled. */
+function workspaceRoute(loc: Location): string {
+  const q = new URLSearchParams(loc.search);
+  q.delete('tab');
+  q.delete('compose');
+  const rest = q.toString();
+  return loc.pathname + (rest ? `?${rest}` : '');
+}
+
 /** The rect the tile now stands in, or null when it is gone, empty or off screen. */
 function liveRect(tile: HTMLElement | null): DOMRect | null {
   if (!tile || !tile.isConnected) return null;
@@ -120,7 +129,7 @@ export function HubWorkspace({
   }, []);
   exit.current.done = settle;
 
-  useOverlayScrollLock(shown != null);
+  useOverlayScrollLock(shown != null, workspaceRoute);
   useEdgeSwipeBack(section, { enabled: phone && shown != null && !closing, reduced: mode !== 'full', exit, ready: true });
 
   /** Everything still moving jumps to its last frame (a scroll, a press, new data). */
@@ -129,6 +138,13 @@ export function HubWorkspace({
     extras.current = [];
     if (grow.current && grow.current.playbackRate > 0) grow.current.finish();
   }, []);
+
+  // The window crossed between the phone and desk layouts with a workspace open: React drew a new, closed <dialog> (or none), and
+  // the open workspace must be modal again there, or the board stays inert behind a panel that is not shown.
+  useLayoutEffect(() => {
+    const d = dialog.current;
+    if (shown && !phone && d && !d.open) d.showModal();
+  }, [shown, phone]);
 
   // Open: once, when a workspace appears.
   const wasShown = useRef<WorkspaceTab | null>(null);
@@ -147,7 +163,7 @@ export function HubWorkspace({
     const tile = tileRef.current;
     opener.current = tile?.querySelector<HTMLElement>('.ch-sl-open') ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     openedAt.current = { phone, desk: window.matchMedia(DESK_QUERY).matches };
-    if (!phone) dialog.current?.showModal();
+    if (!phone && dialog.current && !dialog.current.open) dialog.current.showModal();
     titleEl.current?.focus({ preventScroll: true });
     // No Web Animations (an old engine, a test DOM): the workspace simply stands there.
     if (mode === 'off' || typeof p.animate !== 'function') return;

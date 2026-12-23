@@ -192,6 +192,14 @@ describe('a workspace opens from its tile and closes back to it', () => {
     expect(workspace()!.getAttribute('data-slips-ws')).toBe('docs');
   });
 
+  it('CH-10201 the week loaded but the replies did not: the events show, and the workspace says the replies did not load', () => {
+    show({ ...PREVIEW_HUB_PLAYER, rsvps: { rows: [], error: true } }, 'week');
+    expect(code('CH-10201')).not.toBeNull();
+    expect(workspace()!.textContent).toMatch(/your replies/i);
+    expect(workspace()!.textContent).toContain('Short-game block');
+    expect(within(workspace()!).queryByRole('button', { name: /Accept/ })).toBeNull();
+  });
+
   it('This week holds the replies Home’s queue held: a player’s Accept, a coach’s count of who has not', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_PLAYER);
