@@ -25,6 +25,17 @@ Held items:     none
 - The pinned team chat carries the same name as its row in the list. The pin said
   "Team" (MSG-105).
 
+### Only ever sent as its writer
+
+A message or a Practice score that waited goes out only while the person who
+wrote it is signed in. The device checks before each one, and the server checks
+again: it refuses a send whose writer is not the signed-in person. With someone
+else signed in, or nobody, the rest stays waiting under its writer's id and sends
+at their next sign in, rather than reading Not delivered.
+
+- `src/lib/golf/signed-in-as.ts`, `NOT_THE_WRITER_ERROR` in `message-outbox.ts`
+- `sendGolfMessage(…, { writerId })`, `recordDrillScore({ writerId })`
+
 ### Decision
 
 The rule is our own reading of two issues that pulled opposite ways, not an
@@ -36,3 +47,6 @@ owner pick. The sign-in email still stays on the device, as the owner chose on
 - `src/clubhouse/lib/__tests__/sign-out.test.tsx`
 - `src/clubhouse/__tests__/unsent-work.test.tsx`
 - `src/hooks/golf/__tests__/use-golf-messages.offline-send.test.tsx`
+- `src/clubhouse/lib/__tests__/kept-scores.test.ts`
+- `src/app/golf/actions/__tests__/practice-scores.test.ts`
+- `src/app/actions/__tests__/send-message-notify-anyway.test.ts`

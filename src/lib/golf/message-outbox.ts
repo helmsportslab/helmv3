@@ -22,6 +22,9 @@
 
 export const OUTBOX_PREFIX = 'golf.outbox:v1:';
 
+/** What the writer reads when a send is held back because someone else, or nobody, is signed in by the time it goes. */
+export const NOT_THE_WRITER_ERROR = 'You’re no longer signed in as the person who wrote this. Sign in again to send it.';
+
 export interface OutboxEntry {
   /** The message's id, generated once on the device; it becomes `golf_messages.id`. */
   id: string;

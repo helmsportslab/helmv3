@@ -16,4 +16,7 @@ sent. `lib/sign-out.ts` uses it.
   calls it has to become usable again.
 - `clearOutboxes(userId)` replaces `clearAllOutboxes()`, so one person's sign out
   no longer empties another's.
+- A kept message or score sends only while its writer is the signed-in person.
+  `lib/golf/signed-in-as.ts` asks the device before each one, and the server
+  refuses a mismatch, so it stays kept instead.
 - Offline rounds are not part of this and are untouched.

@@ -18,10 +18,10 @@ vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_name: unkno
 const fanout = vi.hoisted(() => ({ notify: vi.fn(async (..._a: unknown[]) => {}) }));
 vi.mock('@/lib/notifications/golf-message-fanout', () => ({ notifyGolfMessageRecipients: fanout.notify }));
 
-function harness(stored: { notify_anyway?: boolean } | 'duplicate' = {}) {
+function harness(stored: { notify_anyway?: boolean } | 'duplicate' = {}, signedIn: string | null = USER) {
   const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
   const client = {
-    auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
+    auth: { getUser: async () => ({ data: { user: signedIn ? { id: signedIn } : null } }) },
     from(table: string) {
       const chain = {
         select() { return chain; },
@@ -47,8 +47,8 @@ function harness(stored: { notify_anyway?: boolean } | 'duplicate' = {}) {
   return { inserts };
 }
 
-async function send(stored: Parameters<typeof harness>[0], opts?: { notifyAnyway?: boolean }) {
-  const evidence = harness(stored);
+async function send(stored: Parameters<typeof harness>[0], opts?: { notifyAnyway?: boolean; writerId?: string }, signedIn: string | null = USER) {
+  const evidence = harness(stored, signedIn);
   const { sendGolfMessage } = await import('@/app/actions/messages');
   const result = await sendGolfMessage(CONVERSATION, CONTENT, MESSAGE, null, opts);
   return { result, ...evidence };
@@ -85,5 +85,23 @@ describe('sendGolfMessage with Notify anyway', () => {
     const { result } = await send('duplicate', { notifyAnyway: true });
     expect(result).toEqual({ success: true });
     expect(fanout.notify).toHaveBeenCalledWith(CONVERSATION, USER, CONTENT, { notifyAnyway: false, messageId: MESSAGE, duplicate: true });
+  });
+});
+
+describe('sendGolfMessage from a page that says who wrote it', () => {
+  it('sends when the writer is the person signed in', async () => {
+    const { result, inserts } = await send({}, { writerId: USER });
+    expect(result.success).toBe(true);
+    expect(messageInsert(inserts)).toMatchObject({ sender_id: USER });
+  });
+
+  it.each([
+    ['another person is signed in', '22222222-2222-4222-8222-222222222222'],
+    ['nobody is signed in', null],
+  ])('when %s it writes nothing, alerts nobody and says so in an answer the page can read', async (_when, signedIn) => {
+    const { result, inserts } = await send({}, { writerId: USER }, signedIn);
+    expect(result).toEqual({ success: false, error: expect.stringMatching(/signed in/), notWriter: true });
+    expect(inserts).toEqual([]);
+    expect(fanout.notify).not.toHaveBeenCalled();
   });
 });

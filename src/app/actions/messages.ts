@@ -27,6 +27,7 @@ import { assertGolfConversationAudience } from '@/lib/golf/conversation-audience
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { heldTable } from '@/lib/supabase/held-table';
+import { NOT_THE_WRITER_ERROR } from '@/lib/golf/message-outbox';
 import { validateGolfReplyTarget } from '@/lib/golf/message-replies';
 
 type Sport = 'baseball' | 'golf';
@@ -62,6 +63,12 @@ interface SendMessageOptions {
   notifyAnyway?: boolean;
   /** Golf's existing same-conversation reply link; omitted for ordinary messages. */
   replyToId?: string | null;
+  /**
+   * Who wrote it, from the page it was written on. That page can outlive its session (a second person signed in in another
+   * tab, or the session ran out), and a waiting message may go much later. Given, anyone else signed in, or nobody, is
+   * refused before a word is written, as an answer rather than a throw, because a thrown reason never reaches the page.
+   */
+  writerId?: string;
 }
 
 /**
@@ -112,12 +119,16 @@ async function sendMessageCore({
   clientMessageId,
   replyToId,
   notifyAnyway,
+  writerId,
 }: SendMessageOptions) {
   try {
     const supabase = await createClient();
 
     // Get current user
     const { data: { user } } = await supabase.auth.getUser();
+    if (writerId && user?.id !== writerId) {
+      return { success: false as const, error: NOT_THE_WRITER_ERROR, notWriter: true as const };
+    }
     if (!user) {
       throw new Error('Unauthorized');
     }
@@ -801,8 +812,8 @@ export async function markBaseballMessagesAsRead(conversationId: string) {
 
 // Golf-specific exports (maintain existing function signatures)
 // SEMGREP-ALLOW: realtime-subscribed messages + notifications UI; revalidate would cause reload loop
-async function sendGolfMessageImpl(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean }) {
-  const result = await sendMessageCore({ conversationId, content, sport: 'golf', createNotifications: false, clientMessageId, replyToId, notifyAnyway: opts?.notifyAnyway });
+async function sendGolfMessageImpl(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean; writerId?: string }) {
+  const result = await sendMessageCore({ conversationId, content, sport: 'golf', createNotifications: false, clientMessageId, replyToId, notifyAnyway: opts?.notifyAnyway, writerId: opts?.writerId });
 
   if (result.success) {
     const supabase = await createClient();
@@ -832,7 +843,7 @@ const observedSendGolfMessage = withAdminObserved(
   sendGolfMessageImpl,
 );
 
-export async function sendGolfMessage(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean }) {
+export async function sendGolfMessage(conversationId: string, content: string, clientMessageId?: string, replyToId?: string | null, opts?: { notifyAnyway?: boolean; writerId?: string }) {
   return observedSendGolfMessage(conversationId, content, clientMessageId, replyToId, opts);
 }
 

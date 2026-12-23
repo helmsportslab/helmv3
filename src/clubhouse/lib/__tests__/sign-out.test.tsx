@@ -148,9 +148,18 @@ describe('what has not sent yet, at a chosen sign-out', () => {
       return 'done';
     });
     expect(await run()).toBe(true);
-    expect(sends.score).toHaveBeenCalledWith(expect.objectContaining({ planId: 'p1', blockId: 'b', drillId: 'd', playerId: 'x', value: 7 }));
+    expect(sends.score).toHaveBeenCalledWith(expect.objectContaining({ planId: 'p1', blockId: 'b', drillId: 'd', playerId: 'x', value: 7, writerId: 'u1' }));
     expect(asked).not.toHaveBeenCalled();
     expect(steps.order).toEqual(['sent', 'teardown done', 'session ended']);
+  });
+
+  it('a score the server says is another person’s to send is kept and asked about, never dropped', async () => {
+    online(true);
+    score('u1');
+    sends.score.mockResolvedValue({ success: false, error: 'x', notWriter: true });
+    expect(await run()).toBe(false);
+    expect(asked).toHaveBeenCalledWith({ messages: 0, scores: 1, waiting: 1 });
+    expect(readKept(keptKey('u1', 'p1'))).toHaveLength(1);
   });
 
   it('a send that hangs is given up on after a few seconds, and then it asks', async () => {

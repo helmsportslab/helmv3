@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { sendGolfMessage, markGolfMessagesAsRead, updateGolfMessage, deleteGolfMessage, getGolfActiveTeamConversationIds, getGolfConversationParticipantIdentities } from '@/app/golf/actions/messages';
+import { isSignedInAs } from '@/lib/golf/signed-in-as';
 import { isTransientNetworkErrorMessage, withOneTransportRetry } from '@/lib/transient-network-error';
 import type { GolfMessageRow } from '@/lib/types';
 import { logError } from '@/lib/error-logging';
@@ -545,9 +546,10 @@ export type OutboxPhase = 'sending' | 'sent' | 'refused' | 'waiting';
 /**
  * How a drain ended: `done` (nothing left waiting it could send), `offline` (the device says so; the next `online` event
  * drains), or `stalled` (a send failed on the wire with the device saying it is online, as WKWebView's "Load failed"
- * does while the radio comes back; the caller drains again after DRAIN_BACKOFF_MS).
+ * does while the radio comes back; the caller drains again after DRAIN_BACKOFF_MS), or `not-theirs` (someone else is signed
+ * in on this browser now, or nobody: what waits stays its writer's, and goes the next time the app opens as them).
  */
-export type DrainOutcome = 'done' | 'offline' | 'stalled';
+export type DrainOutcome = 'done' | 'offline' | 'stalled' | 'not-theirs';
 
 /** MSG-1: the waits before draining again after a stalled drain; the last repeats. An `online` event starts over. */
 export const DRAIN_BACKOFF_MS = [2_000, 5_000, 15_000, 30_000] as const;
@@ -560,14 +562,17 @@ const outboxPhase: OutboxListener = (entry, phase) => outboxListeners.forEach((l
 /** One drain at a time on this page: a second call (signal back, Send now, a new send) waits behind the one running. */
 let drainChain: Promise<unknown> = Promise.resolve();
 
-function sendOutboxEntry(e: OutboxEntry) {
-  // The same three call shapes as a send from the composer (sendMessage below).
-  return e.notifyAnyway
-    ? sendGolfMessage(e.conversationId, e.content, e.id, e.replyToId ?? null, { notifyAnyway: true })
-    : e.replyToId
-      ? sendGolfMessage(e.conversationId, e.content, e.id, e.replyToId)
-      : sendGolfMessage(e.conversationId, e.content, e.id);
+/**
+ * The one way a message leaves this page, whoever starts it (the composer, Try again, the outbox): with the person who
+ * wrote it, so the server refuses it when anyone else is signed in by the time it arrives.
+ */
+function sendAs(writerId: string | null | undefined, m: Pick<OutboxEntry, 'id' | 'conversationId' | 'content' | 'replyToId' | 'notifyAnyway'>) {
+  return sendGolfMessage(m.conversationId, m.content, m.id, m.replyToId ?? null, {
+    ...(writerId ? { writerId } : {}),
+    ...(m.notifyAnyway ? { notifyAnyway: true } : {}),
+  });
 }
+const heldForWriter = (result: unknown): boolean => (result as { notWriter?: boolean } | null | undefined)?.notWriter === true;
 
 /**
  * MSG-1: send the signed-in user's waiting messages, oldest first, each under the id it was written with. Running one
@@ -577,7 +582,8 @@ function sendOutboxEntry(e: OutboxEntry) {
  * leaves the retry to the person, 71501): the drain stops there, so nothing overtakes it, and the caller tries again
  * after a backoff. Only a refusal (the server answered no) is kept as Not delivered for its thread to show. The open
  * thread hears of each one (`outboxListeners`), because the shell drains too, from any page. Only `userId`'s own outbox
- * is read: a list another person left on this device never sends.
+ * is read: a list another person left on this device never sends. The page can outlive its session, so who is signed in
+ * is checked again before each one, here and by the server.
  */
 export function drainMessageOutbox(userId: string | null | undefined): Promise<DrainOutcome> {
   if (!userId) return Promise.resolve('done');
@@ -588,10 +594,15 @@ export function drainMessageOutbox(userId: string | null | undefined): Promise<D
       const next = waitingEntries(userId).find((e) => !tried.has(e.id));
       if (!next) return 'done';
       tried.add(next.id);
+      if (!(await isSignedInAs(userId))) return 'not-theirs';
       outboxPhase(next, 'sending');
       let phase: OutboxPhase;
       try {
-        const result = await withOneTransportRetry(() => sendOutboxEntry(next), SEND_TRANSPORT_RETRY_DELAY_MS);
+        const result = await withOneTransportRetry(() => sendAs(userId, next), SEND_TRANSPORT_RETRY_DELAY_MS);
+        if (heldForWriter(result)) {
+          outboxPhase(next, 'waiting');
+          return 'not-theirs';
+        }
         phase = result && result.success && !('error' in result && result.error) ? 'sent' : 'refused';
       } catch (error) {
         const onWire = isTransientNetworkErrorMessage(error instanceof Error ? error.message : String(error));
@@ -1536,11 +1547,7 @@ export function useGolfMessages(
       // reports it back as the success it is (see sendMessage/action's 23505
       // handling) instead of creating a second, duplicate row.
       const result = await withOneTransportRetry(
-        () => notifyAnyway
-          ? sendGolfMessage(conversationId, content, optimisticId, replyToId ?? null, { notifyAnyway: true })
-          : replyToId
-            ? sendGolfMessage(conversationId, content, optimisticId, replyToId)
-            : sendGolfMessage(conversationId, content, optimisticId),
+        () => sendAs(currentUserIdRef.current, { id: optimisticId, conversationId, content, replyToId: replyToId ?? null, notifyAnyway }),
         SEND_TRANSPORT_RETRY_DELAY_MS,
       );
 
@@ -1604,11 +1611,7 @@ export function useGolfMessages(
 
     try {
       const result = await withOneTransportRetry(
-        () => target.notify_anyway === true
-          ? sendGolfMessage(conversationId, target.content, messageId, target.reply_to_id ?? null, { notifyAnyway: true })
-          : target.reply_to_id
-            ? sendGolfMessage(conversationId, target.content, messageId, target.reply_to_id)
-            : sendGolfMessage(conversationId, target.content, messageId),
+        () => sendAs(currentUserIdRef.current, { id: messageId, conversationId, content: target.content, replyToId: target.reply_to_id ?? null, notifyAnyway: target.notify_anyway === true }),
         SEND_TRANSPORT_RETRY_DELAY_MS,
       );
       if (!result || !result.success || ('error' in result && result.error)) {

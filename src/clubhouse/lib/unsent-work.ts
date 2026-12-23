@@ -82,7 +82,9 @@ async function sendScores(keys: readonly string[], userId: string): Promise<void
   for (const key of keys) {
     const planId = key.slice(`${CH_KEPT_PREFIX}${userId}:`.length);
     await sendKeptScores(key, async ({ blockId, drillId, playerId, value, keptAt }) => {
-      const r = await recordDrillScore({ planId, blockId, drillId, playerId, value, keptAt, sentAt: Date.now() });
+      const r = await recordDrillScore({ planId, blockId, drillId, playerId, value, keptAt, sentAt: Date.now(), writerId: userId });
+      // Someone else is signed in by now: it stays here for its writer, like one with no signal.
+      if (!r.success && r.notWriter) return { status: 'offline' };
       return r.success ? { status: 'sent', id: r.id } : { status: 'refused', error: r.error ?? 'Couldn’t save the score.' };
     });
   }

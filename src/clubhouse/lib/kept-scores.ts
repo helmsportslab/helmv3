@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { isSignedInAs } from '@/lib/golf/signed-in-as';
 
 /**
  * Practice F5 scores kept on this phone (PRAC-5, owner pick A, 3 Dec 2026). A coach on the range saves a score with no
@@ -8,9 +9,9 @@ import { useSyncExternalStore } from 'react';
  * first, instead of a toast and a lost number.
  *
  * - **Whose:** kept under the signed-in person's user id and the plan (`ch-kept-scores:v1:<user>:<plan>`), so on a shared
- *   phone one coach never sends another's. With no user id nothing is kept (the save fails as it always did). Every
- *   sign-out sweeps every kept score on the device (`clearAllKeptScores`, from `chEndSession`). This follows the pattern
- *   of the local drafts in #2756 (`use-local-draft.ts`), which is not on main yet.
+ *   phone one coach never sends another's. With no user id nothing is kept (the save fails as it always did). A
+ *   sign-out sends that person's first, asks about what can't go and then forgets it; a session that runs out leaves it
+ *   here for them (`unsent-work.ts`). Each is sent only while the person who entered it is the one signed in.
  * - **What:** one score per block, drill and player: entering again replaces the kept one, as the server's entry does.
  * - **Where:** this device's localStorage only. Nothing is sent anywhere but `recordDrillScore`.
  * - **Failures:** private mode, a full quota or bad JSON read as "nothing kept"; a refused write keeps nothing, and the
@@ -55,6 +56,9 @@ export function keptKey(userId: string | null | undefined, planId: string | null
   if (!userId || !planId || planId === 'preview') return null;
   return `${CH_KEPT_PREFIX}${userId}:${planId}`;
 }
+
+/** Whose scores a key holds. */
+const keptBy = (key: string): string => key.slice(CH_KEPT_PREFIX.length).split(':')[0] ?? '';
 
 const valid = (s: unknown): s is KeptScore => {
   const k = s as Partial<KeptScore> | null;
@@ -108,7 +112,7 @@ export function dropKept(key: string | null, score: Pick<KeptScore, 'blockId' | 
   if (list.some((k) => same(k, score))) writeKept(key, list.filter((k) => !same(k, score)));
 }
 
-/** Every kept score on this device, whoever kept it: sign-out calls this, so the next person on the phone sends none. */
+/** Every kept score on this device, whoever kept it. For tests: a sign-out forgets one person's (`forgetTypedWork`). */
 export function clearAllKeptScores(): void {
   const s = store();
   if (!s) return;
@@ -163,15 +167,18 @@ let sending = new Set<string>();
 
 /**
  * Sends a plan's kept scores, oldest first, through `send` (the same `recordDrillScore` call a save makes). Stops at the first
- * that still has no signal and keeps it and the rest. Answers what was sent, so the page can show the scores as saved.
+ * that still has no signal and keeps it and the rest, and so it does when the person in `key` is no longer the one signed in
+ * (another tab, a session that ran out), asked before each score. Answers what was sent, so the page can show the scores as saved.
  * One run a key at a time: a second call while one is out answers nothing.
  */
 export async function sendKeptScores(key: string | null, send: (score: KeptScore) => Promise<KeptSend>): Promise<Array<KeptScore & { id: string }>> {
   if (!key || sending.has(key)) return [];
   sending = new Set(sending).add(key);
   const sent: Array<KeptScore & { id: string }> = [];
+  const writer = keptBy(key);
   try {
     for (const score of readKept(key)) {
+      if (!(await isSignedInAs(writer))) break;
       const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
       if (r.status === 'offline') break;
       // Entered again or cleared while this one was out: the newer entry stands, so this one is only dropped if unchanged.
