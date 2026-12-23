@@ -21,7 +21,6 @@ import { composeEmail, isHtmlBody } from '@/lib/crm/compose-email';
 import { buildGmailComposeUrl, LONGEST_LINK } from '@/lib/crm/gmail-compose';
 import { tagsIn, type Recipient } from '@/lib/crm/merge-tags';
 import { withFix } from '@/lib/crm/spam-compliance';
-import { STARTERS } from '@/lib/crm/starter-templates';
 import { cn } from '@/lib/utils';
 import { CRM_DANGER_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS, isSuppressedEmailStatus } from '../../page-contracts';
 import { daysAgo } from '../coaches/coach-words';
@@ -34,7 +33,7 @@ import { CrmDialog, CrmField } from '../shell/CrmDialog';
 import { CrmNotice } from '../shell/CrmNotice';
 import { countToFix, EmailChecks } from '../templates/EmailChecks';
 import { EmailPreview } from '../templates/EmailPreview';
-import { TemplateOptions } from '../templates/TemplateOptions';
+import { ReadyOptions, TemplateOptions } from '../templates/TemplateOptions';
 import { CoachHistory } from '../timeline/CoachHistory';
 import { morningIn } from '../today/today-plan';
 import { useEmailKit, type WriteRequest } from './email-kit';
@@ -271,9 +270,7 @@ export function WriteDialog({ requests, enrollments, signs, onSent, onClose }: {
             <NativeSelect id="write-from" value={choice} onChange={(e) => change({ choice: e.target.value, own: null, before: letter.own ?? letter.before })}>
               <optgroup label="Fits them now"><option value={readyId(fits)}>{fits.name}</option></optgroup>
               <TemplateOptions templates={templates.data} />
-              <optgroup label="Ready-written">
-                {STARTERS.filter((s) => s !== fits).map((s) => <option key={s.id} value={readyId(s)}>{s.name}</option>)}
-              </optgroup>
+              <ReadyOptions except={fits} />
               <option value="">A blank email</option>
             </NativeSelect>
           </CrmField>

@@ -157,6 +157,8 @@ export type TimelineSource =
   | 'demo_request'
   // crm_booking_opens: they opened the page to book a time, from our own link.
   | 'booking_open'
+  // crm_demo_opens: they opened their own link to the live demo. Going in is demo_session.
+  | 'demo_open'
   | 'app_mail';
 
 export interface TimelineItem {

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const styles = join(__dirname, '..', '..', '..', 'styles');
 const auth = readFileSync(join(styles, 'auth.css'), 'utf8');
 const tokens = readFileSync(join(styles, 'auth-tokens.css'), 'utf8');
-const glass = auth.slice(auth.indexOf("Sign in's glass (owner"));
+const glass = auth.slice(auth.indexOf('s glass (owner'));
 
 describe('sign in glass', () => {
   it('is the Liquid Glass material, and only where a backdrop filter exists', () => {
