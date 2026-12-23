@@ -33,7 +33,7 @@ import { Input, Textarea } from '../../../ui/Input';
  */
 
 /** A number field's text as a figure, or null when empty; NaN when it isn't a number. */
-const figure = (text: string): number | null => (text.trim() === '' ? null : Number(text.replace(',', '.')));
+export const figure = (text: string): number | null => (text.trim() === '' ? null : Number(text.replace(',', '.')));
 
 function Problem({ problem, field, id }: { problem: ChHoursProblem<string> | null; field: string; id?: string }) {
   if (problem?.field !== field) return null;

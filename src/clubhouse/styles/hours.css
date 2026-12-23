@@ -100,6 +100,20 @@
   font: var(--ch-type-callout);
   color: var(--ch-text-primary);
 }
+.ch-hrs-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-1);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-ask .ch-input {
+  width: calc(64 * var(--ch-type-k));
+}
+.ch-hrs-ask .is-error {
+  flex-basis: 100%;
+}
 .ch-hrs-note.is-warn {
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
@@ -170,6 +184,9 @@
   font: var(--ch-type-footnote);
   white-space: nowrap;
   color: var(--ch-text-tertiary);
+}
+.ch-hrs-pc__f {
+  display: block;
 }
 .ch-hrs-td {
   min-width: 36px;

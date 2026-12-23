@@ -110,6 +110,7 @@ refuses it as well (60806).
 | ACT-P006-SEED-NEW-EVENT* | `?new=1` (`&with=`, `&type=`) from another page | `initialNew`, `initialWith`, `initialType` | — | — | seeds 60103 |
 | ACT-P006-REVIEW-OVERLAP* | Review (event panel, Summary), then Review new time or Keep as is | `Overlap`, `ctx.onEdit(event, proposal)` | — | — | overlap 61002 |
 | ACT-P006-HOURS-LIMITS* | Practice hours › the limits sheet › Save | `save` (`calendar.hours.saveLimits`) in `hours/sheets.tsx#LimitsSheet` | `saveHoursSettings` (`actions/hours.ts`) | golf_team_hours_settings | validation 60580 · lands 60980 · fails 60680 |
+| ACT-P006-HOURS-STANDARD* | Practice hours › the no times note › hours › Count it / Count them | `calendar.hours.saveStandard` in `hours/UntimedAsk.tsx` | `saveHoursSettings` (`actions/hours.ts`) | golf_team_hours_settings | validation CH-6180 · fails CH-6080 |
 | ACT-P006-HOURS-ADJUST* | Practice hours › an event › how it counts › Save | `save` (`calendar.hours.saveAdjustment`) in `hours/sheets.tsx#AdjustSheet` | `saveHoursAdjustment` (`actions/hours.ts`) | golf_hours_adjustments | validation 60581 · lands 60981 · fails 60681 |
 | ACT-P006-HOURS-EXPORT | Practice hours › Export | `ExportButton` in `PracticeHours` | `hoursCsv` (`hours/model.ts`) | a CSV file on the device | lands 60982 · fails 60682 |
 

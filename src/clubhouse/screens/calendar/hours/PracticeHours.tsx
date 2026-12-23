@@ -20,9 +20,10 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
-import { draftHours, hoursCell, hoursCsv, sharedWords, shortDay, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
+import { draftHours, FORMER_LABEL, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
 import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, SEGMENT_LABEL, type ChHoursLimits } from './rules';
 import { AdjustSheet, LimitsSheet } from './sheets';
+import { UntimedAsk } from './UntimedAsk';
 import { WeekFigure } from './WeekFigure';
 
 /**
@@ -134,7 +135,7 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
                 {/* L-070: the class under the name, so the name has the column's width and the class never wraps beside it. */}
                 <span className="ch-hrs-who__t">
                   <span className="ch-hrs-who__n">{r.name}</span>
-                  {r.year && <span className="ch-hrs-who__y">{r.year}</span>}
+                  {(r.former || r.year) && <span className="ch-hrs-who__y">{r.former ? FORMER_LABEL[r.former] : r.year}</span>}
                 </span>
               </span>
               {r.days.map((d) => (
@@ -169,7 +170,10 @@ function HoursList({ week, self }: { week: ChHoursWeek; self: boolean }) {
         <li key={r.id} className={'ch-hrs-pc' + (r.flags.length ? ' is-flagged' : '')}>
           <div className="ch-hrs-pc__h">
             {!self && <Avatar name={r.name} id={r.id} size="sm" />}
-            <span className="ch-hrs-pc__n">{self ? 'Your week' : r.name}</span>
+            <span className="ch-hrs-pc__n">
+              {self ? 'Your week' : r.name}
+              {r.former && <span className="ch-hrs-who__y ch-hrs-pc__f">{FORMER_LABEL[r.former]}</span>}
+            </span>
             <span className={'ch-hrs-pc__wk ch-num' + (r.flags.some((f) => f.kind === 'week') ? ' is-warn' : '')}>
               <WeekFigure key={week.days[0]} r={r} limits={week.limits} weekOf={week.days[0] ?? ''} bar />
             </span>
@@ -463,9 +467,12 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
               </b>
               <span>
                 {canSave
-                  ? 'Figures marked + leave those hours out. Add times on the calendar, set hours for the event with Change, or set a standard for untimed practices in Limits.'
+                  ? 'Figures marked + leave those hours out. Add times on the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.'
                   : 'Figures marked + leave those hours out until times are added.'}
               </span>
+              {canSave && data.untimedHours == null && (
+                <UntimedAsk teamId={data.teamId} settings={data.settings} usual={usualPractice(data.events)} count={week.noTimes.length} onSaved={refresh} />
+              )}
             </div>
           )}
 

@@ -5,8 +5,9 @@ import { loadCalendar } from './calendar';
 import { loadAttendanceCounts } from './attendance-counts';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { addDays, type ChCalPerson } from '../screens/calendar/model';
-import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark } from '../screens/calendar/hours/model';
+import { addDays } from '../screens/calendar/model';
+import { classYearLabel, fullName } from './season';
+import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark, type ChHoursPerson } from '../screens/calendar/hours/model';
 import type { ChHoursSettings } from '../screens/calendar/hours/rules';
 import { loadHoursSettings, type ChHoursSettingsFrom } from './hours-settings';
 import { adjustmentFromRow, hoursTables, isHoursStoreMissing, type HoursAdjustmentRow } from '@/lib/golf/practice-hours';
@@ -57,7 +58,8 @@ export interface ChHoursData {
    */
   settingsError: boolean;
   events: ChHoursEventIn[];
-  people: ChCalPerson[];
+  /** The active roster, plus anyone off it now who attendance has at one of the week's events (CAL-C22). */
+  people: ChHoursPerson[];
   marks: Record<string, Record<string, ChHoursMark>>;
   adjustments: Record<string, ChHoursAdjustment>;
   eventsError: boolean;
@@ -75,6 +77,33 @@ function markOf(row: { attendance_status: string | null; checked_in: boolean | n
 }
 
 export { loadHoursSettings, type ChHoursSettingsRead } from './hours-settings';
+
+type FormerRow = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null; is_test: boolean | null };
+
+/**
+ * The people a week's attendance has who aren't on the active roster now (CAL-C22): without them a past week drops their
+ * hours the day they leave. The roster keeps no leave date, so a mark is the only proof they were there. Someone whose
+ * name this coach can't read any more is still a row, "Former player", so the week's hours are never quietly short.
+ */
+async function loadFormer(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, ids: string[], timezone: string): Promise<{ people: ChHoursPerson[]; error: { message: string } | null }> {
+  if (!ids.length) return { people: [], error: null };
+  const [players, members] = await Promise.all([
+    sb.from('golf_players').select('id, first_name, last_name, graduation_year, is_test').in('id', ids),
+    sb.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'inactive').in('player_id', ids),
+  ]);
+  const error = players.error ?? members.error;
+  if (error) return { people: [], error };
+  const byId = new Map(((players.data ?? []) as FormerRow[]).map((p) => [p.id, p]));
+  const inactive = new Set((members.data ?? []).map((m) => m.player_id));
+  const people = ids
+    .filter((id) => !byId.get(id)?.is_test)
+    .map((id): ChHoursPerson => {
+      const p = byId.get(id);
+      return { id, name: p ? fullName(p) : 'Former player', year: p ? classYearLabel(p.graduation_year, undefined, timezone) : null, former: inactive.has(id) ? 'inactive' : 'left' };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { people, error: null };
+}
 
 export async function loadHours(input: {
   role: 'coach' | 'player';
@@ -133,6 +162,18 @@ export async function loadHours(input: {
       (marks[r.event_id] ??= {})[r.player_id] = m;
     }
   }
+  // Marked there and off the roster now: a coach's page only, and never on a guess when the roster itself didn't load.
+  const listed = new Set(cal.people.map((p) => p.id));
+  const weekIds = new Set(shown.filter((e) => days.includes(e.date)).map((e) => e.id));
+  const gone =
+    input.role === 'coach' && !cal.membersError
+      ? [...new Set(Object.entries(marks).flatMap(([eventId, by]) => (weekIds.has(eventId) ? Object.keys(by).filter((id) => by[id] !== 'no_show' && !listed.has(id)) : [])))]
+      : [];
+  const former = await loadFormer(sb, input.teamId, gone, cal.timezone);
+  if (former.error) {
+    chLogServer('hours', 'former', former.error, 'calendar');
+    partial = true;
+  }
   if (counts?.kind === 'error') chLogServer('hours', 'counts', counts.error, 'calendar');
 
   const adjustments: Record<string, ChHoursAdjustment> = {};
@@ -181,7 +222,7 @@ export async function loadHours(input: {
     storeMissing,
     settingsError,
     events,
-    people: cal.people,
+    people: [...cal.people, ...former.people],
     marks,
     adjustments,
     eventsError: cal.eventsError,

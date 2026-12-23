@@ -818,6 +818,22 @@ export function seedWindow(events: ChCalEvent[], people: string[], date: string,
   return firstFree(date === now.date ? now.hour : 9) ?? firstFree(7) ?? [15.5, 17.5];
 }
 
+/**
+ * The times a new practice opens on: the team's last practice before `date` that had them, when everyone invited is free
+ * then and the time hasn't passed (CAL-C18). Null when there is none, so the first free window stands.
+ */
+export function lastPracticeWindow(events: ChCalEvent[], people: string[], date: string, now: { date: string; hour: number }): [number, number] | null {
+  const last = events
+    .filter((e) => e.type === 'practice' && !e.cancelled && !e.allDay && !e.span && e.date < date && e.start != null && e.end != null && e.end > e.start)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start! - b.start!)
+    .at(-1);
+  if (!last) return null;
+  const win: [number, number] = [last.start!, last.end!];
+  if (date === now.date && win[0] < now.hour) return null;
+  const busy = [...people.flatMap((p) => timedFor(events, p, date)), ...coachBlocksOn(events, date)];
+  return busy.some((b) => overlaps(win, [b.start!, b.end!])) ? null : win;
+}
+
 export const hhmmToHour = (t: string | null): number | null => {
   if (!t) return null;
   const [h, m] = t.split(':').map(Number);

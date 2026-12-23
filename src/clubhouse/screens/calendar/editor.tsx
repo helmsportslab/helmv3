@@ -30,7 +30,7 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
-import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
 import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
 import { useFreeDates } from './use-free-dates';
 import type { checkFreeDates } from '../../data/free-dates';
@@ -399,12 +399,15 @@ export function EventEditor({
         : (() => {
             const date = seed.date ?? today;
             const invited = seed.invite ? seed.invite.filter((id) => people.some((p) => p.id === id)) : people.map((p) => p.id);
+            const type = seed.type ?? ('practice' as ChCalType);
+            const now = { date: today, hour: nowHour ?? 0 };
             return {
               title: '',
-              type: seed.type ?? ('practice' as ChCalType),
+              type,
               date,
-              // CAL-8: a window drawn on the week is the new event's; otherwise the first free one.
-              win: seed.proposal ?? seedWindow(events, invited, date, { date: today, hour: nowHour ?? 0 }),
+              // CAL-8: a window drawn on the week is the new event's; otherwise a practice takes the last one's times
+              // (CAL-C18), and failing that the first free window.
+              win: seed.proposal ?? (type === 'practice' ? lastPracticeWindow(events, invited, date, now) : null) ?? seedWindow(events, invited, date, now),
               allDay: false,
               loc: '',
               notes: '',
@@ -1029,6 +1032,9 @@ export function EventEditor({
               <p className={'ch-field__help' + (timeError ? ' is-error' : '')} data-ch-code={timeError ? 'CH-6102' : undefined}>
                 {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : `${minutes} min`}
               </p>
+            )}
+            {allDay && (type === 'practice' || type === 'qualifier' || type === 'meeting') && (
+              <p className="ch-field__help">With no times, this adds nothing to practice hours unless you set a standard there.</p>
             )}
             <div className="ch-ed__opts">
               <label className="ch-switch">

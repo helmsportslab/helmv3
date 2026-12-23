@@ -78,10 +78,18 @@ export interface ChHoursFlag {
   check?: boolean;
 }
 
+/** Someone on the hours page who is off the active roster now: taken off the team, or marked inactive (CAL-C22). */
+export type ChHoursFormer = 'left' | 'inactive';
+export type ChHoursPerson = ChCalPerson & { former?: ChHoursFormer };
+/** The words beside their name. No date: the roster doesn't keep the day someone left. */
+export const FORMER_LABEL: Record<ChHoursFormer, string> = { left: 'No longer on the team', inactive: 'Inactive now' };
+
 export interface ChHoursRow {
   id: string;
   name: string;
   year: string | null;
+  /** Off the active roster now: only the events they were marked at count for them. */
+  former?: ChHoursFormer;
   days: ChHoursDay[];
   total: number;
   off: number;
@@ -148,6 +156,19 @@ function length(e: ChHoursEventIn): number | null {
 }
 
 /**
+ * How long this week's practices with times usually ran (the middle one), to start the question about the ones without
+ * (CAL-C18). Null when none had times: the coach writes the figure, the page never makes one up.
+ */
+export function usualPractice(events: readonly ChHoursEventIn[]): number | null {
+  const ran = events
+    .filter((e) => e.type === 'practice' && !e.cancelled)
+    .map(length)
+    .filter((h): h is number => h != null)
+    .sort((a, b) => a - b);
+  return ran[Math.floor((ran.length - 1) / 2)] ?? null;
+}
+
+/**
  * A player's day, added up so time spent at two events counts once. `add` takes the day's events in start order and
  * gives back the item as it adds: only what it ran outside the events before it, and the event it shares time with.
  * Only an event that counts what it ran has real times; a set figure adds as it is and shares nothing.
@@ -196,6 +217,7 @@ function draftEntry(
   e: ChHoursEventIn,
   ctx: {
     roster: readonly string[];
+    former: readonly string[];
     marks: Record<string, Record<string, ChHoursMark>>;
     adjustments: Record<string, ChHoursAdjustment>;
     limits: ChHoursLimits;
@@ -206,7 +228,9 @@ function draftEntry(
   },
 ): Drafted {
   const adj = ctx.adjustments[e.id] ?? null;
-  const who = whoCounts(e, ctx.roster, ctx.marks[e.id]);
+  // Someone off the roster now counts where attendance has them there, never from an invitation: they may have left before it.
+  const was = ctx.former.filter((id) => ctx.marks[e.id]?.[id] === 'present' || ctx.marks[e.id]?.[id] === 'late');
+  const who = [...whoCounts(e, ctx.roster, ctx.marks[e.id]), ...was];
   const key = `${e.id}:${e.date}`;
   const when: ChHoursWhen = { allDay: e.allDay, start: e.start, end: e.end, date: e.date, span: e.span };
   const base = { key, eventId: e.id, title: e.title, type: e.type, when };
@@ -294,7 +318,7 @@ function playerLine(line: ChHoursLine, row: ChHoursRow, rsvp: ChHoursEventIn['rs
 export function draftHours(input: {
   days: readonly string[];
   events: readonly ChHoursEventIn[];
-  people: readonly ChCalPerson[];
+  people: readonly ChHoursPerson[];
   roster?: readonly string[];
   marks?: Record<string, Record<string, ChHoursMark>>;
   adjustments?: Record<string, ChHoursAdjustment>;
@@ -305,7 +329,8 @@ export function draftHours(input: {
   viewer?: 'coach' | 'player';
 }): ChHoursWeek {
   const { days, limits } = input;
-  const roster = input.roster ?? input.people.map((p) => p.id);
+  const former = input.people.filter((p) => p.former).map((p) => p.id);
+  const roster = input.roster ?? input.people.filter((p) => !p.former).map((p) => p.id);
   const inWeek = new Set(days);
   const tournamentStarts = new Map<string, ChHoursEventIn[]>();
   for (const e of input.events) {
@@ -316,6 +341,7 @@ export function draftHours(input: {
   }
   const ctx = {
     roster,
+    former,
     marks: input.marks ?? {},
     adjustments: input.adjustments ?? {},
     limits,
@@ -432,7 +458,7 @@ export function draftHours(input: {
         bylaw: by('dayOff'),
       });
     }
-    return { id: p.id, name: p.name, year: p.year, days: dayRows, total, off, flags };
+    return { id: p.id, name: p.name, year: p.year, ...(p.former && { former: p.former }), days: dayRows, total, off, flags };
   });
 
   const sharing = new Map(rows.flatMap((r) => r.days.flatMap((d) => d.items.flatMap((i) => (i.sharedWith ? [[i.key, i.sharedWith] as const] : [])))));
@@ -492,6 +518,7 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
   const rows: ChCsvValue[][] = [];
   const first = week.days[0]!;
   for (const r of week.rows) {
+    const name = r.former ? `${r.name} (${FORMER_LABEL[r.former].toLowerCase()})` : r.name;
     for (const d of r.days) {
       const what = d.items
         .filter((i) => i.rule !== 'absorbed' || i.type === 'tournament')
@@ -502,10 +529,10 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
         .map((f) => f.text)
         .concat(d.unknown ? ['An event that day has no times, so its hours aren’t counted'] : [])
         .join('; ');
-      rows.push([first, r.name, r.year, d.date, dowOf(d.date), csvRound(d.hours, 2), what || null, d.off, warnings || null]);
+      rows.push([first, name, r.year, d.date, dowOf(d.date), csvRound(d.hours, 2), what || null, d.off, warnings || null]);
     }
     const weekly = r.flags.filter((f) => f.date == null).map((f) => f.text);
-    rows.push([first, r.name, r.year, null, 'Week', csvRound(r.total, 2), null, r.off, weekly.join('; ') || null]);
+    rows.push([first, name, r.year, null, 'Week', csvRound(r.total, 2), null, r.off, weekly.join('; ') || null]);
   }
   if (week.teamFlags.length) {
     const off = week.days.filter((_, i) => week.rows.every((r) => r.days[i]!.off)).length;

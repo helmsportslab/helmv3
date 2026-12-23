@@ -140,7 +140,40 @@ describe('Practice hours · the coach’s week', () => {
     page();
     const note = document.querySelector('[data-ch-code="CH-6381"]')!;
     expect(note.textContent).toContain('Practice at home has no times, so its hours aren’t counted');
-    expect(note.textContent).toContain('set a standard for untimed practices in Limits');
+    expect(note.textContent).toContain('or count each as a standard');
+  });
+
+  it('CH-6381 asks once to count each as a standard, and after yes both all day practices count as it (CAL-C18)', async () => {
+    const user = userEvent.setup();
+    const allDay = (id: string, date: string) => ({ ...PREVIEW_HOURS.events.find((e) => e.type === 'practice')!, id, title: 'Practice', date, start: null, end: null, allDay: true, invitedList: false, people: [], rsvp: {} });
+    const data: Data = { ...PREVIEW_HOURS, untimedHours: null, events: [allDay('a', '2026-11-09'), allDay('b', '2026-11-10')], marks: {}, adjustments: {} };
+    const { unmount } = page(data);
+    const note = document.querySelector<HTMLElement>('[data-ch-code="CH-6381"]')!;
+    expect(note.textContent).toContain('2 events have no times');
+    // No practice this week had times, so the page makes no figure up: the coach writes it.
+    const field = within(note).getByLabelText('Count each as') as HTMLInputElement;
+    expect(field.value).toBe('');
+    await user.type(field, '30');
+    await user.click(within(note).getByRole('button', { name: 'Count them' }));
+    expect((await within(note).findByRole('alert')).textContent).toMatch(/hours/i);
+    expect(saveSettings).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, '2.5');
+    await user.click(within(note).getByRole('button', { name: 'Count them' }));
+    await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({ teamId: data.teamId, settings: data.settings, untimedHours: 2.5 }));
+    unmount();
+    page({ ...data, untimedHours: 2.5 });
+    expect(document.querySelector('[data-ch-code="CH-6381"]')).toBeNull();
+    expect(cells('Ava Lindqvist')[7]).toBe('5 of 20');
+    expect(screen.getAllByText(/No times: counts your 2\.5-hour standard/)).toHaveLength(2);
+  });
+
+  it('CH-6381 starts the question from what this week’s other practices ran, and never asks a player', () => {
+    const { unmount } = page({ ...PREVIEW_HOURS, untimedHours: null });
+    expect((screen.getByLabelText('Count it as') as HTMLInputElement).value).toBe('3.5');
+    unmount();
+    page({ ...PREVIEW_HOURS_PLAYER, untimedHours: null });
+    expect(screen.queryByRole('button', { name: /^Count (it|them)$/ })).toBeNull();
   });
 
   it('CH-6082 60982 exports the week: a row a player a day and a row for the week, as the page drafts it', async () => {
