@@ -2351,8 +2351,10 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-states.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-unflagged.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-22-closed-row-names-no-panel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-22-closed-waits-for-the-coach.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-23-places-and-closing.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P010-hub/DESIGN.md` | current | - | - | - | - |
@@ -2581,6 +2583,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-lost-work-and-missing-penalty.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-open-round-on-home.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-no-signal-and-forgotten-shot.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-qualifier-round-by-course.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-rounds-read-true.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |

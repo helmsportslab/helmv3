@@ -18,9 +18,9 @@ import { useRefresh } from '../../lib/use-refresh';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref } from '../../shell/nav';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { boardCaption, dayLabel, plural, positionLabel, sampleNote, shortRange, viewerSelection, type ChQRound, type ChQRow, type ChQStatus } from './model';
+import { boardCaption, closedNote, dayLabel, plural, positionLabel, sampleNote, SAVED_LABEL, shortRange, viewerSelection, type ChQRound, type ChQRow, type ChQStatus } from './model';
 import { PrintHead } from './PrintHead';
-import { MixedRounds, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
+import { MixedRounds, OtherCourses, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import type { LiveFeedView } from './live';
 import type { LiveLane } from '../../live/model';
@@ -97,6 +97,7 @@ export function QualifierDetailPhone({
   seenHint?: string | null;
 }) {
   const coach = data.role === 'coach';
+  const closed = closedNote(coach, data.selectionState);
   // The squad is the coach's to manage until it is confirmed.
   const manage = data.selectionState !== 'selected';
   // Past its last day and still open (the pill reads "Waiting on n rounds" or "Past last day"): closing it is now a job
@@ -155,6 +156,18 @@ export function QualifierDetailPhone({
     ],
   ];
 
+  // The confirmed squad and the players out now: above the board for a player, under it on the coach's board.
+  const squad = data.selectionState === 'selected' && (
+    <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
+      <Selections data={data} status={status} topScore={topScore} />
+    </SectionBoundary>
+  );
+  const live = (
+    <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
+      <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
+    </SectionBoundary>
+  );
+
   const below = (
     <>
       {/* The page's own keys are the jobs of the day. Edit is said once, in the bar's sheet with the other actions: on the
@@ -179,8 +192,8 @@ export function QualifierDetailPhone({
         <div className="ch-qf-note" data-ch-code="CH-09901">
           <Icon icon={Lock} size={16} />
           <p>
-            <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b>
-            {coach ? 'Players can’t enter or submit rounds in it, including rounds already started, until you reopen it.' : 'These are the final standings.'}
+            <b>{closed.lead}</b>
+            {closed.text}
           </p>
         </div>
       )}
@@ -207,11 +220,7 @@ export function QualifierDetailPhone({
         </dl>
       )}
 
-      {!boardV2 && data.selectionState === 'selected' && (
-        <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
-          <Selections data={data} status={status} topScore={topScore} />
-        </SectionBoundary>
-      )}
+      {!boardV2 && squad}
 
       {/* A player's own rounds, shown off above the board (owner, 2026-10-16); a coach opens anyone's from their row. */}
       {data.role !== 'coach' && (
@@ -220,29 +229,27 @@ export function QualifierDetailPhone({
         </SectionBoundary>
       )}
 
-      {!boardV2 && (
-        <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
-          <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
-        </SectionBoundary>
-      )}
+      {!boardV2 && live}
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
         <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
 
-      {!boardV2 && coach && data.board && (
+      {/* The coach's board leads with the standings (Zones + Race), so the squad and who is out on the course follow it. */}
+      {boardV2 && squad}
+      {boardV2 && live}
+
+      {coach && data.board && (
         <SectionBoundary surface="qualifiers.pairings" label="Next round groups" code="CH-09283">
           <Pairings board={data.board} numRounds={data.numRounds} status={status} />
         </SectionBoundary>
       )}
 
-      {!boardV2 && (
-        <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
-          <Courses data={data} />
-        </SectionBoundary>
-      )}
+      <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
+        <Courses data={data} />
+      </SectionBoundary>
 
-      {!boardV2 && data.rules && (
+      {data.rules && (
         <section className="ch-qf-side" aria-labelledby="ch-qfm-rules">
           <div className="ch-qf-panel__head">
             <div>
@@ -284,8 +291,8 @@ export function QualifierDetailPhone({
 
       {/* Zones + Race (design option 5): the ivory sheet starts under the band, overlapping it by 12px with a 22px top radius, and
           holds everything below it, so the band runs edge to edge from the top bar. Its order is the design's: Manage selections,
-          Leaderboard, widgets, race plot, Insights, zones. Players on the course, the squad, Pairings, Course per round and
-          Scoring rules are today's page and stay off while the flag is on. Flag off: no wrapper, nothing changes. */}
+          Leaderboard, widgets, race plot, Insights, zones, then the squad, players on the course, Pairings, Course per round and
+          Scoring rules. The band already says the status, dates and field, so the closed note and the facts stay off. */}
       {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal
@@ -478,6 +485,7 @@ function Board({
           {announce}
         </p>
         {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+        {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
         <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
@@ -495,6 +503,7 @@ function Board({
       </p>
       <ViewerLineCard board={b} viewerId={data.viewerPlayerId} numRounds={data.numRounds} selection={viewerSelection(data.selectionState, data.selections)} share={data.rulesError ? null : viewerStandingShare(data.id)} />
       {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+      {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
       <div className="ch-qfm-lbhead" aria-hidden="true">
         <span>Pos</span>
         <span>Player</span>
@@ -506,7 +515,7 @@ function Board({
       <ol className="ch-qfm-lb">
         {b.rows.map((r, i) => {
           const me = r.playerId === data.viewerPlayerId;
-          const note = sampleNote(r, b, data.numRounds);
+          const note = [r.saved ? SAVED_LABEL : null, sampleNote(r, b, data.numRounds)].filter(Boolean).join(' · ') || null;
           const by = moved.get(r.playerId) ?? 0;
           // MO-5: a mover across a line says what it means; a player's phone says it on their own row only.
           const crossing = by && (coach || me) ? lineCrossing({ index: i, by, topScore: b.topScore, squad: b.squad, state: r.state, confirmed: data.selectionState === 'selected' }) : null;
@@ -597,7 +606,10 @@ function Board({
                 <b>
                   <span className="ch-qfm-lb__nm">{r.name}</span>
                 </b>
-                <span className="ch-qfm-lb__sub">No rounds submitted</span>
+                <span className="ch-qfm-lb__sub">
+                  <StateBadge state={r.state} />
+                  {r.saved ? `${SAVED_LABEL} · No rounds yet` : r.state ? null : 'No rounds yet'}
+                </span>
               </span>
               <span className="ch-qf-dash">—</span>
               <span className="ch-qfm-lb__thru ch-num">0/{data.numRounds}</span>

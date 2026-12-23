@@ -208,6 +208,7 @@ export async function loadQualifyingWorkspace(
     candidates,
     coach_picks_complete,
     tie_at_cut,
+    tie_rule: rulesRes.rules.tieRule,
     ...(typeof q.num_rounds === 'number'
       ? {
           num_rounds: q.num_rounds,
@@ -271,6 +272,39 @@ export function tieAtCut(candidates: SelectionCandidate[], top_n: number): TieAt
   if (!tied.length) return null;
   const clear = candidates.filter((c) => c.is_top_score_slot && !c.tied_at_cut).length;
   return { places: Math.max(0, top_n - clear), chosen: tied.filter((c) => c.is_top_score_slot).length };
+}
+
+/** Whose place on score changes the moment selection closes, by player. */
+export interface PlacesAtClose {
+  gain: string[];
+  lose: string[];
+  /** On score now, level at the last place then: the coach chooses who keeps it. */
+  tie: string[];
+}
+
+/**
+ * Closing selection re-ranks the field: during play cards are compared like with like, and once closed a card a round
+ * short goes below every full card (Q3). So a place on score can change hands with no golf played. This is that change,
+ * worked out before the coach confirms the step, with the same order the close uses. `exempt` are the players who become
+ * coach's picks as it closes (F-06): theirs is not a place lost, and the place on score they leave goes to the next player.
+ */
+export function placesAtClose(candidates: SelectionCandidate[], opts: { tieRule: QualifierTieRule; top_n: number; exempt: ReadonlySet<string> }): PlacesAtClose {
+  const picks = new Map<string, QualifierSelection>();
+  for (const c of candidates) {
+    if (c.selection?.selection_type === 'coach_pick') picks.set(c.player_id, c.selection);
+    else if (opts.exempt.has(c.player_id)) {
+      picks.set(c.player_id, { qualifier_id: '', player_id: c.player_id, selection_type: 'coach_pick', coach_reasoning: null, selected_at: '', selected_by_user_id: null });
+    }
+  }
+  const now = new Set(candidates.filter((c) => c.is_top_score_slot).map((c) => c.player_id));
+  const then = assignScoreSlots(rankCandidates(candidates, opts.tieRule, true), picks, opts.top_n);
+  const out: PlacesAtClose = { gain: [], lose: [], tie: [] };
+  for (const c of then) {
+    if (c.is_top_score_slot && !now.has(c.player_id)) out.gain.push(c.player_id);
+    else if (now.has(c.player_id) && c.tied_at_cut) out.tie.push(c.player_id);
+    else if (now.has(c.player_id) && !c.is_top_score_slot && !picks.has(c.player_id)) out.lose.push(c.player_id);
+  }
+  return out;
 }
 
 interface RankInput {

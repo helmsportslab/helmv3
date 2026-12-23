@@ -121,6 +121,7 @@ same the Fairway entry runs, so the hint can never disagree with the button.
 | CH-11108 | Adding a course: a step isn't complete | The footer names it ("Enter the course’s name", "Name the tees you’re playing", "A course rating is between 55 and 80", "Hole 1 needs a yardage"); Next waits | `addCourseIssue` | round-setup.test › CH-11108 |
 | CH-11109 | The round's date is after today | "The round’s date can’t be after today" in the dock; the date box is ringed; Start waits | `setupBlocker`, `RoundSetup` | round-setup.test › CH-11109 |
 | CH-11110 | Change round type: every round of the chosen qualifier already holds one of the player's other rounds | "Every round of Fall Qualifier already has one of your rounds in it, so this one can’t be added. Pick another qualifier, or change the round in the wrong slot first." Save waits | `RoundTypeSheet` | round-entry-continue.test › CH-11110 |
+| CH-11111 | New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked | “Round 2 is set for Finley GC, Blue tees. Check with your coach before you start it here.” under the round’s picker; Start still works. The round offered follows the course and tees picked: the open round set for them, else the first still to play, and the player can choose another in “Qualifier round” (shown with more than one round open) | `RoundSetup`, `qualifier-rounds.ts` | qualifier-rounds.test |
 
 ## 112xx Didn't load
 

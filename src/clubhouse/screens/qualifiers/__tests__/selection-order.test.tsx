@@ -12,7 +12,7 @@ vi.mock('@/app/golf/actions/v3/qualifying', () => ({ advanceSelectionState: vi.f
 import '../../../__tests__/dialog-polyfill';
 import type { ChQCandidate, ChQSelectionData } from '../../../data/qualifiers';
 import { ToastProvider } from '../../../ui/Toast';
-import { buildBoard, type ChQEntrant, type ChQRound } from '../model';
+import { buildBoard, closingMovesText, movesAtClose, type ChQEntrant, type ChQRound } from '../model';
 import { QualifierSelection } from '../QualifierSelection';
 import type { ChQSelectionWrites } from '../writes';
 
@@ -146,5 +146,28 @@ describe('Confirm squad saves in the board’s order', () => {
     });
     await user.click(within(dialog).getByRole('button', { name: 'Confirm squad' }));
     await waitFor(() => expect(w.confirm).toHaveBeenCalledWith('q1', ['cy', 'ana', 'dee'], false));
+  });
+});
+
+describe('the question before the standings close says whose place changes (QUAL-C7)', () => {
+  it('works it out from the same rounds: Bea’s short card drops, Cy moves in', () => {
+    const moves = movesAtClose(board(), board('completed'));
+    expect(moves).toEqual({ gain: ['Cy Marsh'], lose: ['Bea Lund'], tied: [] });
+    expect(closingMovesText(moves)).toEqual(['Bea Lund drops out of the places on score.', 'Cy Marsh moves into the places on score.']);
+    expect(closingMovesText(movesAtClose(board('completed'), board('completed')))).toEqual([]);
+  });
+
+  it('is in the Start selecting question, and nothing is added when no place changes', async () => {
+    const user = userEvent.setup();
+    draw({ ...selection('scoring'), atClose: { gain: ['Cy Marsh'], lose: ['Bea Lund'], tied: [], exempt: ['Dee Park'] } }, writes());
+    await user.click(screen.getByRole('button', { name: 'Start selecting' }));
+    const dialog = document.querySelector('[data-ch-code="CH-09503"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Bea Lund drops out of the places on score.');
+    expect(dialog.textContent).toContain('Cy Marsh moves into the places on score.');
+    expect(dialog.textContent).toContain('Dee Park is exempt, so takes a coach’s pick.');
+    cleanup();
+    draw({ ...selection('scoring'), atClose: { gain: [], lose: [], tied: [], exempt: [] } }, writes());
+    await user.click(screen.getByRole('button', { name: 'Start selecting' }));
+    expect(document.querySelector('[data-ch-code="CH-09503"]')!.textContent).not.toContain('What changes');
   });
 });

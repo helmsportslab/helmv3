@@ -203,4 +203,37 @@ describe('Q-114 tie at the cut', () => {
     expect(afterError).toBeNull();
     expect(after).toEqual([]);
   });
+
+  it('why a level player got the place can be added after the place is given, and confirm keeps it', async () => {
+    const sb = buildSb();
+    mockedLoader.mockResolvedValue(tiedWs(true));
+    const give = { qualifier_id: 'q1', player_id: 'p3', user_id: 'u9', give: true };
+    await sb.from('golf_qualifier_selections').insert({ qualifier_id: 'q1', player_id: 'p3', selection_type: 'top_score' });
+    expect((await chooseTiePlace(sb as unknown as Sb, { ...give, reason: '  Better last round ' })).ok).toBe(true);
+    const reasonOf = async () => (await sb.from('golf_qualifier_selections').select('*').eq('player_id', 'p3')).data?.map((r) => (r as Record<string, unknown>).coach_reasoning);
+    expect(await reasonOf()).toEqual(['Better last round']);
+    // Giving the same place again with no reason leaves the one there.
+    expect((await chooseTiePlace(sb as unknown as Sb, give)).ok).toBe(true);
+    expect(await reasonOf()).toEqual(['Better last round']);
+
+    const chosen = tiedWs(true);
+    chosen.candidates[2]!.selection = { qualifier_id: 'q1', player_id: 'p3', selection_type: 'top_score', coach_reasoning: 'Better last round', selected_by_user_id: 'u9', selected_at: '2026-12-01T00:00:00Z' };
+    mockedLoader.mockResolvedValue(chosen);
+    expect((await confirmSelection(sb as unknown as Sb, { qualifier_id: 'q1', user_id: 'u9' })).ok).toBe(true);
+    expect(await reasonOf()).toEqual(['Better last round']);
+  });
+
+  it('saving a reason never gives back a place another coach took away, whenever they took it', async () => {
+    const reason = { qualifier_id: 'q1', player_id: 'p3', user_id: 'u9', give: true, reason: 'Better last round' };
+    const gone = { ok: false, error: 'the place at the cut is no longer theirs' };
+    // Taken back before the save: the standings already show it free.
+    const before = buildSb();
+    mockedLoader.mockResolvedValue(tiedWs(false));
+    expect(await chooseTiePlace(before as unknown as Sb, reason)).toEqual(gone);
+    // Taken back while the save was on its way: read as theirs, gone by the write.
+    const during = buildSb();
+    mockedLoader.mockResolvedValue(tiedWs(true));
+    expect(await chooseTiePlace(during as unknown as Sb, reason)).toEqual(gone);
+    for (const sb of [before, during]) expect((await sb.from('golf_qualifier_selections').select('*').eq('qualifier_id', 'q1')).data).toEqual([]);
+  });
 });

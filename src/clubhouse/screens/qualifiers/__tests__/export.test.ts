@@ -83,6 +83,12 @@ describe('standingsCsv', () => {
     ]);
   });
 
+  it('a pick saved before the squad is confirmed reads as saved', () => {
+    const held = row({ playerId: 'a', name: 'Ava', position: 3, played: 1, saved: true, state: 'bubble', rounds: [rd(1, 74, 2)] });
+    const f = standingsCsv({ name: 'Q', board: { rows: [held], unscored: [] }, numRounds: 1, day: '2026-11-15' });
+    expect(f.rows[0]!.at(-1)).toBe('Picked, not confirmed');
+  });
+
   it('adds a column for a round numbered past the qualifier’s rounds, so no score is dropped', () => {
     const f = standingsCsv({
       name: 'Q',

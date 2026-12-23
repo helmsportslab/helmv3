@@ -12188,6 +12188,17 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90640,
+    "page": "P009",
+    "category": 6,
+    "item": 40,
+    "name": "SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED",
+    "chCode": "CH-09015",
+    "meaning": "Selecting starts, but an exempt player has no pick (F-06)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12340,6 +12351,17 @@
     "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
     "chCode": "CH-09911",
     "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90711,
+    "page": "P009",
+    "category": 7,
+    "item": 11,
+    "name": "COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE",
+    "chCode": "CH-09912",
+    "meaning": "Coach: a round number has a card from another course",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -12638,6 +12660,17 @@
     "name": "REOPEN_THE_SQUAD",
     "chCode": "CH-09506",
     "meaning": "Reopen the squad",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 91106,
+    "page": "P009",
+    "category": 11,
+    "item": 6,
+    "name": "WHY_A_LEVEL_PLAYER_GOT_THE_PLACE",
+    "chCode": "CH-09507",
+    "meaning": "Add or change why a level player got the place (Q-114)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -15071,6 +15104,17 @@
     "name": "CHANGE_ROUND_TYPE_EVERY_ROUND_OF_THE",
     "chCode": "CH-11110",
     "meaning": "Change round type: every round of the chosen qualifier already holds one of the player's other rounds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110512,
+    "page": "P011",
+    "category": 5,
+    "item": 12,
+    "name": "QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE",
+    "chCode": "CH-11111",
+    "meaning": "New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

@@ -67,6 +67,13 @@ describe('New round setup kept for the tab', () => {
     expect(readSetupDraft(key)!.pick).toBeNull();
   });
 
+  it('a kept round that is still open stays; one sent in meanwhile gives way to the next', () => {
+    const q = { ...PREVIEW_SETUP_QUALIFIERS[0]!, nextRound: 1, openRounds: [1, 3], completed: 1 };
+    const kept = { ...form, type: 'qualifier' as const, qualifierId: q.id };
+    expect(restoreSetupDraft({ ...kept, qualifierRound: 3 }, [q])).toMatchObject({ qualifierRound: 3 });
+    expect(restoreSetupDraft({ ...kept, qualifierRound: 2 }, [q])).toMatchObject({ qualifierRound: 1 });
+  });
+
   it('a kept qualifier that is no longer open comes back as a practice round', () => {
     const closed = restoreSetupDraft({ ...form, type: 'qualifier', qualifierId: 'gone', qualifierRound: 2 }, PREVIEW_SETUP_QUALIFIERS);
     expect(closed).toMatchObject({ type: 'practice', qualifierId: null, qualifierRound: null });

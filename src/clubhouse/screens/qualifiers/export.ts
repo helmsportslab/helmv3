@@ -1,6 +1,6 @@
 import { chCsvName, csvRound, type ChCsvFile, type ChCsvValue } from '../../lib/csv';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
-import { STATE_LABEL, type ChQBoard, type ChQRow } from './model';
+import { SAVED_LABEL, STATE_LABEL, type ChQBoard, type ChQRow } from './model';
 
 /**
  * Launch readiness F-02: a qualifier's standings as one spreadsheet, in the board's order (`buildBoard`, the rule the page
@@ -33,7 +33,7 @@ export function standingsCsv(input: {
     r.played,
     ...(anyDropped ? [droppedOf(r)] : []),
     csvRound(r.avg, 1),
-    r.out ? ENTRY_OUT_LABEL[r.out].label : r.missed ? 'Missed a round' : r.state ? STATE_LABEL[r.state].label : null,
+    r.out ? ENTRY_OUT_LABEL[r.out].label : r.missed ? 'Missed a round' : r.saved ? SAVED_LABEL : r.state ? STATE_LABEL[r.state].label : null,
   ];
   return {
     name: chCsvName(input.name, 'standings', input.day),

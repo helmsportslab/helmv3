@@ -8,7 +8,7 @@ import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
 import { formatToPar } from '../../../lib/format';
 import { SerifText } from '../../../ui/SerifText';
-import { plural, shortRange, type ChQStatus } from '../model';
+import { closedNote, plural, shortRange, type ChQStatus } from '../model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { wonBy } from './derive';
 import { useRingTween } from './motion';
@@ -49,6 +49,7 @@ export function BoardV2Head({
 }) {
   const [confirm, setConfirm] = useState(false);
   const coach = data.role === 'coach';
+  const closed = closedNote(coach, data.selectionState);
   const b = data.board;
   const done = status === 'completed';
   const pill = pillOf(status, offline, ended);
@@ -58,7 +59,7 @@ export function BoardV2Head({
   const share = due > 0 ? Math.min(1, submitted / due) : 0;
   const winner = done && b ? b.rows[0] : null;
   const margin = b ? wonBy(b) : null;
-  const made = done && b ? b.rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick') : [];
+  const made = done && b ? [...b.rows, ...b.unscored].filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick') : [];
   const entriesOk = !data.entriesError;
   // The progress ring (design option 5): r 13 on a 32 viewBox drawn at 26 pt, stroke 4.
   const C = 2 * Math.PI * 13;
@@ -150,7 +151,7 @@ export function BoardV2Head({
         <div className="ch-qv2-lock" data-ch-code="CH-09901">
           <Icon icon={Lock} size={17} />
           <p>
-            <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b> {coach ? 'Players can’t submit until you reopen it.' : 'These are the final standings.'}
+            <b>{closed.lead}</b> {closed.text}
           </p>
           {coach && (
             <button type="button" className="ch-qv2-reopen" data-ctl="CTL-P009-075" onClick={() => setConfirm(true)}>

@@ -56,6 +56,15 @@ export interface ChSetupCourse {
   image?: string | null;
 }
 
+/** The course and tees the coach set for one round of a qualifier. */
+export interface ChSetupPlan {
+  round: number;
+  courseId: string | null;
+  courseName: string;
+  /** Null when no tees were set. */
+  tee: { id: string; name: string; color: ChTeeColor | null; rating: number | null; slope: number | null; yards: number | null } | null;
+}
+
 /** An open qualifier the player can play a round of now. */
 export interface ChSetupQualifier {
   id: string;
@@ -66,6 +75,10 @@ export interface ChSetupQualifier {
   teeName: string | null;
   /** The next round to play, or null with `blocked` saying why. */
   nextRound: number | null;
+  /** Every round the player can still play, `nextRound` among them; left out, only `nextRound`. */
+  openRounds?: number[];
+  /** What the coach set for each round, when they set any; `courseId` to `teeName` above are the next round's. */
+  plans?: ChSetupPlan[];
   rounds: number;
   completed: number;
   blocked: string | null;

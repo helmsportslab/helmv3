@@ -1,10 +1,11 @@
 import { CalendarDays, ChevronDown, ChevronUp, Flag, MapPin } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
+import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { InlineNotice } from '../../ui/Notices';
 import { formatToPar } from '../../lib/format';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
-import { endedLabel, lineGapText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, STATE_LABEL, STATUS_LABEL, type ChQBoard, type ChQMixedRound, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
+import { endedLabel, findViewer, lineGapText, otherCourseText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, STATE_LABEL, STATUS_LABEL, type ChQBoard, type ChQMixedRound, type ChQOtherCourse, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
 import { firstName } from '../../lib/names';
 import { plural, pluralWord } from '../../lib/plural';
 import { DigitRoll } from '../../ui/DigitRoll';
@@ -12,7 +13,7 @@ import { DigitRoll } from '../../ui/DigitRoll';
 /**
  * Live, Upcoming or Concluded (the list's own word for a finished one). Live is a static dot: no pulse (D-33). A live
  * qualifier past its last day is "Waiting on n rounds" (or "Past last day"), never Live (P009-D3, F-0068): no dot, since nothing about it is
- * live. A player reads "Closed · awaiting coach’s final" there instead (N13P-51).
+ * live. A player reads "Past last day · awaiting coach’s final" there instead (N13P-51).
  */
 export function StatusPill({ status, ended = null, viewer }: { status: ChQStatus; ended?: { outstanding: number | null } | null; viewer: 'coach' | 'player' }) {
   if (ended) {
@@ -171,7 +172,8 @@ export function ThruDots({ played, total, hidden = false }: { played: number; to
 /**
  * "You vs the line" (row 74): the viewer's own row (place, to par, rounds in) kept at the top of the board, so it is in
  * view however long the field, and how far it sits from the top-score line and the travel cut; once the squad is
- * confirmed, the outcome instead (viewerVsLines). Nothing for a coach (no row of their own) or when the board draws no line.
+ * confirmed, the outcome instead (viewerVsLines). A player with no round in, or out of the field, has no place to compare, so the
+ * card says that instead of leaving them off their own page. Nothing for a coach (no row of their own) or when the board draws no line.
  */
 export function ViewerLineCard({
   board,
@@ -180,15 +182,15 @@ export function ViewerLineCard({
   selection,
   share = null,
 }: {
-  board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>;
+  board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'> & Partial<Pick<ChQBoard, 'unscored' | 'out' | 'final' | 'countBest'>>;
   viewerId: string | null | undefined;
   numRounds: number;
   selection: ChQViewerSelection;
   /** MO-6: the key the list card's plate carries in on (viewerStandingShare); null when the tie rule didn't load. */
   share?: string | null;
 }) {
-  const v = viewerVsLines(board, viewerId, selection);
-  if (!v) return null;
+  const v = viewerVsLines(board, viewerId, selection, numRounds);
+  if (!v) return <Unplaced row={findViewer(board, viewerId)} numRounds={numRounds} confirmed={selection === 'confirmed'} final={board.final !== false} />;
   const { me, gaps, outcome } = v;
   const said = outcome ? viewerOutcomeText(outcome) : null;
   return (
@@ -220,6 +222,45 @@ export function ViewerLineCard({
       </ul>
     </section>
   );
+}
+
+/** The viewer's card when they hold no place on the board: no round in yet, or out of the field. A ranked row draws nothing here. */
+function Unplaced({ row, numRounds, confirmed, final }: { row: ChQRow | null; numRounds: number; confirmed: boolean; final: boolean }) {
+  if (!row || row.position != null) return null;
+  const made = row.state === 'selected' || row.state === 'pick';
+  const said = made ? viewerOutcomeText(row.state === 'pick' ? 'pick' : 'selected') : confirmed && !row.out ? viewerOutcomeText('not_selected') : null;
+  const without = row.out ? 'You hold no place in this qualifier. Your rounds stay here.' : final ? 'You hold no place in these standings.' : 'You join the standings when your first round is in.';
+  return (
+    <section className="ch-qf-you-line" aria-labelledby="ch-qf-you-line-h" data-ch-code="CH-09908">
+      <h3 id="ch-qf-you-line-h">Your qualifier</h3>
+      <p className="ch-qf-you-line__me ch-num">
+        <b>{row.out ? ENTRY_OUT_LABEL[row.out].label : 'No rounds in yet'}</b>
+        {row.played > 0 && <ToParPlate value={row.toPar} size="card" />}
+        <span>
+          {row.played} of {plural(numRounds, 'round')}
+        </span>
+      </p>
+      <ul>
+        <li className={made ? 'is-inside' : 'is-outside'}>
+          {said ? (
+            <>
+              <b>{said.label}</b> {said.text}
+            </>
+          ) : (
+            without
+          )}
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** CH-09912: a round number with a card from another course. The board still adds it; whether the card or the plan is wrong is the coach's to settle. */
+export function OtherCourses({ rounds }: { rounds: readonly ChQOtherCourse[] }) {
+  const first = rounds[0]!;
+  const title =
+    rounds.length > 1 ? `${plural(rounds.length, 'round')} have cards from different courses` : first.set ? `Round ${first.number} has a card from another course` : `Round ${first.number} was played at ${plural(first.played.length, 'course')}`;
+  return <InlineNotice code="CH-09912" title={title} body={`${rounds.map(otherCourseText).join(' ')} The standings count ${rounds.length > 1 || first.played.length > 1 ? 'them' : 'it'} as posted, so check the round number and course with your players.`} />;
 }
 
 /** CH-09909: a round whose cards mix 9 and 18 holes. The board still adds them to par; the coach decides whether to fix a card. */

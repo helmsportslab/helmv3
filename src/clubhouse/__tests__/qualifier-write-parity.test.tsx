@@ -144,6 +144,7 @@ describe('every refusal the selection service gives has its own words (service.t
   it.each([
     ['cannot confirm: tie at the cut, choose 2 of the level players (1 chosen)', 'Give every place at the cut to a level player before confirming.'],
     ['player is not tied at the cut', 'That player isn’t level at the cut any more. Reload to see the standings.'],
+    ['the place at the cut is no longer theirs', 'That place was taken back, so the reason wasn’t saved. Reload to see who has it.'],
     ['all 2 places at the cut are chosen', 'Every place at the cut is given. Take one back first.'],
     ['places at the cut locked in state scoring', 'Places at the cut are given once you start selecting.'],
     ['player has no scored round in this qualifier', 'That player has no score in this qualifier yet, so they can’t be a coach’s pick.'],

@@ -16,6 +16,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import type { Database } from '@/lib/types/database';
 import { resolveQualifierRoundNumber } from '@/lib/golf/qualifier-round-number';
+import { readQualifierRoundPlans, type PlannedRound } from '@/lib/golf/qualifier-round-plan';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { verifyTeamAccess } from '@/lib/auth/verify-player-access';
 import { isUuid } from '@/lib/utils/uuid';
@@ -908,6 +909,8 @@ export interface PlayerQualifierInfo {
   completedRoundNumbers: number[];
   totalScore: number | null;
   totalToPar: number | null;
+  /** The course and tees the coach set for each round, in order; absent when none are set or they couldn't be read. */
+  plannedRounds?: PlannedRound[];
 }
 /**
  * Get all qualifiers the current player is entered in
@@ -976,13 +979,23 @@ async function getPlayerQualifiersImpl(): Promise<ActionResult<PlayerQualifierIn
 
     // Get all qualifier rounds for this player
     const qualifierIds = entries.map(e => e.qualifier_id);
-    const roundsResult = await supabase
-      .from('golf_rounds')
-      .select('qualifier_id, qualifier_round_number, total_score, score_to_par')
-      .eq('player_id', player.id)
-      .eq('is_test', false)
-      .in('qualifier_id', qualifierIds)
-      .eq('status', 'completed');
+    const [roundsResult, plans] = await Promise.all([
+      supabase
+        .from('golf_rounds')
+        .select('qualifier_id, qualifier_round_number, total_score, score_to_par')
+        .eq('player_id', player.id)
+        .eq('is_test', false)
+        .in('qualifier_id', qualifierIds)
+        .eq('status', 'completed'),
+      // The plan only fills in round setup: without it the player picks the course, so its failure never costs the list.
+      readQualifierRoundPlans(supabase, qualifierIds, (what, error) => {
+        void logServerError(
+          `getPlayerQualifiers: planned ${what} read failed: ${describeError(error)}`,
+          { action: 'golf.getPlayerQualifiers', featureArea: 'qualifiers' },
+          'warning',
+        );
+      }).catch(() => new Map<string, PlannedRound[]>()),
+    ]);
 
     if (roundsResult.error) {
       return { success: false, error: 'Failed to load qualifier round history.' };
@@ -1058,6 +1071,7 @@ async function getPlayerQualifiersImpl(): Promise<ActionResult<PlayerQualifierIn
           completedRoundNumbers,
           totalScore,
           totalToPar,
+          ...(plans.has(q.id) ? { plannedRounds: plans.get(q.id) } : {}),
         };
       });
 
@@ -1086,6 +1100,11 @@ async function getNextQualifierRoundNumberImpl(
 ): Promise<ActionResult<{
   nextRoundNumber: number;
   availableRounds: number[];
+  /**
+   * Every round the player hasn't sent in, lowest first. The next one is only the suggestion: a player who missed a day
+   * plays the round they are at. Absent while a round is in progress.
+   */
+  openRounds?: number[];
   /** A started qualifier round is never replaced by a blank new-round save. */
   activeRoundId?: string;
 }>> {
@@ -1171,7 +1190,7 @@ async function getNextQualifierRoundNumberImpl(
 
     return {
       success: true,
-      data: { nextRoundNumber: derived.roundNumber, availableRounds: [derived.roundNumber] }
+      data: { nextRoundNumber: derived.roundNumber, availableRounds: [derived.roundNumber], openRounds: derived.openRounds }
     };
 
   } catch {
@@ -1191,6 +1210,7 @@ export async function getNextQualifierRoundNumber(
 ): Promise<ActionResult<{
   nextRoundNumber: number;
   availableRounds: number[];
+  openRounds?: number[];
   activeRoundId?: string;
 }>> {
   return observedGetNextQualifierRoundNumber(qualifierId);
