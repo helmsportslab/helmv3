@@ -16,8 +16,8 @@ import { notice } from './reader-kit';
 import { screenLoaders, type ScreenLoaders } from './screen-loaders';
 
 /**
- * The reads made of players' rounds, shots or figures. `get_practice` and `get_reference` hold one such part each and call
- * `readWithout` there; `get_verified_answer` runs one of these.
+ * The reads made of players' rounds, shots or figures. `get_practice` (drill outcomes) and `get_reference` (a player's standards, a
+ * course's scoring by hole) hold such parts too and call `readWithout` there; `get_verified_answer` runs one of these.
  */
 export const FIGURE_READS: ReadonlySet<string> = new Set([
   'get_player_stats',

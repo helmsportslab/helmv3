@@ -118,6 +118,16 @@ describe('get_messages: a sender who has not allowed the AI', () => {
     expect(out.coverage).toBe('complete');
   });
 
+  it('says whose words, votes and names it holds, by account, for the turn to keep: never the coach’s, nor anyone left out', async () => {
+    allowed.add(YES);
+    const out = (await run([COACH, YES, NO], chat).result) as { words_from?: string[] };
+    expect(out.words_from).toEqual([YES]);
+    allowed.add(NO);
+    // Someone who has left the thread since is one of them.
+    const left = (await run([COACH, YES], chat).result) as { words_from?: string[] };
+    expect(left.words_from).toEqual([YES, NO]);
+  });
+
   it('never asks about the signed-in coach, whose own yes the chat has already checked', async () => {
     allowed.add(YES);
     await run([COACH, YES], [chat[1], chat[2]]).result;

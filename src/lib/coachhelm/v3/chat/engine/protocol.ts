@@ -242,6 +242,30 @@ export function turnLeftOutOf(parts: readonly ChatUIPart[] | null | undefined): 
 }
 
 /**
+ * `data-turn-words-from` (id `turn-words-from`): the accounts, the coach's own aside, whose messages, votes or names this turn read out
+ * of Messages. Each of them can take back their yes to CoachHelm's AI later, so they are asked about again before the turn is sent again
+ * (`withWithdrawnWords`, `store.ts`). The server's own record, like `data-turn-left-out`: never sent on the stream, restored or drawn.
+ */
+export const TURN_WORDS_FROM_PART = 'data-turn-words-from' as const;
+
+/** Whose words a stored turn holds: none when it read no thread. Null when it read one and does not say whose (stored before this was kept). */
+export function turnWordsFrom(parts: readonly ChatUIPart[] | null | undefined): string[] | null {
+  const kept = parts?.find((p) => p.type === TURN_WORDS_FROM_PART);
+  if (kept) {
+    const ids = (kept.data as { ids?: unknown } | undefined)?.ids;
+    return Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? ids : null;
+  }
+  const readThread = parts?.some((p) => {
+    const data = p.type === 'data-evidence' ? (p.data as { tool?: unknown; envelope?: { detail?: unknown } } | undefined) : undefined;
+    if (data?.tool !== 'get_messages') return false;
+    // The read's other two answers are the list of threads and who has acknowledged an announcement: nobody's words are in them.
+    const detail = data.envelope?.detail;
+    return !(detail && typeof detail === 'object' && ('threads' in detail || 'announcements' in detail));
+  });
+  return readThread ? null : [];
+}
+
+/**
  * `data-ask-source` (id `ask-source`), on a USER row: where the question came from when it was not typed. Only a follow-up chip
  * today (`{ kind: 'chip', index }`). The words are the row's `content` and are not repeated here. Never restored or drawn.
  */
@@ -639,8 +663,8 @@ export function eventsForStoredParts(parts: readonly ChatUIPart[]): ChatEvent[] 
       if (items.length > 0) events.push({ type: 'suggestions', items });
       continue;
     }
-    // The turn's measurement and who it left out are the server's own record: they are never sent to a browser.
-    if (part.type === TURN_MEASURE_PART || part.type === TURN_LEFT_OUT_PART) continue;
+    // The turn's measurement, who it left out and whose words it read are the server's own record: they are never sent to a browser.
+    if (part.type === TURN_MEASURE_PART || part.type === TURN_LEFT_OUT_PART || part.type === TURN_WORDS_FROM_PART) continue;
     if (part.type.startsWith('data-') && part.type !== 'data-progress') {
       events.push(eventForPart({ type: part.type as WireDataPart['type'], ...(typeof part.id === 'string' ? { id: part.id } : {}), data: part.data }));
       continue;

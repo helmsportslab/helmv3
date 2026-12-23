@@ -15,7 +15,8 @@
  *
  * The other people in a thread decide about their own words (`readAiConsentForUsers`): a person with no current yes to
  * CoachHelm's AI is left out whole (messages, votes, name), the answer says how many are, and a one-to-one chat with
- * them is not read at all. The signed-in coach's own yes is checked by the route before any tool runs.
+ * them is not read at all. The signed-in coach's own yes is checked by the route before any tool runs. A thread's answer also says
+ * whose words it holds (`words_from`), so a turn that read it isn't sent to the model again once one of them has taken their yes back.
  */
 import 'server-only';
 import { z } from 'zod';
@@ -144,7 +145,8 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
     ...polled.map((p) => p.line),
   ];
   const notes = [leftOutNote(out.size), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null].filter((n): n is string => n !== null);
-  return envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, notes.length ? notes.join(' ') : null);
+  const words_from = [...new Set([...present, ...live.map((m) => m.sender_id), ...votes.map((v) => v.user_id)])].filter((id) => id !== ctx.who.user_id);
+  return { ...envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, notes.length ? notes.join(' ') : null), words_from };
 }
 
 async function acknowledgements(ctx: ToolContext): Promise<ToolResult | ToolEnvelope> {
