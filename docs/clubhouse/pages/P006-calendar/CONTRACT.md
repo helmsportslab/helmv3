@@ -179,6 +179,7 @@ the bar carries the title (states audit c1, c4, 2026-10-08).
 | 60409 | CH-6309 | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | The course picker (tournament section) finds no course for the search |
 | 60411 | CH-6383 | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | Practice hours: a Division III team in season with no one day off for everyone (coach) |
+| 60412 | CH-6384 | `PRACTICE_HOURS_A_DIVISION_I_OR_II` | Practice hours: a Division I or II team with no season dates (coach) |
 | 60480 | CH-6380 | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | Practice hours: nothing on the calendar this week |

@@ -163,7 +163,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P006 | 10 | 6 | 3 | 14 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 185 |
+| P006 | 10 | 6 | 3 | 15 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 186 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
@@ -741,6 +741,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60409 | CH-6309 | 04 Empty | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | implemented | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | 04 Empty | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | implemented | The course picker (tournament section) finds no course for the search |
 | 60411 | CH-6383 | 04 Empty | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | implemented | Practice hours: a Division III team in season with no one day off for everyone (coach) |
+| 60412 | CH-6384 | 04 Empty | `PRACTICE_HOURS_A_DIVISION_I_OR_II` | implemented | Practice hours: a Division I or II team with no season dates (coach) |
 | 60480 | CH-6380 | 04 Empty | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | implemented | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | 04 Empty | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | implemented | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | 04 Empty | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | implemented | Practice hours: nothing on the calendar this week |

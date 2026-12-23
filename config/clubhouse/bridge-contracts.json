@@ -6159,6 +6159,17 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60412,
+    "page": "P006",
+    "category": 4,
+    "item": 12,
+    "name": "PRACTICE_HOURS_A_DIVISION_I_OR_II",
+    "chCode": "CH-6384",
+    "meaning": "Practice hours: a Division I or II team with no season dates (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60480,
     "page": "P006",
     "category": 4,
