@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ChLatestRound } from '../../data/home';
@@ -10,6 +11,7 @@ import { firstName } from '../../lib/names';
 import { rebuiltHref } from '../../shell/nav';
 import { Avatar } from '../../ui/Avatar';
 import { HomeTile } from './HomeTile';
+import { Scorecard } from './Scorecard';
 import { ScorecardStrip } from './ScorecardStrip';
 import { TILE_FAILED, roundsTile } from './board-model';
 import type { Fail } from './board-fail';
@@ -19,7 +21,7 @@ import { roundHref } from './player-links';
 type Who = 'coach' | 'player';
 
 /** The newest round in full: its player, where and when, the score and to par, then the strip (marks only, two nine totals). */
-function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; years?: Record<string, ChYearKey>; holesError: boolean }) {
+function Newest({ r, who, years, holesError, card }: { card: boolean; r: ChLatestRound; who: Who; years?: Record<string, ChYearKey>; holesError: boolean }) {
   const recap = roundHref(r.id, who);
   const said = toParWords(r.toPar, { short: true });
   const head = (
@@ -27,7 +29,17 @@ function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; yea
       <Avatar name={r.playerName} id={r.playerId} size="md" year={years?.[r.playerId] ?? null} />
       <span className="ch-h-rd__b">
         <b>{r.playerName}</b>
-        <span className="ch-num">{r.meta}</span>
+        <span className="ch-num">
+          {r.meta.split(' · ').map((part, i, all) => (
+            <Fragment key={part}>
+              <span className="ch-h-rd__part">
+                {i > 0 && <span className="ch-h-rd__dot"> · </span>}
+                {part}
+              </span>
+              {i < all.length - 1 && <wbr />}
+            </Fragment>
+          ))}
+        </span>
       </span>
       <span className={'ch-h-rd__score ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>
         <b>{r.score}</b>
@@ -38,14 +50,24 @@ function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; yea
   return (
     <div className="ch-h-rd is-newest" data-ch-share-scope="">
       {recap ? (
-        <Link data-ctl="CTL-P002-006" href={recap} className="ch-h-rd__row" onClick={() => chTrail('home open newest round')} aria-label={`${r.playerName}, ${r.score}${said ? `, ${said}` : ''}${r.date ? `, ${fullDay(r.date)}` : ''}. Open recap`}>
+        <Link
+          data-ctl="CTL-P002-006"
+          href={recap}
+          className="ch-h-rd__row"
+          onClick={() => chTrail('home open newest round')}
+          aria-label={`${r.playerName}, ${r.score}${said ? `, ${said}` : ''}${r.date ? `, ${fullDay(r.date)}` : ''}. Open recap`}
+        >
           {head}
         </Link>
       ) : (
         <div className="ch-h-rd__row">{head}</div>
       )}
       {r.holes ? (
-        <ScorecardStrip holes={r.holes} />
+        card ? (
+          <Scorecard holes={r.holes} />
+        ) : (
+          <ScorecardStrip holes={r.holes} />
+        )
       ) : (
         holesError && (
           <p className="ch-h-rd__note" data-ch-code="CH-2203">
@@ -92,6 +114,7 @@ export function RoundsTile({
   years,
   action,
   className,
+  card = false,
 }: {
   who: Who;
   rounds: readonly ChLatestRound[];
@@ -103,6 +126,8 @@ export function RoundsTile({
   /** A coach's one action on the empty card (Invite players), already decided by the board. */
   action?: ReactNode;
   className?: string;
+  /** The newest round as its whole scorecard, the scores written in. Off, the marks alone. */
+  card?: boolean;
 }) {
   const title = who === 'coach' ? 'Recent rounds' : 'Your rounds';
   const base = { tile: 'rounds', title, className } as const;
@@ -113,15 +138,22 @@ export function RoundsTile({
       <HomeTile
         {...base}
         mode="empty"
-        visual={<ScorecardStrip empty />}
+        visual={card ? <Scorecard holes={null} /> : <ScorecardStrip empty />}
         line="No rounds posted yet this season"
         sentence={who === 'coach' ? 'The newest 18-hole round appears here, hole by hole, as soon as a player posts it.' : 'Your newest 18-hole round appears here, hole by hole, as soon as you post it.'}
         action={action}
       />
     );
   return (
-    <HomeTile data-ctl="CTL-P002-099" {...base} meta={m.more > 0 ? `${m.more} more` : undefined} href={rebuiltHref('/golf/dashboard/stats', who)} linkLabel={who === 'coach' ? 'Open team stats' : 'Open your stats'} ctl="CTL-P002-080">
-      <Newest r={m.newest} who={who} years={years} holesError={holesError} />
+    <HomeTile
+      data-ctl="CTL-P002-099"
+      {...base}
+      meta={m.more > 0 ? `${m.more} more` : undefined}
+      href={rebuiltHref('/golf/dashboard/stats', who)}
+      linkLabel={who === 'coach' ? 'Open team stats' : 'Open your stats'}
+      ctl="CTL-P002-080"
+    >
+      <Newest r={m.newest} who={who} years={years} holesError={holesError} card={card} />
       {m.compact.length > 0 && (
         <div className="ch-h-rd__list">
           {m.compact.map((r) => (

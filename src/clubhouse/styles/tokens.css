@@ -702,6 +702,7 @@
   --ch-radius-md: 12px;
   --ch-radius-lg: 16px;
   --ch-radius-xl: 20px;
+  --ch-radius-tile: 26px;
   --ch-radius-full: 999px;
   /* The Practice style's thumb sits 3px inside its well (MOTION-AND-VISUAL 4.2): the control's own geometry, not spacing. */
   --ch-seg-inset: 3px;
@@ -2389,6 +2390,14 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-ask-button: 650 calc(16 * var(--ch-type-k-read))/1.2 var(--ch-font-sans);
   --ch-track-ask-greeting: -0.025em;
   --ch-track-ask-headline: -0.015em;
+  /* Coach Home's display figures: the dial's clock and count, a card's one number, the greeting. */
+  --ch-type-home-clock: 500 calc(84 * var(--ch-type-k))/calc(100 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-count: 500 calc(64 * var(--ch-type-k))/calc(96 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-figure: 500 calc(60 * var(--ch-type-k))/1 var(--ch-font-sans);
+  --ch-type-home-greeting: 400 calc(34 * var(--ch-type-k))/calc(40 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-greeting-desk: 500 calc(44 * var(--ch-type-k))/calc(48 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-track-home-clock: -0.055em;
+  --ch-track-home-figure: -0.045em;
   --ch-track-ask-figure: -0.03em;
   --ch-track-ask-stat: -0.045em;
   /* The beats option A adds to today's scale (MOTION.md, "new"). Read only by coachhelm-ask-a.css. */

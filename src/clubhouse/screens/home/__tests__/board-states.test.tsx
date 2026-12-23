@@ -111,7 +111,7 @@ describe('Coach Home board: offline', () => {
     expect(note.querySelector('.ch-notice__title')!.textContent).toBe('You’re offline. Reconnect, then try again');
     expect(slot()).toBe('ready');
     for (const name of ['scoring', 'rounds', 'week', 'queue']) expect(mode(name), name).toBe('ready');
-    expect(tile('scoring').querySelector('.ch-h-line')).not.toBeNull();
+    expect(tile('scoring').querySelector('.ch-h-scrub__line')).not.toBeNull();
     expect(tile('rounds').querySelector('.ch-h-rd.is-newest')).not.toBeNull();
   });
 

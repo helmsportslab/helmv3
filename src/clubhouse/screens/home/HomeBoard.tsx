@@ -52,22 +52,20 @@ export function useBoardNow(frozen?: string): Date | null {
  * phone reads Up next, Today's plan, Scoring, Recent rounds, This week; the desk has New event in its header, so no card shows it.
  * Players never get a card button.
  */
-export function emptyActions({
-  who,
-  phone,
-  upNextEmpty,
-  scoringEmpty,
-  rosterEmpty,
-}: {
-  who: BoardWho;
-  phone: boolean;
-  upNextEmpty: boolean;
-  scoringEmpty: boolean;
-  rosterEmpty: boolean;
-}): { upNext: boolean; week: boolean; scoring: boolean; rounds: boolean } {
+export function emptyActions({ who, phone, upNextEmpty, scoringEmpty, rosterEmpty }: { who: BoardWho; phone: boolean; upNextEmpty: boolean; scoringEmpty: boolean; rosterEmpty: boolean }): {
+  upNext: boolean;
+  week: boolean;
+  scoring: boolean;
+  rounds: boolean;
+} {
   if (who === 'player') return { upNext: false, week: false, scoring: false, rounds: false };
   const upNext = phone && upNextEmpty;
-  return { upNext, week: phone && !upNext, scoring: rosterEmpty && scoringEmpty, rounds: rosterEmpty && !scoringEmpty };
+  return {
+    upNext,
+    week: phone && !upNext,
+    scoring: rosterEmpty && scoringEmpty,
+    rounds: rosterEmpty && !scoringEmpty,
+  };
 }
 
 /** "You're offline. Reconnect, then try again." with Try again: the cards keep the last data they drew (Offline). */
@@ -92,6 +90,7 @@ export function BoardPage({
   pills,
   headFoot,
   banners,
+  lead,
   above,
   board,
   noPlan = false,
@@ -107,6 +106,8 @@ export function BoardPage({
   /** The desk head's last row (the class line sits in the head card). */
   headFoot?: ReactNode;
   banners?: ReactNode;
+  /** What the green hero holds under the greeting (the coach's Up next). With it, the head is the hero and its green bleeds down into the page. */
+  lead?: ReactNode;
   above?: ReactNode;
   board: ReactNode;
   /** The practice feature is off for this team: Today's plan isn't drawn and Up next spans the first row (C-13). */
@@ -126,15 +127,26 @@ export function BoardPage({
       {banners}
     </>
   );
+  const hero = (head: ReactNode) =>
+    lead ? (
+      <div className="ch-h-hero">
+        {head}
+        <div className="ch-h-lead">{lead}</div>
+      </div>
+    ) : (
+      head
+    );
   if (phone)
     return (
-      <main className={`ch-hm ch-hm--${who} ch-hm--board`} aria-label="Home">
-        <header className="ch-h-bhead">
-          <span className="ch-h-bhead__date">{date}</span>
-          <h1>{greeting}</h1>
-          {brief}
-          {who === 'player' && pills}
-        </header>
+      <main className={`ch-hm ch-hm--${who} ch-hm--board`} data-lit={lead ? '' : undefined} aria-label="Home">
+        {hero(
+          <header className="ch-h-bhead">
+            <span className="ch-h-bhead__date">{date}</span>
+            <h1>{greeting}</h1>
+            {brief}
+            {who === 'player' && pills}
+          </header>,
+        )}
         <div className="ch-hm-body ch-h-bbody">
           {notices}
           {above}
@@ -143,14 +155,16 @@ export function BoardPage({
       </main>
     );
   return (
-    <main className="ch-h-main ch-h-main--desk ch-h-main--dash ch-h-main--board" data-canopy="">
-      <header className="ch-h-head ch-h-head--card" data-canopy-head="tight">
-        <span className="ch-h-head__date">{date}</span>
-        <h1 className="ch-display">{greeting}</h1>
-        {brief}
-        {pills}
-        {headFoot}
-      </header>
+    <main className="ch-h-main ch-h-main--desk ch-h-main--dash ch-h-main--board" data-canopy="" data-lit={lead ? '' : undefined}>
+      {hero(
+        <header className="ch-h-head ch-h-head--card" data-canopy-head="tight">
+          <span className="ch-h-head__date">{date}</span>
+          <h1 className="ch-display">{greeting}</h1>
+          {brief}
+          {pills}
+          {headFoot}
+        </header>,
+      )}
       {notices}
       {above}
       {grid}

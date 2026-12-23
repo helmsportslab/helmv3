@@ -166,6 +166,7 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-md` | `12px` |
 | `--ch-radius-lg` | `16px` |
 | `--ch-radius-xl` | `20px` |
+| `--ch-radius-tile` | `26px` |
 | `--ch-radius-full` | `999px` |
 | `--ch-radius-xs` | `4px` |
 | `--ch-radius-bubble` | `18px` |

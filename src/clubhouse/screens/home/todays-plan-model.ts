@@ -13,6 +13,8 @@ export interface PlanBlock {
   min: number;
   /** Named only when the block runs 15 minutes or more; a shorter block is too narrow for words. */
   name: string | null;
+  /** The words the name left out, drawn only where the strip is wide enough for a short block to hold them. */
+  short?: string;
   state: PlanBlockState;
 }
 export interface PlanEnds {
@@ -124,7 +126,7 @@ export function coachTodaysPlan(load: ChPracticeLoad<ChPracticeHome>, nowMs: num
       place: rows[0]!.place,
       minutes: sum,
       label: labelRow.title,
-      blocks: rows.map((r, i) => ({ key: `${i}`, min: r.min!, name: r.min! >= 15 ? r.title : null, state: states[i]! })),
+      blocks: rows.map((r, i) => ({ key: `${i}`, min: r.min!, name: r.min! >= 15 ? r.title : null, ...(r.min! < 15 && { short: r.title }), state: states[i]! })),
       ends: { from: bareClock(fromClock), mid: rows.length > 2 ? { label: rows[midIdx]!.time, at: (starts[midIdx]!.start - starts[0]!.start) / sum } : null, to: up.to ? bareClock(up.to) : null },
       href: up.planHref ?? up.editHref,
     };
@@ -169,7 +171,7 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
     place: next.stops[0]?.place ?? '',
     minutes: sum || null,
     label: next.group?.name ?? null,
-    blocks: stops.map((s, i) => ({ key: `${i}`, min: mins[i]!, name: mins[i]! >= 15 ? s.line : null, state: states[i]! })),
+    blocks: stops.map((s, i) => ({ key: `${i}`, min: mins[i]!, name: mins[i]! >= 15 ? s.line : null, ...(mins[i]! < 15 && { short: s.line }), state: states[i]! })),
     ends: stops.length ? { from: bareClock(item.time), mid: stops.length > 2 && sum > 0 ? { label: stops[midIdx]!.time, at: (stops[midIdx]!.startsAt! - stops[0]!.startsAt!) / 60_000 / sum } : null, to: zone ? fmt(stops[stops.length - 1]!.endsAt!) : null } : null,
     href: next.planHref,
   };
