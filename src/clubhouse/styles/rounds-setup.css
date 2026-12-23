@@ -421,6 +421,14 @@
   background: #f5f9f6;
   box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.14);
 }
+/* Not at the course set for the round (CH-11111): said in ink, not blocked. */
+.ch-rsu-off {
+  margin: 0;
+  padding: 0 4px;
+  font: var(--ch-type-14);
+  color: var(--ch-warning-600);
+  text-wrap: pretty;
+}
 .ch-rsu-note {
   display: flex;
   gap: 8px;
