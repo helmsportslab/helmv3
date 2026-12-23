@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, MapPin, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
+import { Check, ChevronDown, MapPin, TriangleAlert, UserPlus, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import type { ChQFormData, ChQFormRoundCourse } from '../../data/qualifiers';
 import { Avatar } from '../../ui/Avatar';
@@ -22,7 +23,7 @@ import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop, usePhoneTabsHidden } from '../../shell/phone-chrome';
 import { PhoneTextAction } from '../../ui/PhoneBar';
 import { rebuiltHref } from '../../shell/nav';
-import { enteredExempt, FIELD_ORDER, FORM_HELP, FORM_LEDE, plural, SQUAD_MAX, validateForm, type ChQField, type ChQFormValues, type ChQProblem } from './model';
+import { enteredExempt, FIELD_ORDER, FORM_HELP, FORM_LEDE, plural, ruleMoves, ruleMovesText, SQUAD_MAX, validateForm, type ChQField, type ChQFormValues, type ChQProblem } from './model';
 import { CoursePicker, type ChQPickedCourse } from './CoursePicker';
 import { isPlainClick } from './return-state';
 import { LIVE_WRITES, type ChQEditPlan, type ChQWrites } from './writes';
@@ -42,20 +43,10 @@ const LIST = '/golf/dashboard/qualifiers';
 // The limit is said before a save refuses it (wave-6 #16).
 const SQUAD_HELP = `Players who make the trip, up to ${SQUAD_MAX}.`;
 
-/**
- * The form has no entry deadline (owner, 2026-10-16: qualifiers don't have one), but an older qualifier can carry one,
- * and both the form's check (CH-09104) and `updateGolfQualifierDetails` refuse a deadline after the start date. Moving
- * the start before a stored deadline would then fail on a field the coach can't see or change. So a stored deadline
- * rides along unchanged while it still fits, and is cleared once the new start date passes it.
- */
-export function keptDeadline(v: Pick<ChQFormValues, 'entryDeadline' | 'startDate'>): string {
-  return v.entryDeadline && v.startDate && v.entryDeadline > v.startDate ? '' : v.entryDeadline;
-}
 const FIELD_ID: Record<ChQField, string> = {
   name: 'qf-name',
   startDate: 'qf-start',
   endDate: 'qf-end',
-  entryDeadline: 'qf-deadline',
   rounds: 'qf-rounds',
   oneRoundAck: 'qf-one',
   countBest: 'qf-count',
@@ -64,6 +55,8 @@ const FIELD_ID: Record<ChQField, string> = {
   picks: 'qf-picks',
   exempt: 'qf-exempt',
 };
+/** The fields under More settings: a problem in one opens it. */
+const MORE_FIELDS: ReadonlySet<ChQField> = new Set(['countBest', 'squad', 'picks', 'exempt']);
 
 /**
  * Create and edit a qualifier. The same form both ways (D-32): edit opens
@@ -81,9 +74,10 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
   const [leaving, setLeaving] = useState(false);
   // What a failed edit save did and didn't save. The toast is brief; this stays until the next save.
   const [saveNote, setSaveNote] = useState<string | null>(null);
+  // Name, dates, rounds and players come first; the rest waits under More settings. An edit opens it, since that is where most edits are.
+  const [more, setMore] = useState(editing);
 
-  const checked = useMemo(() => ({ ...v, entryDeadline: keptDeadline(v) }), [v]);
-  const problems = useMemo(() => (tried ? validateForm(checked, { minRounds: data.minRounds }) : []), [tried, checked, data.minRounds]);
+  const problems = useMemo(() => (tried ? validateForm(v, { minRounds: data.minRounds }) : []), [tried, v, data.minRounds]);
   const problemOf = (f: ChQField): ChQProblem | undefined => problems.find((p) => p.field === f);
   const set = <K extends keyof ChQFormValues>(k: K, value: ChQFormValues[K]) => setV((cur) => ({ ...cur, [k]: value }));
   const rounds = /^\d+$/.test(v.rounds) ? Math.min(Number(v.rounds), 50) : 0;
@@ -117,7 +111,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
         name: v.name.trim(),
         description: v.description.trim() || undefined,
         courseName: v.course.trim() || undefined,
-        entryDeadline: keptDeadline(v) || undefined,
         rules: v.rules.trim() || undefined,
         startDate: v.startDate,
         endDate: v.endDate || undefined,
@@ -195,7 +188,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
           description: v.description.trim() || null,
           courseName: v.course.trim() || null,
           rules: v.rules.trim() || null,
-          entryDeadline: keptDeadline(v) || null,
           startDate: v.startDate,
           endDate: v.endDate || null,
         },
@@ -238,9 +230,11 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
   const submit = async () => {
     setTried(true);
     chTrail(editing ? 'qualifiers save' : 'qualifiers create');
-    const found = validateForm(checked, { minRounds: data.minRounds });
+    const found = validateForm(v, { minRounds: data.minRounds });
     if (found.length) {
       const first = FIELD_ORDER.find((f) => found.some((p) => p.field === f));
+      // A problem inside More settings opens it first, so the field can take the focus.
+      if (found.some((p) => MORE_FIELDS.has(p.field))) flushSync(() => setMore(true));
       if (first) document.getElementById(FIELD_ID[first])?.focus();
       return;
     }
@@ -277,11 +271,20 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
       return next;
     });
 
+  // On an edit with rounds in, a new counting or tie rule reorders them: say who moves before the save, not after it.
+  const { tieRule, countBest } = data.initial;
+  const movesText = useMemo(() => {
+    if (!data.standings || (v.tieRule === tieRule && v.countBest === countBest)) return null;
+    if (data.standings === 'error') return 'The rounds didn’t load, so we can’t say who this moves.';
+    const numRounds = Number(data.initial.rounds);
+    return ruleMovesText(ruleMoves(data.standings, { tieRule, countBest, numRounds }, { tieRule: v.tieRule, countBest: v.countBest, numRounds: rounds > 0 ? rounds : numRounds }));
+  }, [data, tieRule, countBest, v.tieRule, v.countBest, rounds]);
+  // A note prints only when the field is wrong; the standing help is still read out with the field.
   const fieldHelp = (f: ChQField, help?: string) => {
     const p = problemOf(f);
     if (!p && !help) return null;
     return (
-      <span id={`${FIELD_ID[f]}-h`} className={'ch-field__help' + (p ? ' is-error' : '')} role={p ? 'alert' : undefined} data-ch-code={p?.code}>
+      <span id={`${FIELD_ID[f]}-h`} className={p ? 'ch-field__help is-error' : 'ch-sr-only'} role={p ? 'alert' : undefined} data-ch-code={p?.code}>
         {p?.text ?? help}
       </span>
     );
@@ -383,7 +386,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
               <legend className="ch-sr-only">Basics</legend>
               <div className="ch-qf-fs__h" aria-hidden="true">
                 <h2>Basics</h2>
-                <p>Name it and describe the format.</p>
               </div>
               <div className="ch-field">
                 <label htmlFor="qf-name" className="ch-field__label">
@@ -391,33 +393,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                 </label>
                 <Input kind="text" {...inputProps('name')} value={v.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Pinehurst qualifier" maxLength={200} />
                 {fieldHelp('name')}
-              </div>
-              <div className="ch-field">
-                <label htmlFor="qf-desc" className="ch-field__label">
-                  Description <span className="ch-field__opt">Optional</span>
-                </label>
-                <Textarea
-                  kind="notes"
-                  id="qf-desc"
-                  className="ch-textarea"
-                  rows={3}
-                  value={v.description}
-                  onChange={(e) => set('description', e.target.value)}
-                  placeholder="Three 18-hole rounds counting toward a cumulative total…"
-                  maxLength={2000}
-                  aria-describedby="qf-desc-h"
-                />
-                <span id="qf-desc-h" className="ch-field__help">
-                  {FORM_HELP.description}
-                </span>
-              </div>
-            </fieldset>
-
-            <fieldset className="ch-qf-fs">
-              <legend className="ch-sr-only">Schedule</legend>
-              <div className="ch-qf-fs__h" aria-hidden="true">
-                <h2>Schedule</h2>
-                <p>When does it run? Dates never close entry; only you can.</p>
               </div>
               <div className="ch-qf-2">
                 <div className="ch-field">
@@ -435,34 +410,17 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   {fieldHelp('endDate', FORM_HELP.endDate)}
                 </div>
               </div>
-              {/* No entry deadline field: qualifiers don't have one (owner, 2026-10-16). A stored deadline is kept as it is. */}
-            </fieldset>
-
-            <fieldset className="ch-qf-fs">
-              <legend className="ch-sr-only">Course and rules</legend>
-              <div className="ch-qf-fs__h" aria-hidden="true">
-                <h2>Course and rules</h2>
-                <p>Where it’s played and how it’s scored.</p>
-              </div>
-              <div className="ch-qf-2">
-                <div className="ch-field">
-                  <label htmlFor="qf-rounds" className="ch-field__label">
-                    Rounds
-                  </label>
-                  <Input
-                    kind="numeric"
-                    {...inputProps('rounds', FORM_HELP.rounds)}
-                    value={v.rounds}
-                    onChange={(e) => { const rounds = e.target.value.replace(/\D/g, '').slice(0, 2); setV((cur) => ({ ...cur, rounds, oneRoundAck: false })); }}
-                  />
-                  {fieldHelp('rounds', FORM_HELP.rounds)}
-                </div>
-                <div className="ch-field">
-                  <label htmlFor="qf-course" className="ch-field__label">
-                    Course <span className="ch-field__opt">Optional</span>
-                  </label>
-                  <Input kind="text" enterKeyHint="done" id="qf-course" className="ch-input" value={v.course} onChange={(e) => set('course', e.target.value)} placeholder="e.g. Finley GC" maxLength={200} />
-                </div>
+              <div className="ch-field">
+                <label htmlFor="qf-rounds" className="ch-field__label">
+                  Rounds
+                </label>
+                <Input
+                  kind="numeric"
+                  {...inputProps('rounds', FORM_HELP.rounds)}
+                  value={v.rounds}
+                  onChange={(e) => { const rounds = e.target.value.replace(/\D/g, '').slice(0, 2); setV((cur) => ({ ...cur, rounds, oneRoundAck: false })); }}
+                />
+                {fieldHelp('rounds', FORM_HELP.rounds)}
               </div>
               {rounds === 1 && (
                 <div className="ch-qf-one">
@@ -478,34 +436,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   {fieldHelp('oneRoundAck')}
                 </div>
               )}
-              <RoundCourses rounds={rounds} courses={courses} fallback={v.course.trim() || null} failed={editing && data.coursesError} onPick={setPicking} onClear={clearCourse} />
-              <CountBestField
-                value={v.countBest}
-                rounds={rounds}
-                state={data.rulesState}
-                onChange={(n) => set('countBest', n)}
-                problem={problemOf('countBest')?.text ?? null}
-              />
-              <TieRuleField value={v.tieRule} state={data.rulesState} onChange={(rule) => set('tieRule', rule)} />
-              <div className="ch-field">
-                <label htmlFor="qf-rules" className="ch-field__label">
-                  Scoring rules <span className="ch-field__opt">Optional</span>
-                </label>
-                <Textarea
-                  kind="notes"
-                  id="qf-rules"
-                  className="ch-textarea"
-                  rows={3}
-                  value={v.rules}
-                  onChange={(e) => set('rules', e.target.value)}
-                  placeholder="Lowest aggregate over all rounds. Ties broken by final-round scorecard playoff."
-                  maxLength={5000}
-                  aria-describedby="qf-rules-h"
-                />
-                <span id="qf-rules-h" className="ch-field__help">
-                  Shown on the qualifier page.
-                </span>
-              </div>
             </fieldset>
 
             <fieldset className="ch-qf-fs" aria-describedby={problemOf('playerIds') ? 'qf-players-h' : undefined}>
@@ -553,6 +483,124 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
               )}
               {fieldHelp('playerIds')}
             </fieldset>
+
+            <details className="ch-qf-more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+              <summary data-ctl="CTL-P009-084">
+                <span>
+                  <b>More settings</b>
+                  <small className="ch-num">{moreText(v, squad, picks)}</small>
+                </span>
+                <ChevronDown size={18} strokeWidth={1.6} aria-hidden="true" />
+              </summary>
+              <fieldset className="ch-qf-fs">
+                <legend className="ch-sr-only">Squad size and picks</legend>
+                <div className="ch-qf-fs__h" aria-hidden="true">
+                  <h2>Squad size and picks</h2>
+                </div>
+                <div className="ch-qf-2">
+                  <div className="ch-field">
+                    <label htmlFor="qf-squad" className="ch-field__label">
+                      Squad size
+                    </label>
+                    <Input
+                      kind="numeric"
+                      {...inputProps('squad', SQUAD_HELP)}
+                      value={v.squad}
+                      readOnly={data.squadLocked}
+                      onChange={(e) => set('squad', e.target.value.replace(/\D/g, '').slice(0, 2))}
+                    />
+                    {fieldHelp('squad', SQUAD_HELP)}
+                  </div>
+                  <div className="ch-field">
+                    <label htmlFor="qf-picks" className="ch-field__label">
+                      Coach’s picks
+                    </label>
+                    <Input
+                      kind="numeric"
+                      {...inputProps('picks', 'Discretionary spots.')}
+                      value={v.picks}
+                      readOnly={data.squadLocked}
+                      onChange={(e) => set('picks', e.target.value.replace(/\D/g, '').slice(0, 2))}
+                    />
+                    {fieldHelp('picks', 'Discretionary spots.')}
+                  </div>
+                </div>
+                {data.squadLocked && <p className="ch-field__help">The squad is confirmed, so its size is fixed.</p>}
+                <ExemptField
+                  players={data.players.filter((p) => v.playerIds.includes(p.id))}
+                  value={v.exempt}
+                  picks={picks}
+                  state={data.exemptState}
+                  onChange={(next) => set('exempt', next)}
+                  problem={problemOf('exempt') ?? null}
+                />
+              </fieldset>
+
+              <fieldset className="ch-qf-fs">
+                <legend className="ch-sr-only">Course and rules</legend>
+                <div className="ch-qf-fs__h" aria-hidden="true">
+                  <h2>Course and rules</h2>
+                </div>
+                <div className="ch-field">
+                  <label htmlFor="qf-course" className="ch-field__label">
+                    Course <span className="ch-field__opt">Optional</span>
+                  </label>
+                  <Input kind="text" enterKeyHint="done" id="qf-course" className="ch-input" value={v.course} onChange={(e) => set('course', e.target.value)} placeholder="e.g. Finley GC" maxLength={200} />
+                </div>
+                <RoundCourses rounds={rounds} courses={courses} fallback={v.course.trim() || null} failed={editing && data.coursesError} onPick={setPicking} onClear={clearCourse} />
+                <CountBestField
+                  value={v.countBest}
+                  rounds={rounds}
+                  state={data.rulesState}
+                  onChange={(n) => set('countBest', n)}
+                  problem={problemOf('countBest')?.text ?? null}
+                />
+                <TieRuleField value={v.tieRule} state={data.rulesState} onChange={(rule) => set('tieRule', rule)} />
+                {movesText && (
+                  <p className="ch-qf-moves ch-num" role="status">
+                    {movesText}
+                  </p>
+                )}
+                <div className="ch-field">
+                  <label htmlFor="qf-rules" className="ch-field__label">
+                    Scoring rules <span className="ch-field__opt">Optional</span>
+                  </label>
+                  <Textarea
+                    kind="notes"
+                    id="qf-rules"
+                    className="ch-textarea"
+                    rows={3}
+                    value={v.rules}
+                    onChange={(e) => set('rules', e.target.value)}
+                    placeholder="Lift, clean and place in the fairway. Pace of play is 4 hours 30."
+                    maxLength={5000}
+                    aria-describedby="qf-rules-h"
+                  />
+                  <span id="qf-rules-h" className={v.rules.trim() ? 'ch-field__help' : 'ch-sr-only'}>
+                    Shown on the qualifier page.
+                  </span>
+                </div>
+                <div className="ch-field">
+                  <label htmlFor="qf-desc" className="ch-field__label">
+                    Description <span className="ch-field__opt">Optional</span>
+                  </label>
+                  <Textarea
+                    kind="notes"
+                    id="qf-desc"
+                    className="ch-textarea"
+                    rows={3}
+                    value={v.description}
+                    onChange={(e) => set('description', e.target.value)}
+                    placeholder="Three 18-hole rounds counting toward a cumulative total…"
+                    maxLength={2000}
+                    aria-describedby="qf-desc-h"
+                  />
+                  <span id="qf-desc-h" className={v.description.trim() ? 'ch-field__help' : 'ch-sr-only'}>
+                    {FORM_HELP.description}
+                  </span>
+                </div>
+              </fieldset>
+            </details>
           </div>
 
           <div className="ch-qf-col ch-qf-sticky">
@@ -560,53 +608,18 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
               <legend className="ch-sr-only">Travel squad</legend>
               <div className="ch-qf-fs__h" aria-hidden="true">
                 <h2>Travel squad</h2>
-                <p>Sets the cut lines on the leaderboard.</p>
               </div>
-              <div className="ch-qf-2">
-                <div className="ch-field">
-                  <label htmlFor="qf-squad" className="ch-field__label">
-                    Squad size
-                  </label>
-                  <Input
-                    kind="numeric"
-                    {...inputProps('squad', SQUAD_HELP)}
-                    value={v.squad}
-                    readOnly={data.squadLocked}
-                    onChange={(e) => set('squad', e.target.value.replace(/\D/g, '').slice(0, 2))}
-                  />
-                  {fieldHelp('squad', SQUAD_HELP)}
-                </div>
-                <div className="ch-field">
-                  <label htmlFor="qf-picks" className="ch-field__label">
-                    Coach’s picks
-                  </label>
-                  <Input
-                    kind="numeric"
-                    {...inputProps('picks', 'Discretionary spots.')}
-                    value={v.picks}
-                    readOnly={data.squadLocked}
-                    onChange={(e) => set('picks', e.target.value.replace(/\D/g, '').slice(0, 2))}
-                  />
-                  {fieldHelp('picks', 'Discretionary spots.')}
-                </div>
-              </div>
-              {data.squadLocked && <p className="ch-field__help">The squad is confirmed, so its size is fixed.</p>}
-              <ExemptField
-                players={data.players.filter((p) => v.playerIds.includes(p.id))}
-                value={v.exempt}
-                picks={picks}
-                state={data.exemptState}
-                onChange={(next) => set('exempt', next)}
-                problem={problemOf('exempt') ?? null}
-              />
               <div className="ch-qf-readout ch-num" aria-live="polite">
                 {/* The segments wrap whole, and a dot only ever sits between two on one line (qualifiers.css). */}
                 <span className="ch-qf-readout__in">
+                  {/* With every place a pick, nobody qualifies on score, so that part is left out. */}
+                  {squad - picks > 0 && (
+                    <span className="ch-qf-seg">
+                      <b>{squad - picks}</b> {pluralWord(squad - picks, 'qualifies', 'qualify')} on score
+                    </span>
+                  )}
                   <span className="ch-qf-seg">
-                    <b>{Math.max(0, squad - picks)}</b> qualify on score
-                  </span>
-                  <span className="ch-qf-seg">
-                    <b>{picks}</b> coach {pluralWord(picks, 'pick')}
+                    <b>{picks}</b> coach’s {pluralWord(picks, 'pick')}
                   </span>
                   <span className="ch-qf-seg">
                     <b>{squad}</b>-player squad
@@ -648,6 +661,18 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
       />
     </main>
   );
+}
+
+/** What the closed More settings holds, in one line: the squad, how ties are settled, and best-of when it is set. */
+function moreText(v: ChQFormValues, squad: number, picks: number): string {
+  return [
+    `Squad of ${squad}${picks > 0 ? `, ${plural(picks, 'coach’s pick')}` : ''}`,
+    v.tieRule === 'last_round' ? 'ties go to the lower last round' : 'you decide ties',
+    v.countBest != null ? `best ${v.countBest} count` : null,
+    v.course.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function RoundCourses({
@@ -702,7 +727,7 @@ function RoundCourses({
           })}
         </div>
       )}
-      <span className="ch-field__help">Sets each round’s course and tees, and so its par.</span>
+      {courses.size > 0 && <span className="ch-field__help">Sets each round’s course and tees, and so its par.</span>}
     </div>
   );
 }
@@ -749,7 +774,7 @@ function ExemptField({
       <legend className="ch-field__label">
         Exempt players <span className="ch-field__opt">Optional</span>
       </legend>
-      <span id="qf-exempt-h" className={'ch-field__help' + (problem ? ' is-error' : '')} role={problem ? 'alert' : undefined} data-ch-code={problem?.code}>
+      <span id="qf-exempt-h" className={problem ? 'ch-field__help is-error' : shown.length ? 'ch-field__help' : 'ch-sr-only'} role={problem ? 'alert' : undefined} data-ch-code={problem?.code}>
         {/* L-086: each exempt player takes one pick; the count is the Coach's picks field just above ("1 coach's pick" read wrong). */}
         {problem?.text ?? 'An exempt player needn’t play: they take a coach’s pick when selection closes. Only you see the reason.'}
       </span>
@@ -824,7 +849,7 @@ function CountBestField({
         onChange={(v) => onChange(v === 'all' ? null : Number(v))}
         describedBy="qf-count-h"
       />
-      <span id="qf-count-h" className="ch-field__help" role={problem ? 'alert' : undefined} data-ch-code={problem ? 'CH-09180' : undefined}>
+      <span id="qf-count-h" className={problem || locked || value != null ? 'ch-field__help' : 'ch-sr-only'} role={problem ? 'alert' : undefined} data-ch-code={problem ? 'CH-09180' : undefined}>
         {help}
       </span>
     </div>
@@ -859,7 +884,7 @@ function TieRuleField({ value, state, onChange }: { value: QualifierTieRule; sta
         onChange={onChange}
         describedBy="qf-tie-h"
       />
-      <span id="qf-tie-h" className="ch-field__help" data-ch-code={state === 'error' ? 'CH-09281' : undefined}>
+      <span id="qf-tie-h" className={locked || value !== 'last_round' ? 'ch-field__help' : 'ch-sr-only'} data-ch-code={state === 'error' ? 'CH-09281' : undefined}>
         {help}
       </span>
     </div>

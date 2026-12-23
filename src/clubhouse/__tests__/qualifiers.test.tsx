@@ -436,7 +436,6 @@ describe('Qualifiers · form rules', () => {
   it('a complete form passes', () => expect(codes({})).toEqual([]));
   it('CH-09101 CH-09102 a name and a start date are required', () => expect(codes({ name: ' ', startDate: '' })).toEqual(['CH-09101', 'CH-09102']));
   it('CH-09103 the end date is before the start', () => expect(codes({ endDate: '2026-10-18' })).toEqual(['CH-09103']));
-  it('CH-09104 the entry deadline is after the start', () => expect(codes({ entryDeadline: '2026-10-20' })).toEqual(['CH-09104']));
   it('CH-09105 rounds is 1 to 50, and never below a round with scores', () => {
     expect(codes({ rounds: '0' })).toEqual(['CH-09105']);
     expect(codes({ rounds: '51' })).toEqual(['CH-09105']);
@@ -694,7 +693,8 @@ describe('Qualifiers · the loader', () => {
       golf_team_members: 1,
       golf_qualifiers: 1,
       golf_qualifier_entries: 1,
-      golf_rounds: 1,
+      // Two different reads: every round by status (what is locked in), and the scored ones the board ranks (who a new rule moves).
+      golf_rounds: 2,
       golf_qualifier_selections: 1,
       golf_qualifier_round_courses: 1,
     });
@@ -872,8 +872,8 @@ describe('Qualifiers · list', () => {
     wrap(<QualifiersList data={data} />);
     // W34: one name for the page, as the sidebar and breadcrumb say it.
     expect(screen.getByRole('heading', { level: 1, name: 'Qualifiers' })).toBeTruthy();
-    // The filter's options carry the counts (S6: a radio group, 10 Dec 2026); the eyebrow does not repeat them.
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    // The filter's options carry the counts (S6: a radio group, 10 Dec 2026); a coach's title has no eyebrow repeating the page's name.
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Filter qualifiers by status' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Active\s*2$/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Concluded\s*3$/ })).toBeTruthy();
@@ -898,9 +898,7 @@ describe('Qualifiers · list', () => {
     expect(within(code('CH-09301') as HTMLElement).getByRole('link', { name: 'New qualifier' })).toBeTruthy();
     // One primary per screen: the header's New qualifier steps aside (D-71).
     expect(screen.getAllByRole('link', { name: 'New qualifier' })).toHaveLength(1);
-    // The eyebrow is the name alone (the phone, whose bar names the page, hides it).
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
-    expect(document.querySelector('.ch-qf-eyebrow')!.classList.contains('is-bare')).toBe(true);
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     unmount();
     wrap(<QualifiersList data={list('player', { items: [] })} />);
     expect(code('CH-09301')!.textContent).toMatch(/Your coach’s qualifiers show here/);
@@ -931,16 +929,16 @@ describe('Qualifiers · list', () => {
     expect(screen.getAllByText('You’re entered · no rounds in yet').length).toBeGreaterThan(0);
   });
 
-  it('a player’s head opens with the squad and the season, not the page’s name a third time; a coach’s, and a team that didn’t load, name the page', () => {
+  it('a player’s head opens with the squad and the season, not the page’s name a second time; a coach’s, and a team that didn’t load, has the title alone', () => {
     const all = wrap(<QualifiersList data={list('player')} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Qualifiers' })).toBeTruthy();
     expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Varsity · 2026–27');
     all.unmount();
     const bare = wrap(<QualifiersList data={list('player', { teamLabel: null })} />);
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     bare.unmount();
     wrap(<QualifiersList data={list('coach', { teamLabel: 'Varsity · 2026–27' })} />);
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
   });
 
   it('with no round of yours to play, the live card is the plain link with its own words and no foot', () => {
@@ -999,6 +997,10 @@ describe('Qualifiers · one qualifier', () => {
   it('90102 the detail opens on its six facts and the leaderboard; the coach also has round-by-round, selections, courses, rules and the controls', () => {
     const d = detail();
     wrap(<QualifierDetail data={d} writes={fakeWrites()} live={false} />);
+    // The standings open the page and the facts lead the rail beside them.
+    const cols = [...document.querySelectorAll('.ch-qf-body > .ch-qf-col')];
+    expect(within(cols[0]!.firstElementChild as HTMLElement).getByRole('heading', { level: 2 }).textContent).toMatch(/Leaderboard|Standings/i);
+    expect(cols[1]!.firstElementChild!.classList.contains('ch-qf-facts')).toBe(true);
     const fact = (k: string) => [...document.querySelectorAll('.ch-qf-facts > div')].find((f) => f.querySelector('dt')!.textContent === k)!.textContent;
     expect([...document.querySelectorAll('.ch-qf-facts dt')].map((t) => t.textContent)).toEqual(['Dates', 'Entrants', 'Rounds submitted', 'Course', 'Spots']);
     expect(fact('Dates')).toMatch(/2026 · 3 rounds$/);
@@ -1125,13 +1127,13 @@ describe('Qualifiers · one qualifier', () => {
     const play = within(rounds).getByRole('link', { name: /^Play round 3\W*Hope Valley CC$/ });
     expect(play.getAttribute('href')).toBe('/golf/dashboard/rounds/new?qualifier=10000000-0000-4000-8000-000000000001');
     expect(within(rounds).queryByText('Still to play')).toBeNull();
-    // Your rounds lead a player's rail, over the course list (it sat under it, cut at the fold); a coach's rail leads with the squad.
-    const rail = () => [...document.querySelectorAll('.ch-qf-body > .ch-qf-col:last-child > *')].map((el) => el.getAttribute('aria-labelledby'));
-    expect(rail().slice(0, 2)).toEqual(['ch-qf-prounds', 'ch-qf-courses']);
+    // Your rounds lead a player's rail, over the facts and the course list (it sat under it, cut at the fold); a coach's leads with the facts.
+    const rail = () => [...document.querySelectorAll('.ch-qf-body > .ch-qf-col:last-child > *')].map((el) => el.getAttribute('aria-labelledby') ?? el.className);
+    expect(rail().slice(0, 3)).toEqual(['ch-qf-prounds', 'ch-qf-facts', 'ch-qf-courses']);
     unmount();
     const asCoach = wrap(<QualifierDetail data={detail('live', 'coach')} writes={fakeWrites()} live={false} />);
     expect(rail().indexOf('ch-qf-courses')).toBeLessThan(rail().indexOf('ch-qf-prounds'));
-    expect(rail()[0]).toBe('ch-qf-sel');
+    expect(rail().slice(0, 2)).toEqual(['ch-qf-facts', 'ch-qf-sel']);
     asCoach.unmount();
     // Past its last day it is still open: a round can be sent in until the coach closes it, and the page says so.
     const ended = wrap(<QualifierDetail data={detail('live', 'player', { today: '2026-10-09' })} writes={fakeWrites()} live={false} />);
@@ -2160,7 +2162,7 @@ describe('Qualifiers · create and edit', () => {
     const row = document.querySelector('.ch-qf-readout__in')!;
     expect([...row.children].map((seg) => [seg.className, seg.textContent])).toEqual([
       ['ch-qf-seg', '4 qualify on score'],
-      ['ch-qf-seg', '1 coach pick'],
+      ['ch-qf-seg', '1 coach’s pick'],
       ['ch-qf-seg', '5-player squad'],
     ]);
     expect(document.querySelector('.ch-qf-readout')!.textContent).not.toContain('·');
@@ -2539,7 +2541,7 @@ describe('Qualifiers · Manage selections', () => {
     expect(steps().map((s) => s.textContent)).toEqual(['1Standings', '2Coach’s picks', '3Squad confirmed']);
     expect(steps().map((s) => s.getAttribute('aria-current'))).toEqual(['step', null, null]);
     expect(screen.getByRole('heading', { level: 1, name: 'Pinehurst qualifier' })).toBeTruthy();
-    expect(document.querySelector('.ch-qf-head p')!.textContent).toBe('5-player squad · 4 on score · 1 coach’s pick');
+    expect(document.querySelector('.ch-qf-head p')!.textContent).toBe('5-player squad · 4 on score · 1 pick');
     expect(screen.getByRole('heading', { level: 2, name: 'On score now' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Rest of the field' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Coach’s picks' })).toBeTruthy();

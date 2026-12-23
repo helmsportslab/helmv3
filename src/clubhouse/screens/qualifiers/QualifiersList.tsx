@@ -93,13 +93,13 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
       <PhoneTop heading={false} title="Qualifiers" start />
       <header className="ch-qf-head" data-canopy-head="tight">
         <div>
-          {/* The filter pills below carry the active and concluded counts, so the eyebrow is the page's name alone (no second copy
-              of the counts, and no dashes when they failed to load). A player's title is that same name, so their eyebrow is the
-              squad and the season instead, as the Tournaments head; the name again only when the team didn't load. The phone's
-              top bar already names the page, so it has none. */}
-          <span className="ch-qf-eyebrow ch-num is-bare">
-            <span className="ch-qf-eyebrow__k">{(!coach && data.teamLabel) || 'Qualifiers'}</span>
-          </span>
+          {/* The title says the page's name, so the eyebrow never repeats it: a player's is the squad and the season, as the
+              Tournaments head; a coach, or a team that didn't load, has none. */}
+          {!coach && data.teamLabel && (
+            <span className="ch-qf-eyebrow ch-num is-bare">
+              <span className="ch-qf-eyebrow__k">{data.teamLabel}</span>
+            </span>
+          )}
           <LargeTitle>{title}</LargeTitle>
           <p>{lede}</p>
         </div>

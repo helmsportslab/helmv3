@@ -6,6 +6,7 @@ import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
 import { tourTable } from '@/lib/golf/tournaments/db';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
+import { loadSeasonBoards } from './qualifiers';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
 import { teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 
@@ -30,7 +31,7 @@ const LIST_COLUMNS =
  */
 const TOUR_LINK_COLUMNS =
   'round_id, player_id, status, wd_after_hole, entered_total, tround:golf_tournament_rounds(round_number, tournament_id, t:golf_tournaments(id, name, start_date, end_date, rounds_count, event_kind, tiebreak))';
-const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name';
+const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name, selection_state, selection_slots_total, selection_slots_coach_pick';
 
 const log = (what: string, err: unknown) => chLogServer('rounds.team', what, err, 'teams');
 
@@ -58,6 +59,10 @@ export async function loadTeamRounds(input: {
     .map((p) => ({ id: p.id, name: fullName(p), graduationYear: p.graduation_year ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map(roster.map((p) => [p.id, p.name]));
+
+  // The qualifiers and their boards need only the team and the season: read beside the rounds.
+  const qualifiersRead = readQualifiers(supabase, input.teamId, seasonStart, now, tz);
+  qualifiersRead.catch(() => {});
 
   const rows: ChTeamRoundRow[] = [];
   let failed = false;
@@ -98,7 +103,7 @@ export async function loadTeamRounds(input: {
     const [tourRes, statusRes, qualRes] = await Promise.all([
       readTourLinks(supabase, ids),
       readStatusLinks(supabase, roster.map((p) => p.id)),
-      readQualifiers(supabase, input.teamId, seasonStart),
+      qualifiersRead,
     ]);
     if (tourRes.error || statusRes.error || qualRes.error) {
       eventsError = true;
@@ -160,12 +165,15 @@ function mergeLinks(a: ChTourLinkRow[], b: ChTourLinkRow[]): ChTourLinkRow[] {
   });
 }
 
-/** The team's qualifiers in the season: ended on or after `seasonStart`, or with no end and started on or after it. */
-async function readQualifiers(supabase: Supabase, teamId: string, seasonStart: string): Promise<{ data: ChQualifierRow[]; error: unknown }> {
+/** The team's qualifiers in the season (ended on or after `seasonStart`, or with no end and started on or after it), each with its page's board. */
+async function readQualifiers(supabase: Supabase, teamId: string, seasonStart: string, now: Date, tz: string): Promise<{ data: ChQualifierRow[]; error: unknown }> {
   const res = await supabase
     .from('golf_qualifiers')
     .select(QUALIFIER_COLUMNS)
     .eq('team_id', teamId)
     .or(`end_date.gte.${seasonStart},and(end_date.is.null,start_date.gte.${seasonStart})`);
-  return res.error ? { data: [], error: res.error } : { data: (res.data ?? []) as ChQualifierRow[], error: null };
+  if (res.error) return { data: [], error: res.error };
+  const rows = res.data ?? [];
+  const { boards, error } = await loadSeasonBoards({ teamId, qualifiers: rows, now, tz });
+  return error ? { data: [], error: new Error('qualifier boards') } : { data: rows.map((q) => ({ ...q, board: boards.get(q.id) ?? null })), error: null };
 }

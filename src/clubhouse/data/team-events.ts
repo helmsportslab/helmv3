@@ -2,7 +2,7 @@ import { countsTowardAverage } from './rounds-shape';
 import type { ChEventEntry, ChEventKind, ChEventStatus, ChRoundEvent, ChTeamEvent, ChTeamRound } from './team-rounds-shape';
 import { mean } from '../lib/stats-signal';
 import { rebuiltHref } from '../shell/nav';
-import { buildBoard, parseStatus, roundOfRow, type ChQEntrant, type ChQRound, type ChQRow } from '../screens/qualifiers/model';
+import { buildBoard, parseStatus, roundOfRow, type ChQBoard, type ChQEntrant, type ChQRound, type ChQRow } from '../screens/qualifiers/model';
 import { ncaaPlayerTiebreak, placeField, type ChTourPlayerTieInput, type ChTourTiebreak } from '../screens/tournaments/standings';
 import { slottedRounds } from '@/lib/coachhelm/v3/qualifying/ranking';
 import { formatPlace } from '../lib/format';
@@ -12,8 +12,8 @@ import { formatPlace } from '../lib/format';
  * the filter shows. Pure and server-safe (no React, no server import): the
  * loader (data/team-rounds.ts) runs `buildSeason` on the server and the screen runs the same functions on the client.
  *
- * Ranking is the qualifier page's (RANK_RULE, screens/qualifiers/model.ts): complete cards first, by total to par, then
- * total strokes, then more rounds; a card a round short sits below them. Qualifier boards are `buildBoard`'s own order.
+ * A qualifier's board is the qualifier page's own (`loadSeasonBoards`, data/qualifiers.ts): its rules, corrections and withdrawn
+ * players, so the two pages show one order. Handed none (the preview), it is `buildBoard` over the listed rounds.
  * Tournament boards place with `placeField` on the same keys (to par, then strokes, as one number) and the tournament's own
  * tiebreak. WD and DQ rows sit last, unranked.
  */
@@ -52,6 +52,8 @@ export interface ChQualifierRow {
   end_date: string | null;
   num_rounds: number | null;
   course_name?: string | null;
+  /** The qualifier page's board for it, read by the loader. */
+  board?: ChQBoard | null;
 }
 
 export interface ChSeasonInput {
@@ -132,6 +134,7 @@ interface Draft {
   tiebreak: ChTourTiebreak | null;
   status: string | null;
   members: Member[];
+  board?: ChQBoard | null;
 }
 
 const compareName = (a: string, b: string) => a.localeCompare(b);
@@ -193,7 +196,8 @@ function tournamentBoard(draft: Draft, names: ReadonlyMap<string, string>): { bo
   return { board: [...ordered, ...out], roundsPlayed };
 }
 
-function qualifierBoard(draft: Draft): { board: ChEventEntry[]; roundsPlayed: number } {
+/** The board over the listed rounds alone, for a caller that read none. */
+function listedBoard(draft: Draft): ChQBoard {
   const entrants = new Map<string, ChQEntrant>();
   const qrounds: ChQRound[] = [];
   for (const m of draft.members) {
@@ -212,7 +216,7 @@ function qualifierBoard(draft: Draft): { board: ChEventEntry[]; roundsPlayed: nu
       }),
     );
   }
-  const board = buildBoard({
+  return buildBoard({
     entrants: [...entrants.values()],
     rounds: qrounds,
     squad: 0,
@@ -222,14 +226,25 @@ function qualifierBoard(draft: Draft): { board: ChEventEntry[]; roundsPlayed: nu
     selections: null,
     ...(draft.roundsPlanned != null ? { numRounds: draft.roundsPlanned } : {}),
   });
-  const entries = board.rows.map((row: ChQRow): ChEventEntry => {
+}
+
+const OUT_STATUS = { withdrawn: 'wd', disqualified: 'dq' } as const;
+
+/** `show`: the players this page lists; the rest keep their places on the qualifier page and are left off here. */
+function qualifierBoard(draft: Draft, show: ReadonlySet<string> | null): { board: ChEventEntry[]; roundsPlayed: number; countBest: number | null } {
+  const board = draft.board ?? listedBoard(draft);
+  const entry = (row: ChQRow): ChEventEntry => {
     // The rounds that count, in the slot each fills (the qualifier page's own rule), so a round with no stored number is not drawn twice.
     const counted = row.rounds.filter((r) => r.total != null && r.toPar != null);
     const slots = slottedRounds(counted.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })), draft.roundsPlanned);
     const rounds = slots.map((s) => ({ n: s.slot, roundId: counted[s.index]!.id, score: counted[s.index]!.total, toPar: counted[s.index]!.toPar })).sort((a, b) => a.n - b.n);
-    return { playerId: row.playerId, player: row.name, rounds, total: row.total, toPar: row.toPar, status: 'ok', wdAfterHole: null, position: row.position, tied: row.tied };
-  });
-  return { board: entries, roundsPlayed: entries.reduce((m, e) => Math.max(m, e.rounds.length), 0) };
+    return { playerId: row.playerId, player: row.name, rounds, total: row.total, toPar: row.toPar, status: row.out && row.out !== 'left' ? OUT_STATUS[row.out] : 'ok', wdAfterHole: null, position: row.position, tied: row.tied };
+  };
+  const listed = (rows: readonly ChQRow[]) => rows.filter((r) => !show || show.has(r.playerId)).map(entry);
+  const field = listed(board.rows);
+  // A player who withdrew or was disqualified sits below the field, as on the qualifier page; one who left the team isn't listed here.
+  const out = listed((board.out ?? []).filter((r) => r.out !== 'left'));
+  return { board: [...field, ...out], roundsPlayed: field.reduce((m, e) => Math.max(m, e.rounds.length), 0), countBest: board.countBest ?? null };
 }
 
 /**
@@ -299,6 +314,7 @@ export function buildSeason(input: ChSeasonInput): ChTeamSeasonSections {
         tiebreak: null,
         status: q.status,
         members: [],
+        board: q.board,
       } satisfies Draft);
     draft.members.push({ playerId: r.playerId, round: r, n: r.qualifierRound ?? null, status: 'ok', wdAfterHole: null });
     drafts.set(key, draft);
@@ -307,8 +323,9 @@ export function buildSeason(input: ChSeasonInput): ChTeamSeasonSections {
 
   const events: ChTeamEvent[] = [];
   const roundEvents = new Map<string, ChRoundEvent>();
+  const show = input.players ? new Set(input.players.map((p) => p.id)) : null;
   for (const draft of drafts.values()) {
-    const { board, roundsPlayed } = draft.kind === 'tournament' ? tournamentBoard(draft, names) : qualifierBoard(draft);
+    const { board, roundsPlayed, countBest } = draft.kind === 'tournament' ? { ...tournamentBoard(draft, names), countBest: null } : qualifierBoard(draft, show);
     if (!board.length) continue;
     const course = sharedCourse(draft.members.flatMap((m) => (m.round ? [m.round] : [])));
     events.push({
@@ -323,6 +340,7 @@ export function buildSeason(input: ChSeasonInput): ChTeamSeasonSections {
       roundsPlayed,
       href: hrefFor(draft.kind, draft.id),
       tiebreak: draft.tiebreak,
+      ...(countBest != null ? { countBest } : {}),
       board,
     });
     for (const m of draft.members) {

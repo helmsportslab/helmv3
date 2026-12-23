@@ -20,7 +20,7 @@ import { chTrail } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { ClosingMoves } from './ClosingMoves';
-import { formText, plural, stageNoteText, STATE_LABEL } from './model';
+import { formText, placesSplit, plural, stageNoteText, STATE_LABEL } from './model';
 import { ToPar } from './parts';
 import { useStepBack } from './return-state';
 import { LIVE_SELECTION_WRITES, startSelecting, type ChQSelectionWrites } from './writes';
@@ -281,7 +281,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
           <span className="ch-qf-eyebrow">Manage selections</span>
           <LargeTitle>{data.name}</LargeTitle>
           <p className="ch-num">
-            {data.squad}-player squad · {topN} on score{data.picks ? ` · ${plural(data.picks, 'coach’s pick', 'coach’s picks')}` : ''}
+            {data.squad}-player squad · {placesSplit(topN, data.picks)}
           </p>
         </div>
         {primary && <div className="ch-qf-head__act">{primary}</div>}
@@ -322,7 +322,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                 <div>
                   <h2 id="ch-qfs-score">{stage === 2 ? 'On score' : 'On score now'}</h2>
                   <p className="ch-num">
-                    {stage === 2 ? plural(onScore.length, 'player') : `Top ${topN} in the standings · set when you confirm`}
+                    {stage === 2 ? plural(onScore.length, 'player') : topN ? `Top ${topN} in the standings · set when you confirm` : 'No places on score'}
                   </p>
                 </div>
               </div>

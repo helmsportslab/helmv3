@@ -6,7 +6,7 @@ import { profilesById, readGolfPlayerProfiles } from '@/lib/golf/player-profiles
 import { readQualifierBoardRounds } from '@/lib/golf/teammate-round-reads';
 import { readQualifierSelectionReasons } from '@/lib/golf/qualifier-selection-reasons';
 import { loadQualifyingWorkspace, placesAtClose } from '@/lib/coachhelm/v3/qualifying/loader';
-import { NEW_QUALIFIER_RULES, readQualifierRules, readQualifierRulesMany, STORED_DEFAULT_RULES } from '@/lib/golf/qualifier-rules';
+import { NEW_QUALIFIER_RULES, readQualifierRules, readQualifierRulesMany, STORED_DEFAULT_RULES, type QualifierRules } from '@/lib/golf/qualifier-rules';
 import { exemptAtClose, readQualifierExemptions, type QualifierExemption } from '@/lib/golf/qualifier-exemptions';
 import {
   applyScoreCorrections,
@@ -47,6 +47,7 @@ import {
   type ChQRound,
   type ChQRoundPar,
   type ChQRoundRow,
+  type ChQRuleField,
   type ChQSelection,
   type ChQSelectionState,
   type ChQStatus,
@@ -263,6 +264,11 @@ export interface ChQFormData {
    * qualifier is under way (exempting is before it starts; a coach's pick gives a place after). Only `ok` can change them.
    */
   exemptState: 'ok' | 'missing' | 'error' | 'started';
+  /**
+   * The field and its rounds, for an edit once a round is in: the form ranks them by the saved rule and by the chosen one and says who
+   * moves before the coach saves. Null with no round in; `error` when they didn't load, so the form says it can't tell.
+   */
+  standings: ChQRuleField | 'error' | null;
 }
 
 function entrantOf(e: Pick<EntryRow, 'out' | 'inactive'> & { player: PlayerCols }, now: Date, tz: string): ChQEntrant {
@@ -463,6 +469,46 @@ async function readScorecards(supabase: Supabase, roundIds: string[]): Promise<{
   return { holes, holesError };
 }
 
+/** What a board needs of its golf_qualifiers row. */
+type BoardQ = Pick<QRow, 'id' | 'status' | 'num_rounds' | 'selection_state' | 'selection_slots_total' | 'selection_slots_coach_pick'>;
+
+/** One qualifier's board from the shared reads: the list card's and Team rounds' own, so the two can't rank apart. */
+function boardOf(q: BoardQ, entries: readonly EntryRow[], rounds: readonly RoundRow[], rules: QualifierRules | undefined, now: Date, tz: string) {
+  const field = entries.filter((e) => e.qualifier_id === q.id && e.player);
+  const { tieRule, countBest } = rules ?? STORED_DEFAULT_RULES;
+  const board = buildBoard({
+    entrants: field.map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
+    rounds: rounds.filter((r) => r.qualifier_id === q.id).map(roundOfRow),
+    squad: q.selection_slots_total,
+    picks: q.selection_slots_coach_pick,
+    status: parseStatus(q.status),
+    selectionState: parseSelectionState(q.selection_state),
+    selections: null,
+    numRounds: q.num_rounds,
+    tieRule,
+    countBest,
+  });
+  return { board, entrants: field.length };
+}
+
+/**
+ * The boards of these qualifiers for a coach's Team rounds, by id: the same entries, rounds, corrections and rules as the
+ * qualifier page, so an event reads the same in both places. `error` when a read a board can't do without failed.
+ */
+export async function loadSeasonBoards(input: { teamId: string; qualifiers: readonly BoardQ[]; now: Date; tz: string }): Promise<{ boards: Map<string, ChQBoard>; error: boolean }> {
+  const ids = input.qualifiers.map((q) => q.id);
+  if (!ids.length) return { boards: new Map(), error: false };
+  const supabase = await createClient();
+  const [entries, rounds, rules] = await Promise.all([
+    readEntries(supabase, ids, input.teamId, 'rounds.team'),
+    readRounds(supabase, ids, 'rounds.team', 'coach'),
+    readQualifierRulesMany(supabase, ids),
+  ]);
+  if (rules.error) chLogServer('rounds.team', 'rules', rules.error, 'qualifiers');
+  if (entries.error || rounds.error) return { boards: new Map(), error: true };
+  return { boards: new Map(input.qualifiers.map((q) => [q.id, boardOf(q, entries.rows, rounds.rows, rules.byId.get(q.id), input.now, input.tz).board])), error: false };
+}
+
 /** The team's qualifiers, newest first. `mine` keeps only the ones the player is entered in. */
 export async function loadQualifierList(input: { role: Role; teamId: string; playerId: string | null }): Promise<ChQList> {
   const supabase = await createClient();
@@ -503,19 +549,7 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
   const tz = await tzRead;
   const items: ChQListItem[] = qs.map((q) => {
     const status = parseStatus(q.status);
-    const qEntries = entries.rows.filter((e) => e.qualifier_id === q.id && e.player);
-    const board = buildBoard({
-      entrants: qEntries.map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
-      rounds: rounds.rows.filter((r) => r.qualifier_id === q.id).map(roundOfRow),
-      squad: q.selection_slots_total,
-      picks: q.selection_slots_coach_pick,
-      status,
-      selectionState: parseSelectionState(q.selection_state),
-      selections: null,
-      numRounds: q.num_rounds,
-      tieRule: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).tieRule,
-      countBest: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).countBest,
-    });
+    const { board, entrants } = boardOf(q, entries.rows, rounds.rows, rulesRead.byId.get(q.id), now, tz);
     const me = findViewer(board, input.playerId);
     return {
       id: q.id,
@@ -528,7 +562,7 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
       numRounds: q.num_rounds,
       squad: q.selection_slots_total,
       picks: q.selection_slots_coach_pick,
-      entrants: qEntries.length,
+      entrants,
       submitted: board.submitted,
       owed: standingsError ? null : (board.owed ?? null),
       topScore: board.topScore,
@@ -844,7 +878,6 @@ const EMPTY_FORM: ChQFormValues = {
   description: '',
   startDate: '',
   endDate: '',
-  entryDeadline: '',
   rounds: '3',
   oneRoundAck: false,
   course: '',
@@ -902,6 +935,7 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
       minRounds: 1,
       rulesState,
       exemptState: exemptStore,
+      standings: null,
     };
   }
 
@@ -913,13 +947,15 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
   // A test qualifier is hidden from the list, so a link to one is "not found" too (swap audit §11 reconciliation).
   if (!q || q.team_id !== input.teamId || q.is_test) return null;
 
-  const [entries, usedRes, placedRes, coursesRes] = await Promise.all([
+  const [entries, usedRes, placedRes, coursesRes, scored] = await Promise.all([
     readEntries(supabase, [q.id], q.team_id, 'qualifiers'),
     // Any round counts, started or not: an entrant with one can't be removed (setQualifierEntrants), and its slot can't be cut.
     supabase.from('golf_rounds').select('player_id, qualifier_round_number, status').eq('qualifier_id', q.id).limit(1000),
     // So does a selection row, confirmed or not (setQualifierEntrants refuses both).
     supabase.from('golf_qualifier_selections').select('player_id').eq('qualifier_id', q.id),
     supabase.from('golf_qualifier_round_courses').select('round_number, course_id, course_name, tee_id').eq('qualifier_id', q.id).order('round_number', { ascending: true }),
+    // The rounds the board ranks, corrections included, so the form can say who a new rule moves.
+    readRounds(supabase, [q.id], 'qualifiers', 'coach'),
   ]);
   if (usedRes.error) chLogServer('qualifiers', 'usedRounds', usedRes.error, 'qualifiers');
   if (placedRes.error) chLogServer('qualifiers', 'placed', placedRes.error, 'qualifiers');
@@ -952,7 +988,6 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
       description: q.description ?? '',
       startDate: q.start_date,
       endDate: q.end_date ?? '',
-      entryDeadline: q.entry_deadline ?? '',
       rounds: String(q.num_rounds),
       oneRoundAck: q.num_rounds === 1,
       course: q.course_name ?? '',
@@ -982,6 +1017,17 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
     minRounds: Math.max(1, ...used.filter((u) => u.status === 'in_progress' || u.status === 'completed').map((u) => u.qualifier_round_number ?? 1)),
     rulesState,
     exemptState: exemptStore === 'ok' && q.status != null && q.status !== 'upcoming' ? 'started' : exemptStore,
+    standings:
+      entries.error || scored.error
+        ? 'error'
+        : scored.rows.length === 0
+          ? null
+          : {
+              entrants: entries.rows.filter((e) => e.player).map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
+              rounds: scored.rows.map(roundOfRow),
+              status: parseStatus(q.status),
+              selectionState: parseSelectionState(q.selection_state),
+            },
   };
 }
 

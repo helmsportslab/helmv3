@@ -770,7 +770,7 @@ export function placesSentence(topScore: number, picks: number): string {
 
 /** The same split as a fact's second line: "3 on score · 2 picks", or "All coach’s picks". */
 export function placesSplit(topScore: number, picks: number): string {
-  if (topScore <= 0 && picks > 0) return picks === 1 ? 'Coach’s pick' : 'All coach’s picks';
+  if (topScore <= 0 && picks > 0) return `${picks > 1 ? 'All coach’s' : 'Coach’s'} ${pluralWord(picks, 'pick')}`;
   return `${topScore} on score${picks ? ` · ${plural(picks, 'pick')}` : ''}`;
 }
 
@@ -1046,11 +1046,44 @@ export function yearOf(d: string): string {
 /** The form's lede, creating or editing. Its skeleton draws the same sentence, so the lines wrap alike. */
 export const FORM_LEDE = 'Players enter rounds from their app. The leaderboard builds as they sign.';
 
+/** The field and its rounds, as the edit form holds them to work out who a new ranking rule moves. */
+export interface ChQRuleField {
+  entrants: ChQEntrant[];
+  rounds: ChQRound[];
+  status: ChQStatus;
+  selectionState: ChQSelectionState;
+}
+export interface ChQRankRule {
+  tieRule: QualifierTieRule;
+  countBest: number | null;
+  numRounds: number;
+}
+
+/** Who changes place when the ranking goes from one rule to another, on the rounds already in, in the new order. */
+export function ruleMoves(field: ChQRuleField, from: ChQRankRule, to: ChQRankRule): Array<{ playerId: string; name: string; was: string; now: string }> {
+  // The squad and picks set the cut lines, never the order, so they play no part here.
+  const rank = (rule: ChQRankRule) => buildBoard({ ...field, ...rule, squad: 0, picks: 0, selections: null }).rows;
+  const was = new Map(rank(from).map((r) => [r.playerId, r]));
+  return rank(to).flatMap((r) => {
+    const before = was.get(r.playerId);
+    if (!before || before.position == null || r.position == null || before.position === r.position) return [];
+    return [{ playerId: r.playerId, name: r.name, was: positionLabel(before), now: positionLabel(r) }];
+  });
+}
+
+/** "This moves 2 players: Ava Chen from 3 to 1 and Eli Reed from 1 to 2." More than four are counted after the fourth. */
+export function ruleMovesText(moves: ReturnType<typeof ruleMoves>): string {
+  if (moves.length === 0) return 'On the rounds in so far, this moves nobody.';
+  const said = moves.slice(0, 4).map((m) => `${m.name} from ${m.was} to ${m.now}`);
+  if (moves.length > 4) said.push(`${moves.length - 4} more`);
+  const last = said.pop()!;
+  return `This moves ${plural(moves.length, 'player')}: ${said.length ? `${said.join(', ')} and ` : ''}${last}.`;
+}
+
 /** The help under the form's first fields, shared with its skeleton so each help wraps where the form's does. */
 export const FORM_HELP = {
   description: 'What players should expect: format and stakes.',
   endDate: 'For multi-day qualifiers.',
-  entryDeadline: 'Shown to players. On or before the start date.',
   rounds: 'How many rounds count. Players can’t enter more than this.',
 } as const;
 
@@ -1083,7 +1116,6 @@ export interface ChQFormValues {
   description: string;
   startDate: string;
   endDate: string;
-  entryDeadline: string;
   rounds: string;
   oneRoundAck: boolean;
   course: string;
@@ -1101,7 +1133,7 @@ export interface ChQFormValues {
    */
   exempt: Array<{ playerId: string; reason: string }>;
 }
-export type ChQField = 'name' | 'startDate' | 'endDate' | 'entryDeadline' | 'rounds' | 'oneRoundAck' | 'countBest' | 'playerIds' | 'squad' | 'picks' | 'exempt';
+export type ChQField = 'name' | 'startDate' | 'endDate' | 'rounds' | 'oneRoundAck' | 'countBest' | 'playerIds' | 'squad' | 'picks' | 'exempt';
 export interface ChQProblem {
   field: ChQField;
   text: string;
@@ -1109,7 +1141,7 @@ export interface ChQProblem {
 }
 
 /** Fields in reading order, so focus lands on the first problem on screen. */
-export const FIELD_ORDER: ChQField[] = ['name', 'startDate', 'endDate', 'entryDeadline', 'rounds', 'oneRoundAck', 'countBest', 'playerIds', 'squad', 'picks', 'exempt'];
+export const FIELD_ORDER: ChQField[] = ['name', 'startDate', 'endDate', 'rounds', 'oneRoundAck', 'countBest', 'playerIds', 'squad', 'picks', 'exempt'];
 
 export const SQUAD_MAX = 12;
 export const ROUNDS_MAX = 50;
@@ -1127,9 +1159,6 @@ export function validateForm(v: ChQFormValues, opts: { minRounds?: number } = {}
   if (!v.name.trim()) out.push({ field: 'name', text: 'Give the qualifier a name.', code: 'CH-09101' });
   if (!v.startDate) out.push({ field: 'startDate', text: 'Add a start date.', code: 'CH-09102' });
   if (v.endDate && v.startDate && v.endDate < v.startDate) out.push({ field: 'endDate', text: 'The end date is before the start date.', code: 'CH-09103' });
-  if (v.entryDeadline && v.startDate && v.entryDeadline > v.startDate) {
-    out.push({ field: 'entryDeadline', text: 'The entry deadline has to be on or before the start date.', code: 'CH-09104' });
-  }
   const minRounds = opts.minRounds ?? 1;
   if (!wholeIn(v.rounds, 1, ROUNDS_MAX)) out.push({ field: 'rounds', text: `Rounds must be a whole number from 1 to ${ROUNDS_MAX}.`, code: 'CH-09105' });
   else if (Number(v.rounds) < minRounds) {

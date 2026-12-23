@@ -284,15 +284,14 @@ export function QualifierDetail({
           </div>
         )}
 
-        <Facts data={data} topScore={topScore} />
-
         <div className="ch-qf-body">
           <div className="ch-qf-col">
-            <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
-              <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone={false} />
-            </SectionBoundary>
+            {/* The standings open the page; the facts sit in the rail beside them. */}
             <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
               <Leaderboard data={data} status={status} stale={stale} feed={feed} openRow={openRow} />
+            </SectionBoundary>
+            <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
+              <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone={false} />
             </SectionBoundary>
             {coach && b && b.rows.length > 0 && (
               <SectionBoundary surface="qualifiers.rounds" label="Round-by-round scores" code="CH-09213">
@@ -301,9 +300,10 @@ export function QualifierDetail({
             )}
           </div>
           <div className="ch-qf-col">
-            {/* A player's own rounds, with the next one to play, lead the rail (the phone opens on them too); a coach's rail
-                leads with the squad, and the rounds of the row they opened follow the courses. */}
+            {/* A player's own rounds, with the next one to play, lead the rail (the phone opens on them too), then the facts;
+                a coach's rail leads with the facts, and the rounds of the row they opened follow the courses. */}
             {!coach && playerRounds}
+            <Facts data={data} topScore={topScore} />
             <SectionBoundary surface="qualifiers.selections" label="Selections" code="CH-09214">
               <Selections data={data} status={status} topScore={topScore} />
             </SectionBoundary>

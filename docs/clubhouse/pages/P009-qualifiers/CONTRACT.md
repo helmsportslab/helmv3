@@ -170,7 +170,6 @@ hand and required: it is never guessed. Strokes 18 to 200 and a to par of −40 
 | 90501 | CH-09101 | `THE_NAME_IS_EMPTY` | The name is empty |
 | 90502 | CH-09102 | `THERE_IS_NO_START_DATE` | There is no start date |
 | 90503 | CH-09103 | `THE_END_DATE_IS_BEFORE_THE_START` | The end date is before the start |
-| 90504 | CH-09104 | `THE_ENTRY_DEADLINE_IS_AFTER_THE_START` | The entry deadline is after the start |
 | 90505 | CH-09105 | `ROUNDS_ISNT_1_TO_50_OR_IS` | Rounds isn't 1 to 50, or is below a round that already has scores (edit) |
 | 90506 | CH-09106 | `ONE_ROUND_NOT_ACKNOWLEDGED` | One round, not acknowledged |
 | 90507 | CH-09107 | `NO_PLAYERS_CHOSEN` | No players chosen |
