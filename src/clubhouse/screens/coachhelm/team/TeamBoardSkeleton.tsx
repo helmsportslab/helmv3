@@ -84,14 +84,19 @@ function HoleWait({ phone = false }: { phone?: boolean }) {
   const H = HOLE[phone ? 'v' : 'h'];
   return (
     <section className="feat hero ch-htb-feat" data-ch-team-wait="hole" style={phone ? { minHeight: 406 } : undefined} aria-hidden="true">
+      {!phone && (
+        <div className="hk ch-htb-skn">
+          <Bar w={220} h={14} />
+        </div>
+      )}
       <div className="top ch-htb-skt">
         <div>
-          <Bar w={220} h={14} />
+          {phone && <Bar w={220} h={14} />}
           <Bar w={150} h={44} />
         </div>
         {!phone && <Bar w={300} h={36} r={10} />}
       </div>
-      {/* The rounding note under the top row (hn-note), on a desk where the hero draws it under the row (WebKit: a 17px note under a row of 102px at 1440, where the chips wrap, and 79px at 1920). */}
+      {/* The rounding note under the top row (hn-note), on a desk where the hero draws it under the row (a 17px note under a row of 64px). */}
       {!phone && (
         <p className="hn-note ch-htb-skn">
           <Bar w="44%" h={11} />

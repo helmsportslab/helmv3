@@ -9,6 +9,8 @@ export const RETIRED_PREVIEW_SCREENS: Readonly<Record<string, { to: string; keep
   'my-qualifiers': { to: 'qualifiers-player', keep: ['state'] },
   // The coach's CoachHelm Team page is the drawn golf hole; the older signal-list board is gone.
   coachhelm: { to: 'coachhelm-team' },
+  // The look comparison is over: Ask has one look, the live page's (Nick, 22 Dec 2026).
+  'coachhelm-ask-look': { to: 'coachhelm-ask' },
 };
 
 /** Where a retired preview screen went, with the query keys it keeps; null for a screen that is still drawn. */

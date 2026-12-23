@@ -113,3 +113,50 @@ describe('createGolfDocument: the object it records is in the team’s own folde
     }
   });
 });
+
+describe('createGolfDocument: a file whose first version was not recorded is not kept (team-hub-28)', () => {
+  const path = `golf-documents/${TEAM}/11111111-1111-4111-8111-111111111111.pdf`;
+  const input = { team_id: TEAM, title: 'Pairings', file_url: 'https://storage.example/x.pdf', file_type: 'application/pdf', file_size: 1, player_visible: true, storage_path: path };
+  /** `calls` is what the action did, in order; `undo` false is a row that would not delete. */
+  function versions(versionError: { message: string } | null, undo = true) {
+    const calls: string[] = [];
+    const removed: string[][] = [];
+    const table = (name: string) => {
+      if (name === 'golf_coaches') return chain({ id: 'c1', organization_id: 'o1' });
+      if (name === 'golf_document_versions') return { insert: async () => { calls.push('version'); return { error: versionError }; } };
+      if (name !== 'golf_documents') return chain(null);
+      return {
+        insert: () => { calls.push('document'); return chain({ id: 'd1', title: 'Pairings' }); },
+        delete: () => ({ eq: (_k: string, id: string) => ({ select: async () => { calls.push(`undo ${id}`); return { data: undo ? [{ id }] : [], error: null }; } }) }),
+      };
+    };
+    createClientMock.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+      from: table,
+      storage: { from: () => ({ remove: async (paths: string[]) => { calls.push('remove'); removed.push(paths); return { error: null }; } }) },
+    });
+    return { calls, removed };
+  }
+
+  it('says it didn’t save, and takes the row and then the file away', async () => {
+    const { calls, removed } = versions({ message: 'version insert refused' });
+    const res = await createGolfDocument(input);
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('That file didn’t save. Try again.');
+    expect(res.data).toBeUndefined();
+    expect(calls).toEqual(['document', 'version', 'undo d1', 'remove']);
+    expect(removed).toEqual([[path]]);
+  });
+
+  it('keeps the file when its row would not delete, so the row still opens something', async () => {
+    const { calls } = versions({ message: 'version insert refused' }, false);
+    expect((await createGolfDocument(input)).success).toBe(false);
+    expect(calls).toEqual(['document', 'version', 'undo d1']);
+  });
+
+  it('a recorded version is a saved file, and nothing is taken away', async () => {
+    const { calls } = versions(null);
+    expect(await createGolfDocument(input)).toMatchObject({ success: true, data: { id: 'd1' } });
+    expect(calls).toEqual(['document', 'version']);
+  });
+});

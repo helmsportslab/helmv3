@@ -476,7 +476,9 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
       ? playerTrips.map((t) => {
           const eventId = tripLinks?.get(t.id) ?? null;
           // No event: nobody is invited to anything, so whether the player travels is unknown, not "Not traveling".
-          return trip({ ...(t as unknown as TripRow), event_id: eventId }, f, today, { travelers: null, count: null, mine: eventId && invited ? invited.has(eventId) : null });
+          const mine = eventId && invited ? invited.has(eventId) : null;
+          const row = { ...(t as unknown as TripRow), event_id: eventId };
+          return trip(mine === false ? awayTrip(row) : row, f, today, { travelers: null, count: null, mine });
         })
       : [];
     return {
@@ -953,6 +955,31 @@ export function tripToGo(t: Pick<TripRow, 'departure_date' | 'departure_time'>, 
   if (!leaves) return f.daysBetween(today, t.departure_date);
   const left = Date.parse(leaves) - f.nowMs;
   return left < 0 ? null : Math.floor(left / 86400000);
+}
+
+/**
+ * What a player who isn't on a trip may read of it: that the team is away, where and which days (team-hub-12). The rooms,
+ * flight, hotel, times, packing and notes are the travelers' and never leave the server for anyone else.
+ */
+function awayTrip(t: TripRow): TripRow {
+  return {
+    id: t.id,
+    event_id: t.event_id,
+    event_name: t.event_name,
+    destination: t.destination,
+    departure_date: t.departure_date,
+    return_date: t.return_date,
+    transportation_type: null,
+    departure_time: null,
+    departure_location: null,
+    return_time: null,
+    hotel_name: null,
+    gear_list: null,
+    room_assignments: null,
+    notes: null,
+    flight_info: null,
+    uniform_requirements: null,
+  };
 }
 
 export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string, who: { travelers: string[] | null; ids?: string[] | null; count: number | null; mine: boolean | null }): ChHubTrip {

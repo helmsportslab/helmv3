@@ -231,8 +231,153 @@ describe('Round tracking: undo, penalty, moving between holes', () => {
     expect(within(sheet).getByRole('radiogroup', { name: 'Which stroke went out' })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('radio', { name: /Water hazard/ }));
     expect(within(sheet).queryByRole('radiogroup', { name: 'Which stroke went out' })).toBeNull();
-    await user.click(within(sheet).getByRole('button', { name: 'Add 1 stroke' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'Driver' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'Same spot' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Add shot and penalty' }));
     await waitFor(() => expect(screen.getByText(/penalt/)).toBeInTheDocument());
+  });
+
+  describe('a penalty for a shot that was not entered yet (rounds-01)', () => {
+    const openPenalty = async (user: ReturnType<typeof userEvent.setup>, type: RegExp) => {
+      await user.click(screen.getByRole('button', { name: 'Add penalty stroke' }));
+      const sheet = within(code('CH-11503') as HTMLElement);
+      await user.click(sheet.getByRole('radio', { name: type }));
+      return sheet;
+    };
+    const sheetGone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    it('water on the tee: the lost drive and the penalty both count, so three more strokes score 5', async () => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const onHoleComplete = vi.fn(async () => true);
+      const { user } = setup({ onSaveShot, onHoleComplete });
+      const sheet = await openPenalty(user, /Water hazard/);
+      const add = sheet.getByRole('button', { name: 'Add shot and penalty' });
+      expect(add).toBeDisabled();
+      await user.click(sheet.getByRole('radio', { name: 'Driver' }));
+      await user.click(sheet.getByRole('radio', { name: 'Rough' }));
+      expect(add).toBeDisabled();
+      await user.type(sheet.getByLabelText('Distance left after the drop'), '180');
+      await user.click(add);
+      await sheetGone();
+      expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.shotType, s.result, s.isPenalty])).toEqual([
+        [1, 'tee', 'other', false],
+        [2, 'penalty', 'penalty', true],
+      ]);
+      expect(onSaveShot.mock.calls[0]![0]).toMatchObject({ clubType: 'driver', lieBefore: 'tee', distanceToHoleBefore: 420, distanceToHoleAfter: 180, shotDistance: 240 });
+      expect(onSaveShot.mock.calls[1]![0]).toMatchObject({ penaltyType: 'water', lieBefore: 'rough', distanceToHoleBefore: 180, distanceToHoleAfter: 180 });
+
+      await user.click(pick(/^Green/));
+      await user.type(document.getElementById('ch-rt-dist') as HTMLInputElement, '30');
+      await user.click(next());
+      await user.click(pick('Missed'));
+      await user.type(document.getElementById('ch-rt-dist') as HTMLInputElement, '5');
+      await user.click(next());
+      await user.click(pick(/^Holed/));
+      await user.click(next());
+      await waitFor(() => expect(onHoleComplete).toHaveBeenCalledWith(0, expect.objectContaining({ score: 5, penaltyStrokes: 1 })));
+    });
+
+    it('unplayable from the fairway: asks which stroke it was before it will add anything', async () => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ initialShots: [TEE], initialShotNumber: 2, onSaveShot });
+      const sheet = await openPenalty(user, /Unplayable lie/);
+      expect(sheet.getByRole('button', { name: 'Add 1 stroke' })).toBeDisabled();
+      await user.click(sheet.getByRole('radio', { name: /^My next shot from here/ }));
+      await user.click(sheet.getByRole('radio', { name: 'Same spot' }));
+      await user.click(sheet.getByRole('button', { name: 'Add shot and penalty' }));
+      await sheetGone();
+      expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.isPenalty, s.lieBefore, s.distanceToHoleAfter])).toEqual([
+        [2, false, 'fairway', 150],
+        [3, true, 'fairway', 150],
+      ]);
+    });
+
+    it('water on the shot already entered still adds the penalty row alone', async () => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const inWater = { ...TEE, result: 'other' as const };
+      const { user } = setup({ initialShots: [inWater], initialShotNumber: 2, onSaveShot });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('button', { name: 'Add 1 stroke' }));
+      await sheetGone();
+      expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.isPenalty, s.distanceToHoleAfter])).toEqual([[2, true, 150]]);
+    });
+
+    const undo = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: 'Undo last shot' }));
+      await user.click(within(code('CH-11502') as HTMLElement).getByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(code('CH-11502')).toBeNull());
+    };
+
+    it.each(['Rough', 'Other'])('one Undo takes back the shot added with its penalty (drop: %s), so the hole starts again from the tee', async (lie) => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ onSaveShot });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('radio', { name: 'Driver' }));
+      await user.click(sheet.getByRole('radio', { name: lie }));
+      await user.type(sheet.getByLabelText('Distance left after the drop'), '180');
+      await user.click(sheet.getByRole('button', { name: 'Add shot and penalty' }));
+      await sheetGone();
+      await undo(user);
+      expect(code('CH-11308')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Undo last shot' })).toBeDisabled();
+    });
+
+    it('Undo after water on a shot the player entered keeps that shot', async () => {
+      const { user } = setup({ initialShots: [{ ...TEE, result: 'other' as const }], initialShotNumber: 2 });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('button', { name: 'Add 1 stroke' }));
+      await sheetGone();
+      await undo(user);
+      expect(code('CH-11308')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Undo last shot' })).toBeEnabled();
+    });
+
+    /** A shot into trouble the player entered: it always carries the side it missed on. */
+    const DUFFED = shot({
+      shotNumber: 2, shotType: 'approach', lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'other', distanceToHoleAfter: 150, shotDistance: 0,
+      missDirection: 'short', approachMissDirection: 'short',
+    });
+
+    it.each([/Water hazard/, /Unplayable/, /Out of bounds/, /Lost ball/])('Undo after a penalty (%s) keeps an entered shot that gained no ground', async (type) => {
+      const { user } = setup({ initialShots: [TEE, DUFFED], initialShotNumber: 3 });
+      const sheet = await openPenalty(user, type);
+      await user.click(sheet.getByRole('button', { name: 'Add 1 stroke' }));
+      await sheetGone();
+      await undo(user);
+      expect(screen.getByRole('button', { name: /2 strokes/ })).toBeInTheDocument();
+    });
+
+    it('Undo keeps the entered shot when the stroke added with the penalty was deleted first', async () => {
+      const { user } = setup({ initialShots: [TEE, { ...DUFFED, distanceToHoleAfter: 60, shotDistance: 90 }], initialShotNumber: 3 });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('radio', { name: /^My next shot from here/ }));
+      await user.click(sheet.getByRole('radio', { name: 'Rough' }));
+      await user.type(sheet.getByLabelText('Distance left after the drop'), '40');
+      await user.click(sheet.getByRole('button', { name: 'Add shot and penalty' }));
+      await sheetGone();
+      await user.click(screen.getByRole('button', { name: /4 strokes/ }));
+      await user.click(screen.getByRole('button', { name: /^Change shot 3/ }));
+      const edit = within(code('CH-11505') as HTMLElement);
+      await user.click(edit.getByRole('button', { name: 'Delete' }));
+      await user.click(edit.getByRole('button', { name: 'Delete shot' }));
+      await sheetGone();
+      expect(screen.getByRole('button', { name: /3 strokes/ })).toBeInTheDocument();
+      await undo(user);
+      expect(screen.getByRole('button', { name: /2 strokes/ })).toBeInTheDocument();
+    });
+
+    it('a drop on the green is stored in feet, and meters are converted', async () => {
+      localStorage.setItem('golf_distance_unit_pref', 'meters');
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ initialShots: [TEE], initialShotNumber: 2, onSaveShot });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('radio', { name: /^My next shot from here/ }));
+      await user.click(sheet.getByRole('radio', { name: 'Green' }));
+      await user.type(sheet.getByLabelText('Distance left after the drop'), '10');
+      await user.click(sheet.getByRole('button', { name: 'Add shot and penalty' }));
+      await sheetGone();
+      expect(onSaveShot.mock.calls[1]![0]).toMatchObject({ lieBefore: 'green', distanceToHoleAfter: 33, distanceUnitAfter: 'feet' });
+    });
   });
 
   it('CH-11805 the strip: finished and earlier holes are buttons, later unplayed ones are marks', async () => {

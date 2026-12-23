@@ -324,7 +324,7 @@ button.ch-teamswitch {
 /* CoachHelm's views put their switch in the bar (screens/coachhelm/SwitchStrip.tsx): Team and Ask for a coach, four views and a link for a
    player. Centred, the field lay on top of them: at every width on a player's page, and on a coach's once the canvas is under 1224. Beside a
    switch it joins the row after it, as wide as on any other page while there is room, and gives up width first, then its key hint, then
-   its words (its key still says Search), never its icon. A coach's page keeps it centred where it clears Team and Ask. */
+   its words (its key still says Search), never its icon. A coach's page keeps it centred where it clears Team and Ask (a canvas of 960). */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-topbar__find:has(~ .ch-topbar__dslot > .ch-hsw) {
     position: static;
@@ -345,7 +345,15 @@ button.ch-teamswitch {
   .ch-topbar__lead ~ .ch-topbar__crumbs:has(~ .ch-topbar__dslot > .ch-hsw) {
     flex: none;
   }
-  @container (min-width: 1224px) {
+  /* A coach's switch takes the page's name's place: the title under the bar and the sidebar's lit row both say CoachHelm, and between the
+     two the switch and the field ran together at a laptop's width (owner, 22 Dec 2026). So the field stays centred, as on every page. */
+  .ch-topbar__lead ~ .ch-topbar__crumbs:has(~ .ch-topbar__dslot > .ch-hsw[data-ch-switch='coach']) {
+    display: none;
+  }
+  .ch-topbar__lead ~ .ch-topbar__dslot:has(> .ch-hsw[data-ch-switch='coach']) {
+    margin-left: 0;
+  }
+  @container (min-width: 960px) {
     .ch-topbar__find:has(~ .ch-topbar__dslot > .ch-hsw[data-ch-switch='coach']) {
       position: absolute;
       transform: translate(-50%, -50%);

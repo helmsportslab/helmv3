@@ -18,7 +18,7 @@ addresses are
 | 9 | One section failed | Any one read fails | That section's retry card; the rest render | CH-4220…4224 (proposed), CH-1209 | — |
 | 10 | Tournaments read failed | `eventsError` | Chart without pins; Up next tile quiet line "Next event didn't load. Try again." | — | — |
 | 11 | No next event | No upcoming tournament | Up next tile hidden; the column holds two tiles | — | — |
-| 12 | No mover | No player has both halves | Mover tile hidden | — | — |
+| 12 | No movers | No player has both halves: tile hidden. Nobody past their normal swing: tile says so | Movers tile | — | — |
 | 13 | Team above the Tour in a leg | `legTotals[i] > 0` | Bar grows right in gain fill; figure in gain ink with + | — | in `desk-*.png` (none in sample at team level; players show it) |
 | 14 | LPGA team | `tour = 'lpga'` | Every "PGA Tour" reads "LPGA Tour" | — | — |
 | 15 | Estimated SG in window | `sgMix.estimated > 0` | Hero note and footnote say so, as today | — | — |

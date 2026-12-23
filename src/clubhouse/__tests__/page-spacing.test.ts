@@ -117,7 +117,6 @@ const PHONE_EDGES: [file: string, context: string, selector: string][] = [
   ['messages.css', PHONE, '.ch-msp-to'],
   ['messages.css', PHONE, '.ch-msp-ann .ch-ms-ann'],
   ['messages.css', PHONE, '.ch-msp-ann .ch-ms-ann.is-letter'],
-  ['coachhelm-ask.css', PHONE, '.ch-ask-top'],
   ['coachhelm-ask.css', PHONE, '.ch-ask-scroll'],
   ['coachhelm-dive.css', PHONE, '.ch-hd-scroll'],
 ];

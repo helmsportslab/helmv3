@@ -1,11 +1,10 @@
 'use client';
 
-import { Check, RotateCcw, TriangleAlert, Undo2 } from 'lucide-react';
+import { Check, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ActionProposal } from '@/lib/coachhelm/v3/chat/action-types';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
-import { useAskLook } from '../look';
 import { HoldRing } from '../parts/HoldRing';
 import { bringIntoView } from '../thread-place';
 import { cardCopy } from './catalog';
@@ -159,7 +158,6 @@ export interface ApproveAllProps {
 }
 
 export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until = null, undoing = false, stoppedAt = null, onApproveAll, onUndoAll }: ApproveAllProps) {
-  const lookA = useAskLook() === 'a';
   const root = useRef<HTMLElement>(null);
   // The shared Undo's key goes when its work is done, so focus moves to the bar that says so. The cards above do not take it.
   const undoneHere = useRef(false);
@@ -175,7 +173,7 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
   const at: BatchCount = count ?? { held: phase === 'held' ? n : 0, saved: phase === 'saved' ? n : 0, partly: 0, failed: 0, undone: phase === 'undone' ? n : 0, waiting: 0 };
   const deciding = phase === 'waiting' || phase === 'confirming';
   const stopped = phase === 'stopped';
-  const a = !lookA || (!all && deciding) ? null : phase !== 'stopped' ? batchWords(phase, n, at, seconds, undoing) : stoppedAt ? { ...stoppedWords(at, stoppedAt.place, stoppedAt.unclear), undo: null } : null;
+  const a = !all && deciding ? null : phase !== 'stopped' ? batchWords(phase, n, at, seconds, undoing) : stoppedAt ? { ...stoppedWords(at, stoppedAt.place, stoppedAt.unclear), undo: null } : null;
   const ringEnded = phase === 'held' && (undoing || (!!until && seconds === 0));
   const undo = () => {
     undoneHere.current = true;
@@ -192,8 +190,8 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
     <section ref={root} tabIndex={-1} className="ch-akc-all" data-ch-batch="" data-phase={phase} aria-label={`Approve ${all ? 'all' : ''} ${n} together`.replace(/\s+/g, ' ')}>
       <div className="ch-akc-all__top">
         {/* Option A: the bar's own mark, in one place: the ring of the shared Undo, then what came of it. */}
-        {lookA && phase === 'held' && <HoldRing until={until} seconds={ringEnded ? null : seconds} frozen={ringEnded} />}
-        {lookA && (phase === 'saved' || phase === 'undone' || stopped) && (
+        {phase === 'held' && <HoldRing until={until} seconds={ringEnded ? null : seconds} frozen={ringEnded} />}
+        {(phase === 'saved' || phase === 'undone' || stopped) && (
           <span className="ck" aria-hidden="true">
             <Icon icon={phase === 'saved' ? Check : phase === 'undone' ? RotateCcw : TriangleAlert} size={16} />
           </span>
@@ -229,7 +227,7 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
           ) : (
             <>
               <b>
-                {!lookA && <Icon icon={TriangleAlert} size={15} />} {`Stopped at “${stoppedAt?.head ?? 'a card'}”`}
+                {`Stopped at “${stoppedAt?.head ?? 'a card'}”`}
               </b>
               <span>{stop}</span>
             </>
@@ -238,25 +236,25 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
         {(deciding || phase === 'held') && (
           <div className="ch-akc-all__keys">
             {/* Option A: the way back to reading them one at a time. It stays, unlit, while they are sent, so nothing moves under the press. */}
-            {lookA && deciding && all && (
+            {deciding && all && (
               <Button data-ctl="CTL-P013-329" variant="ghost" disabled={phase === 'confirming'} onClick={review}>
                 Review one by one
               </Button>
             )}
             {deciding && (
               <Button data-ctl="CTL-P013-040" variant="secondary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
-                {phase === 'confirming' ? 'Approving…' : lookA && all ? `Approve ${everyOne(n)}` : all ? `Approve all ${n}` : `Approve these ${n}`}
+                {phase === 'confirming' ? 'Approving…' : all ? `Approve ${everyOne(n)}` : `Approve these ${n}`}
               </Button>
             )}
             {phase === 'held' && (
-              <Button data-ctl="CTL-P013-041" variant="secondary" leftIcon={lookA ? undefined : Undo2} disabled={!onUndoAll || ringEnded} onClick={undo}>
+              <Button data-ctl="CTL-P013-041" variant="secondary" disabled={!onUndoAll || ringEnded} onClick={undo}>
                 {a?.undo ?? `Undo all ${at.held}`}
               </Button>
             )}
           </div>
         )}
       </div>
-      {deciding && !(lookA && all) && (
+      {deciding && !all && (
         <ol className="ch-akc-all__list">
           {plan.go.map((g) => (
             <li key={g.key}>

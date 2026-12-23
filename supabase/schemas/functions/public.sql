@@ -3378,7 +3378,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone, "demo_at" timestamp with time zone)
     LANGUAGE "sql" STABLE
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3389,7 +3389,8 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     max(s.at) FILTER (WHERE s.kind = 'open'),
     max(s.at) FILTER (WHERE s.kind = 'times'),
     max(s.at) FILTER (WHERE s.kind = 'booked'),
-    min(s.at) FILTER (WHERE s.kind = 'meeting')
+    min(s.at) FILTER (WHERE s.kind = 'meeting'),
+    max(s.at) FILTER (WHERE s.kind = 'demo')
   FROM (
     SELECT a.coach_id, a.kind, a.answered_at AS at FROM v_crm_answers a
     UNION ALL
@@ -3397,6 +3398,10 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     SELECT cl.coach_id, 'open', p.occurred_at
     FROM v_crm_people_events p
     JOIN crm_contact_log cl ON cl.id = p.contact_log_id
+    UNION ALL
+    SELECT o.coach_id, 'demo', o.opened_at
+    FROM crm_demo_opens o
+    WHERE o.traffic_quality <> 'automated'
     UNION ALL
     -- Not finished yet. After two weeks nobody is asked how it went any more.
     SELECT e.coach_id, 'meeting', e.start_time
@@ -3411,7 +3416,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_coach_signs"() OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
+COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened its link, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone, "booked" integer)
     LANGUAGE "sql" STABLE
@@ -3494,6 +3499,13 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp w
   FROM (
     SELECT 'contacted' AS step, l.coach_id, l.contact_date AS at
     FROM crm_contact_log l WHERE l.contact_type IN ('email', 'call')
+    UNION ALL
+    -- Whoever went in had the door open, also from a link without their name.
+    SELECT 'looked', o.coach_id, o.opened_at
+    FROM crm_demo_opens o WHERE o.traffic_quality <> 'automated'
+    UNION ALL
+    SELECT 'looked', a.coach_id, a.answered_at
+    FROM v_crm_answers a WHERE a.kind = 'visit'
     UNION ALL
     SELECT CASE a.kind
         WHEN 'visit' THEN 'toured'

@@ -268,6 +268,10 @@ CREATE POLICY "Admins can view booking page opens" ON "public"."crm_booking_open
    FROM "public"."users"
   WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role")))));
 
+CREATE POLICY "Admins can view demo link opens" ON "public"."crm_demo_opens" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."users"
+  WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role")))));
+
 CREATE POLICY "Admins can view competitors" ON "public"."crm_competitors" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."users"
   WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role")))));

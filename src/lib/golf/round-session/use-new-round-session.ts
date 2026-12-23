@@ -31,7 +31,7 @@ import {
   type EmergencySaveData,
 } from '@/lib/utils/emergency-save';
 import { AutoSaveHeldError, isAutoSaveHeld } from '@/hooks/golf/use-shot-state-machine';
-import { describeRoundWriteFailure, describeRoundWriteResult, writeRoundRecreatingIfMissing, isQualifierClosedError } from '@/lib/golf/round-missing-recovery';
+import { describeRoundWriteFailure, describeRoundWriteResult, describeUnsentRound, writeRoundRecreatingIfMissing, isQualifierClosedError } from '@/lib/golf/round-missing-recovery';
 import { isUnreadableWriteFailure } from '@/lib/golf/round-write-outcome';
 import { updateRoundType } from '@/app/golf/actions/round-type';
 import { getRoundRecoverySnapshots } from '@/lib/offline/shot-storage';
@@ -111,9 +111,9 @@ export interface NewRoundSessionOptions {
  * Moved out of NewRoundClient unchanged (ROUNDS_PLAN step 4a), so a second renderer can drive the same engine.
  */
 /**
- * Drop the v1 failed-submit entry queued for a discarded round, never failing
- * the discard: best effort, since the sync drain also skips a round marked
- * discarded on this device.
+ * Drop the v1 failed-submit entry queued for a round that was discarded or has
+ * since been submitted, never failing either: best effort, since the sync drain
+ * also skips a round marked discarded on this device.
  */
 function forgetQueuedRound(roundId: string): void {
   void Promise.resolve().then(() => deleteOfflineRound(roundId)).catch(() => {});
@@ -169,41 +169,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // Track offline warning banner visibility (initialize based on current connection)
   const [showOfflineWarning, setShowOfflineWarning] = useState(!connectionStatus.isOnline);
 
-  // Initialize sync engine on mount
+  // The badge's counts, read on mount. The sender itself belongs to the app shell (OfflineSync), which starts and stops
+  // it: this screen used to stop it on the way out, and nothing started it again (rounds-05).
   useEffect(() => {
-    const initializeSyncEngine = async () => {
-      try {
-        const syncEngine = getSyncEngine();
-
-        // Register callbacks with a unique ID
-        syncEngine.registerCallback('new-round-client', {
-          onSyncStart: () => {
-            // Store handles this via its own registered callbacks
-          },
-          onSyncComplete: (_result) => {
-            // Offline data synced successfully
-          },
-          onSyncError: (_error) => {
-          },
-        });
-
-        // Start the sync engine
-        syncEngine.start();
-        // Access store directly to avoid dependency issues
-        await useOfflineSyncStore.getState().updatePendingCount();
-      } catch {
-        // Silently ignore sync init errors
-      }
-    };
-
-    initializeSyncEngine();
-
-    return () => {
-      const syncEngine = getSyncEngine();
-      syncEngine.unregisterCallback('new-round-client');
-      syncEngine.stop();
-    };
-  }, []); // Run only on mount
+    void useOfflineSyncStore.getState().updatePendingCount().catch(() => {});
+  }, []);
 
   // Update connection status in store and show/hide warning
   useEffect(() => {
@@ -837,6 +807,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     qualifierRoundNumber: setupData.roundType === 'qualifier' ? selectedRoundNumber ?? undefined : undefined,
   }), [selectedQualifierId, selectedRoundNumber, setupData]);
 
+  const queuedSubmitIdRef = useRef<string | null>(null);
   const persistFailedSubmission = useCallback(async (allHoleStats: HoleStats[]) => {
     const recoverySetupData = buildRecoverySetupData();
     const currentRoundId = savedRoundIdRef.current;
@@ -871,8 +842,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     });
 
     try {
+      // One entry per round: a second failed try writes over the first, and a success removes it.
+      const queuedId = currentRoundId ?? queuedSubmitIdRef.current ?? `pending_submit_${Date.now()}`;
+      queuedSubmitIdRef.current = queuedId;
       await saveOfflineRound({
-        id: currentRoundId ?? `pending_submit_${Date.now()}`,
+        id: queuedId,
         playerId,
         serverRoundId: currentRoundId ?? undefined,
         draftData: {
@@ -2783,6 +2757,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       // Clear local recovery state after successful submission. The snapshot
       // is keyed by the id it was written under — still the old one here.
       clearEmergencySave(savedRoundIdRef.current, playerId);
+      if (queuedSubmitIdRef.current) {
+        forgetQueuedRound(queuedSubmitIdRef.current);
+        queuedSubmitIdRef.current = null;
+      }
       if (recreated) {
         savedRoundIdRef.current = result.data.roundId;
         setSavedRoundId(result.data.roundId);
@@ -2796,13 +2774,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       const message = err instanceof Error ? err.message : 'Failed to submit round';
       if (isRecoverableRoundSubmitError(message)) {
         await persistFailedSubmission(allHoleStats);
+        void haptic('error');
         isSubmittingRef.current = false;
-        setStep('tracking');
-        setError('');
-        showToast('Round saved on this device. Opening recovery flow.', 'warning');
-        startTransition(() => {
-          router.push(routesRef.current.recover);
-        });
+        // Stay on 'submitting': the overlay says the round is safe and offers Try again.
+        setError(describeUnsentRound(message));
         return;
       }
 

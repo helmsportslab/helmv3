@@ -148,6 +148,8 @@ CREATE INDEX "idx_crm_email_events_created_at" ON "public"."email_events" USING 
 
 CREATE INDEX "idx_crm_booking_opens_coach_id" ON "public"."crm_booking_opens" USING "btree" ("coach_id");
 
+CREATE INDEX "idx_crm_demo_opens_coach_id" ON "public"."crm_demo_opens" USING "btree" ("coach_id");
+
 CREATE INDEX "idx_crm_events_coach_id" ON "public"."crm_events" USING "btree" ("coach_id") WHERE ("coach_id" IS NOT NULL);
 
 CREATE INDEX "idx_crm_events_created_by" ON "public"."crm_events" USING "btree" ("created_by") WHERE ("created_by" IS NOT NULL);
