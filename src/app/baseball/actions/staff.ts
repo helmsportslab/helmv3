@@ -422,24 +422,36 @@ async function acceptStaffInviteImpl(
   )) as { data: unknown; error: unknown };
 
   if (error) {
-    return { success: false, error: 'Could not add you to this staff.' };
+    // The database's own check that the invitation was sent to this account.
+    const wrongAccount =
+      (error as { message?: string }).message?.includes('staff_invite_wrong_email') ?? false;
+    return {
+      success: false,
+      error: wrongAccount
+        ? 'This invitation was sent to a different email address. Sign in with the invited account.'
+        : 'Could not add you to this staff.',
+    };
   }
 
-  const result = (data ?? {}) as { ok?: boolean; reason?: string; team_id?: string };
+  const result = (data ?? {}) as { ok?: boolean; reason?: string; error?: string; team_id?: string };
   if (!result.ok) {
+    // One version of the function names its refusal `reason`, the other `error`.
+    const reason = result.reason ?? result.error ?? '';
     const reasonMessage: Record<string, string> = {
       invalid: 'This invitation is invalid or has expired.',
+      invalid_or_expired_token: 'This invitation is invalid or has expired.',
       not_pending: 'This invitation is no longer active.',
       expired: 'This invitation has expired.',
       wrong_email:
         'This invitation was sent to a different email address. Sign in with the invited account.',
       no_coach: 'Finish setting up your coach profile, then accept the invite.',
       unauthorized: 'You must be signed in.',
+      unauthenticated: 'You must be signed in.',
     };
     return {
       success: false,
-      error: reasonMessage[result.reason ?? ''] ?? 'Could not accept this invitation.',
-      needsCoachProfile: result.reason === 'no_coach',
+      error: reasonMessage[reason] ?? 'Could not accept this invitation.',
+      needsCoachProfile: reason === 'no_coach',
     };
   }
 
