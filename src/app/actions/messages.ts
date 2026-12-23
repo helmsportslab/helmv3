@@ -787,6 +787,21 @@ export async function markMessagesAsRead({
     });
   }
 
+  // The bell holds a row for each of these messages: reading the chat reads them too, so they don't stay new there
+  // (messages-08). Own rows only, and best-effort like the write above: the chat is read either way.
+  if (sport === 'golf') {
+    const { error: bellError } = await supabase
+      .from('golf_calendar_notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .eq('notification_type', 'message')
+      .eq('action_url', `/golf/dashboard/messages?conversation=${conversationId}`)
+      .is('read_at', null);
+    if (bellError) {
+      await logServerError(`[Messages] Failed to clear the bell for a read chat: ${describeError(bellError)}`, { action: 'messages.markMessagesAsRead' });
+    }
+  }
+
   revalidatePath(`/${sport}/dashboard/messages/${conversationId}`);
   revalidatePath(`/${sport}/dashboard/messages`);
 

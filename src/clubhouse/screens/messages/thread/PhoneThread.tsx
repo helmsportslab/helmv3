@@ -24,6 +24,7 @@ import { personOf } from '../person-of';
 import { Info, Reply, Copy, Pencil, Trash2, Flag, Ban, ShieldMinus } from 'lucide-react';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { useThreadHistory } from './use-thread-history';
+import { useUnreadLine } from './use-unread-line';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
 import { Composer } from './Composer';
@@ -135,12 +136,13 @@ function PhoneThreadContent({
   // App Store 1.2: Report, Block and a coach's Remove message on someone else's message.
   const safetySheets = useSafetySheets(api);
   const scroller = useRef<HTMLDivElement | null>(null);
-  const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone), [api.msgs, api.now, api.timeZone]);
+  const newId = useUnreadLine(conv, api.msgs);
+  const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone, newId), [api.msgs, api.now, api.timeZone, newId]);
   // The thread follows its end only while the reader is there (audit T25); see useThreadAnchor. A search hit holds it
   // (useFocusMessage) until the thread has come to the message and its mark has faded.
   const focusing = !!api.focusMessageId || (!!api.foundMessageId && api.msgs.some((m) => m.id === api.foundMessageId));
   const history = useThreadHistory(scroller, api, conv.id);
-  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing });
+  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, newId, paused: focusing });
   const reducedMotion = useChReducedMotion();
   useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading || history.seeking, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
   useThreadDragTimes(scroller, true, threadReduced);

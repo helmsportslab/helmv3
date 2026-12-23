@@ -598,7 +598,8 @@
   padding: 0 0 var(--ch-space-6);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__notice {
-  margin-inline: 0;
+  /* On the title's and the search's edge (messages-51); it touched the list's sides. */
+  margin-inline: var(--ch-space-4);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-sec__l {
   margin: var(--ch-inb-14) 0 var(--ch-space-1);

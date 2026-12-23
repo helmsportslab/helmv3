@@ -27,6 +27,7 @@ import type { NotificationType, NotificationPreferences } from './types';
 import { getUserNotificationPreferences } from './email';
 import { gatedDelivery, type DeliveryNotificationKey } from '@/lib/coachhelm/v3/notifications/types';
 import { logServerError, logServerEvent, logServerException } from '@/lib/server-error-logger';
+import { readAppIconNumber } from '@/lib/golf/app-icon-number';
 import { recordPush } from '@/lib/observability/metrics';
 import { helmLog } from '@/lib/observability/structured-log';
 import { enqueueJob, isHelmQueueEnabled } from '@/lib/jobs/enqueue';
@@ -136,7 +137,7 @@ export function generatePushPayload(
       return {
         title: 'Team Announcement',
         body: String(data.title || ''),
-        data: { url: `${baseUrl}/golf/dashboard/announcements`, type },
+        data: { url: idOf('announcementId') ? `${baseUrl}/golf/dashboard/team-hub?tab=ann&post=${idOf('announcementId')}` : `${baseUrl}/golf/dashboard/announcements`, type },
       };
     case 'task_assigned':
       return {
@@ -349,10 +350,37 @@ function pushExtras(data: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+/** A push never waits longer than this for the app icon's number: it goes out without one. */
+const ICON_NUMBER_WAIT_MS = 2_000;
+
 /**
- * Whether a push's recipient is a golf coach or player, for the Bridge: a failure logged with `sport: 'golf'` from the
+ * `{ badge }`: how much this person has left to read, for the phone's app icon (messages-18). Empty when it can't be worked
+ * out in time, and for anyone who isn't a golf person, whose unread isn't counted here: Apple then leaves the icon as it is.
+ */
+async function iconNumber(
+  supabase: ReturnType<typeof createAdminClient>,
+  userId: string,
+  isGolfPerson: () => Promise<boolean>,
+): Promise<{ badge?: number }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const count = async () => ((await isGolfPerson()) ? readAppIconNumber(supabase, userId, { onBehalf: true }) : null);
+  try {
+    const badge = await Promise.race([
+      count(),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ICON_NUMBER_WAIT_MS); }),
+    ]);
+    return badge === null ? {} : { badge };
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Whether a push's recipient is a golf coach or player, for the Bridge and the app icon's number: a failure logged with `sport: 'golf'` from the
  * job queue or a cron is tagged Clubhouse (server-error-logger), so a push that failed for a golf person shows in the
- * Bridge's Clubhouse-only views however it was sent. Read only on a failure path, at most once per send, and never
+ * Bridge's Clubhouse-only views however it was sent. Read at most once per send, and never
  * throws: an unreadable answer leaves the row as it was.
  */
 async function readRecipientSport(
@@ -445,6 +473,10 @@ export async function sendPushNotificationDirect(
       return { success: true };
     }
 
+    const onIcon = tokens.some((t) => t.platform !== 'android')
+      ? await iconNumber(supabase, userId, async () => (await sportForLog()) === 'golf')
+      : {};
+
     // Send to each device token via the Edge Function — invoked through the
     // admin client so the service-role auth travels inside the client instead
     // of a raw key in a hand-built header (helmv3-service-role-outside-admin).
@@ -475,6 +507,7 @@ export async function sendPushNotificationDirect(
             title: payload.title,
             body: payload.body,
             data: payload.data,
+            ...onIcon,
             ...extras,
           },
         });

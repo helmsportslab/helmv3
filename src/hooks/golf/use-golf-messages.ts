@@ -1159,8 +1159,8 @@ export function useGolfMessages(
      * Gated on `visibilityState` so a backgrounded tab does not claim the
      * player read something they never saw: this hook stays mounted while the
      * phone is locked or the app is in the background, and "delivered" is not
-     * "read". When they come back, the next arrival — or the re-fetch on
-     * re-entering the thread — marks it properly.
+     * "read". It is marked when they come back to the page (messages-32),
+     * not at the next arrival.
      *
      * Declared inside the effect so it closes over THIS conversation's id;
      * the effect is keyed on `conversationId`, so a switch tears the timer
@@ -1168,9 +1168,14 @@ export function useGolfMessages(
      * player has already left.
      */
     let markReadTimer: ReturnType<typeof setTimeout> | null = null;
+    let arrivedHidden = false;
     const markReadSoon = () => {
       if (deferMarkReadRef.current) return;
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        arrivedHidden = true;
+        return;
+      }
+      arrivedHidden = false;
       if (markReadTimer) clearTimeout(markReadTimer);
       markReadTimer = setTimeout(() => {
         void markGolfMessagesAsRead(conversationId).catch((err) => {
@@ -1184,6 +1189,10 @@ export function useGolfMessages(
         });
       }, MARK_READ_ON_ARRIVAL_DEBOUNCE_MS);
     };
+    const readOnReturn = () => {
+      if (arrivedHidden && document.visibilityState === 'visible') markReadSoon();
+    };
+    document.addEventListener('visibilitychange', readOnReturn);
 
     // Set up real-time subscription for messages and typing
     const channel = supabase.channel(`golf-conversation:${conversationId}`);
@@ -1324,6 +1333,7 @@ export function useGolfMessages(
     });
 
     return () => {
+      document.removeEventListener('visibilitychange', readOnReturn);
       if (catchUpWhenShown) document.removeEventListener('visibilitychange', catchUpWhenShown);
       supabase.removeChannel(channel);
       channelRef.current = null;

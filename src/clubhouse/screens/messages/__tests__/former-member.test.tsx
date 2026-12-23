@@ -50,6 +50,13 @@ describe('who is a former member', () => {
     expect(isFormerMember({ group: false, other: null, known: false })).toBe(false);
   });
 
+  it('someone who left the team this chat belongs to, unless they are back on the list', () => {
+    expect(isFormerMember({ group: false, other: { type: 'player' }, known: false, left: true })).toBe(true);
+    expect(isFormerMember({ group: false, other: { type: 'player' }, known: true, left: true })).toBe(false);
+    // They keep their name and their coin's initials: only an account with no profile is "Former member".
+    expect(convAvatarName({ title: 'Ava Lindqvist', former: true })).toBe('Ava Lindqvist');
+  });
+
   it('is named "Former member", and its coin has no initials', () => {
     expect(FORMER_MEMBER).toBe('Former member');
     expect(convAvatarName({ title: FORMER_MEMBER, former: true })).toBe('');

@@ -4,6 +4,7 @@ import { CH_DESK_QUERY } from '@/clubhouse/lib/phone-query';
 import { useConversationPins } from './use-conversation-pins';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import { useRowMutes } from './use-row-mutes';
+import { useWhoLeft } from './use-who-left';
 import { useTypingByConversation } from './use-typing-by-conversation';
 import { usePrivateTyping } from './typing-channel';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -114,6 +115,15 @@ export function Messages({ data }: { data: ChMessagesData }) {
     [data.viewerUserId],
   );
 
+  // Two-person chats with someone the team's list doesn't have: ask whether they left (messages-40).
+  const strangers = useMemo(
+    () =>
+      data.directoryError
+        ? []
+        : conversations.filter((c) => !isGroup(c) && c.other_participant && c.other_participant.type !== 'member' && !people.has(c.other_participant.id)).map((c) => c.id),
+    [conversations, people, data.directoryError],
+  );
+  const whoLeft = useWhoLeft(strangers);
   const loadedConvs: ChConv[] = useMemo(
     () =>
       conversations.map((c) => {
@@ -123,12 +133,12 @@ export function Messages({ data }: { data: ChMessagesData }) {
         // A player's 1:1 with the coach reads as the coach, never "Cole Bennett · 2 members" and the group mark.
         const group = isGroup(c) && !isNamedForOneOfTwo(c, [data.viewerName, dir?.name, other?.name]);
         // Someone with no profile who is not on the team: "Former member", and the thread is read-only (coach audit 13 Nov 2026, §6).
-        const former = isFormerMember({ group, other, known: !!dir });
+        const former = isFormerMember({ group, other, known: !!dir, left: whoLeft.has(c.id) });
         return {
           id: c.id,
           group,
           channel: c.is_team_channel === true,
-          title: former ? FORMER_MEMBER : group ? c.title?.trim() || 'Group' : dir?.name ?? other?.name ?? 'Conversation',
+          title: former && other?.type === 'member' ? FORMER_MEMBER : group ? c.title?.trim() || 'Group' : dir?.name ?? other?.name ?? 'Conversation',
           subtitle: former ? 'No longer on the team' : group ? '' : dir?.subtitle ?? other?.subtitle ?? '',
           ...(former ? { former: true } : {}),
           memberIds: group ? (c.participant_ids ?? []).filter((id) => id !== data.viewerUserId) : otherId ? [otherId] : [],
@@ -149,7 +159,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
+    [conversations, people, whoLeft, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
