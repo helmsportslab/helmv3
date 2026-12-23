@@ -23,8 +23,8 @@
   gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
   width: 100%;
   min-width: 0;
-  height: calc(var(--ch-space-12) + var(--ch-space-1));
-  padding: 0 var(--ch-space-1_5) 0 calc(var(--ch-space-2) + var(--ch-space-0_5));
+  min-height: calc(var(--ch-space-12) + var(--ch-space-1));
+  padding: var(--ch-space-1_5) var(--ch-space-1_5) var(--ch-space-1_5) calc(var(--ch-space-2) + var(--ch-space-0_5));
   border: 0;
   border-radius: var(--ch-radius-md);
   background: none;
@@ -61,18 +61,15 @@ button.ch-teamswitch {
   min-width: 0;
 }
 .ch-teamswitch__name b {
-  overflow: hidden;
   /* The design's 15/600: the figure role's size and weight. */
   font: var(--ch-type-figure);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The team and school are read whole (owner, 23 Dec 2026): they wrap, and the block grows with them. */
+  overflow-wrap: anywhere;
 }
 .ch-teamswitch__name small {
-  overflow: hidden;
   color: var(--ch-teamswitch-ink-2);
   font: var(--ch-type-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ch-teamswitch__chev {
   display: grid;
@@ -164,6 +161,21 @@ button.ch-teamswitch {
   }
   .ch-topbar__lead ~ .ch-topbar__crumbs {
     flex: 1 1 0;
+    white-space: nowrap;
+  }
+  /* A trail that names the team is never narrower than its own words (owner, 23 Dec 2026): the search field, which can
+     fold to its glass, gives way first. An even share cut "Varsity › Team Hub" at a laptop's width. */
+  .ch-topbar__lead ~ .ch-topbar__crumbs:has(> .is-team) {
+    min-width: max-content;
+  }
+  /* The one limit, for a name no bar could hold: past it the name ends in an ellipsis, and the sidebar has it whole. */
+  .ch-topbar__lead ~ .ch-topbar__crumbs > .is-team > :not(svg) {
+    max-width: min(44ch, 30vw);
+  }
+  /* The field that gave way keeps its words to one line. */
+  .ch-topbar__find .ch-topbar__search-t {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .ch-topbar__find ~ .ch-topbar__actions {
