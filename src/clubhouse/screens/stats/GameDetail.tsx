@@ -830,7 +830,7 @@ export function GameDetail({
         </Panel>
         <Panel title="Where missed greens finish" note={missAdvice(s.approachMissTotal, missShort, missLong)}>
           {hasMiss && missState === 'none' ? (
-            <EmptyState compact code="CH-5317" title="Too few missed greens to read yet." body={`A pattern shows from ${FLOORS.miss.show}. ${s.approachMissTotal} so far.`} />
+            <EmptyState compact code="CH-5317" kind="first-run" title="Too few missed greens to read yet." body={`A pattern shows from ${FLOORS.miss.show}. ${s.approachMissTotal} so far.`} />
           ) : hasMiss ? (
             <GreenMiss
               m={{

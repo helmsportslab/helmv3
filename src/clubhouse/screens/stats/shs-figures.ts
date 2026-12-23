@@ -56,7 +56,7 @@ export function sgWait(data: Pick<ChPlayerProfile, 'win' | 'viewer' | 'firstName
   const have = data.win.effSgRounds;
   const who = data.viewer === 'coach' ? `${data.firstName} has` : 'You have';
   if (have >= need) return `No strokes gained for this ${part === 'whole' ? 'window' : 'part'} yet`;
-  const count = have === 0 ? 'none yet' : `${Number.isInteger(have) ? have : have.toFixed(1)}`;
+  const count = have === 0 ? 'none yet' : `${Number.isInteger(have) ? have : formatFixed(have)}`;
   return `Needs ${need} rounds with shots. ${who} ${count}${data.win.sgRounds === have ? '' : ', counting 9-hole rounds as half'}.`;
 }
 
