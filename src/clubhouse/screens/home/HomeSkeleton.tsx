@@ -37,7 +37,10 @@ function UpNextSkel({ player }: { player: boolean }) {
  * is the loaded line's own (measured in the running app at 390 and 1440), so the cards stand where the loaded ones will (ALL-C29).
  */
 function BoardSkel({ phone }: { phone: boolean }) {
-  const player = useClubhouseRole() === 'player';
+  const role = useClubhouseRole();
+  const player = role === 'player';
+  /** A card whose name depends on who is looking keeps it back until the role is known: a player never sees a coach's titles flash by. */
+  const titled = (coachs: string, players: string) => (role == null ? '' : player ? players : coachs);
   const row = phone && player ? 69 : 38;
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
@@ -47,12 +50,12 @@ function BoardSkel({ phone }: { phone: boolean }) {
         {!player && <Block w="60%" h={27} />}
         <Block w="100%" h={phone ? 82 : player ? 104 : 138} />
       </HomeTile>
-      <HomeTile tile="scoring" title={player ? 'Scoring' : 'Team scoring'} mode="loading">
+      <HomeTile tile="scoring" title={titled('Team scoring', 'Scoring')} mode="loading">
         <Block w={120} h={phone ? 44 : 56} />
         <Block w="70%" h={22} />
         <Block w="100%" h={146} />
       </HomeTile>
-      <HomeTile tile="rounds" title={player ? 'Your rounds' : 'Recent rounds'} mode="loading">
+      <HomeTile tile="rounds" title={titled('Recent rounds', 'Your rounds')} mode="loading">
         <Block w="100%" h={phone ? 158 : 155} />
         <Block w="100%" h={row} />
         <Block w="100%" h={row} />
@@ -61,7 +64,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
         <Block w="100%" h={40} />
         {!phone && !player && <Block w="100%" h={73} />}
       </HomeTile>
-      <HomeTile tile="queue" title={player ? 'From your coach' : 'Waiting on you'} mode="loading">
+      <HomeTile tile="queue" title={titled('Waiting on you', 'From your coach')} mode="loading">
         <Block w={48} h={phone ? 44 : 56} />
         <Block w="60%" h={10} round />
         <Block w="80%" h={22} />

@@ -103,6 +103,8 @@ describe('From your coach: what the coach is waiting on', () => {
         { kind: 'task', id: 't-overdue', title: 'Task', due: '2026-10-01' },
         { kind: 'task', id: 't-soon', title: 'Task', due: '2026-10-17' },
       ],
+      // HOME: the ask Home names is the overdue task, not the first row of the list.
+      first: { kind: 'task', id: 't-overdue', title: 'Task', due: '2026-10-01' },
     });
   });
 
@@ -126,7 +128,8 @@ describe('From your coach: what the coach is waiting on', () => {
 
   it('no posts yet counts zero to acknowledge, not a failure', async () => {
     tables.current = { ...tables.current, golf_announcements: { data: [] } };
-    const { items, ...counts } = (await load())!;
+    const { items, first, ...counts } = (await load())!;
+    expect(first).toMatchObject({ kind: 'task', id: 't-overdue' });
     expect(counts).toEqual({ rsvps: 1, acks: 0, tasksDue: 2 });
     expect(items?.some((x) => x.kind === 'ack')).toBe(false);
   });
@@ -141,7 +144,7 @@ describe('From your coach: what the coach is waiting on', () => {
       golf_announcements: (f) => (posts.push(...f), postRows as { data: unknown }),
       golf_announcement_acknowledgements: (f) => (acks.push(...f), ackRows as { data: unknown }),
     };
-    const { items: _items, ...counts } = (await load())!;
+    const { items: _items, first: _first, ...counts } = (await load())!;
     expect(counts).toEqual({ rsvps: 1, acks: 1, tasksDue: 2 });
     expect(posts).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['requires_acknowledgement', true]], ['eq', ['is_test', false]]]));
     expect(acks).toEqual(expect.arrayContaining([['eq', ['player_id', 'p1']], ['in', ['announcement_id', ['a1', 'a2']]]]));

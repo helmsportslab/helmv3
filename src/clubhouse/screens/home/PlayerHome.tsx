@@ -54,13 +54,13 @@ export function PlayerHome(props: {
 
 function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceAt, offline }: { data: ChPlayerHome; now?: string; live?: ChPlayerLive; playerId?: string; practice?: ChPracticeLoad<ChPlayerPracticeHome>; practiceAt?: number; offline?: boolean }) {
   const phone = useChPhone();
-  const now = useBoardNow(frozen);
+  const now = useBoardNow(frozen, practiceAt);
   useHomeDayRollover(data.clock, frozen !== undefined, { staleAfterMs: HOME_STALE_AFTER_MS });
   // HOME-3: once the event in Up next ends, the card moves on to the next timed one today; with none, the page asks once.
   const { e: next, ask } = liveNext(data.next, data.today, now);
   useHomeNextEnded(ask ? (next?.id ?? null) : null, frozen !== undefined);
   const upE = next ?? data.after ?? null;
-  const asks = playerAsksTile(data.asks, !!data.asksError);
+  const asks = playerAsksTile(data.asks, !!data.asksError, data.clock?.day ?? null);
   const planFailed = practice?.status === 'failed';
   const upFailed = data.week.error || (!upE && !!data.afterError);
   const parts = [
@@ -71,12 +71,13 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
     !data.week.error && !upE && data.afterError && 'what’s up next',
     asks.failed && 'what your coach is waiting on',
     data.openRoundError && 'a round you haven’t posted',
-    data.changesError && 'recent schedule changes',
+    // Drawn on the phone only (SinceYouLooked), so the desk has no such part to name.
+    phone && data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
   const reads = [planFailed, data.scoring.error, data.latest.error, upFailed, asks.failed].filter(Boolean).length;
   const count = Math.max(reads, parts.length);
   const fail = (failed: boolean) => failMode(failed, count);
-  const first = isPlayerFirstRun(data);
+  const welcome = !!data.newHere && isPlayerFirstRun(data);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const post = postRoundHref();
@@ -107,7 +108,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
       who="player"
       phone={phone}
       date={data.todayLabel}
-      greeting={first ? 'Welcome to the team' : data.greeting}
+      greeting={welcome ? 'Welcome to the team' : data.greeting}
       pills={pills}
       banners={<PageRefreshNotice parts={parts} />}
       above={
@@ -123,7 +124,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
         <>
           {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
           <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-            <UpNextSlot who="player" e={upE} now={now} frozen={frozen} fail={fail(upFailed)} />
+            <UpNextSlot who="player" e={upE} now={now} serverNow={practiceAt} frozen={frozen} fail={fail(upFailed)} />
           </SectionBoundary>
           {practiceOn && (
             <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
@@ -134,10 +135,10 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
             <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
           </SectionBoundary>
           <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
-            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
+            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
           </SectionBoundary>
           <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-            <WeekTile days={data.week.days} note={data.weekNote} agenda={undefined} fail={fail(data.week.error)} desk={false} who="player" />
+            <WeekTile days={data.week.days} note={data.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} who="player" />
           </SectionBoundary>
           <SectionBoundary surface="home.queue" label="From your coach">
             <QueueTile who="player" model={asks} fail={fail(asks.failed)} asks={data.asks} today={data.clock?.day ?? null} />
@@ -149,8 +150,8 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
 }
 
 /**
- * A player with nothing yet: no rounds, nothing on the calendar, and every read answered. Home keeps its board; the greeting says
- * "Welcome to the team" and every card shows its own empty state.
+ * A player with nothing yet: no rounds, nothing on the calendar, and every read answered. Home keeps its board and every card shows
+ * its own empty state; the greeting says "Welcome to the team" in their first week on it (`newHere`), and the usual one after.
  */
 export function isPlayerFirstRun(data: ChPlayerHome): boolean {
   // A day on the road (F-0001) or an event after this week (F-0006) is on the schedule too. What comes after the week, what the

@@ -97,7 +97,7 @@ describe('Home reads: how deep', () => {
     // start with them too: they were the hub's function (an RPC, not counted here) until 13 Dec 2026. The second rounds read is
     // the open round's (home-02), beside the posted ones, and its holes go with the cards': no third round trip.
     expect(depth).toEqual([
-      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_coaches', 'golf_event_attendance', 'golf_holes', 'golf_holes', 'golf_pga_standards', 'golf_round_stats_cache', 'golf_shots'],
     ]);
     expect(result.coachUserId).toBe('u1');
