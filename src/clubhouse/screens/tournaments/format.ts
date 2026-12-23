@@ -5,9 +5,9 @@
  * agree whatever the machine's zone. "Today" is always the view's `data.now`, never the clock.
  */
 import { formatDateOnly } from '@/lib/golf/date-only';
-import { formatClock, isoDay } from '../../lib/dates';
+import { formatClock, isoDay, zoneShortName } from '../../lib/dates';
 import { formatFixed, formatSigned, formatToPar, MINUS } from '../../lib/format';
-import type { ChTourEvent, ChTourRecord, TourFormat } from './types';
+import type { ChTourEvent, ChTourRecord, ChTourRound, TourFormat } from './types';
 import { formatPct } from './standings';
 
 /** The kit's number formatters, re-exported so a view takes every figure from here (no `.toFixed(` in a view). */
@@ -53,17 +53,27 @@ export function inDays(now: string, iso: string): string {
   return n > 0 ? `In ${n} days` : `${-n} days ago`;
 }
 
-/** "7:50 AM" from an instant, in the instant's own offset (the team's zone as the server wrote it). */
-export function tourTime(instant: string): string {
-  const m = /T(\d{2}):(\d{2})/.exec(instant);
-  if (!m) return formatClock(instant);
-  const h = Number(m[1]);
-  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+/**
+ * "7:50 AM ET": an instant on the team's own clock, with its zone. Instants are stored in UTC, so the digits as written
+ * are hours off for every US team (TRN-C31).
+ */
+export function tourTime(instant: string, timezone: string): string {
+  const zone = zoneShortName(timezone, Date.parse(instant));
+  return `${formatClock(instant, timezone)}${zone ? ` ${zone}` : ''}`;
 }
 
-/** "Tue 7:50 AM". */
-export function tourDayTime(instant: string): string {
-  return `${tourDay(instant, { weekday: 'short' })} ${tourTime(instant)}`;
+/** "Tue, Oct 20, 7:50 AM ET". */
+export function tourDayTime(instant: string, timezone: string): string {
+  return `${tourDay(isoDay(instant, timezone), { weekday: 'short', month: 'short', day: 'numeric' })}, ${tourTime(instant, timezone)}`;
+}
+
+/**
+ * "First group 9:10 AM ET", or "Shotgun 9:10 AM ET" where everyone starts at once; null when no time is set (a round with
+ * only its date is stored as midnight UTC).
+ */
+export function firstTeeLabel(startType: ChTourRound['startType'], firstTeeAt: string | null, timezone: string): string | null {
+  if (!firstTeeAt || /T00:00:00(\.000)?(\+00:00|Z)$/.test(firstTeeAt)) return null;
+  return `${startType === 'shotgun' ? 'Shotgun' : 'First group'} ${tourTime(firstTeeAt, timezone)}`;
 }
 
 /** "54 holes" for the event's rounds at its format's hole count. */

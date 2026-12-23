@@ -451,7 +451,7 @@ export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTour
               .range(a, b),
           );
           // F-0025: each entry with its own last day, so one entry for a three-day event reads its three days (calendarEntryOf).
-          return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)));
+          return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)), info.today);
         })
       : null;
     return {
@@ -569,6 +569,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         teamName: info.team.name,
         event,
         players,
@@ -1154,6 +1155,7 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         event,
         players,
         // Form, count rate and the count-chance band come from the finished events (D-93: no band under six rounds).
@@ -1292,7 +1294,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     const list = read.events
       .filter((e) => e.seasonId === season && !e.cancelled)
       .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-      .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
+      .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
     const open = eventId ? read.events.find((e) => e.id === eventId) : null;
     if (eventId && !open) return { kind: 'missing' };
     // Their reflection and the notes their coach shared with them (the policies return only those).
@@ -1325,6 +1327,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       : null;
     // Whether a score counted needs the round's lineup scores, which a teammate may read once the round is final (D-85).
     const scoresByRound = new Map<string, Map<string, FinalScore>>();
+    let scoresUnread = false;
     // Judged on the per-round role (a substitution makes the published role stale), never the tournament-level one.
     if (open && myLineup?.ok && myLineup.value?.rounds.some((x) => x.my_role === 'lineup')) {
       const finalIds = open.rounds.filter((r) => r.status === 'final' || r.status === 'official').map((r) => r.roundEventId);
@@ -1343,6 +1346,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         }
         return { rows, linked };
       });
+      scoresUnread = !scored.ok;
       if (scored.ok) {
         for (const r of scored.value.rows) {
           const l = scored.value.linked.find((x) => x.id === r.round_id);
@@ -1353,7 +1357,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         }
       }
     }
-    const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound }) : null;
+    const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound, scoresUnread }) : null;
     // Their own card for the round in play (hole-by-hole scoring): the course's holes and what their linked round has.
     let card: ChTourPlayerEvent['card'] = null;
     const playing = open?.rounds.find((r) => r.status === 'live');

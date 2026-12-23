@@ -222,11 +222,13 @@ export function notesOf(d: LineupDraft, players: readonly ChTourPlayer[], availa
 
 /**
  * Why Publish is off, or null when it may go: nobody who has left, and every spot filled, or with `counting` at least the
- * players who count (T3: a short-handed team still publishes, with `shortHanded`'s warning).
+ * players who count (T3: a short-handed team still publishes, with `shortHanded`'s warning). An `'individual'` event has
+ * no spots to fill: one player entered is enough.
  */
-export function publishBlock(d: LineupDraft, notes: readonly LineupNote[], counting?: number): string | null {
+export function publishBlock(d: LineupDraft, notes: readonly LineupNote[], counting?: number | 'individual'): string | null {
   const { set, of } = setCount(d);
-  const need = Math.min(counting ?? of, of);
+  const need = counting === 'individual' ? 0 : Math.min(counting ?? of, of);
+  if (counting === 'individual' && set + d.individuals.length === 0) return 'Add at least one player to publish.';
   if (set < need) return need === of ? `Fill every spot to publish (${set} of ${of} set).` : `Set at least ${need} spots to publish: ${need} count toward the team score (${set} of ${of} set).`;
   const blocked = notes.find((n) => n.tone === 'block');
   return blocked ? blocked.text : null;

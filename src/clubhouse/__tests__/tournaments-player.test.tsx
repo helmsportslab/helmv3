@@ -58,7 +58,7 @@ describe('PlayerEvent, the list', () => {
     expect(card.querySelector('.ch-feat__chip')?.textContent).toBe(inDays(teamToday(fx.list.now, fx.list.team.timezone), next.startDate));
     const days = card.querySelectorAll('.ch-tour-pl-next__day');
     expect(days).toHaveLength(next.days.length);
-    expect(days[0]?.textContent).toMatch(/^Round 1.*First tee \d{1,2}:\d{2} [AP]M$/);
+    expect(days[0]?.textContent).toMatch(/^Round 1.*First group \d{1,2}:\d{2} [AP]M ET$/);
     // The rest of the calendar follows it, a row an event.
     expect(c.querySelectorAll('.ch-tour-pl-later .ch-lgr__row')).toHaveLength(coming.length - 1);
     cleanup();
@@ -180,7 +180,29 @@ describe('PlayerEvent, an event', () => {
     cleanup();
     const alt = draw({ ...oakmont, event: { ...e, reveal: { ...reveal, status: 'alternate', counting: [{ roundNumber: 1, state: 'not_playing' }] } } });
     expect(alt.querySelector('[data-ch-count-round]')).toBeNull();
-    expect(alt.querySelector('[data-ch-reveal="alternate"]')?.textContent).toContain('You’re the alternate');
+    expect(alt.querySelector('[data-ch-reveal="alternate"]')?.textContent).toContain('You were the alternate and didn’t play');
+  });
+
+  it('an alternate at a finished event is told they didn’t play and is not asked for a reflection', () => {
+    const e = oakmont.event!;
+    const c = draw({ ...oakmont, event: { ...e, event: { ...e.event, playerRounds: [] }, reflection: null, reveal: { ...e.reveal!, status: 'alternate', counting: e.event.rounds.map((r) => ({ roundNumber: r.number, state: 'not_playing' as const })) } } });
+    expect(c.textContent).toContain('You were the alternate and didn’t play');
+    expect(c.textContent).not.toContain('Decided when the round is final');
+    expect(c.querySelector('#ch-tour-pl-reflect')).toBeNull();
+    expect(screen.queryByLabelText(/What went well/)).toBeNull();
+  });
+
+  it('a substitute sees the round they sat out as "Didn’t play", and when it locked is gone once the event has begun', () => {
+    const e = oakmont.event!;
+    const c = draw({ ...oakmont, event: { ...e, reveal: { ...e.reveal!, status: 'individual', slot: null, lockedAt: '2026-10-05T22:00:00Z', counting: [{ roundNumber: 1, state: 'not_playing' }, { roundNumber: 2, state: 'individual' }] } } });
+    expect(c.querySelector('[data-ch-count-round="1"]')?.textContent).toContain('Didn’t play');
+    expect(c.querySelector('[data-ch-reveal]')?.textContent).not.toMatch(/locked/i);
+  });
+
+  it('a shotgun round says so, with the zone', () => {
+    const next = fx.list.list.find((x) => x.status !== 'complete')!;
+    const c = draw({ ...fx.list, list: [{ ...next, days: [{ number: 1, date: next.startDate, startType: 'shotgun', firstTeeAt: `${next.startDate}T13:10:00Z` }] }] });
+    expect(c.querySelector('.ch-tour-pl-next__day')?.textContent).toMatch(/Shotgun 9:10 AM ET$/);
   });
 
   it('says the spot did not load (CH-16293) instead of "not published"', () => {
@@ -274,10 +296,15 @@ describe('PlayerEvent, the reflection', () => {
     expect(nav.refresh).not.toHaveBeenCalled();
   });
 
-  it('opens once a round has started, and not before', () => {
-    const e = oakmont.event!;
-    const before = draw({ ...oakmont, event: { ...e, event: { ...e.event, rounds: e.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const })) } } });
+  it('opens once the player has a score, and says what it waits on until then', () => {
+    const e = unwritten(oakmont).event!;
+    const coming = { ...e, event: { ...e.event, status: 'upcoming' as const, playerRounds: [], rounds: e.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const })) } };
+    const before = draw({ ...oakmont, event: coming });
     expect(before.textContent).toContain('once the first round has started');
+    expect(screen.queryByLabelText(/What went well/)).toBeNull();
+    cleanup();
+    const playing = draw({ ...oakmont, event: { ...coming, event: { ...coming.event, status: 'live' as const, rounds: e.event.rounds.map((r, i) => ({ ...r, status: i ? ('upcoming' as const) : ('live' as const) })) } } });
+    expect(playing.textContent).toContain('once your score is in');
     expect(screen.queryByLabelText(/What went well/)).toBeNull();
   });
 

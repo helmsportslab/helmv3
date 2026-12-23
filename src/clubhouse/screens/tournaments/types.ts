@@ -525,6 +525,8 @@ export interface ChTourTrip {
 
 export interface ChTourDeskData {
   now: string;
+  /** The team's time zone: every clock time on the page is read in it. */
+  timezone: string;
   /** Our team's name as the roster has it, for finding our rows in an imported results file (F-01). */
   teamName?: string | null;
   event: ChTourEvent;
@@ -841,6 +843,8 @@ export interface ChTourCandidate {
 
 export interface ChTourLineupData {
   now: string;
+  /** The team's time zone: every clock time on the page is read in it. */
+  timezone: string;
   event: ChTourEvent;
   players: ChTourPlayer[];
   candidates: ChTourCandidate[];
@@ -957,10 +961,10 @@ export interface ChTourReveal {
   lockedAt: string | null;
   /**
    * Whether the player's score counted, by round, once the round is final: the scoring engine's answer from the scores
-   * a teammate may read at that point (D-85). `pending` until then; `not_playing` for the alternate and a player who is
-   * not travelling.
+   * a teammate may read at that point (D-85). `pending` until then; `waiting` when the round is final but a lineup score
+   * is missing; `unread` when the scores did not load; `not_playing` for the alternate and a player who is not travelling.
    */
-  counting: Array<{ roundNumber: number; state: ChTourCount | 'pending' | 'not_playing' }>;
+  counting: Array<{ roundNumber: number; state: ChTourCount | 'pending' | 'waiting' | 'unread' | 'not_playing' }>;
 }
 
 export interface ChTourPlayerMoment {
@@ -1012,7 +1016,7 @@ export interface ChTourPlayerData {
     /** What the player is told now, on the team's day (`ChTourEvent.show`). */
     show: ChTourEvent['show'];
     /** The event's days in round order, each with its first tee where one is set: the card for the next event reads them. */
-    days: Array<{ number: number; date: string; firstTeeAt: string | null }>;
+    days: Array<{ number: number; date: string; startType: ChTourStartType; firstTeeAt: string | null }>;
     /**
      * The player’s own line: their total over `rounds` scored rounds, that total against par, and each round's own score in
      * round order (null where they have none). Team counting is not theirs to read (D-85).

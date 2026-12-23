@@ -328,12 +328,17 @@ describe.each([
     expect(c.querySelector('[role="table"]')).toBeNull();
   });
 
+  it('opens the edit form from the event page (TRN-C13)', () => {
+    const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+    expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+  });
+
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {
     const next = fixture.desks.e34!;
     const c = draw(next, tab('overview'), { phone });
     const empty = c.querySelector('[data-ch-code="CH-16320"]') as HTMLElement;
     expect(text(empty)).toContain('No scores yet');
-    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue 7:50 AM.');
+    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue, Oct 20, 7:50 AM ET.');
     expect(text(empty)).toContain('Lineup from the Pinehurst qualifier · 4 of 5 set.');
     // The week’s action is the lineup, and it is the only primary.
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);

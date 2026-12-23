@@ -160,7 +160,8 @@
   {"id":"CTL-P016-158","page":"P016","file":"src/clubhouse/screens/tournaments/LiveRound.tsx","element":"Button","label":null,"labelTemplate":"{keep}","description":"\"{keep}\" button: runs keepSaved","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-159","page":"P016","file":"src/clubhouse/screens/tournaments/LiveRound.tsx","element":"Button","label":null,"labelTemplate":"{use}","description":"\"{use}\" button: runs write.run","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-160","page":"P016","file":"src/clubhouse/screens/tournaments/LineupBuilder.tsx","element":"Button","label":"Save my picks","description":"\"Save my picks\" button: runs save.run","role":"coach","viewport":"all","actions":[],"verdict":null,"code":"CH-16383","via":"button, onClick"},
-  {"id":"CTL-P016-161","page":"P016","file":"src/clubhouse/screens/tournaments/LineupBuilder.tsx","element":"Button","label":"Open the newer lineup","description":"\"Open the newer lineup\" button: runs readNewer","role":"coach","viewport":"all","actions":[],"verdict":null,"code":"CH-16383","via":"button, onClick"}
+  {"id":"CTL-P016-161","page":"P016","file":"src/clubhouse/screens/tournaments/LineupBuilder.tsx","element":"Button","label":"Open the newer lineup","description":"\"Open the newer lineup\" button: runs readNewer","role":"coach","viewport":"all","actions":[],"verdict":null,"code":"CH-16383","via":"button, onClick"},
+  {"id":"CTL-P016-162","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"Button","label":"Edit event","description":"\"Edit event\" link: opens a page chosen at run time (editEvent)","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, href"}
  ],
  "tombstones": [
   {"id":"CTL-P016-005","file":"src/clubhouse/screens/tournaments/Compare.tsx","label":"{label}","removedAt":"2026-12-12"},

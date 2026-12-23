@@ -161,10 +161,10 @@ describe('P-5 season home', () => {
       { id: 'c', title: 'Fall Classic · R3', date: '2026-10-04' },
       { id: 'd', title: 'Wolfpack Classic', date: '2026-11-01' },
       { id: 'e', title: 'Fall Classic · R1', date: '2026-12-10' },
-    ]);
+    ], '2026-10-20');
     expect(g.map((x) => [x.title, x.eventIds])).toEqual([
-      ['Fall Classic · R1', ['e']],
       ['Wolfpack Classic', ['d']],
+      ['Fall Classic · R1', ['e']],
       ['Fall Classic', ['a', 'b', 'c']],
     ]);
   });

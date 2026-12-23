@@ -896,7 +896,7 @@ function events(state: ChTourPreviewState): ChTourEvent[] {
 }
 
 function emptyDesk(now: string, e: ChTourEvent): ChTourDeskData {
-  return { now, teamName: TEAM.name, event: e, players: PLAYERS, courses: COURSES, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} };
+  return { now, timezone: TEAM.timezone, teamName: TEAM.name, event: e, players: PLAYERS, courses: COURSES, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} };
 }
 
 /** The upcoming Pinehurst event, kept even in the empty state so the desk, lineup and live views have an event. */
@@ -1074,6 +1074,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const lad = home.ladder;
   const lineup: ChTourLineupData = {
     now,
+    timezone: TEAM.timezone,
     event: e34,
     players: PLAYERS,
     candidates: empty
@@ -1168,7 +1169,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const list = [...all]
     .filter((e) => e.seasonId === '2026-27')
     .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
+    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
   const seasonRounds = pool.filter((r) => r.playerId === 'jonah' && r.date >= '2026-08-01');
   const per18 = (ctx: ChTourCompareRound['context']) => {
     const rs = seasonRounds.filter((r) => r.context === ctx && r.holes === 18);

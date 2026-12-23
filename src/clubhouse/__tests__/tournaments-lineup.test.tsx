@@ -31,6 +31,18 @@ const spot = (n: number) => screen.getByLabelText(`Spot ${n}`) as HTMLSelectElem
 const free = fx.players.find((p) => !p.alumni && !fx.slots.some((s) => s.playerId === p.id))!;
 
 describe('LineupBuilder', () => {
+  it('an individual event asks for players, not spots, and one is enough to publish', () => {
+    const solo: ChTourLineupData = { ...fx, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [free.id], bTeam: undefined };
+    const c = draw(solo);
+    expect(c.textContent).toContain('1 player');
+    expect(c.textContent).not.toMatch(/of \d+ (spots )?set/);
+    expect(screen.queryByLabelText('Spot 1')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Publish lineup' })).toBeEnabled();
+    cleanup();
+    const bare = draw({ ...solo, individuals: [] });
+    expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');
+  });
+
   it('opens on the event with the spots as saved, and says what is left', () => {
     const c = draw();
     expect(c.querySelector('[data-ch-tour-view="lineup"] h1')?.textContent).toBe('Lineup');

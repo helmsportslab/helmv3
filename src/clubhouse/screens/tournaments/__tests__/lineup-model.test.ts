@@ -128,6 +128,13 @@ describe('warnings and the Publish block', () => {
     expect(publishBlock(draft(), [])).toBe('Fill every spot to publish (2 of 5 set).');
     expect(publishBlock(draft({ slots: ['a', 'b', 'c', 'd', 'e'] }), [])).toBeNull();
   });
+
+  it('an individual event publishes with one player and no team spots (TRN-C32)', () => {
+    const none = draft({ slots: [null, null, null, null, null], alternate: null, individuals: [] });
+    expect(publishBlock(none, [], 'individual')).toBe('Add at least one player to publish.');
+    expect(publishBlock({ ...none, individuals: ['a'] }, [], 'individual')).toBeNull();
+    expect(publishBlock({ ...none, individuals: ['a'] }, notesOf({ ...none, individuals: ['a'] }, [player('a', { alumni: true })], new Map()), 'individual')).toContain('left the team');
+  });
 });
 
 describe('count chance (D-93: a word, and only from six rounds)', () => {
