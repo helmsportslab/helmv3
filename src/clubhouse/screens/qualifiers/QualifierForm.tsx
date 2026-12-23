@@ -9,6 +9,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { DateField } from '../../ui/DateField';
+import { Icon } from '../../ui/Icon';
 import { EmptyState } from '../../ui/States';
 import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
@@ -490,7 +491,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   <b>More settings</b>
                   <small className="ch-num">{moreText(v, squad, picks)}</small>
                 </span>
-                <ChevronDown size={18} strokeWidth={1.6} aria-hidden="true" />
+                <Icon icon={ChevronDown} size={18} />
               </summary>
               <fieldset className="ch-qf-fs">
                 <legend className="ch-sr-only">Squad size and picks</legend>

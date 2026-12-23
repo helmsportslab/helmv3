@@ -1338,17 +1338,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
-- CTL-P009-028 309 `PhoneTextAction` "{{Saving…|Creating…}|{Save|Cre…" (onClick)
-- CTL-P009-029 325 `BackLink` "{Qualifier|Qualifiers}" (link, href)
-- CTL-P009-030 357 `Button` "Invite players" (button, href) CH-09305
-- CTL-P009-031 452 `Button` "{Clear all|Select all}" (button, onClick) CH-09216
-- CTL-P009-085 488 `summary` "More settings {moreText}" (button) CH-09216
-- CTL-P009-032 631 `Button` "Cancel" (button, onClick) CH-09216
-- CTL-P009-033 634 `Button` "{{Saving…|Creating…}|{Save chan…" (button) CH-09216
-- CTL-P009-034 653 `Button` "Keep editing" (button, onClick) CH-09502
-- CTL-P009-035 656 `Button` "Discard" (button, onClick) CH-09502
-- CTL-P009-036 714 `Button` "{Change|Choose} course for roun…" (button, onClick)
-- CTL-P009-037 719 `Button` "Clear round {i} course" (button, onClick)
+- CTL-P009-028 310 `PhoneTextAction` "{{Saving…|Creating…}|{Save|Cre…" (onClick)
+- CTL-P009-029 326 `BackLink` "{Qualifier|Qualifiers}" (link, href)
+- CTL-P009-030 358 `Button` "Invite players" (button, href) CH-09305
+- CTL-P009-031 453 `Button` "{Clear all|Select all}" (button, onClick) CH-09216
+- CTL-P009-085 489 `summary` "More settings {moreText}" (button) CH-09216
+- CTL-P009-032 632 `Button` "Cancel" (button, onClick) CH-09216
+- CTL-P009-033 635 `Button` "{{Saving…|Creating…}|{Save chan…" (button) CH-09216
+- CTL-P009-034 654 `Button` "Keep editing" (button, onClick) CH-09502
+- CTL-P009-035 657 `Button` "Discard" (button, onClick) CH-09502
+- CTL-P009-036 715 `Button` "{Change|Choose} course for roun…" (button, onClick)
+- CTL-P009-037 720 `Button` "Clear round {i} course" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierSections.tsx`
 
