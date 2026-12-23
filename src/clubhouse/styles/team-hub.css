@@ -1509,8 +1509,8 @@ html[data-motion='off'] .ch-sl-tile {
   color: var(--ch-hn-ink);
 }
 .ch-sl-peek .ch-hn-coin {
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: 20px;
+  block-size: 20px;
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
 }
