@@ -19,8 +19,13 @@ export async function readLiveVersion(db: Db, planId: string, version: number, d
   const { data, error } = await db.from('golf_practice_plan_versions').select('body').eq('plan_id', planId).eq('version', version).maybeSingle();
   if (error) return { body: null, error };
   const live = parseVersionBody((data as { body?: unknown } | null)?.body);
-  if (!live || !ownBlocks(live).length) return { body: live, error: null };
+  return { body: live ? await withLiveLines(db, planId, version, live, draft) : null, error: null };
+}
+
+/** A version body already read, with every player's Own work lines put back. Lines that don't read come from `draft`; with no draft they are left off, and the read is logged. */
+export async function withLiveLines(db: Db, planId: string, version: number, live: PlanBodyV2, draft: PlanBodyV2 | null): Promise<PlanBodyV2> {
+  if (!ownBlocks(live).length) return live;
   const { data: lines, error: linesError } = await db.from('golf_practice_plan_lines').select('block_id, player_id, line').eq('plan_id', planId).eq('version', version);
   if (linesError) await logServerError(`live own work lines read failed: ${linesError.message}`, { action: 'practice.liveVersion', featureArea: 'practice' }, 'warning');
-  return { body: fillOwnLines(live, linesError ? (draft ? linesOf(draft) : []) : ((lines ?? []) as OwnLineRow[])), error: null };
+  return fillOwnLines(live, linesError ? (draft ? linesOf(draft) : []) : ((lines ?? []) as OwnLineRow[]));
 }

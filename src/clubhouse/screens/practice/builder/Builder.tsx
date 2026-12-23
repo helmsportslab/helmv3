@@ -361,7 +361,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
       setDeleting(false);
     }
   };
-  const sheetModel = useMemo(() => toSheetModel({ body, why, title, team: data.team, start, end, zone: data.zone, coaches: data.coaches, names, state: publish.republish ? 'Published' : 'Draft · Only coaches' }, 'coach'), [body, why, title, data.team, start, end, data.zone, data.coaches, names, publish.republish]);
+  const sheetModel = useMemo(() => toSheetModel({ body, why, title, team: data.team, start, end, zone: data.zone, coaches: data.coaches, names, state: publish.republish ? 'Published' : 'Draft · Only coaches', drills: new Map(drills.map((d) => [d.ref, d.name])) }, 'coach'), [body, why, title, data.team, start, end, data.zone, data.coaches, names, publish.republish, drills]);
   const printIt = () => void printPlan(sheetModel).then((ok) => { if (!ok) toast(pdfFailedToast(true)); });
 
   /* Pieces. */

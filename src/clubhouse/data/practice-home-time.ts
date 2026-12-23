@@ -1,4 +1,4 @@
-import { formatWith } from '../lib/dates';
+import { formatWith, isoDay } from '../lib/dates';
 
 /**
  * Practice's clock words, in the team's zone. One place for them, so Home, the week and New plan say a time the same way:
@@ -20,4 +20,14 @@ export function clockRange(start: Date, end: Date | null, zone: string): string 
   const a = MERIDIEM.exec(from)?.[1];
   const b = MERIDIEM.exec(to)?.[1];
   return `${a && a === b ? from.replace(MERIDIEM, '') : from} to ${to}`;
+}
+
+/**
+ * Whether a timed practice is over (PRAC-C18). With no end on the calendar it ends when its plan does, and with no plan either it
+ * runs to the end of its day in the team's zone: nobody said when it stops, so it is not called over the minute it begins.
+ */
+export function practiceOver(start: Date, end: Date | null, planMinutes: number | null, now: Date, zone: string): boolean {
+  if (end) return end < now;
+  if (planMinutes) return start.getTime() + planMinutes * 60_000 < now.getTime();
+  return isoDay(start, zone) < isoDay(now, zone);
 }

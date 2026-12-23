@@ -24637,6 +24637,17 @@
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
+    "id": 170513,
+    "page": "P017",
+    "category": 5,
+    "item": 13,
+    "name": "A_PLAYER_AT_THE_PRACTICE_IS_IN",
+    "chCode": "CH-17118",
+    "meaning": "A player at the practice is in no pairing of a Course block",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
     "id": 170601,
     "page": "P017",
     "category": 6,

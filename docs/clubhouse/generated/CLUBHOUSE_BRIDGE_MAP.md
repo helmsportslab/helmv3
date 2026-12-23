@@ -174,7 +174,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
 | P016 | 33 | 2 | 1 | 30 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 147 |
-| P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
+| P017 | — | — | — | — | 13 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 35 |
 
 ## P001 Shell
 
@@ -2421,6 +2421,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170510 | CH-17115 | 05 Validation | `PUBLISHING_IS_HELD_BY_PROBLEMS_IN_THE` | implemented | Publishing is held by problems in the plan |
 | 170511 | CH-17116 | 05 Validation | `AN_EMPTY_PLAN_IS_PUBLISHED` | implemented | An empty plan is published |
 | 170512 | CH-17117 | 05 Validation | `A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED` | implemented | A cancelled practice's plan is published |
+| 170513 | CH-17118 | 05 Validation | `A_PLAYER_AT_THE_PRACTICE_IS_IN` | implemented | A player at the practice is in no pairing of a Course block |
 | 170601 | CH-17001 | 06 Server / system error | `A_PLAN_SAVE_FAILS` | implemented | A plan save fails |
 | 170602 | CH-17002 | 06 Server / system error | `PUBLISHING_A_PLAN_FAILS` | implemented | Publishing a plan fails |
 | 170603 | CH-17003 | 06 Server / system error | `REPUBLISHING_A_PLAN_FAILS` | implemented | Republishing a plan fails |

@@ -22,7 +22,7 @@ import { eventDaySpan } from '@/lib/calendar/timezone';
 import { blockDaySegs, fmtMinutes, keyOfDrill } from '../screens/practice/builder/builder-model';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { clockAt, clockBare, clockRange } from './practice-home-time';
+import { clockAt, clockBare, clockRange, practiceOver } from './practice-home-time';
 import type { ChBankDrill, ChBuilderData, ChPlayerComingRow, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
@@ -73,9 +73,9 @@ const eventDay = (e: EventRow, zone: string): string => {
 const dayAt = (e: EventRow, zone: string) => new Date(`${eventDay(e, zone)}T12:00:00Z`);
 /** The date in words: a timed practice in the team's zone, an all-day one as the date it was written for. */
 const dayWords = (e: EventRow, zone: string, words: (d: Date, zone: string) => string) => (e.all_day ? words(dayAt(e, zone), 'UTC') : words(new Date(e.start_time), zone));
-/** Whether a practice is over. An all-day practice runs to the end of its last day on the team's calendar. */
-const isOver = (e: EventRow, now: Date, zone: string): boolean => {
-  if (!e.all_day) return (e.end_time ? new Date(e.end_time) : new Date(e.start_time)) < now;
+/** Whether a practice is over. An all-day practice runs to the end of its last day on the team's calendar; one with no end time, by its plan (`practiceOver`). */
+const isOver = (e: EventRow, now: Date, zone: string, plan: PlanBodyV2 | null = null): boolean => {
+  if (!e.all_day) return practiceOver(new Date(e.start_time), e.end_time ? new Date(e.end_time) : null, plan ? bodyMinutes(plan) : null, now, zone);
   const days = eventDaySpan({ start_time: e.start_time, end_time: e.end_time, all_day: true }, zone);
   return (days ? ymd(days.last) : e.start_time.slice(0, 10)) < dayKey(now, zone);
 };
@@ -254,11 +254,13 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     const v = live.get(p.id);
     return v ? { ...v, unread: !v.body } : { title: p.title ?? '', body: null, unread: true };
   };
+  /** The plan a practice runs to when the calendar has no end: what players have, or the coach's own copy when that didn't read. */
+  const runsTo = (p: PlanRow | undefined): PlanBodyV2 | null => (p ? (shownOf(p).body ?? parsePlanBody(p.body)) : null);
   type Row = ChPracticeRow & { at: string; ended: boolean; weekday: number; minutes: number; plainTitle: string };
   const rowOf = (p: PlanRow, event: EventRow): Row => {
     const e = timed(event);
     const start = new Date(e.start_time);
-    const ended = isOver(e, now, zone);
+    const ended = isOver(e, now, zone, runsTo(p));
     const body = parsePlanBody(p.body);
     const state = stateOf(p, ended);
     const weekday = new Date(`${eventDay(e, zone)}T12:00:00Z`).getUTCDay();
@@ -288,7 +290,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const week = weekTiles(
     events.map((event) => {
       const p = byEvent.get(event.id);
-      const ended = isOver(event, now, zone);
+      const ended = isOver(event, now, zone, runsTo(p));
       // A practice that has ended without a plan opens nothing: New plan plans what is coming, and its sheet lists only that (W15).
       return { event, state: stateOf(p, ended), href: p ? planHref(p, ended) : null, eventId: p || ended ? null : event.id };
     }),
@@ -306,7 +308,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   // otherwise. The calendar strip above keeps the event's own times.
   const next = events
     .map((event) => ({ event, planned: byEvent.has(event.id) ? timed(event) : event }))
-    .filter(({ planned }) => !isOver(planned, now, zone) && !planned.all_day)
+    .filter(({ planned }) => !isOver(planned, now, zone, runsTo(byEvent.get(planned.id))) && !planned.all_day)
     .sort((a, b) => a.planned.start_time.localeCompare(b.planned.start_time))[0];
   let upNext: ChPracticeUpNext | null = null;
   if (next) {
@@ -443,8 +445,9 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     const e = v.event_id ? eventOf.get(v.event_id) : undefined;
     if (!e) return [];
     const start = new Date(e.start_time);
-    const ended = isOver(e, now, zone);
-    const row: ChPracticeRow = { id: v.plan_id, day: dayWords(e, zone, dayShort), title: v.title || e.title, time: span(e, zone), line: blockLine(parseVersionBody(v.body), start, zone, !!e.all_day), state: ended ? 'Done' : 'Published', href: `${HREF}${v.plan_id}` };
+    const body = parseVersionBody(v.body);
+    const ended = isOver(e, now, zone, body);
+    const row: ChPracticeRow = { id: v.plan_id, day: dayWords(e, zone, dayShort), title: v.title || e.title, time: span(e, zone), line: blockLine(body, start, zone, !!e.all_day), state: ended ? 'Done' : 'Published', href: `${HREF}${v.plan_id}` };
     return [{ row, event: e, ended }];
   });
   const upcoming = rows.filter((r) => !r.ended).sort((a, b) => a.event.start_time.localeCompare(b.event.start_time));

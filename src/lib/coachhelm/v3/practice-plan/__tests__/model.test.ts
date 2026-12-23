@@ -47,6 +47,35 @@ describe('plan model', () => {
     expect(stops[1]!.start.toISOString()).toBe('2026-11-05T19:30:00.000Z');
     expect(stops[2]!.start.toISOString()).toBe('2026-11-05T19:50:00.000Z');
   });
+  describe('a player in none of a course block’s pairings (PRAC-C21)', () => {
+    const course = (pairings: Array<{ teeMin: number; players: string[] }>, len = 60) => ({ id: 'c', kind: 'course', title: 'Nine', len, coach: null, note: 'Match play', holeFrom: 1, holeTo: 9, format: 'stroke', pairings, qualifierId: null });
+    const withCourse = (pairings: Array<{ teeMin: number; players: string[] }>) => body({ variants: { rain: null, main: { blocks: [course(pairings) as never] } } });
+    const one = withCourse([{ teeMin: 0, players: ['p1'] }]);
+    const both = withCourse([{ teeMin: 0, players: ['p1', 'p2'] }]);
+
+    it('keeps the holes, and says there is no pairing', () => {
+      expect(pathFor(one, 'p2', start)).toMatchObject([{ place: 'Holes 1 to 9', note: 'No pairing yet · Match play' }]);
+      expect(pathFor(one, 'p1', start)).toMatchObject([{ place: 'Holes 1 to 9', note: 'Match play' }]);
+      expect(pathFor(withCourse([]), 'p2', start)).toMatchObject([{ note: 'Match play' }]);
+    });
+    it('warns the coach by name, and publishing still goes', () => {
+      const names = new Map([['p1', 'Player One'], ['p2', 'Player Two']]);
+      const { errors, warnings } = validatePlan(one, { names });
+      expect(errors).toEqual([]);
+      expect(warnings.filter((w) => w.code === 'CH-17118')).toEqual([{ code: 'CH-17118', message: 'Player Two isn’t in a pairing.', blockId: 'c' }]);
+      for (const fine of [both, withCourse([])]) expect(validatePlan(fine, { names }).warnings.some((w) => w.code === 'CH-17118')).toBe(false);
+    });
+    it('tells a player who is paired, or no longer is', () => {
+      const lines = (a: PlanBodyV2, b: PlanBodyV2) => diffVersions(a, b, start, 'America/New_York').changes.filter((c) => c.player === 'p2').map((c) => c.line);
+      expect(lines(one, both)).toEqual(['You’re in a pairing for Holes 1 to 9 now']);
+      expect(lines(both, one)).toEqual(['You have no pairing for Holes 1 to 9 yet']);
+      expect(lines(both, both)).toEqual([]);
+    });
+  });
+  it('reads an Own work block saved without its lines as having none', () => {
+    const own = { id: 'o', kind: 'own', title: 'Own', len: 20, coach: null, note: '', place: '' };
+    expect(parsePlanBody({ ...body(), variants: { main: { blocks: [own] }, rain: null } })!.variants.main.blocks[0]).toEqual({ ...own, lines: {} });
+  });
   it('splits players evenly', () => {
     expect(splitEvenly(['a', 'b', 'c'], 2)).toEqual([['a', 'c'], ['b']]);
   });

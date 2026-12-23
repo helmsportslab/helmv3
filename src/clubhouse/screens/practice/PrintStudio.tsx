@@ -5,7 +5,7 @@ import qrcode from 'qrcode-generator';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PracticePlanSheet } from '../coachhelm/plan/sheet/PracticePlanSheet';
-import type { PlanSheetModel, SheetRow } from '../coachhelm/plan/sheet/plan-sheet-model';
+import type { PlanSheetModel, SheetRotation, SheetRow, SheetStation } from '../coachhelm/plan/sheet/plan-sheet-model';
 import { LETTER_CONTENT, pageCuts } from '../coachhelm/plan/page-cuts';
 import { mountPrintRoot, pdfFailedToast, printNode } from '../coachhelm/plan/PrintPlan';
 import { useChInApp } from '../../lib/in-app-files';
@@ -26,6 +26,8 @@ import { PAPER } from './paper';
 export interface PrintDrill {
   name: string;
   line: string;
+  /** The block, and the station, it is run at: "Rotation, Green". */
+  where?: string;
   setup: string;
   goal: string;
   area?: string | null;
@@ -101,9 +103,22 @@ export function sheetNumbers(spans: readonly number[]): Array<{ first: number; n
 const hubLine = (plan: PlanSheetModel) => `${plan.team} · Team Hub › Documents › Practice plans`;
 const dateWord = (plan: PlanSheetModel) => (plan.monthWord ? `${plan.dayWord}, ${plan.monthWord} ${plan.dayNum}` : `${plan.dayWord} ${plan.dayNum}`);
 
+/** The board's last line, from the plan's own minutes. A rotation the coach set by hand doesn't move one along, so its line sends players to the board. */
+export function turnLine(rot: Pick<SheetRotation, 'turns' | 'turnMin' | 'moveMin' | 'byHand'>): string {
+  const min = WORDS[rot.turnMin] ?? rot.turnMin;
+  if (rot.turns.length < 2) return `One ${typeof min === 'string' ? min.toLowerCase() : min} minute turn.`;
+  return `${min} minute turns${rot.moveMin ? `, ${plural(rot.moveMin, 'minute')} to move` : ''}. ${rot.byHand ? 'Follow the board.' : 'Move one station right on the horn.'}`;
+}
+
+/** A station's column: what is run there, large, then where and by whom. */
+const stationHead = (s: SheetStation) => {
+  const name = s.drill || s.note || s.place;
+  return { name, under: [s.place, s.note, s.coach && `Coach ${s.coach}`].filter((w) => w && w !== name).join(' · ') };
+};
+
 function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row: SheetRow; next: SheetRow | null; at: { n: number; of: number; qr: string | null }; draft: boolean }) {
   const rot = row.rotation!;
-  const turnMin = Math.round(row.mins / Math.max(1, rot.turns.length));
+  const heads = rot.rows.map(stationHead);
   return (
     <>
       <header className="ch-prt-board__h">
@@ -125,22 +140,23 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
         <thead>
           <tr>
             <td />
-            {rot.rows.map((s) => (
-              <th key={s.place} scope="col">
-                <b>{s.note || s.place}</b>
-                {s.note && <span>{s.place}</span>}
+            {/* By place in the grid: two stations can share a place, and an undated plan prints every turn as "—". */}
+            {heads.map((h, i) => (
+              <th key={i} scope="col">
+                <b>{h.name}</b>
+                {h.under && <span>{h.under}</span>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rot.turns.map((turn, i) => (
-            <tr key={turn}>
+            <tr key={i}>
               <th scope="row" className="ch-num">
                 {turn}
               </th>
-              {rot.rows.map((s) => (
-                <td key={s.place}>
+              {rot.rows.map((s, n) => (
+                <td key={n}>
                   {s.cells[i] ? (
                     <>
                       <small>Group</small> {s.cells[i]}
@@ -155,7 +171,7 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
         </tbody>
       </table>
       <Foot
-        left={`${WORDS[turnMin] ?? turnMin} minute turns. Move one station right on the horn.`}
+        left={turnLine(rot)}
         qr={null}
         page={next ? `Then ${next.title} at ${next.start}` : pageWord(at)}
       />
@@ -167,10 +183,10 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
 function stopsFor(plan: PlanSheetModel, letter: string) {
   return plan.rows.flatMap((r) => {
     if (r.rotation) {
-      return r.rotation.turns.flatMap((turn, i) => r.rotation!.rows.filter((s) => s.cells[i] === letter).map((s) => ({ id: `${r.id}-${turn}`, time: turn, place: s.place, what: s.note || r.title })));
+      return r.rotation.turns.flatMap((turn, i) => r.rotation!.rows.filter((s) => s.cells[i] === letter).map((s) => ({ id: `${r.id}-${i}`, time: turn, place: s.place, what: [s.drill, s.note].filter(Boolean).join(' · ') || r.title })));
     }
-    if (r.who !== 'all' && !r.who.some((w) => w.letter === letter)) return [];
-    return [{ id: r.id, time: r.start, place: r.title, what: r.detail }];
+    // A course block is every group's, whoever is paired so far: its row carries the holes.
+    return [{ id: r.id, time: r.start, place: r.title, what: [r.detail, r.drill].filter(Boolean).join(' · ') }];
   });
 }
 
@@ -223,6 +239,7 @@ function DrillsPage({ plan, drills, at, draft }: { plan: PlanSheetModel; drills:
           return (
             <article key={d.name}>
               <h3>{d.name}</h3>
+              {d.where && <small>{d.where}</small>}
               <small className="ch-num">{d.line}</small>
               {kind !== 'none' && <DrillDiagram kind={kind} />}
               {d.setup && <p>{d.setup}</p>}
@@ -282,6 +299,7 @@ function buildPages(plan: PlanSheetModel, drills: PrintDrill[], parts: Parts, dr
                 {drills.map((d) => (
                   <li key={d.name}>
                     <b>{d.name}</b>
+                    {d.where && <span>{d.where}</span>}
                     <span className="ch-num">{d.line}</span>
                     {d.levels && <span className="ch-num">{d.levels}</span>}
                   </li>

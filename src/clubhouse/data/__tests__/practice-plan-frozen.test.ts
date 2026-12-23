@@ -246,3 +246,36 @@ describe('R13: the live sheet’s title is the published one', () => {
     expect(load.coach.status.title).toBe('Thursday practice (moved inside)');
   });
 });
+
+describe('PRAC-C23: the published copy a coach prints is whole', () => {
+  const own = (lines: Record<string, string>) => ({ id: 'o', kind: 'own', title: 'Own work', len: 30, coach: null, note: '', place: 'Green', lines });
+  const load = async () => {
+    const read = await loadCoachPlan('plan-1');
+    if (read.status !== 'ready') throw new Error(read.status);
+    return read.coach!.livePlan!;
+  };
+  beforeEach(() => {
+    // The version stores own work without its lines: they sit in golf_practice_plan_lines. The draft has moved on.
+    const body = frozenBody(true);
+    tables.golf_practice_plan_versions![0]!.body = { ...body, blocks: [...body.blocks, own({})] };
+    tables.golf_practice_plans![0]!.body = { ...draft, variants: { main: { blocks: [...draft.variants.main.blocks, own({ p1: 'Bunkers (draft)' })] }, rain: null } };
+    tables.golf_practice_plan_lines = [{ plan_id: 'plan-1', version: 3, player_id: 'p1', block_id: 'o', line: 'Wedges to 60' }];
+  });
+
+  it('carries each player’s own work as it went out', async () => {
+    const sheet = JSON.stringify(await load());
+    expect(sheet).toContain('Wedges to 60');
+    expect(sheet).not.toContain('Bunkers (draft)');
+  });
+
+  it('names a drill as it was published, and one the freeze lacks as the bank has it', async () => {
+    const sheet = JSON.stringify(await load());
+    expect(sheet).toContain('Ladder (as published)');
+    expect(sheet).toContain('Up and down');
+  });
+
+  it('a drill on the print page says where the plan runs it', async () => {
+    const drills = await loadPlanDrills('plan-1', { body: parseVersionBody(frozenBody(true))!, drills: null });
+    expect(drills.map((d) => d.where)).toEqual(['Warm-up', 'Chipping']);
+  });
+});

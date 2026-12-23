@@ -94,10 +94,11 @@ export interface PlanDraft {
 
 export const stationsLen = (b: Pick<StationsBlock, 'turns' | 'turnMin' | 'moveMin'>): number => b.turns * b.turnMin + (b.turns - 1) * b.moveMin;
 
-/** A layout whose Stations blocks all carry `grid`: a block saved without one is on its automatic grid (null). */
+/** A layout whose blocks carry the keys the app reads: a Stations block saved without `grid` is on its automatic one (null), and an Own work block without `lines` has none. */
 function withGrids(layout: PlanLayout): PlanLayout {
-  if (!layout.blocks.some((x) => x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined)) return layout;
-  return { ...layout, blocks: layout.blocks.map((x) => (x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined ? { ...x, grid: null } : x)) };
+  const bare = (x: PlanBlock) => (x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined) || (x.kind === 'own' && !(x as { lines?: unknown }).lines);
+  if (!layout.blocks.some(bare)) return layout;
+  return { ...layout, blocks: layout.blocks.map((x): PlanBlock => (!bare(x) ? x : x.kind === 'stations' ? { ...x, grid: null } : ({ ...x, lines: {} } as PlanBlock))) };
 }
 
 export function parsePlanBody(json: unknown): PlanBodyV2 | null {
@@ -255,6 +256,11 @@ export interface PathStop {
   stationId?: string;
 }
 
+/** What a player left out of a course block's pairings reads, where their tee would be. */
+export const NO_PAIRING = 'No pairing yet';
+/** On a course block that has pairings, a player in none of them. A player's own copy keeps every pairing (the others empty), so this reads the same there. */
+export const leftOutOfPairings = (b: PlanBlock | undefined, playerId: string): boolean => b?.kind === 'course' && b.pairings.length > 0 && !b.pairings.some((p) => p.players.includes(playerId));
+
 /** A player's stops: the only thing a player's copy is built from. */
 export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, layout: PlanLayout = body.variants.main): PathStop[] {
   const group = body.groups.find((g) => g.players.includes(playerId)) ?? null;
@@ -268,7 +274,8 @@ export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, la
     if (b.kind === 'team' || b.kind === 'break') out.push(stop(b.place || body.place));
     else if (b.kind === 'own') out.push(stop(b.place || body.place, start, end, b.lines[playerId] ?? ''));
     else if (b.kind === 'course') {
-      if (!b.pairings.length || b.pairings.some((p) => p.players.includes(playerId))) out.push(stop(`Holes ${b.holeFrom} to ${b.holeTo}`));
+      // PRAC-C21: a player no pairing names still goes to the holes with the team. Before, the block vanished from their practice.
+      out.push(stop(`Holes ${b.holeFrom} to ${b.holeTo}`, start, end, leftOutOfPairings(b, playerId) ? [NO_PAIRING, b.note].filter(Boolean).join(' · ') : b.note));
     } else if (group) {
       gridOf(b).forEach((row, t) => {
         const i = row.indexOf(group.id);
@@ -292,20 +299,6 @@ export const totalMinutes = (l: PlanLayout): number => l.blocks.reduce((s, b) =>
 
 export function bringList(body: PlanBodyV2): Array<{ item: string; qty: number }> {
   return body.bring;
-}
-
-/** Minutes per kind, from each block's drills. Routine blocks and blocks with no known kind are left out. */
-export function mixMinutes(body: PlanBodyV2, kinds: ReadonlyMap<string, DrillKind>): Record<DrillKind, number> {
-  const mix: Record<DrillKind, number> = { skill: 0, random: 0, pressure: 0 };
-  const add = (d: DrillRef | null | undefined, min: number) => {
-    const k = d ? kinds.get(`${d.src}:${d.id}`) : undefined;
-    if (k) mix[k] += min;
-  };
-  for (const b of body.variants.main.blocks) {
-    if (b.kind === 'team') add(b.drill, b.len);
-    if (b.kind === 'stations') b.stations.forEach((s) => add(s.drill, b.turnMin * b.turns));
-  }
-  return mix;
 }
 
 export interface PlanProblem {
@@ -368,6 +361,11 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
     } else {
       if (b.kind === 'course' && (!b.holeFrom || !b.holeTo || b.holeFrom > b.holeTo)) errors.push({ code: 'CH-17114', message: 'Pick the holes for Course.', blockId: b.id });
       mark(b.coach, start, start + b.len * 60_000, b.id);
+      const left = b.kind === 'course' ? body.players.filter((p) => leftOutOfPairings(b, p)) : [];
+      if (left.length) {
+        const first = ctx.names?.get(left[0]!) ?? 'A player';
+        warnings.push({ code: 'CH-17118', message: left.length === 1 ? `${first} isn’t in a pairing.` : `${first} and ${left.length === 2 ? (ctx.names?.get(left[1]!) ?? '1 other') : `${left.length - 1} others`} aren’t in a pairing.`, blockId: b.id });
+      }
     }
     at += b.len * 60_000;
     // Each block that ends after practice does is named, so the row can say so (audit 1 Dec 2026, C). The plan's total line follows the loop.
@@ -444,6 +442,11 @@ function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventSt
     else if (old.start.getTime() !== s.start.getTime()) lines.push(`${at} moved to ${start}`);
     else if (old.end.getTime() !== s.end.getTime()) lines.push(`${at} now ends at ${clock(s.end, zone)}`);
     else if (stopDrill(drills.prev, old) !== stopDrill(drills.next, s)) lines.push(`New drill at ${at}, ${start}`);
+    // Being paired, or no longer being, changes who a player tees off with: it is told, though the holes are the same.
+    const alone = { was: !!old && leftOutOfPairings(drills.prev.get(old.blockId), player), now: leftOutOfPairings(drills.next.get(s.blockId), player) };
+    const block = drills.next.get(s.blockId);
+    if (old && alone.now && !alone.was) lines.push(`You have no pairing for ${at} yet`);
+    else if (old && alone.was && !alone.now && block?.kind === 'course' && block.pairings.length) lines.push(`You’re in a pairing for ${at} now`);
     // Never the words of the line: `p_changes` is kept with the version for the whole team, and own work is one player's.
     if (own && (old?.note ?? '') !== s.note) {
       if (s.note) lines.push('You have new own work');

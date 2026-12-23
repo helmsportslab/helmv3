@@ -349,6 +349,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       coaches: plan.sheet?.coaches ?? [],
       names: new Map(Object.entries(plan.sheet?.names ?? {})),
       state: 'Draft · not published',
+      drills: new Map(Object.entries(plan.drills ?? {}).map(([k, d]) => [k, d.name])),
     },
     'coach',
   );
