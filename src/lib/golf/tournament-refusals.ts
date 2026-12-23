@@ -5,7 +5,7 @@
  * message. Pure and client-safe (a `'use server'` file may export only async functions, so the codes live here).
  */
 import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing';
-import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/refusal-message';
 
 export const TOUR_REFUSAL_CODES = [
   /** The tournament tables or RPCs are not there yet: the held migrations are not applied. */

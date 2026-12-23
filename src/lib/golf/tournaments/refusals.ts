@@ -4,7 +4,7 @@
  * round mode, the cancel dialogs) branches on the code and never on the words. The Clubhouse gives each string its
  * catalog number (screens/tournaments/fields/refusals.ts): one code per string (changelog should 16).
  */
-import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/refusal-message';
 
 export type TournamentRefusal =
   | 'stale'
