@@ -115,8 +115,10 @@ Four lines, each one a player would notice. Fixes and inside work stay out.
 networks, no data brokers, no cross-company linking, and no App Tracking
 Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
-One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
-(settled 2026-12-16, `APPSTORE-READINESS-2026-12-16.md` S3). **Every type is
+One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`.
+Both follow the one list in `src/lib/legal/kept-data.ts`, which also draws the
+privacy page; `kept-data.test.ts` fails when any of the three drifts. The Android
+data safety form in the Play Console is filled in by hand: give it the same change. **Every type is
 linked to the user, none is used for tracking.** Linked is the safe answer for
 the two analytics types too: Sentry sets the user id, and Datadog's page
 addresses carry user and player ids, so neither is anonymous enough to call
@@ -126,19 +128,24 @@ addresses carry user and player ids, so neither is anonymous enough to call
 | --- | --- | --- | --- |
 | Contact Info > Name | Profile name | App Functionality | account |
 | Contact Info > Email Address | Sign-in email | App Functionality | account |
+| Contact Info > Phone Number | Players' and coaches' phone numbers, when given | App Functionality | account |
 | Identifiers > User ID | Account id | App Functionality | Supabase auth |
 | Identifiers > Device ID | Push token | App Functionality | APNs |
 | User Content > Photos or Videos | Profile photo, message and document photos and videos | App Functionality | uploads |
 | User Content > Audio Data | Sound in a video recorded for a team message | App Functionality | camera + microphone |
-| User Content > Other User Content | Messages, posts, replies, notes | App Functionality | team messages |
-| Location > Precise Location | Once, when a coach sets the team's course from the device | App Functionality | Settings > course location |
+| User Content > Emails or Text Messages | Team, group and direct messages | App Functionality | team messages |
+| User Content > Customer Support | What someone writes to us for help | App Functionality | support email |
+| User Content > Other User Content | Announcements, notes, tasks, reports, CoachHelm questions | App Functionality | team content |
+| Contacts > Contacts | Prospects a coach types in, with email and phone. The phone's address book is never read | App Functionality | recruiting |
+| Location > Coarse Location | Once, when a coach sets the team's course from the device; rounded to about a kilometer before it is stored | App Functionality | Settings > course location |
 | Diagnostics > Crash Data | Error reports | App Functionality | Sentry |
 | Diagnostics > Performance Data | Traces, load times, web vitals | App Functionality, Analytics | Sentry, Datadog RUM, Vercel Speed Insights |
+| Diagnostics > Other Diagnostic Data | Device type and network address kept with sign-ins and errors | App Functionality | server records |
 | Usage Data > Product Interaction | Screens opened, taps | Analytics | Datadog RUM, PostHog, Vercel Analytics |
-| Other Data | Golf rounds, shots, stats | App Functionality | rounds |
+| Other Data | Golf rounds, shots, stats, grades and class times | App Functionality | rounds |
 
 Not collected: Financial Info (nothing is sold in the app), Health and Fitness,
-Contacts, Browsing or Search History, Sensitive Info, Coarse Location.
+Browsing or Search History, Sensitive Info, Precise Location.
 Third parties that receive data are named in the privacy policy
 (`/privacy`): Anthropic (CoachHelm, only after the in-app consent), Sentry,
 Datadog, PostHog, Vercel, Supabase, Resend, Apple Push Notification service.
