@@ -16,8 +16,8 @@ Held items:     saving an edit all or nothing needs a database function
 
 - **Nine-hole rounds.** Pace is worked out per hole, so a nine-hole card no longer
   counts as a full round, and a player sees the note about mixed lengths too.
-  When only each player's best rounds count, full rounds count first and a nine-hole
-  round only makes up the number. In the final standings a player who played nine
+  When only each player's best rounds count, rounds of the usual length count first
+  and a round longer or shorter than most only makes up the number. The form says so. In the final standings a player who played nine
   holes in a round stays above one who skipped it.
 - **Cut lines and titles** follow the squad's state: a confirmed squad reads as
   decided, not as a line still to beat.

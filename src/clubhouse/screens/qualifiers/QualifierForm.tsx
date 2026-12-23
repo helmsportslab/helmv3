@@ -835,7 +835,7 @@ function CountBestField({
         ? 'The counting rule didn’t load, so it can’t be changed here now. The qualifier keeps the rule it has.'
         : value == null
           ? 'Every round a player plays adds to their total.'
-          : `Each player’s best ${value} rounds add up; their worst ${rounds - value === 1 ? 'round is' : `${rounds - value} rounds are`} dropped and marked Dropped on their card.`;
+          : `Each player’s best ${value} rounds add up; their worst ${rounds - value === 1 ? 'round is' : `${rounds - value} rounds are`} dropped and marked Dropped on their card. A round longer or shorter than most only counts when a player has too few others.`;
   return (
     <div className="ch-field">
       <label htmlFor="qf-count" className="ch-field__label">

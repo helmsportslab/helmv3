@@ -4,7 +4,7 @@
  * a card a round short below every full card, then to par, strokes, more rounds, name.
  */
 import { describe, expect, it } from 'vitest';
-import { countedRoundIndexes, rankStandings, type StandingKey } from '../ranking';
+import { countedRoundIndexes, rankStandings, usualRoundHoles, type StandingKey } from '../ranking';
 
 const k = (name: string, played: number, total: number, toPar: number): StandingKey => ({ name, played, total, toPar });
 const place = (keys: StandingKey[]) =>
@@ -121,6 +121,18 @@ describe('countedRoundIndexes: best N with a nine-hole round in (QUAL-C8)', () =
   it('compares short rounds of different lengths per 18 holes', () => {
     // +3 over nine is +6 a round; +4 over 14 is just over +5.
     expect(countedRoundIndexes([nine(3), { toPar: 4, total: 60, holes: 14 }, full(8)], 2)).toEqual([1, 2]);
+  });
+
+  it('in a nine-hole qualifier the nines count first, and an 18-hole round only makes up the number', () => {
+    expect(countedRoundIndexes([nine(0), full(8), nine(0)], 2, 9)).toEqual([0, 2]);
+    expect(countedRoundIndexes([nine(1), full(8)], 2, 9)).toEqual([0, 1]);
+    expect(countedRoundIndexes([full(8), nine(4), full(2)], 2, 9)).toEqual([1, 2]);
+  });
+
+  it('the usual length is the one most rounds have, the longer on an even split, 18 with none', () => {
+    expect(usualRoundHoles([9, 9, 18])).toBe(9);
+    expect(usualRoundHoles([9, 18])).toBe(18);
+    expect(usualRoundHoles([])).toBe(18);
   });
 
   it('an extra nine-hole round never costs a player their place', () => {

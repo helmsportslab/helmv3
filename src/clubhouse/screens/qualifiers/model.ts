@@ -21,7 +21,7 @@
  * (docs/clubhouse/pages/P009-qualifiers/WIRING.md, "Standings parity").
  */
 
-import { boardOrder, cardHoles, countedRoundIndexes, rankStandings, roundHoles, roundsOwed, slottedRounds, standingsFinal, type QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
+import { boardOrder, cardHoles, countedRoundIndexes, rankStandings, roundHoles, roundsOwed, slottedRounds, standingsFinal, usualRoundHoles, type QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
 import type { EntryOut } from '@/lib/golf/qualifier-adjustments';
 import { namesMatch } from '@/lib/golf/course-library';
 import { countBestSentence, tieRuleSentence } from '@/lib/golf/qualifier-rules';
@@ -329,7 +329,7 @@ function rankRows(
     list.push(r);
     byPlayer.set(r.playerId, list);
   }
-  const all: RankedRow[] = entrants.map((e) => {
+  const cards = entrants.map((e) => {
     const rounds = (byPlayer.get(e.playerId) ?? []).slice().sort((a, b) => a.number - b.number);
     // A completed round without a total is unknown, not a free zero: it neither counts as played nor adds to the
     // sums, the same rule as the stored entry aggregate (updateQualifierEntryStats).
@@ -341,11 +341,15 @@ function rankRows(
       numRounds,
     );
     const slotOf = new Map(slots.map((s) => [rounds[s.index]!, s.slot]));
-    const withScore = rounds.filter((r) => slotOf.has(r));
+    return { e, rounds, slotOf, withScore: rounds.filter((r) => slotOf.has(r)) };
+  });
+  // The length most rounds of the players still in have: best N counts those first (`countedRoundIndexes`).
+  const usual = usualRoundHoles(cards.flatMap((c) => (c.e.out ? [] : c.withScore.map((r) => roundHoles(r.holesPlayed)))));
+  const all: RankedRow[] = cards.map(({ e, rounds, slotOf, withScore }) => {
     const full = withScore.filter(isFullRound);
     // F-06: a qualifier that counts each player's best N sums only those (the one helper, so the workspace drops the
     // same rounds). The average and the short-round count stay over every round played: they describe the golf.
-    const keep = countedRoundIndexes(withScore.map((r) => ({ toPar: r.toPar as number, total: r.total as number, holes: roundHoles(r.holesPlayed) })), countBest);
+    const keep = countedRoundIndexes(withScore.map((r) => ({ toPar: r.toPar as number, total: r.total as number, holes: roundHoles(r.holesPlayed) })), countBest, usual);
     const counts = keep.map((i) => withScore[i]!);
     const dropped = withScore.filter((_, i) => !keep.includes(i)).map((r) => r.id);
     const holes = counts.reduce((s, r) => s + roundHoles(r.holesPlayed), 0);

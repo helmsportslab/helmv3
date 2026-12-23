@@ -119,13 +119,10 @@ export interface BoardOrder {
   level: (a: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>, b: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>) => boolean;
 }
 
-/**
- * The length most cards with every round in have (the longer one on an even split). A card under it is short: one nine-hole
- * card among 18s goes below them, while one player who played 18 in a nine-hole round does not push everyone else down.
- */
-function usualHoles(cards: ReadonlyArray<Pick<StandingKey, 'played' | 'holes'>>): number {
+/** The commonest length, the longer one on an even split; 0 with none. */
+function commonest(lengths: Iterable<number>): number {
   const count = new Map<number, number>();
-  for (const k of cards) count.set(cardHoles(k), (count.get(cardHoles(k)) ?? 0) + 1);
+  for (const holes of lengths) count.set(holes, (count.get(holes) ?? 0) + 1);
   let usual = 0;
   for (const [holes, n] of count) {
     const best = count.get(usual) ?? 0;
@@ -133,6 +130,18 @@ function usualHoles(cards: ReadonlyArray<Pick<StandingKey, 'played' | 'holes'>>)
   }
   return usual;
 }
+
+/**
+ * The length most cards with every round in have (the longer one on an even split). A card under it is short: one nine-hole
+ * card among 18s goes below them, while one player who played 18 in a nine-hole round does not push everyone else down.
+ */
+const usualHoles = (cards: ReadonlyArray<Pick<StandingKey, 'played' | 'holes'>>): number => commonest(cards.map(cardHoles));
+
+/**
+ * The length most of the field's rounds have, for `countedRoundIndexes`: 9 in a nine-hole qualifier, else 18. Pass each
+ * scored round of the players still in the field (`roundHoles`), so a withdrawn player never sets it.
+ */
+export const usualRoundHoles = (lengths: Iterable<number>): number => commonest(lengths) || 18;
 
 export function boardOrder(ranked: Iterable<Pick<StandingKey, 'played' | 'holes'>>, rule: QualifierTieRule = 'coach', final = true): BoardOrder {
   const cards = [...ranked];
@@ -196,22 +205,22 @@ export function roundsOwed(played: number, numRounds: number, countBest: number 
 }
 
 /**
- * F-06: the rounds that count when a qualifier counts each player's best `best` rounds. Full rounds count before shorter
- * ones, so a low nine-hole score never replaces a full round and costs the player their place; a shorter round only makes
- * up the number. Then lower to par per 18 holes is better, then fewer strokes per 18, then the earlier round (so the same
- * rounds are dropped on every surface). `holes` left out is 18. With `best` null, or a player
- * with no more rounds than it, every round counts. Returns the indexes of the counted rounds, in input order, so a caller
- * sums its own fields and marks the rest dropped.
+ * F-06: the rounds that count when a qualifier counts each player's best `best` rounds. Rounds of the field's
+ * `usual` length (`usualRoundHoles`) count first, so a low nine-hole score among 18s, or a stray 18 among nines, never
+ * costs the player their place; a round of another length only makes up the number. Then lower to par per 18 holes is
+ * better, then fewer strokes per 18, then the earlier round (so the same rounds are dropped on every surface). `holes`
+ * and `usual` left out are 18. With `best` null, or a player with no more rounds than it, every round counts. Returns the
+ * indexes of the counted rounds, in input order, so a caller sums its own fields and marks the rest dropped.
  */
-export function countedRoundIndexes(rounds: ReadonlyArray<{ toPar: number; total: number; holes?: number }>, best: number | null): number[] {
+export function countedRoundIndexes(rounds: ReadonlyArray<{ toPar: number; total: number; holes?: number }>, best: number | null, usual = 18): number[] {
   const all = rounds.map((_, i) => i);
   if (best == null || rounds.length <= best) return all;
   const holes = (i: number) => roundHoles(rounds[i]!.holes);
-  const isShort = (i: number) => Number(holes(i) < 18);
+  const unusual = (i: number) => Number(holes(i) !== usual);
   const per18 = (a: number, b: number, key: 'toPar' | 'total') => rounds[a]![key] * holes(b) - rounds[b]![key] * holes(a);
   return all
     .slice()
-    .sort((a, b) => isShort(a) - isShort(b) || per18(a, b, 'toPar') || per18(a, b, 'total') || a - b)
+    .sort((a, b) => unusual(a) - unusual(b) || per18(a, b, 'toPar') || per18(a, b, 'total') || a - b)
     .slice(0, best)
     .sort((a, b) => a - b);
 }
