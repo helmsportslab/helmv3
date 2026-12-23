@@ -155,6 +155,8 @@ export function TeamHub({
     setReadFor(data);
     setProvAnns([]);
     setProvTasks([]);
+    // The read says who acknowledged what, and a coach may have asked again since: only a Got it still saving outlives it.
+    setAcked((ids) => new Set([...ids].filter((id) => pendingWrites.has(`ack:${id}`))));
   }
   const [confirm, setConfirm] = useState<Pending>(null);
   const [usedBy, setUsedBy] = useState<FilePosts | null>(null);
@@ -209,6 +211,7 @@ export function TeamHub({
       },
     ));
   const confirmedAck = useRef(new Set<string>());
+  useEffect(() => confirmedAck.current.clear(), [data]);
   const ack = (a: ChHubAnnouncement) => guarded(`ack:${a.id}`, () => optimistic(
     () => setAcked(withId(a.id)),
     () => setAcked(confirmedAck.current.has(a.id) ? withId(a.id) : withoutId(a.id)),

@@ -285,6 +285,35 @@ describe('Team Hub · player', () => {
     expect(code('CH-10409')).toBeNull();
   });
 
+  it('CH-10409 a post a coach asks about again takes a new acknowledgment from a player who gave one this visit', async () => {
+    const user = userEvent.setup();
+    const acknowledge = vi.fn().mockResolvedValueOnce({ success: true }).mockResolvedValue({ success: false, error: 'refused' });
+    const w = writes({ acknowledge });
+    const tree = (data: ChTeamHub) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <PhoneChromeProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <TeamHub data={data} viewerName="You" writes={w} />
+            </div>
+          </PhoneChromeProvider>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(tree(PREVIEW_HUB_PLAYER));
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(liveText('Acknowledged')).toHaveLength(1));
+    // The coach's edit cleared the sign offs, so the page's next read says this player owes one again.
+    rerender(tree({ ...PREVIEW_HUB_PLAYER }));
+    expect(liveText('Acknowledged')).toHaveLength(0);
+    // A refusal now goes back to owing it, not to the earlier sign off.
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    await expectCode('CH-10002', /Couldn’t acknowledge/);
+    expect(acknowledge).toHaveBeenCalledTimes(2);
+    expect(liveText('Acknowledged')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
+  });
+
   it('CH-10408 an old toast Retry cannot bypass a remounted event lock or emit a false failure', async () => {
     const user = userEvent.setup();
     let settle!: (result: { success: boolean }) => void;

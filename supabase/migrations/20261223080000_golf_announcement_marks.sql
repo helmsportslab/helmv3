@@ -35,7 +35,9 @@
 -- VERIFY:   'helm_private.golf_documents_mark_posts()', 'execute')
 SET LOCAL lock_timeout = '5s';
 
+-- A count of one post's files, a handful at most: far below int4's limit.
 ALTER TABLE public.golf_announcements
+-- squawk-ignore prefer-bigint-over-int
 ADD COLUMN IF NOT EXISTS removed_attachments integer NOT NULL DEFAULT 0,
 ADD COLUMN IF NOT EXISTS edited_at timestamptz;
 

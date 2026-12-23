@@ -109,7 +109,7 @@ USING (
 CREATE OR REPLACE FUNCTION public.set_golf_trip_travelers(
     p_trip_id uuid,
     p_whole_team boolean,
-    p_player_ids uuid []
+    p_player_ids uuid[]
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -136,7 +136,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.set_golf_trip_travelers(uuid, boolean, uuid [])
+REVOKE ALL ON FUNCTION public.set_golf_trip_travelers(uuid, boolean, uuid[])
 FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.set_golf_trip_travelers(uuid, boolean, uuid [])
+GRANT EXECUTE ON FUNCTION public.set_golf_trip_travelers(uuid, boolean, uuid[])
 TO authenticated, service_role;

@@ -32,10 +32,10 @@ import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
 /**
  * The team's trips this player isn't on, by name, place and dates: all the hub shows of them (team-hub-29). Their own are
- * worth showing without these, so a failed read is logged and leaves them out. Until 20261223080200 is applied the function
- * isn't there and the player's trips read still answers every trip.
+ * worth showing without these, so a failed read is logged and answers null, and the caller leaves them out. Until
+ * 20261223080200 is applied the function isn't there and the player's trips read still answers every trip.
  */
-async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, playerId: string): Promise<TripData[]> {
+async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, playerId: string): Promise<TripData[] | null> {
   type Brief = Pick<TripData, 'id' | 'return_date'> & { event_id: string | null; event_name: string | null; destination: string | null; departure_date: string | null };
   // Not in the generated types until the migration is applied.
   const call = supabase as unknown as { rpc: (name: string, args: { p_team_id: string }) => PromiseLike<{ data: Brief[] | null; error: { code?: string } | null }> };
@@ -48,7 +48,7 @@ async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClie
         'warning',
       );
     }
-    return [];
+    return null;
   }
   return (Array.isArray(data) ? data : []).map((t) => ({
     id: t.id,
@@ -284,7 +284,7 @@ async function getPlayerHubSummaryDataImpl(
   }));
   if (!failed.travel) {
     const own = new Set(trips.map((t) => t.id));
-    trips.push(...tripsElsewhere.filter((t) => !own.has(t.id) && t.departure_date >= tripsSince));
+    trips.push(...(tripsElsewhere ?? []).filter((t) => !own.has(t.id) && t.departure_date >= tripsSince));
     trips.sort((a, b) => a.departure_date.localeCompare(b.departure_date));
   }
 
