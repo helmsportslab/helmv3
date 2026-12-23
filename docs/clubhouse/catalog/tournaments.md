@@ -125,6 +125,8 @@ sync` mints its Bridge ID.
 | CH-16381 | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) | “The course has no hole pars yet” + add the pars on the event; “No one is in this round yet” + set the lineup first | `HoleEntry` (`gridFor`) | tournaments-import.test › CH-16381 |
 | CH-16382 | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) | “The lock time, Tue 20 Oct 7:50 AM, has passed. Lock the lineup now; it locks itself when round 1 starts.” The head's chip reads “Lock by …” in amber | `LineupBuilder` | tournaments-b-team.test › CH-16382 |
 | CH-16383 | Lineup builder: a save was refused because the event changed since the page was read | “This event changed while you were picking” + “Your picks are still here. Save them over the newer lineup, or open the newer one and leave yours.” + Save my picks, Open the newer lineup | `LineupBuilder` | tournaments-lineup.test › CH-16383 |
+| CH-16384 | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet | “Pinehurst qualifier: the team is confirmed” + where each player would go (“Jonah to spot 5”) + Use the qualifier’s team. Nobody already placed moves; a pick with no room is named. Not shown while the qualifier is open or reopened, or once the lineup is locked | `LineupBuilder` | tournaments-lineup.test › CH-16384 |
+| CH-16385 | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) | “The qualifier’s team didn’t load” + “You can still set the lineup by hand.” + Try again. The rest of the page works | `LineupBuilder` | tournaments-lineup.test › CH-16385 |
 
 ## 164xx Loading
 

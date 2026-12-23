@@ -112,6 +112,8 @@ no rounds to link, and so on) are its lane's rows.
 | 160424 | CH-16391 | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | Player event: the event has no rounds yet |
 | 160425 | CH-16392 | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | Player event: the coach has shared nothing |
 | 160427 | CH-16383 | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | Lineup builder: a save was refused because the event changed since the page was read |
+| 160428 | CH-16384 | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
+| 160429 | CH-16385 | `LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS` | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) |
 | 160480 | CH-16380 | `IMPORT_RESULTS_NONE_OF_OUR_PLAYERS_ARE` | Import results: none of our players are in the file, or the file has team scores only |
 | 160481 | CH-16381 | `ENTER_HOLES_NO_GRID_FOR_THE_ROUND` | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) |
 | 160482 | CH-16382 | `LINEUP_BUILDER_THE_LINEUPS_LOCK_TIME_HAS` | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) |

@@ -868,7 +868,8 @@ export interface ChTourLineupData {
   lineup: ChTourLineupState;
   /** The event's version, the compare-and-set `setTournamentEntries` sends back (null if unknown). */
   version: number | null;
-  qualifier: { id: string; name: string } | null;
+  /** The confirmed qualifier that picks for this event, and its team in pick order. Null with none linked, or one still open. */
+  qualifier: { id: string; name: string; picks: string[] } | null;
   errors: Partial<Record<'roster' | 'qualifier' | 'projection', true>>;
   /**
    * F-05: the team's roster limit, as the Roster header counts it (active players less those marked as not counting).

@@ -172,7 +172,8 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
-.ch-tour-lu-clash {
+.ch-tour-lu-clash,
+.ch-tour-lu-from {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

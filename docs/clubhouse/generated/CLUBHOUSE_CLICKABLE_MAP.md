@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1985 controls in 450 files; 21 forward their caller's id.
+1986 controls in 450 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -2747,7 +2747,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P016 Tournaments
 
-162 controls.
+163 controls.
 
 ### `src/clubhouse/screens/tournaments/Compare.tsx`
 
@@ -2828,21 +2828,22 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/LineupBuilder.tsx`
 
-- CTL-P016-054 252 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
-- CTL-P016-055 259 `Button` "Save draft" (button, onClick)
-- CTL-P016-056 263 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-057 274 `Button` "Save draft" (button, onClick)
-- CTL-P016-058 282 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-059 296 `TourCrumb` "{name}" (href)
-- CTL-P016-160 318 `Button` "Save my picks" (button, onClick) CH-16383
-- CTL-P016-161 321 `Button` "Open the newer lineup" (button, onClick) CH-16383
-- CTL-P016-060 336 `Button` "Open the roster" (button, href) CH-16362
-- CTL-P016-061 396 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-062 425 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-063 471 `Button` "{Add|Full}" (button, onClick) CH-16294
-- CTL-P016-064 498 `Button` "Keep editing" (button, onClick) CH-16560
-- CTL-P016-065 501 `Button` "Lock lineup" (button, onClick) CH-16560
-- CTL-P016-066 564 `IconButton` "Take {name} out of B spot {…" (button, onClick)
+- CTL-P016-054 266 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
+- CTL-P016-055 273 `Button` "Save draft" (button, onClick)
+- CTL-P016-056 277 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-057 288 `Button` "Save draft" (button, onClick)
+- CTL-P016-058 296 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-059 310 `TourCrumb` "{name}" (href)
+- CTL-P016-160 332 `Button` "Save my picks" (button, onClick) CH-16383
+- CTL-P016-161 335 `Button` "Open the newer lineup" (button, onClick) CH-16383
+- CTL-P016-165 352 `Button` "Use the qualifier’s te…" (button, onClick) CH-16384
+- CTL-P016-060 369 `Button` "Open the roster" (button, href) CH-16362
+- CTL-P016-061 429 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-062 458 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-063 504 `Button` "{Add|Full}" (button, onClick) CH-16294
+- CTL-P016-064 531 `Button` "Keep editing" (button, onClick) CH-16560
+- CTL-P016-065 534 `Button` "Lock lineup" (button, onClick) CH-16560
+- CTL-P016-066 597 `IconButton` "Take {name} out of B spot {…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LinkInbox.tsx`
 

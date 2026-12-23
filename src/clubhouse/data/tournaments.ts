@@ -55,6 +55,7 @@ import {
   type TourTeamSeasonRow,
 } from '@/lib/golf/tournaments-tables';
 import { candidateStats } from '../screens/tournaments/lineup-model';
+import { parseSelectionState } from '../screens/qualifiers/model';
 import { cardOf, revealOf, type FinalScore, type MyLineupRow } from '../screens/tournaments/reveal-model';
 import { roundToStart } from '../screens/tournaments/format';
 import { scoreCounts } from '../screens/tournaments/scoring';
@@ -1155,6 +1156,31 @@ async function readBTeam(ctx: TourCtx, eventId: string): Promise<NonNullable<ChT
   };
 }
 
+/**
+ * The confirmed qualifier that picks for one of this event's rounds, with its team: the automatic places, then the
+ * coach's picks. A tournament links its qualifier by round (`target_tournament_id` is a `golf_events` id). One still
+ * open, being played, or reopened gives nothing, and neither does a player's own load.
+ */
+async function readQualifierTeam(ctx: TourCtx, roundEventIds: readonly string[]): Promise<ChTourLineupData['qualifier']> {
+  if (ctx.role !== 'coach' || !roundEventIds.length) return null;
+  const linked = check(
+    'qualifier',
+    await ctx.supabase
+      .from('golf_qualifiers')
+      .select('id, name, selection_state')
+      .eq('team_id', ctx.teamId)
+      .eq('is_test', false)
+      .in('target_tournament_id', [...roundEventIds])
+      .order('start_date', { ascending: false }),
+  );
+  const q = linked.find((x) => parseSelectionState(x.selection_state) === 'selected');
+  if (!q) return null;
+  const rows = check('qualifierTeam', await ctx.supabase.from('golf_qualifier_selections').select('player_id, selection_type, selected_at').eq('qualifier_id', q.id));
+  const late = (r: { selection_type: string }) => (r.selection_type === 'coach_pick' ? 1 : 0);
+  const picks = [...rows].sort((a, b) => late(a) - late(b) || a.selected_at.localeCompare(b.selected_at)).map((r) => r.player_id);
+  return picks.length ? { id: q.id, name: q.name, picks } : null;
+}
+
 export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourLineupData>> {
   return guard<ChTourLineupData>('lineup', async () => {
     const info = await readTeam(ctx);
@@ -1171,6 +1197,7 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
     const event = read.events.find((e) => e.id === eventId);
     if (!event) return { kind: 'missing' };
     const raw = read.raws.find((r) => r.t.id === eventId);
+    const fed = await section('lineup', 'qualifier', () => readQualifierTeam(ctx, event.rounds.map((r) => r.roundEventId)));
     const lineup = event.entries.filter((x) => x.role === 'lineup');
     // The shared event shape reads every entry as the A squad, so a B player shows there as an individual or an
     // alternate: the A side here leaves them out.
@@ -1199,8 +1226,8 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
         projectionShort: [],
         lineup: event.lineup,
         version: raw?.t.version ?? null,
-        qualifier: null,
-        errors: {},
+        qualifier: fed.ok ? fed.value : null,
+        errors: fed.ok ? {} : { qualifier: true },
         ...(chip ? { rosterLimit: { chip: rosterCount.over > 0 ? `${chip}, ${rosterCount.over} over` : chip, over: rosterCount.over, text: rosterCount.over > 0 ? rosterOverText(rosterCount) : null } } : {}),
       },
     };

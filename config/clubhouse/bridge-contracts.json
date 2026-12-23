@@ -23640,6 +23640,28 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160428,
+    "page": "P016",
+    "category": 4,
+    "item": 28,
+    "name": "LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR",
+    "chCode": "CH-16384",
+    "meaning": "Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160429,
+    "page": "P016",
+    "category": 4,
+    "item": 29,
+    "name": "LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS",
+    "chCode": "CH-16385",
+    "meaning": "Lineup builder: the linked qualifier’s read fails (`errors.qualifier`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160480,
     "page": "P016",
     "category": 4,

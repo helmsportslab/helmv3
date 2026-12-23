@@ -17,8 +17,9 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
-import { formatToPar, tourDayTime, tourRange } from './format';
+import { andList, formatToPar, tourDayTime, tourRange } from './format';
 import {
+  addPicks,
   bCount,
   CHANCE_WORDS,
   draftOf,
@@ -86,7 +87,6 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const [asking, setAsking] = useState(false);
   // F-05: which team the spots below show. The B team is offered only once the event can hold one (data.bTeam).
   const [squad, setSquad] = useState<'A' | 'B'>('A');
-  const showB = squad === 'B' && !!draft.b;
   const version = useRef<number | null>(data.version);
   // The event changed under the open lineup (a save was refused as stale): `ask` offers both ways on, `reading` waits for
   // the newer lineup the coach asked for.
@@ -106,7 +106,11 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const block = publishBlock(draft, notes, individual ? 'individual' : e.format.counting);
   const short = individual ? null : shortHanded(draft);
   const spots = setCount(draft);
-  const set = individual ? spots.set + draft.individuals.length : spots.set;
+  // An individual event has no squads, so it offers no B team. One an older save filled still shows and counts, so it can be emptied.
+  const bHeld = draft.b ? draft.b.slots.filter(Boolean).length + (draft.b.alternate ? 1 : 0) : 0;
+  const offerB = !!draft.b && (!individual || bHeld > 0);
+  const showB = squad === 'B' && offerB;
+  const set = individual ? spots.set + draft.individuals.length + bHeld : spots.set;
   const of = individual ? set : spots.of;
   // A substitution moves a team spot, and an individual event has none to move.
   const headLine = editable
@@ -130,6 +134,16 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
     const p = player(playerId);
     const w = to.kind === 'bench' ? 'the bench' : whereWords(to);
     said.current = `${p?.first ?? 'Player'} moved to ${w === 'the bench' ? w : w.replace(/^Spot|^Alternate|^Individual/, (x) => x.toLowerCase())}.`;
+    setAnnounce(said.current);
+  };
+
+  // A confirmed qualifier's team, offered while someone on it isn't in the lineup. Players who have left the team stay out.
+  const from = editable && data.qualifier ? addPicks(draft, data.qualifier.picks.filter((id) => roster.some((p) => p.id === id)), individual) : null;
+  const usePicks = () => {
+    if (!from) return;
+    setDraft(from.draft);
+    haptic('select');
+    said.current = `${andList(from.placed.map((x) => player(x.playerId)?.first ?? 'Player'))} added from the qualifier.`;
     setAnnounce(said.current);
   };
 
@@ -324,6 +338,25 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
           </div>
         </section>
       )}
+      {from && data.qualifier && from.placed.length > 0 && (
+        <section className="ch-tour-lu-from" aria-labelledby="ch-tour-lu-from" data-ch-code="CH-16384">
+          <div>
+            <b id="ch-tour-lu-from">{data.qualifier.name}: the team is confirmed</b>
+            <p className="ch-tour-lu-hint">
+              {individual
+                ? `Adds ${andList(from.placed.map((x) => player(x.playerId)?.first ?? 'a player'))}.`
+                : `${andList(from.placed.map((x) => `${player(x.playerId)?.first ?? 'A player'} to ${whereWords(x.to as Parameters<typeof whereWords>[0]).toLowerCase()}`))}.`}
+              {from.left.length > 0 && ` No open spot for ${andList(from.left.map((id) => player(id)?.first ?? 'a player'))}.`}
+            </p>
+          </div>
+          <Button data-ctl="CTL-P016-165" variant="secondary" disabled={busy} onClick={usePicks}>
+            Use the qualifier’s team
+          </Button>
+        </section>
+      )}
+      {editable && data.errors.qualifier && (
+        <InlineNotice code="CH-16385" title="The qualifier’s team didn’t load" body="You can still set the lineup by hand." onRetry={refresh} retrying={refreshing} />
+      )}
       {editable && block && (individual ? set === 0 : set < of) && roster.length > 0 && (
         <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
           {block}
@@ -346,7 +379,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               ))}
             </ul>
           )}
-          {draft.b && (
+          {offerB && (
             <Segmented<'A' | 'B'>
               label="Team"
               value={squad}

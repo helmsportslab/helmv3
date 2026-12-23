@@ -5,7 +5,7 @@
 ```text
 Design package: none (root cause fixes, Dec 22 2026)
 PR/commit:      branch agent/tournaments-majors
-Contract IDs:   CTL-P016-164 (new: the event's trip row); CH-16253 also used on a player's list
+Contract IDs:   CTL-P016-164 (new: the event's trip row), CTL-P016-165 (new: Use the qualifier's team); CH-16384 and CH-16385 (new); CH-16253 also used on a player's list
 Actions:        updateGolfTravelItinerary (from Edit event), createTournamentFromCalendar (now sent a trip)
 Data impact:    none
 Held items:     none
@@ -24,6 +24,8 @@ Held items:     none
 - **Times.** The lineup deadline is in the team's time. A first tee carries its start type and zone.
 - **Players.** They see the role they had, and tournaments that are only on the calendar.
 - **Individual events.** They no longer ask for a team lineup. The live page has one list of players, with no lineup card and no team line, and a player saved in an old lineup spot counts as entered on the event page too. The lock pop-up no longer promises a substitution.
+- **Lineup from a qualifier.** When the qualifier that picks for the event is confirmed, the lineup page names its team and where each player would go, and one press adds them. It fills open spots only, moves nobody already placed, and saves nothing until the coach does. A qualifier still open, or reopened, offers nothing.
+- **B team on an individual event** is no longer offered. One an older save filled still shows, counts in the total, and can be emptied.
 - **History.** The rounds and players beside an average are the ones it averages: a round with no rated tee is not counted.
 - **Edit event** is linked from the event page.
 - **Trip.** The event page has one Travel row, for coach and player, that opens the trip in Team Hub. New event and Edit event can link one.

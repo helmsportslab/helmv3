@@ -161,6 +161,27 @@ export function nextOpen(d: LineupDraft, squad: 'A' | 'B' = 'A'): LineupTarget |
   return d.alternate ? null : { kind: 'alternate' };
 }
 
+/**
+ * The draft with a qualifier's team added: each pick not yet in it takes the next open spot, then the alternate, or joins
+ * as an individual when the event has no team. Nobody already placed moves. `left` are the picks with no room.
+ */
+export function addPicks(d: LineupDraft, picks: readonly string[], individual = false): { draft: LineupDraft; placed: Array<{ playerId: string; to: LineupTarget }>; left: string[] } {
+  let draft = d;
+  const placed: Array<{ playerId: string; to: LineupTarget }> = [];
+  const left: string[] = [];
+  for (const id of new Set(picks)) {
+    if (whereIs(draft, id)) continue;
+    const to: LineupTarget | null = individual ? { kind: 'individual' } : nextOpen(draft);
+    const next = to && placedIds(draft).length < MAX_ENTRIES ? place(draft, id, to) : draft;
+    if (!to || next === draft) left.push(id);
+    else {
+      draft = next;
+      placed.push({ playerId: id, to });
+    }
+  }
+  return { draft, placed, left };
+}
+
 export function setCount(d: LineupDraft): { set: number; of: number } {
   return { set: d.slots.filter(Boolean).length, of: d.slots.length };
 }

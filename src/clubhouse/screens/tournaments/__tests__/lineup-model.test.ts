@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addPicks,
   CHANCE_GATE,
   MAX_ENTRIES,
   candidateStats,
@@ -168,5 +169,28 @@ describe('candidateStats', () => {
   it('has no chance band and no form for a player with no team rounds', () => {
     const s = candidateStats('nobody', [event('p1', '2026-09-01', [round(1, 'counted', 0)])], 'b', ['c1']);
     expect(s).toMatchObject({ form: [], countRate: null, countRounds: 0, chance: null, course: { rounds: 0, avgToPar: null } });
+  });
+});
+
+describe('addPicks (QUAL-C20)', () => {
+  const d = (slots: Array<string | null>, alternate: string | null = null, individuals: string[] = []) => ({ slots, alternate, individuals });
+  it('fills open spots in pick order, then the alternate, and names who has no room', () => {
+    const got = addPicks(d(['a', null, null]), ['b', 'a', 'c', 'd', 'e']);
+    expect(got.draft).toEqual(d(['a', 'b', 'c'], 'd'));
+    expect(got.placed).toEqual([{ playerId: 'b', to: { kind: 'slot', slot: 2 } }, { playerId: 'c', to: { kind: 'slot', slot: 3 } }, { playerId: 'd', to: { kind: 'alternate' } }]);
+    expect(got.left).toEqual(['e']);
+  });
+  it('moves nobody already placed, on the B team too', () => {
+    const start = { ...d(['a', null]), b: { slots: ['b', null], alternate: null } };
+    const got = addPicks(start, ['b', 'a']);
+    expect(got.draft).toBe(start);
+    expect(got.placed).toEqual([]);
+  });
+  it('adds everyone as an individual on an individual event, up to the entry cap', () => {
+    const many = Array.from({ length: 22 }, (_, i) => `p${i}`);
+    const got = addPicks(d([null, null]), many, true);
+    expect(got.draft.individuals).toHaveLength(20);
+    expect(got.draft.slots).toEqual([null, null]);
+    expect(got.left).toEqual(['p20', 'p21']);
   });
 });

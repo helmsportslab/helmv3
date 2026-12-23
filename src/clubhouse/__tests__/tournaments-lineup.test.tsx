@@ -50,6 +50,50 @@ describe('LineupBuilder', () => {
     expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');
   });
 
+  it('offers no B team on an individual event, and one an older save filled still shows and counts', () => {
+    const solo: ChTourLineupData = { ...fx, qualifier: null, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [free.id], bTeam: { slots: [], alternate: null } };
+    draw(solo);
+    expect(screen.queryByText('B team')).toBeNull();
+    cleanup();
+    const other = fx.players.find((p) => !p.alumni && p.id !== free.id)!;
+    const c = draw({ ...solo, bTeam: { slots: [{ playerId: other.id, slot: 1 }], alternate: null } });
+    expect(screen.getByText('B team')).toBeTruthy();
+    expect(c.textContent).toContain('2 players');
+  });
+
+  it('CH-16384: a confirmed qualifier’s team is offered by name, and only the open spots are filled', async () => {
+    const c = draw();
+    const box = c.querySelector<HTMLElement>('[data-ch-code="CH-16384"]')!;
+    const jonah = fx.players.find((p) => p.id === 'jonah')!;
+    expect(box.textContent).toContain(`${fx.qualifier!.name}: the team is confirmed`);
+    expect(box.textContent).toContain(`${jonah.first} to spot 5.`);
+    expect(spot(5).value).toBe('');
+    fireEvent.click(within(box).getByRole('button', { name: 'Use the qualifier’s team' }));
+    expect(spot(5).value).toBe('jonah');
+    expect(spot(1).value).toBe(fx.slots[0]!.playerId);
+    expect(screen.getByRole('status').textContent).toBe(`${jonah.first} added from the qualifier.`);
+    // Nobody left to add: the offer goes, and nothing is saved until the coach says so.
+    expect(c.querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    expect(setEntries).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
+  });
+
+  it('CH-16384: offers nothing with no confirmed qualifier, on a locked lineup, or for players who have left', () => {
+    expect(draw({ ...fx, qualifier: null }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    cleanup();
+    expect(draw({ ...fx, lineup: { ...fx.lineup, status: 'locked' } }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    cleanup();
+    expect(draw({ ...fx, qualifier: { ...fx.qualifier!, picks: ['someone-who-left'] } }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+  });
+
+  it('CH-16385: a qualifier that didn’t load says so and leaves the lineup working', () => {
+    const c = draw({ ...fx, qualifier: null, errors: { qualifier: true } });
+    expect(c.querySelector('[data-ch-code="CH-16385"]')?.textContent).toContain('The qualifier’s team didn’t load');
+    expect(spot(1).value).toBe(fx.slots[0]!.playerId);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it('opens on the event with the spots as saved, and says what is left', () => {
     const c = draw();
     expect(c.querySelector('[data-ch-tour-view="lineup"] h1')?.textContent).toBe('Lineup');
