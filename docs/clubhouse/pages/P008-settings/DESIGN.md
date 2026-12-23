@@ -220,9 +220,9 @@ control they do not draw, it is built as a row in the same style.
   updates, and round reviews and goals your coach assigns are always delivered.
   The mockup's "keeps CoachHelm to in app only" is not what happens (quiet mode
   blocks in app as well).
-- Added beyond the mockups so nothing on the desktop is lost: Final reminder, the season and school fields, the power switches, sensitivity,
-  confidence, windows and display in CoachHelm, and the golf details
-  rows.
+- Added beyond the mockups so nothing on the desktop is lost: Final reminder,
+  the season and school fields, the power switches, sensitivity, confidence,
+  windows and display in CoachHelm, and the golf details rows.
 - Added 2026-12-23: Mute push, Mute email and Reset for every CoachHelm update at
   once, and Copy code and Copy link beside Share, so the phone can do what the
   desktop can.

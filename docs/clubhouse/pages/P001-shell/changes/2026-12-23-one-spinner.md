@@ -18,4 +18,5 @@ Held items:     none
 
 ### Verification
 
-- `one-spinner.test.ts`, `pull-hold.test.tsx`, `motion-approved.test.tsx`. Not yet seen on an iPhone.
+- `one-spinner.test.ts`, `pull-hold.test.tsx`, `motion-approved.test.tsx`. Not
+  yet seen on an iPhone.

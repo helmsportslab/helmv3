@@ -205,15 +205,15 @@ function coachWord(full: string | null | undefined): string | null {
   return last ? `Coach ${last}` : null;
 }
 
-/** Who set each focus. A failed read is logged and leaves the names out: the outcomes still draw. */
-async function coachWords(supabase: Supabase, coachIds: ReadonlyArray<string | null>): Promise<Map<string, string>> {
+/** Who set each focus. Null when the read failed (logged): the names are left out and the outcomes still draw. */
+async function coachWords(supabase: Supabase, coachIds: ReadonlyArray<string | null>): Promise<Map<string, string> | null> {
   const ids = [...new Set(coachIds.filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();
   // chunk-audit-bounded: the coaches who set one player's focuses this season
   const { data, error } = await supabase.from('golf_coaches').select('id, full_name').in('id', ids);
   if (error) {
     log('track.coaches', error);
-    return new Map();
+    return null;
   }
   return new Map((data ?? []).flatMap((c) => { const word = coachWord(c.full_name); return word ? [[c.id, word] as const] : []; }));
 }
@@ -272,7 +272,7 @@ export async function loadFileTrack(scope: ChCoachPlayerScope, zone: string): Pr
     if (error) throw error;
     const ours = (data ?? []).filter((r) => (r.team_id ? r.team_id === scope.teamId : r.coach_id === scope.coachId));
     const [attribution, words] = await Promise.all([readAttributionForPlayer(supabase, scope.playerId), coachWords(supabase, ours.map((r) => r.coach_id))]);
-    return toChFileTrack(ours.map((r) => ({ ...r, coach: r.coach_id ? words.get(r.coach_id) : undefined })), attribution.ok ? attribution.rows : [], zone);
+    return toChFileTrack(ours.map((r) => ({ ...r, coach: r.coach_id ? words?.get(r.coach_id) : undefined })), attribution.ok ? attribution.rows : [], zone);
   } catch (err) {
     log('track', err);
     return undefined;
@@ -336,15 +336,15 @@ export async function loadFileSgRounds(supabase: Supabase, input: { playerId: st
 
 /**
  * Who dismissed each read last, and when: "Coach Hill, Dec 2" (CH-C28: one row is shared by the whole staff, so an assistant's
- * dismissal looked like the head coach's own). A failed read is logged and leaves the line out; the rows and their Undo still draw.
+ * dismissal looked like the head coach's own). Null when the read failed (logged): the line is left out, and the rows and their Undo still draw.
  */
-async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly string[], zone: string): Promise<Map<string, string>> {
+async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly string[], zone: string): Promise<Map<string, string> | null> {
   if (ids.length === 0) return new Map();
   // chunk-audit-bounded: at most the 30 dismissed reads above
   const { data, error } = await supabase.from('golf_insight_action').select('insight_id, actor_id, created_at').eq('player_id', playerId).eq('action_type', 'dismissed').in('insight_id', [...ids]).order('created_at', { ascending: false }).limit(200);
   if (error) {
     log('dismissed.by', error);
-    return new Map();
+    return null;
   }
   const last = new Map<string, { actor: string | null; at: string }>();
   for (const a of data ?? []) if (!last.has(a.insight_id)) last.set(a.insight_id, { actor: a.actor_id, at: a.created_at });
@@ -371,7 +371,7 @@ async function loadFileDismissed(scope: ChCoachPlayerScope, zone: string): Promi
     if (error) throw error;
     const rows = data ?? [];
     const by = await dismissedBy(supabase, scope.playerId, rows.map((r) => r.id), zone);
-    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle, by: by.get(r.id) ?? null }));
+    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle, by: by?.get(r.id) ?? null }));
   } catch (err) {
     log('dismissed', err);
     // Not an empty list: nothing was dismissed is a different thing from the dismissed reads did not load.

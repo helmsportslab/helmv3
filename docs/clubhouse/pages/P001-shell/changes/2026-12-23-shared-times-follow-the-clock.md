@@ -1,6 +1,6 @@
 # P001 — Changelog
 
-## 2026-12-23 — The section menu, a kept draft and the welcome follow the 12 or 24 hour choice
+## 2026-12-23 — Shared times follow the 12 or 24 hour choice
 
 ```text
 Design package: none (Settings › Time format, settings-33)
@@ -13,10 +13,10 @@ Held items:     not tried on a real iPhone
 
 ### Changed
 
-- With 24 hours chosen in Settings, these still said 3:30 PM: the section
-  menu's next event, its Calendar tile, a tee time and a trip's departure in
-  it, "Draft kept on this device", and when you were last here on the welcome.
-  All follow the choice, and change at once when it does.
+- With 24 hours chosen in Settings, these still said 3:30 PM: the section menu's
+  next event, its Calendar tile, a tee time and a trip's departure in it, "Draft
+  kept on this device", and when you were last here on the welcome. All follow
+  the choice, and change at once when it does.
 
 ### Verification
 

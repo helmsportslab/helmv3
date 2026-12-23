@@ -32,5 +32,5 @@ Held items:     none
 
 - `src/clubhouse/screens/coachhelm/__tests__/plain-words.test.tsx`,
   `src/clubhouse/screens/coachhelm/__tests__/saved-draft-link.test.tsx`,
-  `src/test/coachhelm/core/mining/greens-hit-words.test.ts`,
+  `src/lib/coachhelm/core/mining/__tests__/greens-hit-words.test.ts`,
   `src/lib/coachhelm/v3/chat/work-out/__tests__/tool.test.ts`.

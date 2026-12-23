@@ -49,7 +49,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         };
       }
       if (table === 'notifications') {
-        // No unread receipt of the same kind; the ones that find one are in unread-receipt.test.ts.
+        // No unread receipt of the same kind; the ones that find one are in src/lib/coachhelm/v3/notifications/__tests__/unread-receipt.test.ts.
         const none = { data: [], error: null };
         const lookup = { eq: () => lookup, is: () => lookup, contains: () => lookup, order: () => lookup, limit: async () => none };
         return {

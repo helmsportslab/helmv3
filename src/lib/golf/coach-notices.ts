@@ -1,5 +1,4 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
-import { fromUntyped } from '@/lib/supabase/untyped';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
@@ -26,7 +25,7 @@ export async function tellOtherCoaches(
     const others = coaches.data.filter((userId) => !args.except.includes(userId));
     if (others.length === 0) return;
     // Service role: a coach can't address a row to another coach (notifications_insert_own).
-    const { error } = await fromUntyped(admin, 'notifications').insert(
+    const { error } = await admin.from('notifications').insert(
       others.map((userId) => ({
         user_id: userId,
         type: 'team_join' as const,

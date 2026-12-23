@@ -24,6 +24,6 @@ Held items:     hiding the notice for the chat you are in needs a native piece
 
 ### Verification
 
-- `src/test/lib/app-store-page.test.ts`, `src/test/lib/app-store-shots.test.ts`,
+- `src/lib/__tests__/app-store-page.test.ts`, `src/lib/__tests__/app-store-shots.test.ts`,
   `src/lib/utils/__tests__/push-received-once.test.ts`,
   `src/app/support/__tests__/reply-times.test.tsx`.
