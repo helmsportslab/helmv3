@@ -2,7 +2,6 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ASK_MSGS_TITLED } from '../../../../preview/fixtures-ask-answers';
 import { buildTurns } from '../../../../data/coachhelm-chat-thread';
-import { AskLook } from '../look';
 import { AskThread } from '../Thread';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -10,9 +9,8 @@ afterEach(cleanup);
 
 const thread = (viewer: 'coach' | 'player') =>
   render(
-    <AskLook.Provider value="a">
       <AskThread viewer={viewer} messages={ASK_MSGS_TITLED} busy error={null} offline={false} timezone="America/New_York" phone={false} players={[]} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} onStop={vi.fn()} onRetry={vi.fn()} onNewChat={vi.fn()} evidenceFocus={null} onOpenEvidence={vi.fn()} />
-    </AskLook.Provider>,
+    ,
   );
 
 describe('a player’s Ask in option A: the thread', () => {

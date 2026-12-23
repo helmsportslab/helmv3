@@ -124,7 +124,17 @@ export function SignInForm({
     if (refParam) sessionStorage.setItem('golf_login_ref', refParam);
   }, [refParam]);
 
-  const messageKey = useQueryParam('message');
+  // Said once: the notice is kept here and its key leaves the address, or a refresh, a restored tab or a bookmark says
+  // "Your session ended" again long after it did (owner, 2026-12-23). returnTo and ref stay in the address.
+  const messageParam = useQueryParam('message');
+  const [messageKey, setMessageKey] = useState(messageParam);
+  if (messageParam && messageParam !== messageKey) setMessageKey(messageParam);
+  useEffect(() => {
+    if (!messageParam) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('message');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, [messageParam]);
   const notice = messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null;
   const noticeRef = useRef<HTMLDivElement>(null);
   // A `?message=` notice ("Your password was updated") can only be read after hydration, so it arrives under a page that

@@ -25,7 +25,7 @@ import type { PendingDecision } from './loop';
 import type { ModelMessage } from './model';
 import { isPlayerContext, type PlayerChatContext } from './tool';
 import { inTurnOrder } from '../turn-order';
-import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, turnLeftOutOf, wasStopped, type ChatUIPart } from './protocol';
+import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, turnLeftOutOf, turnWordsFrom, wasStopped, type ChatUIPart } from './protocol';
 
 type Sb = SupabaseClient<Database>;
 
@@ -54,6 +54,8 @@ export interface TurnRow {
 export interface LoadedConversation {
   mode: StoreMode;
   rows: TurnRow[];
+  /** What the people whose messages this chat has read say about CoachHelm's AI now (`withWithdrawnWords`). Absent until they are asked about. */
+  words?: { withdrawn: readonly string[]; allowed: readonly string[] };
 }
 
 const asParts = (value: unknown): ChatUIPart[] | null =>
@@ -200,29 +202,50 @@ export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: s
   return history;
 }
 
+/** Stands for the people in a thread read that was stored without saying whose words it held: nobody can be asked about them. */
+const unnamedWords = (row: TurnRow): string => `words:${row.client_turn_id ?? row.id}`;
+
 /**
- * The players nothing may be sent about now: those left out of this turn's reads, and anyone an earlier turn left out who is no
- * longer on the team, since the choice of a player who has left is no longer read. Null when the roster could not be read, because
- * then nobody's choice was. A player's own chat leaves nobody out.
+ * The conversation with everyone whose messages it has read asked about again. A read of a thread took only the words of people who allowed
+ * it then, and any of them can have said no since: a player, another coach, someone who has left. `allowedNow` fails closed. A chat that has
+ * read no thread asks nobody and comes back as it is.
+ */
+export async function withWithdrawnWords(loaded: LoadedConversation, allowedNow: (userIds: readonly string[]) => Promise<ReadonlyMap<string, boolean>>): Promise<LoadedConversation> {
+  const held = loaded.rows.map((row) => ({ row, from: turnWordsFrom(row.ui_parts) }));
+  const unnamed = held.filter((h) => h.from === null).map((h) => unnamedWords(h.row));
+  const people = [...new Set(held.flatMap((h) => h.from ?? []))];
+  if (people.length === 0 && unnamed.length === 0) return loaded;
+  const now = people.length > 0 ? await allowedNow(people) : new Map<string, boolean>();
+  const allowed = people.filter((id) => now.get(id) === true);
+  return { ...loaded, words: { allowed, withdrawn: [...people.filter((id) => now.get(id) !== true), ...unnamed] } };
+}
+
+/**
+ * Everyone nothing may be sent about now: the players left out of this turn's reads, the people whose messages an earlier turn read who
+ * have since said no (by account), and anyone an earlier turn left out who is no longer on the team, since the choice of a player who has
+ * left is no longer read. Null when the roster could not be read, because then nobody's choice was, and when the chat has read a thread
+ * and its people have not been asked about (`withWithdrawnWords`). A player's own chat leaves nobody out.
  */
 export function leftOutNow(who: CoachChatContext | PlayerChatContext, loaded: LoadedConversation): string[] | null {
   if (isPlayerContext(who)) return [];
   if (who.roster_failed) return null;
-  const here = new Set(who.roster.map((p) => p.id));
+  if (!loaded.words && loaded.rows.some((r) => turnWordsFrom(r.ui_parts)?.length !== 0)) return null;
+  const here = new Set([...who.roster.map((p) => p.id), ...(loaded.words?.allowed ?? [])]);
   const gone = loaded.rows.flatMap((r) => turnLeftOutOf(r.ui_parts)).filter((id) => !here.has(id));
-  return [...new Set([...(who.ai_left_out ?? []).map((p) => p.id), ...gone])];
+  return [...new Set([...(who.ai_left_out ?? []).map((p) => p.id), ...(loaded.words?.withdrawn ?? []), ...gone])];
 }
 
 /**
  * The conversation as the model may be shown it again. A stored answer holds what was read when it ran, figures, messages and the words
  * written from them, so it goes again only when everyone left out now was already left out then (`TURN_LEFT_OUT_PART`), and a question
- * goes only with an answer that does. A row that says nothing about it does not go. The coach's own chat is not touched.
+ * goes only with an answer that does. A row that says nothing about it does not go, nor one that read the words of someone left out now,
+ * whatever it says: they may have allowed it part-way. The coach's own chat is not touched.
  */
 export function replayable(loaded: LoadedConversation, leftOut: readonly string[] | null): LoadedConversation {
   if (leftOut?.length === 0) return loaded;
   const covered = (row: TurnRow): boolean => {
     const then = new Set(turnLeftOutOf(row.ui_parts));
-    return leftOut !== null && leftOut.every((id) => then.has(id));
+    return leftOut !== null && leftOut.every((id) => then.has(id)) && !turnWordsFrom(row.ui_parts)?.some((id) => leftOut.includes(id));
   };
   const answers = loaded.rows.filter((r) => r.role === 'assistant' && r.client_turn_id !== null && covered(r));
   const turns = new Set(answers.map((r) => r.client_turn_id));

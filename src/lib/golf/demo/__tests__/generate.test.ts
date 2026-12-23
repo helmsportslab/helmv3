@@ -161,16 +161,16 @@ describe('generateDemoTeam', () => {
     expect(t.golf_players.every((p) => p.user_id === null && p.email === null)).toBe(true);
   });
 
-  it('passes the coverage check on every kind of day, for several seeds', () => {
-    // 19 and 20 Nov and 29 and 30 Apr are the end-of-term taper, when fewer than three events remain.
-    const days = ['2026-08-01', '2026-08-26', '2026-10-10', '2026-11-15', '2026-11-19', '2026-11-20', '2026-12-24', '2027-01-20', '2027-02-10', '2027-03-17', '2027-04-29', '2027-04-30', '2027-05-15', '2027-11-15'];
-    for (const seed of [undefined, 'seed-a', 'seed-b']) {
-      for (const today of days) {
-        const report = checkDemoCoverage({ today, tables: gen({ today, seed }).tables });
-        expect(report.ok, `${seed ?? 'default'} ${today}\n${formatCoverage(report)}`).toBe(true);
-      }
-    }
-  }, 120_000);
+  // 19 and 20 Nov and 29 and 30 Apr are the end-of-term taper, when fewer than three events remain.
+  const days = ['2026-08-01', '2026-08-26', '2026-10-10', '2026-11-15', '2026-11-19', '2026-11-20', '2026-12-24', '2027-01-20', '2027-02-10', '2027-03-17', '2027-04-29', '2027-04-30', '2027-05-15', '2027-11-15'];
+  // One test per team generated, so none of them runs long.
+  it.each([undefined, 'seed-a', 'seed-b'].flatMap((seed) => days.map((today) => [seed ?? 'default', today, seed] as const)))(
+    'passes the coverage check (seed %s, %s)',
+    (label, today, seed) => {
+      const report = checkDemoCoverage({ today, tables: gen({ today, seed }).tables });
+      expect(report.ok, `${label} ${today}\n${formatCoverage(report)}`).toBe(true);
+    },
+  );
 });
 
 describe('the invented courses', () => {

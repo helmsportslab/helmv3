@@ -143,8 +143,39 @@ describe('update_recruit_stage', () => {
     a.updateRecruit.mockImplementation(async (_id: string, patch: Record<string, unknown>) => (Object.assign(tables.golf_recruits!.rows![0]!, patch), { success: true }));
     expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The recruit is updated.', created: [expect.objectContaining({ label: 'Mara Ellison' })] });
     expect((await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).status).toBe('completed');
-    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(R, { status: 'offered' });
+    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(R, { status: 'offered' }, { was: { status: 'watched' } });
     expect(editTaskTools().map((t) => t.name)).toEqual(['unpublish_practice_plan', 'update_recruit_stage']);
+  });
+
+  it('sends what each field held on the card, blank ones too, so another coach’s newer change is seen', async () => {
+    const { sb } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered', next_step: 'Campus visit', next_step_date: '2027-01-18' }));
+    a.updateRecruit.mockResolvedValue({ success: true });
+    await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p);
+    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(
+      R,
+      { status: 'offered', next_step_label: 'Campus visit', next_step_date: '2027-01-18' },
+      { was: { status: 'watched', next_step_label: null, next_step_date: null } },
+    );
+  });
+
+  it('tells the coach when the prospect changed after the card was made, and offers no second try of the same card', async () => {
+    const { sb, tables } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered' }));
+    tables.golf_recruits!.rows![0]!.status = 'committed';
+    a.updateRecruit.mockResolvedValue({ success: false, error: 'This prospect changed since you opened them', data: { recruit: {}, clash: ['status'] } });
+    const receipt = await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p);
+    expect(receipt).toMatchObject({ status: 'failed', retryable: false, error: 'card_out_of_date', summary: 'Someone changed this prospect after the card was made. Ask for the change again. Nothing was changed.' });
+    // The model reads the line too.
+    expect(receipt.summary).not.toMatch(/mara|ellison/i);
+  });
+
+  it('does not run a card that never kept what the fields held', async () => {
+    const { sb } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered' }));
+    delete (p.input as { was?: unknown }).was;
+    expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'failed', retryable: false, error: 'card_out_of_date' });
+    expect(a.updateRecruit).not.toHaveBeenCalled();
   });
 });
 
@@ -218,5 +249,37 @@ describe('get_recruits', () => {
     expect(r.model_text).toContain(`${prospectLabel('r1')}, class of 2027, watching, from Austin, TX. Next step: Call by 2027-01-02. Notes: Strong wedges [recruit r1]`);
     expect(r.model_text).not.toMatch(/m@x\.test|555/);
     expect(await getRecruits.run(toolCtx(sb, playerWho(), 'player'), { limit: 20 })).toMatchObject({ coverage: 'unavailable' });
+  });
+
+  it('leaves out a note that names a player who said no to AI, keeps the recruit, and says so', async () => {
+    const who = coachWho();
+    const [out] = who.roster;
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', hs_class: 2027, status: 'watched', notes: `Longer than ${out!.name}, who shot 82` },
+      { id: 'r2', team_id: TEAM, first_name: 'Remy', last_name: 'Vale', hs_class: 2028, status: 'watched', notes: 'Strong wedges' },
+    ];
+    const read = async (w: typeof who & { ai_left_out?: Array<{ id: string; name: string }> }) => (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, w), { limit: 20 })) as { model_text: string; coverage: string; coverage_note: string | null; detail: unknown };
+    const r = await read({ ...who, ai_left_out: [{ id: out!.id, name: out!.name }] });
+    expect(JSON.stringify(r)).not.toMatch(/shot 82/);
+    expect(r.model_text).toContain(`${prospectLabel('r1')}, class of 2027, watching [recruit r1]`);
+    expect(r.model_text).toContain('Notes: Strong wedges');
+    expect([r.coverage, r.coverage_note]).toEqual(['partial', '1 piece of writing isn’t included: it names a player whose data CoachHelm’s AI doesn’t use.']);
+    expect(r.model_text).toContain(r.coverage_note);
+    expect((await read(who)).model_text).toContain('who shot 82');
+  });
+
+  it('leaves out a next step that names them, and everything written about a recruit who is that player', async () => {
+    const who = coachWho();
+    const out = who.roster[0]!;
+    const [first, ...rest] = out.name.split(' ');
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', status: 'watched', next_step_label: `Call after ${first}’s 82`, notes: 'Strong wedges' },
+      { id: 'r2', team_id: TEAM, first_name: first, last_name: rest.join(' '), status: 'committed', next_step_label: 'Go over the 79', notes: 'Shot 82 in the rain' },
+    ];
+    const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string };
+    expect(JSON.stringify(r)).not.toMatch(/82|79/);
+    expect(r.model_text).toContain(`${prospectLabel('r1')}, watching. Notes: Strong wedges [recruit r1]`);
+    expect(r.model_text).toContain(`${prospectLabel('r2')}, committed [recruit r2]`);
+    expect(r.coverage_note).toContain('3 pieces of writing aren’t included');
   });
 });
