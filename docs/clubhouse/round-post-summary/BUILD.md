@@ -7,7 +7,7 @@ No migrations. No change to `submitGolfRoundComprehensive`'s blocking path. Each
 Stacked draft PRs, each on the one before:
 
 1. **Docs** — this folder. No code.
-2. **Button states** — `RoundCompleteSheet` `postState` and note slot (Ready, Posting, Posted, Slow, Didn't post), result lines with score and qualifier, copy from STATES.md. `RoundRuntime` passes the state; `SubmitOverlay` is removed. Tests: each state renders its copy; no overlay renders on submit.
+2. **Button states** — `RoundCompleteSheet` `postState` and note slot (Ready, Posting, Posted, Slow, Didn't post), result lines with score and qualifier, copy from STATES.md. `submitGolfRoundComprehensive` returns `qualifierStatsUpdated`; the qualifier line shows only when it is true. `RoundRuntime` passes the state; `SubmitOverlay` is removed. Tests: each state renders its copy; no overlay renders on submit; a failed qualifier update still posts the round and drops the qualifier line.
 3. **Grow into the review** — 1.3 s hold, sheet grow, `router.replace` on transition end, `REVIEW_STUCK_MS` fallback, reduced-motion cross-fade. Tests: timers with fake clock; reduced motion skips the grow.
 4. **Offline** — `offlineQueued` on the session, "Saved on phone" state, posted-later toast from `sync-engine` `onItemSynced`. Tests: offline submit sets `offlineQueued` and persists; sync callback fires the toast once.
 5. **Coach name** — team head coach read; result line 3 and the coach row. Tests: no coach drops the line; nameless coach shows "Your coach".
