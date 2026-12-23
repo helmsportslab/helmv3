@@ -12,7 +12,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { bellCalendarUnread } from '@/lib/golf/bell-unread';
-import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
+import { countUnreadByChat, readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
@@ -49,6 +49,8 @@ export interface PlayerNotificationCounts {
   pendingTasks: number | null;
   /** NULL means UNKNOWN — a read failed. Not the same as "no unread messages". */
   unreadMessages: number | null;
+  /** The chats those messages are in. NULL with them. */
+  unreadChats: number | null;
   unseenTravel: number | null;
   calendarNotifications: number | null;
   unseenAnnouncements: GolfAnnouncementMeta[];
@@ -86,6 +88,7 @@ async function getPlayerNotificationCountsImpl(
           unreadAnnouncements: 0,
           pendingTasks: 0,
           unreadMessages: null,
+          unreadChats: null,
           unseenTravel: 0,
           calendarNotifications: 0,
           unseenAnnouncements: [],
@@ -281,16 +284,21 @@ async function getPlayerNotificationCountsImpl(
     // means UNKNOWN so the badge holds its previous value instead of showing a
     // confident zero, and no failure is logged on this 45-second poll path.
     let unreadMessages: number | null = 0;
+    // The chats those messages are in ("5 new in 2 chats").
+    let unreadChats: number | null = 0;
     const participantsError = conversationsResult.error != null;
     const participants = conversationsResult.data || [];
 
     if (participantsError) {
       unreadMessages = null;
+      unreadChats = null;
     } else {
       // Parallel per-conversation counts (each has its own last_read_at); a
       // deleted (hidden) conversation is skipped until a new message brings it
       // back, as the inbox does (src/lib/golf/unread-message-count.ts).
-      unreadMessages = await countUnreadMessages(supabase, userId, participants);
+      const unread = await countUnreadByChat(supabase, userId, participants);
+      unreadMessages = unread?.messages ?? null;
+      unreadChats = unread?.chats ?? null;
     }
 
     // Count unseen travel itineraries
@@ -315,6 +323,7 @@ async function getPlayerNotificationCountsImpl(
         unreadAnnouncements: announcementsUnknown ? null : unreadAnnouncements,
         pendingTasks: tasksResult.error != null ? null : (tasksResult.count ?? 0),
         unreadMessages,
+        unreadChats,
         unseenTravel,
         calendarNotifications: calendarNotifResult.error != null ? null : (calendarNotifResult.count ?? 0),
         unseenAnnouncements,

@@ -16,7 +16,7 @@ import { QcCtx, type Ctx } from '../../quick-chat/qc-context';
  * finding and ranking as today's palette; the look, the blur behind, Tab to ask CoachHelm and the top hit are new.
  */
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }));
-const badges = vi.hoisted(() => ({ messages: 0 }));
+const badges = vi.hoisted(() => ({ messages: 0, messageChats: 0 }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard' }));
 vi.mock('@/contexts/notification-badge-context', () => ({ useNotificationBadges: () => badges }));
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -169,11 +169,11 @@ describe('Glass search: the keyboard map', () => {
 
 describe('Glass search: missing data hides, never invents', () => {
   it('a tile carries a line only from a real count (Messages unread); the others are the section alone', async () => {
-    badges.messages = 2;
+    Object.assign(badges, { messages: 2, messageChats: 1 });
     mount();
     await openWithKeys();
     const tiles = [...document.querySelectorAll('.ch-gl-tile')].map((t) => t.querySelector('small')?.textContent ?? null);
-    expect(tiles).toEqual([null, null, null, '2 unread']);
+    expect(tiles).toEqual([null, null, null, '2 new in 1 chat']);
   });
 
   it('the top hit shows no figures: no read in the browser supplies them, so none are drawn', async () => {

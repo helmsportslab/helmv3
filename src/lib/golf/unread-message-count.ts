@@ -92,16 +92,25 @@ async function backInInbox(supabase: Sb, conversationId: string, hiddenAt: strin
   return (count ?? 0) > 0;
 }
 
-/**
- * The total unread for the badge over `participants` (the viewer's rows from `readViewerParticipants`). One unreadable
- * conversation makes the total unknown: a partial sum shown as complete is the same lie as a false zero, just smaller.
- */
+/** The badge's number of unread messages: `countUnreadByChat`'s messages, or null when it couldn't be told. */
 export async function countUnreadMessages(
   supabase: Sb,
   viewerId: string,
   participants: ViewerParticipantRow[],
 ): Promise<number | null> {
-  if (participants.length === 0) return 0;
+  return (await countUnreadByChat(supabase, viewerId, participants))?.messages ?? null;
+}
+
+/**
+ * The total unread for the badge over `participants` (the viewer's rows from `readViewerParticipants`). One unreadable
+ * conversation makes the total unknown: a partial sum shown as complete is the same lie as a false zero, just smaller.
+ */
+export async function countUnreadByChat(
+  supabase: Sb,
+  viewerId: string,
+  participants: ViewerParticipantRow[],
+): Promise<{ messages: number; chats: number } | null> {
+  if (participants.length === 0) return { messages: 0, chats: 0 };
   const now = Date.now();
   const counts = await Promise.all(
     participants.map(async (p) => {
@@ -126,5 +135,9 @@ export async function countUnreadMessages(
       return error ? null : (count ?? 0);
     }),
   );
-  return counts.some((c) => c === null) ? null : counts.reduce((sum: number, c) => sum + (c ?? 0), 0);
+  if (counts.some((c) => c === null)) return null;
+  return {
+    messages: counts.reduce((sum: number, c) => sum + (c ?? 0), 0),
+    chats: counts.filter((c) => (c ?? 0) > 0).length,
+  };
 }

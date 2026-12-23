@@ -11,7 +11,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { bellCalendarUnread } from '@/lib/golf/bell-unread';
-import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
+import { countUnreadByChat, readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { getGolfActiveTeamConversationIds } from '@/app/actions/messages';
 
 interface ActionResult<T = void> {
@@ -32,6 +32,8 @@ export interface CoachNotificationCounts {
   calendarNotifications: number | null;
   /** NULL means UNKNOWN — a read failed. Not the same as "no unread messages". */
   unreadMessages: number | null;
+  /** The chats those messages are in. NULL with them. */
+  unreadChats: number | null;
 }
 
 /**
@@ -53,7 +55,7 @@ async function getCoachNotificationCountsImpl(
       // on every 45s poll for the lifetime of a stale/logged-out tab.
       return {
         success: true,
-        data: { calendarNotifications: 0, unreadMessages: 0 },
+        data: { calendarNotifications: 0, unreadMessages: 0, unreadChats: 0 },
         authExpired: true,
       };
     }
@@ -98,11 +100,14 @@ async function getCoachNotificationCountsImpl(
     // outage this is meant to survive. For the same reason there is no new log
     // line on this path.
     let unreadMessages: number | null = 0;
+    // The chats those messages are in ("5 new in 2 chats").
+    let unreadChats: number | null = 0;
     const participantsError = conversationsResult.error != null;
     const participants = conversationsResult.data || [];
 
     if (participantsError) {
       unreadMessages = null;
+      unreadChats = null;
     } else {
       // A deleted (hidden) conversation is skipped until a new message brings
       // it back, as the inbox does (src/lib/golf/unread-message-count.ts). One unreadable
@@ -111,7 +116,9 @@ async function getCoachNotificationCountsImpl(
       // team's unread with no row to clear it (audit 2026-10-31). Null (couldn't scope) counts them all, as before.
       const scope = await getGolfActiveTeamConversationIds().catch(() => null);
       const scoped = scope ? participants.filter((p) => scope.includes(p.conversation_id)) : participants;
-      unreadMessages = await countUnreadMessages(supabase, viewerId, scoped);
+      const unread = await countUnreadByChat(supabase, viewerId, scoped);
+      unreadMessages = unread?.messages ?? null;
+      unreadChats = unread?.chats ?? null;
     }
 
     return {
@@ -119,6 +126,7 @@ async function getCoachNotificationCountsImpl(
       data: {
         calendarNotifications,
         unreadMessages,
+        unreadChats,
       },
     };
   } catch (error) {

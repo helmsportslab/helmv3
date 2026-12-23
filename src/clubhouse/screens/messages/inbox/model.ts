@@ -1,3 +1,4 @@
+import { chatUnread, unreadFigure } from '../../../lib/unread-line';
 import type { ChClock } from '../../../lib/clock-cookie';
 import { dayDiff, parts, clock, monthDay, weekdayShort } from '../model-time';
 import type { ChConv } from '../model';
@@ -132,18 +133,17 @@ export function nothingHere(filter: ChConvFilter, q: string): string {
 }
 
 /**
- * MSG-9: how many new messages a busy group shows on its row ("4 new"), or null. A group or the team channel with more
- * than one unread that is not muted says how many; a direct thread, one unread, a muted group (MSG-6: it asks for no
- * attention) or a conversation only marked unread (no number to give) says nothing.
+ * MSG-9 and item 34: how many new messages a row holds ("4 new"), on every unread row; a chat only marked unread counts
+ * 1. A muted row's is drawn quiet, with its hollow dot (MSG-6). Null with nothing unread.
  */
-export function newCountLabel(c: Pick<ChConv, 'group' | 'channel' | 'unread' | 'muted'>): string | null {
-  if (!(c.group || c.channel) || c.muted || c.unread < 2) return null;
-  return `${c.unread > 99 ? '99+' : c.unread} new`;
+export function newCountLabel(c: Pick<ChConv, 'unread' | 'markedUnread'>): string | null {
+  const n = chatUnread(c);
+  return n > 0 ? `${unreadFigure(n)} new` : null;
 }
 
-/** MSG-C12: the number a pinned tile draws on its coin; empty when the conversation was only marked unread (a dot). */
-export function pinUnread(c: Pick<ChConv, 'unread'>): string {
-  return c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '';
+/** MSG-C12: the number a pinned tile draws on its coin (a chat only marked unread counts 1). */
+export function pinUnread(c: Pick<ChConv, 'unread' | 'markedUnread'>): string {
+  return unreadFigure(chatUnread(c));
 }
 
 /**

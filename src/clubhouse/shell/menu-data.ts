@@ -1,3 +1,4 @@
+import { unreadLine } from '../lib/unread-line';
 import type { ChShellData } from '../data/shell';
 import type { ChNavItem, ChRole } from './nav';
 import { formatClock, formatWith, isoDay, partsWith } from '../lib/dates';
@@ -99,7 +100,7 @@ export interface MenuUpNext {
   waits: MenuWait[];
 }
 
-export type MenuBadges = { messages: number; announcements: number; tasks: number; travel: number };
+export type MenuBadges = { messages: number; messageChats?: number; announcements: number; tasks: number; travel: number };
 
 export const MENU_TILES: Record<ChRole, readonly string[]> = {
   coach: ['coachhelm', 'calendar', 'roster', 'stats'],
@@ -332,7 +333,9 @@ export function menuRows(
     const it = items[id];
     if (!it || tiles.has(id)) return null;
     const trail = trailOf(it);
-    const say = !trail ? '' : trail.kind === 'badge' ? `, ${trail.count} new` : trail.kind === 'dot' ? ', new' : `, ${trail.text}`;
+    // Messages says how many and in how many chats, as the list and the search do (item 34).
+    const counted = trail?.kind === 'badge' ? (it.badge === 'messages' ? unreadLine(trail.count, badges.messageChats) : `${trail.count} new`) : '';
+    const say = !trail ? '' : trail.kind === 'badge' ? `, ${counted}` : trail.kind === 'dot' ? ', new' : `, ${trail.text}`;
     return { id, label: it.label, href: it.href, trail, name: it.label + say };
   };
   const visible = MENU_ROWS[role].map(make).filter((r): r is MenuRow => !!r);

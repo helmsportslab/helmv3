@@ -1,5 +1,6 @@
 'use client';
 
+import { unreadLine } from '../../lib/unread-line';
 import { Command } from 'cmdk';
 import { ArrowRight, ArrowDown, ArrowUp, Command as CommandKey, CornerDownLeft, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -161,7 +162,7 @@ function GlassBody({
     }
   };
   const tileLine = (id: string): string | null => {
-    if (id === 'goto:messages' && badges.messages) return `${badges.messages} unread`;
+    if (id === 'goto:messages' && badges.messages) return unreadLine(badges.messages, badges.messageChats);
     return null;
   };
 

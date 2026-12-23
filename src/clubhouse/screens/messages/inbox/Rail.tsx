@@ -1,13 +1,14 @@
 'use client';
 
 import { type ChPageKey, usePageKeys } from '../../../shell/command/page-keys';
+import { unreadLine, unreadTotals } from '../../../lib/unread-line';
 import { plural } from '../../../lib/plural';
 import type { ChMessagesApi } from '../api/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBusy, useBusyReveal } from '../../../lib/use-busy';
 import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
 import { useRovingRows } from '../../../lib/roving';
-import { type ChConvFilter, INBOX_FILTERS, isUnread, filterConvs } from './model';
+import { type ChConvFilter, INBOX_FILTERS, filterConvs } from './model';
 import { RailEmpty } from '../RailEmpty';
 import { isMessagesFirstRun } from '../MessagesFirstRun';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -41,11 +42,11 @@ const RAIL_KEYS: readonly ChPageKey[] = [
 ];
 
 /**
- * "3 unread conversations" on the desktop rail, "7 conversations" with none unread. F-0021: it counts conversations, and says so, so it
- * never reads as a smaller count of the unread messages the sidebar badge counts ("1 unread" beside a badge of 2).
+ * The desktop rail's line: "5 new in 2 chats", the words the menu and the search use (item 34), so it reads as the same
+ * count as the badge beside it (F-0021); "7 conversations" with nothing unread.
  */
-export function inboxContextDesktop(unread: number, total: number): string {
-  return unread > 0 ? plural(unread, "unread conversation") : plural(total, "conversation");
+export function inboxContextDesktop(unread: { messages: number; chats: number }, total: number): string {
+  return unread.messages > 0 ? unreadLine(unread.messages, unread.chats) : plural(total, "conversation");
 }
 
 export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) {
@@ -57,7 +58,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   useNextUnreadKey(api);
   const [filter, setFilter] = useState<ChConvFilter>(api.designFilter ?? "all");
   const [q, setQ] = useState("");
-  const unread = api.convs.filter(isUnread).length;
+  const unread = unreadTotals(api.convs);
   const list = filterConvs(api.convs, filter, q);
   // A filter or search change cuts its leaving rows in one frame; rows that stay glide (MOT-LIST-4).
   const scope = `${filter}\u0000${q}`;

@@ -124,6 +124,17 @@ const counters = [
   },
 ];
 
+// Item 34: the menu says "5 new in 2 chats", so the badge reads how many chats the messages are in.
+describe('the badge counts say how many chats', () => {
+  it.each([
+    ['coach', async () => (await getCoachNotificationCounts(VIEWER)).data],
+    ['player', async () => (await getPlayerNotificationCounts('p1', VIEWER, 'team1')).data],
+  ])('%s', async (_name, read) => {
+    seed([part('a', at(0)), part('b', at(0)), part('quiet', at(30))], [msg('a', 5), msg('a', 6), msg('b', 7), msg('quiet', 10)]);
+    expect(await read()).toMatchObject({ unreadMessages: 3, unreadChats: 2 });
+  });
+});
+
 beforeEach(() => {
   db.tables.clear();
   db.noHiddenAtColumn = false;

@@ -148,7 +148,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
-- CTL-P001-087 353 `span` "Message" (onClick, role=button)
+- CTL-P001-087 354 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
@@ -970,7 +970,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/inbox/Rail.tsx`
 
-- CTL-P007-075 90 `button` "New message" (button, onClick)
+- CTL-P007-075 91 `button` "New message" (button, onClick)
 
 ### `src/clubhouse/screens/messages/message-hits.tsx`
 

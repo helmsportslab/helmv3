@@ -536,6 +536,11 @@
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
+/* A muted chat's number is quiet, like its hollow dot (MSG-6). */
+[data-ch-ms-v2] .ch-ms-row__new.is-muted {
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
 /* The preview: 15k over two lines, ink-2 when read and ink when unread. */
 [data-ch-ms-v2] .ch-inb .ch-ms-row__bot {
   display: block;

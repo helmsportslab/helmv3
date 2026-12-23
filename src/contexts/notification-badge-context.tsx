@@ -15,6 +15,8 @@ interface NotificationBadges {
   announcements: number;
   tasks: number;
   messages: number;
+  /** The chats those messages are in ("5 new in 2 chats"). */
+  messageChats: number;
   travel: number;
   calendarNotifications: number;
   /**
@@ -43,6 +45,7 @@ const EMPTY_BADGES: NotificationBadges = {
   announcements: 0,
   tasks: 0,
   messages: 0,
+  messageChats: 0,
   travel: 0,
   calendarNotifications: 0,
   coachhelm: 0,
@@ -88,6 +91,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
   const [announcements, setAnnouncements] = useState(0);
   const [tasks, setTasks] = useState(0);
   const [messages, setMessages] = useState(0);
+  const [messageChats, setMessageChats] = useState(0);
   const [travel, setTravel] = useState(0);
   const [calendarNotifications, setCalendarNotifications] = useState(0);
   const [coachhelm, setCoachhelm] = useState(0);
@@ -168,6 +172,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
           setAnnouncements((prev) => next.unreadAnnouncements ?? prev);
           setTasks((prev) => next.pendingTasks ?? prev);
           setMessages((prev) => next.unreadMessages ?? prev);
+          setMessageChats((prev) => next.unreadChats ?? prev);
           setTravel((prev) => next.unseenTravel ?? prev);
           setCalendarNotifications((prev) => next.calendarNotifications ?? prev);
           setUnseenAnnouncements(next.unseenAnnouncements);
@@ -185,6 +190,8 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
           // entirely. It self-corrects on the next 45s poll.
           const nextCoachUnread = result.data.unreadMessages;
           setMessages((prev) => nextCoachUnread ?? prev);
+          const nextCoachChats = result.data.unreadChats;
+          setMessageChats((prev) => nextCoachChats ?? prev);
           const nextCoachCalendar = result.data.calendarNotifications;
           setCalendarNotifications((prev) => nextCoachCalendar ?? prev);
           setAnnouncements(0);
@@ -285,6 +292,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
       announcements,
       tasks,
       messages,
+      messageChats,
       travel,
       calendarNotifications,
       coachhelm,
@@ -299,7 +307,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
       markAnnouncementsSeen: handleMarkSeen,
       refetch: fetchCounts,
     };
-  }, [isActive, announcements, tasks, messages, travel, calendarNotifications, coachhelm, notificationsUnread, unseenAnnouncements, handleMarkSeen, fetchCounts]);
+  }, [isActive, announcements, tasks, messages, messageChats, travel, calendarNotifications, coachhelm, notificationsUnread, unseenAnnouncements, handleMarkSeen, fetchCounts]);
 
   return (
     <NotificationBadgeContext.Provider value={value}>

@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase/server', () => ({
     },
   }),
 }));
-const badgeState = vi.hoisted(() => ({ messages: 0, announcements: 0, tasks: 0, travel: 0 }));
+const badgeState = vi.hoisted(() => ({ messages: 0, messageChats: 0, announcements: 0, tasks: 0, travel: 0 }));
 vi.mock('@/contexts/notification-badge-context', () => ({ useNotificationBadges: () => ({ notificationsUnread: 0, calendarNotifications: 0, ...badgeState, refetch: vi.fn() }) }));
 vi.mock('@/app/golf/actions/unified-notifications', () => ({ getUnifiedNotifications: vi.fn(), markNotificationRead: vi.fn(), markAllNotificationsRead: vi.fn() }));
 const signOutSpy = vi.hoisted(() => vi.fn());
@@ -587,14 +587,14 @@ describe('Shell · navigation and accessibility', () => {
     Object.assign(badgeState, { announcements: 0, tasks: 0, travel: 0 });
   });
 
-  it('a section menu row with a count is named with its count ("Messages, 3 new"), and the shut menu button carries a dot', () => {
-    badgeState.messages = 3;
+  it('a section menu row with a count is named with its count ("Messages, 3 new in 2 chats"), and the shut menu button carries a dot', () => {
+    Object.assign(badgeState, { messages: 3, messageChats: 2 });
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
     const button = screen.getByRole('button', { name: 'Menu, something new' });
     expect(button.querySelector('.ch-menubtn__dot')).not.toBeNull();
-    expect(within(openSections()).getByRole('link', { name: 'Messages, 3 new' })).toBeTruthy();
-    badgeState.messages = 0;
+    expect(within(openSections()).getByRole('link', { name: 'Messages, 3 new in 2 chats' })).toBeTruthy();
+    Object.assign(badgeState, { messages: 0, messageChats: 0 });
   });
 
   it("a coach's gear on CoachHelm and Team Hub opens that page's Settings section; elsewhere, and for a player, plain Settings", () => {

@@ -71,7 +71,7 @@ export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl':
                 keeps the sender, the poll glyph and the text on one line (F-0052). */}
             {/* CH-7219: a last message that didn't load is a neutral line, never "No messages yet". */}
             <span className="ch-ms-row__prev" data-ch-code={!typers?.length && !c.lastText && c.lastFailed ? 'CH-7219' : undefined}>
-              {fresh && !typers?.length && <strong className="ch-ms-row__new ch-num">{fresh} · </strong>}
+              {fresh && !typers?.length && <strong className={"ch-ms-row__new ch-num" + (c.muted ? " is-muted" : "")}>{fresh} · </strong>}
               {typers?.length ? (
                 <TypingMini label={typingLabel(api, typers)} />
               ) : c.lastText ? (
