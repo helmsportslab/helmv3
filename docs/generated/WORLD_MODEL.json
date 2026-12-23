@@ -14480,7 +14480,12 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/calendar-sync.ts",
-          "anchor": "src/lib/golf/semester"
+          "anchor": "src/lib/golf/class-calendar"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/calendar-sync.ts",
+          "anchor": "src/lib/golf/class-calendar-rebuild"
         },
         {
           "kind": "import_graph",
@@ -14515,7 +14520,12 @@
         {
           "kind": "import_graph",
           "path": "src/lib/calendar/availability.ts",
-          "anchor": "src/lib/golf/semester"
+          "anchor": "src/lib/golf/class-calendar"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/calendar/availability.ts",
+          "anchor": "src/lib/golf/class-calendar-rebuild"
         },
         {
           "kind": "import_graph",
@@ -14590,6 +14600,23 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/calendar/**"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
+      "target": "team_operations",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/calendar-events.ts",
+          "anchor": "src/lib/golf/practice-event-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recurring-events.ts",
+          "anchor": "src/lib/golf/practice-event-delete"
         }
       ]
     },
@@ -17940,6 +17967,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-practice-plans.ts",
+          "anchor": "src/lib/golf/practice-event-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-practice-plans.ts",
           "anchor": "src/lib/golf/practice-roster"
         }
       ]
@@ -19798,6 +19830,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/class-calendar-rebuild.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/class-calendar-rebuild.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/dashboard-request-cache.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -19868,6 +19910,16 @@
       "target": "calendar_events",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/class-calendar-rebuild.ts",
+          "anchor": "src/lib/calendar/class-events"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/class-calendar-rebuild.ts",
+          "anchor": "src/lib/calendar/timezone"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/demo/refresh.ts",
@@ -24704,6 +24756,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/card-truth.ts",
           "anchor": "src/lib/golf/practice-db"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/card-truth.ts",
+          "anchor": "src/lib/golf/practice-live-version"
         },
         {
           "kind": "import_graph",
@@ -30155,12 +30212,22 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/practice-live-version.ts",
+          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/practice-publish-core.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/practice-roster.ts",
+          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/practice-time-notice.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         }
       ]
