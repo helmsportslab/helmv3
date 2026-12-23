@@ -126,49 +126,9 @@ async function completeTaskImpl(
         return { success: false, error: "Couldn't mark this task done. It may no longer be assigned to you." };
       }
     } else {
-      // If no assignment exists but player is on the team, create one and mark complete
-      // Verify player is an active member on the same team
-      // .single() reports "no such row" as PGRST116 rather than null data, so
-      // the two cases have to be told apart explicitly here. Discarding the
-      // error meant any read failure — an RLS denial, a timeout — told a player
-      // who IS on the team that they are not assigned to this task, and their
-      // completion was thrown away.
-      const { data: membership, error: membershipError } = await supabase
-        .from('golf_team_members')
-        .select('id')
-        .eq('player_id', player.id)
-        .eq('team_id', task.team_id)
-        .eq('status', 'active')
-        .single();
-
-      if (membershipError && (membershipError as { code?: string }).code !== 'PGRST116') {
-        await logServerError(
-          `[completeTask] membership read failed — would have told a rostered player they are not assigned: ${describeError(membershipError)}`,
-          { action: 'tasks.completeTask', playerId: player.id },
-        );
-        return { success: false, error: "Couldn't check your team membership just now. Please try again." };
-      }
-
-      if (!membership) {
-        return { success: false, error: 'You are not assigned to this task' };
-      }
-
-      // Create new assignment as completed
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: insertError } = await (supabase as any)
-        .from('golf_task_assignments')
-        .insert({
-          task_id: taskId,
-          player_id: player.id,
-          status: 'completed',
-          completed_at: now,
-          notes: notes || null,
-        });
-
-      if (insertError) {
-        await logServerError(`[completeTask Insert Error]: ${describeError(insertError)}`, { action: 'tasks.completeTask' });
-        return { success: false, error: insertError.message };
-      }
+      // Nobody assigns a task to themselves: with no place on it there is nothing of theirs to finish. This used to add a
+      // finished assignment instead, so a player taken off a task (or never on it) changed the coach's done count.
+      return { success: false, error: "This task isn't on your list any more." };
     }
 
     await syncTaskStatusFromAssignments(taskId);
