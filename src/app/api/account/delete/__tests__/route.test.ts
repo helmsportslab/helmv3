@@ -370,6 +370,24 @@ describe('/api/account/delete', () => {
       expect(batches.flat()).toEqual(chatFilePaths);
     });
 
+    it('asks who else names the files in short lists, so the request stays small enough to be read', async () => {
+      chatFilePaths = Array.from({ length: 90 }, (_, i) => `messages/conv-1/${i}.jpg`);
+
+      await DELETE();
+
+      const asked = calls.filter((c) => c.table === 'golf_message_attachments' && c.column === 'storage_path');
+      expect(asked.length).toBeGreaterThan(1);
+      expect(asked.every((c) => (c.value as string[]).length <= 40)).toBe(true);
+    });
+
+    it('removes a file whose own name holds two dots', async () => {
+      chatFilePaths = ['messages/conv-1/swing..final.mov'];
+
+      await DELETE();
+
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([chatFilePaths]);
+    });
+
     it('stops with nothing removed when the list of files cannot be read', async () => {
       chatFileReadError = { message: 'timeout reading secret-table' };
 

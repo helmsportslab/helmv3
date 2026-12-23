@@ -79,6 +79,9 @@ type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
 const CHAT_FILES_BUCKET = 'golf-attachments';
 
 type ChatFileRow = { id: string; storage_path: string; golf_messages: { sender_id: string | null; conversation_id: string } };
+/** A file's path is about four times as long as an id, and the whole list goes in the request's address. */
+const PATHS_PER_LOOKUP = 40;
+
 type ChatFiles = { paths: string[]; kept: number; error: unknown };
 
 /**
@@ -100,12 +103,12 @@ async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, user
   const named = new Set((mine.data ?? []).map((row) => row.storage_path));
   const own = new Set(
     (mine.data ?? [])
-      .filter((row) => row.storage_path.split('/')[1] === row.golf_messages.conversation_id && !row.storage_path.includes('..'))
+      .filter((row) => row.storage_path.split('/')[1] === row.golf_messages.conversation_id && !row.storage_path.split('/').includes('..'))
       .map((row) => row.storage_path),
   );
 
   const paths = new Set(own);
-  for (const batch of chunkIds([...own])) {
+  for (const batch of chunkIds([...own], PATHS_PER_LOOKUP)) {
     const naming = await fetchAllRowsResult<ChatFileRow>((from, to) =>
       rows().in('storage_path', batch).order('id', { ascending: true }).range(from, to),
     );
