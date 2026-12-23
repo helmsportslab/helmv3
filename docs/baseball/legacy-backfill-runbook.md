@@ -1,13 +1,10 @@
 # #379 Legacy Stats Backfill — Runbook
 
-> Companion to `supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql`
-> and `docs/baseball/stats-migration-plan.md` / `stats-architecture.md`.
-> Last updated: 2026-07-15.
->
-> **Status: WRITTEN, NOT APPLIED.** This migration is a one-time, pending-approval
-> catch-up — do not run it against any shared project until Nick has explicitly
-> signed off. It is not wired into any cron, CI gate, or app code path; nothing
-> executes it automatically.
+> **Status: RETIRED. Kept as a record.** The migration this describes
+> (`20260715141727`, legacy stats backfill) was never applied. It was retired
+> on 2026-11-27 because no team was eligible, and its file was deleted on
+> 2026-12-23. See its row in `supabase/migrations/HELD.md`, and
+> `docs/baseball/stats-migration-plan.md` / `stats-architecture.md`.
 
 ## What it does
 
