@@ -16,7 +16,6 @@ import { ASK_CARD_STATES } from '../../../../preview/fixtures-ask-cards';
 import { capTask } from '../../../../preview/fixtures-chat-capabilities';
 import { ASK_MSGS_ACTION } from '../../../../preview/fixtures-ask-thread';
 import { ToastProvider } from '../../../../ui/Toast';
-import { AskLook } from '../look';
 import { AskThread, type AskThreadProps } from '../Thread';
 
 const wrap = (node: ReactNode) => (
@@ -41,10 +40,11 @@ describe('several cards in one turn', () => {
     const onApproveAll = vi.fn();
     render(wrap(thread({ onApproveAll })));
     expect(cards().length).toBe(3);
+    // They sit side by side, so the bar is under all of them.
     // The lock cannot be undone, so it is never in a batch: two of the three go together.
     expect(screen.getByText('Approve 2 of 3 together')).toBeTruthy();
     expect(screen.getByText('Not included: it cannot be undone, so it is confirmed on its own.')).toBeTruthy();
-    expect(document.querySelector('.ch-akc-deck > .ch-ak-task + .ch-akc-all')).not.toBeNull();
+    expect(document.querySelector('.ch-akc-all')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve these 2' }));
     expect(onApproveAll).toHaveBeenCalledWith([keyOf('create_event'), keyOf('create_task')]);
   });
@@ -82,7 +82,7 @@ describe('cards approved together, in option A', () => {
   };
   const receipt = (status: string, over: Record<string, unknown> = {}) => ({ status, action: 'x', summary: 'It is in.', created: [], notifications: [], partial_failures: [], retryable: false, at: '2026-12-22T12:00:00.000Z', ...over });
   const held = () => receipt('held', { held_until: new Date(Date.now() + 8000).toISOString() });
-  const look = (over: Partial<AskThreadProps>) => wrap(<AskLook.Provider value="a">{thread({ onApproveAll: vi.fn(), ...over })}</AskLook.Provider>);
+  const look = (over: Partial<AskThreadProps>) => wrap(thread({ onApproveAll: vi.fn(), ...over }));
   const bar = () => document.querySelector<HTMLElement>('.ch-akc-all')!;
   /** Every key on the cards that would take a press. */
   const live = () => [...document.querySelectorAll<HTMLButtonElement>('.ch-ak-task .btns button')].filter((b) => !b.disabled).map((b) => b.textContent);

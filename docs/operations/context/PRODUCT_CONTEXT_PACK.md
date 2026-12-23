@@ -235,7 +235,7 @@ Not sold on its own. Its "users" are the other products and the engineers/agents
 |---|---|
 | **Auth + tenancy** | org → team → coach/player; Postgres RLS is the only enforcement boundary; canonical join tables + `SECURITY DEFINER` helpers |
 | **AI layer** | CoachHelm composition engine (see above) |
-| **Capacitor iOS** | Web app ships as a native iOS shell; dedicated CircleCI `ios` workflow on Apple-silicon runners — iOS compile is part of "does this ship" |
+| **Capacitor iOS** | Web app ships as a native iOS shell; Xcode Cloud builds it from `main` — iOS compile is part of "does this ship" |
 | **Stack** | Next.js 16 App Router, TypeScript strict, Supabase (Postgres + RLS + Deno Edge Functions), Tailwind, Vercel, Datadog, Sentry, Python helpers under `tools/` |
 | **Cost control** | Per-coach daily LLM budget — the only enforced unit-economics lever in the repo |
 | **Review/CI gates** | CodeRabbit + the external review bot AI review + a local Review Gate mirror hard-block RLS-missing, service-role-in-client, auth-less server actions, sport-prefix violations, and destructive DELETE-then-INSERT |

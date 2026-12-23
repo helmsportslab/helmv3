@@ -5,14 +5,14 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
 import { PREVIEW_ASK_DATA, PREVIEW_ASK_PLAYER_SUGGESTIONS } from '../../../../preview/fixtures-ask';
-import { AskHomeV2 } from '../Home';
+import { AskHomeA } from '../HomeA';
 
 afterEach(cleanup);
 
 const PLAYER: ChAskData = { ...PREVIEW_ASK_DATA, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' };
 const rows = (focus: NonNullable<ChAskData['focus']>, phone = false) => {
-  const { container } = render(<AskHomeV2 data={PLAYER} phone={phone} heroComposer={<div />} onAsk={() => undefined} focus={focus} />);
-  return [...container.querySelectorAll('.ch-ak-home .pulse .rw')];
+  const { container } = render(<AskHomeA data={{ ...PLAYER, focus }} heroComposer={phone ? undefined : <div />} onAsk={() => undefined} />);
+  return [...container.querySelectorAll('.ch-aka-cards.is-focus li button')];
 };
 
 /**
@@ -35,8 +35,8 @@ describe('Your focus: a dot only where there is a trend', () => {
       { text: 'Putting', ask: 'How is my putting?', trend: 'up' },
       { text: 'Driving', ask: 'How is my driving?', trend: 'warn' },
     ]);
-    expect(up!.querySelector('i')!.className).toBe('is-fine');
-    expect(warn!.querySelector('i')!.className).toBe('is-warn');
+    expect(up!.querySelector('i')!.dataset.tone).toBe('gain');
+    expect(warn!.querySelector('i')!.dataset.tone).toBe('loss');
   });
 
   it('mixed lines: only the ones with a trend have a dot', () => {

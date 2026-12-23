@@ -9,7 +9,6 @@ import { Icon } from '../../../../ui/Icon';
 import { Segmented } from '../../../../ui/Segmented';
 import { Select } from '../../../../ui/Select';
 import type { CardCopy } from './catalog';
-import { useAskLook } from '../look';
 import { EditForm } from './edit';
 import { FactsPanelA, type PanelRow } from './FactsPanelA';
 import { clockRange, count, dayParts, dayWords, tellsSomebody } from './facts';
@@ -445,7 +444,6 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
     hadForm.current = open;
   }, [open]);
   // Option A's time sheet for a card with a date, a start and an end (BUILD step 9). It is opened by its own key beside Edit.
-  const lookA = useAskLook() === 'a';
   const valueOf = (key: string) => {
     const v = fields.find((f) => f.key === key)?.value;
     return typeof v === 'string' && v ? v : null;
@@ -453,7 +451,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
   const when = card.tool === 'create_event' && valueOf('date') && valueOf('start') && valueOf('end') ? { date: valueOf('date')!, start: valueOf('start')!, end: valueOf('end')! } : null;
   const [timeOpen, setTimeOpen] = useState(false);
   const [was, setWas] = useState<{ version: string; text: string } | null>(null);
-  const canTime = lookA && !!when && canEdit && !open;
+  const canTime = !!when && canEdit && !open;
   const openTime = (next: boolean) => {
     setTimeOpen(next);
     card.onEditOpen?.(next);
@@ -472,8 +470,8 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
   const channels = p.delivery?.note ?? null;
   // Option A's event card while it waits: the four facts a coach checks, as a panel; the week and the notice wait behind Details.
   const cal = card.proposal.visual?.kind === 'cal' ? card.proposal.visual : null;
-  const led = lookA && !!lead && !open;
-  const panelled = (lookA && card.tool === 'create_event' && !!cal && !open && !timeOpen) || led;
+  const led = !!lead && !open;
+  const panelled = (card.tool === 'create_event' && !!cal && !open && !timeOpen) || led;
   const editable = phase === 'proposed';
   const how = p.delivery ? p.delivery.channels.map((c, i) => (i === 0 ? channelChip(c) : channelChip(c).toLowerCase())) : [];
   const panelRows: PanelRow[] = !panelled || !cal
@@ -494,7 +492,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
         </Warning>
       )}
       {/* The card glows once when its time changes: a green ring that fades, keyed to the version so a new one plays again (MOTION, "Card updates after edit"). */}
-      {lookA && was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
+      {was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
       {panelled && !led && <FactsPanelA rows={panelRows} />}
       {led && lead}
       {!panelled && <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>}
@@ -538,7 +536,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
           )}
         </div>
       )}
-      {lookA && when && timeOpen && (
+      {when && timeOpen && (
         <TimeSheetA
           open
           initial={when}

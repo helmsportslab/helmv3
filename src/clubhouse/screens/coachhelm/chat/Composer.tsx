@@ -22,6 +22,7 @@ import { AskOfflineQueue } from './offline-queue';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
+import { NativeGlass } from '../../../ui/NativeGlass';
 import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { useAskDraft } from './drafts';
@@ -442,6 +443,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   return (
     <div className={'ch-ask-cmp is-' + variant + (phone ? ' is-phone' : '')}>
       <div className="ch-ask-cmp__box" ref={frame}>
+        {phone && <NativeGlass />}
         {scopeChips.length > 0 && (
           <div className="ch-ak-cscope" role="group" aria-label="What the next answer reads">
             {scopeChips.map((c) => (
