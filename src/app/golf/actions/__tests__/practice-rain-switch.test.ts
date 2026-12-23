@@ -82,6 +82,18 @@ describe('switchPracticeVariant', () => {
     expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls[0]![3])).toContain('Indoor bay');
   });
 
+  it('a rain plan whose stops are the same tells nobody, though every block of it has an id of its own', async () => {
+    const wet = { ...both('Range', 'Range'), variants: { main: { blocks: [block('Range')] }, rain: { blocks: [{ ...block('Range'), id: 'w-rain' }] } } };
+    plan = { ...plan, body: wet };
+    rpc.mockImplementationOnce(async () => {
+      plan = { ...plan, active_variant: 'rain', version: 8 };
+      return { data: 8, error: null };
+    });
+    expect(await switchPracticeVariant(toRain)).toEqual({ success: true, version: 9, recipients: 0 });
+    expect(rpc.mock.calls[1]).toMatchObject(['golf_practice_plan_publish', { p_changes: [], p_notified: false }]);
+    expect(fanOutPracticePlan).not.toHaveBeenCalled();
+  });
+
   it('a draft only remembers the choice: nothing is published and nobody is told', async () => {
     plan = { ...plan, status: 'draft', published_version: null };
     expect(await switchPracticeVariant(toRain)).toEqual({ success: true, version: 8, recipients: 0 });

@@ -460,6 +460,48 @@ function keyedStops(stops: readonly PathStop[]): Map<string, PathStop> {
   );
 }
 
+/** Where a stop is, in the words a line uses for it. */
+const stopName = (s: PathStop): string => s.place || s.title;
+
+/**
+ * The two versions are different layouts (the dry plan and its rain plan): no block is in both. Every block of a rain plan has an
+ * id of its own, so ids say nothing about which stop is which.
+ */
+function otherLayout(prev: PlanBodyV2, next: PlanBodyV2): boolean {
+  const ids = new Set(prev.variants.main.blocks.map((b) => b.id));
+  return ids.size > 0 && next.variants.main.blocks.length > 0 && !next.variants.main.blocks.some((b) => ids.has(b.id));
+}
+
+/**
+ * Each new stop with the stop it was before. Within one layout the ids say so. Between two layouts a player only knows what they
+ * see, so stops pair by that, the closest first: the same stop at the same time, then the same work in the same place at another
+ * time (a block was added or left out before it), then the place, then whatever they had at that time. PRAC-C12: by id, a switch
+ * to an exact copy told every player that every stop was new.
+ */
+function pairStops(before: readonly PathStop[], after: readonly PathStop[], swapped: boolean, drills: { prev: ReadonlyMap<string, PlanBlock>; next: ReadonlyMap<string, PlanBlock> }): Map<PathStop, PathStop> {
+  const pairs = new Map<PathStop, PathStop>();
+  if (!swapped) {
+    const old = keyedStops(before);
+    for (const [key, s] of keyedStops(after)) if (old.has(key)) pairs.set(s, old.get(key)!);
+    return pairs;
+  }
+  const what = (from: ReadonlyMap<string, PlanBlock>, s: PathStop): string => stopDrill(from, s) || s.title;
+  const time = (o: PathStop, s: PathStop) => o.start.getTime() === s.start.getTime();
+  const name = (o: PathStop, s: PathStop) => stopName(o) === stopName(s);
+  const work = (o: PathStop, s: PathStop) => what(drills.prev, o) === what(drills.next, s);
+  const taken = new Set<PathStop>();
+  const closest: Array<(o: PathStop, s: PathStop) => boolean> = [(o, s) => time(o, s) && name(o, s) && work(o, s), (o, s) => name(o, s) && work(o, s), (o, s) => time(o, s) && name(o, s), name, time];
+  for (const same of closest) {
+    for (const s of after) {
+      const old = pairs.has(s) ? undefined : before.find((o) => !taken.has(o) && same(o, s));
+      if (!old) continue;
+      pairs.set(s, old);
+      taken.add(old);
+    }
+  }
+  return pairs;
+}
+
 const bringWords = (bring: PlanBodyV2['bring']): string => bring.map((b) => (b.qty > 1 ? `${b.qty} ${b.item}` : b.item)).join(', ');
 const bringKey = (bring: PlanBodyV2['bring']): string => bring.map((b) => `${b.item.trim().toLowerCase()}|${b.qty}`).sort().join('\n');
 
@@ -476,30 +518,37 @@ function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventSt
   const now = next.groups.find((g) => g.players.includes(player));
   // A group remade with the same name, or renamed with the same players, is the same group to a player.
   if (now && was && now.id !== was.id && now.name !== was.name) lines.push(`You’re in Group ${now.name} now`);
-  const before = keyedStops(pathFor(prev, player, eventStart));
-  const after = keyedStops(pathFor(next, player, eventStart));
-  for (const [key, s] of after) {
-    const old = before.get(key);
-    const at = s.place || s.title;
+  const before = pathFor(prev, player, eventStart);
+  const after = pathFor(next, player, eventStart);
+  const swapped = otherLayout(prev, next);
+  const pairs = pairStops(before, after, swapped, drills);
+  for (const s of after) {
+    const old = pairs.get(s);
+    const at = stopName(s);
     const start = clock(s.start, zone);
     const own = drills.next.get(s.blockId)?.kind === 'own';
     if (!old) lines.push(`${at} is new at ${start}`);
-    else if (old.place !== s.place) lines.push(`Go to ${at} at ${start}, not ${old.place || old.title}`);
+    // A block's own title is wording, but two layouts' blocks with no place are only told apart by it.
+    else if (old.place !== s.place || (swapped && stopName(old) !== at)) lines.push(`Go to ${at} at ${start}, not ${stopName(old)}`);
     else if (old.start.getTime() !== s.start.getTime()) lines.push(`${at} moved to ${start}`);
     else if (old.end.getTime() !== s.end.getTime()) lines.push(`${at} now ends at ${clock(s.end, zone)}`);
     else if (stopDrill(drills.prev, old) !== stopDrill(drills.next, s)) lines.push(`New drill at ${at}, ${start}`);
+    else if (swapped && old.title !== s.title && !stopDrill(drills.next, s)) lines.push(`${s.title} at ${at}, ${start}`);
     // Being paired, or no longer being, changes who a player tees off with: it is told, though the holes are the same.
     const alone = { was: !!old && leftOutOfPairings(drills.prev.get(old.blockId), player), now: leftOutOfPairings(drills.next.get(s.blockId), player) };
     const block = drills.next.get(s.blockId);
     if (old && alone.now && !alone.was) lines.push(`You have no pairing for ${at} yet`);
     else if (old && alone.was && !alone.now && block?.kind === 'course' && block.pairings.length) lines.push(`You’re in a pairing for ${at} now`);
     // Never the words of the line: `p_changes` is kept with the version for the whole team, and own work is one player's.
-    if (own && (old?.note ?? '') !== s.note) {
+    // Paired across layouts, the stop before may be a team block: its note was never this player's own work.
+    const ownWas = old && drills.prev.get(old.blockId)?.kind === 'own' ? old.note : '';
+    if (own && ownWas !== s.note) {
       if (s.note) lines.push('You have new own work');
-      else if (old?.note) lines.push('Your own work was taken off the plan');
+      else if (ownWas) lines.push('Your own work was taken off the plan');
     }
   }
-  for (const [key, s] of before) if (!after.has(key)) lines.push(`${s.place || s.title} is off the plan`);
+  const kept = new Set(pairs.values());
+  for (const s of before) if (!kept.has(s)) lines.push(`${stopName(s)} is off the plan`);
   if (bringKey(prev.bring) !== bringKey(next.bring)) lines.push(next.bring.length ? `Bring ${bringWords(next.bring)}` : 'Nothing to bring now');
   return [...new Set(lines)];
 }
