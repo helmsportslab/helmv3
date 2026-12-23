@@ -422,7 +422,6 @@ html[data-ch-motion-failed] .ch-root [style*='opacity'] {
   box-shadow: var(--ch-input-ring-focus), var(--ch-input-autofill);
 }
 :is(.ch-input[aria-invalid='true'], .ch-ox-big[data-invalid] input):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
-  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
   box-shadow: var(--ch-input-ring-invalid), var(--ch-input-autofill);
 }
 /* One floor for every Clubhouse field: an input that sets no ::placeholder of its own reads in the placeholder ink, not the

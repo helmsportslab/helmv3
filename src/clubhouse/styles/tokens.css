@@ -2535,3 +2535,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
 }
+
+/* The input ring's red, named only where a field is in error (its autofilled state in base.css). */
+[data-ui='clubhouse'] :is([aria-invalid='true'], [data-invalid]) {
+  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
+}
