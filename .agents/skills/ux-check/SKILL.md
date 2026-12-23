@@ -32,7 +32,7 @@ anything that feels basic:
 5. **After it lands,** refresh what later PRs are compared with:
    `gh workflow run clubhouse-quality.yml --ref main -f baselines=true`.
 
-These agents and the Playwright test agents are pinned to Opus 5.6 at high effort. They start only
+These agents and the Playwright test agents carry their model in their own files. They start only
 when called, so they cost nothing in other sessions. A typo or a one-token fix needs none of them.
 
 ## 1. While building a screen (minutes, no build)
