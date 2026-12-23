@@ -42,6 +42,8 @@ CREATE OR REPLACE TRIGGER "update_demo_requests_updated_at" BEFORE UPDATE ON "pu
 
 CREATE OR REPLACE TRIGGER "update_login_attempts_updated_at" BEFORE UPDATE ON "public"."login_attempts" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
 
+CREATE OR REPLACE TRIGGER "users_forget_in_logs_on_delete" BEFORE DELETE ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "helm_private"."users_forget_in_logs"();
+
 CREATE OR REPLACE TRIGGER "validate_notification_preferences_trigger" BEFORE INSERT OR UPDATE ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."validate_notification_preferences"();
 
 CREATE OR REPLACE TRIGGER "helm_lifting_athletes_anonymize_on_unlink" BEFORE UPDATE OF "user_id" ON "public"."helm_lifting_athletes" FOR EACH ROW EXECUTE FUNCTION "helm_private"."helm_lifting_athlete_anonymize"();

@@ -37,13 +37,13 @@ function HotelLinks({ t }: { t: ChHubTrip }) {
   return (
     <span className="ch-hn-facts__links">
       {t.hotelAddress ? (
-        <a data-ctl="CTL-P010-105" href={`https://maps.apple.com/?q=${encodeURIComponent(t.hotelAddress)}`} target="_blank" rel="noopener noreferrer">
+        <a data-ctl="CTL-P010-119" href={`https://maps.apple.com/?q=${encodeURIComponent(t.hotelAddress)}`} target="_blank" rel="noopener noreferrer">
           <Icon icon={Navigation} size={14} />
           <span>{t.hotelAddress}</span>
         </a>
       ) : null}
       {t.hotelPhone && dial ? (
-        <a data-ctl="CTL-P010-106" href={`tel:${dial}`}>
+        <a data-ctl="CTL-P010-120" href={`tel:${dial}`}>
           <Icon icon={Phone} size={14} />
           <span className="ch-num">{t.hotelPhone}</span>
         </a>
@@ -145,14 +145,19 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
         title="Travelers"
         id={`ch-hn-trav-${t.id}`}
         aside={
-          p.onEditTrip ? (
-            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTrip!(t)}>
+          // Travelers that didn't load can't be edited: a save would replace a list nobody saw.
+          p.onEditTravelers && (t.travelers != null || t.wholeTeam) ? (
+            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTravelers!(t)}>
               Edit
             </Button>
           ) : null
         }
       >
-        {t.travelers == null ? (
+        {t.wholeTeam ? (
+          <p className="ch-hn-big">
+            Whole team{t.travelers?.length ? <span> · {plural(t.travelers.length, 'player')}</span> : null}
+          </p>
+        ) : t.travelers == null ? (
           <p className="ch-hn-quiet">Who’s traveling didn’t load.</p>
         ) : (
           <>

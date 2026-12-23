@@ -42,6 +42,7 @@ import {
   deleteDocument,
   deleteGolfDocument,
   deleteVersion,
+  getDocumentPosts,
   getDocumentVersions,
   getPreviewUrl,
   replaceGolfDocumentFile,
@@ -398,5 +399,32 @@ describe('replaceGolfDocumentFile (HUB-C30)', () => {
     expect(writes).toEqual([]);
     await updateDocument(DOC_ID, { title: ' Waiver ', folder: ' ' });
     expect(writes[0]!.row).toEqual({ title: 'Waiver', folder: null });
+  });
+});
+
+// HUB-C05: the delete question names the posts a file is attached to, so the coach's read says which.
+describe('getDocumentPosts: the posts a file is attached to', () => {
+  const attached = (rows: unknown, error: unknown = null) => {
+    const base = fromMock.getMockImplementation()!;
+    fromMock.mockImplementation((table: string) => (table === 'golf_announcement_documents' ? chain(() => ({ data: rows, error })) : base(table)));
+  };
+
+  it('gives a coach on the team each post by name', async () => {
+    attached([{ golf_announcements: { id: 'a1', title: 'Pairings' } }, { golf_announcements: { id: 'a2', title: 'Hotel' } }]);
+    expect(await getDocumentPosts(DOC_ID)).toEqual({ success: true, data: { posts: [{ id: 'a1', title: 'Pairings' }, { id: 'a2', title: 'Hotel' }] } });
+  });
+
+  it('refuses a player, and reads no post for them', async () => {
+    role = 'player';
+    attached([{ golf_announcements: { id: 'a1', title: 'Pairings' } }]);
+    const res = await getDocumentPosts(DOC_ID);
+    expect(res.success).toBe(false);
+    expect(res.data).toBeUndefined();
+    expect(fromMock).not.toHaveBeenCalledWith('golf_announcement_documents');
+  });
+
+  it('a failed read is a failure, never "attached to nothing"', async () => {
+    attached(null, { message: 'timeout' });
+    expect((await getDocumentPosts(DOC_ID)).success).toBe(false);
   });
 });

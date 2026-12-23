@@ -4,10 +4,10 @@ import { acknowledgeAnnouncement } from '@/app/golf/actions/communication';
 import { createEnrichedAnnouncement, deleteAnnouncement, getAnnouncementDetail, updateAnnouncement } from '@/app/golf/actions/announcements';
 import { markTravelSeen } from '@/app/golf/actions/player-notifications';
 import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
-import { createGolfDocument, deleteGolfDocument, getPreviewUrl, prepareGolfDocumentUpload, replaceGolfDocumentFile, updateDocument } from '@/app/golf/actions/documents';
+import { createGolfDocument, deleteGolfDocument, getDocumentPosts, getPreviewUrl, prepareGolfDocumentUpload, replaceGolfDocumentFile, updateDocument } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { completeTask, createTask, deleteTask, uncompleteTask } from '@/app/golf/actions/tasks';
-import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
+import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, setGolfTripTravelers, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import type { ChHubUrgency } from '../../data/hub';
 import type { ChTravelerClass, ChTripWindow } from '../../data/hub-shape';
 import { putWithProgress } from '../recruiting/upload';
@@ -39,8 +39,11 @@ export interface ChHubWrites {
    * fix it, so the sheet closes and says so once.
    */
   postAnnouncement(input: { title: string; body: string; requiresAck: boolean; playerIds: string[] | null; documentIds: string[] }): Promise<ServerResult<{ announcementId: string; attachmentsError?: string }>>;
-  /** A posted announcement's headline, message and acknowledgement (updateAnnouncement takes no audience or attachments). */
-  editAnnouncement(id: string, input: { title: string; body: string; urgency: ChHubUrgency; requiresAck: boolean }): Promise<ServerResult>;
+  /**
+   * A posted announcement's headline, message and acknowledgement (updateAnnouncement takes no audience or attachments).
+   * `askAgain` clears the sign offs so far and tells everyone it went to; without it an edit changes only the words.
+   */
+  editAnnouncement(id: string, input: { title: string; body: string; urgency: ChHubUrgency; requiresAck: boolean; askAgain?: boolean }): Promise<ServerResult>;
   deleteAnnouncement(id: string): Promise<ServerResult>;
   assignTask(input: { teamId: string; title: string; detail: string; dueDate: string | null; playerIds: string[] }): Promise<ServerResult>;
   deleteTask(id: string): Promise<ServerResult>;
@@ -48,6 +51,11 @@ export interface ChHubWrites {
   planTrip(input: ChTripInput, tell?: ChTripTell | null): Promise<ServerResult<{ id: string }>>;
   /** Who travels: the linked event's invitees (updateGolfEvent adds and removes explicitly; it never widens to the team). */
   setTravelers(eventId: string, change: { add: string[]; remove: string[] }): Promise<ServerResult>;
+  /**
+   * The trip's own list: the whole team, or these players. The calendar event's invitees are not touched. `data.kept` is
+   * false when the list couldn't be kept yet (its migration isn't applied) and the trip goes on as it was.
+   */
+  setTripTravelers?(tripId: string, who: { wholeTeam: boolean; playerIds: string[] }): Promise<ServerResult<{ kept: boolean }>>;
   /**
    * A read, not a write: which of the chosen travelers have a class inside the trip's dates (Q-84). Only those players'
    * classes that overlap the window come back. `partial` means a read behind the answer failed, so it is not an all-clear.
@@ -59,6 +67,8 @@ export interface ChHubWrites {
   /** Swaps the file behind a document; its name, folder and who can open it stay. */
   replaceDocument(input: { id: string; teamId: string; file: File }): Promise<ServerResult>;
   deleteDocument(id: string): Promise<ServerResult>;
+  /** A read: the posts a file is attached to, named in the question before it is deleted. Optional so preview sets can leave it out. */
+  documentPosts?(documentId: string): Promise<ServerResult<{ posts: Array<{ id: string; title: string }> }>>;
   /** Saves what Edit shows: the trip's fields and its dates and times, a blank clearing one. */
   editTrip(input: ChTripEdit, tell?: boolean): Promise<ServerResult>;
   /** Deletes the itinerary (its expenses and budgets go with it; the calendar event stays). */
@@ -99,7 +109,7 @@ export interface ChTripEdit {
 
 export interface ChTripInput {
   teamId: string;
-  /** The calendar event the trip is for (the builder's Event step); its invitees are the travelers. */
+  /** The calendar event the trip is for (the builder's Event step); its invitees are the travelers to start from. */
   eventId: string | null;
   name: string;
   destination: string;
@@ -125,6 +135,9 @@ export interface ChTripDetails {
   rooms: string;
   flight: string;
 }
+
+/** Said when `setTripTravelers` answers `kept: false`. */
+export const TRAVELERS_NOT_YET = 'Choosing players for a trip isn’t ready yet. Try again later.';
 
 const blank = (s: string) => (s.trim() === '' ? undefined : s.trim());
 
@@ -154,7 +167,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   },
   postAnnouncement: (i) =>
     createEnrichedAnnouncement({ title: i.title.trim(), body: i.body.trim(), urgency: 'normal', requiresAcknowledgement: i.requiresAck, recipientPlayerIds: i.playerIds, documentIds: i.documentIds, inlineTasks: [] }),
-  editAnnouncement: (id, i) => updateAnnouncement(id, { title: i.title.trim(), body: i.body.trim(), urgency: i.urgency, requiresAcknowledgement: i.requiresAck }),
+  editAnnouncement: (id, i) => updateAnnouncement(id, { title: i.title.trim(), body: i.body.trim(), urgency: i.urgency, requiresAcknowledgement: i.requiresAck, ...(i.askAgain ? { askAgain: true } : {}) }),
   deleteAnnouncement: (id) => deleteAnnouncement(id),
   assignTask: (i) => createTask(i.teamId, i.title.trim(), blank(i.detail), i.dueDate ?? undefined, undefined, i.playerIds),
   deleteTask: (id) => deleteTask(id),
@@ -177,6 +190,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       ...(tell?.playerIds && { traveler_player_ids: tell.playerIds }),
     }) as Promise<ServerResult<{ id: string }>>,
   setTravelers: (eventId, c) => updateGolfEvent(eventId, { addAttendeeIds: c.add, removeAttendeeIds: c.remove }) as Promise<ServerResult>,
+  setTripTravelers: (tripId, who) => setGolfTripTravelers({ tripId, ...who }),
   travelerClasses: (i) => getTravelerClassConflicts(i),
   // UP-1: the file goes straight to Storage on a signed URL, never through a server action's body (hub/upload.ts).
   uploadDocument: (i) => uploadTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), create: createGolfDocument }, i),
@@ -190,6 +204,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   },
   replaceDocument: (i) => replaceTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), replace: replaceGolfDocumentFile }, i),
   deleteDocument: (id) => deleteGolfDocument(id),
+  documentPosts: (id) => getDocumentPosts(id),
   editTrip: (i, tell) =>
     updateGolfTravelItinerary({
       id: i.id,

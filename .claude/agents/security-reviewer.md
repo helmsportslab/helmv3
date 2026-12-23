@@ -1,7 +1,8 @@
 ---
 name: security-reviewer
 description: Security review of Helm changes touching auth, roles, RLS, service-role use, PII (including minors' data), server-to-client data exposure, API routes, webhooks, storage, or secrets. Use when a diff touches src/app/api/**, mutating server actions, Supabase policies/functions/grants, src/lib/supabase/**, storage upload/download, or anything that returns player or coach data.
-model: opus
+model: claude-sonnet-5-6
+effort: high
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 ---
 

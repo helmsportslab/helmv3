@@ -47,7 +47,7 @@ function FolderField({ id, pick, onPick, choices, tried }: { id: string; pick: F
         <Select id={`${id}-folder`} value={pick.value} onChange={(value) => onPick({ ...pick, value })} options={[...choices.map((c) => ({ value: c, label: c })), { value: NEW, label: 'New folder' }]} />
       </Field>
       {pick.value === NEW ? (
-        <Field label="New folder’s name" id={`${id}-new`} error={err} errorCode="CH-10111">
+        <Field label="New folder’s name" id={`${id}-new`} error={err} errorCode="CH-10112">
           <Input kind="text" enterKeyHint="done" id={`${id}-new`} className="ch-input" maxLength={60} value={pick.typed} onChange={(e) => onPick({ ...pick, typed: e.target.value })} aria-invalid={!!err} aria-describedby={err ? `${id}-new-err` : undefined} />
         </Field>
       ) : null}
@@ -101,10 +101,10 @@ export function UploadSheet({ files, folders, onClose, onSend }: { files: File[]
         title={list.length > 1 ? `Upload ${plural(list.length, 'file')}` : 'Upload a file'}
         footer={
           <>
-            <Button data-ctl="CTL-P010-107" variant="ghost" onClick={guard.requestClose}>
+            <Button data-ctl="CTL-P010-122" variant="ghost" onClick={guard.requestClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P010-108" variant="primary" feel={null} onClick={() => submit()}>
+            <Button data-ctl="CTL-P010-123" variant="primary" feel={null} onClick={() => submit()}>
               Upload
             </Button>
           </>
@@ -114,7 +114,7 @@ export function UploadSheet({ files, folders, onClose, onSend }: { files: File[]
           {list.map((f, i) => {
             const err = tried && !names[i]?.trim() ? 'Give the file a name.' : null;
             return (
-              <Field key={`${f.name}-${i}`} label={list.length > 1 ? `Name for ${f.name}` : 'Name'} id={`${id}-name-${i}`} error={err} errorCode="CH-10112">
+              <Field key={`${f.name}-${i}`} label={list.length > 1 ? `Name for ${f.name}` : 'Name'} id={`${id}-name-${i}`} error={err} errorCode="CH-10113">
                 <Input
                   kind="text"
                   enterKeyHint="done"
@@ -146,7 +146,7 @@ export function UploadSheet({ files, folders, onClose, onSend }: { files: File[]
               ]}
             />
           </div>
-          <button data-ctl="CTL-P010-109" type="submit" hidden />
+          <button data-ctl="CTL-P010-124" type="submit" hidden />
         </form>
       </Modal>
       <DiscardAsk guard={guard} />
@@ -204,7 +204,7 @@ export function FileSheet({
       done: 'title' in i.change ? `Renamed to ${i.change.title}` : `${i.file.title} moved to ${i.change.folder ?? TEAM}`,
       failed: 'title' in i.change ? `Couldn’t rename ${i.file.title}` : `Couldn’t move ${i.file.title}`,
       hint: 'What you entered is still here.',
-      code: 'CH-10014',
+      code: 'CH-10015',
     }),
   );
   const guard = useDiscardGuard({ open: !!editing, dirty, busy: save.pending, onClose });
@@ -233,10 +233,10 @@ export function FileSheet({
         description={rename ? undefined : at?.file.title}
         footer={
           <>
-            <Button data-ctl="CTL-P010-110" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
+            <Button data-ctl="CTL-P010-125" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P010-111" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
+            <Button data-ctl="CTL-P010-126" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
               {save.pending ? 'Saving…' : rename ? 'Rename' : 'Move'}
             </Button>
           </>
@@ -244,13 +244,13 @@ export function FileSheet({
       >
         <form className="ch-hb-form" onSubmit={submit} noValidate>
           {rename ? (
-            <Field label="Name" id={`${id}-name`} error={nameErr} errorCode="CH-10112">
+            <Field label="Name" id={`${id}-name`} error={nameErr} errorCode="CH-10113">
               <Input kind="text" enterKeyHint="done" id={`${id}-name`} className="ch-input" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!nameErr} aria-describedby={nameErr ? `${id}-name-err` : undefined} />
             </Field>
           ) : (
             <FolderField id={id} pick={pick} onPick={setPick} choices={choices} tried={tried} />
           )}
-          <button data-ctl="CTL-P010-112" type="submit" hidden />
+          <button data-ctl="CTL-P010-127" type="submit" hidden />
         </form>
       </Modal>
       <DiscardAsk guard={guard} />

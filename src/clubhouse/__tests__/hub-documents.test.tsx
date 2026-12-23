@@ -36,6 +36,8 @@ function show(over: Partial<ChHubWrites> = {}, data: ChTeamHub = PREVIEW_HUB_COA
   return w;
 }
 const picker = () => document.querySelector('.ch-hn input[type="file"][multiple]') as HTMLInputElement;
+// The Documents workspace is itself an open dialog on a desk; the sheet is the one over it.
+const sheet = () => document.querySelector<HTMLElement>('dialog[open]:not(.ch-sl-ws)')!;
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' });
 const menu = async (title: string, item: string) => {
   fireEvent.click(screen.getByRole('button', { name: `More for ${title}` }));
@@ -74,15 +76,15 @@ describe('Documents: uploading', () => {
     expect(await screen.findByText('Rules shared with the team')).toBeTruthy();
   });
 
-  it('CH-10111 CH-10112 a blank name or a new folder with no name sends nothing and says so', async () => {
+  it('CH-10112 CH-10113 a blank name or a new folder with no name sends nothing and says so', async () => {
     const user = userEvent.setup();
     const w = show();
     await user.upload(picker(), pdf('Rules.pdf'));
     await user.clear(await screen.findByLabelText('Name'));
     await user.selectOptions(screen.getByLabelText('Folder'), 'New folder');
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
-    expect(document.querySelector('[data-ch-code="CH-10112"]')!.textContent).toBe('Give the file a name.');
-    expect(document.querySelector('[data-ch-code="CH-10111"]')!.textContent).toBe('Name the new folder.');
+    expect(document.querySelector('[data-ch-code="CH-10113"]')!.textContent).toBe('Give the file a name.');
+    expect(document.querySelector('[data-ch-code="CH-10112"]')!.textContent).toBe('Name the new folder.');
     expect(w.uploadDocument).not.toHaveBeenCalled();
   });
 
@@ -105,22 +107,22 @@ describe('Documents: the menu on a file', () => {
     const name = await screen.findByLabelText('Name');
     await user.clear(name);
     await user.type(name, 'Handbook 2026');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rename' }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Rename' }));
     await waitFor(() => expect(w.editDocument).toHaveBeenCalledWith('d5', { title: 'Handbook 2026' }));
     expect(await screen.findByText('Handbook 2026')).toBeTruthy();
     expect(screen.queryByText('Team handbook')).toBeNull();
     expect(router.refresh).toHaveBeenCalled();
   });
 
-  it('CH-10014 a rename the server refuses keeps what was typed and the row as it was', async () => {
+  it('CH-10015 a rename the server refuses keeps what was typed and the row as it was', async () => {
     const user = userEvent.setup();
     show({ editDocument: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
     await menu('Team handbook', 'Rename');
     const name = await screen.findByLabelText('Name');
     await user.clear(name);
     await user.type(name, 'Handbook 2026');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rename' }));
-    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-10014"]')).not.toBeNull());
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Rename' }));
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-10015"]')).not.toBeNull());
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Handbook 2026');
     expect(screen.getByText('Team handbook')).toBeTruthy();
   });
@@ -130,7 +132,7 @@ describe('Documents: the menu on a file', () => {
     const w = show();
     await menu('Team handbook', 'Move');
     await user.selectOptions(await screen.findByLabelText('Folder'), 'Policies');
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move' }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Move' }));
     await waitFor(() => expect(w.editDocument).toHaveBeenCalledWith('d5', { folder: 'Policies' }));
     await waitFor(() => expect(folderOf('Team handbook')).toContain('Policies'));
   });

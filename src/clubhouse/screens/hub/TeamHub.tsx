@@ -1,35 +1,33 @@
 'use client';
 
-import { Plane, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { deletePracticePlan } from '@/app/golf/actions/practice-plans';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChHubTrip, ChHubUpdate, ChRsvp, ChTeamHub } from '../../data/hub';
 import { PROVISIONAL_ID } from '../../data/hub-shape';
 import { Button } from '../../ui/Button';
 import { PageRefreshNotice, RefreshNotice } from '../../ui/RefreshNotice';
-import { Swap } from '../../ui/Swap';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { chReport, chTrail } from '../../lib/track';
 import { openPendingTab } from '../../lib/in-app-browser';
 import { normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
-import { HUB_TAB_SHORT, HUB_TABS, type ChHubTab } from '../../lib/hub-tabs';
-import { chSegFollow, Segmented } from '../../ui/Segmented';
-import { useTabSwipe } from '../../lib/tab-swipe';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { parseHubTab, type ChHubTab } from '../../lib/hub-tabs';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { PhoneIconAction } from '../../ui/PhoneBar';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
 import { regroup, type ChHubFileEdit } from './file-edits';
 import { FileSheet, UploadSheet, type ChHubFileEditing, type ChHubUploadPlan } from './file-sheets';
-import { HubNext } from './next/HubNext';
-import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
 import type { ChHubUpload } from './upload';
+import { TripTravelersSheet } from './trip-travelers';
+import { HubNext, type HubNextProps } from './next/HubNext';
+import { HubBoard } from './board/HubBoard';
+import { CreateMenu, type CreateActions } from './board/CreateMenu';
+import { HubWorkspace, type WorkspaceTab } from './board/HubWorkspace';
 import { uploadRefusal } from './upload-rules';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
@@ -73,6 +71,20 @@ async function optimistic<T>(apply: () => void, undo: () => void, write: () => P
  * done each. Every change is optimistic where it can be undone by a failure,
  * and every failure keeps what was typed (useAction's toasts, D-69).
  */
+/** What the delete question knows about the posts a file is attached to; `posts` null with `checking` off is a read that failed. */
+type FilePosts = { file: string; checking: boolean; posts: string[] | null };
+
+function deleteFileBody(used: FilePosts | null): string {
+  const plain = 'Players can no longer open it. This can’t be undone.';
+  if (!used) return plain;
+  if (used.checking) return `Checking which posts use it. ${plain}`;
+  if (!used.posts) return `We couldn’t check which posts use it. ${plain}`;
+  if (!used.posts.length) return plain;
+  const [first, second, ...more] = used.posts.map((t) => `“${t}”`);
+  const names = !second ? first : more.length ? `${first}, ${second} and ${plural(more.length, 'more post')}` : `${first} and ${second}`;
+  return `It’s attached to ${names}. Players can no longer open it there or in Documents. This can’t be undone.`;
+}
+
 export function TeamHub({
   data,
   writes = LIVE_HUB_WRITES,
@@ -109,21 +121,13 @@ export function TeamHub({
     setSeenAddress({ initialTab, focusTask, focusTrip, focusPost });
     if (initialTab && initialTab !== seenAddress.initialTab) setTab(initialTab);
     else if (!initialTab && focusTask && focusTask !== seenAddress.focusTask) setTab('tasks');
+    else if (!initialTab && seenAddress.initialTab) setTab('home');
     if (focusTask && focusTask !== seenAddress.focusTask) setTaskToFocus(focusTask);
     if (focusTrip && focusTrip !== seenAddress.focusTrip) setTripToFocus(focusTrip);
     if (focusPost && focusPost !== seenAddress.focusPost) setPostToFocus(focusPost);
   }
   const taskFocused = () => setTaskToFocus(null);
   const tripFocused = () => setTripToFocus(null);
-  // The thumb moves on the press (CH-10602, now ui/Segmented's); the panel renders just behind it.
-  const shownTab = useDeferredValue(tab);
-  // The tab the page opened on draws in place (src/clubhouse/AGENTS.md: no first-paint stagger); every tab shown after a
-  // change plays its rise (HubStep). Kept here, above the Swap that remounts each tab's body.
-  const [openedTab] = useState(shownTab);
-  const [tabMoved, setTabMoved] = useState(false);
-  if (!tabMoved && shownTab !== openedTab) setTabMoved(true);
-  // "Next up" slides the panel the way the tabs were travelled (MOTION 2): right of the old tab, in from the right.
-  const [tabDir, setTabDir] = useState<1 | -1>(1);
   const [replies, setReplies] = useState(() => new Map<string, ChRsvp>());
   const [acked, setAcked] = useState(() => new Set<string>());
   const [pendingWrites, setPendingWrites] = useState(() => new Set<string>());
@@ -138,6 +142,7 @@ export function TeamHub({
   const [tripOpen, setTripOpen] = useState(false);
   // The trip open in the edit sheet.
   const [editingTrip, setEditingTrip] = useState<ChHubTrip | null>(null);
+  const [editingTravelers, setEditingTravelers] = useState<ChHubTrip | null>(null);
   const [assign, setAssign] = useState(false);
   // A post or a task drawn the moment it is sent (F-0045), until the page's next read brings the real row.
   const [provAnns, setProvAnns] = useState<ChHubAnnouncement[]>([]);
@@ -147,8 +152,11 @@ export function TeamHub({
     setReadFor(data);
     setProvAnns([]);
     setProvTasks([]);
+    // The read says who acknowledged what, and a coach may have asked again since: only a Got it still saving outlives it.
+    setAcked((ids) => new Set([...ids].filter((id) => pendingWrites.has(`ack:${id}`))));
   }
   const [confirm, setConfirm] = useState<Pending>(null);
+  const [usedBy, setUsedBy] = useState<FilePosts | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   // The files picked for upload, while the sheet asks their names, folder and readers; and the file being renamed or moved.
@@ -208,6 +216,7 @@ export function TeamHub({
       },
     ));
   const confirmedAck = useRef(new Set<string>());
+  useEffect(() => confirmedAck.current.clear(), [data]);
   const ack = (a: ChHubAnnouncement) => guarded(`ack:${a.id}`, () => optimistic(
     () => setAcked(withId(a.id)),
     () => setAcked(confirmedAck.current.has(a.id) ? withId(a.id) : withoutId(a.id)),
@@ -244,8 +253,12 @@ export function TeamHub({
   // The next trip whose travelers are known: the "<trip> travelers" audience in New announcement.
   // A trip deleted this visit leaves at once; the page's read follows.
   const tripRows = useMemo(() => data.trips.rows.filter((t) => !gone.has(t.id)), [data.trips.rows, gone]);
-  const travelTrip = tripRows.find((t) => t.upcoming && t.travelerIds && t.travelerIds.length > 0);
+  // A whole-team trip is left out: its travelers are the Whole team audience already.
+  const travelTrip = tripRows.find((t) => t.upcoming && !t.wholeTeam && t.travelerIds && t.travelerIds.length > 0);
   const travelAudience = travelTrip?.travelerIds ? { label: `${travelTrip.name} travelers`, ids: travelTrip.travelerIds } : undefined;
+  // Plan a trip opens on the next tournament nobody has planned a trip for (soonest first). With trips that didn't load,
+  // which one that is can't be told, so it opens on none.
+  const nextTournament = data.trips.error ? null : (data.tripEvents.rows.find((e) => e.tournament && !tripRows.some((t) => t.eventId === e.id))?.id ?? null);
   const taskDone = (t: ChHubTask) => (t.status === 'completed' || done.has(t.id)) && !undone.has(t.id);
   const open = useAction(
     'hub.openDocument',
@@ -310,7 +323,7 @@ export function TeamHub({
       done: playersCanOpen ? `${f.title} shared with the team` : `Only coaches can open ${f.title} now`,
       failed: playersCanOpen ? `Couldn’t share ${f.title}` : `Couldn’t change who can open ${f.title}`,
       hint: playersCanOpen ? 'Only coaches can open it.' : 'Players can still open it.',
-      code: 'CH-10014',
+      code: 'CH-10015',
     }),
   );
   const remove = useAction(
@@ -357,7 +370,7 @@ export function TeamHub({
   // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab. A failed mark leaves the badge as it was.
   const travelSeen = useRef(false);
   useEffect(() => {
-    if (coach || shownTab !== 'travel' || travelSeen.current || !writes.markTravelSeen) return;
+    if (coach || tab !== 'travel' || travelSeen.current || !writes.markTravelSeen) return;
     travelSeen.current = true;
     void writes
       .markTravelSeen()
@@ -369,7 +382,7 @@ export function TeamHub({
       .catch((err: unknown) => chReport(err, { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' }));
     // recount reads the badge context of this render; it is stable enough for a one-off.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coach, shownTab, writes]);
+  }, [coach, tab, writes]);
 
   const onReply = reply;
   const onAck = ack;
@@ -422,7 +435,22 @@ export function TeamHub({
     if (confirm) void remove.run(confirm);
   };
   // CH-10702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
-  const askDelete = (p: NonNullable<Pending>) => setConfirm(p);
+  const askDelete = (p: NonNullable<Pending>) => {
+    setConfirm(p);
+    // A file can be attached to posts, and the delete takes it out of them: the question names them (HUB-C05).
+    setUsedBy(null);
+    if (p.kind !== 'file' || p.f.planId || !writes.documentPosts) return;
+    const file = p.f.id;
+    const know = (posts: string[] | null) => setUsedBy((u) => (u?.file === file ? { file, checking: false, posts } : u));
+    setUsedBy({ file, checking: true, posts: null });
+    void writes
+      .documentPosts(file)
+      .then((res) => know(res.success ? (res.data?.posts ?? []).map((x) => x.title) : null))
+      .catch((err: unknown) => {
+        chReport(err, { surface: 'hub.documents', action: 'documentPosts', severity: 'low' });
+        know(null);
+      });
+  };
 
   const anns = useMemo(
     () => [...provAnns, ...data.announcements.rows.filter((a) => !gone.has(a.id)).map((a) => (edited.has(a.id) ? { ...a, ...edited.get(a.id) } : a))],
@@ -455,9 +483,8 @@ export function TeamHub({
   // Home's post: the newest that loaded still waiting on this player, else the newest (no pinned posts yet, Q-70). It is
   // read from what loaded, so a Got it this visit leaves the post in place (acknowledged) instead of swapping in another.
   const featured = anns.find((a) => !coach && a.needAck && !a.acked) ?? anns[0] ?? null;
-  const upcoming = tripRows.filter((t) => t.upcoming);
-  // The tab figures read what the page already holds; a read that failed contributes nothing (never shown as zero).
-  const nextBadges = hubTabBadges({ role: data.role, announcements: anns, annError: data.announcements.error, isAcked, tasks: tasks.rows, taskError: data.tasks.error, isDone: taskDone });
+  // A player's pass pages only the trips they are on; a coach's rows carry no `mine`, so every team trip counts for them.
+  const upcoming = tripRows.filter((t) => t.upcoming && (coach || t.mine !== false));
   const figures = coach && !data.tasks.error ? taskFigures(tasks.rows, taskDone) : null;
   // The page is empty only when every read answered and every one was empty: a failed read (updates included) shows its
   // own notice, and an update to read is something to show.
@@ -476,11 +503,11 @@ export function TeamHub({
   // More than one read failed: the page says so once under its head, with one Try again for all of them (CH-1209), and
   // each failed section keeps its heading with a covered notice marking the gap. One failure keeps its own notice.
   const failedParts = [
+    data.rounds.error && 'recent rounds',
     // The week and its replies are one part to name: the week tile carries both.
     (data.week.error || data.rsvps.error) && (data.week.error ? 'the next 7 days' : coach ? 'the replies' : 'your events'),
     data.announcements.error && 'announcements',
     data.trips.error && 'travel',
-    data.updates.error && 'updates',
     data.tasks.error && (coach ? 'tasks' : 'your tasks'),
     data.documents.error && 'documents',
     // CH-10208: the coach's roster read failed. The pickers in New announcement, Plan a trip and Assign a task have
@@ -494,94 +521,96 @@ export function TeamHub({
   const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length + (data.tasks.older?.length ?? 0)) && ![...tasks.rows, ...tasks.older].some((t) => t.id === taskToFocus);
   const tripGone = !!tripToFocus && !data.trips.error && !tripRows.some((t) => t.id === tripToFocus);
 
-  // CH-10701: a tab, a reply or a chip ticks; the current one is silent. The Segmented ticks its own press (choose); the
-  // strip's links tick here (pick).
-  const choose = (t: ChHubTab) => {
-    if (t === tab) return;
-    chTrail(`hub tab ${t}`);
-    // Leaving the tab a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
+  // RD-003: a tile opens its workspace. It is an entry in the history (`?tab=`), so the browser's Back, the back key and the
+  // edge swipe all close it; a workspace a link opened (a deep link has no entry of ours) closes by replacing the address.
+  // pushState, not router.push: the same entry, with no read of the page's data again.
+  const tileRef = useRef<HTMLElement | null>(null);
+  const pushed = useRef(false);
+  // A close that went through history.back() and has not landed yet: a second press (Close, Esc, the scrim, a swipe) before it does
+  // would go back again, off Team Hub. popstate clears it; the timer is only for a back that never lands.
+  const backing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openWorkspace = useCallback((t: ChHubTab, tile?: HTMLElement | null) => {
+    if (t === 'home') return;
+    haptic('select');
+    chTrail(`hub open ${t}`);
+    tileRef.current = tile ?? null;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    url.searchParams.delete('compose');
+    window.history.pushState(window.history.state, '', url.pathname + url.search + url.hash);
+    pushed.current = true;
+    setTab(t);
+  }, []);
+  const closeWorkspace = () => {
+    if (tab === 'home') return;
+    // Leaving the workspace a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
     if (tab === 'tasks' && taskGone) setTaskToFocus(null);
     if (tab === 'travel' && tripGone) setTripToFocus(null);
-    setTabDir(hubTabDir(tab, t, data.role));
-    setTab(t);
+    // The post an alert named has been read: the tile opens Announcements at its top again.
+    if (tab === 'ann') setPostToFocus(null);
+    if (pushed.current) {
+      if (backing.current) return;
+      backing.current = setTimeout(() => {
+        backing.current = null;
+      }, 1500);
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    for (const k of ['tab', 'task', 'trip', 'post']) url.searchParams.delete(k);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    setTab('home');
   };
-  const pick = (t: ChHubTab) => {
-    if (t === tab) return;
-    haptic('select');
-    choose(t);
-  };
-  // Swipe sideways between the tabs on a phone (lib/tab-swipe.ts): the panel follows the finger, the chip with it, and
-  // a turn ticks as a tap on the tab does. The tabs stay the way to do it by tap, keyboard and VoiceOver.
-  const order = HUB_TABS[data.role].map(([k]) => k);
-  const at = order.indexOf(tab);
-  const seg = useRef<HTMLDivElement>(null);
-  const swipeArea = useRef<HTMLDivElement>(null);
-  const reducedMotion = useChReducedMotion();
-  useTabSwipe(swipeArea, {
-    pageKey: shownTab,
-    canPrev: at > 0,
-    canNext: at >= 0 && at < order.length - 1,
-    onTurn: (dir) => {
-      const next = order[at + dir];
-      if (next) choose(next);
-    },
-    follow: (dir, fraction, animate) => chSegFollow(seg.current?.querySelector<HTMLElement>('.ch-seg'), dir, fraction, animate),
-    reduced: reducedMotion,
-    enabled: phone,
-  });
-  // Home's Itinerary opens the trip its card shows (Travel would otherwise open its remembered or first trip).
+  // The browser's Back and Forward: the address says which workspace is open.
+  useEffect(() => {
+    const on = () => {
+      if (backing.current) {
+        clearTimeout(backing.current);
+        backing.current = null;
+      }
+      const t = parseHubTab(new URL(window.location.href).searchParams.get('tab') ?? undefined, data.role);
+      if (t === 'home') pushed.current = false;
+      setTab(t);
+    };
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, [data.role]);
+  // Home's Itinerary opened the trip its card shows; the pass tile's trip is the one Travel scrolls to.
   const openTrip = (id: string) => {
     setTripToFocus(id);
-    pick('travel');
+    openWorkspace('travel', tileRef.current);
   };
-  const openPost = (id: string) => {
-    setPostToFocus(id);
-    pick('ann');
-  };
-  const openTask = (id: string) => {
-    setTaskToFocus(id);
-    pick('tasks');
-  };
-  // P010 D2: the tab is in the URL (?tab=), so a reload, Back from a page it opened and a shared link land on it.
+  const openCompose = () => setCompose(true);
+  // `?compose=1` (the command palette's Post announcement, A16) opens the composer over the board once, for a coach, then
+  // takes itself off the address, so Back or a reload never opens it again.
   useEffect(() => {
+    if (!coach) return;
     const url = new URL(window.location.href);
-    if (tab === 'home') url.searchParams.delete('tab');
-    else url.searchParams.set('tab', tab);
-    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-  }, [tab]);
-  const openCompose = () => {
-    setTab('ann');
-    setCompose(true);
-  };
-  // `?tab=ann&compose=1` (the command palette's Post announcement, A16) opens the composer once, for a coach, then leaves
-  // the address on Announcements, so Back or a reload never opens it again.
-  useEffect(() => {
-    if (!coach || new URL(window.location.href).searchParams.get('compose') !== '1') return;
-    router.replace('/golf/dashboard/team-hub?tab=ann', { scroll: false });
+    if (url.searchParams.get('compose') !== '1') return;
+    url.searchParams.delete('compose');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     openCompose();
     // Once, on arrival.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // P010 D6: the head's one primary follows the tab (Documents' own drop zone is its primary), and a tab whose read
-  // failed offers none.
+  // The board's head has one primary for a coach: a post (hidden when the read of posts failed). The phone's plus holds
+  // all four creates, each left out when its read failed.
   const docsPicker = useRef<(() => void) | null>(null);
-  const primary = !coach
-    ? null
-    : (tab === 'home' || tab === 'ann') && !data.announcements.error
-      ? { label: 'New announcement', icon: Plus, run: openCompose }
-      : tab === 'travel' && !data.trips.error
-        ? { label: 'Plan a trip', icon: Plane, run: () => setTripOpen(true) }
-        : tab === 'tasks' && !data.tasks.error
-          ? { label: 'Assign a task', icon: Plus, run: () => setAssign(true) }
-          : // The phone's bar keeps one plus on every tab (visual pass 2026-10-28): on Documents it opens the file
-            // chooser the drop zone opens. Desktop's head keeps the drop zone as Documents' primary (D6).
-            tab === 'docs' && phone && !data.documents.error
-            ? { label: 'Upload a document', icon: Plus, run: () => docsPicker.current?.() }
-            : null;
+  const filePick = useRef<HTMLInputElement>(null);
+  const primary = coach && !data.announcements.error ? { label: 'New announcement', icon: Plus, run: openCompose } : null;
+  const createActions: CreateActions | null = coach
+    ? {
+        announcement: data.announcements.error ? undefined : openCompose,
+        task: data.tasks.error ? undefined : () => setAssign(true),
+        trip: data.trips.error ? undefined : () => setTripOpen(true),
+        files: data.documents.error ? undefined : () => filePick.current?.click(),
+      }
+    : null;
 
-  const planTrip = () => {
-    setTab('travel');
-    setTripOpen(true);
-  };
+  const planTrip = () => setTripOpen(true);
+  // A coach reaches Plan a trip and Assign a task from their workspace as well as from the phone's Create menu: Home, where Plan a trip
+  // lived, is gone, and a desk has no other way to plan a second trip.
+  const workspaceAction = (t: WorkspaceTab) =>
+    !coach ? null : t === 'travel' && !data.trips.error ? { label: 'Plan a trip', run: planTrip } : t === 'tasks' && !data.tasks.error ? { label: 'Assign a task', run: () => setAssign(true) } : null;
   // A player's queue: what loaded as owed, each row showing this visit's answer (hub-summary queueOf).
   const queue = coach
     ? null
@@ -596,132 +625,115 @@ export function TeamHub({
         isDone: taskDone,
       });
 
+  const next: Omit<HubNextProps, 'tab'> = {
+    rise: false,
+    data,
+    phone,
+    covered,
+    go: (t) => openWorkspace(t, tileRef.current),
+    nothing,
+    anns,
+    featured,
+    isAcked,
+    ackPending,
+    onAck,
+    onCompose: coach ? () => setCompose(true) : undefined,
+    onEditPost: coach ? setEditing : undefined,
+    onDeletePost: coach ? (x) => askDelete({ kind: 'ann', a: x }) : undefined,
+    attachments,
+    tasks,
+    figures,
+    taskDone,
+    taskPending,
+    onToggle,
+    onAssign: coach ? () => setAssign(true) : undefined,
+    onDeleteTask: coach ? (t) => askDelete({ kind: 'task', t }) : undefined,
+    taskToFocus,
+    postToFocus,
+    onTaskFocused: taskFocused,
+    taskGone,
+    tripRows,
+    upcoming,
+    tripToFocus,
+    onTripFocused: tripFocused,
+    openTrip,
+    tripGone,
+    onPlanTrip: coach ? planTrip : undefined,
+    onEditTrip: coach ? setEditingTrip : undefined,
+    onEditTravelers: coach && writes.setTripTravelers ? setEditingTravelers : undefined,
+    onDeleteTrip: coach ? (t) => askDelete({ kind: 'trip', t }) : undefined,
+    replies,
+    replyPending,
+    onReply,
+    queue,
+    docs,
+    opening,
+    uploading: uploading || upload.pending || replace.pending,
+    onOpen,
+    onUpload,
+    onDeleteFile: coach ? (f) => askDelete({ kind: 'file', f }) : undefined,
+    onRenameFile: coach ? (f) => setFileEditing({ file: f, folder: '', kind: 'rename' }) : undefined,
+    onMoveFile: coach ? (f, folder) => setFileEditing({ file: f, folder, kind: 'move' }) : undefined,
+    onFileReaders: coach ? (f, playersCanOpen) => void readers.run(f, playersCanOpen) : undefined,
+    onReplaceFile: coach ? (f, next) => void onReplaceFile(f, next) : undefined,
+    docsPicker,
+    readUpdates,
+    onOpenUpdate,
+  };
+
   return (
     <main className={'ch-hb' + (phone ? ' is-phone' : '') + ' is-next'} aria-labelledby="ch-hb-title" data-canopy={phone ? undefined : ''}>
-      {phone && !coach && <PhoneTop start title="Team Hub" heading={false} />}
-      {/* B10.1: a coach's create action is the top bar's plus, following the tab as the desktop head's primary does
-          (a post, a trip, a task, a document; none on a tab whose read failed). The glyph is the plus on every tab
-          (visual pass 2026-10-28); the label names what it makes. */}
-      {phone && coach && (
-        <PhoneTop title="Team Hub" start heading={false} action={primary ? <PhoneIconAction data-ctl="CTL-P010-001" icon={Plus} label={primary.label} onClick={primary.run} /> : undefined} />
-      )}
-      <header className="ch-hb-h" data-canopy-head="tight" data-ch-phone-head="bar">
-        <div>
-          {/* The phone's one large title (owner decision 4); desktop keeps its hero rule (hub.css). Drawn from the first
-              paint, before useChPhone hydrates, since its look is the phone's CSS alone. */}
-          <LargeTitle id="ch-hb-title">Team Hub</LargeTitle>
-          <span className="ch-hb-muted">{[data.teamName, data.season].filter(Boolean).join(' · ')}</span>
-        </div>
-        {primary && !phone && (
-          <Button data-ctl="CTL-P010-002" variant="primary" leftIcon={primary.icon} onClick={primary.run}>
-            {primary.label}
-          </Button>
+      <div className="ch-sl-top" inert={tab !== 'home' || undefined} aria-hidden={tab !== 'home' || undefined}>
+        {phone && !coach && <PhoneTop start title="Team Hub" heading={false} />}
+        {/* The coach's create actions are the top bar's plus on the phone: a menu of the four things a coach makes here, each
+            left out when its read failed. A player's bar holds the shell's bell alone. */}
+        {phone && coach && <PhoneTop title="Team Hub" start heading={false} action={createActions ? <CreateMenu actions={createActions} /> : undefined} />}
+      </div>
+      {/* The board stays drawn under an open workspace (the tile it grows from is the way back), and is inert while one is open. */}
+      <div className="ch-sl-page" inert={tab !== 'home' || undefined} aria-hidden={tab !== 'home' || undefined}>
+        <header className="ch-hb-h" data-canopy-head="tight" data-ch-phone-head="bar">
+          <div>
+            {/* The phone's one large title (owner decision 4); desktop keeps its hero rule (hub.css). Drawn from the first
+                paint, before useChPhone hydrates, since its look is the phone's CSS alone. */}
+            <LargeTitle id="ch-hb-title">Team Hub</LargeTitle>
+            <span className="ch-hb-muted">{[data.teamName, data.season].filter(Boolean).join(' · ')}</span>
+          </div>
+          {primary && !phone && (
+            <Button data-ctl="CTL-P010-002" variant="primary" leftIcon={primary.icon} onClick={primary.run}>
+              {primary.label}
+            </Button>
+          )}
+        </header>
+
+        <PageRefreshNotice parts={failedParts} />
+        {coach && data.playersError && !covered && (
+          <RefreshNotice
+            code="CH-10208"
+            title="The team list didn’t load."
+            body="Players can’t be chosen for a post, a trip or a task until it does; a post to the whole team still goes out. Try again."
+          />
         )}
-      </header>
 
-      <PageRefreshNotice parts={failedParts} />
-      {coach && data.playersError && !covered && (
-        <RefreshNotice
-          code="CH-10208"
-          title="The team list didn’t load."
-          body="Players can’t be chosen for a post, a trip or a task until it does; a post to the whole team still goes out. Try again."
+        <HubBoard p={{ ...next, tab: 'home' }} open={openWorkspace} onPlanTrip={coach && !data.trips.error ? planTrip : undefined} onAddFiles={createActions?.files} onFocusTrip={setTripToFocus} onFocusPost={setPostToFocus} />
+      </div>
+      <HubWorkspace tab={tab === 'home' ? null : (tab as WorkspaceTab)} tileRef={tileRef} phone={phone} coach={coach} onClose={closeWorkspace} action={workspaceAction}>
+        {/* The page's one Try again lives on the board, which is inert while a workspace is open: a failed read in here keeps its own. */}
+        {(t) => <HubNext {...next} covered={false} tab={t} />}
+      </HubWorkspace>
+      {coach && (
+        <input
+          ref={filePick}
+          type="file"
+          multiple
+          hidden
+          aria-label="Add files"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            if (files.length) onUpload(files);
+          }}
         />
       )}
-
-      {/* CH-10801: real tabs, each controlling its panel. S6 (owner, 10 Dec 2026): ui/Segmented in its tab-list form, one
-          Tab stop, arrows, Home and End; a phone says each section in a word so the five share its row whole ("Tas…" was cut). */}
-      <div className="ch-hb-seg" ref={seg}>
-        <Segmented<ChHubTab>
-          label="Team Hub sections"
-          value={tab}
-          onChange={choose}
-          panel={(k) => `ch-hb-panel-${k}`}
-          options={HUB_TABS[data.role].map(([k, l]) => ({
-            value: k,
-            id: `ch-hb-tab-${k}`,
-            label: (
-              <>
-                {phone ? (HUB_TAB_SHORT[k] ?? l) : l}
-                {/* "Next up" has no strip to say the figures, so the tab says its own (SCREENS 3). The name comes from what
-                    the tab shows, "Tasks 2", so it matches the visible words (axe label-content-name-mismatch); the space
-                    is whitespace in a flex row, so it is read but not drawn. */}
-                {nextBadges[k] && ' '}
-                {nextBadges[k] && (
-                  <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late || (coach && k === 'tasks') ? ' is-warn' : '')}>
-                    {nextBadges[k]!.count > 99 ? '99+' : nextBadges[k]!.count}
-                  </span>
-                )}
-              </>
-            ),
-          }))}
-        />
-      </div>
-
-      {/* The tab's panel swaps behind the thumb that already moved (CH-10603); on a phone a sideways swipe turns it
-          (useTabSwipe above), so a content swipe never also starts Back here (data-ch-no-back; the edge still does). */}
-      <div ref={swipeArea} className="ch-hb-swipe" data-ch-no-back={phone ? '' : undefined}>
-      <Swap swapKey={shownTab} kind="slide" dir={tabDir}>
-        <div role="tabpanel" id={`ch-hb-panel-${shownTab}`} aria-labelledby={`ch-hb-tab-${shownTab}`} className="ch-hb-panel">
-          <HubNext
-              data={data}
-              tab={shownTab}
-              rise={tabMoved || shownTab !== openedTab}
-              phone={phone}
-              covered={covered}
-              go={pick}
-              nothing={nothing}
-              anns={anns}
-              featured={featured}
-              isAcked={isAcked}
-              ackPending={ackPending}
-              onAck={onAck}
-              onCompose={coach ? () => setCompose(true) : undefined}
-              onEditPost={coach ? setEditing : undefined}
-              onDeletePost={coach ? (x) => askDelete({ kind: 'ann', a: x }) : undefined}
-              attachments={attachments}
-              tasks={tasks}
-              figures={figures}
-              taskDone={taskDone}
-              taskPending={taskPending}
-              onToggle={onToggle}
-              onAssign={coach ? () => setAssign(true) : undefined}
-              onDeleteTask={coach ? (t) => askDelete({ kind: 'task', t }) : undefined}
-              taskToFocus={taskToFocus}
-              postToFocus={postToFocus}
-              onTaskFocused={taskFocused}
-              taskGone={taskGone}
-              tripRows={tripRows}
-              upcoming={upcoming}
-              tripToFocus={tripToFocus}
-              onTripFocused={tripFocused}
-              openTrip={openTrip}
-              openTask={openTask}
-              openPost={openPost}
-              tripGone={tripGone}
-              onPlanTrip={coach ? planTrip : undefined}
-              onEditTrip={coach ? setEditingTrip : undefined}
-              onDeleteTrip={coach ? (t) => askDelete({ kind: 'trip', t }) : undefined}
-              replies={replies}
-              replyPending={replyPending}
-              onReply={onReply}
-              queue={queue}
-              docs={docs}
-              opening={opening}
-              uploading={uploading || upload.pending || replace.pending}
-              onOpen={onOpen}
-              onUpload={onUpload}
-              onDeleteFile={coach ? (f) => askDelete({ kind: 'file', f }) : undefined}
-              onRenameFile={coach ? (f) => setFileEditing({ file: f, folder: '', kind: 'rename' }) : undefined}
-              onMoveFile={coach ? (f, folder) => setFileEditing({ file: f, folder, kind: 'move' }) : undefined}
-              onFileReaders={coach ? (f, playersCanOpen) => void readers.run(f, playersCanOpen) : undefined}
-              onReplaceFile={coach ? (f, next) => void onReplaceFile(f, next) : undefined}
-              docsPicker={docsPicker}
-              readUpdates={readUpdates}
-              onOpenUpdate={onOpenUpdate}
-            />
-        </div>
-      </Swap>
-      </div>
 
       {coach && (
         <>
@@ -736,7 +748,10 @@ export function TeamHub({
             onDone={refresh}
             edit={{ announcement: editing, write: writes.editAnnouncement, onSaved: (id, change) => setEdited((m) => new Map(m).set(id, change)) }}
           />
-          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} write={writes.planTrip} writeTravelers={writes.setTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} startEvent={nextTournament} write={writes.planTrip} writeTravelers={writes.setTravelers} writeTripTravelers={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          {writes.setTripTravelers && (
+            <TripTravelersSheet trip={editingTravelers} onClose={() => setEditingTravelers(null)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          )}
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
           <UploadSheet files={picked} folders={folderNames} onClose={() => setPicked(null)} onSend={(plan) => void onSend(plan)} />
@@ -752,11 +767,15 @@ export function TeamHub({
                   ? `${confirm.t.done ? `It leaves ${plural(confirm.t.done[1], 'player’s list', 'players’ lists')}` : 'It leaves every player’s list'}, done or not. This can’t be undone.`
                   : confirm?.kind === 'trip'
                     ? `Players stop seeing the itinerary${confirm.t.upcoming ? ', and its travelers get a notice that it was removed' : ''}. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.`
-                    : 'Players can no longer open it. This can’t be undone.'
+                    : deleteFileBody(usedBy)
             }
             code={confirm?.kind === 'ann' ? 'CH-10501' : confirm?.kind === 'task' ? 'CH-10502' : confirm?.kind === 'trip' ? 'CH-10504' : 'CH-10503'}
             pending={remove.pending}
-            onCancel={() => setConfirm(null)}
+            checking={usedBy?.checking}
+            onCancel={() => {
+              setConfirm(null);
+              setUsedBy(null);
+            }}
             onConfirm={onConfirmDelete}
           />
         </>

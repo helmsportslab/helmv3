@@ -223,6 +223,194 @@ async function getTeamPlayerIds(
 }
 
 /**
+ * The active players a post went to: the ones it was addressed to, or the whole roster when it names nobody. A player who
+ * has left the team is not told again. Null when either read fails, so no caller mistakes "couldn't tell" for "nobody".
+ */
+async function announcementPlayerIds(supabase: SupabaseClient, announcementId: string, teamId: string): Promise<string[] | null> {
+  const [addressed, roster] = await Promise.all([
+    supabase.from('golf_announcement_recipients').select('player_id').eq('announcement_id', announcementId),
+    getTeamPlayerIds(supabase, teamId),
+  ]);
+  if (addressed.error || !roster.ok) {
+    await logServerError(
+      `[updateAnnouncement] recipient read failed for announcement ${announcementId}: ${describeError(addressed.error ?? (roster.ok ? null : roster.error))}`,
+      { action: 'announcements.updateAnnouncement', featureArea: 'announcements' },
+    );
+    return null;
+  }
+  const chosen = new Set((addressed.data ?? []).map((r) => r.player_id as string));
+  return chosen.size === 0 ? roster.ids : roster.ids.filter((id) => chosen.has(id));
+}
+
+/**
+ * Tells the players a post went to: the bell, email and push. A new post and an edit that asks again share it, so both reach
+ * the same people the same way. Never throws and never fails its caller: the post is already saved and visible in the app.
+ * `playerIds` must already be checked against the coach's own team.
+ */
+async function notifyAnnouncementPlayers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  post: { announcementId: string; coachId: string; playerIds: string[]; title: string; body: string; urgency: 'low' | 'normal' | 'high' | 'urgent' },
+): Promise<{ emailSent: boolean; pushSent: boolean }> {
+  let emailSent = false;
+  let pushSent = false;
+  try {
+    const { data: coachProfile } = await supabase
+      .from('golf_coaches')
+      .select('full_name')
+      .eq('id', post.coachId)
+      .single();
+
+    const coachName = coachProfile?.full_name?.trim() || 'Your Coach';
+
+    if (post.playerIds.length > 0) {
+      // Get user_ids for target players
+      // The `error` is READ. Discarded, a failure left playerRows null, the
+      // guard below fell through, and the ENTIRE email + push block was
+      // skipped — announcement created, targeted players never told, coach
+      // saw success.
+      //
+      // The comment further down already documents a PREVIOUS instance of
+      // this exact class in this same block (a coach-scoped read of
+      // public.users returning [] and "silently starving BOTH the email loop
+      // and the push below"). This read, one step earlier, still had the hole.
+      //
+      // Stays fire-and-forget: the announcement is real and visible in-app
+      // either way, so this logs rather than failing the action.
+      const { data: playerRows, error: playerRowsError } = await supabase
+        .from('golf_players')
+        .select('user_id')
+        .in('id', post.playerIds);
+
+      if (playerRowsError) {
+        await logServerError(
+          `[createAnnouncement] recipient lookup failed for announcement ${post.announcementId}; ${post.playerIds.length} targeted player(s) were NOT notified: ${describeError(playerRowsError)}`,
+          { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
+        );
+      }
+
+      if (playerRows && playerRows.length > 0) {
+        // `user_id` is nullable once an account is deleted and the player's history
+        // is preserved (20260819200000). A null is not a recipient — drop it so the
+        // rest of the batch still gets notified, matching the three fan-outs in
+        // golf.ts that already do this. NOT NULL in production today, so this
+        // removes nothing yet: that is what lets it ship before the migration.
+        const userIds = playerRows.map(p => p.user_id).filter((id): id is string => Boolean(id));
+
+        // Get emails for those users.
+        //
+        // SERVICE-ROLE, not the caller's client. `public.users` only allows
+        // `users_select_own` (auth.uid() = id) and `admin_read_all`, so a
+        // coach reading their players' rows here returned `[]` — silently
+        // starving BOTH the email loop and the push below, which is why
+        // every row in golf_announcements has send_push = false. Not a
+        // privilege widening: `userIds` is derived from post.playerIds,
+        // already authorized above against the coach's own team.
+        const { data: userRows, error: userRowsError } = await createAdminClient()
+          .from('users')
+          .select('id, email')
+          .in('id', userIds);
+
+        // Same observability the message fan-out has. Without this, a failed
+        // lookup skips the whole email+push block, the action still returns
+        // success:true with send_email/send_push false, and nothing records
+        // that delivery was attempted at all — the exact silent-failure
+        // class this change exists to remove.
+        // `userIds.length > 0` matters only after 20260819200000: a batch whose
+        // players are ALL anonymized has nobody to look up, and reporting that as
+        // a delivery failure would be the failure-vs-empty conflation this guard
+        // was added to remove, pointed the other way.
+        if (userIds.length > 0 && (userRowsError || !userRows || userRows.length === 0)) {
+          await logServerError(
+            userRowsError
+              ? `[createEnrichedAnnouncement] Recipient lookup FAILED for ${userIds.length} player(s): ${userRowsError.message}`
+              : `[createEnrichedAnnouncement] ${userIds.length} player(s) resolved to 0 user rows — announcement not delivered`,
+            { action: 'announcements.createEnrichedAnnouncement' },
+          );
+        }
+
+        if (userRows && userRows.length > 0) {
+          // In-app bell fan-out: one `notifications` row per recipient, so a
+          // new announcement surfaces in the NotificationBell (badge + feed)
+          // and the dark-rail Team badge — not only in email/push. Mirrors
+          // task-reminders.ts's shared `event_reminder` enum idiom; the
+          // `data.announcement_id` tag is what categorizes the row as an
+          // announcement (unified-notifications-model.ts). SERVICE-ROLE for
+          // the same reason as the users read above: recipients derive from
+          // post.playerIds already authorized against the coach's own team,
+          // and RLS on `notifications` only permits self-inserts. Best-effort
+          // like the rest of this block: a failure logs, never blocks.
+          const { error: bellError } = await createAdminClient()
+            .from('notifications')
+            .insert(
+              userRows.map((u) => ({
+                user_id: u.id,
+                type: 'event_reminder' as const,
+                title: post.title,
+                body:
+                  post.body.length > 160
+                    ? `${post.body.slice(0, 157)}…`
+                    : post.body,
+                // The post itself, not the top of the page (messages-28).
+                action_url: `/golf/dashboard/team-hub?tab=ann&post=${post.announcementId}`,
+                data: { announcement_id: post.announcementId },
+                read: false,
+              })),
+            );
+          if (bellError) {
+            await logServerError(
+              `[createEnrichedAnnouncement] bell notification insert failed for announcement ${post.announcementId}; ${userRows.length} recipient(s) will not see it in-app until they visit the page: ${describeError(bellError)}`,
+              { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
+              'warning',
+            );
+          }
+
+          // Non-blocking: notify all players in parallel. send_email reflects
+          // whether at least one addressable recipient was emailed.
+          const emailResults = await Promise.allSettled(
+            userRows.map(u =>
+              u.email
+                ? notifyTeamAnnouncement(u.id, u.email, post.title, post.body, coachName, post.announcementId)
+                : Promise.resolve()
+            )
+          );
+          emailSent = userRows.some(u => !!u.email) &&
+            emailResults.some(r => r.status === 'fulfilled');
+
+          // Send push notifications
+          const recipientUserIdsForPush = userRows.map(u => u.id);
+          if (recipientUserIdsForPush.length > 0) {
+            // `pushSent` is PERSISTED to golf_announcements.send_push below, so
+            // setting it unconditionally recorded "push sent" in the database
+            // for an announcement no device accepted. sendBulkPushNotification
+            // now returns real counts (it used to report every user as sent
+            // regardless), so use them: at least one delivery is a send, zero
+            // is not, and zero is worth saying out loud.
+            const pushResult = await sendBulkPushNotification(
+              'team_announcement',
+              recipientUserIdsForPush,
+              // `urgency` rides along for the class gate (P-10): an urgent announcement is never held for a class.
+              { title: post.title, content: post.body, urgency: post.urgency, announcementId: post.announcementId },
+            );
+            pushSent = pushResult.sent > 0;
+            if (pushResult.failed > 0) {
+              await logServerError(
+                `[createAnnouncement] push reached ${pushResult.sent}/${recipientUserIdsForPush.length} recipients (${pushResult.failed} failed) for announcement ${post.announcementId}`,
+                { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
+                pushResult.sent === 0 ? 'error' : 'warning',
+              );
+            }
+          }
+        }
+      }
+    }
+  } catch (notifErr) {
+    // Never block announcement creation on notification failure
+    await logServerError(`[createAnnouncement] Notification error (non-fatal): ${describeError(notifErr)}`, { action: 'announcements.createEnrichedAnnouncement' });
+  }
+  return { emailSent, pushSent };
+}
+
+/**
  * Removes an announcement we just created and could not finish addressing.
  * Tries the caller's own client first (the coach can delete their team's
  * posts), then the service role as a backstop so an RLS surprise cannot leave
@@ -583,162 +771,14 @@ async function createEnrichedAnnouncementImpl(input: {
     // F096: the row is inserted with send_email/send_push = false, but this
     // block actually DOES dispatch both — so the persisted flags lied about
     // delivery. Track what really fired and reconcile the flags below.
-    let emailSent = false;
-    let pushSent = false;
-    try {
-      const { data: coachProfile } = await supabase
-        .from('golf_coaches')
-        .select('full_name')
-        .eq('id', coach.id)
-        .single();
-
-      const coachName = coachProfile?.full_name?.trim() || 'Your Coach';
-
-      if (targetPlayerIds.length > 0) {
-        // Get user_ids for target players
-        // The `error` is READ. Discarded, a failure left playerRows null, the
-        // guard below fell through, and the ENTIRE email + push block was
-        // skipped — announcement created, targeted players never told, coach
-        // saw success.
-        //
-        // The comment further down already documents a PREVIOUS instance of
-        // this exact class in this same block (a coach-scoped read of
-        // public.users returning [] and "silently starving BOTH the email loop
-        // and the push below"). This read, one step earlier, still had the hole.
-        //
-        // Stays fire-and-forget: the announcement is real and visible in-app
-        // either way, so this logs rather than failing the action.
-        const { data: playerRows, error: playerRowsError } = await supabase
-          .from('golf_players')
-          .select('user_id')
-          .in('id', targetPlayerIds);
-
-        if (playerRowsError) {
-          await logServerError(
-            `[createAnnouncement] recipient lookup failed for announcement ${announcementId}; ${targetPlayerIds.length} targeted player(s) were NOT notified: ${describeError(playerRowsError)}`,
-            { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
-          );
-        }
-
-        if (playerRows && playerRows.length > 0) {
-          // `user_id` is nullable once an account is deleted and the player's history
-          // is preserved (20260819200000). A null is not a recipient — drop it so the
-          // rest of the batch still gets notified, matching the three fan-outs in
-          // golf.ts that already do this. NOT NULL in production today, so this
-          // removes nothing yet: that is what lets it ship before the migration.
-          const userIds = playerRows.map(p => p.user_id).filter((id): id is string => Boolean(id));
-
-          // Get emails for those users.
-          //
-          // SERVICE-ROLE, not the caller's client. `public.users` only allows
-          // `users_select_own` (auth.uid() = id) and `admin_read_all`, so a
-          // coach reading their players' rows here returned `[]` — silently
-          // starving BOTH the email loop and the push below, which is why
-          // every row in golf_announcements has send_push = false. Not a
-          // privilege widening: `userIds` is derived from targetPlayerIds,
-          // already authorized above against the coach's own team.
-          const { data: userRows, error: userRowsError } = await createAdminClient()
-            .from('users')
-            .select('id, email')
-            .in('id', userIds);
-
-          // Same observability the message fan-out has. Without this, a failed
-          // lookup skips the whole email+push block, the action still returns
-          // success:true with send_email/send_push false, and nothing records
-          // that delivery was attempted at all — the exact silent-failure
-          // class this change exists to remove.
-          // `userIds.length > 0` matters only after 20260819200000: a batch whose
-          // players are ALL anonymized has nobody to look up, and reporting that as
-          // a delivery failure would be the failure-vs-empty conflation this guard
-          // was added to remove, pointed the other way.
-          if (userIds.length > 0 && (userRowsError || !userRows || userRows.length === 0)) {
-            await logServerError(
-              userRowsError
-                ? `[createEnrichedAnnouncement] Recipient lookup FAILED for ${userIds.length} player(s): ${userRowsError.message}`
-                : `[createEnrichedAnnouncement] ${userIds.length} player(s) resolved to 0 user rows — announcement not delivered`,
-              { action: 'announcements.createEnrichedAnnouncement' },
-            );
-          }
-
-          if (userRows && userRows.length > 0) {
-            // In-app bell fan-out: one `notifications` row per recipient, so a
-            // new announcement surfaces in the NotificationBell (badge + feed)
-            // and the dark-rail Team badge — not only in email/push. Mirrors
-            // task-reminders.ts's shared `event_reminder` enum idiom; the
-            // `data.announcement_id` tag is what categorizes the row as an
-            // announcement (unified-notifications-model.ts). SERVICE-ROLE for
-            // the same reason as the users read above: recipients derive from
-            // targetPlayerIds already authorized against the coach's own team,
-            // and RLS on `notifications` only permits self-inserts. Best-effort
-            // like the rest of this block: a failure logs, never blocks.
-            const { error: bellError } = await createAdminClient()
-              .from('notifications')
-              .insert(
-                userRows.map((u) => ({
-                  user_id: u.id,
-                  type: 'event_reminder' as const,
-                  title: validated.title,
-                  body:
-                    validated.body.length > 160
-                      ? `${validated.body.slice(0, 157)}…`
-                      : validated.body,
-                  // The post itself, not the top of the page (messages-28).
-                  action_url: `/golf/dashboard/team-hub?tab=ann&post=${announcementId}`,
-                  data: { announcement_id: announcementId },
-                  read: false,
-                })),
-              );
-            if (bellError) {
-              await logServerError(
-                `[createEnrichedAnnouncement] bell notification insert failed for announcement ${announcementId}; ${userRows.length} recipient(s) will not see it in-app until they visit the page: ${describeError(bellError)}`,
-                { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
-                'warning',
-              );
-            }
-
-            // Non-blocking: notify all players in parallel. send_email reflects
-            // whether at least one addressable recipient was emailed.
-            const emailResults = await Promise.allSettled(
-              userRows.map(u =>
-                u.email
-                  ? notifyTeamAnnouncement(u.id, u.email, validated.title, validated.body, coachName, announcementId)
-                  : Promise.resolve()
-              )
-            );
-            emailSent = userRows.some(u => !!u.email) &&
-              emailResults.some(r => r.status === 'fulfilled');
-
-            // Send push notifications
-            const recipientUserIdsForPush = userRows.map(u => u.id);
-            if (recipientUserIdsForPush.length > 0) {
-              // `pushSent` is PERSISTED to golf_announcements.send_push below, so
-              // setting it unconditionally recorded "push sent" in the database
-              // for an announcement no device accepted. sendBulkPushNotification
-              // now returns real counts (it used to report every user as sent
-              // regardless), so use them: at least one delivery is a send, zero
-              // is not, and zero is worth saying out loud.
-              const pushResult = await sendBulkPushNotification(
-                'team_announcement',
-                recipientUserIdsForPush,
-                // `urgency` rides along for the class gate (P-10): an urgent announcement is never held for a class.
-                { title: validated.title, content: validated.body, urgency: validated.urgency, announcementId },
-              );
-              pushSent = pushResult.sent > 0;
-              if (pushResult.failed > 0) {
-                await logServerError(
-                  `[createAnnouncement] push reached ${pushResult.sent}/${recipientUserIdsForPush.length} recipients (${pushResult.failed} failed) for announcement ${announcementId}`,
-                  { action: 'announcements.createEnrichedAnnouncement', featureArea: 'announcements' },
-                  pushResult.sent === 0 ? 'error' : 'warning',
-                );
-              }
-            }
-          }
-        }
-      }
-    } catch (notifErr) {
-      // Never block announcement creation on notification failure
-      await logServerError(`[createAnnouncement] Notification error (non-fatal): ${describeError(notifErr)}`, { action: 'announcements.createEnrichedAnnouncement' });
-    }
+    const { emailSent, pushSent } = await notifyAnnouncementPlayers(supabase, {
+      announcementId,
+      coachId: coach.id,
+      playerIds: targetPlayerIds,
+      title: validated.title,
+      body: validated.body,
+      urgency: validated.urgency,
+    });
 
     // Reconcile the persisted delivery flags with what actually dispatched
     // (F096). Best-effort: a failure here must not fail the create.
@@ -1523,17 +1563,21 @@ export async function deleteAnnouncement(
  * Delete-and-recreate remains the path for changing those.
  *
  * requires_acknowledgement CAN change. That only affects what's asked of
- * players going forward; existing golf_announcement_acknowledgements rows are
- * never touched by this action, so already-acknowledged players stay
- * acknowledged even if the flag is later turned off, and turning it on does
- * not retroactively require anyone who already read the original version to
- * re-acknowledge.
+ * players going forward: turning it off or on never touches a sign off
+ * already given.
+ *
+ * `askAgain` is the one way sign offs are cleared (HUB-C09). A coach who
+ * changed the bus time needs everyone to read the new words, so the post's
+ * golf_announcement_acknowledgements rows go and the people it went to are
+ * told again, as for a new post. Left out, an edit fixes the text and nothing
+ * else. It counts only while the post still asks for a sign off.
  */
 const updateAnnouncementSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Title must be 200 characters or fewer'),
   body: z.string().min(1, 'Message is required').max(10000, 'Message must be 10,000 characters or fewer'),
   urgency: z.enum(['low', 'normal', 'high', 'urgent']),
   requiresAcknowledgement: z.boolean(),
+  askAgain: z.boolean().optional(),
 });
 
 async function updateAnnouncementImpl(
@@ -1543,6 +1587,7 @@ async function updateAnnouncementImpl(
     body: string;
     urgency: 'low' | 'normal' | 'high' | 'urgent';
     requiresAcknowledgement: boolean;
+    askAgain?: boolean;
   }
 ): Promise<ActionResult> {
   try {
@@ -1588,6 +1633,13 @@ async function updateAnnouncementImpl(
       return { success: false, error: 'Not authorized to edit this announcement' };
     }
 
+    // Who to ask again, read before anything is written: a failed read then costs nothing.
+    let askAgainOf: string[] | null = null;
+    if (validated.askAgain && validated.requiresAcknowledgement) {
+      askAgainOf = await announcementPlayerIds(supabase, announcementId, ann.team_id);
+      if (!askAgainOf) return { success: false, error: "Couldn't check who this went to, so nothing was changed. Please try again." };
+    }
+
     // `.select('id')`: an UPDATE that RLS filters to zero rows is not an error,
     // and the edit used to be reported saved when nothing changed.
     const { data: updated, error } = await supabase
@@ -1605,6 +1657,30 @@ async function updateAnnouncementImpl(
     if (error) return { success: false, error: 'Failed to update announcement' };
     if (!updated || updated.length === 0) {
       return { success: false, error: "Couldn't save your changes. The announcement may have been deleted." };
+    }
+
+    if (askAgainOf) {
+      // SERVICE-ROLE: a player owns their own sign off, so a coach's client removes none of them and reports no error.
+      // Scoped to the one post checked against this coach's team above. Saving again is safe, so a failure asks for that.
+      const { error: clearError } = await createAdminClient()
+        .from('golf_announcement_acknowledgements')
+        .delete()
+        .eq('announcement_id', announcementId);
+      if (clearError) {
+        await logServerError(
+          `[updateAnnouncement] clearing sign offs failed for announcement ${announcementId}: ${describeError(clearError)}`,
+          { action: 'announcements.updateAnnouncement', featureArea: 'announcements', userId: user.id },
+        );
+        return { success: false, error: "Your changes are saved, but players weren't asked again. Save once more to ask them." };
+      }
+      await notifyAnnouncementPlayers(supabase, {
+        announcementId,
+        coachId: coach.id,
+        playerIds: askAgainOf,
+        title: validated.title,
+        body: validated.body,
+        urgency: validated.urgency,
+      });
     }
 
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
@@ -1653,6 +1729,7 @@ export async function updateAnnouncement(
     body: string;
     urgency: 'low' | 'normal' | 'high' | 'urgent';
     requiresAcknowledgement: boolean;
+    askAgain?: boolean;
   }
 ): Promise<ActionResult> {
   return observedUpdateAnnouncement(announcementId, input);

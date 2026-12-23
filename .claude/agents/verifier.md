@@ -1,7 +1,7 @@
 ---
 name: verifier
 description: Independent check that a completion claim is true — reads the diff and runs the fitting gates itself instead of trusting the implementer's summary. Use before reporting a risky, broad, schema, auth, or server-action change as done, or whenever "tests pass / fixed" matters and you didn't watch it happen. Reports PASS/FAIL/UNVERIFIED; does not fix anything.
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 maxTurns: 25
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
