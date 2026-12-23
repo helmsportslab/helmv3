@@ -34,14 +34,18 @@ const NEWER_SCORE = 'A newer score was saved for this player.';
  * entered after it (another coach, or this coach on another phone), the kept one is older news and writes nothing. A
  * read that fails leaves the save as it always was; the record function still decides who may write. `keptAt` is read on
  * the phone's clock and `entered_at` on the database's, so the caller moves `keptAt` onto the server clock first.
+ * A newer row with the same value from the same person is this kept score, saved by a send whose answer never came back:
+ * its id is answered, so the phone reads it as saved.
  */
-async function newerScoreSaved(sb: Awaited<ReturnType<typeof createClient>>, input: { planId: string; blockId: string; drillId: string; playerId: string }, keptAt: number): Promise<boolean> {
-  const { data, error } = await practiceTables(sb).from('golf_practice_drill_results').select('entered_at').eq('plan_id', input.planId).eq('block_id', input.blockId).eq('drill_id', input.drillId).eq('player_id', input.playerId);
-  if (error || !Array.isArray(data)) return false;
-  return data.some((row: { entered_at?: string | null }) => {
+async function newerScoreSaved(sb: Awaited<ReturnType<typeof createClient>>, input: { planId: string; blockId: string; drillId: string; playerId: string; value: number }, keptAt: number, userId: string): Promise<'none' | 'newer' | { landed: string }> {
+  const { data, error } = await practiceTables(sb).from('golf_practice_drill_results').select('id, entered_at, entered_by, value').eq('plan_id', input.planId).eq('block_id', input.blockId).eq('drill_id', input.drillId).eq('player_id', input.playerId);
+  if (error || !Array.isArray(data)) return 'none';
+  const newer = data.find((row: { entered_at?: string | null }) => {
     const at = row.entered_at ? Date.parse(row.entered_at) : Number.NaN;
     return Number.isFinite(at) && at > keptAt;
-  });
+  }) as { id?: string; entered_by?: string | null; value?: number } | undefined;
+  if (!newer) return 'none';
+  return newer.id && newer.entered_by === userId && newer.value === input.value ? { landed: newer.id } : 'newer';
 }
 
 /**
@@ -62,7 +66,11 @@ async function recordDrillScoreImpl(input: { planId: string; blockId: string; dr
   // A kept score is sent as the person who entered it. Anyone else signed in by now, or nobody, writes nothing.
   if (input.writerId !== undefined && input.writerId !== userId) return { success: false, error: 'Not signed in as the person who entered this score.', notWriter: true };
   if (!userId) return { success: false, error: 'Not signed in.' };
-  if (input.keptAt !== undefined && (await newerScoreSaved(sb, input, keptAtOnServerClock(input.keptAt, input.sentAt, Date.now())))) return { success: false, error: NEWER_SCORE, code: 'CH-17112' };
+  if (input.keptAt !== undefined) {
+    const since = await newerScoreSaved(sb, input, keptAtOnServerClock(input.keptAt, input.sentAt, Date.now()), userId);
+    if (since === 'newer') return { success: false, error: NEWER_SCORE, code: 'CH-17112' };
+    if (since !== 'none') return { success: true, id: since.landed };
+  }
   const { data, error } = await practiceRpc(sb, 'golf_practice_drill_result_record', { p_plan: input.planId, p_block: input.blockId, p_drill: input.drillId, p_player: input.playerId, p_value: input.value });
   if (error) {
     const known = /practice_score_/.test(error.message);

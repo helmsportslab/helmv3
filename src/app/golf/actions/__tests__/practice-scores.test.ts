@@ -83,6 +83,17 @@ describe('recordDrillScore', () => {
     expect(rpc).not.toHaveBeenCalled();
     expect(writes[0]).toMatchObject({ table: 'golf_practice_drill_results', eq: [['plan_id', PLAN], ['block_id', 'b-1'], ['drill_id', DRILL], ['player_id', PLAYER]] });
   });
+  it('a kept score that already landed, whose answer was lost, is answered as saved and not sent again', async () => {
+    const kept = { ...score({ writerId: 'u1' }), keptAt: Date.parse('2026-12-08T15:00:00Z') };
+    const saved = { id: 'r9', entered_at: '2026-12-08T15:00:02Z', value: 7, entered_by: 'u1' };
+    tableAnswer = { data: [saved], error: null };
+    await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r9' });
+    for (const other of [{ ...saved, value: 6 }, { ...saved, entered_by: 'u2' }]) {
+      tableAnswer = { data: [other], error: null };
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, error: 'A newer score was saved for this player.' });
+    }
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it('a kept score older than nothing saved, or newer than the saved one, is sent', async () => {
     const keptAt = Date.parse('2026-12-08T15:00:00Z');
     tableAnswer = { data: [], error: null };

@@ -170,7 +170,6 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
     const entry = { blockId: drill.blockId, drillId: drill.drillId, playerId: who };
     const r = preview ? { ok: true as const, id: `preview-${who}` } : await save({ planId, ...entry, value });
     setBusy(false);
-    clearRefused(keptKey, entry);
     let next = saved;
     if (!r.ok) {
       // PRAC-5: no signal keeps the score on this phone (a champagne dot on the chip) and moves on, as a save does; no haptic,
@@ -178,6 +177,7 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
       if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     } else {
       dropKept(keptKey, entry);
+      clearRefused(keptKey, entry);
       if (savedFeelsSuccess(alive.current, endsAt)) haptic('success');
       next = new Map(saved).set(key(drill.blockId, drill.drillId, who), { id: r.id, planId, blockId: drill.blockId, drillId: drill.drillId, playerId: who, format: drill.format.type, value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null, enteredAt: new Date().toISOString() });
       setSaved(next);
@@ -211,7 +211,8 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
     const next = new Map(saved);
     next.delete(key(drill.blockId, drill.drillId, who));
     setSaved(next);
-    dropKept(keptKey, { blockId: drill.blockId, drillId: drill.drillId, playerId: who });
+    dropKept(keptKey, entry);
+    clearRefused(keptKey, entry);
     setText('');
   };
   const done = players.filter((p) => scoreOf(p.id) || keptOf(p.id)).length;
@@ -328,13 +329,13 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
     setBusy(true);
     const r = preview ? { ok: true as const, id: 'preview' } : await save({ planId, ...entry, value });
     setBusy(false);
-    clearRefused(keptKey, entry);
     if (!r.ok) {
       // No haptic: nothing is saved yet, and the line under the score says where it is.
       if (r.offline && keepScore(keptKey, { ...entry, value })) return setText(null);
       return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     }
     dropKept(keptKey, entry);
+    clearRefused(keptKey, entry);
     if (alive.current) haptic('success');
     setEntered(scoreNow(value));
     setText(null);

@@ -166,7 +166,7 @@ export function isNoSignal(err: unknown): boolean {
 /** What one send came to: sent (with the server's id), refused (the server's words), still no signal, or a failure that may pass (kept, tried again later). */
 export type KeptSend = { status: 'sent'; id: string } | { status: 'refused'; error: string } | { status: 'offline' } | { status: 'later' };
 
-/** The kept scores the server refused on their way out, for the rows to say so. Cleared when that score is entered again. */
+/** The kept scores the server refused on their way out, for the rows to say so. Cleared once that score is saved, or kept again. */
 export function refusedScores(key: string | null, now: number = Date.now()): RefusedScore[] {
   return readAll(key, now).filter(isRefused);
 }
@@ -183,29 +183,36 @@ let sending = new Set<string>();
 /**
  * Sends a plan's kept scores, oldest first, through `send` (the same `recordDrillScore` call a save makes). Stops at the first
  * that still has no signal and keeps it and the rest; one that failed for a moment is kept and the next one is tried. Answers what was sent, so the page can show the scores as saved.
- * One run a key at a time: a second call while one is out answers nothing.
+ * One run a key at a time: a second call while one is out answers nothing, in this tab or in another one on this device
+ * (the browser's lock, where it has one).
  */
 export async function sendKeptScores(key: string | null, send: (score: KeptScore) => Promise<KeptSend>): Promise<Array<KeptScore & { id: string }>> {
   if (!key || sending.has(key)) return [];
   sending = new Set(sending).add(key);
-  const sent: Array<KeptScore & { id: string }> = [];
   try {
-    for (const score of readKept(key)) {
-      const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
-      if (r.status === 'offline') break;
-      if (r.status === 'later') continue;
-      // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
-      const still = readKept(key).find((k) => same(k, score));
-      const unchanged = still?.keptAt === score.keptAt;
-      if (r.status === 'sent') {
-        if (unchanged) dropKept(key, score);
-        sent.push({ ...score, id: r.id });
-      } else if (unchanged) writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
-    }
+    const locks = typeof navigator === 'undefined' ? undefined : (navigator.locks as LockManager | undefined);
+    if (!locks) return await sendAll(key, send);
+    return await locks.request(key, { ifAvailable: true }, (lock) => (lock ? sendAll(key, send) : []));
   } finally {
     const next = new Set(sending);
     next.delete(key);
     sending = next;
+  }
+}
+
+async function sendAll(key: string, send: (score: KeptScore) => Promise<KeptSend>): Promise<Array<KeptScore & { id: string }>> {
+  const sent: Array<KeptScore & { id: string }> = [];
+  for (const score of readKept(key)) {
+    const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
+    if (r.status === 'offline') break;
+    if (r.status === 'later') continue;
+    // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
+    const still = readKept(key).find((k) => same(k, score));
+    const unchanged = still?.keptAt === score.keptAt;
+    if (r.status === 'sent') {
+      if (unchanged) dropKept(key, score);
+      sent.push({ ...score, id: r.id });
+    } else if (unchanged) writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
   }
   return sent;
 }

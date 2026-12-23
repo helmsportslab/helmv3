@@ -313,6 +313,29 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('a refused score stays said until it is entered again and saved', async () => {
+    record.mockImplementation(noSignal);
+    const first = render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(KEPT);
+    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.', code: 'CH-17112' });
+    fireEvent(window, new Event('online'));
+    await screen.findByRole('alert');
+    record.mockReset().mockResolvedValue({ success: false, error: 'Not signed in.' });
+    fireEvent.change(field(), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Not signed in.' })));
+    first.unmount();
+    render(scores);
+    expect(screen.getByRole('alert').textContent).toContain('Your 8/10 wasn’t saved.');
+    record.mockReset().mockResolvedValue({ success: true, id: 'r1' });
+    fireEvent.change(field(), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('a refused make-up marked again and refused again never reads done', async () => {
     complete.mockImplementation(noSignal);
     const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];

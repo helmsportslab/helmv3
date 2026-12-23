@@ -114,6 +114,35 @@ describe('kept scores', () => {
     expect(refusedScores(key)).toHaveLength(1);
   });
 
+  it('two open tabs never send the same score at once', async () => {
+    const held = new Set<string>();
+    const locks = {
+      request: async (name: string, _o: { ifAvailable: true }, run: (lock: object | null) => Promise<unknown>) => {
+        if (held.has(name)) return run(null);
+        held.add(name);
+        try {
+          return await run({});
+        } finally {
+          held.delete(name);
+        }
+      },
+    };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+    try {
+      const key = keptKey('u1', 'pl');
+      keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 });
+      held.add(`${key}`); // the other tab is sending
+      const send = vi.fn(async () => ({ status: 'sent' as const, id: 'r1' }));
+      expect(await sendKeptScores(key, send)).toEqual([]);
+      expect(send).not.toHaveBeenCalled();
+      expect(readKept(key)).toHaveLength(1);
+      held.clear();
+      expect(await sendKeptScores(key, send)).toHaveLength(1);
+      expect(readKept(key)).toEqual([]);
+    } finally {
+      delete (navigator as unknown as { locks?: unknown }).locks;
+    }
+  });
   it('tell no signal from a server failure', () => {
     expect(isNoSignal(new TypeError('Failed to fetch'))).toBe(true);
     expect(isNoSignal(new Error('Load failed'))).toBe(true);
