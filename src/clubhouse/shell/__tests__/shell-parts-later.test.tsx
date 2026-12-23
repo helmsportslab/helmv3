@@ -45,10 +45,11 @@ describe('a shell part that has not arrived', () => {
   });
 
   it('Cmd K says the search didn’t open, and the next press opens it', async () => {
+    const role = 'player' as const;
     render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>
-          <CommandLayer role="player" pathname="/golf/dashboard" userId="u1" teamId="t1" />
+          <CommandLayer role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" />
         </ToastProvider>
       </LazyMotion>,
     );
