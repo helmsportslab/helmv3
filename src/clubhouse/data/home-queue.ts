@@ -6,6 +6,7 @@ import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { chLogServer } from '../lib/track-server';
 import { assignmentsFor, attendanceFor, HUB_TASK_CAP, notAckedFor, overdueTaskCount, replyIsClosed, rsvpCounts, rsvpQueue, taskStatus, unackedPostCount } from './hub';
 import { ymd } from './home-clock';
+import { formatClock } from '../lib/dates';
 import { chipNames } from '../lib/names';
 
 /**
@@ -100,7 +101,6 @@ export async function loadCoachQueue(
     const byId = new Map(events.map((e) => [e.id, e]));
     const labels = chipNames([...members.values()]);
     const roster = [...members].map(([id, name], i) => ({ id, name, label: labels[i]! }));
-    const time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
     return {
       missing: queue.missing,
       events: queue.events.map((q) => {
@@ -113,7 +113,7 @@ export async function loadCoachQueue(
           missing: q.missing,
           title: e.title,
           allDay: !!e.all_day,
-          startLabel: e.all_day ? 'All day' : time.format(new Date(e.start_time)),
+          startLabel: e.all_day ? 'All day' : formatClock(e.start_time, tz),
           awaiting: roster.filter((p) => pending.has(p.id)),
         };
       }),
