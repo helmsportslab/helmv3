@@ -2195,6 +2195,7 @@ describe('Qualifiers · create and edit', () => {
   it('QUAL-C39 once the squad is confirmed the players, rounds and courses show and can’t be changed', () => {
     const locked = wrap(<QualifierForm data={{ ...previewEditForm(), squadLocked: true }} writes={fakeWrites()} />);
     expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(true);
+    expect((document.getElementById('qf-course') as HTMLInputElement).readOnly).toBe(true);
     const players = () => [...document.querySelectorAll<HTMLInputElement>('.ch-qf-players input[type="checkbox"]')];
     expect(players().length).toBeGreaterThan(0);
     expect(players().every((c) => c.disabled)).toBe(true);
@@ -2204,6 +2205,7 @@ describe('Qualifiers · create and edit', () => {
     locked.unmount();
     wrap(<QualifierForm data={previewEditForm()} writes={fakeWrites()} />);
     expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(false);
+    expect((document.getElementById('qf-course') as HTMLInputElement).readOnly).toBe(false);
     expect(players().some((c) => !c.disabled)).toBe(true);
     expect(screen.getAllByRole('button', { name: /course for round/ }).length).toBeGreaterThan(0);
   });

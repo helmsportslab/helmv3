@@ -11,10 +11,11 @@
 -- 1. enter a player, take one out, or change an entry's status;
 -- 2. add, change or take away a round's course;
 -- 3. add, change or take away a coach's pick;
--- 4. change the squad size, the number of picks or the number of rounds.
+-- 4. change the squad size, the number of picks, the number of rounds or the
+--    qualifier's own course, where a round with no course of its own is played.
 -- Everything else goes on as before: scores and standings still update,
 -- confirming and reopening still work, an unchanged save is let through, and
--- deleting a qualifier or an account still takes its rows with it.
+-- deleting a qualifier, an account or a course still clears what points at it.
 --
 -- Not covered: places on score (selection_type 'top_score'). Confirming writes
 -- them just after it sets the state, so only the app checks those.
@@ -53,8 +54,17 @@ BEGIN
   END IF;
 
   -- The qualifier's own row: the trigger's WHEN already says it was and stays
-  -- confirmed, and that its size or rounds changed.
+  -- confirmed, and that its size, rounds or course changed.
   IF TG_TABLE_NAME = 'golf_qualifiers' THEN
+    v_rows := ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)];
+    -- Its course is being deleted, which clears course_id and nothing else.
+    IF v_rows[2]->>'course_id' IS NULL
+      AND (v_rows[1] - 'course_id' - 'updated_at') = (v_rows[2] - 'course_id' - 'updated_at')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.golf_courses AS c WHERE c.id = (v_rows[1]->>'course_id')::uuid
+      ) THEN
+      RETURN NULL;
+    END IF;
     RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
   END IF;
 
@@ -104,8 +114,8 @@ END;
 $$;
 
 COMMENT ON FUNCTION helm_private.golf_confirmed_squad_lock() IS
-'Refuses a change to who is entered, the round courses, the coach''s picks or '
-'the squad size while a qualifier''s squad is confirmed. Reopening is the way '
+'Refuses a change to who is entered, the courses, the coach''s picks, the '
+'rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way '
 'to change them.';
 
 REVOKE ALL ON FUNCTION helm_private.golf_confirmed_squad_lock() FROM public;
@@ -134,7 +144,8 @@ FOR EACH ROW EXECUTE FUNCTION helm_private.golf_confirmed_squad_lock(
 );
 
 CREATE TRIGGER golf_confirmed_squad_lock
-AFTER UPDATE OF selection_slots_total, selection_slots_coach_pick, num_rounds
+AFTER UPDATE OF selection_slots_total, selection_slots_coach_pick, num_rounds,
+course_id, course_name
 ON public.golf_qualifiers
 FOR EACH ROW WHEN (
     old.selection_state = 'selected' AND new.selection_state = 'selected'
@@ -143,6 +154,8 @@ FOR EACH ROW WHEN (
         OR old.selection_slots_coach_pick
         IS DISTINCT FROM new.selection_slots_coach_pick
         OR old.num_rounds IS DISTINCT FROM new.num_rounds
+        OR old.course_id IS DISTINCT FROM new.course_id
+        OR old.course_name IS DISTINCT FROM new.course_name
     )
 )
 EXECUTE FUNCTION helm_private.golf_confirmed_squad_lock();

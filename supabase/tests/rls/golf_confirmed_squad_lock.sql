@@ -1,12 +1,12 @@
 -- Contract for 20261223200000_golf_confirmed_squad_lock.sql (QUAL-C39).
 -- Once a coach confirms a squad, the database refuses a signed-in change to who
--- is entered, the round courses, the coach's picks or the squad size until the
--- squad is reopened. Scores, confirming, reopening, an unchanged save and
--- deleting the qualifier or an account go on as before.
+-- is entered, the courses, the coach's picks, the rounds or the squad size until
+-- the squad is reopened. Scores, confirming, reopening, an unchanged save and
+-- deleting the qualifier, an account or a course go on as before.
 
 BEGIN;
 
-SELECT plan(31);
+SELECT plan(37);
 
 DO $$
 BEGIN
@@ -36,11 +36,14 @@ BEGIN
   SELECT '00000000-0000-0000-0000-0000000c39e1', p.id, 'active'
   FROM public.golf_players AS p WHERE p.last_name = 'Pgtap' AND p.id::text LIKE '%c39a_';
 
+  INSERT INTO public.golf_courses (id, name) VALUES
+    ('00000000-0000-0000-0000-0000000c39f1', 'pgTAP C39 one'),
+    ('00000000-0000-0000-0000-0000000c39f2', 'pgTAP C39 two');
   INSERT INTO public.golf_qualifiers
-    (id, team_id, name, start_date, num_rounds, selection_slots_total, selection_slots_coach_pick, selection_state)
+    (id, team_id, name, start_date, num_rounds, selection_slots_total, selection_slots_coach_pick, selection_state, course_id, course_name)
   VALUES
-    ('00000000-0000-0000-0000-0000000c39d1', '00000000-0000-0000-0000-0000000c39e1', 'pgTAP confirmed', current_date, 2, 2, 1, 'selected'),
-    ('00000000-0000-0000-0000-0000000c39d2', '00000000-0000-0000-0000-0000000c39e1', 'pgTAP open', current_date, 2, 2, 1, 'open');
+    ('00000000-0000-0000-0000-0000000c39d1', '00000000-0000-0000-0000-0000000c39e1', 'pgTAP confirmed', current_date, 2, 2, 1, 'selected', '00000000-0000-0000-0000-0000000c39f1', 'Home course'),
+    ('00000000-0000-0000-0000-0000000c39d2', '00000000-0000-0000-0000-0000000c39e1', 'pgTAP open', current_date, 2, 2, 1, 'open', '00000000-0000-0000-0000-0000000c39f2', 'Home course');
   -- No signed-in user here: a server job or the demo may still write a
   -- confirmed qualifier whole.
   INSERT INTO public.golf_qualifier_entries (qualifier_id, player_id, status)
@@ -128,11 +131,23 @@ SELECT throws_ok(
   $$UPDATE public.golf_qualifiers SET num_rounds = 3 WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
   '55000', 'The squad is confirmed. Reopen the squad first.', 'confirmed: the number of rounds stays'
 );
+SELECT throws_ok(
+  $$UPDATE public.golf_qualifiers SET course_name = 'Other course' WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
+  '55000', 'The squad is confirmed. Reopen the squad first.', 'confirmed: the qualifier''s own course stays'
+);
+SELECT throws_ok(
+  $$UPDATE public.golf_qualifiers SET course_id = '00000000-0000-0000-0000-0000000c39f2' WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
+  '55000', 'The squad is confirmed. Reopen the squad first.', 'confirmed: the course it points at stays'
+);
+SELECT throws_ok(
+  $$UPDATE public.golf_qualifiers SET course_id = NULL WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
+  '55000', 'The squad is confirmed. Reopen the squad first.', 'confirmed: its course can''t be cleared by hand'
+);
 
 -- Confirmed: goes on as before ----------------------------------------------
 
 SELECT lives_ok(
-  $$UPDATE public.golf_qualifiers SET name = 'pgTAP renamed', num_rounds = 2 WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
+  $$UPDATE public.golf_qualifiers SET name = 'pgTAP renamed', num_rounds = 2, course_name = 'Home course' WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
   'confirmed: the name and dates can still be edited'
 );
 SELECT lives_ok(
@@ -176,6 +191,10 @@ SELECT lives_ok(
   'a confirmed squad can be reopened'
 );
 SELECT lives_ok(
+  $$UPDATE public.golf_qualifiers SET course_name = 'Other course' WHERE id = '00000000-0000-0000-0000-0000000c39d1'$$,
+  'reopened: the qualifier''s own course can change'
+);
+SELECT lives_ok(
   $$DELETE FROM public.golf_qualifier_entries WHERE qualifier_id = '00000000-0000-0000-0000-0000000c39d1' AND player_id = '00000000-0000-0000-0000-0000000c39a3'$$,
   'reopened: a player can be taken out'
 );
@@ -190,6 +209,14 @@ RESET ROLE;
 SELECT lives_ok(
   $$DELETE FROM public.golf_players WHERE id = '00000000-0000-0000-0000-0000000c39a4'$$,
   'a player''s own row can go while their squad is confirmed'
+);
+SELECT lives_ok(
+  $$DELETE FROM public.golf_courses WHERE id = '00000000-0000-0000-0000-0000000c39f2'$$,
+  'a course can go while a confirmed qualifier points at it'
+);
+SELECT is(
+  (SELECT course_name || coalesce(course_id::text, '') FROM public.golf_qualifiers WHERE id = '00000000-0000-0000-0000-0000000c39d2'),
+  'Home course', 'and the qualifier keeps its course by name'
 );
 SET LOCAL ROLE authenticated;
 SELECT lives_ok(

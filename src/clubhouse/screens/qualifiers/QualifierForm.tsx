@@ -547,7 +547,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   <label htmlFor="qf-course" className="ch-field__label">
                     Course <span className="ch-field__opt">Optional</span>
                   </label>
-                  <Input kind="text" enterKeyHint="done" id="qf-course" className="ch-input" value={v.course} onChange={(e) => set('course', e.target.value)} placeholder="e.g. Finley GC" maxLength={200} />
+                  <Input kind="text" enterKeyHint="done" id="qf-course" className="ch-input" value={v.course} readOnly={data.squadLocked} onChange={(e) => set('course', e.target.value)} placeholder="e.g. Finley GC" maxLength={200} />
                 </div>
                 <RoundCourses rounds={rounds} courses={courses} fallback={v.course.trim() || null} failed={editing && data.coursesError} locked={data.squadLocked} onPick={setPicking} onClear={clearCourse} />
                 <CountBestField

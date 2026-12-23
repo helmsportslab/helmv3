@@ -489,6 +489,7 @@ export async function getQualifierRoundCourses(
 ): Promise<QualifierRoundCourse[]> {
   return observedGetQualifierRoundCourses(qualifierId);
 }
+const SQUAD_CONFIRMED = 'The squad is confirmed. Reopen the squad first.';
 type StoredRoundCourse = { round_number: number; course_id: string | null; course_name: string | null; tee_id: string | null };
 
 /**
@@ -564,7 +565,7 @@ async function setQualifierRoundCoursesImpl(
           const was = have.get(rc.roundNumber);
           return (was?.course_id ?? null) !== (rc.courseId ?? null) || (was?.course_name ?? null) !== (rc.courseName ?? null) || (was?.tee_id ?? null) !== (rc.teeId ?? null);
         });
-      if (changed) return { success: false, error: 'The squad is confirmed. Reopen the squad first.' };
+      if (changed) return { success: false, error: SQUAD_CONFIRMED };
       return { success: true, data: undefined };
     }
 
@@ -821,7 +822,7 @@ async function updateGolfQualifierDetailsImpl(
     // 2026-12-02, P2 9: an organisation match let another team's coach through).
     const { data: qualifier, error: qualifierError } = await supabase
       .from('golf_qualifiers')
-      .select('team_id')
+      .select('team_id, selection_state, course_name')
       .eq('id', qualifierId)
       .maybeSingle();
 
@@ -835,12 +836,20 @@ async function updateGolfQualifierDetailsImpl(
         : { success: false, error: 'Unauthorized' };
     }
 
+    // QUAL-C39: a round with no course of its own is played at the qualifier's, so that course is fixed under a confirmed
+    // squad too. The edit form sends it with every save: the same course is left out, and the rest of the save goes on.
+    let courseName = validatedData.courseName;
+    if (courseName !== undefined && qualifier.selection_state === 'selected') {
+      if ((courseName?.trim() || null) !== (qualifier.course_name?.trim() || null)) return { success: false, error: SQUAD_CONFIRMED };
+      courseName = undefined;
+    }
+
     // Only write fields the caller actually sent — undefined keys stay
     // untouched, an explicit null clears the column.
     const updateData: Database['public']['Tables']['golf_qualifiers']['Update'] = {};
     if (validatedData.name !== undefined) updateData.name = validatedData.name;
     if (validatedData.description !== undefined) updateData.description = validatedData.description;
-    if (validatedData.courseName !== undefined) updateData.course_name = validatedData.courseName;
+    if (courseName !== undefined) updateData.course_name = courseName;
     if (validatedData.rules !== undefined) updateData.rules = validatedData.rules;
     if (validatedData.entryDeadline !== undefined) updateData.entry_deadline = validatedData.entryDeadline;
     if (validatedData.startDate !== undefined) updateData.start_date = validatedData.startDate;
@@ -870,7 +879,8 @@ async function updateGolfQualifierDetailsImpl(
       .select('id');
 
     if (error) {
-      return { success: false, error: 'Failed to update qualifier. Please try again.' };
+      // 55000: the squad was confirmed between the check above and this write.
+      return { success: false, error: error.code === '55000' ? SQUAD_CONFIRMED : 'Failed to update qualifier. Please try again.' };
     }
 
     if (!updatedRows || updatedRows.length === 0) {
