@@ -6,6 +6,7 @@
  * out from under the top page on the board's first view (arrival.ts).
  */
 import type { ChTeamHub } from '../../../../data/hub';
+import { pluralWord } from '../../../../lib/plural';
 import { HubFigure } from '../../next/HubFigure';
 import { useBoardArrival } from '../arrival';
 import { fileBadge, filesNewestFirst, filesWord } from '../board-model';
@@ -54,7 +55,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
         </span>
       </div>
       <p className="ch-sl-docs__n ch-num ch-sl-phone-only">
-        <HubFigure value={files.length} slips={{ tile: 5, first }} /> {files.length === 1 ? 'file' : 'files'}
+        <HubFigure value={files.length} slips={{ tile: 5, first }} /> {pluralWord(files.length, 'file')}
       </p>
     </Tile>
   );

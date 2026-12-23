@@ -4,7 +4,7 @@
  */
 import type { ChHubAnnouncement, ChHubDay, ChHubFile, ChHubTask, ChHubTrip, ChTeamHub } from '../../../data/hub';
 import type { ChHubRound } from '../../../data/hub-rounds-shape';
-import { formatSigned, formatToPar, MINUS } from '../../../lib/format';
+import { changeTone, formatSigned, formatToPar, MINUS } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -34,6 +34,8 @@ export interface SlipView {
   sg: string;
   /** The sign of the strokes gained, for its colour and its bar. */
   sgSign: -1 | 0 | 1;
+  /** `is-gain` for a gain that shows (changeTone), else none: a loss and a figure that rounds to zero stay plain. */
+  sgTone: '' | 'is-gain';
   /** A round with neither a strip nor a greens count: it says so where the strip goes. */
   asTotal: boolean;
   posted: string;
@@ -54,6 +56,7 @@ export function slipView(r: ChHubRound, coach: boolean): SlipView {
     putts: r.putts == null ? '—' : String(r.putts),
     sg: r.sg == null ? '—' : formatSigned(r.sg, 1),
     sgSign: r.sg == null || Math.abs(r.sg) < 0.05 ? 0 : r.sg > 0 ? 1 : -1,
+    sgTone: changeTone(r.sg, false) === 'is-gain' ? 'is-gain' : '',
     asTotal: r.greensStrip == null && r.greens == null,
     posted: r.posted == null ? '—' : String(r.posted),
   };

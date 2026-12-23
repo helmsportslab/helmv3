@@ -79,7 +79,7 @@ export function Tile({
             {title}
           </button>
         </h2>
-        {aside ? <span className={'ch-sl-aside' + (asideEnd ? ' is-end' : '')}>{aside}</span> : null}
+        {aside ? <span className={'ch-sl-aside ch-num' + (asideEnd ? ' is-end' : '')}>{aside}</span> : null}
         {chevron ? <Icon icon={ChevronRight} size={18} className="ch-sl-chev" /> : null}
       </div>
       {children}

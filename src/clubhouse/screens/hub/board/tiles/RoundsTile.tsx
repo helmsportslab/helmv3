@@ -13,29 +13,30 @@ import { formatToPar } from '../../../../lib/format';
 import { Icon } from '../../../../ui/Icon';
 import { rebuiltHref } from '../../../../shell/nav';
 import { HubCoin } from '../../next/cards';
-import { useHubCountUp } from '../../next/HubFigure';
+import { HubFigure } from '../../next/HubFigure';
 import { useBoardArrival } from '../arrival';
 import { slipView, type SlipView } from '../board-model';
 import { GreensStrip } from '../GreensStrip';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
-/** The score to par, counted: the sign and E are drawn, the number counts (RD-003). The full text is its name from the first frame. */
+/** The score to par: the sign and E are drawn, the number counts (RD-003). The full text is its name from the first frame. */
 export function SlipScore({ toPar, under, tile }: { toPar: number | null; under: boolean; tile: number }) {
   const { first } = useBoardArrival();
-  const abs = Math.abs(toPar ?? 0);
-  const shown = useHubCountUp(abs, 0, { tile, first });
   if (toPar == null) return <span className="ch-sl-par ch-num">—</span>;
   const sign = toPar === 0 ? '' : toPar < 0 ? '−' : '+';
   return (
     <span className={'ch-sl-par ch-num' + (under ? ' is-under' : '')} role="img" aria-label={formatToPar(toPar)}>
-      <span aria-hidden="true">{toPar === 0 ? 'E' : `${sign}${shown}`}</span>
+      <span aria-hidden="true">
+        {toPar === 0 ? 'E' : sign}
+        {toPar === 0 ? null : <HubFigure value={Math.abs(toPar)} slips={{ tile, first }} />}
+      </span>
     </span>
   );
 }
 
 function Slip({ r, coach, tile }: { r: ChHubRound; coach: boolean; tile: number }) {
   const v: SlipView = slipView(r, coach);
-  const strokes = useStrokes(r.score, tile);
+  const { first } = useBoardArrival();
   return (
     <div className="ch-sl-slip">
       <div className="ch-sl-slip__main">
@@ -51,7 +52,7 @@ function Slip({ r, coach, tile }: { r: ChHubRound; coach: boolean; tile: number 
           <SlipScore toPar={r.toPar} under={v.under} tile={tile} />
           {v.strokes ? (
             <span className="ch-sl-slip__strokes ch-num" role="img" aria-label={v.strokes}>
-              <b aria-hidden="true">{strokes}</b>
+              <b aria-hidden="true">{r.score == null ? v.strokes : <HubFigure value={r.score} slips={{ tile, first }} />}</b>
               <span aria-hidden="true">strokes</span>
             </span>
           ) : null}
@@ -75,7 +76,7 @@ function Slip({ r, coach, tile }: { r: ChHubRound; coach: boolean; tile: number 
         {v.sg !== '—' ? (
           <div>
             <dt>Strokes gained</dt>
-            <dd className={'ch-num' + (v.sgSign > 0 ? ' is-gain' : '')}>{v.sg}</dd>
+            <dd className={'ch-num' + (v.sgTone ? ` ${v.sgTone}` : '')}>{v.sg}</dd>
           </div>
         ) : null}
         {v.posted !== '—' ? (
@@ -87,12 +88,6 @@ function Slip({ r, coach, tile }: { r: ChHubRound; coach: boolean; tile: number 
       </dl>
     </div>
   );
-}
-
-/** The strokes, counted with the score (RD-003: "the hero's score to par and strokes"). */
-function useStrokes(score: number | null, tile: number): number {
-  const { first } = useBoardArrival();
-  return useHubCountUp(score ?? 0, 0, { tile, first });
 }
 
 export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub['rounds']; role: ChTeamHub['role']; covered: boolean; open: OpenTile }) {
