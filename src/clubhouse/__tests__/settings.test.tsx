@@ -105,6 +105,9 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
       invite: vi.fn(() => Promise.resolve({ success: true, data: { token: 't', code: 'STAFF7QX', role: 'coach' as const, hours: 72 } })),
       approve: vi.fn(okw),
       decline: vi.fn(okw),
+      change: vi.fn(okw),
+      openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+      cancelInvite: vi.fn(okw),
     },
     ...over,
   };
@@ -1491,6 +1494,9 @@ describe('Settings · Team · the coaching staff', () => {
       invite: vi.fn<ChStaffWrites['invite']>(() => refused('Only a head coach of this team can invite staff.')),
       approve: vi.fn<ChStaffWrites['approve']>(() => refused('Only a head coach of this team can do that.')),
       decline: vi.fn<ChStaffWrites['decline']>(() => refused('We could not decline that request.')),
+      change: vi.fn(okw),
+      openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+      cancelInvite: vi.fn(okw),
     };
     setup({ section: 'team', writes: { staff } });
     await expectCode('CH-8213', /Requests didn’t load/);

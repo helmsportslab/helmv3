@@ -25,15 +25,18 @@ import {
   pendingCoachName,
   ROUTING_GROUPS,
   ROUTING_LABEL,
+  staffMemberName,
   type ChCoachHelmSettings,
   type ChDevice,
   type ChMembership,
+  type ChOpenStaffInvite,
   type ChNativePush,
   type ChPendingCoach,
   type ChResult,
   type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
+  type ChStaffChange,
   type ChStaffInvite,
   type ChStaffMember,
   type ChStaffRole,
@@ -424,11 +427,35 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
     code: 'CH-8027',
     destructive: true,
   }));
+  const change = useAction(
+    'settings.changeStaff',
+    async (m: ChStaffMember, to: ChStaffChange) => {
+      setBusyId(m.coachId);
+      try {
+        const r = await staff.change(m.coachId, to);
+        if (landed(r)) setMembers((ms) => (ms ? (to === 'remove' ? ms.filter((x) => x.coachId !== m.coachId) : ms.map((x) => (x.coachId === m.coachId ? { ...x, role: to === 'head' ? 'head_coach' : 'assistant_coach' } : x))) : ms));
+        // Read again either way: a refusal usually means another head coach changed the staff first.
+        setReads((n) => n + 1);
+        return r;
+      } finally {
+        setBusyId(null);
+      }
+    },
+    (m: ChStaffMember, to: ChStaffChange) => {
+      const name = staffMemberName(m);
+      if (to === 'remove') return { done: `${name} is off the staff`, failed: `Couldn’t remove ${name}`, code: 'CH-8034', destructive: true };
+      return { done: `${name} is now ${to === 'head' ? 'a head coach' : 'an assistant coach'}`, failed: `Couldn’t change ${name}’s role`, code: 'CH-8033' };
+    },
+  );
   return {
     members,
     membersFailed,
     requests,
     requestsFailed,
+    /** A known head coach, who can change the others and see the open invites; `reads` counts the reads, so what hangs off the staff follows them. */
+    isHead: me?.role === 'head_coach',
+    reads,
+    change,
     /** A known assistant: the server would refuse an invite, so the card isn't offered. Unknown (no read) still offers it. */
     isAssistant: !!me && me.role !== 'head_coach',
     approve,
@@ -439,19 +466,61 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
 }
 
 /** A staff invite: pick what it grants, make it, then copy or share the code and the link. The server says who may (a head coach). */
-export function useStaffInvite(staff: ChStaffWrites) {
+export function useStaffInvite(staff: ChStaffWrites, { isHead, reads }: { isHead: boolean; reads: number }) {
   const [role, setRole] = useState<ChStaffRole>('coach');
   const [made, setMade] = useState<(ChStaffInvite & { link: string }) | null>(null);
   // Read after mount: the server has no navigator, and a mismatch would break hydration.
   const canShare = useCanShare();
   const toast = useToast();
+  // The invites that still work, for a head coach: read once the staff says they are one, and again when it changes (a
+  // coach who leaves takes theirs along), when one is made, and on Try again.
+  const [open, setOpen] = useState<ChOpenStaffInvite[]>([]);
+  const [openFailed, setOpenFailed] = useState(false);
+  const [openReads, setOpenReads] = useState(0);
+  const source = useRef(staff);
+  source.current = staff;
+  useEffect(() => {
+    if (!isHead) return;
+    let live = true;
+    void (async () => {
+      let r: ChResult<ChOpenStaffInvite[]>;
+      try {
+        r = await source.current.openInvites();
+      } catch (err) {
+        r = { success: false, error: err instanceof Error ? err.message : undefined };
+      }
+      if (!live) return;
+      const read = landed(r);
+      setOpenFailed(!read);
+      if (read) setOpen(r.data ?? []);
+      else chReport(new Error(r.error || 'open invites read failed'), { surface: 'settings.staffInvite', action: 'open', severity: 'low' });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [isHead, reads, openReads]);
+  const cancel = useAction(
+    'settings.cancelStaffInvite',
+    async (code: string) => {
+      const r = await staff.cancelInvite(code);
+      if (landed(r)) {
+        setOpen((is) => is.filter((i) => i.code !== code));
+        setMade((m) => (m?.code === code ? null : m));
+      } else setOpenReads((n) => n + 1);
+      return r;
+    },
+    (code: string) => ({ done: `Invite ${code} is cancelled`, failed: `Couldn’t cancel invite ${code}`, code: 'CH-8035', destructive: true }),
+  );
   // The one on screen goes first, so a refusal never leaves a code for another role showing.
   const create = useAction(
     'settings.createStaffInvite',
     async (r: ChStaffRole) => {
       setMade(null);
       const res = await staff.invite(r);
-      if (landed(res) && res.data) setMade({ ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` });
+      if (landed(res) && res.data) {
+        setMade({ ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` });
+        setOpenReads((n) => n + 1);
+      }
       return res;
     },
     (r: ChStaffRole) => ({ done: '', failed: `Couldn’t make the ${r === 'admin' ? 'program admin' : 'assistant coach'} invite`, code: 'CH-8028' }),
@@ -476,7 +545,7 @@ export function useStaffInvite(staff: ChStaffWrites) {
       chReport(err, { surface: 'settings.staffInvite', action: 'share', severity: 'low' }),
     );
   };
-  return { role, setRole, made, canShare, create, copy, share };
+  return { role, setRole, made, canShare, create, copy, share, open: isHead ? open : [], openFailed: isHead && openFailed, cancel, retryOpen: () => setOpenReads((n) => n + 1) };
 }
 
 /** Where a player goes on with an open round. */

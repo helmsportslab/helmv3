@@ -35,13 +35,13 @@ import { createHmac, createHash, timingSafeEqual, randomBytes } from 'crypto';
  * and reusing a credential as a signing key couples two rotations that should
  * stay independent. The derivation is one-way either way.
  *
- * KNOWN LIMIT — deliberately accepted
- * -----------------------------------
- * The token is bearer, expiry-bounded, and NOT single-use: anyone the link is
- * forwarded to can redeem it until it expires. That is the same trade every
- * emailed invite link makes, and it is bounded to 72 hours. Making it strictly
- * single-use needs a redemption table; if that becomes necessary, store the
- * nonce (`n`) below and reject a replay.
+ * SINGLE USE
+ * ----------
+ * The token is bearer and expiry-bounded, and it works once: using it, or a
+ * head coach cancelling it, writes its nonce (`n`) to
+ * golf_staff_invite_redemptions, and a nonce already there is refused. The
+ * database reads the same `n` when it stops a removed coach's invites
+ * (helm_private.golf_staff_invite_nonce), so keep its name and place.
  */
 
 /** Invites expire 72h after minting. */

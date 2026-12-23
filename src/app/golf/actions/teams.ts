@@ -2481,7 +2481,7 @@ async function redeemStaffInviteImpl(
     if (claimError.code === '23505') {
       return {
         success: false,
-        error: 'That invitation has already been used. Ask your head coach for a new one.',
+        error: 'That invitation has already been used or was cancelled. Ask your head coach for a new one.',
       };
     }
     await logServerError(
@@ -2716,7 +2716,7 @@ async function previewStaffInviteImpl(token: string): Promise<PreviewStaffInvite
       'warning',
     );
   } else if (claimed) {
-    return { valid: false, error: 'That invitation has already been used. Ask your head coach for a new one.' };
+    return { valid: false, error: 'That invitation has already been used or was cancelled. Ask your head coach for a new one.' };
   }
 
   const [teamResult, orgResult] = await Promise.all([
@@ -3228,4 +3228,235 @@ export async function declinePendingAssistantCoach(
   teamId: string,
 ): Promise<{ success: boolean; error?: string }> {
   return observedDeclinePendingAssistantCoach(coachId, teamId);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Changing the staff: a coach's role, taking one off, and open invites        */
+/* -------------------------------------------------------------------------- */
+
+const STAFF_CHANGE_NOT_READY = "Changing the staff isn't ready yet. Nothing was changed.";
+
+/** What the database says when it refuses a staff change (20261223235000_golf_staff_changes.sql), in the coach's words. */
+function staffChangeRefusal(error: { code?: string; message?: string }): string | null {
+  if (error.code === 'PGRST202' || error.code === '42883') return STAFF_CHANGE_NOT_READY;
+  if (error.message?.includes('staff_change_self')) return "You can't change your own place on the staff. Another head coach can.";
+  if (error.message?.includes('staff_change_forbidden')) return 'Only a head coach of this team can do that.';
+  if (error.message?.includes('staff_change_not_on_staff')) return "They're no longer on this team's staff.";
+  return null;
+}
+
+/**
+ * Both changes run as the signed-in coach: the database checks who they are, after waiting its turn, so two head coaches
+ * who remove each other at once can't leave a team with none. The team's other coaches are told once it has happened.
+ */
+async function changeStaff(
+  teamId: string,
+  coachId: string,
+  change: { fn: 'golf_team_set_coach_role'; role: 'head_coach' | 'assistant_coach' } | { fn: 'golf_team_remove_coach' },
+  action: string,
+): Promise<{ success: boolean; error?: string }> {
+  const gate = await requireHeadCoachOfTeam(teamId);
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const where = { action, featureArea: 'teams' };
+  const admin = createAdminClient();
+  // Read first: once off the staff, nothing ties them to this team.
+  const [who, team] = await Promise.all([
+    admin.from('golf_coaches').select('user_id, full_name').eq('id', coachId).maybeSingle(),
+    admin.from('golf_teams').select('name').eq('id', teamId).maybeSingle(),
+  ]);
+  for (const read of [who, team]) {
+    if (read.error) await logServerError(`staff change: name read failed: ${describeError(read.error)}`, where, 'warning');
+  }
+
+  const supabase = await createClient();
+  // Not in the generated types until 20261223235000 is applied.
+  const call = supabase as unknown as {
+    rpc: (name: string, args: Record<string, string>) => PromiseLike<{ error: { code?: string; message?: string } | null }>;
+  };
+  const { error } = await call.rpc(change.fn, {
+    p_team_id: teamId,
+    p_coach_id: coachId,
+    ...(change.fn === 'golf_team_set_coach_role' ? { p_role: change.role } : {}),
+  });
+  if (error) {
+    const refusal = staffChangeRefusal(error);
+    if (refusal) return { success: false, error: refusal };
+    await logServerError(`staff change failed: ${describeError(error)}`, where);
+    return { success: false, error: 'That didn’t go through. Check the staff list, then try again.' };
+  }
+
+  const name = who.data?.full_name?.trim() || 'A coach';
+  const teamName = team.data?.name ?? 'your team';
+  const removed = change.fn === 'golf_team_remove_coach';
+  await tellOtherCoaches(admin, {
+    team: { id: teamId, name: teamName },
+    except: [gate.userId, ...(removed && who.data?.user_id ? [who.data.user_id] : [])],
+    title: removed ? 'A coach left the staff' : 'Staff role changed',
+    body: removed
+      ? `${name} is no longer on the staff of ${teamName}.`
+      : `${name} is now ${change.role === 'head_coach' ? 'a head coach' : 'an assistant coach'} of ${teamName}.`,
+    action,
+  });
+
+  revalidatePath('/golf/dashboard/settings');
+  revalidatePath('/golf/dashboard');
+  return { success: true };
+}
+
+async function setTeamCoachRoleImpl(
+  coachId: string,
+  teamId: string,
+  role: 'head_coach' | 'assistant_coach',
+): Promise<{ success: boolean; error?: string }> {
+  if (role !== 'head_coach' && role !== 'assistant_coach') return { success: false, error: 'Unknown role' };
+  return changeStaff(teamId, coachId, { fn: 'golf_team_set_coach_role', role }, 'teams.setTeamCoachRole');
+}
+
+const observedSetTeamCoachRole = withAdminObserved(
+  'setTeamCoachRole',
+  { sport: 'golf', feature: 'join_team_flow', demoSafe: true },
+  setTeamCoachRoleImpl,
+);
+
+/** A head coach makes another coach of the team a head coach or an assistant. */
+export async function setTeamCoachRole(
+  coachId: string,
+  teamId: string,
+  role: 'head_coach' | 'assistant_coach',
+): Promise<{ success: boolean; error?: string }> {
+  return observedSetTeamCoachRole(coachId, teamId, role);
+}
+
+async function removeTeamCoachImpl(coachId: string, teamId: string): Promise<{ success: boolean; error?: string }> {
+  return changeStaff(teamId, coachId, { fn: 'golf_team_remove_coach' }, 'teams.removeTeamCoach');
+}
+
+const observedRemoveTeamCoach = withAdminObserved(
+  'removeTeamCoach',
+  { sport: 'golf', feature: 'join_team_flow', demoSafe: true },
+  removeTeamCoachImpl,
+);
+
+/** A head coach takes another coach off the team's staff. Nothing that coach added is deleted. */
+export async function removeTeamCoach(coachId: string, teamId: string): Promise<{ success: boolean; error?: string }> {
+  return observedRemoveTeamCoach(coachId, teamId);
+}
+
+export interface OpenStaffInvite {
+  code: string;
+  role: StaffInviteRole;
+  expiresAt: string;
+}
+
+async function listOpenStaffInvitesImpl(
+  teamId: string,
+): Promise<{ success: boolean; error?: string; invites?: OpenStaffInvite[] }> {
+  const gate = await requireHeadCoachOfTeam(teamId);
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const where = { action: 'teams.listOpenStaffInvites', featureArea: 'teams' };
+  const failed = { success: false, error: 'Could not load the open invites. Please try again.' };
+  const admin = createAdminClient();
+  const { data: rows, error } = await admin
+    .from('golf_staff_invite_codes')
+    .select('code, token, role, expires_at')
+    .eq('team_id', teamId)
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false });
+  if (error) {
+    await logServerError(`open staff invites read failed: ${describeError(error)}`, where, 'warning');
+    return failed;
+  }
+
+  // The token stays here: the code is all a coach needs to tell their invites apart.
+  const open = (rows ?? []).flatMap((row) => {
+    const verified = verifyStaffInvite(row.token);
+    return verified.ok ? [{ nonce: verified.payload.n, invite: { code: row.code, role: verified.payload.r, expiresAt: row.expires_at } }] : [];
+  });
+  if (open.length === 0) return { success: true, invites: [] };
+
+  const { data: spent, error: spentError } = await admin
+    .from('golf_staff_invite_redemptions')
+    .select('nonce')
+    .in('nonce', open.map((o) => o.nonce));
+  if (spentError) {
+    await logServerError(`staff invite redemptions read failed: ${describeError(spentError)}`, where, 'warning');
+    return failed;
+  }
+  const used = new Set((spent ?? []).map((r) => r.nonce));
+  return { success: true, invites: open.filter((o) => !used.has(o.nonce)).map((o) => o.invite) };
+}
+
+const observedListOpenStaffInvites = withAdminObserved(
+  'listOpenStaffInvites',
+  { sport: 'golf', feature: 'join_team_flow', observeSoftFailures: false },
+  listOpenStaffInvitesImpl,
+);
+
+/** The team's staff invites that still work: not used, not cancelled, not run out. Head coach only. */
+export async function listOpenStaffInvites(
+  teamId: string,
+): Promise<{ success: boolean; error?: string; invites?: OpenStaffInvite[] }> {
+  return observedListOpenStaffInvites(teamId);
+}
+
+async function cancelStaffInviteImpl(code: string, teamId: string): Promise<{ success: boolean; error?: string }> {
+  const gate = await requireHeadCoachOfTeam(teamId);
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const where = { action: 'teams.cancelStaffInvite', featureArea: 'teams' };
+  const admin = createAdminClient();
+  const { data: row, error } = await admin
+    .from('golf_staff_invite_codes')
+    .select('token')
+    .eq('code', code)
+    .eq('team_id', teamId)
+    .maybeSingle();
+  if (error) {
+    await logServerError(`cancel staff invite: read failed: ${describeError(error)}`, where, 'warning');
+    return { success: false, error: 'The invite still works. Please try again.' };
+  }
+  if (!row) return { success: false, error: 'That invite is not one of this team\'s.' };
+
+  const verified = verifyStaffInvite(row.token);
+  // Run out already: there is nothing left to stop.
+  if (!verified.ok && verified.reason === 'expired') return { success: true };
+  if (!verified.ok) return { success: false, error: 'Staff invites are unavailable right now.' };
+
+  // Spent, with nobody written down as having used it: the code and the link both check this before they let anyone in.
+  const { error: spendError } = await admin.from('golf_staff_invite_redemptions').insert({
+    nonce: verified.payload.n,
+    team_id: verified.payload.t,
+    organization_id: verified.payload.o,
+    role: verified.payload.r,
+  });
+  if (spendError?.code === '23505') {
+    const { data: spent, error: spentError } = await admin
+      .from('golf_staff_invite_redemptions')
+      .select('redeemed_by')
+      .eq('nonce', verified.payload.n)
+      .maybeSingle();
+    if (spentError) await logServerError(`cancel staff invite: redemption read failed: ${describeError(spentError)}`, where, 'warning');
+    // Cancelled twice is cancelled; used is not, and the head coach has to know someone got in.
+    if (spent && !spent.redeemed_by) return { success: true };
+    return { success: false, error: 'Someone already joined with it. Check your coaching staff.' };
+  }
+  if (spendError) {
+    await logServerError(`cancel staff invite failed: ${describeError(spendError)}`, where);
+    return { success: false, error: 'The invite still works. Please try again.' };
+  }
+  revalidatePath('/golf/dashboard/settings');
+  return { success: true };
+}
+
+const observedCancelStaffInvite = withAdminObserved(
+  'cancelStaffInvite',
+  { sport: 'golf', feature: 'join_team_flow', demoSafe: true },
+  cancelStaffInviteImpl,
+);
+
+/** A head coach stops one of the team's open staff invites: its code and its link stop working. */
+export async function cancelStaffInvite(code: string, teamId: string): Promise<{ success: boolean; error?: string }> {
+  return observedCancelStaffInvite(code, teamId);
 }

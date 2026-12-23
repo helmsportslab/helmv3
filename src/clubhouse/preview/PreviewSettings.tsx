@@ -80,6 +80,9 @@ export function PreviewSettings({ state, section }: { state?: string; section?: 
         invite: (role) => wait(state === 'failwrites' ? { success: false, error: 'Only a head coach of this team can invite staff.' } : { success: true, data: { token: 'preview-token', code: 'STAFF7QX', role, hours: 72 } }),
         approve: r,
         decline: r,
+        change: r,
+        openInvites: () => wait(state === 'failed' ? { success: false, error: 'preview' } : { success: true, data: [{ code: 'STAFF7QX', role: 'coach', hoursLeft: 38 }] }),
+        cancelInvite: r,
       },
     };
   }, [state]);

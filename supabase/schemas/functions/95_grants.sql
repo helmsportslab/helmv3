@@ -2058,3 +2058,11 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "
 
 REVOKE ALL ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_staff_change_gate"("p_team_id" "uuid", "p_coach_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_staff_invite_nonce"("p_token" "text") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_staff_invites_stop"("p_team_id" "uuid", "p_coach_id" "uuid", "p_program" boolean) FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "public"."golf_team_set_coach_role"("p_team_id" "uuid", "p_coach_id" "uuid", "p_role" "text") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_set_coach_role"("p_team_id" "uuid", "p_coach_id" "uuid", "p_role" "text") TO "authenticated", "service_role";
+REVOKE ALL ON FUNCTION "public"."golf_team_remove_coach"("p_team_id" "uuid", "p_coach_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_remove_coach"("p_team_id" "uuid", "p_coach_id" "uuid") TO "authenticated", "service_role";

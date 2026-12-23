@@ -58,6 +58,9 @@ function makeWrites(): ChSettingsWrites {
       invite: vi.fn(() => Promise.resolve({ success: true, data: { token: 't', code: 'STAFF7QX', role: 'coach' as const, hours: 72 } })),
       approve: vi.fn(okw),
       decline: vi.fn(okw),
+      change: vi.fn(okw),
+      openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+      cancelInvite: vi.fn(okw),
     },
   };
 }

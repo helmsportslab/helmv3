@@ -1,13 +1,30 @@
 'use client';
 
-import { Copy, Link2, Share, UserMinus, UserPlus } from 'lucide-react';
+import { Copy, Ellipsis, Link2, Share, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '../../ui/Badge';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
+import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
-import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, staffRoleLabel, STAFF_ROLE_HELP, STAFF_ROLE_OPTIONS, type ChPendingCoach, type ChSettingsWrites } from './model';
+import {
+  DECLINE_NOTE,
+  distinctStaffTitle,
+  openInviteNote,
+  pendingCoachName,
+  staffChangeAsk,
+  staffChanges,
+  staffInviteNote,
+  staffMemberName,
+  staffRoleLabel,
+  STAFF_ROLE_HELP,
+  STAFF_ROLE_OPTIONS,
+  type ChPendingCoach,
+  type ChSettingsWrites,
+  type ChStaffChange,
+  type ChStaffMember,
+} from './model';
 import { useCoachingStaff, useStaffInvite } from './hooks';
 import { Card, Row } from './parts';
 import { ListPresence } from '../../ui/ListPresence';
@@ -19,11 +36,14 @@ import { ListPresence } from '../../ui/ListPresence';
  */
 export function StaffCards({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
-  const invite = useStaffInvite(writes.staff);
+  const invite = useStaffInvite(writes.staff, staff);
   const { members, membersFailed, requests, requestsFailed } = staff;
   const deciding = staff.approve.pending || staff.decline.pending;
   // Decline sits beside Approve, so it asks first (CH-8511); Approve does not.
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
+  // A role change and a removal ask first (CH-8516).
+  const [asking, setAsking] = useState<{ m: ChStaffMember; to: ChStaffChange } | null>(null);
+  const ask = asking && staffChangeAsk(asking.m, asking.to);
   return (
     <>
       {!members && membersFailed && (
@@ -33,14 +53,23 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
       )}
       {members && members.length > 0 && (
         <Card id="set-staff" title="Coaching staff" description="Everyone with coaching access to this team.">
+          <ListPresence>
           {members.map((m) => {
             const label = staffRoleLabel(m.role);
             return (
               <Row key={m.coachId} label={m.fullName?.trim() || '—'} help={distinctStaffTitle(m.title, label)}>
                 <Badge tone={m.role === 'head_coach' ? 'accent' : 'neutral'}>{label}</Badge>
+                {staff.isHead && m.coachId !== coachId && (
+                  <Menu
+                    label={`Change ${staffMemberName(m)}`}
+                    items={staffChanges(m).map((c) => ({ label: c.label, danger: c.to === 'remove', onSelect: () => setAsking({ m, to: c.to }) }))}
+                    trigger={(t) => <IconButton data-ctl="CTL-P008-133" size="sm" icon={Ellipsis} label={`Change ${staffMemberName(m)}`} busy={staff.change.pending && staff.busyId === m.coachId} disabled={staff.change.pending} menu={t} onClick={t.onClick} />}
+                  />
+                )}
               </Row>
             );
           })}
+          </ListPresence>
         </Card>
       )}
       {requestsFailed ? (
@@ -96,6 +125,32 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
           </>
         }
       />
+      <Modal
+        open={!!ask}
+        code="CH-8516"
+        onClose={() => setAsking(null)}
+        icon={asking?.to === 'remove' ? UserMinus : UserPlus}
+        title={ask?.title ?? 'Change the staff?'}
+        description={ask?.body}
+        footer={
+          <>
+            <Button data-ctl="CTL-P008-134" variant="secondary" onClick={() => setAsking(null)}>
+              Cancel
+            </Button>
+            <Button
+              data-ctl="CTL-P008-135"
+              variant={asking?.to === 'remove' ? 'danger' : 'primary'}
+              onClick={() => {
+                const a = asking;
+                setAsking(null);
+                if (a) void staff.change.run(a.m, a.to);
+              }}
+            >
+              {ask?.confirm ?? 'Change'}
+            </Button>
+          </>
+        }
+      />
       {!staff.isAssistant && (
         <Card id="set-staffinv" title="Staff invitations" description="Add an assistant coach or a program admin. They sign up with the code or the link.">
           <Row label="Role" help={STAFF_ROLE_HELP[invite.role]}>
@@ -134,6 +189,16 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
               </div>
             </>
           )}
+          {invite.openFailed && <InlineNotice code="CH-8221" title="Open invites didn’t load." body="Any you made still work. Try again." onRetry={invite.retryOpen} />}
+          <ListPresence>
+            {invite.open.map((i) => (
+              <Row key={i.code} label={<span className="ch-num">{i.code}</span>} help={openInviteNote(i)}>
+                <Button data-ctl="CTL-P008-136" size="sm" variant="secondary" aria={{ label: `Cancel invite ${i.code}` }} disabled={invite.cancel.pending} onClick={() => void invite.cancel.run(i.code)}>
+                  Cancel invite
+                </Button>
+              </Row>
+            ))}
+          </ListPresence>
         </Card>
       )}
     </>

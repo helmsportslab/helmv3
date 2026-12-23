@@ -532,7 +532,7 @@ async function signupActionImpl(
     if (claim === 'spent') {
       return {
         success: false,
-        error: 'That staff code has already been used. Ask your head coach for a new one.',
+        error: 'That staff code has already been used or was cancelled. Ask your head coach for a new one.',
       };
     }
   }
@@ -946,7 +946,7 @@ async function signupWithStaffInviteActionImpl(
   if (claim === 'spent') {
     return {
       success: false,
-      error: 'That invitation has already been used. Ask your head coach for a new one.',
+      error: 'That invitation has already been used or was cancelled. Ask your head coach for a new one.',
     };
   }
 
