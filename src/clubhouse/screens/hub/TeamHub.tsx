@@ -80,6 +80,7 @@ export function TeamHub({
   viewerName,
   focusTask,
   focusTrip,
+  focusPost,
 }: {
   data: ChTeamHub;
   writes?: ChHubWrites;
@@ -89,6 +90,8 @@ export function TeamHub({
   focusTask?: string | null;
   /** A trip Calendar's View itinerary named (`?tab=travel&trip=`): Travel scrolls it into view once. */
   focusTrip?: string | null;
+  /** The post a new announcement's notification named (`?tab=ann&post=`): Announcements opens on it. */
+  focusPost?: string | null;
 }) {
   const router = useRouter();
   const phone = useChPhone();
@@ -97,17 +100,18 @@ export function TeamHub({
   const [tab, setTab] = useState<ChHubTab>(initialTab ?? (focusTask ? 'tasks' : 'home'));
   // Consumed by the row on its first paint, so a later toggle, refresh or tab switch never scrolls back to it.
   const [taskToFocus, setTaskToFocus] = useState<string | null>(focusTask ?? null);
-  const [postToFocus, setPostToFocus] = useState<string | null>(null);
+  const [postToFocus, setPostToFocus] = useState<string | null>(focusPost ?? null);
   // A new address on the same page (a notification's ?tab=tasks&task= while Team Hub is open) re-renders the route
   // without remounting it, so the tab and the task follow the address; the page stood on its first tab (2026-10-14).
   const [tripToFocus, setTripToFocus] = useState<string | null>(focusTrip ?? null);
-  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip });
-  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip) {
-    setSeenAddress({ initialTab, focusTask, focusTrip });
+  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip, focusPost });
+  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip || seenAddress.focusPost !== focusPost) {
+    setSeenAddress({ initialTab, focusTask, focusTrip, focusPost });
     if (initialTab && initialTab !== seenAddress.initialTab) setTab(initialTab);
     else if (!initialTab && focusTask && focusTask !== seenAddress.focusTask) setTab('tasks');
     if (focusTask && focusTask !== seenAddress.focusTask) setTaskToFocus(focusTask);
     if (focusTrip && focusTrip !== seenAddress.focusTrip) setTripToFocus(focusTrip);
+    if (focusPost && focusPost !== seenAddress.focusPost) setPostToFocus(focusPost);
   }
   const taskFocused = () => setTaskToFocus(null);
   const tripFocused = () => setTripToFocus(null);

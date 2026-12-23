@@ -41,6 +41,8 @@ interface EventRow {
   event_type?: string | null;
   /** The event asks for replies; reminders go only to these. */
   requires_rsvp?: boolean | null;
+  end_time?: string | null;
+  all_day?: boolean | null;
 }
 
 /** Per-team reminder lead times (migration 20260725150000). */
@@ -87,6 +89,7 @@ interface UpsertRecord {
 
 const upserts: UpsertRecord[] = [];
 const rangeCalls: Array<{ table: string; from: number; to: number }> = [];
+const updates: Array<{ table: string; values: Record<string, unknown>; calls: RecordedCall[] }> = [];
 
 function getFilterArg(calls: RecordedCall[], name: string): unknown[] | undefined {
   return calls.find((c) => c.name === name)?.args;
@@ -180,6 +183,20 @@ function makeClient(cfg: MockConfig) {
       rangeCalls.push({ table, from, to });
       const all = rowsFor(table, calls);
       return Promise.resolve({ data: all.slice(from, to + 1), error: null });
+    });
+    builder.update = vi.fn((values: Record<string, unknown>) => {
+      const record = { table, values, calls };
+      updates.push(record);
+      const write: Record<string, unknown> = {
+        then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
+      };
+      for (const m of ['in', 'is', 'eq']) {
+        write[m] = vi.fn((...args: unknown[]) => {
+          calls.push({ name: m, args });
+          return write;
+        });
+      }
+      return write;
     });
     builder.upsert = vi.fn(
       (rows: Array<Record<string, unknown>>, options?: Record<string, unknown>) => {
@@ -806,6 +823,37 @@ describe('event-reminders cron route', () => {
       const res = await GET(authed());
       const body = await res.json();
       expect(body.inserted24h).toBe(3);
+    });
+  });
+
+  describe('reminders of events that are over (messages-31)', () => {
+    const run = async (events: EventRow[]) => {
+      updates.length = 0;
+      currentClient = makeClient({ events }) as unknown as typeof currentClient;
+      const res = await GET(authed());
+      return { body: await res.json(), marked: updates.filter((u) => u.table === 'golf_calendar_notifications') };
+    };
+
+    it('marks them read, both kinds, unread ones only', async () => {
+      const { body, marked } = await run([eventAt('OVER', -3 * HOUR, { end_time: new Date(Date.now() - HOUR).toISOString() })]);
+      expect(body.endedEventsCleared).toBe(1);
+      expect(marked).toHaveLength(1);
+      expect(Object.keys(marked[0]!.values)).toEqual(['read_at']);
+      expect(marked[0]!.calls.map((c) => c.args)).toEqual([
+        ['event_id', ['OVER']],
+        ['notification_type', ['event_reminder_24h', 'event_reminder_1h']],
+        ['read_at', null],
+      ]);
+    });
+
+    it('leaves an event that is still on, and one that ended days ago, alone', async () => {
+      const { body, marked } = await run([
+        eventAt('ON', -3 * HOUR, { end_time: new Date(Date.now() + HOUR).toISOString() }),
+        eventAt('NO_END', -2 * HOUR, { end_time: null }),
+        eventAt('OLD', -5 * 24 * HOUR, { end_time: new Date(Date.now() - 4 * 24 * HOUR).toISOString() }),
+      ]);
+      expect(body.endedEventsCleared).toBe(0);
+      expect(marked).toEqual([]);
     });
   });
 

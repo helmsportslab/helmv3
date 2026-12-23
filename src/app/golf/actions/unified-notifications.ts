@@ -40,6 +40,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
 import {
+  MESSAGE_NOTIFICATION_TYPE,
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
   composeFirstPage,
@@ -206,7 +207,7 @@ async function getUnifiedNotificationsImpl(
     if (before) calendarQuery = calendarQuery.lt('created_at', before);
     else calendarQuery = calendarQuery.gte('created_at', calendarCutoff);
 
-    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleCalendar] = await Promise.all([
+    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleCalendar, staleMessages] = await Promise.all([
       notificationsQuery,
       calendarQuery,
       supabase
@@ -220,6 +221,7 @@ async function getUnifiedNotificationsImpl(
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
         .is('read_at', null)
+        .neq('notification_type', MESSAGE_NOTIFICATION_TYPE)
         .gte('created_at', calendarCutoff),
       before
         ? Promise.resolve({ count: 0, error: null })
@@ -227,6 +229,15 @@ async function getUnifiedNotificationsImpl(
             .from('golf_calendar_notifications')
             .select('id', { count: 'exact', head: true })
             .eq('user_id', user.id)
+            .neq('notification_type', MESSAGE_NOTIFICATION_TYPE)
+            .lt('created_at', calendarCutoff),
+      before
+        ? Promise.resolve({ count: 0, error: null })
+        : supabase
+            .from('golf_calendar_notifications')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('notification_type', MESSAGE_NOTIFICATION_TYPE)
             .lt('created_at', calendarCutoff),
     ]);
 
@@ -239,6 +250,7 @@ async function getUnifiedNotificationsImpl(
         ['notifications unread count', notificationsUnread.error],
         ['golf_calendar_notifications unread count', calendarUnread.error],
         ['golf_calendar_notifications older count', staleCalendar.error],
+        ['golf_calendar_notifications older messages count', staleMessages.error],
       ] as const
     ).filter(([, error]) => error);
     if (failedReads.length) {
@@ -276,6 +288,7 @@ async function getUnifiedNotificationsImpl(
           notifications: notificationItems,
           calendar: calendarItems,
           staleCalendarCount: staleCalendar.count ?? 0,
+          staleMessageCount: staleMessages.count ?? 0,
           limit,
         });
     const items = await withTeams(supabase, page, teamRefs);

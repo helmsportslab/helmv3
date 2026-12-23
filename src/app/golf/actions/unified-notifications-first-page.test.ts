@@ -10,6 +10,7 @@ import {
   calendarUnreadCutoffIso,
   categorizeNotificationRow,
   composeFirstPage,
+  countsInBell,
   insightIdOfReceipt,
   type UnifiedNotificationItem,
 } from './unified-notifications-model';
@@ -65,6 +66,20 @@ describe('composeFirstPage', () => {
     expect(summary.action_url).toBe('/golf/dashboard/calendar');
   });
 
+  it('names old messages and old calendar updates apart, each opening its own page (messages-30)', () => {
+    const page = composeFirstPage({ notifications: [], calendar: [cal('c1', 1)], staleCalendarCount: 1, staleMessageCount: 12, limit: 10, now: NOW });
+    expect(page.slice(1).map((i) => [i.title, i.action_url, i.category])).toEqual([
+      ['12 older messages', '/golf/dashboard/messages', 'messages'],
+      ['1 older calendar update', '/golf/dashboard/calendar', 'events'],
+    ]);
+    expect(page.slice(1).every((i) => i.read_at)).toBe(true);
+  });
+
+  it('keeps to the page size with both summaries on it', () => {
+    const calendar = Array.from({ length: 12 }, (_, i) => cal(`c${i}`, 0.01 * (i + 1)));
+    expect(composeFirstPage({ notifications: [], calendar, staleCalendarCount: 3, staleMessageCount: 3, limit: 10, now: NOW })).toHaveLength(10);
+  });
+
   it('adds no summary when nothing is stale', () => {
     const page = composeFirstPage({ notifications: [], calendar: [cal('c1', 1)], staleCalendarCount: 0, limit: 10, now: NOW });
     expect(page.map((i) => i.id)).toEqual(['c1']);
@@ -91,6 +106,15 @@ describe('composeFirstPage', () => {
       now: NOW,
     });
     expect(page.map((i) => i.id)).toEqual(['h1', 'c1', 'c2']);
+  });
+});
+
+describe('countsInBell (messages-29)', () => {
+  it('counts an unread event and an unread CoachHelm row, never a new message or a read row', () => {
+    expect(countsInBell(cal('c', 1))).toBe(true);
+    expect(countsInBell(ch('h', 1))).toBe(true);
+    expect(countsInBell({ ...cal('m', 1), category: 'messages' })).toBe(false);
+    expect(countsInBell(cal('c', 1, true))).toBe(false);
   });
 });
 

@@ -682,7 +682,8 @@ async function createEnrichedAnnouncementImpl(input: {
                     validated.body.length > 160
                       ? `${validated.body.slice(0, 157)}…`
                       : validated.body,
-                  action_url: '/golf/dashboard/announcements',
+                  // The post itself, not the top of the page (messages-28).
+                  action_url: `/golf/dashboard/team-hub?tab=ann&post=${announcementId}`,
                   data: { announcement_id: announcementId },
                   read: false,
                 })),
@@ -720,7 +721,7 @@ async function createEnrichedAnnouncementImpl(input: {
                 'team_announcement',
                 recipientUserIdsForPush,
                 // `urgency` rides along for the class gate (P-10): an urgent announcement is never held for a class.
-                { title: validated.title, content: validated.body, urgency: validated.urgency },
+                { title: validated.title, content: validated.body, urgency: validated.urgency, announcementId },
               );
               pushSent = pushResult.sent > 0;
               if (pushResult.failed > 0) {

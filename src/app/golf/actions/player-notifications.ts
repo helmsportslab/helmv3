@@ -11,7 +11,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
-import { calendarUnreadCutoffIso } from './unified-notifications-model';
+import { MESSAGE_NOTIFICATION_TYPE, calendarUnreadCutoffIso } from './unified-notifications-model';
 import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
@@ -180,6 +180,8 @@ async function getPlayerNotificationCountsImpl(
         .select('id', { count: 'exact', head: true })
         .eq('user_id', userId)
         .is('read_at', null)
+        // New messages are counted on the Messages tab, not again on the bell (messages-29).
+        .neq('notification_type', MESSAGE_NOTIFICATION_TYPE)
         // Older calendar rows no longer count as unread (audit row 56); the
         // feed collapses them into one summary item. Same cutoff as the feed.
         .gte('created_at', calendarUnreadCutoffIso()) as Promise<{ count: number | null; error: unknown }>,

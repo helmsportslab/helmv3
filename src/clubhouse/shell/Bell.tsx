@@ -11,7 +11,7 @@ import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
-import { countUnread, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { countsInBell, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chLiveY, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
@@ -484,9 +484,9 @@ export function Bell() {
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
-  // The badge counts every unread row; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
+  // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
-  const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - countUnread(items)) : 0;
+  const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - items.filter(countsInBell).length) : 0;
   return (
     <>
       <button data-ctl="CTL-P001-010"

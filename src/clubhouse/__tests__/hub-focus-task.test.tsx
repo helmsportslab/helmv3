@@ -111,3 +111,21 @@ describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&tr
     expect(scrolled).toHaveLength(0);
   });
 });
+
+describe('messages-28 Team Hub · an announcement notification’s post', () => {
+  it('opens Announcements on the post the notification named, in full', () => {
+    const older = PREVIEW_HUB_PLAYER.announcements.rows[1]!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_PLAYER} writes={writes} initialTab="ann" viewerName="Maya Reyes" focusPost={older.id} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    const open = screen.getAllByRole('button', { name: older.title }).find((b) => b.classList.contains('ch-hn-op__open'))!;
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(scrolled.some((s) => s.el.contains(open))).toBe(true);
+  });
+});

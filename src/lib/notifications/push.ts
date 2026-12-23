@@ -136,7 +136,7 @@ export function generatePushPayload(
       return {
         title: 'Team Announcement',
         body: String(data.title || ''),
-        data: { url: `${baseUrl}/golf/dashboard/announcements`, type },
+        data: { url: idOf('announcementId') ? `${baseUrl}/golf/dashboard/team-hub?tab=ann&post=${idOf('announcementId')}` : `${baseUrl}/golf/dashboard/announcements`, type },
       };
     case 'task_assigned':
       return {
