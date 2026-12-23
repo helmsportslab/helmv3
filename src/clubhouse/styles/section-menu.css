@@ -44,6 +44,13 @@
     padding: var(--ch-space-4) var(--ch-page-x-phone) calc(var(--ch-dock-h, 0px) + env(safe-area-inset-bottom) + var(--ch-space-6));
   }
 
+  /* A section picked from the menu: the pages' crossfade takes the menu's own close, so the menu, the page growing
+     back and the new page finish on one frame (RD-011, I-4). */
+  html:has([data-ui='clubhouse'] .ch-frame-route[data-smenu='closing'])::view-transition-old(ch-page),
+  html:has([data-ui='clubhouse'] .ch-frame-route[data-smenu='closing'])::view-transition-new(ch-page) {
+    animation-duration: var(--ch-menu-out-dur);
+  }
+
   /* Panel and contents arrive as one piece, on one clock: no card stagger (RD-011, I-3). */
   /* The page draws back and dims (the PhoneUnderlay idea, mirrored); the top bar stays. */
   .ch-frame-route[data-smenu] {
