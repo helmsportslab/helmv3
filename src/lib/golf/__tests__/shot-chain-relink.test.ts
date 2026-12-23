@@ -321,6 +321,16 @@ describe('relinkAfterDelete', () => {
     expect(out[2]).toMatchObject({ lieBefore: 'fairway', distanceToHoleBefore: 150 });
   });
 
+  it('marks a penalty whose stroke was deleted, and no other row, so Undo never takes the shot before it', () => {
+    const [first, stroke, penalty, replay] = OB_PAIR();
+    const marks = (rows: ShotRecord[], removed: number) => relinkAfterDelete(rows, removed).history.map((s) => s.strokeAdded);
+
+    expect(marks([first!, penalty!, replay!], 1)).toEqual([undefined, false, undefined]);
+    expect(marks([first!, { ...penalty!, penaltyType: 'water', strokeAdded: true }, replay!], 1)).toEqual([undefined, false, undefined]);
+    expect(marks([stroke!, { ...penalty!, strokeAdded: true }, replay!], 0)).toEqual([undefined, true, undefined]);
+    expect(marks([first!, stroke!, penalty!], 3)).toEqual([undefined, undefined, undefined]);
+  });
+
   it('leaves a new first shot as it is', () => {
     const before = PAR4();
     expect(relinkAfterDelete([before[1]!, before[2]!], 0).changed).toEqual([]);
