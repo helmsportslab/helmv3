@@ -19,7 +19,7 @@ Held items:     none
   course, and how many holes are in. It shows after four hours with nothing
   saved, the same rule as Team rounds, so a round being played stays under
   Live now.
-- **Where.** Above the leaderboard on desktop, under it on the phone. Five rows,
+- **Where.** Under the leaderboard, on desktop and on the phone. Five rows,
   then Show all.
 - **When it goes.** It stays on a closed qualifier, which still takes a round
   already started, and goes once the squad is confirmed.
