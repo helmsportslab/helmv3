@@ -164,7 +164,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 15 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 186 |
-| P007 | 4 | 12 | 1 | 11 | 6 | 59 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 150 |
+| P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 45 | 12 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 169 |
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
@@ -995,9 +995,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 70654 | CH-7220 | 06 Server / system error | `A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD` | implemented | A page of older messages doesn’t load as the reader scrolls up |
 | 70655 | CH-7036 | 06 Server / system error | `SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE` | implemented | Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all |
 | 70656 | CH-7037 | 06 Server / system error | `A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE` | implemented | A message waits for signal and the signal returns while the person is on any page, not only Messages |
-| 70657 | CH-7221 | 06 Server / system error | `EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD` | implemented | Earlier versions of an edited message don’t load ("Edited" pressed) |
-| 70658 | CH-7038 | 06 Server / system error | `RENAMING_A_GROUP_FAILS` | implemented | Renaming a group fails (a coach's Rename group, Save) |
-| 70659 | CH-7039 | 06 Server / system error | `HANDING_A_GROUP_OVER_FAILS` | implemented | Handing a group to another coach fails (the maker's Hand over group) |
 | 70701 | CH-7005 | 07 Network / offline | `THE_NETWORK_DROPS_MID_SEND` | implemented | The network drops mid-send (Safari's "Load failed", Chrome's "Failed to fetch", Firefox's "NetworkError…": the same test the bubble's CH-7017 uses, so the toast and the bubble agree; the browser's text is never shown) |
 | 70702 | — | 07 Network / offline | `A_MESSAGE_WAITS_FOR_SIGNAL` | implemented | MSG-1 (owner pick, 3 Dec 2026; changes 10703 for message text): a text written with no signal waits on the device, drawn in the thread as "Waiting for signal · sends when you’re back", and sends itself when the signal returns, oldest first and before any new send, each under the id it was written with (so never twice). Kept per signed-in user and conversation in this device’s storage, so a reload keeps it; every sign-out empties it. A send that fails on the wire stays waiting (resending its id is safe: the server answers a duplicate as the success it is, before any push), nothing overtakes it, and the drain tries again after a backoff (2, 5, 15, 30 s) and on every reconnect; only a refusal is kept as Not delivered. Send now and Delete message from its menu. If storage refuses, it is Not delivered as before (CH-1903). Attachments, edits and reactions are still refused offline. |
 | 70801 | CH-7001 | 08 Permission / authorization | `A_LINK_OPENS_A_PLAYER_WHO_ISNT` | implemented | A link opens a player (`?player=`) or a person (`?user=`, a player's Message coach) who isn't on the team |
