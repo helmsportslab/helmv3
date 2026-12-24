@@ -160,6 +160,17 @@ describe('board model: the week', () => {
     expect(nextEvent([] as ChHubDay[])).toBeNull();
   });
 
+  // HUB-C19: "Up next" kept showing the morning's finished practice.
+  it('passes over an event that has finished, and says Now for the one that is on', () => {
+    const ev = (id: string, title: string, phase?: 'now' | 'over') => ({ id, title, time: '9:00 AM', place: 'Green 2', kind: 'practice', phase });
+    const day = (events: ReturnType<typeof ev>[]) => ({ date: '2026-10-14', weekday: 'Wed', day: 14, trip: null, events }) as unknown as ChHubDay;
+    const on = nextEvent([day([ev('a', 'Early range', 'over'), ev('b', 'Short game', 'now'), ev('c', 'Dinner')])])!;
+    expect(on.title).toBe('Short game');
+    expect(nextEventWhere(on.day, on.day, on.place, on.now)).toBe('Now · Green 2');
+    expect(nextEvent([day([ev('a', 'Early range', 'over'), ev('c', 'Dinner')])])!.title).toBe('Dinner');
+    expect(nextEvent([day([ev('a', 'Early range', 'over')])])).toBeNull();
+  });
+
   it('splits "3:30 PM" into a figure and a small suffix', () => {
     expect(splitTime('3:30 PM')).toEqual({ figure: '3:30', suffix: 'PM' });
     expect(splitTime('8:42 am')).toEqual({ figure: '8:42', suffix: 'AM' });

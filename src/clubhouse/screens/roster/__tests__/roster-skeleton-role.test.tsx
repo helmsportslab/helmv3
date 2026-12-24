@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ClubhouseMarker } from '../../../shell/context';
@@ -44,5 +46,16 @@ describe('RosterSkeleton by role', () => {
     expect(container.querySelector('.ch-rs-top')).not.toBeNull();
     expect(container.querySelector('.ch-rs-coaches, .ch-rs-list--team')).toBeNull();
     expect(container.querySelector('.ch-surface__title')!.textContent).toBe('Can play');
+  });
+});
+
+describe('REC-C36 · the player’s desktop tables fill the page on one set of columns', () => {
+  const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/roster.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
+  const player = rules.filter((r) => /ch-rs-list--team|ch-rs-coaches/.test(r.sel));
+
+  it('no width limit, and one columns rule that the heads, the players and the coaches share', () => {
+    expect(player.filter((r) => /max-width/.test(r.body))).toEqual([]);
+    expect(player.filter((r) => /grid-template-columns/.test(r.body)).map((r) => r.sel)).toEqual(['.ch-rs-list--team .ch-rs-row']);
   });
 });

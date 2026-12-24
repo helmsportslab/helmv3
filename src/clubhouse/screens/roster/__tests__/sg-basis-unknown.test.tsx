@@ -42,8 +42,8 @@ const wrap = (node: React.ReactNode) => (
 );
 const availability = { set: vi.fn(), pending: false };
 const roster = (unknown: boolean): ChRoster => ({ ...PREVIEW_ROSTER, players: [cole, ...PREVIEW_ROSTER.players.slice(1)], ...(unknown ? { sgBasisUnknown: true as const } : {}) });
-const peekSg = (container: HTMLElement) => [...container.querySelectorAll('.ch-rs-peek__figs > div')].find((d) => d.querySelector('dt')?.textContent === 'SG / round')!;
-const profileSg = (container: HTMLElement) => [...container.querySelectorAll('.ch-rsx-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'SG / round')!;
+const peekSg = (container: HTMLElement) => [...container.querySelectorAll('.ch-rs-peek__figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Strokes gained')!;
+const profileSg = (container: HTMLElement) => [...container.querySelectorAll('.ch-rsx-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Strokes gained')!;
 
 describe('S10 the roster says when its strokes gained basis is unknown', () => {
   it('the desk table (the default view) says it once, in the page caption beside the baseline line', () => {
@@ -55,7 +55,7 @@ describe('S10 the roster says when its strokes gained basis is unknown', () => {
     expect(known.container.textContent).not.toContain('SG basis unknown');
   });
 
-  it('the panel beside the table qualifies its SG / round figure', () => {
+  it('the panel beside the table qualifies its strokes gained figure', () => {
     const { container } = render(wrap(<RosterPeek p={cole} notesLocked={false} onClose={vi.fn()} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgBasisUnknown />));
     expect(peekSg(container).textContent).toContain('SG basis unknown');
   });
@@ -78,7 +78,7 @@ describe('S10 the roster says when its strokes gained basis is unknown', () => {
     expect(known.container.textContent).not.toContain('SG basis unknown');
   });
 
-  it('the phone profile qualifies SG / round inside "This season"', () => {
+  it('the phone profile qualifies strokes gained inside "This season"', () => {
     const props = { p: cole, notesLocked: false, statsError: false, onNoteSaved: vi.fn(), availability, helm: { status: 'off' as const }, clock: CLOCK, sgVs: 'vs Tour', onNoteDirty: vi.fn() };
     const { container } = render(wrap(<RosterProfileCrh {...props} sgBasisUnknown />));
     expect(profileSg(container).textContent).toContain('SG basis unknown');

@@ -23,7 +23,7 @@ import { Ban, BellRing, CheckCheck, Copy, Flag, ListChecks, Lock, Pencil, Reply,
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { AnimatePresence, m as M } from 'motion/react';
 import { Tooltip } from '../../../ui/Tooltip';
-import { HoldLift } from '../hold-lift';
+import { HoldLift, useLiftPick } from '../hold-lift';
 import { HoldReactKeys } from './HoldKeys';
 import '../../../styles/messages-overlays.css';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
@@ -278,12 +278,9 @@ export interface BubbleSafety {
 export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy, safety }: BubbleActionArgs) {
   // Redesign, desktop: right click and More open the same lift the phone's hold does (MSG-HOLD, MSG-THREAD-13).
   const [lifted, setLifted] = useState(false);
-  const [liftClose, setLiftClose] = useState(0);
-  const liftAfter = useRef<(() => void) | null>(null);
-  const liftPick = (then: () => void) => {
-    liftAfter.current = then;
-    setLiftClose((n) => n + 1);
-  };
+  // A pick runs on the tap and the lift fades over it (MSG-C26).
+  const lift = useLiftPick(() => setLifted(false));
+  const liftPick = (then: () => void) => lift.pick(m.id, then);
   const drawn = useRef(false);
   useEffect(() => {
     drawn.current = true;
@@ -435,8 +432,8 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
   return {
     lifted,
     setLifted,
-    liftClose,
-    liftAfter,
+    liftClose: lift.closeSignal,
+    liftClosed: lift.onClosed,
     liftPick,
     drawn,
     showTime,
@@ -540,7 +537,7 @@ export function BubbleHoldLift({
   onSeenBy?: (m: ChMsg, anchor: HTMLElement | null) => void;
   act: BubbleActions;
 }) {
-  const { liftClose, liftAfter, liftPick, setLifted, reacts, holdRows, actionsBtn } = act;
+  const { liftClose, liftClosed, liftPick, reacts, holdRows, actionsBtn } = act;
   const holdRow = (item: (typeof holdRows)[number]) => (
     <button data-ctl="CTL-P007-083" key={item.label} type="button" role="menuitem" className={item.danger ? "is-danger" : undefined} onClick={() => { if (item.onSelect) liftPick(item.onSelect); }}>
       <span>{item.label}</span>
@@ -552,15 +549,7 @@ export function BubbleHoldLift({
       messageId={m.id}
       mine={m.mine}
       closeSignal={liftClose}
-      onReopen={() => {
-        liftAfter.current = null;
-      }}
-      onClosed={() => {
-        const then = liftAfter.current;
-        liftAfter.current = null;
-        setLifted(false);
-        then?.();
-      }}
+      onClosed={liftClosed}
       bar={<HoldReactKeys reacts={reacts} onPick={(key, on) => liftPick(() => api.react(m.id, key, on))} />}
     >
       {holdRows.filter((item) => !item.danger).map(holdRow)}

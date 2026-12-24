@@ -101,4 +101,38 @@ describe('getGolfConversationParticipantIdentities', () => {
     });
     expect(createAdminClientMock).not.toHaveBeenCalled();
   });
+
+  describe('someone who left the team a two-person chat belongs to (messages-40)', () => {
+    const setUp = (over: Record<string, Record<string, unknown>[]> = {}) => {
+      adminClient = createFakeSupabase({
+        tables: {
+          golf_conversation_participants: [
+            { conversation_id: oldDmId, user_id: 'viewer' },
+            { conversation_id: oldDmId, user_id: 'gone-player' },
+          ],
+          golf_conversations: [{ id: oldDmId, team_id: 'team-1' }],
+          golf_coaches: [{ user_id: 'viewer', full_name: 'Maya Reyes', title: 'Head Coach', avatar_url: null }],
+          golf_players: [{ user_id: 'gone-player', first_name: 'Ava', last_name: 'Lindqvist', graduation_year: null, avatar_url: null }],
+          golf_team_members: [{ team_id: 'team-1', status: 'inactive', player: { user_id: 'gone-player' } }],
+          golf_team_coach_staff: [{ team_id: 'team-1', coach: { user_id: 'viewer' } }],
+          ...over,
+        },
+      });
+    };
+    const other = async () => (await getGolfConversationParticipantIdentities([oldDmId])).participants.find((p) => p.userId === 'gone-player');
+
+    it('is marked, with their own name', async () => {
+      setUp();
+      expect(await other()).toMatchObject({ name: 'Ava Lindqvist', type: 'player', leftTeam: true });
+    });
+
+    it('is not marked while they are active, in a chat with no team, or when the team cannot be read whole', async () => {
+      setUp({ golf_team_members: [{ team_id: 'team-1', status: 'active', player: { user_id: 'gone-player' } }] });
+      expect(await other()).not.toHaveProperty('leftTeam');
+      setUp({ golf_conversations: [{ id: oldDmId, team_id: null }] });
+      expect(await other()).not.toHaveProperty('leftTeam');
+      setUp({ golf_team_coach_staff: [] });
+      expect(await other()).not.toHaveProperty('leftTeam');
+    });
+  });
 });

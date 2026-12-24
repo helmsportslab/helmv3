@@ -11,7 +11,7 @@ import { lastFive, leaderPicks, ROSTER_EARLY_FLOOR, yearKeyOf, type RosterClock,
 
 /**
  * Each card's name and the window its figure covers, on the card itself (prod audit 2026-11-15, ROSTER-01 and ROSTER-08):
- * the season average over three or more counting rounds, the mean of the last three, and strokes gained a round this season.
+ * the season average over three or more counting rounds, the mean of the last three, and strokes gained a round over the last ten.
  */
 // The lowest average is a Stats figure, so it draws the Stats glyph: the trophy is Tournaments' (#2905).
 const KIND: Record<RosterLeader['kind'], { label: string; icon: LucideIcon; unit: string }> = {
@@ -52,7 +52,8 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
             <span className={'ch-rs-ldr__v ch-num' + (kind === 'look' ? ' is-loss' : '')}>
               {figure}
               <span className="ch-sr-only"> </span>
-              <small>{k.unit}</small>
+              {/* Strokes gained reads each player's last ten counted rounds, across the season start, so the card says how many (REC-C20). */}
+              <small>{kind === 'look' && p.sgWindow ? `${k.unit}, last ${p.sgWindow.n}` : k.unit}</small>
             </span>{' '}
             <span className="ch-rs-ldr__p">
               <Avatar name={p.name} id={p.id} size="sm" year={year} />

@@ -1069,6 +1069,9 @@
   font: var(--ch-type-12-strong);
   text-align: center;
 }
+.ch-menu__item .ch-more__count {
+  margin-left: auto;
+}
 .ch-more__row[aria-current='page'] {
   color: var(--ch-green-700);
   font-weight: 600;

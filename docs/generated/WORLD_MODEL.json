@@ -4586,6 +4586,10 @@
         "definedIn": "supabase/migrations/20261025070100_golf_class_blocks_functions.sql"
       },
       {
+        "id": "golf_deleted_message_files",
+        "definedIn": "supabase/migrations/20261223223000_golf_deleted_message_files.sql"
+      },
+      {
         "id": "golf_demo_apply",
         "definedIn": "supabase/migrations/20261115211000_golf_demo_generator.sql"
       },
@@ -10857,6 +10861,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/roster.ts",
+          "anchor": "src/lib/golf/team-removal-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/roster.ts",
           "anchor": "src/lib/golf/player-private-fields"
         },
         {
@@ -14753,6 +14762,11 @@
       "target": "team_communications",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/calendar-events.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/recurring-events.ts",
@@ -19823,6 +19837,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/after-message-delete.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/coach-entry-path.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -20194,6 +20213,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/trip-notice.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/upload-course-image.ts",
           "anchor": "src/lib/supabase/client"
         }
@@ -20287,6 +20311,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-review-narrative.ts",
           "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/bell-count.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
         },
         {
           "kind": "import_graph",
@@ -20419,6 +20448,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260613160000_course_library_phase1.sql"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "golf_deleted_message_files",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/golf/deleted-message-files.ts",
+          "anchor": "golf_deleted_message_files"
         }
       ]
     },
@@ -21065,6 +21106,18 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/round-submit.ts",
           "anchor": "submit_round_atomic"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/bell-count.ts",
+          "anchor": "src/app/golf/actions/unified-notifications-model"
         }
       ]
     },
@@ -25583,6 +25636,21 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/travel.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice-words"
         }
       ]
     },
@@ -26006,8 +26074,25 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tasks.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/travel.ts",
           "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "player_hub",
+      "target": "team_operations",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/practice-publish-core"
         }
       ]
     },
@@ -26796,6 +26881,18 @@
     },
     {
       "source": "recruiting",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recruiting.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "recruiting",
       "target": "tests:src/app/golf/actions/__tests__/recruiting-create-repeat.test.ts",
       "kind": "feature_test",
       "evidence": [
@@ -27171,8 +27268,23 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/golf/open-round-hold"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/golf/team-removal-notice"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/team-switcher.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-switcher.ts",
+          "anchor": "src/lib/golf/resolve-team-server"
         },
         {
           "kind": "import_graph",
@@ -27347,6 +27459,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/team-management.ts",
           "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-switcher.ts",
+          "anchor": "src/lib/golf/unread-message-count"
         }
       ]
     },
@@ -29382,6 +29499,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/actions/messages.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/admin/actions/content-reports.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -29481,18 +29603,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/message-attachments.ts",
           "anchor": "src/clubhouse/gate"
-        }
-      ]
-    },
-    {
-      "source": "team_communications",
-      "target": "coachhelm_ai",
-      "kind": "feature_relation",
-      "evidence": [
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/unified-notifications.ts",
-          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
         }
       ]
     },
@@ -29690,6 +29800,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/actions/messages.ts",
+          "anchor": "src/lib/golf/after-message-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/actions/messages.ts",
           "anchor": "src/lib/golf/resolve-team-server"
         },
         {
@@ -29724,6 +29839,21 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/message-attachments.ts",
+          "anchor": "src/lib/golf/hidden-messages"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/golf/after-message-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/messages.ts",
+          "anchor": "src/lib/golf/who-left-team"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/messages.ts",
           "anchor": "src/lib/golf/with-golf-action"
         },
@@ -29731,6 +29861,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/player-notifications.ts",
           "anchor": "src/lib/golf/notification-state"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/golf/app-icon-number"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/golf/bell-count"
         }
       ]
     },
@@ -30943,6 +31083,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/__tests__/travel.test.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/documents.ts",
           "anchor": "src/lib/moderation/word-filter"
         }
       ]

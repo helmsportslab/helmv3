@@ -14,6 +14,7 @@ import { RECRUIT_FILM_ENABLED } from './recruiting-film';
 import { plural } from '../lib/plural';
 import { isoDay } from '../lib/dates';
 import { formatFixed } from '../lib/format';
+import { zoneFormat } from '../lib/zone-format';
 
 /**
  * Recruiting (P014): the coach's prospect list, in the shapes the screen draws. Client-safe (only types come from
@@ -105,6 +106,8 @@ export interface ChRecruiting {
    * Absent when the read failed; a null division is the coach's to choose on this device.
    */
   program?: { division: ChDivision | null; gender: ChProgramGender | null };
+  /** The signed-in coach's name, which heads a note they add. */
+  coachName?: string | null;
 }
 
 // ── Pipeline: counts, shares, search, sort ─────────────────────────────────
@@ -456,6 +459,21 @@ export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: str
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
+
+/** How many of these have a step that is late, due today or due within two weeks: the phone's count beside the total (REC-C6). */
+export const stepsDue = (list: readonly ChProspect[], now: Date, tz?: string): number => list.filter((p) => isNextStepDue(p, now, tz)).length;
+
+/**
+ * REC-C4: a new note as it is stored, headed by its day and who wrote it: "Dec 23, 2026 · Sam Reed: Called, spoke to his dad."
+ * The day carries its year, since a note is read long after it is written.
+ */
+export function notedLine(text: string, by: string | null | undefined, now: Date, tz?: string): string {
+  const day = zoneFormat('en-US', tz ?? 'UTC', 'recruit-note-day', { month: 'short', day: 'numeric', year: 'numeric' }).format(now);
+  return `${[day, by?.trim() || null].filter(Boolean).join(' · ')}: ${text.trim()}`;
+}
+
+/** The notes with a new one on top; everything already written stays exactly as it was. */
+export const withNote = (notes: string | null | undefined, line: string): string => (notes?.trim() ? `${line}\n\n${notes}` : line);
 
 /** "Oct 12", or "Oct 12, 2027" in another year, for a yyyy-mm-dd day. */
 export function dayLabelOf(day: string, now: Date, tz?: string): string {
