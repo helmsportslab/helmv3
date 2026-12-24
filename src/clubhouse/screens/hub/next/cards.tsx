@@ -28,6 +28,7 @@ export function HubSquare({ icon, soft = false, size = 'md' }: { icon: LucideIco
 /** A card: its heading (an h2 or h3), an aside on the right, then the body. */
 export function HubCard({
   title,
+  label,
   aside,
   id,
   level = 2,
@@ -35,6 +36,8 @@ export function HubCard({
   children,
 }: {
   title?: string;
+  /** The section's name when it draws no heading of its own. */
+  label?: string;
   aside?: ReactNode;
   id?: string;
   level?: 2 | 3;
@@ -43,7 +46,7 @@ export function HubCard({
 }) {
   const H = level === 2 ? 'h2' : 'h3';
   return (
-    <section className={'ch-hn-card' + (className ? ` ${className}` : '')} aria-labelledby={title ? id : undefined}>
+    <section className={'ch-hn-card' + (className ? ` ${className}` : '')} aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label}>
       {title ? (
         <div className="ch-hn-card__h">
           <H id={id} tabIndex={-1}>

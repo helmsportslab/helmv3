@@ -67,9 +67,9 @@ export function roundsHead(total: number, coach: boolean): string {
   return coach ? `${plural(total, 'round')} posted by the team. Newest first.` : `${plural(total, 'round')} this fall. Newest first.`;
 }
 
-/** "11 more in Team rounds" under the workspace's twenty. Null when everything shows. */
-export function roundsMore(total: number, shown: number): string | null {
-  return total > shown ? `${total - shown} more in Team rounds` : null;
+/** "11 more in Team rounds" under the workspace's twenty (a player's page is "Rounds"). Null when everything shows. */
+export function roundsMore(total: number, shown: number, coach = true): string | null {
+  return total > shown ? `${total - shown} more in ${coach ? 'Team rounds' : 'Rounds'}` : null;
 }
 
 /** The strokes-gained bar from its centre axis, as a signed share of the bar's half (a swing of 4 fills it). */

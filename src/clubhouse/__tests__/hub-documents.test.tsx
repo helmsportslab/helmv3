@@ -35,7 +35,7 @@ function show(over: Partial<ChHubWrites> = {}, data: ChTeamHub = PREVIEW_HUB_COA
   );
   return w;
 }
-const picker = () => document.querySelector('.ch-hn input[type="file"][multiple]') as HTMLInputElement;
+const picker = () => document.querySelector('input[aria-label="Add files"]') as HTMLInputElement;
 // The Documents workspace is itself an open dialog on a desk; the sheet is the one over it.
 const sheet = () => document.querySelector<HTMLElement>('dialog[open]:not(.ch-sl-ws)')!;
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' });

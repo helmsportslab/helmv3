@@ -103,11 +103,11 @@ Logistics first.
 | --- | --- | --- | --- | --- |
 | CH-10301 | (retired 2026-12-23, with Home) No events in the next 7 days | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
 | CH-10302 | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" | Retired: Team Hub "Next up" folds the newest updates into Latest post and draws no updates empty state (docs/clubhouse/team-hub SPEC 3.4) | (none) | (none) |
-| CH-10303 | No tasks | Player: "No tasks right now" (Tasks tab); Home's queue with nothing asked: "Nothing is asked of you". Coach: "No tasks assigned" + "Assign a task and see who has done it." | `Tasks`, `QueueTile`, `TasksTile` | hub.test › CH-10303 |
-| CH-10304 | No documents | "No documents yet" + who fills it, flush at the panel's edge under the drop zone (no card) | `Documents` | hub.test › CH-10304 |
+| CH-10303 | No tasks | Player: "Nothing to do" (Tasks workspace); Home's queue with nothing asked: "Nothing is asked of you". Coach: "No tasks right now" + "Assign a task and see who has done it." | `Tasks`, `QueueTile`, `TasksTile` | hub.test › CH-10303 |
+| CH-10304 | No documents | "No files yet" + who fills it, in the Documents workspace | `Documents` | hub.test › CH-10304 |
 | CH-10305 | (retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
 | CH-10306 | (retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player) | Retired: the board has no Home and no page-level empty; each tile draws its own empty state (docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md) | (none) | (none) |
-| CH-10307 | No announcements | "No announcements yet", flush at the panel's edge under the composer line (no card) | `TeamHub` | hub.test › CH-10307 |
+| CH-10307 | No announcements | "Nothing posted yet", in the Announcements workspace | `TeamHub` | hub.test › CH-10307 |
 | CH-10308 | No trips | "No trips planned" + who fills it, flush at the panel's edge under Plan a trip (no card) | `TeamHub` | hub.test › CH-10308 |
 | CH-10309 | No team | "You aren’t on a team yet" + the role's next step + Open team settings (a coach's Team, a player's Golf profile) | `ClubhouseHubRoute` | hub.test › CH-10309 |
 | CH-10310 | A team with nobody on the roster | In the sheets, where players are chosen: "No players on the roster yet. Add them in Roster, then choose them here." | `PlayerPicks` | hub.test › CH-10310 |
