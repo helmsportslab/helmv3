@@ -36,6 +36,8 @@ export interface OfflineRound {
   timestamp: number;
   syncStatus: 'pending' | 'syncing' | 'synced' | 'failed';
   syncAttempts: number;
+  /** Tries in a row that got no answer. Never counted toward giving up; they only space out the timer's tries. */
+  unansweredTries?: number;
   lastSyncAttempt?: number;
   serverRoundId?: string; // ID from server after successful sync
   error?: string;
@@ -689,6 +691,7 @@ export async function recordOfflineRoundSyncFailure(
       const status: OfflineRound['syncStatus'] = attempts >= maxAttempts ? 'failed' : 'pending';
 
       round.syncAttempts = attempts;
+      round.unansweredTries = refused ? 0 : (round.unansweredTries ?? 0) + 1;
       round.lastSyncAttempt = Date.now();
       round.syncStatus = status;
       round.error = error;

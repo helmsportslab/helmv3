@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../lib/motion';
+import { drawnOffset } from '../../lib/drawn-offset';
 import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 import { rankOrderChanged } from './model';
 
@@ -126,7 +127,8 @@ export function useMoverGlide(list: RefObject<HTMLElement | null>, order: readon
       const id = el.dataset.rankId!;
       const was = before.get(id);
       if (!moved.has(id) || was == null || typeof el.animate !== 'function') continue;
-      const dy = was - now.get(id)!;
+      // A row still gliding from the re-read before goes on from where it is drawn (offsetTop leaves the glide out).
+      const dy = was + drawnOffset(el).y - now.get(id)!;
       if (Math.abs(dy) < 1) continue;
       for (const a of el.getAnimations?.() ?? []) a.cancel();
       el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });

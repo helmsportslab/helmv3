@@ -528,6 +528,16 @@ describe('start(form): the qualifier round is checked with the server before a r
     expect(hook.result.current.error).toContain('Round 7');
   });
 
+  it('starts a later round that is still open, after a missed one (qualifiers-13)', async () => {
+    mocks.getNextQualifierRoundNumber.mockResolvedValueOnce({ success: true, data: { nextRoundNumber: 1, availableRounds: [1], openRounds: [1, 3] } });
+    const hook = render();
+    await act(async () => {
+      await hook.result.current.start(qualifierForm(3));
+    });
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.step).toBe('tracking');
+  });
+
   it('refuses a qualifier the server cannot vouch for: not entered, signed out, or unreachable', async () => {
     mocks.getNextQualifierRoundNumber.mockResolvedValueOnce({ success: false, error: 'You are not entered in this qualifier' });
     const hook = render();

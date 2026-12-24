@@ -3,7 +3,8 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, Eye, Trash2 } from 'lucide-react';
-import type { ChLibraryRound, ChRoundsSeason, ChRoundType, ChTeeColor, ChUnfinishedRound } from '../../data/rounds-shape';
+import { countsTowardAverage, type ChLibraryRound, type ChRoundsSeason, type ChRoundType, type ChTeeColor, type ChUnfinishedRound } from '../../data/rounds-shape';
+import { plural } from '../../lib/plural';
 import { formatFixed, formatToPar, NO_DATA } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT } from '../../lib/motion';
@@ -331,7 +332,8 @@ export function Ribbon({ rounds, avg, compact = false }: { rounds: ChRoundsSeaso
   // The phone draws a narrower canvas, so its labels render at a readable size.
   const W = compact ? 380 : 640,
     L = 40,
-    R = compact ? 76 : 100,
+    // Room for the season chip's words at the line's end.
+    R = compact ? 92 : 126,
     u = Math.min(20, 160 / (maxOver + maxUnder)),
     top = 20;
   // Better is up: under par above the line, over par below it. The space under the deepest bar holds its score and the date.
@@ -347,7 +349,7 @@ export function Ribbon({ rounds, avg, compact = false }: { rounds: ChRoundsSeaso
   const shownAt = shown ? rounds.indexOf(shown) : 0;
   return (
     <div className="ch-rd-rib-w">
-      <svg viewBox={`0 0 ${W} ${H}`} className="ch-rd-rib" role="img" aria-label={`Strokes over par for your last ${rounds.length} rounds, oldest to newest; average ${formatToPar(avg, 1)}`} onPointerLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="ch-rd-rib" role="img" aria-label={`Strokes over par for your last ${rounds.length} rounds, oldest to newest; season average ${formatToPar(avg, 1)}`} onPointerLeave={() => setHover(null)}>
         <defs>
           {/* Each fill starts (its a stop) at the par line: an under-par bar rises from it, an over-par bar hangs from it. */}
           <linearGradient id={`${id}-u`} x1="0" y1="1" x2="0" y2="0">
@@ -369,9 +371,9 @@ export function Ribbon({ rounds, avg, compact = false }: { rounds: ChRoundsSeaso
         ))}
         <line x1={L} x2={W - R} y1={y(avg)} y2={y(avg)} className="ch-rd-rib__avg" />
         <g transform={`translate(${W - R + 8},${y(avg)})`}>
-          <rect x="0" y="-11" width={compact ? 64 : 90} height="22" rx="11" className="ch-rd-rib__chip" />
-          <text x={compact ? 32 : 45} y="4.5" textAnchor="middle" className="ch-rd-rib__t ch-num is-avg">
-            {compact ? 'Avg' : 'Your avg'} {formatToPar(avg, 1)}
+          <rect x="0" y="-11" width={compact ? 82 : 116} height="22" rx="11" className="ch-rd-rib__chip" />
+          <text x={compact ? 41 : 58} y="4.5" textAnchor="middle" className="ch-rd-rib__t ch-num is-avg">
+            {compact ? 'Season' : 'Season avg'} {formatToPar(avg, 1)}
           </text>
         </g>
         {rounds.map((x, i) => {
@@ -466,7 +468,9 @@ export function puttsShare(putts: number, holes = 18): number {
  * for the desk's sentence, which wrapped into two- and three-line stubs of different heights.
  */
 function SeasonFigures({ season, phone = false }: { season: ChRoundsSeason; phone?: boolean }) {
-  const scores = season.ribbon.map((x) => x.score);
+  // The whole season, as Best reads it; the ribbon holds the newest twenty (RND-C20).
+  const played = season.scores ?? season.ribbon;
+  const scores = played.map((x) => x.score);
   const lo = scores.length ? Math.min(...scores) : null;
   const hi = scores.length ? Math.max(...scores) : null;
   const pos = (v: number) => (lo == null || hi == null || hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
@@ -481,7 +485,7 @@ function SeasonFigures({ season, phone = false }: { season: ChRoundsSeason; phon
         {lo != null && hi != null && hi > lo && (
           <dd className="ch-rd-fig__viz" aria-hidden="true">
             <span className="ch-rd-range">
-              {season.ribbon.map((x) => (
+              {played.map((x) => (
                 <i key={x.id} className={x.score === lo ? 'is-best' : undefined} style={{ left: `${pos(x.score)}%` }} />
               ))}
               {season.avg != null && <b style={{ left: `${pos(season.avg)}%` }} />}
@@ -580,6 +584,11 @@ export function SeasonCard({ season, phone = false, seenKey, rollDelay = 0 }: { 
               avg · {seenKey ? <DigitRoll value={formatToPar(season.toPar, 1)} persistKey={`${seenKey}:to-par`} delay={rollDelay} countIn="rounds" /> : <HeroCount value={formatToPar(season.toPar, 1)} screen="rounds" />} to par
             </em>
           </div>
+          {season.listed != null && season.listed > season.rounds && (
+            <span className="ch-rd-season__of ch-num">
+              {season.rounds} of {plural(season.listed, 'round')} {season.rounds === 1 ? 'counts' : 'count'}
+            </span>
+          )}
         </div>
         <SeasonFigures season={season} phone={phone} />
       </div>
@@ -703,7 +712,7 @@ export function RoundRow({ r, href, onOpen, bind, 'data-ctl': ctl }: { 'data-ctl
           {r.tee ?? `${r.holes} holes`}{' '}
           {r.tee && r.holes === 9 && <span className="ch-rd-pill is-nine">9 holes</span>}{' '}
           <TypePill type={r.type} />{' '}
-          {!r.countable && <span className="ch-rd-pill is-nc">Not counted</span>}
+          {!r.countable ? <span className="ch-rd-pill is-nc">Not counted</span> : !countsTowardAverage(r) && <span className="ch-rd-pill is-nc">Not in average</span>}
         </span>
       </span>{' '}
       <span role="group" className="ch-rd-sc__grid" aria-label={r.inn != null ? `Out ${r.out ?? NO_DATA}, in ${r.inn}, total ${r.score}` : `${r.holes} holes, total ${r.score}`}>

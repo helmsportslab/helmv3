@@ -25,6 +25,8 @@ export interface EditFormData {
   puttMissTags: PuttMissTag[];
   approachMissDirection: ApproachMissDirection | null;
   approachMissLieType: 'fairway' | 'rough' | 'bunker' | 'hazard' | undefined;
+  /** False on a forgotten shot being added until the player says where it finished: nothing is guessed for them. */
+  resultPicked?: boolean;
 }
 
 export interface ShotTrackingState {
@@ -88,6 +90,8 @@ export interface ShotTrackingState {
   undoError: string | null;
   // Edit modal
   editingShot: ShotRecord | null;
+  /** The open sheet adds a forgotten shot at editingShot's number (RND-C13) instead of changing a recorded one. */
+  insertingShot: boolean;
   showEditModal: boolean;
   showDeleteConfirm: boolean;
   editFormData: EditFormData | null;
@@ -152,7 +156,7 @@ export type ShotAction =
   | { type: 'UNDO_COMPLETE'; payload: { newHistory: ShotRecord[] } }
   | { type: 'UNDO_FAIL'; payload?: string }
   // Edit modal
-  | { type: 'OPEN_EDIT_MODAL'; payload: { shot: ShotRecord; formData: EditFormData } }
+  | { type: 'OPEN_EDIT_MODAL'; payload: { shot: ShotRecord; formData: EditFormData; inserting?: boolean } }
   | { type: 'CLOSE_EDIT_MODAL' }
   | { type: 'SET_EDIT_FORM_DATA'; payload: EditFormData }
   | { type: 'EDIT_SAVE_START' }
@@ -469,6 +473,7 @@ export function shotReducer(state: ShotTrackingState, action: ShotAction): ShotT
       return {
         ...state,
         editingShot: action.payload.shot,
+        insertingShot: action.payload.inserting ?? false,
         editFormData: action.payload.formData,
         editError: null,
         showEditModal: true,
@@ -644,6 +649,7 @@ function computeInitialState(
     undoSaving: false,
     undoError: null,
     editingShot: null,
+    insertingShot: false,
     showEditModal: false,
     showDeleteConfirm: false,
     editFormData: null,
@@ -664,9 +670,10 @@ function computeInitialState(
  *   busy      — the server skipped it (another save holds the row).
  *   blocked   — the round changed on another device; writes wait for a reload.
  *   invalid   — the server refused a hole; resending the same shots can't help.
+ *   signed_out — nobody is signed in any more; the device copy holds the shots until the player signs in.
  *   discarded — the player discarded or left the round; nothing is written.
  */
-export type AutoSaveHoldReason = 'offline' | 'queued' | 'busy' | 'conflict' | 'blocked' | 'invalid' | 'discarded';
+export type AutoSaveHoldReason = 'offline' | 'queued' | 'busy' | 'conflict' | 'blocked' | 'invalid' | 'signed_out' | 'discarded';
 
 const AUTO_SAVE_HELD_KIND = 'golf.autosave_held';
 
@@ -696,7 +703,7 @@ export function isAutoSaveHeld(error: unknown): error is AutoSaveHeldError {
 
 /** Held saves a later resend can clear by itself: the connection or the other save comes back. */
 function isResendable(reason: AutoSaveHoldReason): boolean {
-  return reason === 'offline' || reason === 'queued' || reason === 'busy' || reason === 'conflict';
+  return reason === 'offline' || reason === 'queued' || reason === 'busy' || reason === 'conflict' || reason === 'signed_out';
 }
 
 /** How long a held save waits before it is sent again, when no `online` event comes first. */
@@ -712,7 +719,7 @@ export const HELD_AUTO_SAVE_RESEND_MAX_MS = 300_000;
 
 /** The wait before a held save is sent again: flat for `offline` and `queued`, doubling per consecutive server hold otherwise. */
 export function heldResendDelay(reason: AutoSaveHoldReason, serverHoldStreak: number): number {
-  if (reason !== 'busy' && reason !== 'conflict') return HELD_AUTO_SAVE_RESEND_MS;
+  if (reason !== 'busy' && reason !== 'conflict' && reason !== 'signed_out') return HELD_AUTO_SAVE_RESEND_MS;
   const doublings = Math.max(0, Math.min(serverHoldStreak - 1, 8));
   return Math.min(HELD_AUTO_SAVE_RESEND_MS * 2 ** doublings, HELD_AUTO_SAVE_RESEND_MAX_MS);
 }
@@ -868,7 +875,7 @@ export function useShotStateMachine({
       dispatch({ type: 'AUTO_SAVE_HELD', payload: { onDevice: held.onDevice } });
       recordHelmBreadcrumb('golf.round', 'autosave', { action: 'autosave', result: `held_${held.reason}` });
       heldResendableRef.current = isResendable(held.reason);
-      serverHoldStreakRef.current = held.reason === 'busy' || held.reason === 'conflict' ? serverHoldStreakRef.current + 1 : 0;
+      serverHoldStreakRef.current = held.reason === 'busy' || held.reason === 'conflict' || held.reason === 'signed_out' ? serverHoldStreakRef.current + 1 : 0;
       if (heldResendTimeoutRef.current) clearTimeout(heldResendTimeoutRef.current);
       heldResendTimeoutRef.current = heldResendableRef.current
         ? setTimeout(() => {

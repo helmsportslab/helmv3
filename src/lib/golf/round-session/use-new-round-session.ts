@@ -48,6 +48,10 @@ import {
   type RoundSessionRoutes,
 } from '@/lib/golf/round-session/routes';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
+import { finishedNine, type FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
+import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
+import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
+import { HOLE_ANSWER_WAIT_MS, useWaitingHoles, withinTryLimit, type HoleHandoff, type HoleSaveOutcome } from '@/lib/golf/round-session/waiting-holes';
 import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from '@/lib/golf/round-session/play-order';
 import {
   validateStartForm,
@@ -237,6 +241,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   const [error, setError] = useState('');
   const [showExitModal, setShowExitModal] = useState(false);
   const [savedRoundId, setSavedRoundId] = useState<string | null>(null);
+  /** The nine being posted, while the submit overlay is up for one; null for a full round. */
+  const [finishingNine, setFinishingNine] = useState<FinishedNine | null>(null);
   const [inProgressShotsByHole, setInProgressShotsByHole] = useState<Record<number, ShotRecord[]>>({});
   const [holesPerRound, setHolesPerRound] = useState<9 | 18>(18);
   const currentHoleIndexRef = useRef(currentHoleIndex);
@@ -401,6 +407,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       return;
     }
 
+    // The round is in, so the copy waiting on this phone has nothing left to send (it could only come back refused).
+    forgetQueuedRound(targetRoundId);
     setError('');
     isSubmittingRef.current = false;
     startTransition(() => {
@@ -525,18 +533,47 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     return false;
   }, [blockRoundForConflict, redirectToCompletedRound, showToast]);
 
+  // Whether a waiting hole may be sent now: not while the round is being posted, nor once it is posted, left, discarded or
+  // blocked by another device, nor while there is no connection to send it on.
+  const canSendRoundRef = useRef<() => boolean>(() => false);
+  canSendRoundRef.current = () =>
+    !isSubmittingRef.current && !completedRoundId && !roundDiscardedRef.current && !roundExitedSafelyRef.current
+    && !roundConflictBlockedRef.current && (navigator.onLine || probeConnectedRef.current);
+  // RND-C6: finished holes the player has gone on from before the server had them. `resendWaitingRef` is filled in below,
+  // where the finished-hole save lives.
+  const resendWaitingRef = useRef<() => Promise<HoleSaveOutcome>>(async () => 'waiting');
+  // RND-C10: the server's last answer was that nobody is signed in. Every round write goes through `savePartialRoundTracked`,
+  // which sets it, and the next save that lands clears it.
+  const [signedOut, setSignedOut] = useState(false);
+  const { waiting: waitingHoles, hold: holdHole, landed: holesLanded, count: holesWaitingCount } = useWaitingHoles({
+    send: () => resendWaitingRef.current(),
+    canSend: () => canSendRoundRef.current(),
+    connected: connectionStatus.isConnected,
+  });
+
   /**
    * Every foreground `savePartialRound` against an existing round goes
    * through here so a call whose outcome the browser lost (killed fetch on
    * phone lock — see round-write-outcome.ts) is recorded as a possibly-landed
    * write under the current token, exactly like a beacon.
    */
+  const missedSaves = useRef(createMissedSaveCounter());
   const savePartialRoundTracked = useCallback(async (
     data: PartialRoundData,
     targetRoundId: string | undefined,
   ) => {
     try {
-      const result = await savePartialRound(data, targetRoundId);
+      // RND-C6: a save that never comes back would hold the save lock, and every later save behind it. Only a save that
+      // carries the lock token is given up on: if it lands late, the server turns the older of the two away. A create
+      // has no token, and giving up on one could make the round twice.
+      // RND-C12: the saves a dropped signal cost go along with the next one, so the team can see how often it happens.
+      const missed = targetRoundId ? missedSaves.current.report() : undefined;
+      const sending = missed ? savePartialRound(data, targetRoundId, { missed }) : savePartialRound(data, targetRoundId);
+      const result = await (targetRoundId && data.expectedUpdatedAt ? withinTryLimit(sending) : sending);
+      setSignedOut(!result.success && isSignedOutError(result.error));
+      if (result.success) missedSaves.current.landed();
+      else if (result.error === 'retry') missedSaves.current.missed(holesWaitingCount());
+      if (result.success) holesLanded(data.holes, completedHoleStatsRef.current);
       // Discarded (here or on another device): this device stops saving it and never offers it back.
       if (!result.success && result.error === 'round_discarded' && targetRoundId) {
         roundDiscardedRef.current = true;
@@ -544,10 +581,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       }
       return result;
     } catch (err) {
+      missedSaves.current.missed(holesWaitingCount());
       if (targetRoundId && isUnreadableWriteFailure(err)) pendingUnreadableWriteRef.current = true;
       throw err;
     }
-  }, [playerId]);
+  }, [holesLanded, holesWaitingCount, playerId]);
 
   // Check for the freshest emergency save on mount. Restore always persists
   // through savePartialRound before reopening Continue Round. A recovery
@@ -2018,7 +2056,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         roundId: next.data.activeRoundId,
       };
     }
-    if (form.qualifierRoundNumber == null || !next.data.availableRounds.includes(form.qualifierRoundNumber)) {
+    if (form.qualifierRoundNumber == null || !(next.data.openRounds ?? next.data.availableRounds).includes(form.qualifierRoundNumber)) {
       return {
         ok: false,
         reason: 'qualifier_round_unavailable',
@@ -2110,17 +2148,18 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     saveData: PartialRoundData,
     emergencyTimestamp: number,
     surfaceFailure = true,
-  ): Promise<boolean> => {
+    handoff?: HoleHandoff,
+  ): Promise<HoleSaveOutcome> => {
     // B2: a prior conflict/staleness already proved this device is behind.
     // Writing this checkpoint would replace the round with this device's
     // outdated snapshot — refuse until the player reloads.
     if (roundConflictBlockedRef.current) {
-      if (surfaceFailure) setError('This round was updated on another device. Please reload.');
-      return false;
+      if (surfaceFailure || handoff) setError('This round was updated on another device. Please reload.');
+      return 'refused';
     }
     // C1: the player discarded this round. A checkpoint attempt that started
     // before the discard (or is retried below) must not resurrect it.
-    if (roundDiscardedRef.current) return false;
+    if (roundDiscardedRef.current) return 'refused';
 
     pendingServerSaveRef.current = null;
     // Set when an attempt in this loop came back round_missing: the snapshot
@@ -2134,6 +2173,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (serverSaveInProgressRef.current) break;
+      // The player has gone on from this hole, so this snapshot may be older than what is on the phone now. No further
+      // try with it: the next save carries the whole round as it stands.
+      if (handoff?.left) break;
 
       serverSaveInProgressRef.current = true;
       try {
@@ -2155,17 +2197,17 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
             staleRoundId = null;
           }
           clearEmergencySaveThrough(savedRoundIdRef.current, playerId, emergencyTimestamp);
-          return true;
+          return 'saved';
         }
         if (result.error === 'conflict') {
           // B9: our own unreadable write moved the row — the token is
           // adopted, so re-send this same checkpoint under it.
           if (await handleRoundSyncConflict('This round was updated on another device. Please reload.')) continue;
-          return false;
+          return 'refused';
         }
         if (isCompletedRoundError(result.error)) {
           redirectToCompletedRound();
-          return false;
+          return 'refused';
         }
         // The row is gone. Drop the id and let this same loop retry as a create
         // rather than breaking out to "this hole has not saved yet", which is
@@ -2174,7 +2216,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
           // C1: the delete landed while this attempt was in flight — do not
           // drop the id and retry as a create, which would resurrect the
           // round the player just discarded.
-          if (roundDiscardedRef.current) return false;
+          if (roundDiscardedRef.current) return 'refused';
           staleRoundId = savedRoundIdRef.current;
           dropStaleRoundId();
           continue;
@@ -2186,8 +2228,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         // mark this hole checkpointed.
         if (result.error === 'hole_invalid') {
           setError(describeRoundWriteResult(result));
-          return false;
+          return 'refused';
         }
+        // RND-C10: asking again gets the same answer until the player signs in, which the screen now asks for.
+        if (isSignedOutError(result.error)) return 'waiting';
         if (result.error !== 'busy' && result.error !== 'retry') break;
       } catch {
         // Retry the finite checkpoint sequence below before asking the player
@@ -2207,8 +2251,29 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       setError('This hole has not saved yet. Keep this screen open and try again.');
       showAutoSaveWarning();
     }
-    return false;
+    return roundDiscardedRef.current ? 'refused' : 'waiting';
   }, [dropStaleRoundId, handleRoundSyncConflict, isCompletedRoundError, playerId, redirectToCompletedRound, savePartialRoundTracked, showAutoSaveWarning]);
+
+  resendWaitingRef.current = async () => {
+    const timestamp = Date.now();
+    const inProgress = { ...inProgressShotsByHoleRef.current };
+    backupOnDevice({
+      playerId,
+      roundId: savedRoundIdRef.current,
+      timestamp,
+      setupData: setupDataRef.current,
+      holes: holesRef.current,
+      completedHoleStats: completedHoleStatsRef.current,
+      inProgressShotsByHole: inProgress,
+      currentHoleIndex: currentHoleIndexRef.current,
+      holesPerRound: holesPerRoundRef.current,
+    });
+    return persistCompletedHole(
+      buildPartialRoundData(completedHoleStatsRef.current, currentHoleIndexRef.current, inProgress),
+      timestamp,
+      false,
+    );
+  };
 
   const handleHoleComplete = async (holeIndex: number, holeStats: HoleStats): Promise<boolean> => {
     const pendingCheckpoint = pendingHoleCheckpointRef.current;
@@ -2255,7 +2320,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
 
     // Immediate localStorage backup of completed hole (synchronous, guaranteed)
     const emergencyTimestamp = Date.now();
-    emergencySave({
+    const onDevice = emergencySave({
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: emergencyTimestamp,
@@ -2268,11 +2333,29 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     });
 
     const nextHole = isReEdit ? activeProgressHoleIndex : followingHole;
-    const checkpointed = await persistCompletedHole(
-      buildPartialRoundData(updatedStats, nextHole, inProgressAfter),
-      emergencyTimestamp,
-    );
-    if (!checkpointed) return false;
+    // RND-C6: once this phone holds the hole, the player waits only a moment for the server and then goes on; the hole
+    // waits in `waitingHoles` until a save carries it. Without a device copy the server is the only place the hole can
+    // be, so the player stays until it answers.
+    const checkpoint = buildPartialRoundData(updatedStats, nextHole, inProgressAfter);
+    const handoff: HoleHandoff = { left: false };
+    let outcome: HoleSaveOutcome;
+    if (!onDevice) {
+      outcome = await persistCompletedHole(checkpoint, emergencyTimestamp);
+      if (outcome !== 'saved') return false;
+    } else if (!navigator.onLine && !probeConnectedRef.current && !roundConflictBlockedRef.current) {
+      outcome = 'waiting';
+    } else {
+      outcome = await settleWithin(
+        persistCompletedHole(checkpoint, emergencyTimestamp, false, handoff),
+        HOLE_ANSWER_WAIT_MS,
+        'waiting',
+      );
+      if (outcome === 'refused') return false;
+    }
+    if (outcome === 'waiting') {
+      handoff.left = true;
+      holdHole(holeIndex);
+    }
     pendingHoleCheckpointRef.current = null;
 
     // Navigate after completion
@@ -2441,7 +2524,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
           ),
           emergencyTimestamp,
           false,
-        );
+        ) === 'saved';
         // Its own retry loop already ran; held, not a breaker failure (B3).
         if (!checkpointed) {
           throw new AutoSaveHeldError(
@@ -2487,6 +2570,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
             // row server-side (FOR UPDATE NOWAIT). Not a failure, so it must not
             // advance the circuit breaker or warn; held, so the tracker re-sends.
             throw new AutoSaveHeldError('busy', onDevice);
+          } else if (isSignedOutError(result.error)) {
+            // RND-C10: not a failed save. The round is on this phone and the screen asks for a sign-in.
+            throw new AutoSaveHeldError('signed_out', onDevice);
           } else if (isCompletedRoundError(result.error)) {
             redirectToCompletedRound();
           } else if (result.error === 'round_missing') {
@@ -2497,11 +2583,13 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
             // the circuit breaker must not open on a failure we can recover from.
             const staleRoundId = savedRoundIdRef.current;
             dropStaleRoundId();
+            const sentHoles = completedHoleStatsRef.current;
             const recreated = await savePartialRound(
               buildPartialRoundData(undefined, holeIndex, mergedInProgress),
               undefined,
             );
             if (recreated.success) {
+              holesLanded(sentHoles, completedHoleStatsRef.current);
               consecutiveSaveFailuresRef.current = 0;
               if (recreated.data.updatedAt) lastServerUpdatedAtRef.current = recreated.data.updatedAt;
               savedRoundIdRef.current = recreated.data.roundId;
@@ -2597,6 +2685,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     buildPartialRoundData,
     completedRoundId,
     dropStaleRoundId,
+    holesLanded,
     handleRoundSyncConflict,
     isCompletedRoundError,
     playerId,
@@ -2606,7 +2695,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     showAutoSaveWarning,
   ]);
 
-  const handleRoundSubmit = async (allHoleStats: HoleStats[]) => {
+  /** `nine`: the player finished an 18-hole round as these nine holes (RND-C17). The device copy keeps the whole round. */
+  const handleRoundSubmit = async (allHoleStats: HoleStats[], nine: FinishedNine | null = null) => {
     if (isSubmittingRef.current) return;
     // B2: never let a submit from a device already proven behind the
     // server replace the round with this device's outdated scorecard.
@@ -2616,6 +2706,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     }
     isSubmittingRef.current = true;
     setStep('submitting');
+    setFinishingNine(nine);
     setError('');
     setQualifierClosed(false);
 
@@ -2633,8 +2724,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         setupData: recoverySetupData,
         holes,
         completedHoleStats: allHoleStats,
-        inProgressShotsByHole: {},
-        currentHoleIndex: holes.length - 1,
+        inProgressShotsByHole: nine ? inProgressShotsByHole : {},
+        currentHoleIndex: nine ? currentHoleIndex : holes.length - 1,
         holesPerRound,
       });
 
@@ -2699,9 +2790,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         teesPlayed: recoverySetupData.teesPlayed || undefined,
         roundType: recoverySetupData.roundType,
         roundDate: recoverySetupData.roundDate,
-        holes: allHoleStats,
+        holes: nine?.holes ?? allHoleStats,
         qualifierId: recoverySetupData.qualifierId,
         qualifierRoundNumber: recoverySetupData.qualifierRoundNumber,
+        ...(nine ? { finishAsNine: true } : {}),
       };
 
       // A `round_missing` answer means the server PROVED this id has no row
@@ -2786,7 +2878,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit round';
       if (isRecoverableRoundSubmitError(message)) {
-        await persistFailedSubmission(allHoleStats);
+        // A nine is never queued to send itself: after Go back the player can still play the other holes.
+        if (!nine) await persistFailedSubmission(allHoleStats);
         void haptic('error');
         isSubmittingRef.current = false;
         // Stay on 'submitting': the overlay says the round is safe and offers Try again.
@@ -3145,6 +3238,12 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     }
   };
 
+  /** The nine this round can be posted as now, and posting it. The screen leaves the offer out of a qualifier round. */
+  const nineToFinish = finishedNine(holes, completedHoleStats, inProgressShotsByHole);
+  const handleFinishAsNine = async () => {
+    if (nineToFinish) await handleRoundSubmit(completedHoleStats, nineToFinish);
+  };
+
   // The submit overlay's actions. Each one clears the submit flag the overlay's screen was holding, so no renderer
   // has to know `isSubmittingRef` exists.
   const handleSubmitGoBack = () => {
@@ -3160,7 +3259,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   const handleSubmitRetry = () => {
     setError('');
     isSubmittingRef.current = false;
-    if (pendingFinalStats) void handleRoundSubmit(pendingFinalStats);
+    if (finishingNine) void handleRoundSubmit(completedHoleStats, finishingNine);
+    else if (pendingFinalStats) void handleRoundSubmit(pendingFinalStats);
   };
   const handleSubmitSaveAndExit = async () => {
     setError('');
@@ -3174,6 +3274,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   };
 
   return {
+    nineToFinish,
+    finishingNine,
+    handleFinishAsNine,
+    waitingHoles,
+    signedOut,
     router,
     connectionStatus,
     showOfflineWarning,

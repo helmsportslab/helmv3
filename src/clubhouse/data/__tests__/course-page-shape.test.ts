@@ -53,12 +53,29 @@ describe('toCourseHistory (P-7 4.2)', () => {
     expect(h.figures.map((f) => [f.label, f.value, f.sub])).toEqual([
       ['Best', '70', 'Mar 14 · −2'],
       ['Last time', '76', 'Oct 3 · +4'],
-      ['Rounds', '3', 'Since Sep 2025'],
+      ['Rounds', '3', 'Since Sep 2025 · all practice'],
       ['Putts', '30.0', 'a round · 3 rounds'],
     ]);
     expect(h.lastTime).toMatchObject({ line: 'Oct 3 · 76 · Blue tees · Practice', note: 'Commit on the 7 tee' });
     expect(h.rounds.map((r) => r.score)).toEqual([76, 70, 74]);
     expect(h.holes).toEqual([]);
+  });
+
+  const nine = (total: number, over: Partial<ChCourseListRow> = {}) => row(total, { holes_played: 9, front_nine: total, back_nine: null, total_putts: 15, ...over });
+  const figures = (rows: ChCourseListRow[]) => {
+    const res = toCourseHistory({ ...base, rawKey: 'n-finley%20gc', list: rows, holes: new Map() });
+    return Object.fromEntries((res.kind === 'ok' ? res.data : null!).figures.map((f) => [f.label, [f.value, f.sub]]));
+  };
+
+  it('RND-C24: Rounds counts what the line above counts, nines and practice named', () => {
+    const f = figures([row(76, { round_type: 'tournament' }), row(72, { round_type: 'tournament', round_date: '2026-09-02' }), nine(38, { round_date: '2026-08-02' })]);
+    expect(f.Rounds).toEqual(['3', 'Since Aug 2026 · 1 practice · average of 2 full rounds']);
+  });
+
+  it('RND-C24: one round with putts shows them; nines alone show theirs, said to be over 9 holes', () => {
+    expect(figures([row(76, { total_putts: 31 }), nine(38, { total_putts: 15 })]).Putts).toEqual(['31', '1 round']);
+    expect(figures([nine(38, { total_putts: 15 }), nine(40, { total_putts: 18 })]).Putts).toEqual(['16.5', 'over 9 holes · 2 nines']);
+    expect(figures([row(76, { total_putts: null })]).Putts).toEqual([null, 'Putts not recorded']);
   });
 
   it('one round: Last time in the hero, Only round in the figures; the coach reads the player', () => {

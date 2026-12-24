@@ -43,9 +43,9 @@ describe('toTeamRounds', () => {
     expect(unscored).toBe(1);
   });
 
-  it('shows "Unnamed player" for a round whose player the roster read did not return', () => {
+  it('keeps a round whose player is off the active roster, marked as a former member’s (RND-C37)', () => {
     const { list } = toTeamRounds([row({ id: 'r1', player_id: 'zzz', round_date: '2026-09-01' })], names);
-    expect(list[0]?.player).toBe('Unnamed player');
+    expect(list[0]).toMatchObject({ player: 'Former member', former: true });
   });
 });
 
