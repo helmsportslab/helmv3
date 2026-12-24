@@ -1,6 +1,6 @@
 # P007 — Changelog
 
-## 2026-12-23 — Messages can be edited for 15 minutes, and the rules hold in the database
+## 2026-12-23 — Edits for 15 minutes, message rules in the database
 
 ```text
 Design package: none (Messages fixes, items 38, 45)
