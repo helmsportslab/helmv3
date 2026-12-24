@@ -3047,12 +3047,12 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   color: var(--ch-band-accent);
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-h-tile__title {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
   color: var(--ch-text-primary);
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-h-tile__meta, .ch-h-tile__chip) {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
 }
 /* The same band on every other card's title row. The pull is the card's own padding, so the band reaches its edges. */
@@ -3071,7 +3071,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   box-shadow: none;
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
   color: var(--ch-band-ink);
 }
@@ -3091,7 +3091,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   color: inherit;
 }
 :is([data-ui='clubhouse'], #ch-look) .art > .art-h .t {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
 }
 :is([data-ui='clubhouse'], #ch-look) .art > .art-h .tile {
@@ -3102,7 +3102,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   box-shadow: var(--ch-elevation-card-banded);
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-setm-gh, .ch-msv-card__h, .ch-lv-panel__title) {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
   color: var(--ch-band-ink);
 }
@@ -3118,7 +3118,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
     border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
   }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-prb-pd__head) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
-    font: var(--ch-type-20-strong);
+    font: var(--ch-type-band-title);
     letter-spacing: var(--ch-track-20);
     color: var(--ch-band-ink);
   }
@@ -3221,7 +3221,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
     border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
   }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-hero > .ch-rd-season > .ch-rd-season__h, .ch-calm-dayv .ch-calm-page .ch-calm-dayk) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
-    font: var(--ch-type-20-strong);
+    font: var(--ch-type-band-title);
     letter-spacing: var(--ch-track-20);
     color: var(--ch-band-ink);
   }

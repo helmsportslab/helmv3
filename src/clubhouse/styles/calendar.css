@@ -3519,14 +3519,14 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm-ev[data-ch-pressed] {
     background-color: var(--ch-sel);
   }
-  .ch-calm-ev.is-sel {
-    background-color: var(--ch-action-well);
-    box-shadow: var(--ch-ring-card-hover);
-  }
   @media (hover: hover) {
     .ch-calm-ev:active {
       background-color: var(--ch-sel);
     }
+  }
+  .ch-calm-ev.is-sel {
+    background-color: var(--ch-action-well);
+    box-shadow: var(--ch-ring-card-hover);
   }
   .ch-calm-ev:focus-visible {
     outline: 2px solid var(--ch-border-focus);
