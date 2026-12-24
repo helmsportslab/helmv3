@@ -28163,6 +28163,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/offline/private-caches.ts",
+          "anchor": "src/lib/native/live-round"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/offline/private-caches.ts",
           "anchor": "src/lib/native/open-round"
         }
       ]

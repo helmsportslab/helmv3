@@ -42,7 +42,7 @@ export default async function ContinueMyRoundPage() {
       action: 'continueMyRoundPage',
       source: 'server_component',
       featureArea: 'shot_tracking',
-      route: `${LIBRARY}/continue`,
+      route: `${LIBRARY}/resume`,
       playerId: player.id,
       userId: session.userId,
       errorCode: error.code,

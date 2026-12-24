@@ -90,13 +90,13 @@
     "source": "src/app/golf/(dashboard)/dashboard/roster/[id]/layout.tsx"
   },
   {
-    "route": "/golf/dashboard/rounds/continue",
+    "route": "/golf/dashboard/rounds/resume",
     "kind": "redirect",
     "audience": "shared",
     "coach": "/golf/dashboard/rounds",
     "player": "/golf/dashboard/rounds/continue/[id] (the unfinished round), else /golf/dashboard/rounds",
     "visitor": "/golf/login",
-    "source": "src/app/golf/(dashboard)/dashboard/rounds/continue/page.tsx"
+    "source": "src/app/golf/(dashboard)/dashboard/rounds/resume/page.tsx"
   },
   {
     "route": "/golf/dashboard/team",

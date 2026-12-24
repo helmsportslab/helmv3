@@ -35,7 +35,7 @@ vi.mock('@/lib/supabase/server', () => ({
   },
 }));
 
-import ContinueMyRoundPage from '../continue/page';
+import ContinueMyRoundPage from '../resume/page';
 
 beforeEach(() => {
   at.session = { userId: 'u1', player: { id: 'p1' } };
@@ -45,7 +45,7 @@ beforeEach(() => {
   at.filters = [];
 });
 
-describe('/golf/dashboard/rounds/continue', () => {
+describe('/golf/dashboard/rounds/resume', () => {
   it('opens the player’s own unfinished round', async () => {
     await expect(ContinueMyRoundPage()).rejects.toThrow('redirect:/golf/dashboard/rounds/continue/r9');
     expect(at.filters).toEqual([['player_id', 'p1'], ['status', 'in_progress'], ['is_test', false]]);
@@ -70,6 +70,6 @@ describe('/golf/dashboard/rounds/continue', () => {
 
 it('the frame renders the segment for either role, so the redirect can fire', () => {
   // Left out of the rebuilt patterns, the frame drew "Rounds isn’t available here" and dropped the page.
-  expect(isRebuilt('/golf/dashboard/rounds/continue', 'player')).toBe(true);
-  expect(isRebuilt('/golf/dashboard/rounds/continue', 'coach')).toBe(true);
+  expect(isRebuilt('/golf/dashboard/rounds/resume', 'player')).toBe(true);
+  expect(isRebuilt('/golf/dashboard/rounds/resume', 'coach')).toBe(true);
 });

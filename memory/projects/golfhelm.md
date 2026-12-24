@@ -480,11 +480,11 @@ src/lib/coachhelm/
 - `/golf/dashboard/roster/[id]`
 - `/golf/dashboard/rounds`
 - `/golf/dashboard/rounds/[id]`
-- `/golf/dashboard/rounds/continue`
 - `/golf/dashboard/rounds/continue/[id]`
 - `/golf/dashboard/rounds/course/[key]`
 - `/golf/dashboard/rounds/new`
 - `/golf/dashboard/rounds/recover`
+- `/golf/dashboard/rounds/resume`
 - `/golf/dashboard/settings`
 - `/golf/dashboard/settings/coaching-intelligence`
 - `/golf/dashboard/settings/notifications`

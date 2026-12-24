@@ -72,12 +72,12 @@ extension HelmOpenScreenIntent {
 }
 
 /// The round in progress: the page picks it from the signed-in player's own rounds, else opens the rounds library
-/// (dashboard/rounds/continue).
+/// (dashboard/rounds/resume).
 @available(iOS 16.0, *)
 struct ContinueRoundIntent: HelmOpenScreenIntent {
     static let title: LocalizedStringResource = "Continue My Round"
     static let description = IntentDescription("Opens Helm on the round you haven't finished.")
-    static let route = "/golf/dashboard/rounds/continue"
+    static let route = "/golf/dashboard/rounds/resume"
 }
 
 @available(iOS 16.0, *)
