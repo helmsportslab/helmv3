@@ -267,13 +267,16 @@ const CH_PRACTICE_PAGES = /^\/golf\/dashboard\/practice(\/(format|insights|drill
  * also continues a round, /rounds/continue/[id] (P011, over the round engine;
  * /rounds/new and /rounds/recover are rebuilt routes above).
  */
+/** "Continue my round" from Siri: no screen of its own, but its segment has to render to redirect (both roles). */
+const CH_CONTINUE_LATEST = /^\/golf\/dashboard\/rounds\/continue$/;
+
 const CH_REBUILT_PATTERNS: Record<ChRole, readonly RegExp[]> = {
   // P-7: a player's history at one course, reached from a round or the library (a coach's from a player's round).
   // Practice's pages decide for themselves (no feature flag): someone with no golf role goes to Calendar (practice-gate.ts),
   // a team whose practice tables are missing gets "Practice isn't on yet", and a plan that won't load shows its empty
   // state, so the segment must render.
-  coach: [/^\/golf\/dashboard\/rounds\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/course\/[^/]+$/, CH_PRACTICE_PAGES],
-  player: [/^\/golf\/dashboard\/rounds\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/continue\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/course\/[^/]+$/, CH_PRACTICE_PAGES],
+  coach: [/^\/golf\/dashboard\/rounds\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/course\/[^/]+$/, CH_PRACTICE_PAGES, CH_CONTINUE_LATEST],
+  player: [/^\/golf\/dashboard\/rounds\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/continue\/[0-9a-f-]{36}$/i, /^\/golf\/dashboard\/rounds\/course\/[^/]+$/, CH_PRACTICE_PAGES, CH_CONTINUE_LATEST],
 };
 
 /**

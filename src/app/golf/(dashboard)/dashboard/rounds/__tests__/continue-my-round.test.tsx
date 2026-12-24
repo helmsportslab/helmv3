@@ -1,6 +1,8 @@
 /** "Continue my round" (Siri, Shortcuts) resolves to the signed-in player's own unfinished round. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isRebuilt } from '@/clubhouse/shell/nav';
+
 const at = vi.hoisted(() => ({
   session: null as null | { userId: string; player: { id: string } | null },
   role: 'player',
@@ -64,4 +66,10 @@ describe('/golf/dashboard/rounds/continue', () => {
     at.error = { message: 'down' };
     await expect(ContinueMyRoundPage()).rejects.toThrow('Couldn\'t find your round');
   });
+});
+
+it('the frame renders the segment for either role, so the redirect can fire', () => {
+  // Left out of the rebuilt patterns, the frame drew "Rounds isn’t available here" and dropped the page.
+  expect(isRebuilt('/golf/dashboard/rounds/continue', 'player')).toBe(true);
+  expect(isRebuilt('/golf/dashboard/rounds/continue', 'coach')).toBe(true);
 });
