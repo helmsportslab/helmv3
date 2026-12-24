@@ -1746,8 +1746,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-dur-panel: 0ms;
   --ch-ask-dur-glow: 0ms;
   --ch-ask-step-home: 0ms;
-  --ch-ask-dur-hello: 0ms;
-  --ch-ask-dur-line: 0ms;
   --ch-ask-step-hello: 0ms;
   --ch-ask-dur-rise: 0ms;
   --ch-ask-dur-blur: 0ms;
@@ -1760,6 +1758,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-dur-swap-scale: 0ms;
   --ch-ask-step-week: 0ms;
   --ch-ask-step-chip: 0ms;
+  --ch-ask-step-follow: 0ms;
   --ch-dur-pop-back: 0ms;
   --ch-dur-palette: 0ms;
   --ch-dur-spring-smooth: 0ms;
@@ -2453,6 +2452,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-ask-date-day: 650 calc(19 * var(--ch-type-k-read))/1.1 var(--ch-font-sans);
   --ch-type-ask-block-title: 600 calc(15 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
   --ch-type-ask-figure: 650 calc(44 * var(--ch-type-k-read))/1 var(--ch-font-sans);
+  --ch-type-ask-bar-value: 600 calc(24 * var(--ch-type-k-read))/1.1 var(--ch-font-sans);
   --ch-type-ask-stat: var(--ch-fw-650) calc(64 * var(--ch-type-k-read))/0.9 var(--ch-font-sans);
   --ch-type-ask-fact-label: 400 calc(13.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
   --ch-type-ask-fact-value: 550 calc(15.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
@@ -2463,13 +2463,30 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-track-ask-headline: -0.015em;
   --ch-track-ask-figure: -0.03em;
   --ch-track-ask-stat: -0.045em;
+  /* Ask's own sizes (RD-010, the Build Doc's values), where a rule changes a role's size and keeps its weight and leading. */
+  --ch-type-ask-size-12: calc(12 * var(--ch-type-k-read));
+  --ch-type-ask-size-12-5: calc(12.5 * var(--ch-type-k-read));
+  --ch-type-ask-size-13: calc(13 * var(--ch-type-k-read));
+  --ch-type-ask-size-13-5: calc(13.5 * var(--ch-type-k-read));
+  --ch-type-ask-size-14: calc(14 * var(--ch-type-k-read));
+  --ch-type-ask-size-14-5: calc(14.5 * var(--ch-type-k-read));
+  --ch-type-ask-size-15: calc(15 * var(--ch-type-k-read));
+  --ch-type-ask-size-16: calc(16 * var(--ch-type-k-read));
+  --ch-type-ask-size-16-5: calc(16.5 * var(--ch-type-k-read));
+  --ch-type-ask-size-17: calc(17 * var(--ch-type-k-read));
+  --ch-type-ask-size-19: calc(19 * var(--ch-type-k-read));
+  --ch-type-ask-size-28: calc(28 * var(--ch-type-k-read));
+  --ch-type-ask-ui-size-14: calc(14 * var(--ch-type-k));
+  --ch-type-ask-ui-size-15: calc(15 * var(--ch-type-k));
+  --ch-lead-ask-small: 1.35;
+  --ch-lead-ask-body: 1.45;
+  --ch-lead-ask-answer: 1.55;
+  --ch-track-ask-answer: -0.008em;
   /* The beats option A adds to today's scale (MOTION.md, "new"). Read only by coachhelm-ask-a.css. */
   --ch-ask-dur-land: 560ms;
   --ch-ask-dur-panel: 420ms;
   --ch-ask-dur-glow: 1600ms;
   --ch-ask-step-home: 50ms;
-  --ch-ask-dur-hello: 300ms;
-  --ch-ask-dur-line: 360ms;
   --ch-ask-step-hello: 45ms;
   --ch-ask-dur-rise: 260ms;
   --ch-ask-dur-blur: 220ms;
@@ -2485,6 +2502,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-dur-swap-scale: 200ms;
   --ch-ask-step-week: 30ms;
   --ch-ask-step-chip: 120ms;
+  --ch-ask-step-follow: 70ms;
   /* Daylight (RD-010, the Build Doc's "Look: Daylight"): a warmer page and a forest bleed that runs down from the top. Light
      values here; the dark block below points each at today's tokens. */
   --ch-ask-a-page: #f8f5ee;

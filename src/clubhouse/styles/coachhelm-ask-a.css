@@ -267,7 +267,7 @@
 .ch-ask.ch-ask-a .ch-ak-th .ch-th-user {
   max-width: min(300px, 100%);
   font: var(--ch-type-ask-message);
-  font-size: calc(16.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-16-5);
   letter-spacing: 0;
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-th-user p {
@@ -716,9 +716,9 @@
   border: 0;
 }
 .ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__titles h2 {
-  font-size: calc(19 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-size-19);
   font-weight: var(--ch-fw-600);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--ch-track-ask-headline);
 }
 .ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__close {
   position: absolute;
@@ -754,7 +754,7 @@
   border: 0;
   background: none;
   color: var(--ch-ask-a-ink);
-  font-size: calc(16.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-16-5);
   text-align: start;
   cursor: pointer;
 }
@@ -762,7 +762,7 @@
   background: var(--ch-press-wash);
 }
 .ch-ask.ch-ask-a .ch-ask-list__row[aria-pressed='true'] {
-  background: color-mix(in oklab, var(--ch-green-500) 7%, transparent);
+  background: var(--ch-selected-tint);
 }
 .ch-ask.ch-ask-a .ch-ask-list__row > svg {
   flex: none;
@@ -834,7 +834,7 @@
   min-block-size: var(--ch-target-min);
   padding: var(--ch-space-1) var(--ch-space-4);
   border-radius: 0;
-  font-size: calc(15 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-ui-size-15);
 }
 .ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home > :not(.ch-aka-home__hi):not(.ch-aka-home__box),
 .ch-root:has(.ch-ask-a:not(.qc)):has(.ch-menu.ch-ask-menu.is-compose) .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-scroll.is-thread,
@@ -852,9 +852,9 @@
   background: color-mix(in oklab, var(--ch-ask-a-ink) 18%, transparent);
 }
 .ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-ask-hist__title {
-  font-size: calc(19 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-size-19);
   font-weight: var(--ch-fw-600);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--ch-track-ask-headline);
 }
 /* A desk's line panel is a popover under the box it answers (HomeA measures it): the window keeps its light, and only the
    home behind it goes soft. */
@@ -959,8 +959,7 @@
   color: var(--ch-ask-a-loss);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig b {
-  font-size: calc(28 * var(--ch-type-k-read));
-  font-variant-numeric: tabular-nums;
+  font-size: var(--ch-type-ask-size-28);
   font-weight: var(--ch-fw-600);
   letter-spacing: -0.02em;
   line-height: var(--ch-lead-tight);
@@ -989,15 +988,15 @@
   min-inline-size: 0;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t b {
-  font-size: calc(16 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-16);
   font-weight: var(--ch-fw-600);
   line-height: var(--ch-lead-tight);
   color: var(--ch-ask-a-ink);
   text-wrap: pretty;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t small {
-  font-size: calc(13.5 * var(--ch-type-k-read));
-  line-height: 1.35;
+  font-size: var(--ch-type-ask-size-13-5);
+  line-height: var(--ch-lead-ask-small);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__gap {
@@ -1059,7 +1058,7 @@
   box-shadow: none;
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-meter b {
-  font-size: calc(15 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-ui-size-15);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-meter span {
@@ -1084,16 +1083,16 @@
   display: none;
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out h3 {
-  font-size: calc(19 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-size-19);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out p {
-  font-size: calc(15 * var(--ch-type-k-read));
-  line-height: 1.45;
+  font-size: var(--ch-type-ask-size-15);
+  line-height: var(--ch-lead-ask-body);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .keep {
-  font-size: calc(13.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-13-5);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn {
@@ -1101,7 +1100,7 @@
   min-block-size: 40px;
   padding-inline: var(--ch-space-4);
   background: var(--ch-green-600);
-  font-size: calc(14 * var(--ch-type-k));
+  font-size: var(--ch-type-ask-ui-size-14);
   font-weight: var(--ch-fw-600);
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn::after {
@@ -1516,9 +1515,9 @@
 }
 .ch-ask.ch-ask-a .ch-ak-say .ch-th-prose {
   color: var(--ch-ask-a-ink);
-  font-size: calc(17 * var(--ch-type-k-read));
-  line-height: 1.55;
-  letter-spacing: -0.008em;
+  font-size: var(--ch-type-ask-size-17);
+  line-height: var(--ch-lead-ask-answer);
+  letter-spacing: var(--ch-track-ask-answer);
 }
 .ch-ask.ch-ask-a .ch-ak-say .ch-th-prose strong {
   font-size: inherit;
@@ -1579,7 +1578,7 @@
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > small {
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
-  font-size: calc(13 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-13);
 }
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-src {
   color: var(--ch-ask-a-ink3);
@@ -1619,6 +1618,16 @@
 .ch-ask.ch-ask-a .ch-aks-gc__row[data-on] + .ch-aks-gc__row,
 .ch-ask.ch-ask-a .ch-aks-gc__row + .ch-aks-gc__row[data-on] {
   border-top-color: transparent;
+}
+
+/* A figure that stands over its own bar (the distance bands, the player's rows) is the large green one; a loss keeps the
+   loss ink. */
+.ch-ask.ch-ask-a .ch-aks-dist[data-bars] .ch-aks-dist__val:not([data-tone='loss']) {
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-ask-bar-value);
+}
+.ch-ask.ch-ask-a .ch-aks-dist[data-bars] .ch-aks-dist__val[data-tone='loss'] {
+  font: var(--ch-type-ask-bar-value);
 }
 
 /* Trend: the line and its rounds in green, the reference it names a gold dashed rule. */
@@ -1662,16 +1671,16 @@
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__axis {
   fill: var(--ch-ask-a-ink3);
-  font-size: calc(12 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-12);
 }
 .ch-ask.ch-ask-a .ch-aks-few {
   color: var(--ch-ask-a-ink3);
-  font-size: calc(12.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-12-5);
 }
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-ask {
   margin-block-start: var(--ch-space-3);
   color: var(--ch-ask-a-gr);
-  font-size: calc(14 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-14);
   font-weight: var(--ch-fw-600);
 }
 
@@ -1838,7 +1847,7 @@
   margin: 0 0 var(--ch-space-1);
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-footnote);
-  font-size: calc(13 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-13);
 }
 .ch-ask.ch-ask-a .ch-aka-src ul {
   margin: 0;
@@ -1862,7 +1871,7 @@
   background: none;
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-work);
-  font-size: calc(14.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-14-5);
   text-align: start;
 }
 .ch-ask.ch-ask-a button.ch-aka-src__open {
@@ -1873,7 +1882,7 @@
   min-inline-size: var(--ch-space-5);
   color: var(--ch-ask-a-gr);
   font-weight: var(--ch-fw-600);
-  font-size: calc(13 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-13);
 }
 .ch-ask.ch-ask-a .ch-aka-src__open .t {
   flex: 1;
@@ -2897,7 +2906,7 @@
   box-shadow: none;
   color: var(--ch-ask-a-follow-ink);
   font: var(--ch-type-ask-scope);
-  font-size: calc(13 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-13);
   font-weight: var(--ch-fw-500);
 }
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-qs {
@@ -2913,7 +2922,7 @@
 }
 .ch-ask.ch-ask-a .ch-ask-cmp.is-hero:not(.is-phone) .ch-ask-cmp__ta {
   min-block-size: 44px;
-  font-size: calc(17 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-17);
 }
 /* The open box, as drawn: 26 corners, a deeper lift, and a plain row of tools under the words. */
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-home__box .ch-ask-cmp .ch-ask-cmp__box,
@@ -2953,7 +2962,7 @@
 .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-foot {
   margin-block-start: var(--ch-space-2);
   color: var(--ch-ask-a-ink3);
-  font-size: calc(12.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-12-5);
 }
 
 /* RD-010, blocked keys: the same shape in the same place, icon and words in ink-3, no lift and no press. A filled key
@@ -3004,13 +3013,13 @@
 .ch-ask.ch-ask-a .ch-aka-home__hi h2,
 .ch-ask.ch-ask-a .ch-aka-line {
   --ch-arrive-t: translateY(var(--ch-space-2));
-  animation: ch-arrive var(--ch-ask-dur-hello) var(--ch-ease-out) backwards;
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
 }
 .ch-ask.ch-ask-a .ch-aka-home__hi h2 {
   animation-delay: var(--ch-ask-step-hello);
 }
 .ch-ask.ch-ask-a .ch-aka-line {
-  animation-duration: var(--ch-ask-dur-line);
+  animation-duration: var(--ch-dur-marks);
   animation-delay: calc(var(--ch-ask-step-hello) * 2);
 }
 .ch-ask.ch-ask-a .ch-aka-qs__scope,
@@ -3027,18 +3036,18 @@
   animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-ios) backwards;
 }
 
-/* Asking: your message rises into place; the follow-ups rise 6 pt, 120 ms apart, once the answer is there. Only the newest turn. */
+/* Asking: your message rises into place; the follow-ups rise 8 pt, 70 ms apart, once the answer is there. Only the newest turn. */
 .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user {
   --ch-arrive-t: translateY(var(--ch-space-2));
   animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-ios) backwards;
 }
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > * {
   --ch-arrive-t: translateY(var(--ch-space-2));
-  animation: ch-arrive var(--ch-ask-dur-hello) var(--ch-ease-out) backwards;
-  animation-delay: var(--ch-ask-dur-hello);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+  animation-delay: var(--ch-dur-reveal);
 }
-.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-ask-dur-hello) + var(--ch-ask-step-chip)); }
-.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-ask-dur-hello) + var(--ch-ask-step-chip) * 2); }
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-follow)); }
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-follow) * 2); }
 
 /* RD-010, "Streaming": each word the reveal releases (reveal.ts, unchanged) fades in once. Reduce Motion: no fade. */
 .ch-ask.ch-ask-a .ch-th-prose[data-streaming] .w {
@@ -3485,12 +3494,12 @@
   margin-top: calc(var(--ch-space-5) + var(--ch-space-0_5));
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .t {
-  font-size: calc(16 * var(--ch-type-k-read));
-  line-height: 1.45;
+  font-size: var(--ch-type-ask-size-16);
+  line-height: var(--ch-lead-ask-body);
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .s {
   color: var(--ch-ask-a-ink3);
-  font-size: calc(12.5 * var(--ch-type-k-read));
+  font-size: var(--ch-type-ask-size-12-5);
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .keys {
   gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
