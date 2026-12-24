@@ -745,6 +745,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read  # dorny/paths-filter lists the PR's files via the API
+      actions: read  # a follow-up push reads the last run's failed test files (scripts/ci/unit-scope.mjs)
     # Sharded because the suite is runner-bound, not config-bound: 8,657 tests
     # take ~2.4 min on a 10-core laptop and ~13.9 min on a 4-core hosted runner.
     # `npm ci` is only ~1.2 min of that, so installs are not the lever — cores
@@ -754,11 +755,14 @@ jobs:
     #
     # 2026-10-21 (owner: CI must take 10 minutes max on the free runner pool,
     # 20 concurrent jobs shared by every open PR): a FOLLOW-UP push to a PR
-    # (`synchronize`) runs one job with only the tests related to the diff
-    # (`vitest --changed`, import-graph based). Everything else keeps the five
+    # (`synchronize`) runs only the tests related to what changed since the last
+    # run in which every shard finished, plus the test files that failed there
+    # (`scripts/ci/unit-scope.mjs`, `vitest related`, import-graph based). With
+    # no such run it is the whole PR diff. Owner, 2026-12-24: a push must not
+    # rerun tests that already passed. Everything else keeps the five
     # shards: the run when a PR is opened or marked ready, a reopen, a manual
     # dispatch, and every push to main (so main always gets the full suite).
-    # The related tests are sharded too (`--changed ... --shard=N/5`): a diff
+    # The related tests are sharded too (`related ... --shard=N/5`): a diff
     # to a widely imported file pulls in most of the suite, and one job for all
     # of it ran 16-21 minutes (2026-10-21: 06:33, 07:05 and 08:10Z runs, the
     # last behind a 21 minute queue). Sharded, the worst case is a full run and
@@ -852,18 +856,49 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: bash .github/scripts/install-ast-grep.sh
 
-      - name: Unit tests (shard ${{ matrix.shard }}/5)
-        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'full'
-        run: npm run test:run -- --shard=${{ matrix.shard }}/5
+      - name: Files to re-test (follow-up push)
+        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'scoped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/ci/unit-scope.mjs plan unit-related.txt
 
-      # Follow-up push: only the tests related to this PR's diff, in this
+      - name: Unit tests (shard ${{ matrix.shard }}/5)
+        id: full
+        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'full'
+        run: npm run test:run -- --shard=${{ matrix.shard }}/5 --reporter=default --reporter=json --outputFile.json=unit-report.json
+
+      # Follow-up push: only the tests related to the files above, in this
       # shard's slice. Not evidence that the suite passes (the full run on
-      # ready and on main is), hence the different step name.
+      # ready and on main is), hence the different step name. `vitest related`
+      # with no file at all would run everything, so an empty list runs nothing.
       - name: Related unit tests (shard ${{ matrix.shard }}/5, follow-up push)
+        id: related
         if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'scoped'
         run: |
-          echo "::notice::follow-up push: running this shard's slice of the tests related to the diff (the full suite runs when the PR is opened or ready, on main, and on the run pr:land starts)"
-          npm run test:run -- --changed HEAD^1 --shard=${{ matrix.shard }}/5 --passWithNoTests
+          echo "::notice::follow-up push: running this shard's slice of the tests related to what changed and what failed last (the full suite runs when the PR is opened or ready, on main, and on the run pr:land starts)"
+          mapfile -t FILES < unit-related.txt
+          if [ "${#FILES[@]}" -eq 0 ]; then echo "nothing to test"; echo '{"testResults":[]}' > unit-report.json; exit 0; fi
+          node scripts/serialize.mjs -- npx --no-install vitest related --run --project unit --project unit-dom --shard=${{ matrix.shard }}/5 --passWithNoTests \
+            --reporter=default --reporter=json --outputFile.json=unit-report.json "${FILES[@]}"
+
+      - name: Record failed test files
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        env:
+          OUTCOME: ${{ steps.full.outcome == 'skipped' && steps.related.outcome || steps.full.outcome }}
+        run: node scripts/ci/unit-scope.mjs record unit-report.json ${{ matrix.shard }} "$OUTCOME"
+
+      - name: Keep them for the next push
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unit-state-shard-${{ matrix.shard }}
+          path: unit-state/shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       # The `integration` project ran in no job of its own. It was still being
       # executed — but only by accident, because `--project business` matched
