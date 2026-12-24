@@ -62,6 +62,7 @@ async function getGolfDepartedMembersImpl(conversationId: string): Promise<strin
   if (error) {
     // 42P01 / PGRST205: the table is not there yet.
     if (error.code !== '42P01' && error.code !== 'PGRST205') await logServerError(`[group-admin] departures read failed: ${error.message}`, { action: 'golf.getGolfDepartedMembers' });
+    // eslint-disable-next-line helm/no-empty-collection-on-error -- display only: who left the group; no permission hangs on it
     return [];
   }
   return (data ?? []).map((r) => r.user_id as string);
