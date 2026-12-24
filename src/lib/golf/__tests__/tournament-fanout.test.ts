@@ -17,7 +17,7 @@ beforeEach(() => {
 describe('the lineup notice (TRN-C38)', () => {
   it('opens the event it is about, from the bell and from the push', async () => {
     await fanOutTournamentLineup('t-1', ['u-1', 'u-1', 'u-2'], 'Winter Links', true);
-    expect(bell).toHaveBeenCalledWith(expect.objectContaining({ userIds: ['u-1', 'u-2'], title: 'Lineup posted: Winter Links', body: 'See your spot.', actionUrl: '/golf/dashboard/tournaments/t-1' }));
+    expect(bell).toHaveBeenCalledWith(expect.objectContaining({ userIds: ['u-1', 'u-2'], title: 'Lineup posted: Winter Links', body: 'See if you’re in.', actionUrl: '/golf/dashboard/tournaments/t-1' }));
     expect(push).toHaveBeenCalledWith('tournament_lineup', ['u-1', 'u-2'], expect.objectContaining({ url: '/golf/dashboard/tournaments/t-1' }));
   });
 });

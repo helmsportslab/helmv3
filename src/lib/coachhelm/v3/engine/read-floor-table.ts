@@ -23,7 +23,7 @@ export interface FamilyFloor {
   clear_n: number | null;
   /**
    * Per-arm minimums read from `evidence.detail` (pressure gap 6 + 6 rounds,
-   * tee strategy 12 non-driver tee shots).
+   * tee strategy 20 non-driver tee shots).
    */
   arms?: { keys: readonly string[]; min_each: number; unit: InsightSampleUnit };
 }
@@ -31,7 +31,7 @@ export interface FamilyFloor {
 /**
  * Per-family floors, keyed by `insight_type` for generators and
  * `composite:<rule id>` for composite rules. Numbers from `04` §2: putts and
- * approaches 20/40 per band, tee shots 20 (12 per side), sand 12, around-green
+ * approaches 20/40 per band, tee shots 20 a side (CH-C51), sand 12, around-green
  * 15, per-round rates 8 rounds, pressure 6 + 6 rounds, opening/closing holes
  * 12 rounds. Round floors above 3 follow the per-generator proposals in `02` §7.
  */
@@ -47,7 +47,7 @@ export const FAMILY_FLOORS: Readonly<Record<string, FamilyFloor>> = {
     min_rounds: 3,
     say_n: 20,
     clear_n: 40,
-    arms: { keys: ['non_driver_n'], min_each: 12, unit: 'tee_shots' },
+    arms: { keys: ['non_driver_n'], min_each: 20, unit: 'tee_shots' },
   },
   course_management: { sample_unit: 'rounds', min_rounds: 8, say_n: 8, clear_n: 16 },
   par_scoring: { sample_unit: 'rounds', min_rounds: 8, say_n: 8, clear_n: 16 },

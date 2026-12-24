@@ -56,13 +56,13 @@ async function setPlanFormatImpl(input: { documentId: string; name: string; sect
   // A failed read is not "no format yet". Writing now would overwrite a format this action never saw, and Undo would then delete the
   // team's format instead of putting it back. So nothing is written.
   if (priorError) {
-    if (isPracticeMissing(priorError.code)) return { success: false, error: 'Comes with the Practice tab.' };
+    if (isPracticeMissing(priorError.code)) return { success: false, error: 'Practice plans can’t be saved right now.' };
     await logServerError(`setPlanFormat: the current format could not be read, nothing written: ${priorError.message}`, { action: 'coachhelm.plan.format', feature: 'practice_plans', userId: ctx.user_id, errorCode: priorError.code, handled: true });
     return { success: false, error: 'The format wasn’t set.' };
   }
   const prior = (was as PriorFormat | null) ?? null;
   const { data, error } = await practiceTables(sb).from('golf_practice_plan_formats').upsert({ team_id: ctx.team_id, source_document_id: input.documentId, name: input.name, sections: input.sections, created_by: ctx.user_id }, { onConflict: 'team_id' }).select('id').maybeSingle();
-  if (error) return { success: false, error: isPracticeMissing(error.code) ? 'Comes with the Practice tab.' : 'The format wasn’t set.' };
+  if (error) return { success: false, error: isPracticeMissing(error.code) ? 'Practice plans can’t be saved right now.' : 'The format wasn’t set.' };
   return { success: true, id: (data as { id?: string } | null)?.id, prior };
 }
 

@@ -26,6 +26,8 @@ export type NotificationType =
   | 'task_assigned'
   | 'task_completed'
   | 'dev_plan_assigned'
+  // A head coach let someone in: a player's join request, or an assistant coach's.
+  | 'team_join_approved'
   // P-10: the one summary push a class-hold release sends ("While you were in class"). No delivery-preference key: its rows were
   // already checked against the player's preferences when they were released.
   | 'class_summary';

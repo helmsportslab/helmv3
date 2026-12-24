@@ -7,7 +7,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
+  channelsFor,
+  DEFAULT_CHANNELS,
   routeNotification,
   shouldDeliver,
   NOTIFICATION_CATEGORIES,
@@ -63,9 +66,10 @@ describe('routeNotification', () => {
     expect(r.exempted_from_quiet).toBe(true);
   });
 
-  it('falls back to in_app-only default when category has no prefs row', () => {
+  it("falls back to the kind's own default when category has no prefs row", () => {
+    expect(routeNotification('goal_missed', prefs({ prefs: {} })).push).toBe(false);
     const r = routeNotification('goal_achieved', prefs({ prefs: {} }));
-    expect(r.push).toBe(false);
+    expect(r.push).toBe(true);
     expect(r.email).toBe(false);
     expect(r.in_app).toBe(true);
   });
@@ -95,5 +99,21 @@ describe('shouldDeliver', () => {
 describe('NOTIFICATION_CATEGORIES', () => {
   it('exposes the 10 categories defined in Part XXII', () => {
     expect(NOTIFICATION_CATEGORIES).toHaveLength(10);
+  });
+});
+
+describe('DEFAULT_CHANNELS', () => {
+  it('matches the default the database gives a new row, except that the weekly digest never starts as an email', () => {
+    const sql = readFileSync('supabase/schemas/golf/10_tables.sql', 'utf8');
+    const table = sql.slice(sql.indexOf('"golf_player_notification_state" ('));
+    const json = /"prefs" "jsonb" DEFAULT '(\{.*?\})'::"jsonb"/.exec(table)?.[1];
+    const saved = JSON.parse(json!) as Record<string, unknown>;
+    expect(DEFAULT_CHANNELS).toEqual({ ...saved, weekly_digest: { push: false, email: false, in_app: true } });
+  });
+
+  it('covers every kind, and a saved choice wins over it', () => {
+    expect(Object.keys(DEFAULT_CHANNELS).sort()).toEqual([...NOTIFICATION_CATEGORIES].sort());
+    expect(channelsFor({}, 'coach_assigned_goal').push).toBe(true);
+    expect(channelsFor({ coach_assigned_goal: { push: false, email: false, in_app: true } }, 'coach_assigned_goal').push).toBe(false);
   });
 });

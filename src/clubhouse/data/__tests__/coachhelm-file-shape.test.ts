@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FieldDayEntry } from '@/lib/coachhelm/v3/field-day/field';
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import type { Goal } from '@/lib/coachhelm/v3/goals/types';
-import { FIELD_PLAYER_FLOOR, goalWord, teamFigureOf, toChFileField, toChFilePlan, toChFileSg, toChFileTrack, type ChFocusRow } from '../coachhelm-file-shape';
+import { FIELD_PLAYER_FLOOR, goalWord, noReadsState, roundIsOlder, oldReadsLine, readsStartLine, teamFigureOf, toChFileField, toChFilePlan, toChFileSg, toChFileTrack, type ChFocusRow } from '../coachhelm-file-shape';
 import { playerFileHref } from '../coachhelm-views-shape';
 import type { ChLadder } from '../coachhelm-ladder-shape';
 
@@ -141,5 +141,61 @@ describe('playerFileHref (W-LNS-2, W-TEAM-13)', () => {
   it('the file, with card and insight kept and encoded', () => {
     expect(playerFileHref('p/1', { card: 'sg', insight: 'i 1' })).toBe('/golf/dashboard/coachhelm?view=player&player=p%2F1&at=sg&insight=i%201');
     expect(playerFileHref('p1', undefined)).toBe('/golf/dashboard/coachhelm?view=player&player=p1');
+  });
+});
+
+describe('CH-C25 the track record counts every outcome', () => {
+  it('says 2 improved, 1 no change and 2 got worse, with who set each', () => {
+    const f = (id: string, outcome_status: string | null, coach?: string) => ({ id, title: id, outcome_status, completed_at: null, from_insight_id: null, coach });
+    const track = toChFileTrack([f('a', 'improved', 'Coach Reed'), f('b', 'improved'), f('c', 'no_change'), f('d', 'worsened', 'Coach Vale'), f('e', 'worsened'), f('g', null)], [], ZONE);
+    expect(track).toMatchObject({ assigned: 6, improved: 2, noChange: 1, worse: 2, open: 1 });
+    expect(track.rows[0]?.meta).toContain('Coach Reed');
+    expect(track.rows[3]?.meta).toContain('Coach Vale');
+  });
+});
+
+describe('CH-C34 why no read leads the page', () => {
+  const p = (counted: number, older = false) => ({ floor: 4, counted, days: 90, lastRound: null, older });
+
+  it('tells a new player, one without recent rounds, one with nothing open and a failed count apart', () => {
+    expect(noReadsState(p(1), 1)).toBe('new');
+    expect(noReadsState(p(0), 0)).toBe('new');
+    expect(noReadsState(p(1), 9)).toBe('resting');
+    expect(noReadsState(p(9), 9)).toBe('clear');
+    expect(noReadsState(null, 9)).toBe('unknown');
+  });
+
+  it('a player back in August, whose season count is empty, is not told they are new', () => {
+    expect(noReadsState(p(0, true), 0)).toBe('resting');
+    expect(noReadsState(p(0, true), null)).toBe('resting');
+  });
+
+  it('a count that did not load is never told as no rounds', () => {
+    expect(noReadsState(p(0), null)).toBe('unknown');
+  });
+
+  it('a round is older only once it is outside the engine’s own window', () => {
+    expect(roundIsOlder('2026-09-24', '2026-12-23', 90)).toBe(false);
+    expect(roundIsOlder('2026-09-23', '2026-12-23', 90)).toBe(true);
+    expect(roundIsOlder(null, '2026-12-23', 90)).toBe(false);
+  });
+
+  it('says the engine’s own floor and window, and no number when they did not load', () => {
+    expect(readsStartLine({ ...p(1), floor: 3, days: 60 })).toBe('Reads start after 3 full rounds in the last 60 days.');
+    expect(readsStartLine(null)).toBe('Reads start once enough recent rounds are in.');
+  });
+});
+
+describe('CH-C30 reads from before a break are drawn as older ones', () => {
+  it('names last season, or the day the reads go up to, after 45 days without a round', () => {
+    expect(oldReadsLine('2026-05-02', '2026-10-20', '2026-08-01')).toBe('From last season');
+    expect(oldReadsLine('2026-10-12T00:00:00Z', '2026-12-23', '2026-08-01')).toBe('From rounds up to Oct 12');
+  });
+
+  it('says nothing while the player is playing, or when no round is known', () => {
+    expect(oldReadsLine('2026-10-12', '2026-11-26', '2026-08-01')).toBeNull();
+    expect(oldReadsLine('2026-10-12', '2026-11-27', '2026-08-01')).toBe('From rounds up to Oct 12');
+    expect(oldReadsLine(null, '2026-12-23', '2026-08-01')).toBeNull();
+    expect(oldReadsLine(undefined, '2026-12-23', '2026-08-01')).toBeNull();
   });
 });

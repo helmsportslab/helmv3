@@ -55,3 +55,49 @@ describe('CH-13386 CoachHelm with no rounds yet', () => {
     expect(screen.getByRole('link', { name: 'Go to Rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
   });
 });
+
+describe('CH-C34 no read to lead the page: each reason has its own words', () => {
+  const file = (state: string) => {
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile(state) }} roster={null} />, { wrapper: Wrap });
+    return document.querySelector('[data-ch-noreads]') as HTMLElement;
+  };
+
+  it('rounds in and nothing open: never told that reads start after four rounds', () => {
+    const card = file('clear');
+    expect(card.dataset.chNoreads).toBe('clear');
+    expect(card.textContent).toContain('No open reads');
+    expect(document.body.textContent).not.toMatch(/Reads start after|No reads yet/);
+    expect(card.querySelector('.prog')).toBeNull();
+  });
+
+  it('rounds on file but too few lately: says so, with the count and the last round', () => {
+    const card = file('resting');
+    expect(card.dataset.chNoreads).toBe('resting');
+    expect(card.textContent).toContain('No new reads right now');
+    expect(card.textContent).toContain('1 of 4 rounds that count');
+    expect(card.textContent).toContain('Last round Jul 30');
+  });
+
+  it('a count that did not load names no number', () => {
+    const data = { ...previewPlayerFile('clear'), progress: null };
+    render(<PlayerFile load={{ status: 'ready', data }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-noreads]') as HTMLElement;
+    expect(card.dataset.chNoreads).toBe('unknown');
+    expect(document.body.textContent).not.toMatch(/Reads start after \d/);
+  });
+});
+
+describe('CH-C30 and CH-C25 on the player file', () => {
+  it('reads from before a break carry one line over the list, and none while the player is playing', () => {
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('oldreads') }} roster={null} />, { wrapper: Wrap });
+    expect(document.querySelector('.ch-hf-from')?.textContent).toBe('From last season');
+    cleanup();
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
+    expect(document.querySelector('.ch-hf-from')).toBeNull();
+  });
+
+  it('the track record says what got worse', () => {
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
+    expect(document.body.textContent).toContain('Got worse');
+  });
+});

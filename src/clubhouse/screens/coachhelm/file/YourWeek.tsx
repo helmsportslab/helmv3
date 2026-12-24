@@ -8,7 +8,7 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { Check } from 'lucide-react';
 import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import type { ChPlayerWeek } from '../../../data/coachhelm-file-shape';
+import { readsStartLine, type ChPlayerWeek } from '../../../data/coachhelm-file-shape';
 import { moreReadsLine } from '../../../data/coachhelm-shape';
 import type { ChViewLoad } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
@@ -43,6 +43,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off">
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {!phone && <Head title="Your week" tight />}
           <div className="ch-hf-flow">
             <HelmOff reason={load.reason} />
           </div>
@@ -53,9 +54,11 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   if (!data) {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')}>
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''}>
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {/* CH-C42: on a desk the failure had no name of its own, only the top bar's. */}
+          {!phone && <Head title="Your week" tight />}
           <div className="ch-hf-flow">
             <FileFailed who="your CoachHelm" onRetry={() => refresh()} />
           </div>
@@ -68,6 +71,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // GAP-H-10: Accept and Decline act on the proposal this plan card is (the same focus-area row), never a neighbour with the same
   // title or the first in the list. No match: no keys.
   const proposal = (cards.plan?.focusId ? data.proposals.list.find((p) => p.id === cards.plan?.focusId) : undefined) ?? null;
+  const waiting = data.proposals.list.filter((p) => p.id !== cards.plan?.focusId);
   const open = openRead ? (all.get(openRead) ?? null) : null;
   const actions =
     proposal && (stage === 'suggested' || stage === 'shown') ? (
@@ -75,12 +79,22 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         <ProposalRow p={proposal} writes={writes} />
       </ul>
     ) : stage === 'accepted' ? (
-      <span className="stat-done" role="status">
-        <Icon icon={Check} size={18} />
-        Your focus since {cards.plan?.since}
-      </span>
+      <>
+        <span className="stat-done" role="status">
+          <Icon icon={Check} size={18} />
+          Your focus since {cards.plan?.since}
+        </span>
+        {/* The plan is the focus they accepted (CH-C47), so a newer proposal is answered here instead of taking its place. */}
+        {waiting.length > 0 && (
+          <ul className="ch-hf-prop" data-ch-hf-waiting="">
+            {waiting.map((p) => (
+              <ProposalRow key={p.id} p={p} writes={writes} />
+            ))}
+          </ul>
+        )}
+      </>
     ) : null;
-  const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} toGo={data.roundsToGo} />;
+  const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} progress={data.progress} held={cards.reads.length + (cards.learning?.length ?? 0) > 0} />;
   const empty = !cards.feat && data.rounds === 0;
   const penalties = open && /penalt/i.test(`${open.base.metric} ${open.base.title}`) ? data.penalties : null;
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
@@ -99,23 +113,24 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         {phone ? (
           <div className="dhead is-week">
             <div>
-              <LargeTitle id="ch-hf-week">Your week</LargeTitle>
+              <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
               <p className="ch-num">{line}</p>
             </div>
           </div>
         ) : (
-          <Head title="Your week" tight>
+          <Head title="Your reads" tight>
             <span className="ch-num">{line}</span>
           </Head>
         )}
         <div className="ch-hf-flow">
+          {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
           {empty ? (
             <section className="card">
               <EmptyState
                 code="CH-13386"
                 kind="first-run"
                 title="No rounds yet"
-                body="Reads start after 4 full rounds in the last 90 days."
+                body={readsStartLine(data.progress)}
                 action={
                   <Button data-ctl="CTL-P013-157" variant="primary" size="lg" href="/golf/dashboard/rounds">
                     Go to Rounds
@@ -125,7 +140,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
             </section>
           ) : phone ? (
             // GAP-S-10: one boundary for the phone's stack for now; per card once the parts it draws are named (see boxWeek).
-            <SectionBoundary surface="coachhelm.your-week.cards" label="Your week" code="CH-13204">
+            <SectionBoundary surface="coachhelm.your-week.cards" label="Your reads" code="CH-13204">
               {feat}
               <WorkingCard list={cards.working} onOpen={setOpenRead} />
               {planCard}

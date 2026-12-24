@@ -15,6 +15,8 @@ Held items:     none
 
 - The alert for an announcement opens that post, with "Got it" in view. It used
   to open the top of the list (messages-28).
+- A second post's link, opened while Announcements is on screen, opens that post
+  too. It used to scroll to it and leave it folded.
 
 ### Verification
 

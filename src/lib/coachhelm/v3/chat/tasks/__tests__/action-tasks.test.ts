@@ -277,9 +277,8 @@ describe('get_recruits', () => {
       { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', status: 'watched', next_step_label: `Call after ${first}’s 82`, notes: 'Strong wedges' },
       { id: 'r2', team_id: TEAM, first_name: first, last_name: rest.join(' '), status: 'committed', next_step_label: 'Go over the 79', notes: 'Shot 82 in the rain' },
     ];
-    const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string; as_of: string };
-    // The time it was read is left out: its milliseconds can be 79 or 82.
-    expect(JSON.stringify({ ...r, as_of: null })).not.toMatch(/82|79/);
+    const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string };
+    expect(JSON.stringify(r)).not.toMatch(/’s 82|the 79|Shot 82/);
     expect(r.model_text).toContain(`${prospectLabel('r1')}, watching. Notes: Strong wedges [recruit r1]`);
     expect(r.model_text).toContain(`${prospectLabel('r2')}, committed [recruit r2]`);
     expect(r.model_text).not.toContain(out.name);

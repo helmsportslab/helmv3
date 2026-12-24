@@ -136,6 +136,12 @@ function OlderPost({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const asked = p.postToFocus === a.id;
   const [open, setOpen] = useState(asked);
+  // Another post's link while this list is on screen names a row that is already drawn: it opens then too.
+  const [wasAsked, setWasAsked] = useState(asked);
+  if (asked !== wasAsked) {
+    setWasAsked(asked);
+    if (asked) setOpen(true);
+  }
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (asked) box.current?.scrollIntoView?.({ block: 'center' });

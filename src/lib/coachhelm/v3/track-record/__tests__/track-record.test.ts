@@ -3,6 +3,7 @@ import type { CorrectionForPrecision } from '@/lib/coachhelm/v3/corrections/prec
 import type { ReadLifecycleMeta } from '@/lib/coachhelm/v3/lifecycle/types';
 import {
   buildTrackRecord,
+  judgedCount,
   RUNG_TARGETS,
   rungOfShownRead,
   targetStanding,
@@ -39,21 +40,30 @@ describe('rungOfShownRead', () => {
 
 describe('targetStanding', () => {
   it('is not enough below the minimum rechecked, whatever the share', () => {
-    expect(targetStanding({ held: 9, rechecked: 9 }, RUNG_TARGETS.seen_repeatedly)).toBe('not_enough');
+    expect(targetStanding({ held: 9, cleared: 0, rechecked: 9 }, RUNG_TARGETS.seen_repeatedly)).toBe('not_enough');
   });
   it('judges at-least targets on whole counts, the edge on target', () => {
-    expect(targetStanding({ held: 8, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('on_target');
-    expect(targetStanding({ held: 7, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('below_target');
-    expect(targetStanding({ held: 12, rechecked: 14 }, RUNG_TARGETS.seen_repeatedly)).toBe('on_target');
+    expect(targetStanding({ held: 8, cleared: 0, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('on_target');
+    expect(targetStanding({ held: 7, cleared: 0, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('below_target');
+    expect(targetStanding({ held: 12, cleared: 0, rechecked: 14 }, RUNG_TARGETS.seen_repeatedly)).toBe('on_target');
+  });
+  it('a read that got better is not a miss: 2 still true, 8 better, none wrong is on target (CH-C62)', () => {
+    expect(targetStanding({ held: 2, cleared: 8, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('on_target');
+    expect(targetStanding({ held: 2, cleared: 5, rechecked: 10 }, RUNG_TARGETS.seen_repeatedly)).toBe('below_target');
+    expect(judgedCount({ held: 2, cleared: 8 }, RUNG_TARGETS.seen_repeatedly)).toBe(10);
+  });
+  it('Not enough yet is judged on reads still true, so one that got better does not count there', () => {
+    expect(judgedCount({ held: 4, cleared: 5 }, RUNG_TARGETS.not_enough_yet)).toBe(4);
+    expect(targetStanding({ held: 4, cleared: 5, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('on_target');
   });
   it('Not enough yet should hold under 5 in 10; over 6 in 10 means the floors are too strict', () => {
-    expect(targetStanding({ held: 4, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('on_target');
-    expect(targetStanding({ held: 5, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('below_target');
-    expect(targetStanding({ held: 7, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('too_strict');
+    expect(targetStanding({ held: 4, cleared: 0, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('on_target');
+    expect(targetStanding({ held: 5, cleared: 0, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('below_target');
+    expect(targetStanding({ held: 7, cleared: 0, rechecked: 10 }, RUNG_TARGETS.not_enough_yet)).toBe('too_strict');
   });
   it('Working hypothesis has no target', () => {
     expect(RUNG_TARGETS.working_hypothesis).toBeNull();
-    expect(targetStanding({ held: 3, rechecked: 10 }, null)).toBe('no_target');
+    expect(targetStanding({ held: 3, cleared: 0, rechecked: 10 }, null)).toBe('no_target');
   });
 });
 

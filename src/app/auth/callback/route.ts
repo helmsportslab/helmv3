@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.redirect(
-      new URL(`/baseball/login?error=rate_limit&retry_in=${encodeURIComponent(remaining)}`, requestUrl.origin)
+      new URL(`${next.path.startsWith('/golf') ? '/golf/login' : '/baseball/login'}?error=rate_limit&retry_in=${encodeURIComponent(remaining)}`, requestUrl.origin)
     );
   }
 
