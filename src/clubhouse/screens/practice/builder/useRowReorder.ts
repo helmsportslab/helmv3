@@ -175,7 +175,7 @@ export function useRowReorder({ listRef, onMove }: { listRef: RefObject<HTMLElem
         const activate = () => {
           if (session.current !== s || s.active) return;
           s.active = true;
-          haptic('lift');
+          haptic('commit');
           s.raf = requestAnimationFrame(frame);
           try {
             el.setPointerCapture?.(s.pointerId);

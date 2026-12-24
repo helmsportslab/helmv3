@@ -598,8 +598,9 @@
   border-radius: var(--ch-radius-full);
   background: rgb(28 25 18 / 0.1);
 }
-.ch-empty-page__seg i.is-on {
-  background: var(--ch-green-fill-600);
+/* Two classes past the night rule for an unlit pip, so the lit one keeps the action fill in both themes. */
+.ch-empty-page .ch-empty-page__seg i.is-on {
+  background: var(--ch-action);
 }
 .ch-empty-page__prog-t {
   font: var(--ch-type-footnote);
@@ -871,20 +872,21 @@
   box-shadow: var(--ch-elevation-feature);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") is drawn in the Ledger as the Ledger draws
-     what it stands for: a rule along its top and two lines of type under it, not a filled card. It keeps its box, so
-     nothing moves when the page lands; a real object that loads filled asks for shape="solid". The lines are still. */
+  /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:
+     its surface, corner and edge, with two lines of type, so no card appears out of nothing (RD-011). A real object
+     that loads filled asks for shape="solid". The lines are still. */
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
     position: relative;
     overflow: visible;
-    border-radius: 0 !important;
-    background: linear-gradient(var(--ch-ledger-rule), var(--ch-ledger-rule)) 0 0 / 100% 1px no-repeat;
+    border-radius: var(--ch-radius-lg) !important;
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
   }
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block::before,
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block::after {
     position: absolute;
     inset: auto;
-    left: 0;
+    left: 16px;
     border-radius: var(--ch-radius-sm);
     background: var(--ch-skel-base);
     content: '';
@@ -898,6 +900,11 @@
     top: 44px;
     width: min(58%, 400px);
     height: 10px;
+  }
+}
+@media (forced-colors: active) {
+  [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
+    border: 1px solid CanvasText;
   }
 }
 /* The shared shapes a page's skeleton is built from (States.tsx): a line's box with its bar, Ledger rows on their
@@ -1816,7 +1823,7 @@ html[data-ch-ua-pop] .ch-pscreen::after {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ch-topbar,
   .ch-strip {
-    background: var(--ch-bg-page);
+    background: var(--ch-page-top);
   }
 }
 /* Less transparency (the media query, or html[data-reduce-transparency] where WebKit lacks it, P001-D1): the tab bar and
@@ -1824,13 +1831,13 @@ html[data-ch-ua-pop] .ch-pscreen::after {
    tokens themselves turn opaque in tokens.css. */
 @media (prefers-reduced-transparency: reduce) {
   .ch-strip {
-    background: var(--ch-bg-page);
+    background: var(--ch-page-top);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 :root[data-reduce-transparency] .ch-strip {
-  background: var(--ch-bg-page);
+  background: var(--ch-page-top);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -1838,7 +1845,7 @@ html[data-ch-ua-pop] .ch-pscreen::after {
   /* :root, to beat the desktop glass rule below it in the file, and its clear bar at rest. */
   :root .ch-topbar,
   :root .ch-topbar:not([data-scrolled]) {
-    background: var(--ch-workspace);
+    background: var(--ch-page-top);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1846,7 +1853,7 @@ html[data-ch-ua-pop] .ch-pscreen::after {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   :root[data-reduce-transparency] .ch-topbar,
   :root[data-reduce-transparency] .ch-topbar:not([data-scrolled]) {
-    background: var(--ch-workspace);
+    background: var(--ch-page-top);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1936,23 +1943,6 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-secondary);
-  }
-  /* The head's buttons take the body's button radius; a small one keeps its own 8px (ui.css). */
-  [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn:not(.ch-btn--sm) {
-    border-radius: var(--ch-radius-md);
-  }
-  /* The hairline steps aside for the focus ring, which this selector would otherwise outrank (ui.css). */
-  [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary {
-    background: rgb(255 254 250 / 0.45);
-  }
-  [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary:not(:focus-visible) {
-    box-shadow: 0 0 0 1px rgb(110 98 62 / 0.2);
-  }
-  /* Hover's fill is the key's own layer (ui/Button .ch-btn__layer); the head only deepens the edge. */
-  @media (hover: hover) {
-    [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary:hover:not(:disabled):not(:focus-visible) {
-      box-shadow: 0 0 0 1px rgb(110 98 62 / 0.32);
-    }
   }
 }
 
@@ -2107,15 +2097,15 @@ html[data-ch-ua-pop] .ch-pscreen::after {
   color: var(--ch-on-green-ink-muted);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* The ivory workspace inset in the frame (DESIGN_LANGUAGE law 2, Nick 15 Nov 2026: the gradient is back, over the
-     deeper linen): the global light across the canvas top, the paper's temperature, the sidebar's green bleeding a few
-     pixels into the left edge, a soft green mist at the top left, and a fine edge. The Oct 21 layers (d0f467a73). */
+  /* The workspace inset in the frame: the sidebar's green bleeding a few pixels into the left edge, over the low sun
+     (RD-011: the light is opaque, so the bleed paints above it), the paper's temperature, the page's darkest end, a soft
+     green mist at the top left, and a fine edge. */
   .ch-canvas {
     isolation: isolate;
     border-radius: var(--ch-radius-lg);
     background:
-      var(--ch-light-canvas) local,
       linear-gradient(90deg, rgb(11 58 37 / 0.04), rgb(11 58 37 / 0.012) 90px, transparent 200px) local,
+      var(--ch-light-canvas) local,
       var(--ch-light-paper),
       var(--ch-workspace);
     box-shadow: var(--ch-elevation-framed);
@@ -2139,16 +2129,15 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     content: '';
     pointer-events: none;
   }
-  /* Opaque once anything is under it. The bar was its paper at 88% over the page with the glass blur behind it, and the
-     blur did not hide what scrolled under: "Today", "Calendar" and a card's figures stayed legible behind the breadcrumb,
-     the search and the bell (design review, 10 Nov 2026, every 1440 still; WebKit). Once the canvas has scrolled under it
-     (data-scrolled) it is that paper mixed with the page at the same strength, so nothing under it shows, and the scroll
-     edge below it says content has gone under. At rest nothing is under it, so it is clear: the canvas's ivory light and
+  /* Opaque once anything is under it. A see-through paper with a glass blur did not hide what scrolled under: "Today",
+     "Calendar" and a card's figures stayed legible behind the breadcrumb, the search and the bell (design review, 10 Nov
+     2026, every 1440 still; WebKit). Once the canvas has scrolled under it (data-scrolled) it is solid, in the light the
+     page has at its head, so nothing under it shows, and the scroll edge below it says content has gone under. At rest nothing is under it, so it is clear: the canvas's ivory light and
      the green mist in its top left read through it, as on the desk before the Nov 11 release train (Nick, 15 Nov 2026:
      "the green upper left corner and the ivory"). Reduce Transparency keeps the solid bar (below). */
   .ch-topbar {
     border-bottom-color: rgb(110 98 62 / 0.08);
-    background: color-mix(in srgb, var(--ch-topbar-paper) 88%, var(--ch-grouped-bg));
+    background: var(--ch-page-top);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
@@ -2328,6 +2317,7 @@ html[data-ch-ua-pop] .ch-pscreen::after {
   /* The light falls across the top of the sheet, under the chassis (P001-A1). */
   [data-ui='clubhouse'] .ch-canvas {
     background: var(--ch-page-paint);
+    background-attachment: local;
     /* The sheet is at least the screen's height, so its lit paper reaches the bottom edge on a short page (a player with no
        rounds, an empty list) instead of stopping mid-screen over a band of the darker linen (audit 2026-12-02, finding 12).
        It starts at the top, under the bar, and is border-box, so it never adds a scroll of its own. */
@@ -2510,22 +2500,11 @@ html[data-fw-theme='dark'] .ch-tsw__opt:focus-visible {
   html[data-fw-theme='dark'] [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] {
     box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
   }
-  html[data-fw-theme='dark'] [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary {
-    background: rgb(237 231 216 / 0.05);
-  }
-  html[data-fw-theme='dark'] [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary:not(:focus-visible) {
-    box-shadow: 0 0 0 1px var(--ch-border-control);
-  }
-  @media (hover: hover) {
-    html[data-fw-theme='dark'] [data-ui='clubhouse'] main[data-canopy] [data-canopy-head] .ch-btn--secondary:hover:not(:disabled):not(:focus-visible) {
-      box-shadow: 0 0 0 1px var(--ch-border-strong);
-    }
-  }
 }
 @media (min-width: 821px) and (prefers-reduced-transparency: reduce) and ((min-height: 501px) or (pointer: fine)) {
   html[data-fw-theme='dark'] .ch-topbar,
   html[data-fw-theme='dark'] .ch-topbar:not([data-scrolled]) {
-    background: var(--ch-workspace);
+    background: var(--ch-page-top);
   }
 }
 html[data-fw-theme='dark'] .ch-empty-page,
@@ -3968,8 +3947,7 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
     color: var(--ch-text-secondary);
   }
   /* S1.9: at rest the controls sit on the canvas itself, so the light reads through with no second ivory band. Once
-     content scrolls under the bar (data-scrolled, shell/large-title.tsx) they paint the scrolled canvas: the paper over
-     the linen, the colour the page is wherever the light has scrolled away. */
+     content scrolls under the bar (data-scrolled, shell/large-title.tsx) they paint the light the page has at its head. */
   .ch-app[data-ch-refresh='on'] :is([data-ch-sticky-controls], .ch-stickybar) {
     position: sticky;
     z-index: 2;
@@ -3978,7 +3956,7 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
     background: transparent;
   }
   .ch-app[data-ch-refresh='on']:has(.ch-topbar[data-scrolled]) :is([data-ch-sticky-controls], .ch-stickybar) {
-    background: var(--ch-light-paper), var(--ch-workspace);
+    background: var(--ch-page-top);
   }
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
@@ -4043,8 +4021,8 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
 }
 .ch-stale__go {
   padding: 0 16px;
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-stale__x {
   background: none;

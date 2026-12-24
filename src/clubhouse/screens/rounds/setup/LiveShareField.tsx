@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '../../../lib/haptics';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SHARE_COPY } from '../../../live/copy';
 import type { LiveRoundType, LiveShare } from '../../../live/model';
@@ -20,8 +21,12 @@ const REMEMBER_LABEL = 'Use this for future practice rounds';
  */
 const HELD_RESEND_MS = 20 * 60_000;
 
-/** What Start runs first: the field's level is in the database, or why it isn't. */
-export type LiveShareFlush = () => Promise<{ success: true } | { success: false; error: string }>;
+type Sent = { success: true } | { success: false; error: string };
+/**
+ * What Start runs first: the field's level is in the database, or why it isn't. `share` is the level the player was
+ * shown, for the round itself (start-share.ts); null where the field offers no choice.
+ */
+export type LiveShareFlush = () => Promise<{ success: true; share: LiveShare | null } | { success: false; error: string }>;
 
 /**
  * "Show this round live to" (4.6), inside Round details, after the qualifier choice. The choice does not travel in the
@@ -52,7 +57,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
    * to the level the database has may not have reached the screen yet, so the shown level can't be trusted until then).
    * Null for a dropped request: the field keeps the new level, which Start then sends (`unsure`).
    */
-  const inflight = useRef<Promise<Awaited<ReturnType<LiveShareFlush>> | null> | null>(null);
+  const inflight = useRef<Promise<Sent | null> | null>(null);
   /** A request was dropped, so what the database holds isn't known: Start sends the shown level even when none was held. */
   const unsure = useRef(false);
   /** The practice default as the page opened, which switching "remember" off puts back. */
@@ -66,7 +71,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
   }, [control, level, remember]);
 
   /** "Remember" is off: the default this page replaced goes back to what it was. */
-  const putDefaultBack = useCallback<LiveShareFlush>(async () => {
+  const putDefaultBack = useCallback(async (): Promise<Sent> => {
     if (!replaced.current || opened.current === null) return { success: true };
     const r = await ports.setPrefs(opened.current);
     if (!r.success) return { success: false, error: r.error };
@@ -102,10 +107,11 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     if (sent.current === key) return;
     sent.current = key;
     let alive = true;
-    const send = async (): ReturnType<LiveShareFlush> => {
+    const send = async (): Promise<Sent> => {
       if (!remember) {
         const back = await putDefaultBack();
         if (!back.success) {
+          haptic('error');
           // The default is still the one chosen here, so the switch says so again.
           if (alive) {
             setError(back.error);
@@ -116,6 +122,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         }
       }
       const r = await ports.setNext(level, remember);
+      haptic(r.success ? 'success' : 'error');
       if (r.success) {
         unsure.current = false;
         if (remember) replaced.current = true;
@@ -140,6 +147,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     // One at a time, in the order they were made: a default put back must not land before the choice it undoes.
     const before = inflight.current;
     const request = (before ? before.then(send) : send()).catch((err: unknown) => {
+      haptic('error');
       // A throw (a dropped request) used to be an unhandled rejection: the field kept the level the server never took.
       unsure.current = true;
       if (remember) replaced.current = true;
@@ -168,7 +176,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       break;
     }
     const { control: c, level: shown, remember: keep } = live.current;
-    if (c !== 'choose' || shown === null) return { success: true };
+    if (c !== 'choose' || shown === null) return { success: true, share: null };
     // A qualifier or tournament is floored by the database; with no held choice it takes the practice default shown. A
     // choice this page made long ago is sent again: the database forgets a held choice after 30 minutes.
     const aged = heldAt.current !== null && Date.now() - heldAt.current > HELD_RESEND_MS;
@@ -178,7 +186,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         const back = await putDefaultBack();
         if (!back.success) return back;
       }
-      if (known) return { success: true };
+      if (known) return { success: true, share: shown };
       // The switch as it stands: a lost request may never have saved the default it asked for.
       const r = await ports.setNext(shown, keep);
       if (!r.success) return { success: false, error: r.error };
@@ -187,7 +195,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       if (keep) replaced.current = true;
       good.current = shown;
       unsure.current = false;
-      return { success: true };
+      return { success: true, share: shown };
     } catch (err) {
       chReport(err, { surface: 'rounds.setup', action: 'rounds.setNextLiveShare', severity: 'medium' });
       return { success: false, error: SHARE_COPY.error };

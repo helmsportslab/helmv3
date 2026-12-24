@@ -166,14 +166,14 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P006 | 10 | 6 | 3 | 15 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 186 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
-| P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
+| P009 | 12 | 7 | 4 | 12 | 17 | 45 | 12 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 169 |
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
+| P011 | 16 | 17 | — | 32 | 12 | 51 | 40 | 5 | 3 | — | 25 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 250 |
 | P012 | 3 | 3 | — | 9 | 21 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 8 | 1 | 1 | 1 | — | 1 | 1 | 3 | 104 |
 | P013 | 6 | 13 | — | 34 | 3 | 50 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 239 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
-| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 150 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 8 | — | 4 | — | — | — | — | — | — | 3 | 151 |
 | P017 | — | — | — | — | 14 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 36 |
 
 ## P001 Shell
@@ -542,7 +542,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 40407 | CH-4307 | 04 Empty | `NO_SEASON_BESTS_YET` | implemented | No season bests yet |
 | 40408 | CH-4308 | 04 Empty | `A_PLAYER_HAS_TOO_FEW_ROUNDS_FOR` | implemented | A player has too few rounds for strokes gained |
 | 40409 | CH-4309 | 04 Empty | `A_COACH_OR_PLAYER_WITH_NO_TEAM` | implemented | A coach or player with no team |
-| 40410 | CH-4310 | 04 Empty | `NO_COUNTABLE_ROUND_ALL_SEASON` | implemented | No countable round all season, of either length (D-71) |
+| 40410 | CH-4310 | 04 Empty | `NO_COUNTABLE_ROUND_ALL_SEASON` | implemented | No counted round all season, of either length (D-71) |
 | 40411 | CH-4311 | 04 Empty | `THE_WINDOW_HAS_NO_ROUND_POSTED_WITH` | implemented | The window has no round posted with shots, so the team has no strokes gained |
 | 40412 | CH-4312 | 04 Empty | `THE_LAST_10_WINDOW_HAS_NO_EARLIER` | implemented | The last-10 window has no earlier rounds to set strokes gained against (none, or fewer than three with shots) |
 | 40413 | CH-4313 | 04 Empty | `THE_ROUND_FILTER_LEAVES_NO_ROUND` | implemented | The round filter leaves no round (a type, course, range or pick that matches nothing) |
@@ -1254,7 +1254,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90501 | CH-09101 | 05 Validation | `THE_NAME_IS_EMPTY` | implemented | The name is empty |
 | 90502 | CH-09102 | 05 Validation | `THERE_IS_NO_START_DATE` | implemented | There is no start date |
 | 90503 | CH-09103 | 05 Validation | `THE_END_DATE_IS_BEFORE_THE_START` | implemented | The end date is before the start |
-| 90504 | CH-09104 | 05 Validation | `THE_ENTRY_DEADLINE_IS_AFTER_THE_START` | implemented | The entry deadline is after the start |
+| 90504 | CH-09104 | 05 Validation | `THE_ENTRY_DEADLINE_IS_AFTER_THE_START` | deprecated | (retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start |
 | 90505 | CH-09105 | 05 Validation | `ROUNDS_ISNT_1_TO_50_OR_IS` | implemented | Rounds isn't 1 to 50, or is below a round that already has scores (edit) |
 | 90506 | CH-09106 | 05 Validation | `ONE_ROUND_NOT_ACKNOWLEDGED` | implemented | One round, not acknowledged |
 | 90507 | CH-09107 | 05 Validation | `NO_PLAYERS_CHOSEN` | implemented | No players chosen |
@@ -1306,6 +1306,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90637 | CH-09012 | 06 Server / system error | `THE_SQUAD_IS_REOPENED_BUT_TELLING_THE` | implemented | The squad is reopened but telling the players failed |
 | 90638 | CH-09013 | 06 Server / system error | `CORRECTING_A_SCORE_WITHDRAWING_OR_DISQUALIFYING_A` | implemented | Correcting a score, withdrawing or disqualifying a player, or putting one back fails |
 | 90639 | CH-09014 | 06 Server / system error | `A_SCORE_IS_CORRECTED_BUT_THE_PLAYER` | implemented | A score is corrected but the player was not told |
+| 90640 | CH-09015 | 06 Server / system error | `SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED` | implemented | Selecting starts, but an exempt player has no pick (F-06) |
+| 90641 | CH-09226 | 06 Server / system error | `COACH_THE_READ_OF_ROUNDS_NOT_SENT` | implemented | Coach: the read of rounds not sent in fails (detail) |
+| 90642 | CH-09227 | 06 Server / system error | `THE_ROUNDS_NOT_SENT_IN_CRASH` | implemented | The rounds not sent in crash |
 | 90680 | CH-09080 | 06 Server / system error | `EXPORT_STANDINGS_FAILS_THE_BROWSER_REFUSED_THE` | implemented | Export standings fails: the browser refused the file (launch readiness F-02) |
 | 90681 | CH-09281 | 06 Server / system error | `QUALIFIER_TIE_RULE_DID_NOT_LOAD` | implemented | Create or edit: the qualifier's tie rule doesn't load (launch readiness F-04) |
 | 90682 | CH-09282 | 06 Server / system error | `QUALIFIER_EXEMPTIONS_DID_NOT_LOAD` | implemented | Edit: the qualifier's exemptions don't load (F-06) |
@@ -1320,6 +1323,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90708 | CH-09909 | 07 Network / offline | `COACH_A_ROUND_NUMBERS_CARDS_MIX_9` | implemented | Coach: a round number's cards mix 9 and 18 holes |
 | 90709 | CH-09910 | 07 Network / offline | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | implemented | Coach, concluded, board v2: the winner |
 | 90710 | CH-09911 | 07 Network / offline | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | implemented | Coach, concluded, board v2: who made the team |
+| 90711 | CH-09912 | 07 Network / offline | `COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE` | implemented | Coach: a round number has a card from another course |
+| 90712 | CH-09913 | 07 Network / offline | `COACH_A_PLAYER_STARTED_A_ROUND_FOR` | implemented | Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours) |
 | 90801 | CH-09310 | 08 Permission / authorization | `THE_QUALIFIER_ISNT_ON_THE_VIEWERS_TEAM` | implemented | The qualifier isn't on the viewer's team, or doesn't exist |
 | 90802 | CH-09311 | 08 Permission / authorization | `A_PLAYER_OPENS_NEW_OR_EDIT` | implemented | A player opens /new, /edit or /selection |
 | 90803 | — | 08 Permission / authorization | `COACH_ADDRESSES_READ_NOTHING_FOR_A_PLAYER` | implemented | For a player, /qualifiers/new, /qualifiers/[id]/edit and /qualifiers/[id]/selection stop at the coach-only page (CH-09311) before any loader runs, so nothing of the qualifier is read for them. |
@@ -1344,6 +1349,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 91103 | CH-09504 | 11 Destructive | `REMOVE_A_COACHS_PICK` | implemented | Remove a coach's pick |
 | 91104 | CH-09505 | 11 Destructive | `CONFIRM_THE_SQUAD` | implemented | Confirm the squad |
 | 91105 | CH-09506 | 11 Destructive | `REOPEN_THE_SQUAD` | implemented | Reopen the squad |
+| 91106 | CH-09507 | 11 Destructive | `WHY_A_LEVEL_PLAYER_GOT_THE_PLACE` | implemented | Add or change why a level player got the place (Q-114) |
 | 91201 | CH-09502 | 12 State preservation | `CANCEL_OR_BACK_WITH_UNSAVED_CHANGES_IN` | implemented | Cancel or Back with unsaved changes in the form |
 | 91202 | — | 12 State preservation | `FORM_KEPT_ON_FAILURE` | implemented | A create or save that fails keeps every field as typed, and a save that lands only in part keeps saying what saved and what did not until the next save (CH-09902). |
 | 91203 | — | 12 State preservation | `PICK_KEPT_ON_FAILURE` | implemented | A pick the server refuses keeps the dialog open with the chosen player and the reason, so nothing has to be typed again. |
@@ -1567,6 +1573,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110509 | CH-11109 | 05 Validation | `THE_ROUNDS_DATE_IS_AFTER_TODAY` | implemented | The round's date is after today |
 | 110510 | — | 05 Validation | `START_NAMES_THE_ONE_THING_STOPPING_IT` | implemented | Start round is off until the setup is complete, and the dock names the one thing stopping it, in the order a player fixes it: no course ("Choose a course to start"), no date, a date after today (CH-11109), the qualifier round when the type is Qualifier, a 9-hole card played as 9, then the first hole with no yardage or a yardage over 999 (CH-11107). While the scorecard loads or fails to load, the dock says so instead. |
 | 110511 | CH-11110 | 05 Validation | `CHANGE_ROUND_TYPE_EVERY_ROUND_OF_THE` | implemented | Change round type: every round of the chosen qualifier already holds one of the player's other rounds |
+| 110512 | CH-11111 | 05 Validation | `QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE` | implemented | New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked |
 | 110601 | CH-11001 | 06 Server / system error | `DISCARDING_AN_UNFINISHED_ROUND_FAILS` | implemented | Discarding an unfinished round fails |
 | 110602 | CH-11201 | 06 Server / system error | `THE_POSTED_ROUNDS_DONT_LOAD` | implemented | The posted rounds don't load |
 | 110603 | CH-11202 | 06 Server / system error | `THE_ROUND_IN_PROGRESS_CHECK_FAILS` | implemented | The round-in-progress check fails |
@@ -1613,6 +1620,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110644 | CH-11222 | 06 Server / system error | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | implemented | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | 06 Server / system error | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | implemented | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | 06 Server / system error | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | implemented | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
+| 110647 | CH-11021 | 06 Server / system error | `A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE` | implemented | A coach's Same course or Different course didn't save (RND-C23) |
+| 110648 | CH-11022 | 06 Server / system error | `A_COACHS_SEPARATE_OR_THE_UNDO_OF` | implemented | A coach's Separate, or the Undo of a join, didn't save (RND-C23) |
 | 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | 06 Server / system error | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | implemented | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | 06 Server / system error | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | implemented | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
@@ -1645,6 +1654,14 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110727 | CH-11932 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | implemented | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
 | 110728 | CH-11933 | 07 Network / offline | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | implemented | The live card's second line and rows |
 | 110729 | CH-11934 | 07 Network / offline | `THE_LIVE_CARDS_FOOT` | implemented | The live card's foot |
+| 110730 | CH-11935 | 07 Network / offline | `TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER` | implemented | Team rounds: a player started a qualifier or tournament round and has not posted it |
+| 110731 | CH-11936 | 07 Network / offline | `THE_READ_OF_ROUNDS_NOT_SENT_IN` | implemented | The read of rounds not sent in failed |
+| 110732 | CH-11937 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE` | implemented | Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days |
+| 110733 | CH-11938 | 07 Network / offline | `MAKE_THE_EVENT_FAILED` | implemented | Make the event failed |
+| 110734 | CH-11939 | 07 Network / offline | `MAKE_THE_EVENT_WORKED` | implemented | Make the event worked |
+| 110735 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
+| 110736 | CH-11941 | 07 Network / offline | `A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER` | implemented | A coach answered about a course's other name, or took a joined one apart (RND-C23) |
+| 110737 | CH-11942 | 07 Network / offline | `A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER` | implemented | A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23) |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -1680,6 +1697,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111122 | CH-11522 | 11 Destructive | `CHANGE_ROUND_TYPE_ON_A_SUBMITTED_ROUNDS` | implemented | Change round type on a submitted round's review (the player who played it, or a coach of the player's team; the Fairway round page's `RoundTypeEditor`) |
 | 111123 | CH-11523 | 11 Destructive | `THE_COACH_NOTE_CARD_ON_A_ROUNDS` | implemented | The Coach note card on a round's review |
 | 111124 | CH-11530 | 11 Destructive | `COMPARE_TWO_ROUNDS_AT_A_COURSE` | implemented | Compare two rounds at a course (P-7) |
+| 111125 | CH-11524 | 11 Destructive | `FINISH_AS_NINE_HOLES_FROM_EXIT` | implemented | Finish as nine holes, from Exit |
 | 111201 | — | 12 State preservation | `SETUP_KEPT_WHEN_START_FAILS` | implemented | A Start that fails leaves the setup as it was: the course and tees, the type, the date, the holes as edited and the qualifier all stay, and Start can be pressed again or retried from the toast (CH-11007); nothing is cleared until the round opens. Tested in rounds-contracts.test.tsx: after a failed Start the course and tees, the nine, the date, the edited holes and a qualifier all stay, and pressing Start again or Retry sends the same setup. use-new-round-session.preservation.test makes the engine's create throw and checks nothing is adopted and the next start goes ahead with the same payload. |
 | 111202 | — | 12 State preservation | `SHOTS_STAY_WHEN_A_HOLE_DOESNT_SAVE` | implemented | When a holed-out hole does not save, the shot review stays with every shot listed and Try again (CH-11003); the round does not move on until the save lands, and the card says the shots are kept on this device (the engine's own copy). Tested in rounds-contracts.test.tsx: after a failed save every shot is still listed, the card says they are kept on this device, the round stays on the hole, and Try again sends the same hole. use-new-round-session.preservation.test drops the connection on the hole's checkpoint and checks the device copy holds the hole's score and shots, that Try again sends that hole, and that the copy is cleared only once the save lands. |
 | 111301 | — | 13 Optimistic UI | `DISCARD_WAITS_FOR_THE_SERVER` | implemented | Nothing on the library is optimistic: Discard keeps the card until the server has deleted the round, and the card leaves only on success, from the question or from Retry. The device's emergency copy is cleared only when the delete worked. |
@@ -2443,6 +2461,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
 | 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
+| 161608 | CH-16689 | 16 Micro animation | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | implemented | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

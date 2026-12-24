@@ -28,7 +28,7 @@ type Played = { el: HTMLElement; keyframes: Keyframe[]; options: KeyframeAnimati
 let played: Played[] = [];
 let origAnimate: typeof HTMLElement.prototype.animate | undefined;
 let reduce = false;
-const IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const IOS = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
 
 beforeEach(() => {
   played = [];
@@ -82,13 +82,13 @@ describe('Rounds: the new counted round rises into its month', () => {
       { opacity: 0, transform: 'translateY(8px)' },
       { opacity: 1, transform: 'none' },
     ]);
-    expect(rise!.options).toMatchObject({ duration: 260, easing: IOS, fill: 'backwards' });
+    expect(rise!.options).toMatchObject({ duration: 300, easing: IOS, fill: 'backwards' });
     // The rows after it, and the months below, ease down from a row's height (64 here; jsdom has no gap).
     const after = [...document.querySelectorAll<HTMLElement>('.ch-rd-book > *')].filter((el) => row(NEWEST).compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after.length).toBeGreaterThan(0);
     const [down] = movesOf(after[0]!.parentElement === row(NEWEST).parentElement ? after[0]! : after[0]!.closest('.ch-rd-grp')!);
     expect(down!.keyframes).toEqual([{ transform: 'translateY(-64px)' }, { transform: 'none' }]);
-    expect(down!.options).toMatchObject({ duration: 260, easing: IOS, fill: 'backwards' });
+    expect(down!.options).toMatchObject({ duration: 300, easing: IOS, fill: 'backwards' });
     // Transform and opacity only.
     expect(played.flatMap((p) => p.keyframes.flatMap((k) => Object.keys(k))).every((k) => k === 'opacity' || k === 'transform')).toBe(true);
     // Recorded: the next view is still.
@@ -101,8 +101,8 @@ describe('Rounds: the new counted round rises into its month', () => {
     show();
     const cols = played.filter((p) => p.el.classList.contains('ch-digitroll__col'));
     expect(cols.length).toBeGreaterThan(0);
-    for (const c of cols) expect(c.options).toMatchObject({ duration: 280, easing: IOS, delay: COUNTED_ROLL_DELAY_MS, fill: 'backwards' });
-    expect(COUNTED_ROLL_DELAY_MS).toBe(260);
+    for (const c of cols) expect(c.options).toMatchObject({ duration: 300, easing: IOS, delay: COUNTED_ROLL_DELAY_MS, fill: 'backwards' });
+    expect(COUNTED_ROLL_DELAY_MS).toBe(300);
     // The final figure is always the accessible text, and the point keeps its room (.ch-num__pt).
     expect(document.querySelector('.ch-rd-season__big b .ch-sr-only')!.textContent).toMatch(/^\d+\.\d$/);
     expect(document.querySelector('.ch-rd-season__big b .ch-digitroll__face .ch-num__pt')!.textContent).toBe('.');

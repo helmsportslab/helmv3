@@ -61,6 +61,28 @@ describe('toReviewHistory (P-7 stage 3)', () => {
     expect(historyHoleIds(round, [later, ...earlier])).not.toContain(later.id);
   });
 
+  it('RND-C26: rounds of one day go by round number, then by when they were started, never by id', () => {
+    const day = '2026-09-10';
+    // Round 2's id sorts first: ids alone put it before round 1.
+    const two = row(70, { id: 'a', round_date: day, qualifier_round_number: 2, round_type: 'qualifier' });
+    const one = row(74, { id: 'z', round_date: day, qualifier_round_number: 1, round_type: 'qualifier' });
+    const best = (round: ChHistoryRoundRow, other: ChHistoryRoundRow) => toReviewHistory({ round, list: [round, other], holes: new Map([[other.id, card(other.total_score!)]]), seasonStart: '2026-08-01' }).ghosts.best;
+    expect(best(two, one)).toMatchObject({ score: 74, earlier: true });
+    expect(best(one, two)).toMatchObject({ score: 70, earlier: false });
+    const am = row(74, { id: 'z', round_date: day, created_at: '2026-09-10T12:00:00Z' });
+    const pm = row(70, { id: 'a', round_date: day, created_at: '2026-09-10T18:00:00Z' });
+    expect(best(pm, am)).toMatchObject({ earlier: true });
+  });
+
+  it('RND-C26: the usual reads the rounds that count; with too few, all of them, and says practice is in it', () => {
+    const round = row(72, { round_date: '2026-10-01', round_type: 'tournament' });
+    const some = (n: number, type: string, month: string) => Array.from({ length: n }, (_, i) => row(74, { round_date: `2026-${month}-0${i + 1}`, course_name: 'Marsh', round_type: type }));
+    const usual = (list: ChHistoryRoundRow[]) => toReviewHistory({ round, list, holes: new Map(list.map((r) => [r.id, card(74)] as const)), seasonStart: '2026-08-01' }).usual?.ppg;
+    expect(usual([...some(5, 'tournament', '08'), ...some(5, 'practice', '09')])).toBe('Usually 2.00 · 5 rounds');
+    expect(usual([...some(2, 'tournament', '08'), ...some(4, 'practice', '09')])).toBe('Usually 2.00 · 6 rounds, practice included');
+    expect(historyHoleIds(round, [...some(2, 'tournament', '08'), ...some(4, 'practice', '09')])).toHaveLength(6);
+  });
+
   it('a nine-hole round keeps only the per-round big-numbers usual, no ghosts and no here-before', () => {
     const round = row(36, { holes_played: 9, round_date: '2026-10-01' });
     const earlier = Array.from({ length: 5 }, (_, i) => row(74, { round_date: `2026-09-0${i + 1}` }));

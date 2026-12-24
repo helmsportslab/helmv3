@@ -1272,7 +1272,66 @@
   block-size: 4px;
 }
 .ch-hn-skel__gap {
-  block-size: 12px;
+  block-size: 11px;
+}
+
+/* Each tile in waiting holds its loaded height, so nothing moves when the board lands (WebKit 390 and 1440, 2026-12-23).
+   The loaded head sits inside the board's page with no gap under it, so the skeleton's does too. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  main.ch-hn-skel {
+    gap: 0;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
+    min-height: 387px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
+    min-height: 256px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='week'] {
+    min-height: 198px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='tasks'],
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='ann'],
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='docs'] {
+    min-height: 250px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='travel'] {
+    min-height: 266px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'],
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
+    min-height: 248px;
+  }
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* The phone's page has no head of its own (the bar names it), so nothing is held above the board. */
+  main.ch-hn-skel .ch-hb-skelm {
+    display: none;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
+    min-height: 391px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
+    min-height: 252px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='week'] {
+    min-height: 194px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='tasks'] {
+    min-height: 244px;
+  }
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='ann'],
+  main.ch-hn-skel .ch-sl-tile[data-slips-tab='docs'] {
+    min-height: 246px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='travel'] {
+    min-height: 314px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
+    min-height: 226px;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -1828,7 +1887,8 @@ html[data-motion='off'] .ch-sl-tile {
   inline-size: 18px;
   block-size: 18px;
   border-radius: 50%;
-  background: var(--ch-page-paint);
+  /* The page's middle tone: the light where the ticket sits is well above the page's darkest sand, which read as dots. */
+  background: var(--ch-page-mid);
 }
 .ch-sl-pass__perf::before {
   inset-inline-start: calc(-1 * (var(--ch-space-2) + var(--ch-space-px)));
@@ -2383,4 +2443,9 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-ws__trip {
   font: var(--ch-type-footnote);
   color: var(--ch-hn-brass);
+}
+
+/* RD-011: the week's time takes the number ink. */
+.ch-sl-week__time {
+  color: var(--ch-number-ink);
 }

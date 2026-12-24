@@ -59,7 +59,7 @@ test('ignores comments and non-null assertions', () => {
 });
 
 test('flags durations off the v2 scale (D-64)', () => {
-  const v = checkSource('src/clubhouse/d.tsx', 'const t = { duration: 0.5 };\nconst old = { duration: 0.22 };\nconst ok = { duration: 0.26 };\nconst ok2 = { duration: 0.52 };');
+  const v = checkSource('src/clubhouse/d.tsx', 'const t = { duration: 0.5 };\nconst old = { duration: 0.22 };\nconst ok = { duration: 0.3 };\nconst ok2 = { duration: 0.525 };');
   assert.equal(v.length, 2);
 });
 
