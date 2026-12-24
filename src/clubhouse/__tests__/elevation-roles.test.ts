@@ -115,6 +115,6 @@ const EDGELESS: Record<string, number> = {
   'styles/qualifiers.css': 3,
   'styles/recruiting.css': 4,
   'styles/roster.css': 6,
-  'styles/shell.css': 8,
+  'styles/shell.css': 7,
   'styles/stats.css': 3,
 };

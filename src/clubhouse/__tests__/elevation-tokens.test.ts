@@ -24,14 +24,14 @@ describe('elevation tokens (B4)', () => {
   it('in dark, the raised step is lighter than the card', () => {
     const dark = darkBlock();
     const [surface, raised] = ['ch-bg-surface', 'ch-bg-elevated'].map((n) => hexOf(dark, n));
-    expect(surface).toBe('#333a34');
-    expect(raised).toBe('#3b433c');
+    expect(surface).toBe('#2f3530');
+    expect(raised).toBe('#39413a');
     expect(css('tokens.css')).not.toContain('--ch-bg-elevated-2');
   });
 
   it('in light, the raised step is a hair lighter than the cream card, and not white', () => {
     const light = css('tokens.css');
-    expect(hexOf(light, 'ch-bg-surface')).toBe('#fcfaf5');
+    expect(hexOf(light, 'ch-bg-surface')).toBe('#fefdf9');
     expect(hexOf(light, 'ch-bg-elevated')).toBe('#fffefb');
     expect(hexOf(light, 'ch-bg-elevated')).not.toBe('#ffffff');
   });
@@ -124,7 +124,7 @@ describe('elevation tokens (B4)', () => {
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
   'styles/auth.css': 4,
-  'styles/calendar.css': 26,
+  'styles/calendar.css': 25,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
   'styles/home.css': 5,

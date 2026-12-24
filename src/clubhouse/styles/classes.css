@@ -2203,3 +2203,9 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
   background-image: var(--ch-band-bg); /* the loaded head's own ground */
   color: var(--ch-band-ink);
 }
+@media (forced-colors: active) {
+  .ch-cl-sk-dcrh__deck > .ch-skel {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

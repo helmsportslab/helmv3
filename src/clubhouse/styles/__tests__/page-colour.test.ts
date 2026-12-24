@@ -159,9 +159,9 @@ describe('the page: the low sun over its deepest stone', () => {
 });
 
 describe('cream cards on the stone page, never white', () => {
-  it('the card is the cream #fcfaf5 by day, lighter than the page (Nick, 17 and 24 Dec 2026; RD-011)', () => {
-    expect(resolve('--ch-card-bg', false)).toBe('#fcfaf5');
-    expect(resolve('--ch-bg-surface', false)).toBe('#fcfaf5');
+  it('the card is the cream #fefdf9 by day, lighter than the page (Nick, 17 and 24 Dec 2026; RD-011)', () => {
+    expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
+    expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
     expect(luminance(resolve('--ch-card-bg', false))).toBeGreaterThan(luminance(resolve('--ch-workspace', false)));
   });
 
@@ -181,8 +181,8 @@ describe('cream cards on the stone page, never white', () => {
     },
   );
 
-  it('at night the card is #333a34 and lifts off the page', () => {
-    expect(resolve('--ch-card-bg', true)).toBe('#333a34');
+  it('at night the card is #2f3530 and lifts off the page', () => {
+    expect(resolve('--ch-card-bg', true)).toBe('#2f3530');
     expect(ratio(resolve('--ch-card-bg', true), resolve('--ch-workspace', true))).toBeGreaterThan(1.1);
   });
 });
