@@ -2124,7 +2124,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 140502 | CH-14102 | 05 Validation | `A_CLASS_YEAR_THAT_IS_NOT_A` | implemented | A class year that is not a four-digit year from 2020 to 2040 |
 | 140503 | CH-14103 | 05 Validation | `A_STATE_THAT_IS_NOT_TWO_LETTERS` | implemented | A state that is not two letters |
 | 140504 | CH-14104 | 05 Validation | `A_VALUE_PAST_THE_SERVERS_LIMIT_NAMES` | implemented | A value past the server's limit: names and hometown 120 characters, email 254, phone 40, notes 5,000 |
-| 140505 | CH-14105 | 05 Validation | `A_FILE_OVER_25_MB` | implemented | A file over its limit: 25 MB for a document or an image, 50 MB for film (MP4, MOV, M4V) |
+| 140505 | CH-14105 | 05 Validation | `A_FILE_OVER_25_MB` | implemented | A file over its limit: 25 MB for a document or an image, 100 MB for film (MP4, MOV, M4V) |
 | 140506 | CH-14106 | 05 Validation | `A_FILE_WHOSE_TYPE_THE_BUCKET_DOES` | implemented | A file whose type the bucket does not take |
 | 140507 | CH-14107 | 05 Validation | `STORAGE_TURNS_DOWN_A_FILES_TYPE_AFTER` | implemented | Storage turns down a file's type after the page let it through (the bucket not yet updated to take film, or a type it stopped taking) |
 | 140508 | CH-14108 | 05 Validation | `STORAGE_TURNS_DOWN_A_FILES_SIZE_AFTER` | implemented | Storage turns down a file's size after the page let it through (the bucket's cap not yet raised, or a project-wide upload limit below it) |

@@ -870,7 +870,7 @@
 :is(.ch-hl.is-phone) .ch-hd-grp,
 :is(.ch-hl.is-phone) .ch-hd-sk__grp {
   padding: 16px 16px 6px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }

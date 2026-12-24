@@ -98,7 +98,7 @@ describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&tr
   // "Next up" opens Travel on the named trip (SPEC 5): it is the forest card at the top, a later trip as the next one.
   it('Travel opens on that trip, for a later trip as for the next one, and a rerender keeps it', () => {
     const view = render(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));
-    const focal = () => document.querySelector('.ch-hn-focal')!;
+    const focal = () => document.querySelector('.ch-ws-pass')!;
     expect(screen.getByRole('region', { name: 'Seahawk Intercollegiate' })).toBe(focal());
     expect(screen.getByRole('heading', { name: 'Later trips' }).closest('section')!.textContent).toContain('Carolina Fall Invitational');
     view.rerender(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));

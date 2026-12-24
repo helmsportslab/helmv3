@@ -58,6 +58,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('Home’s “Message team” (item 44)', () => {
+  it('opens the Team Channel, never a coach-made group that happens to be older', async () => {
+    tables.current = {
+      ...base(),
+      // A group made before the channel: the old read took whichever group chat came first.
+      golf_conversations: (filters) => ({ data: filters.some(([k, args]) => k === 'eq' && args[0] === 'is_team_channel') ? [{ id: 'channel' }] : [{ id: 'older-group' }] }),
+    };
+    expect((await loadCoachHome({ teamId: 't1', coachName: 'Dana' })).teamChatId).toBe('channel');
+  });
+});
+
 describe('Home reads: how deep', () => {
   it('HOME-C16: the class line comes with the page, asks no deeper than the rest, and a failed one leaves the page whole', async () => {
     const load = () => loadCoachHome({ teamId: 't1', coachName: 'Grace Gonzalez', coachId: 'c1', userId: 'u1' });

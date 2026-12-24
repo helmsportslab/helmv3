@@ -40,7 +40,7 @@
 /* ---------- Card ---------- */
 .ch-hn-card {
   background: var(--ch-hn-card);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-shadow);
   padding: var(--ch-space-6) var(--ch-space-6);
   min-inline-size: 0;
@@ -218,9 +218,9 @@
 
 /* ---------- Focal card (forest) ---------- */
 .ch-hn-focal {
-  background: var(--ch-hn-forest);
+  background: var(--ch-feature-bg);
   color: var(--ch-hn-forest-ink);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-forest-shadow);
   padding: var(--ch-space-6) var(--ch-space-6) var(--ch-space-5);
 }
@@ -859,7 +859,7 @@
   inline-size: 100%;
   min-block-size: 52px;
   padding: 0 var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-hn-card);
   box-shadow: var(--ch-hn-shadow);
   border: 0;
@@ -1431,7 +1431,7 @@
   min-inline-size: 0;
   padding: var(--ch-space-5) var(--ch-space-4) var(--ch-space-4);
   background: var(--ch-hn-card);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-hn-shadow);
   color: var(--ch-hn-ink);
   transition: transform var(--ch-dur-release) var(--ch-ease-ios);
@@ -1620,8 +1620,8 @@ html[data-motion='off'] .ch-sl-tile {
   block-size: 56px;
   padding: var(--ch-space-1) var(--ch-space-4) 0;
   border-radius: var(--ch-radius-lg) var(--ch-radius-lg) 0 0;
-  background: var(--ch-hn-card);
-  box-shadow: var(--ch-hn-edge);
+  background: var(--ch-paper-fill);
+  box-shadow: var(--ch-paper-edge);
   font: var(--ch-type-footnote);
   color: var(--ch-hn-ink-2);
 }
@@ -1661,9 +1661,9 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-slip {
   position: relative;
   display: grid;
-  background: var(--ch-hn-card);
+  background: var(--ch-paper-fill);
   border-radius: var(--ch-radius-lg);
-  box-shadow: var(--ch-hn-edge), var(--ch-elevation-cast);
+  box-shadow: var(--ch-paper-edge);
   overflow: hidden;
 }
 .ch-sl-slip__main {
@@ -1781,7 +1781,7 @@ html[data-motion='off'] .ch-sl-tile {
 
 /* ---------- Boarding pass ---------- */
 .ch-sl-tile.ch-sl-pass {
-  background: var(--ch-hn-forest);
+  background: var(--ch-feature-bg);
   color: var(--ch-hn-forest-ink);
   box-shadow: var(--ch-hn-forest-shadow);
   gap: var(--ch-space-4);
@@ -1837,6 +1837,21 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-pass__rail div.is-end {
   text-align: end;
 }
+.ch-sl-pass__railbox {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 21em) {
+  .ch-sl-pass__rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-sl-pass__rail .ch-sl-pass__way {
+    display: none;
+  }
+  .ch-sl-pass__rail div.is-end {
+    text-align: start;
+  }
+}
 .ch-sl-pass__rail dt {
   font: var(--ch-type-caption);
   color: var(--ch-hn-forest-ink-3);
@@ -1852,7 +1867,7 @@ html[data-motion='off'] .ch-sl-tile {
   letter-spacing: var(--ch-track-17);
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1928,6 +1943,8 @@ html[data-motion='off'] .ch-sl-tile {
   color: var(--ch-hn-countdown);
 }
 .ch-sl-pass__right {
+  /* Stays at the right edge when the foot wraps to two rows. */
+  margin-inline-start: auto;
   display: grid;
   justify-items: end;
   gap: var(--ch-space-0_5);
@@ -2000,8 +2017,9 @@ html[data-motion='off'] .ch-sl-tile {
   margin: 0;
   padding: var(--ch-space-1_5);
   list-style: none;
-  background: var(--ch-hn-well);
-  border-radius: var(--ch-radius-lg);
+  background: var(--ch-inset-well);
+  border-radius: var(--ch-radius-sm);
+  box-shadow: var(--ch-inset-edge);
 }
 .ch-sl-days li {
   display: grid;
@@ -2149,8 +2167,9 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-faces i {
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  /* Grows with its initials, so two never collide at a large text size. */
+  inline-size: max(28px, 2.4em);
+  block-size: max(28px, 2.4em);
   border-radius: 50%;
   background: var(--ch-hn-chip);
   font: var(--ch-type-caption);
@@ -2187,8 +2206,8 @@ html[data-motion='off'] .ch-sl-tile {
   gap: var(--ch-space-1);
   padding: var(--ch-space-3);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-hn-card);
-  box-shadow: var(--ch-hn-edge), var(--ch-elevation-cast);
+  background: var(--ch-paper-fill);
+  box-shadow: var(--ch-paper-edge);
   transform-origin: 50% 100%;
 }
 .ch-sl-paper.is-back {
@@ -2448,4 +2467,535 @@ html[data-motion='off'] .ch-sl-tile {
 /* RD-011: the week's time takes the number ink. */
 .ch-sl-week__time {
   color: var(--ch-number-ink);
+}
+
+/* ---------- Workspace contents (RD-003 PR 3) ---------- */
+.ch-ws-lead,
+.ch-ws-note,
+.ch-ws-foot {
+  margin: 0;
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-footnote);
+}
+.ch-ws-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-12) var(--ch-space-4);
+  text-align: center;
+  font: var(--ch-type-subhead);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-empty b {
+  color: var(--ch-hn-ink);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  text-decoration: none;
+}
+.ch-ws-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+
+/* Recent rounds */
+.ch-ws-list,
+.ch-hn.is-phone .ch-ws-list {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+.ch-ws-list li + li {
+  border-block-start: 1px solid var(--ch-hn-line);
+}
+.ch-ws-round {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding-block: var(--ch-space-4);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-ws-round__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+}
+.ch-ws-round__who {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ws-round__who b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-round__who span,
+.ch-ws-round__note,
+.ch-ws-round__greens > span:not(.ch-sl-strip),
+.ch-ws-sg > span:last-child {
+  font: var(--ch-type-footnote);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-score {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-score b {
+  display: grid;
+  place-items: center;
+  min-inline-size: max(2.5rem, 1.9em);
+  min-block-size: max(2.5rem, 1.9em);
+  padding-inline: var(--ch-space-1);
+  font: var(--ch-type-title);
+  font-weight: var(--ch-fw-700);
+  color: var(--ch-number-ink);
+}
+.ch-ws-score b.is-under {
+  border: 1.5px solid var(--ch-hn-accent);
+  border-radius: var(--ch-radius-full);
+  color: var(--ch-hn-accent);
+}
+.ch-ws-score b.is-over {
+  border: 1.5px solid var(--ch-hn-ink-2);
+  border-radius: var(--ch-radius-xs);
+}
+.ch-ws-round__greens,
+.ch-ws-sg {
+  display: grid;
+  gap: var(--ch-space-1);
+}
+.ch-ws-round__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--ch-space-4);
+}
+.ch-ws-sg__bar {
+  position: relative;
+  display: block;
+  block-size: 24px;
+  background: linear-gradient(var(--ch-hn-ink-3), var(--ch-hn-ink-3)) center / 1px 100% no-repeat;
+}
+.ch-ws-sg__bar i {
+  position: absolute;
+  inset-block: var(--ch-space-1_5);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-chart-gain);
+}
+.ch-ws-sg__bar i.is-loss {
+  background: var(--ch-chart-loss);
+}
+.ch-ws-putts {
+  display: grid;
+  justify-items: center;
+  font: var(--ch-type-footnote);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-putts b {
+  font: var(--ch-type-title);
+  font-weight: var(--ch-fw-700);
+  color: var(--ch-number-ink);
+}
+
+/* This week */
+.ch-ws-day,
+.ch-ws-section {
+  display: grid;
+  gap: var(--ch-space-2);
+  min-inline-size: 0;
+}
+.ch-ws-day h3,
+.ch-ws-section h3 {
+  margin: 0;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-day ul,
+.ch-ws-later {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ws-ev,
+.ch-hn.is-phone .ch-ws-ev,
+.ch-ws-later li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-ws-ev__time {
+  min-inline-size: 4.75rem;
+  white-space: nowrap;
+  font: var(--ch-type-subhead);
+  color: var(--ch-number-ink);
+}
+.ch-ws-ev__b {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--ch-space-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ws-ev__b b {
+  display: block;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-ev__b b > svg {
+  display: inline-block;
+  margin-inline-end: var(--ch-space-2);
+  vertical-align: -2px;
+}
+.ch-ws-ev__b b > .ch-hn-req {
+  display: inline-block;
+  margin-inline-start: var(--ch-space-2);
+}
+.ch-ws-ev__b > span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-trip {
+  margin: 0;
+  color: var(--ch-hn-brass);
+  font: var(--ch-type-footnote);
+}
+
+/* Travel */
+.ch-ws-pass {
+  display: grid;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-hn-forest);
+  color: var(--ch-hn-forest-ink);
+  box-shadow: var(--ch-hn-forest-shadow);
+}
+.ch-ws-pass__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-ws-pass__head > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+/* Where the trip stands: "Next trip", "On the road · Day 2 of 3", "Past trip". */
+.ch-ws-pass__kick {
+  display: block;
+  color: var(--ch-hn-forest-ink-3);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-pass__head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font: var(--ch-type-title);
+}
+.ch-ws-pass__more {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-hn-forest-fill);
+  color: inherit;
+  cursor: pointer;
+}
+.ch-ws-pass__away {
+  margin: 0;
+  font: var(--ch-type-subhead);
+}
+.ch-ws-facts dl {
+  display: grid;
+  grid-template-columns: minmax(5rem, auto) minmax(0, 1fr);
+  margin: 0;
+}
+.ch-ws-facts dt,
+.ch-ws-facts dd {
+  margin: 0;
+  padding-block: var(--ch-space-2);
+  border-block-end: 1px solid var(--ch-hn-line);
+  font: var(--ch-type-subhead);
+}
+.ch-ws-facts dt {
+  padding-inline-end: var(--ch-space-3);
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-footnote);
+}
+.ch-ws-facts dt svg {
+  display: inline-block;
+  margin-inline-end: var(--ch-space-1);
+  vertical-align: -2px;
+}
+.ch-ws-facts dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ch-ws-section__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-ws-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ws-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-block-size: 48px;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-hn-card);
+  box-shadow: var(--ch-hn-shadow);
+  font: var(--ch-type-subhead);
+}
+.ch-ws-chip i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-hn-fill);
+  font: var(--ch-type-caption);
+  font-style: normal;
+}
+.ch-ws-chip.is-out i {
+  border: 1.5px dashed var(--ch-hn-ink-3);
+  background: none;
+}
+/* The desktop panel has room for a whole name on one line. */
+.ch-sl-ws.is-desk .ch-ws-chips {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+.ch-ws-chip > span {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.ch-ws-chip b {
+  overflow-wrap: anywhere;
+  font-weight: var(--ch-fw-500);
+}
+.ch-ws-chip em {
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-caption);
+  font-style: normal;
+}
+.ch-ws-trips {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ws-trips__b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border: 1.5px dashed var(--ch-hn-hair);
+  border-radius: var(--ch-radius-lg);
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ws-trips__b > span {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font: var(--ch-type-footnote);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-trips__b b {
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-trips__b em {
+  flex: none;
+  font: var(--ch-type-subhead);
+  font-style: normal;
+  color: var(--ch-number-ink);
+}
+
+/* Tasks */
+.ch-ws-sum p {
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-subhead);
+  color: var(--ch-hn-ink-3);
+}
+.ch-ws-sum p > b {
+  font: var(--ch-type-large-title);
+  font-weight: var(--ch-fw-700);
+  color: var(--ch-number-ink);
+}
+.ch-ws-sum p.ch-ws-late {
+  margin: var(--ch-space-2) 0 0;
+  color: var(--ch-hn-brass);
+}
+.ch-ws-sum__bar {
+  display: flex;
+  gap: var(--ch-space-1);
+  block-size: 8px;
+}
+.ch-ws-sum__bar > i {
+  flex: 1;
+  overflow: hidden;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-hn-fill);
+}
+.ch-ws-sum__bar > i > i {
+  display: block;
+  block-size: 100%;
+  background: var(--ch-hn-accent);
+  transform-origin: left;
+}
+
+.ch-ws-task__sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+/* Announcements */
+.ch-ws-earlier .ch-hn-op + .ch-hn-op {
+  border-block-start: 1px solid var(--ch-hn-line);
+}
+.ch-ws-earlier__n {
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-footnote);
+}
+
+/* Documents */
+.ch-ws-docs[data-over] {
+  outline: 2px dashed var(--ch-hn-accent);
+  outline-offset: var(--ch-space-2);
+}
+.ch-ws-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ws-doc {
+  position: relative;
+  min-inline-size: 0;
+}
+.ch-ws-doc__b {
+  display: grid;
+  gap: var(--ch-space-2);
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ws-doc__page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-hn-card);
+  box-shadow: var(--ch-hn-shadow);
+}
+.ch-ws-doc__page em {
+  padding: var(--ch-space-0_5) var(--ch-space-2);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-hn-fill);
+  font: var(--ch-type-caption);
+  font-style: normal;
+  font-weight: var(--ch-fw-700);
+}
+.ch-ws-doc__page b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+/* The page's ruled lines: real rules, not a tiled texture (#2926 keeps repeating gradients for meaning). */
+.ch-ws-doc__page i {
+  flex: none;
+  align-self: stretch;
+  height: var(--ch-hairline-w);
+  background: var(--ch-hn-line);
+}
+.ch-ws-doc__line {
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-caption);
+}
+.ch-ws-doc__line.is-brass {
+  color: var(--ch-hn-brass);
+}
+.ch-ws-doc__more {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  background: none;
+  color: var(--ch-hn-ink-3);
+  cursor: pointer;
+}
+.ch-ws-section__big {
+  margin: 0;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-section__big > span:first-child,
+.ch-ws-section__n {
+  font: var(--ch-type-title);
+  font-weight: var(--ch-fw-700);
+}
+
+/* The phone's page edge is the board's: 16px, 20px from 428pt (RD-003). */
+.ch-sl-ws.is-phone .ch-sl-ws__scroll {
+  padding-inline: var(--ch-space-4);
+}
+@media (min-width: 428px) {
+  .ch-sl-ws.is-phone .ch-sl-ws__scroll {
+    padding-inline: var(--ch-space-5);
+  }
 }

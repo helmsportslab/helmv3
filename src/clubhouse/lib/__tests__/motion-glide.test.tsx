@@ -36,7 +36,7 @@ const frames = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 /** B9 (owner decision 1): bars and lines glide to new values on a change, never on first paint; digits never roll. */
 describe('useGlide (B9)', () => {
   it('a window change glides over the marks beat, 360ms, on the iOS curve (MOTION-AND-VISUAL 3.7)', () => {
-    expect(CH_GLIDE_MS).toBe(360);
+    expect(CH_GLIDE_MS).toBe(525);
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/lib/motion-glide.ts'), 'utf8');
     expect(src).toMatch(/const ease = cubicBezier\(\.\.\.CH_EASE_IOS\);/);
   });

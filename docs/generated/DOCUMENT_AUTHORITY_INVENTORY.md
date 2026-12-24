@@ -1237,6 +1237,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-23-team-hub-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-team-names-whole.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-times-follow-the-clock-choice.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-24-team-hub-workspaces-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -1649,7 +1650,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-quiet-team-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-rd009-dark-up-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-round-not-posted.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P002-home/changes/2026-12-23-a-new-player-has-no-rounds-here-yet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-replies.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-class-line-with-the-page.md` | current | - | - | - | - |
@@ -1755,7 +1755,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-names-windows-and-handicaps.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-new-player-coming-events.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P003-roster/changes/2026-12-23-one-count-shared-leads-and-notes-on-the-desk.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P004-stats-team/DESIGN.md` | current | - | - | - | - |
@@ -1889,7 +1888,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-22-wrong-live-figures.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-23-ledger-says-what-it-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-23-prep-link-one-address.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-23-quals-by-its-own-word.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-23-strips-change-at-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CHANGELOG.md` | current | - | - | - | - |
@@ -2020,7 +2018,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-few-shots-and-what-is-active.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-one-team-read.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-prep-link-one-address.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-strips-change-at-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-23-tour-numbers.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CHANGELOG.md` | current | - | - | - | - |
@@ -2560,6 +2557,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-says-what-is-true.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-trip-dates-and-tasks.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-24-workspaces.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |
@@ -3037,7 +3035,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-22-rd009-row-target.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-22-two-coaches-one-prospect.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-23-dated-notes-and-steps-that-show.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P014-recruiting/changes/2026-12-23-search-duplicates-and-one-list-of-rules.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P015-auth/DESIGN.md` | current | - | - | - | 1 |

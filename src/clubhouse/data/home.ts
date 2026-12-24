@@ -414,7 +414,7 @@ export async function loadCoachHome(input: {
     ((res.data ?? []) as Array<{ player: RosterPlayer | null }>).map((m) => m.player).filter((p): p is RosterPlayer => p !== null);
   const nameOf = fullName;
   const chatRead = Promise.resolve(
-    supabase.from('golf_conversations').select('id').eq('team_id', input.teamId).eq('is_team_chat', true).order('created_at', { ascending: true }).limit(1),
+    supabase.from('golf_conversations').select('id').eq('team_id', input.teamId).eq('is_team_channel', true).order('created_at', { ascending: true }).limit(1),
   );
   // The week waits for the roster's names only to label invitees.
   const weekRead = loadHomeWeek(supabase, {

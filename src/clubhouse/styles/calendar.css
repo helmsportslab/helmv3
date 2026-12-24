@@ -376,7 +376,7 @@
   align-items: start;
 }
 .ch-cal-surface {
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -1829,7 +1829,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   padding: 4px 0;
 }
 .ch-ag__day.is-today .ch-ag__list {
-  box-shadow: 0 0 0 1px rgb(21 90 57 / 0.16), var(--ch-elevation-card);
+  box-shadow: 0 0 0 1px rgb(21 90 57 / 0.16), var(--ch-elevation-soft);
 }
 .ch-ag__row {
   display: grid;
@@ -1851,12 +1851,12 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 @media (hover: hover) {
   .ch-ag__row:hover {
-    background: #f3f8f4;
+    background: var(--ch-sel);
   }
 }
 .ch-ag__row.is-sel {
-  background: var(--ch-green-50);
-  box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.14);
+  background: var(--ch-action-well);
+  box-shadow: var(--ch-ring-card-hover);
 }
 .ch-ag__row:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -2237,7 +2237,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   border-radius: var(--ch-radius-lg);
   background: var(--ch-light-sky), var(--ch-green-fill-700);
   color: var(--ch-stage-ink);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-in__today .ch-in__kick {
   color: var(--ch-on-green-ink-meta);
@@ -2302,7 +2302,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   border-radius: var(--ch-radius-lg);
   background: var(--ch-light-sky), var(--ch-plate);
   color: var(--ch-stage-ink);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-in__plate[data-tone='green'] {
   --ch-plate: var(--ch-green-fill-600);
@@ -2927,9 +2927,9 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   gap: 8px 12px;
   margin: 0;
   padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-subtle);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-inset-well);
+  box-shadow: var(--ch-inset-edge);
 }
 .ch-rcpt dt {
   font: var(--ch-type-13);
@@ -3516,14 +3516,17 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     touch-action: manipulation;
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
-  .ch-calm-ev[data-ch-pressed],
-  .ch-calm-ev.is-sel {
+  .ch-calm-ev[data-ch-pressed] {
     background-color: var(--ch-sel);
   }
   @media (hover: hover) {
     .ch-calm-ev:active {
       background-color: var(--ch-sel);
     }
+  }
+  .ch-calm-ev.is-sel {
+    background-color: var(--ch-action-well);
+    box-shadow: var(--ch-ring-card-hover);
   }
   .ch-calm-ev:focus-visible {
     outline: 2px solid var(--ch-border-focus);
@@ -3970,7 +3973,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
      are ivory cards again, so their hour labels, day heads and event text never sit on the canvas. The grid keeps the
      ledger's seams inside its card. */
   .ch-cal[data-canopy] .ch-cal-surface {
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -3980,7 +3983,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
      diagonal across the grid; the week now sits on the canvas, its seams the ledger's. */
   /* G1b (owner, 19 Nov 2026): the week's grid sits on the reading surface's light (--ch-light-surface) over the card. */
   .ch-cal[data-canopy] .ch-wk.ch-cal-surface {
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-light-surface), var(--ch-card-bg);
   }
   /* The head keeps to the week's own width. The card's 8px of side padding is gone here (.ch-wk below), and the head
@@ -4245,7 +4248,7 @@ html[data-fw-theme='dark'] .ch-ag__when.is-today {
   box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.18);
 }
 html[data-fw-theme='dark'] .ch-ag__day.is-today .ch-ag__list {
-  box-shadow: 0 0 0 1px rgb(107 187 140 / 0.2), var(--ch-elevation-card);
+  box-shadow: 0 0 0 1px rgb(107 187 140 / 0.2), var(--ch-elevation-soft);
 }
 @media (hover: hover) {
   html[data-fw-theme='dark'] .ch-ag__row:hover {
@@ -5199,7 +5202,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   text-align: start;
 }
 .ch-calm-band__row.is-sel {
-  background: var(--ch-bg-selected);
+  background: var(--ch-action-well);
+  box-shadow: var(--ch-ring-card-hover);
 }
 .ch-calm-band__dot {
   width: 9px;
@@ -5364,7 +5368,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     box-sizing: border-box;
     border-radius: var(--ch-radius-lg);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-soft);
   }
   .ch-calm-dayv .ch-wks-page,
   .ch-calm-dayv .ch-calm-page {

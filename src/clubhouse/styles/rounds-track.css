@@ -302,11 +302,10 @@ button.ch-rt-strip__h {
   gap: 16px;
   min-width: 0;
   padding: 24px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 .ch-rt-hero__main {
   display: flex;
@@ -782,7 +781,7 @@ path.ch-rt-map__shot {
      at the panel's foot, clear of the last row, whatever the shot asks (a putt's card is short). */
   align-self: stretch;
   min-width: 0;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -1917,7 +1916,7 @@ path.ch-rt-map__shot {
 .ch-rt-subm > .ch-btn.ch-btn--primary {
   background: var(--ch-on-green-ink);
   color: var(--ch-green-900);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-rt-subm > .ch-btn.ch-btn--ghost {
   color: var(--ch-on-green-ink);
@@ -2105,8 +2104,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-hero {
   box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 /* The drawn hole is the same course at night (its greens are lit); only its shadow deepens. */
 :where(html[data-fw-theme='dark']) .ch-rt-hero__map {
@@ -2145,8 +2143,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-panel {
   box-shadow:
-    0 0 0 1px rgb(107 187 140 / 0.16),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-sec.is-tint {
   background: var(--ch-bg-subtle);
@@ -2666,7 +2663,13 @@ path.ch-rt-map__shot {
   /* The scorecard's mark at the strip's size, in the strip's inks (ui.css draws it for an ivory card): a plain figure
      for par, a solid gain disc under par (ringed for an eagle), an outlined square over par, a filled one for a
      double or worse. */
+  /* The saved score's digit rolls up inside its mark (TrackStrip), so the mark clips it. */
+  .ch-rt-strip .ch-rt-strip__n {
+    display: block;
+    font-style: normal;
+  }
   .ch-rt-strip .ch-rt-strip__h .ch-score {
+    overflow: hidden;
     width: 20px;
     height: 20px;
     font: var(--ch-type-13-strong);
@@ -3095,8 +3098,8 @@ path.ch-rt-map__shot {
     padding: 16px 16px 12px;
     /* The card's words turn 12px across with a new hole; the card's own edge holds them. */
     overflow-x: clip;
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-ivory-100);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
     color: var(--ch-ink-900);
     box-shadow:
       var(--ch-elevation-card);
@@ -3486,7 +3489,7 @@ path.ch-rt-map__shot {
     line-height: var(--ch-lead-tight);
     background: var(--ch-on-green-ink);
     color: var(--ch-green-900);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-soft);
   }
   /* The shot bar is a green panel: the blocked look on green (RD-011). */
   .ch-rt-bar__row > .ch-btn.ch-btn.ch-rt-bar__go:is(:disabled, .is-blocked):not([aria-busy='true']) {
@@ -3572,7 +3575,7 @@ path.ch-rt-map__shot {
 @container chrt (max-width: 640px) {
   :where(html[data-fw-theme='dark']) .ch-rt-card {
     box-shadow:
-      var(--ch-elevation-cast);
+      var(--ch-elevation-card);
   }
 }
 
@@ -3733,5 +3736,17 @@ path.ch-rt-map__shot {
   .ch-rt-opt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+}
+
+/* Forced colours: the shot screen's cards keep an edge. */
+@media (forced-colors: active) {
+  .ch-rt-hero,
+  .ch-rt-panel,
+  .ch-rt-card,
+  :where(html[data-fw-theme='dark']) .ch-rt-hero,
+  :where(html[data-fw-theme='dark']) .ch-rt-panel,
+  :where(html[data-fw-theme='dark']) .ch-rt-card {
+    outline: 1px solid CanvasText;
   }
 }

@@ -2095,3 +2095,32 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() FROM PUBLIC,
 REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_is_suspended() FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_is_suspended() TO authenticated, service_role;
+
+-- From 20261223090300_golf_group_rename_and_hand_over.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_group_admin_ready() FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_group_admin_ready() TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) FROM public, anon;
+
+REVOKE EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) TO authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) TO authenticated, service_role;
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_messages_keep_history() FROM public, anon, authenticated;
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_participants_clear_departure() FROM public, anon, authenticated;
+
+-- From 20261223090700_golf_message_rules.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) TO authenticated, service_role;

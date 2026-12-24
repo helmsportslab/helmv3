@@ -692,7 +692,7 @@ describe('Classes route and page', () => {
     expect(document.querySelector('.ch-cl-sk-crh .ch-large-title')?.textContent).toBe('Classes');
     expect(document.querySelector('.ch-cl-sk-dcrh__title')?.textContent).toBe('Classes');
     expect(document.querySelectorAll('.ch-cl-sk-crh .ch-cl-sk-crh__term > i')).toHaveLength(4);
-    expect([...document.querySelectorAll('.ch-cl-sk-crh .ch-crh-skcard > b')].map((b) => b.textContent)).toEqual(['Today', 'Your classes']);
+    expect([...document.querySelectorAll('.ch-cl-sk-crh .ch-crh-skcard > b')].map((b) => b.textContent)).toEqual(['Today', 'Overlaps', 'Your classes']);
     // Five binders on the desktop, three to a row, beside the overlaps.
     expect(document.querySelectorAll('.ch-cl-sk-dcrh__deck > .ch-skel')).toHaveLength(5);
     // The shapes are drawing: a screen reader hears "Loading your classes" once, from the page.
