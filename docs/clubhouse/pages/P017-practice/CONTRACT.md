@@ -137,7 +137,7 @@ Scheduled publish (RULES F6, 2 Dec 2026; migration `20261201100000`, held):
 | 170609 | CH-17201 | `A_PLAN_CANNOT_BE_READ` | A plan cannot be read |
 | 170610 | CH-17020 | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | A scheduled publish didn't go out (RULES F6) |
-| 170612 | CH-17010 | `MARKING_OWN_WORK_OR_A_MAKE_UP` | Marking own work or a make-up done fails |
+| 170612 | CH-17010 | `MARKING_OWN_WORK_OR_A_MAKE_UP` | Marking own work done fails |
 | 170615 | CH-17021 | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | Moving a practice's start from Run fails (PRAC-2) |
 
 ## 07 — Network / offline

@@ -25336,7 +25336,7 @@
     "item": 12,
     "name": "MARKING_OWN_WORK_OR_A_MAKE_UP",
     "chCode": "CH-17010",
-    "meaning": "Marking own work or a make-up done fails",
+    "meaning": "Marking own work done fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },

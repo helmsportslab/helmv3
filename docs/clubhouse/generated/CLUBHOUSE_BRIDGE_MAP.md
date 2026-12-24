@@ -2484,7 +2484,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170609 | CH-17201 | 06 Server / system error | `A_PLAN_CANNOT_BE_READ` | implemented | A plan cannot be read |
 | 170610 | CH-17020 | 06 Server / system error | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | implemented | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | 06 Server / system error | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | implemented | A scheduled publish didn't go out (RULES F6) |
-| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work or a make-up done fails |
+| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work done fails |
 | 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A player's make-ups don't load on Practice home |
 | 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A plan's make-ups don't load on the coach's plan page |
 | 170615 | CH-17021 | 06 Server / system error | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | implemented | Moving a practice's start from Run fails (PRAC-2) |
