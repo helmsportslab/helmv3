@@ -47,6 +47,20 @@ run on a schedule. Each file's header comment has the detail.
 - **`ios-verify` skips drafts** and runs when the PR is marked ready. It keeps no
   npm cache: it never runs on `main`, so each PR saved a copy no other could read.
 
+## 2026-12-24 — A follow-up push re-tests only what changed or failed
+
+`Unit tests` on `synchronize` no longer runs everything related to the whole PR
+diff. Each shard records its failed test files (artifact `unit-state-shard-N`).
+The next push finds the last run of the PR in which all five shards finished,
+and runs `vitest related` over the files changed since that commit plus the
+files that failed there (`scripts/ci/unit-scope.mjs`). With no such run it uses
+the PR diff. Full suite: unchanged (open, ready, reopen, dispatch, every push to
+main, and whenever the PR touches the runner, dependencies or `ci.yml`). The
+related-only step keeps its name, so `pr:land` still will not land on it.
+
+Limit: a test that reads a source file as text has no import link to it, so
+`related` does not pick it up (`--changed` did not either).
+
 ## 2026-10-21 — Quick tier on follow-up pushes, full suite at land
 
 Measured on 2026-10-21: CI jobs ran 1 to 7 minutes but waited 5 to 13 minutes
