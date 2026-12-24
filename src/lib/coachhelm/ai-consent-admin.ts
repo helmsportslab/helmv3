@@ -1,13 +1,13 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
-import { aiConsentOf, hasAiConsent } from './ai-consent';
+import { AI_CONSENT_METADATA_KEY, aiConsentOf, hasAiConsent } from './ai-consent';
 
 /**
  * Reads of SOMEONE ELSE's CoachHelm AI consent, for the model calls that run on a person's data without that person
  * pressing anything: a round's recap and review paragraph (`compose()`), generated when anyone with access opens the
  * round. The signed-in person's own choice is `readCoachHelmAiConsent` (ai-consent-server.ts); this one needs the
- * service role, because a person's `user_metadata` is only readable by them or by the auth admin API.
+ * service role, because a person's `user_metadata` is only readable by them or by the server.
  *
  * Every read fails closed: no linked account, a failed lookup or an auth error is "no", so the caller uses its template
  * and nothing about that person is sent. Never throws.
@@ -46,28 +46,53 @@ async function adminOrNull(asked: number, admin?: Admin): Promise<Admin | null> 
   }
 }
 
+/**
+ * Auth user id → that account's metadata, as far as the choice goes. An id that is not in the map could not be read.
+ *
+ * `golf_ai_consent_of` reads the one stored key in the database. The auth admin API loads the whole account row and
+ * fails on a row it cannot parse, which left players out of Ask who had not said no; it is only the fallback now.
+ */
+async function readConsentMetadata(userIds: readonly string[], sb: Admin): Promise<Map<string, unknown>> {
+  const out = new Map<string, unknown>();
+  const rest: string[] = [];
+  for (let i = 0; i < userIds.length; i += IN_CHUNK) {
+    const chunk = userIds.slice(i, i + IN_CHUNK);
+    try {
+      const { data, error } = (await sb.rpc('golf_ai_consent_of' as never, { p_user_ids: chunk } as never)) as {
+        data: Array<{ user_id: string; consent: unknown }> | null;
+        error: unknown;
+      };
+      if (error || !data) throw error;
+      for (const row of data) out.set(row.user_id, { [AI_CONSENT_METADATA_KEY]: row.consent });
+    } catch {
+      rest.push(...chunk);
+    }
+  }
+  let next = 0;
+  const worker = async () => {
+    while (next < rest.length) {
+      const id = rest[next++]!;
+      try {
+        const { data, error } = await sb.auth.admin.getUserById(id);
+        if (!error && data?.user) out.set(id, data.user.user_metadata ?? {});
+      } catch {
+        // Not in the map: unread.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rest.length) }, worker));
+  return out;
+}
+
 /** Auth user id → has a current grant. Every id asked for is in the map; a failed read is `false`. */
 export async function readAiConsentForUsers(userIds: readonly string[], admin?: Admin): Promise<Map<string, boolean>> {
   const ids = [...new Set(userIds.filter((id) => typeof id === 'string' && id.length > 0))];
   const out = new Map<string, boolean>(ids.map((id) => [id, false]));
   const sb = ids.length ? await adminOrNull(ids.length, admin) : null;
   if (!sb) return out;
-  let next = 0;
-  let failed = 0;
-  const worker = async () => {
-    while (next < ids.length) {
-      const id = ids[next++]!;
-      try {
-        const { data, error } = await sb.auth.admin.getUserById(id);
-        if (error) failed += 1;
-        out.set(id, !error && !!data?.user && hasAiConsent(data.user.user_metadata));
-      } catch {
-        failed += 1;
-        out.set(id, false);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
+  const metadata = await readConsentMetadata(ids, sb);
+  for (const [id, meta] of metadata) out.set(id, hasAiConsent(meta));
+  const failed = ids.filter((id) => !metadata.has(id)).length;
   if (failed > 0) await reportUnreadable('auth lookups failed', failed, ids.length);
   return out;
 }
@@ -142,20 +167,11 @@ export async function readPlayersWhoDeclinedAi(playerIds: readonly string[], adm
       for (const id of chunk) out.unread.add(id);
     }
   }
-  let next = 0;
-  const worker = async () => {
-    while (next < linked.length) {
-      const { id, userId } = linked[next++]!;
-      try {
-        const { data, error } = await sb.auth.admin.getUserById(userId);
-        if (error || !data?.user) out.unread.add(id);
-        else if (aiConsentOf(data.user.user_metadata)?.status === 'declined') out.declined.add(id);
-      } catch {
-        out.unread.add(id);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, linked.length) }, worker));
+  const metadata = await readConsentMetadata([...new Set(linked.map((p) => p.userId))], sb);
+  for (const { id, userId } of linked) {
+    if (!metadata.has(userId)) out.unread.add(id);
+    else if (aiConsentOf(metadata.get(userId))?.status === 'declined') out.declined.add(id);
+  }
   if (out.unread.size > 0) await reportUnreadable('players’ choices could not be read', out.unread.size, ids.length);
   return out;
 }

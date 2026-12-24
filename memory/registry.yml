@@ -305,6 +305,7 @@ features:
         - scripts/coachhelm/support-backtest.*
       db:
         - supabase/migrations/*coachhelm*.sql
+        - supabase/migrations/*golf_ai_consent*.sql
         # CoachHelm reads (held): golf_coach_reads, golf_coach_read_feedback, golf_coach_read_focus.
         - supabase/migrations/*golf_coach_read*.sql
         - supabase/migrations/*insight*.sql
