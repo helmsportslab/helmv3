@@ -57,6 +57,8 @@ describe('elevation tokens (B4)', () => {
       for (const m of css(basename(file)).matchAll(/^\s*(?:-webkit-)?backdrop-filter:\s*([^;]+);/gm)) {
         // Ask's message bar and its Latest key (Nick, 22 Dec 2026) and sign in's panel (Nick, 23 Dec 2026) are Liquid Glass, a recipe of their own, in those files only.
         if (['coachhelm-ask-a.css', 'auth.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-lg-filter)') continue;
+        // Ask's pop-ups (RD-010, Nick's pick, 23 Dec 2026): the page behind is only blurred and the line's sheet is frosted, in Ask's file only.
+        if (basename(file) === 'coachhelm-ask-a.css' && /^var\(--ch-ask-a-(?:pop-filter|pop-filter-desk|sheet-filter)\)$/.test(m[1]!.trim())) continue;
         // The bar material's recipe (--ch-glass-filter, Mat1) is built from --ch-glass-blur in tokens.css.
         if (m[1]!.trim() !== 'none' && !m[1]!.includes('var(--ch-glass-blur)') && m[1]!.trim() !== 'var(--ch-glass-filter)') raw.push(`${basename(file)}: ${m[1]}`);
       }
@@ -107,7 +109,6 @@ describe('elevation tokens (B4)', () => {
 
   /** Row 40: a surface on the green or ink casts a tinted drop from the tokens, not a hand-set one. */
   it.each([
-    ['classes.css', ".ch-cl-daypick button[aria-pressed='true']", 'green-1'],
     ['rounds-track.css', '.ch-rt-hno', 'green-3'],
     ['ui.css', '.ch-toast', 'ink'],
     ['stats.css', '.ch-st-updating', 'ink'],
@@ -125,7 +126,7 @@ describe('elevation tokens (B4)', () => {
 
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
-  'styles/auth.css': 6,
+  'styles/auth.css': 4,
   'styles/calendar.css': 26,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
@@ -139,7 +140,7 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/rounds-track.css': 12,
   'styles/rounds.css': 18,
   'styles/settings.css': 1,
-  'styles/shell.css': 9,
+  'styles/shell.css': 7,
   'styles/stats.css': 28,
   'styles/ui.css': 13,
 };

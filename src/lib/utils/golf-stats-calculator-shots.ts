@@ -231,6 +231,8 @@ export interface GolfStats {
   girPct225Plus: number | null;
   /** 200 yards and out, the two bands above as one (made and attempts summed): what a "200+" row shows. */
   girPct200Plus: number | null;
+  /** The approaches behind each distance's greens-hit rate, so a rate from one shot is never read as a rate. */
+  girCountByDistance: Record<'50_75' | '75_100' | '100_125' | '125_150' | '150_175' | '175_200' | '200_plus', number>;
 
   // GIR by lie
   girPctFromFairway: number | null;
@@ -422,6 +424,8 @@ export interface GolfStats {
   scramblingPctRough: number | null;
   /** Same figure as `sandSavePercentage` (golf_holes.sand_save), by design. */
   scramblingPctSand: number | null;
+  /** The chances behind each distance's up-and-down rate below (`20_30` is everything past 20 yd, as its rate is). */
+  scrambleCountByDistance: Record<'0_10' | '10_20' | '20_30', number>;
   /** Chip distance <= 10 yd. */
   scramblingPct0_10: number | null;
   /** Chip distance > 10 and <= 20 yd. */
@@ -1620,6 +1624,7 @@ function aggregateRoundStats(rounds: Array<{
     girPct200_225: null,
     girPct225Plus: null,
     girPct200Plus: null,
+    girCountByDistance: { '50_75': 0, '75_100': 0, '100_125': 0, '125_150': 0, '150_175': 0, '175_200': 0, '200_plus': 0 },
     girPctFromFairway: null,
     girPctFromRough: null,
     girPctFromSand: null,
@@ -1814,6 +1819,7 @@ function aggregateRoundStats(rounds: Array<{
     scramblingPctFairway: null,
     scramblingPctRough: null,
     scramblingPctSand: null,
+    scrambleCountByDistance: { '0_10': 0, '10_20': 0, '20_30': 0 },
     scramblingPct0_10: null,
     scramblingPct10_20: null,
     scramblingPct20_30: null,
@@ -2987,6 +2993,16 @@ function aggregateRoundStats(rounds: Array<{
     (girByDistance['200_225']?.made || 0) + (girByDistance['225_plus']?.made || 0),
     (girByDistance['200_225']?.total || 0) + (girByDistance['225_plus']?.total || 0)
   );
+  const girTried = (band: string) => girByDistance[band]?.total ?? 0;
+  stats.girCountByDistance = {
+    '50_75': girTried('30_75'),
+    '75_100': girTried('75_100'),
+    '100_125': girTried('100_125'),
+    '125_150': girTried('125_150'),
+    '150_175': girTried('150_175'),
+    '175_200': girTried('175_200'),
+    '200_plus': girTried('200_225') + girTried('225_plus'),
+  };
 
   // GIR by lie
   stats.girPctFromFairway = safePercent(girByLie.fairway.made, girByLie.fairway.total);
@@ -3250,6 +3266,7 @@ function aggregateRoundStats(rounds: Array<{
   stats.scramblingPct0_10 = safePercent(scramble0_10.made, scramble0_10.total);
   stats.scramblingPct10_20 = safePercent(scramble10_20.made, scramble10_20.total);
   stats.scramblingPct20_30 = safePercent(scramble20_30.made, scramble20_30.total);
+  stats.scrambleCountByDistance = { '0_10': scramble0_10.total, '10_20': scramble10_20.total, '20_30': scramble20_30.total };
 
   // Short-game "Misses" tab (additive) — scrambling by lie, incl. counts +
   // the new fringe bucket.

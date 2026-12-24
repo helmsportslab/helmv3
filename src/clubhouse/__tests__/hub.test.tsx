@@ -148,7 +148,7 @@ beforeEach(() => {
 /** A player's Accept key for an event, or null when it is accepted or in flight. */
 const accept = (title: string) => screen.queryByRole('button', { name: `Accept ${title}` });
 /** An event's row in the This week workspace, where a player's replies live (RD-003: Home's queue is gone). */
-const weekRow = (title: string) => [...workspace()!.querySelectorAll<HTMLElement>('.ch-sl-ws__ev b')].find((b) => b.textContent?.includes(title))!.closest('li')!;
+const weekRow = (title: string) => [...workspace()!.querySelectorAll<HTMLElement>('.ch-ws-ev__b b')].find((b) => b.textContent?.includes(title))!.closest('li')!;
 
 describe('Team Hub · player', () => {
   it('CH-10408 a pending accept is explicit, locks only its event, and brings Accept back on refusal', async () => {
@@ -499,7 +499,7 @@ describe('Team Hub · player', () => {
     show(PREVIEW_HUB_PLAYER);
     expect(screen.queryByRole('button', { name: 'New announcement' })).toBeNull();
     await tab('Documents');
-    expect(screen.queryByText('Drop files to share with the team')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
     expect(screen.queryByRole('button', { name: /More for/ })).toBeNull();
   });
 
@@ -522,6 +522,8 @@ describe('Team Hub · player', () => {
     expect(said('ann')).toContain('Nothing posted yet');
     expect(said('docs')).toContain('No files yet');
     expect(document.querySelector('.ch-sl-failed')).toBeNull();
+    // A player adds no events, so is not told to.
+    expect(said('week')).not.toContain('Events you add');
     // A coach's empty tiles say who fills them, and offer the create where there is one.
     cleanup();
     show(PREVIEW_HUB_COACH_EMPTY);
@@ -536,7 +538,7 @@ describe('Team Hub · player', () => {
     // Nothing asked of the player: the tile says so, and so does the workspace.
     expect(document.querySelector('[data-slips-tab="tasks"]')!.textContent).toContain('Nothing to do');
     await tab('Tasks');
-    expect(code('CH-10303')!.textContent).toMatch(/No tasks right now/);
+    expect(code('CH-10303')!.textContent).toMatch(/Nothing to do/);
     // W19 B (owner, 12 Nov): a tab whose list is empty is the page's content, so it is the page's card with its glyph.
     await tab('Announcements');
     expect(code('CH-10307')!.classList.contains('ch-es--page')).toBe(true);
@@ -570,22 +572,21 @@ describe('Team Hub · coach', () => {
   it('the read margin names who hasn’t acknowledged yet; without the names it stays a count', () => {
     show(PREVIEW_HUB_COACH, writes(), 'ann');
     let margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
-    expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
-    expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
-    expect([...margin.querySelectorAll('.ch-hn-names li')].map((li) => li.textContent)).toEqual(['Jonah Okafor']);
+    expect(within(margin).getByRole('heading', { name: '5 of 6 acknowledged' })).toBeTruthy();
+    expect([...margin.querySelectorAll('.ch-ws-chip.is-out b')].map((b) => b.textContent)).toEqual(['Jonah Okafor']);
     cleanup();
     const rows = PREVIEW_HUB_COACH.announcements.rows.map((a) => ({ ...a, notAcked: null }));
     show({ ...PREVIEW_HUB_COACH, announcements: { ...PREVIEW_HUB_COACH.announcements, rows } }, writes(), 'ann');
     margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
-    expect(margin.querySelector('.ch-hn-names')).toBeNull();
-    expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
-    expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
+    // Without the names it stays a count.
+    expect(margin.querySelector('.ch-ws-chip')).toBeNull();
+    expect(within(margin).getByRole('heading', { name: '5 of 6 acknowledged' })).toBeTruthy();
   });
 
   it('CH-10008 several files dropped at once land with one toast that counts them; one file keeps its own name', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH, writes(), 'docs');
-    const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[aria-label="Add files"]') as HTMLInputElement;
     await user.upload(input, [new File(['x'], 'A.pdf', { type: 'application/pdf' }), new File(['x'], 'B.pdf', { type: 'application/pdf' }), new File(['x'], 'C.pdf', { type: 'application/pdf' })]);
     await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await screen.findByText('3 files shared with the team');
@@ -616,7 +617,7 @@ describe('Team Hub · coach', () => {
     // A day with an event that asks players to accept shows who hasn't (owner, 2026-12-03), never going/maybe/can't.
     await tab('Week');
     const week = workspace()!;
-    const prep = [...week.querySelectorAll('.ch-sl-ws__list li li')].find((e) => e.textContent?.includes('Course prep'))!;
+    const prep = [...week.querySelectorAll('.ch-ws-day li')].find((e) => e.textContent?.includes('Course prep'))!;
     expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('1 not accepted');
     expect(week.textContent).not.toMatch(/going|maybe|can’t/);
   });
@@ -1026,7 +1027,7 @@ describe('Team Hub · coach', () => {
     let release: (v: { success: boolean }) => void = () => {};
     const up = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
-    const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[aria-label="Add files"]') as HTMLInputElement;
     await user.upload(input, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
     await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10401', /Uploading/);
@@ -1065,16 +1066,18 @@ describe('Team Hub · coach', () => {
   it('CH-10504 CH-10009 CH-10013 deleting a trip asks first; a refusal keeps it; a refused edit keeps the sheet', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes({ deleteTrip: refuse(), editTrip: refuse() }), 'travel');
-    // A later trip carries its own Delete; Edit trip is on the trip Travel shows (SPEC 5).
-    await user.click(screen.getByRole('button', { name: 'Delete Seahawk Intercollegiate' }));
+    // Edit and Delete sit behind ⋯ on the trip Travel shows (RD-003 PR 3): a later trip is opened first.
+    await user.click(screen.getByRole('button', { name: /^Seahawk Intercollegiate/ }));
+    await user.click(screen.getByRole('button', { name: 'More for Seahawk Intercollegiate' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete trip' }));
     await expectCode('CH-10504', /expenses and budgets are deleted with it/);
     expect(w.deleteTrip).not.toHaveBeenCalled();
     await user.click(await confirmButton('Delete trip'));
     await expectCode('CH-10009', /Couldn’t delete Seahawk Intercollegiate/);
     expect(screen.getByText('Seahawk Intercollegiate')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.click(screen.getByRole('button', { name: /^Seahawk Intercollegiate/ }));
-    await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
+    await user.click(screen.getByRole('button', { name: 'More for Seahawk Intercollegiate' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit trip' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Edit trip' })).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-10013', /Couldn’t update Seahawk Intercollegiate/);
     expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }), true);
@@ -1641,7 +1644,7 @@ const scenarios: Scenario[] = [
     failed: /Couldn’t upload Local rules\.pdf/,
     done: 'Local rules shared with the team',
     drive: async (user) => {
-      await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+      await user.upload(document.querySelector('input[aria-label="Add files"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
       await user.click(await screen.findByRole('button', { name: 'Upload' }));
     },
     notYet: () => expect(router.refresh).not.toHaveBeenCalled(),
@@ -1808,13 +1811,13 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       .mockResolvedValueOnce({ success: false, error: 'nope' })
       .mockImplementationOnce(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
-    await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.upload(document.querySelector('input[aria-label="Add files"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
     await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10008');
     expect(code('CH-10401')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await expectCode('CH-10401', /Uploading/);
-    expect((code('CH-10401') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Uploading…' }) as HTMLButtonElement).disabled).toBe(true);
     release({ success: true });
     await waitFor(() => expect(code('CH-10401')).toBeNull());
   });
@@ -2222,17 +2225,16 @@ describe('Team Hub · premium pass (P010)', () => {
     show(PREVIEW_HUB_COACH, writes(), 'travel');
     // One forest card, the trip Travel opens on (the next, or the one opened last this visit, SPEC 5); the other trip
     // is a plain row under Later trips.
-    const focal = document.querySelectorAll('.ch-hn-focal');
+    const focal = document.querySelectorAll('.ch-ws-pass');
     expect(focal).toHaveLength(1);
-    const shown = focal[0]!.querySelector('[id^="ch-hn-trip-"]')!.textContent!;
+    const shown = focal[0]!.querySelector('h3')!.textContent!;
     expect(['Carolina Fall Invitational', 'Seahawk Intercollegiate']).toContain(shown);
     const other = shown === 'Carolina Fall Invitational' ? 'Seahawk Intercollegiate' : 'Carolina Fall Invitational';
     expect(within(screen.getByRole('region', { name: 'Later trips' })).getByText(other)).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Later trips' })).queryByText(shown)).toBeNull();
     await openWorkspace(user, 'Announcements');
-    // The lead post, then the earlier posts as a list; the coach's read margin beside the lead.
+    // The pinned notice, who has read it under it, then the earlier posts as a list.
     const lead = document.querySelector('.ch-hn-post')!;
-    expect(lead.classList.contains('has-margin')).toBe(true);
     expect(document.querySelectorAll('.ch-hn-op')).toHaveLength(2);
     expect(lead.compareDocumentPosition(document.querySelector('.ch-hn-op')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Who has acknowledged it' }).textContent).toMatch(/of/);
@@ -2329,7 +2331,7 @@ const tree = (data: ChTeamHub, w: ChHubWrites, tab?: ChHubTab) => (
 );
 const openCompose = async (user: User) => {
   // On the board the page head's primary; inside the Announcements workspace (the board is inert under it) its "Post to the team…" line.
-  await user.click(workspace() ? screen.getByRole('button', { name: /^Post to the team/ }) : screen.getByRole('button', { name: 'New announcement' }));
+  await user.click(screen.getByRole('button', { name: 'New announcement' }));
   return within(await screen.findByRole('dialog', { name: 'New announcement' }));
 };
 const attached = (d: Pick<typeof screen, 'queryAllByRole'>) => d.queryAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label'));
@@ -2477,8 +2479,7 @@ describe('Team Hub · Edit an announcement', () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
     const margin = () => screen.getByRole('complementary', { name: 'Who has acknowledged it' });
-    expect(within(margin()).getByText('Acknowledged')).toBeTruthy();
-    expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    expect(within(margin()).getByRole('heading', { name: '5 of 6 acknowledged' })).toBeTruthy();
     await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
     const headline = () => dialog.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement;
@@ -2512,7 +2513,7 @@ describe('Team Hub · Edit an announcement', () => {
     expect(screen.getByText('Warm-up at 7:40.')).toBeTruthy();
     const sent = screen.getByRole('complementary', { name: 'Who it went to' });
     expect(within(sent).getByText('6 players')).toBeTruthy();
-    expect(within(sent).queryByRole('img')).toBeNull();
+    expect(sent.querySelector('.ch-ws-chip')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Who has acknowledged it' })).toBeNull();
     expect(router.refresh).toHaveBeenCalled();
   });
@@ -3252,7 +3253,7 @@ describe('Team Hub · instant writes (F-0045)', () => {
     let release: (v: { success: boolean; data?: { announcementId: string } }) => void = () => {};
     const post = vi.fn(() => new Promise<{ success: boolean; data?: { announcementId: string } }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ postAnnouncement: post }), 'ann');
-    await user.click(screen.getByRole('button', { name: /^Post to the team/ }));
+    await user.click(screen.getByRole('button', { name: 'New announcement' }));
     const dialog = (await screen.findByRole('dialog', { name: 'New announcement' })) as HTMLDialogElement;
     await user.type(within(dialog).getByRole('textbox', { name: 'Headline' }), 'Bus leaves at 6');
     await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'Details in the app.');

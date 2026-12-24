@@ -385,6 +385,67 @@
         "src/clubhouse/screens/rounds/__tests__/export.test.ts",
         "src/app/golf/actions/__tests__/rounds-export.test.ts"
       ]
+    },
+    {
+      "id": "ACT-P011-MAKE-EVENT",
+      "label": "Make the event from tournament rounds (coach)",
+      "component": "src/clubhouse/screens/rounds/EventSuggestion.tsx#EventSuggestion",
+      "handler": "make.run (useAction rounds.eventFromRounds) -> createTournamentFromRounds",
+      "useAction": "rounds.eventFromRounds",
+      "service": "src/app/golf/actions/tournaments-suggest.ts#createTournamentFromRounds",
+      "data": [
+        "golf_tournaments",
+        "golf_tournament_rounds",
+        "golf_events",
+        "golf_tournament_entries",
+        "golf_tournament_player_rounds"
+      ],
+      "bridge": {
+        "failure": 110733,
+        "success": 110734
+      },
+      "tests": [
+        "src/clubhouse/__tests__/team-rounds-unsent.test.tsx",
+        "src/app/golf/actions/__tests__/tournaments-suggest.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P011-SAVE-COURSE-NAME",
+      "label": "Same course or Different course (coach)",
+      "component": "src/clubhouse/screens/rounds/CourseNames.tsx#CourseNames",
+      "handler": "save.run (useAction rounds.courseName) -> saveCourseName",
+      "useAction": "rounds.courseName",
+      "service": "src/app/golf/actions/course-names.ts#saveCourseName",
+      "data": [
+        "golf_course_same_names (held, 20261223160000)"
+      ],
+      "bridge": {
+        "failure": 110647,
+        "success": 110736
+      },
+      "tests": [
+        "src/clubhouse/__tests__/course-names.test.tsx",
+        "src/app/golf/actions/__tests__/course-names.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P011-SEPARATE-COURSE-NAME",
+      "label": "Separate a joined course name, or Undo the answer (coach)",
+      "component": "src/clubhouse/screens/rounds/CourseNames.tsx#CourseNames",
+      "handler": "remove.run (useAction rounds.courseNameApart) -> removeCourseName",
+      "useAction": "rounds.courseNameApart",
+      "service": "src/app/golf/actions/course-names.ts#removeCourseName",
+      "data": [
+        "golf_course_same_names (held, 20261223160000)"
+      ],
+      "bridge": {
+        "failure": 110648,
+        "success": 110736
+      },
+      "tests": [
+        "src/clubhouse/__tests__/course-names.test.tsx",
+        "src/app/golf/actions/__tests__/course-names.test.ts"
+      ]
     }
   ],
   "held": [

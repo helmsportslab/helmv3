@@ -76,6 +76,7 @@ function stateWith(shotHistory: ShotRecord[]): ShotTrackingState {
     showUndoConfirm: false,
     undoSaving: false,
     editingShot: null,
+    insertingShot: false,
     showEditModal: false,
     showDeleteConfirm: false,
     editFormData: null,

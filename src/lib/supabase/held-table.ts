@@ -49,6 +49,18 @@ export type HeldTables = {
     hold_pushes: boolean;
     updated_at: string;
   };
+  /** Names of one course on a team's rounds (20261223160000): `from_*` is shown under `to_*`, or kept apart when `same_course` is false. */
+  golf_course_same_names: {
+    id: string;
+    team_id: string;
+    from_key: string;
+    from_name: string;
+    to_key: string;
+    to_name: string;
+    same_course: boolean;
+    created_by: string | null;
+    created_at: string;
+  };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
   /** The generated row plus the column 20261223036000 adds: the message a bell row is about. */

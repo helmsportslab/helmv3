@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRef } from 'react';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import type { ShotAction, ShotTrackingState } from '../use-shot-state-machine';
 import { useEditShotModal } from '../use-edit-shot-modal';
 import { useUndoManager } from '../use-undo-manager';
+import { endsWithErrantStrokePair } from '../use-penalty-handler';
 
 const actionMocks = vi.hoisted(() => ({
   deleteShot: vi.fn(),
@@ -497,6 +498,236 @@ describe('shot mutation recovery', () => {
 
     expect(dispatch).toHaveBeenCalledWith({ type: 'UNDO_COMPLETE', payload: { newHistory: [] } });
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_FAIL' }));
+  });
+});
+
+// RND-C8: a saved shot used to need the server before the phone would change it.
+describe('changing a saved shot with no signal', () => {
+  const EDIT_FORM = {
+    clubType: 'driver', lieBefore: 'tee', result: 'fairway',
+    distanceToHoleBefore: '380', distanceUnitBefore: 'yards',
+    distanceToHoleAfter: '150', distanceUnitAfter: 'yards',
+    missDirection: null, puttBreak: null, puttSlope: null,
+    isPenalty: false, penaltyType: null, puttMissTags: [],
+    approachMissDirection: null, approachMissLieType: undefined,
+  };
+
+  function setup() {
+    const shot = makeShot();
+    const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+    const onAutoSave = vi.fn().mockResolvedValue(undefined);
+    const state = { ...makeState(shot), editFormData: EDIT_FORM } as ShotTrackingState;
+    const { result } = renderHook(() => {
+      const shotMutationInFlightRef = useRef(false);
+      const params = {
+        state, dispatch, currentHole: {} as RoundHole, currentHoleIndex: 0,
+        calculateHoleStats: vi.fn(), onAutoSave, shotMutationInFlightRef,
+      };
+      return { undo: useUndoManager(params).handleUndoLastShot, ...useEditShotModal(params) };
+    });
+    return { result, dispatch, onAutoSave };
+  }
+
+  beforeEach(() => {
+    actionMocks.deleteShot.mockReset();
+    actionMocks.updateShot.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('undoes the shot on the phone and queues a full save', async () => {
+    actionMocks.deleteShot.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'UNDO_COMPLETE', payload: { newHistory: [] } });
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_FAIL' }));
+    expect(onAutoSave).toHaveBeenCalledWith([], 0);
+  });
+
+  it('applies the edit on the phone and queues a full save', async () => {
+    actionMocks.updateShot.mockRejectedValueOnce(new TypeError('Load failed'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.handleSaveEditedShot(); });
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'EDIT_SAVE_ERROR' }));
+    expect(onAutoSave).toHaveBeenCalledWith([expect.objectContaining({ id: SHOT_ID, distanceToHoleBefore: 380 })], 0);
+  });
+
+  it('deletes the shot on the phone and queues a full save', async () => {
+    actionMocks.deleteShot.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result, dispatch, onAutoSave } = setup();
+    await act(async () => { await result.current.handleDeleteShot(); });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'DELETE_COMPLETE', payload: { newHistory: [] } });
+    expect(onAutoSave).toHaveBeenCalledWith([], 0);
+  });
+
+  it('goes ahead when the player is signed out: the round is kept on the phone', async () => {
+    actionMocks.deleteShot.mockResolvedValueOnce({ success: false, error: 'You must be signed in to delete shots' });
+    const { result, dispatch } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
+  });
+
+  it('does not ask the server at all when the phone knows it is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { result, dispatch } = setup();
+    await act(async () => { await result.current.undo(); });
+    expect(actionMocks.deleteShot).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
+  });
+
+  it('stops waiting on a request that never answers', async () => {
+    vi.useFakeTimers();
+    actionMocks.deleteShot.mockReturnValueOnce(new Promise(() => undefined));
+    const { result, dispatch } = setup();
+    await act(async () => {
+      const undo = result.current.undo();
+      await vi.advanceTimersByTimeAsync(3000);
+      await undo;
+    });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'UNDO_COMPLETE' }));
+  });
+});
+
+describe('the kind of shot is saved with a changed start', () => {
+  const NEXT_ID = '22222222-2222-4222-8222-222222222222';
+  const PUTT_ID = '33333333-3333-4333-8333-333333333333';
+  const hole = (): ShotRecord[] => [
+    makeShot(),
+    { ...makeShot(), id: SHOT_ID.replace(/1/g, '4'), shotNumber: 2, shotType: 'approach', clubType: 'non_driver', lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'rough', distanceToHoleAfter: 60, shotDistance: 90 },
+    { ...makeShot(), id: NEXT_ID, shotNumber: 3, shotType: 'approach', clubType: 'non_driver', lieBefore: 'rough', distanceToHoleBefore: 60, result: 'green', distanceToHoleAfter: 6, distanceUnitAfter: 'feet', shotDistance: 58 },
+    { ...makeShot(), id: PUTT_ID, shotNumber: 4, shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2, puttDistanceFeet: 6 },
+  ];
+
+  /** Opens `shotNumber` in the edit sheet with `change` typed in, saves it, and returns what was sent and kept. */
+  async function save(shotNumber: number, change: Record<string, unknown>, shotHistory = hole(), insertingShot = false) {
+    actionMocks.updateShot.mockReset();
+    actionMocks.updateShot.mockResolvedValue({ success: true, data: undefined });
+    const shot = insertingShot ? { ...shotHistory[shotNumber - 1]!, id: undefined, missDirection: undefined } : shotHistory[shotNumber - 1]!;
+    const state = {
+      shotHistory,
+      insertingShot,
+      editingShot: shot,
+      editFormData: {
+        clubType: shot.clubType, lieBefore: shot.lieBefore, result: shot.result,
+        distanceToHoleBefore: String(shot.distanceToHoleBefore), distanceUnitBefore: shot.distanceUnitBefore,
+        distanceToHoleAfter: String(shot.distanceToHoleAfter), distanceUnitAfter: shot.distanceUnitAfter,
+        missDirection: null, puttBreak: null, puttSlope: null, isPenalty: false, penaltyType: null, puttMissTags: [],
+        approachMissDirection: null, approachMissLieType: undefined, ...change,
+      },
+    } as unknown as ShotTrackingState;
+    const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+    const { result } = renderHook(() => useEditSaveHandler(state, dispatch));
+    await act(async () => { await result.current(); });
+    const sent = Object.fromEntries(actionMocks.updateShot.mock.calls.map(([id, data]) => [id, data]));
+    const done = dispatch.mock.calls.map(([a]) => a).find((a) => a.type === 'EDIT_SAVE_COMPLETE');
+    return { sent, kept: (done as { payload: { updatedHistory: ShotRecord[] } }).payload.updatedHistory };
+  }
+
+  it('sends the next shot as around the green when the shot before it is corrected to finish inside 50 yards', async () => {
+    const { sent, kept } = await save(2, { distanceToHoleAfter: '30' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'around_green', distance_to_hole_before: 30 });
+    expect(kept[2]).toMatchObject({ shotType: 'around_green', distanceToHoleBefore: 30 });
+  });
+
+  it('sends the changed shot itself as around the green when its own start is corrected to inside 50 yards', async () => {
+    const { sent, kept } = await save(3, { distanceToHoleBefore: '30' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'around_green', distance_to_hole_before: 30 });
+    expect(kept[2]).toMatchObject({ shotType: 'around_green' });
+  });
+
+  it('sends a putt that was really a chip as one, without its putt details', async () => {
+    const { sent, kept } = await save(4, { lieBefore: 'rough', distanceToHoleBefore: '10', distanceUnitBefore: 'yards', puttBreak: 'straight' });
+    expect(sent[PUTT_ID]).toMatchObject({ shot_type: 'around_green', club_type: 'non_driver', putt_distance_feet: null, putt_made: null, putt_break: null, putt_miss_tags: null });
+    expect(kept[3]).toMatchObject({ shotType: 'around_green' });
+  });
+
+  it('sends the same kind of shot when only its finish changed', async () => {
+    const { sent } = await save(3, { distanceToHoleAfter: '8' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'approach' });
+    expect(sent[PUTT_ID]).toMatchObject({ shot_type: 'putting', putt_distance_feet: 8 });
+  });
+
+  it('sends a replayed tee shot as a tee shot when the hole now starts with its penalty', async () => {
+    const [tee, , next, putt] = hole();
+    const afterDelete: ShotRecord[] = [
+      { ...tee!, id: SHOT_ID.replace(/1/g, '5'), shotNumber: 1, shotType: 'penalty', isPenalty: true, penaltyType: 'ob', result: 'penalty', distanceToHoleAfter: 400, shotDistance: 0 },
+      { ...tee!, shotNumber: 2, distanceToHoleAfter: 60, shotDistance: 340 },
+      next!, putt!,
+    ];
+
+    const { sent, kept } = await save(2, { distanceToHoleBefore: '390' }, afterDelete);
+
+    expect(sent[SHOT_ID]).toMatchObject({ shot_type: 'tee', distance_to_hole_before: 390 });
+    expect(kept.filter((s) => s.shotType === 'penalty')).toHaveLength(1);
+  });
+
+  describe('Undo keeps a shot the player entered when the edit sheet makes it look like the Penalty tap wrote it', () => {
+    const entered = (shot: Partial<ShotRecord>): ShotRecord => ({ ...makeShot(), id: undefined, shotType: 'approach', clubType: 'non_driver', ...shot });
+    const penalty = (type: 'water' | 'ob', at: Partial<ShotRecord>): ShotRecord =>
+      entered({ shotType: 'penalty', result: 'penalty', shotDistance: 0, isPenalty: true, penaltyType: type, ...at });
+
+    it('after the shot behind a water penalty is moved to the rough', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'other', distanceToHoleAfter: 180, shotDistance: 220 }),
+        penalty('water', { shotNumber: 2, lieBefore: 'other', distanceToHoleBefore: 180, distanceToHoleAfter: 180 }),
+        entered({ shotNumber: 3, lieBefore: 'other', distanceToHoleBefore: 180, result: 'fairway', distanceToHoleAfter: 60, shotDistance: 120 }),
+      ];
+      const { kept } = await save(3, { lieBefore: 'rough' }, rows);
+      expect(kept[1]).toMatchObject({ lieBefore: 'rough', strokeAdded: false });
+      expect(endsWithErrantStrokePair(kept.slice(0, 2))).toBe(false);
+    });
+
+    it('after the shot before an out-of-bounds penalty is changed to one that went nowhere', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'other', distanceToHoleAfter: 180, shotDistance: 220 }),
+        penalty('ob', { shotNumber: 2, lieBefore: 'tee', distanceToHoleBefore: 400, distanceToHoleAfter: 400 }),
+      ];
+      const { kept } = await save(1, { distanceToHoleAfter: '400' }, rows);
+      expect(kept[0]).toMatchObject({ result: 'other', shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+    });
+
+    it('after a forgotten shot is put in before it, and still lifts a pair the tap wrote', async () => {
+      const tee = entered({ shotNumber: 1, shotType: 'tee', result: 'fairway', distanceToHoleAfter: 200, shotDistance: 200 });
+      const forgotten = { result: 'fairway', distanceToHoleAfter: '180' };
+      const own = [
+        tee,
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 200, result: 'other', distanceToHoleAfter: 180, shotDistance: 20 }),
+        penalty('ob', { shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 200, distanceToHoleAfter: 200 }),
+      ];
+      const { kept } = await save(2, forgotten, own, true);
+      expect(kept[2]).toMatchObject({ distanceToHoleBefore: 180, distanceToHoleAfter: 180, shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+
+      const tapped = [
+        tee,
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 200, result: 'fairway', distanceToHoleAfter: 150, shotDistance: 50 }),
+        entered({ shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'other', distanceToHoleAfter: 150, shotDistance: 0 }),
+        penalty('ob', { shotNumber: 4, lieBefore: 'fairway', distanceToHoleBefore: 150, distanceToHoleAfter: 150 }),
+        entered({ shotNumber: 5, lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'green', distanceToHoleAfter: 5, shotDistance: 145 }),
+      ];
+      const { kept: after } = await save(2, forgotten, tapped, true);
+      expect(after).toHaveLength(6);
+      expect(endsWithErrantStrokePair(after.slice(0, 5))).toBe(true);
+    });
+
+    it('after an earlier shot is deleted and the ones behind it move', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'fairway', distanceToHoleAfter: 180, shotDistance: 220 }),
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 180, result: 'fairway', distanceToHoleAfter: 160, shotDistance: 20 }),
+        entered({ shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 160, result: 'other', distanceToHoleAfter: 180, shotDistance: 0 }),
+        penalty('ob', { shotNumber: 4, lieBefore: 'fairway', distanceToHoleBefore: 160, distanceToHoleAfter: 160 }),
+      ];
+      const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+      const { result } = renderHook(() => useDeleteHandlers({ shotHistory: rows, editingShot: rows[1] } as unknown as ShotTrackingState, dispatch));
+      await act(async () => { await result.current.deleteFromEditor(); });
+      const done = dispatch.mock.calls.map(([a]) => a).find((a) => a.type === 'DELETE_COMPLETE');
+      const kept = (done as { payload: { newHistory: ShotRecord[] } }).payload.newHistory;
+      expect(kept[1]).toMatchObject({ distanceToHoleBefore: 180, distanceToHoleAfter: 180, shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+    });
   });
 });
 

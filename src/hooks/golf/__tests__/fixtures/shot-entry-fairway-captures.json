@@ -1824,7 +1824,7 @@
      },
      {
       "shotNumber": 2,
-      "shotType": "around_green",
+      "shotType": "approach",
       "clubType": "non_driver",
       "lieBefore": "fairway",
       "distanceToHoleBefore": 150,

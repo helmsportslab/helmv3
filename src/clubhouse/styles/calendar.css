@@ -146,8 +146,8 @@
   background: rgb(21 90 57 / 0.06);
 }
 .ch-cal-jump__d.is-today {
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   font-weight: 600;
 }
 .ch-cal-jump__d:focus-visible {
@@ -462,8 +462,8 @@
   color: var(--ch-green-700);
 }
 .ch-wk__day.is-today .ch-wk__n {
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-wk__allday {
   align-items: center;
@@ -535,7 +535,7 @@
   color: var(--ch-ink-500);
 }
 .ch-ev.is-past.ch-ev--tournament:not(:hover):not(:focus-visible):not(.is-sel) {
-  background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-bg-page));
+  background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-chart-knockout));
 }
 /* An ended competition keeps its green: desaturated as well, the lightened fill went grey and a four-hour round read as
    a disabled slab beside the paper tiles. Its time takes the title's ivory there (the soft ivory measured 3.74:1). */
@@ -568,13 +568,13 @@
     color: var(--ch-ink-500);
   }
   .ch-ev.is-past.ch-ev--tournament:not(:focus-visible):not(.is-sel) {
-    background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-bg-page));
+    background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-chart-knockout));
   }
   .ch-ev.is-past.ch-ev--tournament:not(:focus-visible):not(.is-sel) .ch-ev__m {
     color: var(--ch-on-fill-100);
   }
   html[data-fw-theme='dark'] .ch-ev.is-past.ch-ev--tournament:not(:focus-visible):not(.is-sel) {
-    background-color: color-mix(in srgb, var(--ch-green-fill-700) 50%, var(--ch-bg-page));
+    background-color: color-mix(in srgb, var(--ch-green-fill-700) 50%, var(--ch-chart-knockout));
   }
 }
 .ch-mo__cell.is-past .ch-mo__ev {
@@ -584,7 +584,7 @@
   color: var(--ch-ink-500);
 }
 .ch-mo__cell.is-past .ch-mo__ev.is-major:not(.is-qualifier) {
-  background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-bg-page));
+  background-color: color-mix(in srgb, var(--ch-green-fill-700) 75%, var(--ch-chart-knockout));
 }
 .ch-wk__now {
   position: absolute;
@@ -1691,8 +1691,8 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   color: var(--ch-text-tertiary);
 }
 .ch-mo__cell.is-today .ch-mo__n {
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-mo__cell.is-sel .ch-mo__n {
   box-shadow: var(--ch-ring-accent-inset);
@@ -2885,7 +2885,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--ch-green-600);
+  accent-color: var(--ch-action);
 }
 .ch-verify {
   display: flex;
@@ -3604,15 +3604,15 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--ch-workspace);
+    box-shadow: 0 0 0 3px var(--ch-chart-knockout);
   }
   .ch-calm-ev__rail i.ch-dot-class,
   .ch-calm-ev__rail i.ch-dot-busy {
-    background: var(--ch-workspace);
-    box-shadow: inset 0 0 0 1.5px var(--ch-ink-300), 0 0 0 3px var(--ch-workspace);
+    background: var(--ch-chart-knockout);
+    box-shadow: inset 0 0 0 1.5px var(--ch-ink-300), 0 0 0 3px var(--ch-chart-knockout);
   }
   .ch-calm-ev.is-live .ch-calm-ev__rail i {
-    box-shadow: 0 0 0 3px var(--ch-workspace), 0 0 0 5px var(--ch-green-ring);
+    box-shadow: 0 0 0 3px var(--ch-chart-knockout), 0 0 0 5px var(--ch-green-ring);
   }
   .ch-calm-ev__b {
     display: flex;
@@ -3757,9 +3757,9 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     box-shadow: inset 0 0 0 1.5px var(--ch-green-rule);
   }
   .ch-calm-month__c.is-today b {
-    background: var(--ch-green-fill-600);
+    background: var(--ch-action);
     font-weight: 600;
-    color: var(--ch-text-on-accent);
+    color: var(--ch-action-ink);
     box-shadow: none;
   }
   .ch-calm-month__c i,
@@ -4020,15 +4020,15 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     );
   }
   .ch-cal[data-canopy] .ch-wk__now::before {
-    box-shadow: 0 0 0 2px var(--ch-workspace);
+    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
   }
   .ch-cal[data-canopy] .ch-wk__nowlbl {
-    background: var(--ch-workspace);
+    background: var(--ch-chart-knockout);
   }
   /* Not while it has keyboard focus: this outranks .ch-ev:focus-visible, and turned the focus ring the canvas's own
      colour on every cascaded block (cream on cream; a block on its own showed the green ring). */
   .ch-cal[data-canopy] :is(.ch-ev--lane, .ch-ev--over):not(:focus-visible) {
-    outline-color: var(--ch-workspace);
+    outline-color: var(--ch-chart-knockout);
   }
 
   /* Month: an engraved rule under the weekdays, soft seams between the days, open at the sides like the week. */
@@ -4176,9 +4176,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 html[data-fw-theme='dark'] .ch-cal-jump__d.is-range {
   background: rgb(107 187 140 / 0.1);
 }
-html[data-fw-theme='dark'] .ch-cal-jump__d.is-today {
-  background: var(--ch-green-fill-600);
-}
 html[data-fw-theme='dark'] .ch-dot-tournament,
 html[data-fw-theme='dark'] .ch-dot-qualifier {
   background: var(--ch-green-600);
@@ -4218,7 +4215,7 @@ html[data-fw-theme='dark'] .ch-ev--class {
 /* At night ivory holds 10:1 on the filled green halfway to the page, so an ended competition can step further back. */
 html[data-fw-theme='dark'] .ch-ev.is-past.ch-ev--tournament:not(:hover):not(:focus-visible):not(.is-sel),
 html[data-fw-theme='dark'] .ch-mo__cell.is-past .ch-mo__ev.is-major:not(.is-qualifier) {
-  background-color: color-mix(in srgb, var(--ch-green-fill-700) 50%, var(--ch-bg-page));
+  background-color: color-mix(in srgb, var(--ch-green-fill-700) 50%, var(--ch-chart-knockout));
 }
 html[data-fw-theme='dark'] .ch-ev.is-sel {
   box-shadow: 0 0 0 2px var(--ch-green-600), var(--ch-elevation-raised);
@@ -4508,7 +4505,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     position: sticky;
     top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
     z-index: calc(var(--ch-z-raised) + 5);
-    background: var(--ch-bg-page);
+    background: var(--ch-page-top);
   }
   .ch-calm-pager[data-frozen],
   .ch-wks-pager[data-frozen] {
@@ -4878,8 +4875,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ch-workspace);
-  box-shadow: inset 0 0 0 1.5px var(--ch-ink-500), 0 0 0 3px var(--ch-workspace);
+  background: var(--ch-chart-knockout);
+  box-shadow: inset 0 0 0 1.5px var(--ch-ink-500), 0 0 0 3px var(--ch-chart-knockout);
 }
 .ch-ag__dot.is-away {
   background: var(--ch-bg-surface);
