@@ -3146,7 +3146,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
     overflow: hidden;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec .ch-ms-row {
     margin-inline: 6px;
@@ -3252,7 +3252,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
     overflow: hidden;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   [data-ch-ms-v2] .ch-msv-card__h {
     position: relative;

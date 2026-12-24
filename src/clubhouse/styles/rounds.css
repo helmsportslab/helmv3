@@ -2242,7 +2242,7 @@ a.ch-trd-open:focus-visible {
     padding: 16px 16px 16px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
   }
   /* A notice on the card (the round couldn't be checked, its scores or its posting didn't load) takes the on-green inks,
      as on the shared feature card (shell.css); the card's own padding insets it. */
@@ -2258,7 +2258,7 @@ a.ch-trd-open:focus-visible {
     padding: 20px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   .ch-rd.is-phone .ch-rd-season .ch-rd-k {
     display: block;
@@ -2427,7 +2427,7 @@ a.ch-trd-open:focus-visible {
     padding: 16px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
   }
   .ch-rv.is-phone .ch-rv-hero h1,
 .ch-rv.is-phone .ch-rv-hero h2,
@@ -2804,7 +2804,7 @@ html[data-fw-theme='dark'] .ch-rv-step button {
 }
 html[data-fw-theme='dark'] .ch-rv-hero {
   box-shadow:
-    var(--ch-elevation-feature);
+    var(--ch-elevation-card-feature);
 }
 html[data-fw-theme='dark'] .ch-rv-figs {
   background: linear-gradient(180deg, var(--ch-ivory-25), var(--ch-green-25));
@@ -2888,7 +2888,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     border-radius: var(--ch-radius-card);
     color: var(--ch-text-primary);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
     padding: 24px 32px;
     margin-top: 12px;
     border-bottom: 0;
@@ -3519,14 +3519,14 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rd.is-phone .ch-rd-unf {
   background: var(--ch-feature-bg);
   box-shadow:
-    var(--ch-elevation-feature);
+    var(--ch-elevation-card-feature);
 }
 /* The review's hero on the phone is the page's one green card, flat: no sky light and no lit rim, so the score reads in
    solid ink on one surface (#2917; DESIGN_LANGUAGE law 5). */
 .ch-rv.is-phone .ch-rv-hero {
   background: var(--ch-feature-bg);
   box-shadow:
-    var(--ch-elevation-feature);
+    var(--ch-elevation-card-feature);
 }
 /* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
 .ch-rv-hero__s b {
@@ -4014,16 +4014,14 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   background:
     var(--ch-feature-bg);
   box-shadow:
-    var(--ch-elevation-feature);
-  --ch-stage-ink-soft: rgb(244 238 221 / 0.84);
-  --ch-stage-gold: #f0c77e;
+    var(--ch-elevation-card-feature);
 }
 .ch-rv .ch-rzstage {
   padding: 24px 24px 16px;
 }
 /* Inside a zone card the stage is a plate on the card, not a second card. */
 .ch-rv .ch-zn .ch-rzstage {
-  border-radius: 10px;
+  border-radius: var(--ch-radius-md);
   box-shadow: none;
 }
 .ch-rv .ch-rzplate {
@@ -5437,7 +5435,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   border-radius: var(--ch-radius-card);
   color: var(--ch-stage-ink);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-ch-hero__k {
   font: var(--ch-type-caption);
@@ -6815,7 +6813,7 @@ button.ch-hip__row:focus-visible,
   padding: 20px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-rd.ch-trd.is-phone .ch-trb-ev .ch-trb-board:not(.is-flat) {
   border-radius: var(--ch-radius-md);
@@ -7138,7 +7136,7 @@ button.ch-hip__row:focus-visible,
   border: 0;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 /* Team rounds page: the tools row, the main column, the board grid. */
 .ch-trd:not(.is-phone) .ch-trb-figs {
@@ -7258,7 +7256,7 @@ button.ch-hip__row:focus-visible,
   padding: 20px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head ~ * {
   padding: 0;

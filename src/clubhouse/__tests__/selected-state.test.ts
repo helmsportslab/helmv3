@@ -39,7 +39,6 @@ const ALLOW_SELECTED_PAINT: Record<string, number> = {
   'styles/qualifiers.css': 1,
   'styles/recruiting.css': 3,
   'styles/rounds-setup.css': 2,
-  'styles/rounds-track.css': 1,
   'styles/settings.css': 6,
   'styles/shell.css': 5,
   'styles/stats.css': 3,

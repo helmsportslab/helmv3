@@ -1225,7 +1225,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   padding: 16px 16px 16px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-on-green-plate);
 }
 [data-ch-crh='on'] .ch-cl-term__top {
@@ -1873,7 +1873,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   border: 0;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
   font: inherit;
   text-align: left;

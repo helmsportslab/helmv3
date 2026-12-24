@@ -544,13 +544,15 @@ export function PracticePlanSkeleton() {
 export function PlayerPracticePlanSkeleton() {
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice" aria-busy="true" aria-label="Loading your practice">
-      <LargeTitleSkeleton width={106} className="ch-prc-sk-title" />
-      <span className="ch-large-title ch-prc-sk-desk" aria-hidden="true">
-        <SkelLine line={47.5} bar={36} width={137} />
-      </span>
-      <p className="ctx" aria-hidden="true">
-        <SkelLine line={20} bar={12} width={64} />
-      </p>
+      <header className="ch-cpv-h">
+        <LargeTitleSkeleton width={106} className="ch-prc-sk-title" />
+        <span className="ch-large-title ch-prc-sk-desk" aria-hidden="true">
+          <SkelLine line={47.5} bar={36} width={137} />
+        </span>
+        <p className="ctx" aria-hidden="true">
+          <SkelLine line={20} bar={12} width={64} />
+        </p>
+      </header>
       <PlayerCard />
       <span className="ch-prc-sk-desk" aria-hidden="true">
         <Skeleton width={360} height={38} radius={16} />

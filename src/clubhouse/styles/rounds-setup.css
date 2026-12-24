@@ -133,7 +133,7 @@
   border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow:
-    var(--ch-card-shadow);
+    var(--ch-elevation-card);
 }
 .ch-rsu-card__h {
   display: flex;
@@ -1442,7 +1442,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     border-top: 0;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
     padding: 20px;
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-cols .ch-rsu-card__h {
@@ -1528,7 +1528,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     padding: 14px 16px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-qual::before,

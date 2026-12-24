@@ -2116,7 +2116,7 @@
   }
   .ch-hm-next {
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
     border-radius: var(--ch-radius-lg);
     color:#F4F1E8;
     padding: 16px;
@@ -2856,7 +2856,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   border-radius: var(--ch-radius-xl);
   background:
     var(--ch-stage-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-stage-ink);
   /* The gain and loss pair on the green stage (CONS-20): the stage's mint and gold, which hold on it. */
   --ch-chart-gain: var(--ch-stage-line);
@@ -4285,7 +4285,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
 }
 .ch-h-tile__head {
@@ -4779,7 +4779,7 @@ button.ch-h-tile__go {
   background: var(--ch-feature-bg);
   color: var(--ch-on-green-ink);
   text-decoration: none;
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-h-up__k {
   margin: 0;

@@ -304,11 +304,11 @@
   --ch-shs-s-flat-tint: var(--ch-feature-flat-tint);
   --ch-shs-s-card: var(--ch-green-800);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-feature-shadow);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-shs-feature.ch-shs-sum[data-ch-pressed] {
   filter: brightness(0.94);
-  box-shadow: var(--ch-feature-shadow);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-shs-feature.ch-shs-sum:focus-visible {
   outline-color: var(--ch-border-focus);

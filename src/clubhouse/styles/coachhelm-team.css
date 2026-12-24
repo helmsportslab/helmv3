@@ -192,7 +192,7 @@
   padding:16px 16px 12px;
   position:relative;
   overflow:hidden;
-  box-shadow:var(--ch-elevation-feature);
+  box-shadow:var(--ch-elevation-card-feature);
 }
 .ch-htb .feat .hk {
   font: var(--ch-type-detail);

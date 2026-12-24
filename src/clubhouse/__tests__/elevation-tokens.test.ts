@@ -18,21 +18,20 @@ const darkBlock = () => {
 const hexOf = (block: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(block)?.[1];
 
 describe('elevation tokens (B4)', () => {
-  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. #2c322d over the #212722 card at night, and by day
-  // #fffefb over the #fefdf9 card (Nick, 17 Dec 2026: the light ivory page and a slightly whiter cream card), the one
-  // step that floats, carried by --ch-elevation-raised. The unused second step
+  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. The card's own values are RD-011's (2026-12-23):
+  // #3b433c over the #333a34 card at night, and by day #fffefb over the #fcfaf5 card, the one step that floats, carried by --ch-elevation-raised. The unused second step
   // (--ch-bg-elevated-2) is gone.
   it('in dark, the raised step is lighter than the card', () => {
     const dark = darkBlock();
     const [surface, raised] = ['ch-bg-surface', 'ch-bg-elevated'].map((n) => hexOf(dark, n));
-    expect(surface).toBe('#212722');
-    expect(raised).toBe('#2c322d');
+    expect(surface).toBe('#333a34');
+    expect(raised).toBe('#3b433c');
     expect(css('tokens.css')).not.toContain('--ch-bg-elevated-2');
   });
 
   it('in light, the raised step is a hair lighter than the cream card, and not white', () => {
     const light = css('tokens.css');
-    expect(hexOf(light, 'ch-bg-surface')).toBe('#fefdf9');
+    expect(hexOf(light, 'ch-bg-surface')).toBe('#fcfaf5');
     expect(hexOf(light, 'ch-bg-elevated')).toBe('#fffefb');
     expect(hexOf(light, 'ch-bg-elevated')).not.toBe('#ffffff');
   });

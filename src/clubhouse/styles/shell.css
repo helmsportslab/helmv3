@@ -868,7 +868,7 @@
    when it lands (F-0060). */
 .ch-skel.ch-skel--feature {
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:

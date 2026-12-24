@@ -153,6 +153,11 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
       const origin = bar.getAttribute('data-ch-grow') || (axis === 'x' ? 'left' : 'bottom');
       runs.push(Object.assign(bar.animate([{ transform: from, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { delay: CH_LINE_DRAW.startMs, duration: CH_DUR_MS.standard, easing: CH_EASE_IOS_CSS, fill: 'backwards' }), { id: CH_DRAW_ID }));
     }
+    // An outline bar (too little data) only fades, on quick: growing one stretches its 1.5px edge (RD-011).
+    for (const bar of root.querySelectorAll<HTMLElement | SVGElement>('[data-ch-grow-fade]')) {
+      if (typeof bar.animate !== 'function') continue;
+      runs.push(Object.assign(bar.animate([{ opacity: 0 }, { opacity: getComputedStyle(bar).opacity || '1' }], { delay: CH_LINE_DRAW.startMs, duration: CH_DUR_MS.quick, easing: CH_EASE_IOS_CSS, fill: 'backwards' }), { id: CH_DRAW_ID }));
+    }
     return runs;
     });
     // Decided once, at mount: a later change of window glides (useGlide), it never grows again.
@@ -175,8 +180,8 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
  * `pathLength={1}`, `data-ch-draw-fade` on the wash, and `data-ch-draw-at="<0..1>"` on a point (its place along the
  * line). Stroke-dashoffset and opacity only, held at their start with fill "backwards" and finishing on the drawn frame,
  * so nothing depends on the animation to be right. A line whose stroke is `vector-effect: non-scaling-stroke` under a
- * stretched viewBox (the Ribbon) can't follow pathLength: mark its svg `data-ch-draw-wipe` instead, and it is revealed
- * left to right by a clip-path inset over the same timing. Decided once, at mount: a window change glides (useGlide).
+ * stretched viewBox (the Ribbon) can't follow pathLength: mark its svg `data-ch-draw-quick` instead, and it only
+ * fades in, on quick (RD-011: a ribbon never wipes or grows). Decided once, at mount: a window change glides (useGlide).
  */
 export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string | undefined): (el: T | null) => void {
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
@@ -195,15 +200,14 @@ export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string
       runs.push(Object.assign((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }), { id: CH_DRAW_ID }));
     };
     const { startMs, ms, dotMs } = CH_LINE_DRAW;
-    root.querySelectorAll('[data-ch-draw-wipe]').forEach((el) =>
-      run(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], startMs, ms),
-    );
     root.querySelectorAll('[data-ch-draw]').forEach((el) =>
       run(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], startMs, ms),
     );
     // A fade ends on the mark's own opacity (a wash is often 0.14), never on 1: the last frame is the resting one.
     const rest = (el: Element) => getComputedStyle(el).opacity || '1';
     root.querySelectorAll('[data-ch-draw-fade]').forEach((el) => run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs, ms));
+    // A stretched ribbon can't draw along its line (and a clip wipe would grow it), so it only fades in, on quick (RD-011).
+    root.querySelectorAll('[data-ch-draw-quick]').forEach((el) => run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs, CH_DUR_MS.quick));
     root.querySelectorAll('[data-ch-draw-at]').forEach((el) => {
       const at = Math.min(1, Math.max(0, Number(el.getAttribute('data-ch-draw-at')) || 0));
       run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs + at * (ms - dotMs), dotMs);

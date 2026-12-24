@@ -66,8 +66,8 @@ rejected the result; this tree exists so that cannot happen again.
       the line reaches it (`CH_LINE_DRAW`; `useFirstViewDraw` in
       `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s `firstView`).
       Stroke-dashoffset and opacity only, except the Ribbon: its stroke does
-      not scale with its stretched drawing, so it wipes in left to right by
-      a clip-path inset over the same timing (`data-ch-draw-wipe`).
+      not scale with its stretched drawing, so it only fades in, on quick
+      (`data-ch-draw-quick`; RD-011: a ribbon never wipes or grows).
     - Both: never under Reduce Motion or Animations off, never on a revisit
       in the session, and never over a page the server drew. The first view
       is spent whatever happens: a server-drawn view, Reduce Motion or a

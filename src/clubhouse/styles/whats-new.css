@@ -58,7 +58,7 @@
   padding: 16px 16px 12px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-app .ch-wn .ch-sec > .ch-sec__head {
   padding: 0 0 12px;

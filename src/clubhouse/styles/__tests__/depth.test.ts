@@ -38,18 +38,19 @@ describe('the one card', () => {
     }
   });
 
-  it('is the ring and two soft layers, by day and at night (audit spec S1.5; depth pass, Nick 27 Nov 2026)', () => {
-    // Ivory paper on the linen: one hairline edge, a contact shadow and one ambient fall; no lit inset rim, no sun drift
-    // and no third ambient layer (the 5-layer recipe from depth.css's sheet read as a floating panel on every card).
-    // 27 Nov ("more depth, more modern premium look"): the same two layers, set to read.
+  it('is the low-sun card: a lit top, a ring, a 5px edge below and one fall, by day and at night (RD-011 "Name plate")', () => {
     const [day, night] = decls('--ch-elevation-card');
+    expect(day).toBe('inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #837f75, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42)');
+    expect(night).toBe('inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #060807, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000');
+    // Pressed, the face sinks 4px and the edge shortens to 1px, so the bottom line stays where it was.
+    for (const pressed of decls('--ch-elevation-card-pressed')) expect(pressed).toContain('0 3px 0 1px ');
+  });
+
+  it('keeps the two soft layers for what is not a card (audit spec S1.5; depth pass, Nick 27 Nov 2026)', () => {
+    const [day, night] = decls('--ch-elevation-soft');
     expect(day).toBe('0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14)');
-    expect(drops(day!)).toEqual(['1px 2px 0.07', '6px 16px -6px 0.14']);
-    expect(day).not.toMatch(/inset|--ch-light-(rim|drift)/);
-    // At night the card is lighter than its page and casts as well, so the step reads by tone and by shadow.
     expect(night).toBe('0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44)');
-    expect(drops(night!)).toEqual(['1px 2px 0.28', '6px 16px -6px 0.44']);
-    expect(night).not.toMatch(/inset/);
+    expect(`${day} ${night}`).not.toMatch(/inset|--ch-light-(rim|drift)/);
   });
 
   it('keeps raised a clear step above the card, by day and at night', () => {
@@ -65,9 +66,9 @@ describe('the one card', () => {
     });
   });
 
-  it('casts the same drops with no ring or lit edge on a dark or branded surface, by day and at night', () => {
+  it('casts the soft drops with no ring or lit edge on a dark or branded surface, by day and at night', () => {
     const casts = decls('--ch-elevation-cast');
-    const cards = decls('--ch-elevation-card');
+    const cards = decls('--ch-elevation-soft');
     expect(casts).toHaveLength(2);
     casts.forEach((cast, i) => {
       expect(drops(cast)).toEqual(drops(cards[i]!));
@@ -91,7 +92,9 @@ describe('the one card', () => {
     for (const file of ['ui.css', 'shell.css', 'base.css', 'controls.css']) {
       postcss.parse(read('src/clubhouse/styles', file)).walkRules(/\.ch-surface(?![\w-]*__)/, (rule) => {
         rule.walkDecls('box-shadow', (d) => {
-          const ok = d.value === 'var(--ch-elevation-card)' || d.value === 'var(--ch-card-shadow)' || (rule.selector.includes('.ch-surface--flat') && /^0 0 0 1px var\(--ch-border-subtle\)$/.test(d.value));
+          const feature = rule.selector.includes('.ch-surface--feature') && d.value === 'var(--ch-elevation-card-feature)';
+          const sunk = rule.selector.includes('[data-ch-pressed]') && d.value === 'var(--ch-elevation-card-pressed)';
+          const ok = feature || sunk || d.value === 'var(--ch-elevation-card)' || d.value === 'var(--ch-card-shadow)' || (rule.selector.includes('.ch-surface--flat') && /^0 0 0 1px var\(--ch-border-subtle\)$/.test(d.value));
           expect(ok, `${file}: ${rule.selector} { box-shadow: ${d.value} }`).toBe(true);
         });
       });
@@ -101,7 +104,8 @@ describe('the one card', () => {
 
 describe('the one feature card', () => {
   it('is flat: no radial light, by day or at night (DESIGN_LANGUAGE 4 and 9, SHARED-2)', () => {
-    expect(decls('--ch-feature-bg')).toEqual(['var(--ch-green-800)']);
+    // One forest in both themes (RD-011); --ch-green-700 turns light at night, so it is not read here.
+    expect(decls('--ch-feature-bg')).toEqual(['#0f4a2f']);
     for (const file of ['ui.css', 'shell.css', 'base.css', 'controls.css']) {
       postcss.parse(read('src/clubhouse/styles', file)).walkDecls('--ch-feature-bg', (d) => {
         throw new Error(`${file} overrides --ch-feature-bg: ${d.value}`);

@@ -127,7 +127,7 @@
 .ch-hf .card.tap[data-ch-pressed] { box-shadow: var(--ch-file-shadow-2); }
 .ch-hf .wrap-collapse { display: grid; grid-template-rows: 1fr; }
 .ch-hf .wrap-collapse > * { min-height: 0; }
-.ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-feature); display: flex; flex-direction: column; gap: 12px; }
+.ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-card-feature); display: flex; flex-direction: column; gap: 12px; }
 .ch-hf .feat__who { display: flex; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .feat__who b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__k { font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }

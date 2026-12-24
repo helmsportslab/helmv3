@@ -304,7 +304,7 @@ button.ch-rt-strip__h {
   border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow:
-    var(--ch-card-shadow);
+    var(--ch-elevation-card);
 }
 .ch-rt-hero__main {
   display: flex;
@@ -2100,7 +2100,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-hero {
   box-shadow:
-    var(--ch-card-shadow);
+    var(--ch-elevation-card);
 }
 /* The drawn hole is the same course at night (its greens are lit); only its shadow deepens. */
 :where(html[data-fw-theme='dark']) .ch-rt-hero__map {
@@ -2139,7 +2139,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-panel {
   box-shadow:
-    var(--ch-card-shadow);
+    var(--ch-elevation-card);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-sec.is-tint {
   background: var(--ch-bg-subtle);
@@ -3564,7 +3564,7 @@ path.ch-rt-map__shot {
 @container chrt (max-width: 640px) {
   :where(html[data-fw-theme='dark']) .ch-rt-card {
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
   }
 }
 
@@ -3725,5 +3725,17 @@ path.ch-rt-map__shot {
   .ch-rt-opt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+}
+
+/* Forced colours: the shot screen's cards keep an edge. */
+@media (forced-colors: active) {
+  .ch-rt-hero,
+  .ch-rt-panel,
+  .ch-rt-card,
+  :where(html[data-fw-theme='dark']) .ch-rt-hero,
+  :where(html[data-fw-theme='dark']) .ch-rt-panel,
+  :where(html[data-fw-theme='dark']) .ch-rt-card {
+    outline: 1px solid CanvasText;
   }
 }

@@ -1646,7 +1646,7 @@
     padding: 16px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
     color: var(--ch-on-green-ink);
   }
   .ch-qf-hero::after {
@@ -2307,7 +2307,7 @@
     padding: 20px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   .ch-qf--form .ch-qf-fs__h {
     padding-top: 12px;
@@ -3071,7 +3071,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     padding: 0;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   .ch-qf--form[data-canopy] .ch-qf-fs__h {
     margin-bottom: 2px;
@@ -3557,12 +3557,12 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
     /* motion audit F6: no paint-property transition */
   }
   .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card {
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
     background: var(--ch-card-bg);
   }
   .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card::before {
@@ -3610,7 +3610,7 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
     /* motion audit F6: no paint-property transition */
   }
   .ch-qf--list[data-canopy] .ch-qf-hero {
@@ -3631,7 +3631,7 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     padding: 16px 24px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-card-shadow);
+    box-shadow: var(--ch-elevation-card);
   }
   .ch-qf--list[data-canopy] .ch-qf-sec.is-done .ch-qf-card h3 {
     font-size: calc(15 * var(--ch-type-k));
@@ -3698,7 +3698,7 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
   }
   .ch-qf[data-canopy] .ch-qf-facts > div:first-child {
     padding-left: 24px;
@@ -3711,7 +3711,7 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
   }
   .ch-qf[data-canopy] .ch-qf-board .ch-qf-row--head {
     color: var(--ch-text-secondary);
@@ -4020,7 +4020,7 @@ a.ch-qf-prounds__r.is-play:focus-visible {
     /* The way to the board is 44px to the finger and 20px drawn: the foot's own height is most of the card's bottom margin. */
     padding: 16px 16px 4px;
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
     color: var(--ch-on-green-ink);
   }
   .ch-qf-herobox__foot {
@@ -4346,7 +4346,7 @@ button.ch-qf-prounds__r.is-open {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow:
-      var(--ch-card-shadow);
+      var(--ch-elevation-card);
   }
   .ch-qf--list .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card::before {
     display: none;

@@ -17,7 +17,7 @@ describe('Team Hub’s cards are one raised card recipe (owner, 11 Nov; SPEC 1)'
     const card = rule('.ch-hn-card');
     expect(card).toContain('background: var(--ch-hn-card)');
     expect(card).toContain('box-shadow: var(--ch-hn-shadow)');
-    expect(card).toContain('border-radius: var(--ch-radius-xl)');
+    expect(card).toContain('border-radius: var(--ch-radius-card)');
   });
 
   it('no theme redraws a card: the recipe’s tokens carry the night card', () => {
@@ -26,9 +26,9 @@ describe('Team Hub’s cards are one raised card recipe (owner, 11 Nov; SPEC 1)'
 
   it('the forest focal card keeps its own recipe, after the card’s', () => {
     const focal = rule('.ch-hn-focal');
-    expect(focal).toContain('background: var(--ch-hn-forest)');
+    expect(focal).toContain('background: var(--ch-feature-bg)');
     expect(focal).toContain('box-shadow: var(--ch-hn-forest-shadow)');
-    expect(focal).toContain('border-radius: var(--ch-radius-xl)');
+    expect(focal).toContain('border-radius: var(--ch-radius-card)');
     expect(css.indexOf('\n.ch-hn-focal {')).toBeGreaterThan(css.indexOf('\n.ch-hn-card {'));
   });
 });

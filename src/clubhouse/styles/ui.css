@@ -1855,7 +1855,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   padding: 28px 32px 32px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-zn--note {
   display: block;
@@ -2472,7 +2472,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 .ch-surface--feature {
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-feature-ink);
 }
 .ch-surface--feature .ch-surface__title {
@@ -2730,6 +2730,279 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   opacity: 1;
 }
 
+/* ---------- Table and scorecard heads (low-sun look) ---------- */
+/* Quiet heads in one soft ink, the sorted column in full ink. Screens keep their own columns. */
+[data-ui='clubhouse'] .ch-dt__head {
+  color: var(--ch-look-ink-soft);
+  font-weight: var(--ch-fw-500);
+}
+[data-ui='clubhouse'] .ch-dt__sort:not(.is-on) {
+  color: var(--ch-look-ink-soft);
+}
+[data-ui='clubhouse'] .ch-dt__sort.is-on {
+  color: var(--ch-look-ink);
+  font-weight: var(--ch-fw-600);
+}
+[data-ui='clubhouse'] .ch-nine thead th {
+  color: var(--ch-look-ink-soft);
+}
+[data-ui='clubhouse'] .ch-rs-list .ch-dt__head {
+  background: var(--ch-inset-well);
+}
+
+/* ---------- Card press (low-sun look) ---------- */
+/* A card that can be tapped sinks onto its edge: it moves down 4px and the 5px edge shortens to 1px, with no scale.
+   Only [data-ch-pressed] (lib/press.ts), so disabled and nopress controls stay put. The card keeps today's wash. Reduce
+   Motion and Settings > Animations off: nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not(.ch-shs-feature), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-card, .ch-qv2-race, .ch-lv-card, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual, .ch-sl-tile, .ch-h-up, .ch-shs-feature, .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal) {
+    transition:
+      translate var(--ch-dur-release) var(--ch-ease-ios),
+      box-shadow var(--ch-dur-release) var(--ch-ease-ios),
+      transform var(--ch-dur-release) var(--ch-ease-ios),
+      background-color var(--ch-dur-press) linear,
+      opacity var(--ch-dur-press) linear;
+  }
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not(.ch-shs-feature), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-race, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual)[data-ch-pressed], .ch-qv2-card:has(> .ch-qv2-card__btn[data-ch-pressed]), .ch-lv-card:has(.ch-lv-hit[data-ch-pressed]), .ch-sl-tile:has(> .ch-sl-open[data-ch-pressed]), .ch-h-tile:has(.ch-h-tile__go[data-ch-pressed])) {
+    transform: none;
+    translate: 0 4px;
+    box-shadow: var(--ch-elevation-card-pressed);
+    transition-duration: var(--ch-dur-press);
+  }
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-up, .ch-shs-feature, .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal)[data-ch-pressed]) {
+    transform: none;
+    translate: 0 4px;
+    box-shadow: var(--ch-elevation-card-feature-pressed);
+    transition-duration: var(--ch-dur-press);
+  }
+  /* A forest card whose whole face is its title link or button (the link stretched over it) sinks with that press. */
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-up:has(.ch-h-up__open[data-ch-pressed]), .ch-hf .feat:has(.feat__open[data-ch-pressed])) {
+    transform: none;
+    translate: 0 4px;
+    box-shadow: var(--ch-elevation-card-feature-pressed);
+    transition-duration: var(--ch-dur-press);
+  }
+  /* Cards whose pressed wash is drawn in the shadow keep it over the short edge. */
+  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-setm-id[data-ch-pressed] {
+    box-shadow: var(--ch-elevation-card-pressed), inset 0 0 0 100vmax var(--ch-sel);
+  }
+  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-shs-card:not(.ch-shs-feature)[data-ch-pressed] {
+    box-shadow: inset 0 0 0 999px var(--ch-shs-s-press), var(--ch-elevation-card-pressed);
+  }
+  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-hf .card.tap[data-ch-pressed] {
+    box-shadow: var(--ch-elevation-card-pressed), inset 0 0 0 999px var(--ch-hf-a-press);
+  }
+}
+
+/* ---------- Charts in the low-sun look ---------- */
+/* One drawing for every screen chart: 1.75px lines on graph paper with open rings (the last one filled), square ruler
+   bars with ticks and a hatched fill, the plan and hub strips hatched where they stand for something. These sit over the
+   screens' own chart rules, so they carry `:is([data-ui], #ch-look)` for weight (the id is never in the page). Size,
+   data and behaviour stay the screens' own. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-line__path, .ch-shs-avgline, .ch-line__path, .ch-rzline) {
+  stroke-width: 1.75px;
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-line__parlabel, .ch-h-line__end.ch-num) {
+  background: var(--ch-card-bg);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-line__dot:not(.is-end) {
+  width: 11px;
+  height: 11px;
+  margin: -2px;
+  background: var(--ch-card-bg);
+  box-shadow: inset 0 0 0 2px var(--ch-chart-line);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-line__dot.is-end {
+  width: 15px;
+  height: 15px;
+  margin: -2px;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-line__plot {
+  background:
+    repeating-linear-gradient(90deg, var(--ch-look-rule) 0 1px, transparent 1px 9.09%),
+    repeating-linear-gradient(0deg, var(--ch-look-rule) 0 1px, transparent 1px 16.66%);
+  box-shadow: 0 0 0 1px var(--ch-look-frame);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-rail, .ch-shs-hrail, .ch-shs-gbar__t, .ch-shs-cmp-track, .ch-sl-meter) {
+  height: 16px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--ch-look-ruler) 0 1px, transparent 1px 10%) 0 100% / 100% 5px no-repeat;
+  box-shadow: inset 0 -1px 0 var(--ch-look-axis);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-bar, .ch-shs-rail > :not(.ch-shs-zero), .ch-shs-hrail > i, .ch-shs-gbar__t > i, .ch-sl-meter > i, .ch-rv-sg__bar > *) {
+  bottom: 5px;
+  border-radius: 0;
+  -webkit-mask: var(--ch-bar-hatch);
+  mask: var(--ch-bar-hatch);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-cmp-track.is-dot > i {
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  background: var(--ch-card-bg);
+  box-shadow: none;
+  -webkit-mask: none;
+  mask: none;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-rdot {
+  fill: none;
+  stroke: var(--ch-feature-ink);
+  stroke-width: 1.5px;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-plan__seg {
+  border-radius: 0;
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-plan__seg:not(:has(*)), .ch-sl-strip > .is-hit) {
+  -webkit-mask: var(--ch-bar-hatch);
+  mask: var(--ch-bar-hatch);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-tbar {
+  fill-opacity: 0.22;
+  stroke: var(--ch-feature-ink);
+  stroke-width: 1.5px;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-tbar.is-last {
+  fill-opacity: 1;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-ax {
+  fill: var(--ch-feature-axis);
+  opacity: 1;
+}
+/* Headline figures in the figure green. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-avg .ch-num, .ch-h-plan__time, .ch-shs-figline > :first-child:not(.ch-shs-feature *), .ch-sl-week__time, .ch-rs-ldr .ch-num) {
+  color: var(--ch-look-figure);
+}
+@media (forced-colors: active) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-rail, .ch-shs-hrail, .ch-shs-gbar__t, .ch-shs-cmp-track, .ch-sl-meter, .ch-h-line__plot) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
+/* Never text without a card (Nick, Dec 2026). A page's title block, and every block of words that stood on the page
+   itself, sits on a card. A heading that only names the cards under it takes a small label card. Parts that are already
+   cards, or sit on the green header, are not listed. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-h:not(:has(.ch-trb-figs)), .ch-rd-h:has(.ch-trb-figs) > div:first-child, .ch-qf-head, .ch-qfm-head, .ch-h-bhead, .ch-rsm-head, .ch-rs-head, .ch-spm-head, .ch-intro, .ch-cal-mast, .ch-cl-h, .ch-hb-h, .ch-lv-head, .ch-shs-dhead, .ch-setm-page > .ch-large-title, .ch-ch-sec, .ch-qfm-facts, .ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qfs-steps, .ch-qf-note, .ch-qv2-zone, .ch-rd-grp, .ch-rsu-qual, .ch-rsu-note, .ch-cpv-h, .ch-chd, .dfile > .dhead, .ch-prc-h, .ch-prc-planbar, .ch-prb-hd-root, .ch-hl-h, .ch-hd-hero, .ch-hl-cx, .ch-recm-page > .ch-large-title, .ch-empty-page__in, main > .ch-calm-dayv > .ch-wks, .ch-qv2-board > .ch-notice, .ch-rd-sk-h, .ch-rd-sk-season, .ch-shs-skel-head) {
+  box-sizing: border-box;
+  padding: var(--ch-space-4);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  :is([data-ui='clubhouse'], #ch-look) .ch-head {
+    box-sizing: border-box;
+    padding: var(--ch-space-4);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+  }
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-sech, .ch-qf-sec > h2, .ch-cl-yours__h, .ch-qv2-board > .ch-qf-panel__head, .ch-qv2-cut, .ch-qv2-board > .ch-qf-cap, .ch-lv-group__label, .ch-rsx-hint, .ch-rs-ldrs__rule, .ch-lv-tools > .ch-lv-sort, .ch-rsu-dock__s, .ch-prc-drills__list > .ch-prc-sec > h2, .ch-hr-next__h, .ch-recm-count, main > .ch-calm-dayv > .ch-calm-dayk) {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-soft);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qv2-board > .ch-qf-cap, .ch-qv2-board > .ch-qf-panel__head) {
+  width: auto;
+}
+/* Inside its card a section head needs no divider above it, and the phone's New round keeps inside the card's edge. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf-panel:not(.ch-qv2-board), .ch-qf-side) > .ch-qf-panel__head,
+:is([data-ui='clubhouse'], #ch-look) .ch-qv2-board > .ch-qf-panel__head,
+:is([data-ui='clubhouse'], #ch-look) .ch-rd-grp > .ch-rd-grp__h {
+  padding-top: 0;
+  border-top: 0;
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head, .ch-rsm-head, .ch-rs-head, .ch-cl-h) {
+  margin-bottom: var(--ch-space-3);
+}
+@media (max-width: 820px) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head, .ch-cl-h) {
+    margin-top: var(--ch-space-3);
+  }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head) {
+    margin-inline: var(--ch-space-4);
+  }
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-cpv-h > .ctx {
+  margin-top: var(--ch-space-1);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-rd.is-phone > .ch-rd-h > .ch-btn {
+  right: var(--ch-space-4);
+  bottom: var(--ch-space-4);
+}
+/* Stacked cards never touch. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-h:not(:has(.ch-trb-figs)), .ch-rd-h:has(.ch-trb-figs) > div:first-child, .ch-qf-head, .ch-qfm-head, .ch-h-bhead, .ch-intro, .ch-cl-h, .ch-ch-sec, .ch-qfm-facts, .ch-rd-grp, .ch-qfs-steps, .ch-qf-note, .ch-qv2-zone, .ch-rsu-note, .ch-cpv-h, .ch-chd, .dfile > .dhead, .ch-prc-h, .ch-prc-planbar, .ch-prb-hd-root, .ch-hl-h, .ch-hd-hero) {
+  margin-bottom: var(--ch-space-3);
+}
+@media (forced-colors: active) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-h:not(:has(.ch-trb-figs)), .ch-rd-h:has(.ch-trb-figs) > div:first-child, .ch-qf-head, .ch-qfm-head, .ch-h-bhead, .ch-rsm-head, .ch-rs-head, .ch-spm-head, .ch-intro, .ch-cal-mast, .ch-cl-h, .ch-hb-h, .ch-lv-head, .ch-shs-dhead, .ch-setm-page > .ch-large-title, .ch-ch-sec, .ch-qfm-facts, .ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qfs-steps, .ch-qf-note, .ch-qv2-zone, .ch-rd-grp, .ch-rsu-qual, .ch-rsu-note, .ch-cpv-h, .ch-chd, .dfile > .dhead, .ch-prc-h, .ch-prc-planbar, .ch-prb-hd-root, .ch-hl-h, .ch-hd-hero, .ch-hl-cx, .ch-recm-page > .ch-large-title, .ch-empty-page__in, main > .ch-calm-dayv > .ch-wks, .ch-qv2-board > .ch-notice, .ch-rd-sk-h, .ch-rd-sk-season, .ch-shs-skel-head),
+  :is([data-ui='clubhouse'], #ch-look) .ch-head,
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-h:not(:has(.ch-trb-figs)), .ch-rd-h:has(.ch-trb-figs) > div:first-child, .ch-qf-head, .ch-qfm-head, .ch-h-bhead, .ch-rsm-head, .ch-rs-head, .ch-spm-head, .ch-intro, .ch-cal-mast, .ch-cl-h, .ch-hb-h, .ch-lv-head, .ch-shs-dhead, .ch-large-title, .ch-ch-sec, .ch-qfm-facts, .ch-qf-panel, .ch-qf-side, .ch-qfs-steps, .ch-qf-note, .ch-qv2-zone, .ch-rd-grp, .ch-rsu-qual, .ch-rsu-note, .ch-cpv-h, .ch-chd, .dhead, .ch-prc-h, .ch-prc-planbar, .ch-prb-hd-root, .ch-hl-h, .ch-hd-hero, .ch-hl-cx, .ch-prc-sec > h2, .ch-hr-next__h, .ch-recm-count, .ch-empty-page__in, .ch-rd-sk-h, .ch-rd-sk-season, .ch-shs-skel-head, .ch-wks, .ch-calm-dayk, .ch-notice, .ch-shs-sech, .ch-qf-sec > h2, .ch-cl-yours__h, .ch-qf-panel__head, .ch-qv2-cut, .ch-qf-cap, .ch-lv-group__label, .ch-rsx-hint, .ch-rs-ldrs__rule, .ch-lv-sort, .ch-rsu-dock__s, .ch-backlink) {
+    outline: 1px solid CanvasText;
+  }
+}
+
+/* Cards the pick lists whose own stylesheets still drew them bare (RD-011). */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  :is([data-ui='clubhouse'], #ch-look) .ch-rd-hero {
+    padding: var(--ch-space-6) 28px;
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+    border-radius: var(--ch-radius-card);
+    margin-bottom: var(--ch-space-3);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf-herobox {
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+    border-radius: var(--ch-radius-card);
+    padding: var(--ch-space-6) var(--ch-space-8);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-rsu-band {
+    background: var(--ch-feature-bg);
+    box-shadow: var(--ch-elevation-card-feature);
+    border-radius: var(--ch-radius-card);
+  }
+}
+@media (max-width: 820px) {
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf-herobox {
+    background: var(--ch-feature-bg);
+    box-shadow: var(--ch-elevation-card-feature);
+    border-radius: var(--ch-radius-card);
+    padding: var(--ch-space-4);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-prb-hd-rows {
+    padding: var(--ch-space-4) 18px;
+    margin-bottom: var(--ch-space-1);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  }
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-hd-grp {
+  padding: var(--ch-space-4);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-trb-feat {
+  box-shadow: var(--ch-elevation-card-feature);
+  border-radius: var(--ch-radius-card);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-sl-paper.is-back {
+  background-color: var(--ch-paper-fill);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-rv .ch-zn .ch-rzstage {
+  border-radius: calc(var(--ch-radius-card) - 4px);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-rd.ch-trd:not(.is-phone) .ch-rd-h .ch-trb-figs dl.ch-fgr {
+  padding: 14px 20px;
+}
 /* The page is waiting, not missing (EmptyState with a `shape` or `kind`; ui/EmptyShape.tsx). The sentence takes the place
    of the first row, flush on the Ledger like the rows that will follow it, and under it the layout's own rules, rings and
    baseline are drawn empty. Hairlines only: no bars, no sheen (those are the loading skeleton's) and no motion, so there
@@ -3218,156 +3491,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   .ch-surface--feature,
   .ch-es--page:not(.ch-surface *, .ch-sheet *),
   .ch-crh-skcard {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-}
-
-/* ---------- Table and scorecard heads (low-sun look) ---------- */
-/* Quiet heads in one soft ink, the sorted column in full ink, every figure tabular. Screens keep their own columns. */
-[data-ui='clubhouse'] .ch-dt__head {
-  color: var(--ch-look-ink-soft);
-  font-weight: 550;
-}
-[data-ui='clubhouse'] .ch-dt__sort:not(.is-on) {
-  color: var(--ch-look-ink-soft);
-}
-[data-ui='clubhouse'] .ch-dt__sort.is-on {
-  color: var(--ch-look-ink);
-  font-weight: 650;
-}
-[data-ui='clubhouse'] .ch-dt__row {
-  font-variant-numeric: tabular-nums;
-}
-[data-ui='clubhouse'] .ch-nine thead th {
-  color: var(--ch-look-ink-soft);
-}
-[data-ui='clubhouse'] .ch-rs-list .ch-dt__head {
-  background: var(--ch-inset-well);
-}
-
-/* ---------- Card press (low-sun look) ---------- */
-/* A card that can be tapped sinks onto its edge: it moves down 4px and the 5px edge shortens to 1px, with no scale.
-   Only [data-ch-pressed] (lib/press.ts), so disabled and nopress controls stay put. The card keeps today's wash. Reduce
-   Motion and Settings > Animations off: nothing moves. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not(.ch-shs-feature), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-card, .ch-qv2-race, .ch-lv-card, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual, .ch-sl-tile, .ch-h-up, .ch-shs-feature, .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal) {
-    transition:
-      translate var(--ch-dur-release) var(--ch-ease-ios),
-      box-shadow var(--ch-dur-release) var(--ch-ease-ios),
-      transform var(--ch-dur-release) var(--ch-ease-ios),
-      background-color var(--ch-dur-press) linear,
-      opacity var(--ch-dur-press) linear;
-  }
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not(.ch-shs-feature), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-race, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual)[data-ch-pressed], .ch-qv2-card:has(> .ch-qv2-card__btn[data-ch-pressed]), .ch-lv-card:has(.ch-lv-hit[data-ch-pressed]), .ch-sl-tile:has(> .ch-sl-open[data-ch-pressed]), .ch-h-tile:has(.ch-h-tile__go[data-ch-pressed])) {
-    transform: none;
-    translate: 0 4px;
-    box-shadow: var(--ch-elevation-card-pressed);
-    transition-duration: var(--ch-dur-press);
-  }
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-up, .ch-shs-feature, .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal)[data-ch-pressed]) {
-    transform: none;
-    translate: 0 4px;
-    box-shadow: var(--ch-elevation-feature-pressed);
-    transition-duration: var(--ch-dur-press);
-  }
-  /* A forest card whose whole face is its title link or button (the link stretched over it) sinks with that press. */
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-up:has(.ch-h-up__open[data-ch-pressed]), .ch-hf .feat:has(.feat__open[data-ch-pressed])) {
-    transform: none;
-    translate: 0 4px;
-    box-shadow: var(--ch-elevation-feature-pressed);
-    transition-duration: var(--ch-dur-press);
-  }
-  /* Cards whose pressed wash is drawn in the shadow keep it over the short edge. */
-  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-setm-id[data-ch-pressed] {
-    box-shadow: var(--ch-elevation-card-pressed), inset 0 0 0 100vmax var(--ch-sel);
-  }
-  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-shs-card:not(.ch-shs-feature)[data-ch-pressed] {
-    box-shadow: inset 0 0 0 999px var(--ch-shs-s-press), var(--ch-elevation-card-pressed);
-  }
-  html:not([data-motion='off']) [data-ui='clubhouse'] .ch-hf .card.tap[data-ch-pressed] {
-    box-shadow: var(--ch-elevation-card-pressed), inset 0 0 0 999px var(--ch-hf-a-press);
-  }
-}
-
-/* ---------- Charts in the low-sun look ---------- */
-/* One drawing for every screen chart: 1.75px lines on graph paper with open rings (the last one filled), square ruler
-   bars with ticks and a hatched fill, the plan and hub strips hatched where they stand for something. These sit over the
-   screens' own chart rules, so they carry `:is([data-ui], #ch-look)` for weight (the id is never in the page). Size,
-   data and behaviour stay the screens' own. */
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-line__path, .ch-shs-avgline, .ch-line__path, .ch-rzline) {
-  stroke-width: 1.75px;
-}
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-line__parlabel, .ch-h-line__end.ch-num) {
-  background: var(--ch-card-bg);
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-line__dot:not(.is-end) {
-  width: 11px;
-  height: 11px;
-  margin: -2px;
-  background: var(--ch-card-bg);
-  box-shadow: inset 0 0 0 2px var(--ch-chart-line);
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-line__dot.is-end {
-  width: 15px;
-  height: 15px;
-  margin: -2px;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-line__plot {
-  background:
-    repeating-linear-gradient(90deg, var(--ch-look-rule) 0 1px, transparent 1px 9.09%),
-    repeating-linear-gradient(0deg, var(--ch-look-rule) 0 1px, transparent 1px 16.66%);
-  box-shadow: 0 0 0 1px var(--ch-look-frame);
-}
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-rail, .ch-shs-hrail, .ch-shs-gbar__t, .ch-shs-cmp-track, .ch-sl-meter) {
-  height: 16px;
-  border-radius: 0;
-  background: repeating-linear-gradient(90deg, var(--ch-look-ruler) 0 1px, transparent 1px 10%) 0 100% / 100% 5px no-repeat;
-  box-shadow: inset 0 -1px 0 var(--ch-look-axis);
-}
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-bar, .ch-shs-rail > :not(.ch-shs-zero), .ch-shs-hrail > i, .ch-shs-gbar__t > i, .ch-sl-meter > i, .ch-rv-sg__bar > *) {
-  bottom: 5px;
-  border-radius: 0;
-  -webkit-mask: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.32) 3px 6px);
-  mask: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.32) 3px 6px);
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-cmp-track.is-dot > i {
-  border-radius: 50%;
-  background: var(--ch-card-bg);
-  box-shadow: inset 0 0 0 2px currentColor;
-  -webkit-mask: none;
-  mask: none;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-rdot {
-  fill: none;
-  stroke: var(--ch-feature-ink);
-  stroke-width: 1.5px;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-plan__seg {
-  border-radius: 0;
-}
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-plan__seg:not(:has(*)), .ch-sl-strip > .is-hit) {
-  -webkit-mask: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.32) 3px 6px);
-  mask: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.32) 3px 6px);
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-tbar {
-  fill-opacity: 0.22;
-  stroke: var(--ch-feature-ink);
-  stroke-width: 1.5px;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-tbar.is-last {
-  fill-opacity: 1;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-ax {
-  fill: #d3e3d7;
-  opacity: 1;
-}
-/* Headline figures in the figure green. */
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-avg .ch-num, .ch-h-plan__time, .ch-shs-figline > :first-child:not(.ch-shs-feature *), .ch-sl-week__time, .ch-rs-ldr .ch-num) {
-  color: var(--ch-look-figure);
-}
-@media (forced-colors: active) {
-  :is([data-ui='clubhouse'], #ch-look) :is(.ch-shs-rail, .ch-shs-hrail, .ch-shs-gbar__t, .ch-shs-cmp-track, .ch-sl-meter, .ch-h-line__plot) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

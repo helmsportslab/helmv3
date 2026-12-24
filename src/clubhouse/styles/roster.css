@@ -1633,7 +1633,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   padding: 16px 16px 12px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-feature-shadow);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-on-green-plate);
 }
 [data-ch-crh='on'] .ch-rs-tcard {

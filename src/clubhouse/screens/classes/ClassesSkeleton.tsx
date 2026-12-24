@@ -1,4 +1,4 @@
-import { Skeleton } from '../../ui/States';
+import { Skeleton, SkelLine } from '../../ui/States';
 import { LargeTitle } from '../../ui/LargeTitle';
 import '../../styles/classes.css';
 import { CrhSkelCard } from '../../ui/CrhSkelCard';
@@ -45,8 +45,15 @@ export function ClassesSkeleton() {
       </div>
       {/* Phone: the large title, the term line, the term card, then Today and Your classes as named cards. */}
       <div className="ch-cl-sk-crh" aria-hidden="true">
-        <LargeTitle as="p" hidden className="ch-cl-title">Classes</LargeTitle>
-        <Skeleton width={190} height={15} />
+        <div className="ch-cl-h">
+          <div>
+            <LargeTitle as="p" hidden className="ch-cl-title">Classes</LargeTitle>
+            <span className="ch-large-title__context">
+              <SkelLine line={18} bar={14} width={190} />
+            </span>
+          </div>
+          <div className="ch-cl-h__a" />
+        </div>
         <span className="ch-cl-sk-crh__term">
           {['38%', '62%', '100%', '54%'].map((w, i) => (
             <i key={i} style={{ width: w, height: [14, 26, 10, 12][i] }} />

@@ -98,21 +98,21 @@ describe('named elevations (dsx-07)', () => {
 const RETIRING_READS: Record<string, number> = {
   'preview/playground-tokens.ts': 1,
   'styles/controls.css': 2,
-  'styles/home.css': 15,
+  'styles/home.css': 13,
   'styles/messages-inbox.css': 2,
-  'styles/qualifiers.css': 15,
-  'styles/roster.css': 9,
-  'styles/shell.css': 17,
-  'styles/stats-redesign.css': 3,
-  'styles/stats.css': 13,
+  'styles/qualifiers.css': 12,
+  'styles/roster.css': 8,
+  'styles/shell.css': 16,
+  'styles/stats-redesign.css': 1,
+  'styles/stats.css': 12,
 };
 
 /** Surfaces with no forced-colours edge on 27 Nov 2026 (files other open PRs hold, and modules not live). Only falls. */
 const EDGELESS: Record<string, number> = {
   'styles/controls.css': 3,
-  'styles/home.css': 11,
+  'styles/home.css': 9,
   'styles/messages-inbox.css': 3,
-  'styles/qualifiers.css': 4,
+  'styles/qualifiers.css': 3,
   'styles/recruiting.css': 4,
   'styles/roster.css': 6,
   'styles/shell.css': 8,
