@@ -24538,6 +24538,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/create-tools.ts",
+          "anchor": "src/lib/golf/recruit-rules"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/create-tools.ts",
           "anchor": "src/lib/golf/message-polls"
         },
         {
@@ -24632,6 +24637,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/recruit-reads.ts",
+          "anchor": "src/lib/golf/recruit-rules"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/season-rule.ts",
           "anchor": "src/lib/golf/round-score-countable"
         },
@@ -24649,6 +24659,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/shot-reads.ts",
           "anchor": "src/lib/golf/leak-map-buckets"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/edit-tasks.ts",
+          "anchor": "src/lib/golf/recruit-rules"
         },
         {
           "kind": "import_graph",
@@ -26847,6 +26862,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/recruiting.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recruiting.ts",
+          "anchor": "src/lib/golf/recruit-rules"
         }
       ]
     },
