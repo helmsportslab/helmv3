@@ -55,7 +55,7 @@
 :is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled__last{fill:var(--ch-look-ink);font:var(--ch-type-title);font-weight:var(--ch-fw-700);transform:translate(-4px,2px)}
 /* The endpoint says what the trend says: green only for a gain, red for a loss, ink otherwise, hollow when too few. */
 :is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled:not(.is-gain) .ch-aks-ruled__pt.is-last{fill:var(--ch-look-ink)}
-:is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled.is-loss .ch-aks-ruled__pt.is-last,:is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled.is-loss .ch-aks-ruled__last{fill:var(--ch-look-loss)}
+:is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled.is-loss .ch-aks-ruled__pt.is-last,:is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled.is-loss .ch-aks-ruled__last{fill:var(--ch-chart-loss)}
 :is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled .ch-aks-ruled__pt.ch-aks-ruled__pt.is-few{fill:var(--ch-card-bg);stroke:var(--ch-look-ink-soft)}
 :is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled__path.is-few{stroke:var(--ch-look-ink-soft);stroke-width:1.5px;stroke-dasharray:1 5}
 :is([data-ui='clubhouse'], #ch-look) .ch-aks-ruled__mean{stroke:var(--ch-look-ink);stroke-width:1.5px;stroke-dasharray:2 4}
