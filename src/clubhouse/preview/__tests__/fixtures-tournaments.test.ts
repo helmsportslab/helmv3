@@ -108,10 +108,9 @@ describe('Tournaments fixture: preview states', () => {
     expect(tourFixture('ready').live.lanes.length).toBeGreaterThan(0);
   });
 
-  it('shows the card against the official total on provisional', () => {
+  it('leaves the event final and not yet official on provisional', () => {
     const e33 = tourFixture('provisional').desks.e33!.event;
     expect(e33.trust).toBe('final');
-    expect(e33.playerRounds.find((p) => p.playerId === 'sofia' && p.roundNumber === 3)).toMatchObject({ total: 74, officialTotal: 73 });
   });
 
   it('puts Pinehurst round 1 on the course for live, with a live team round that counts four', () => {

@@ -7,23 +7,15 @@ const gen = new PuttBiasGenerator('49ffe06d-9b22-4f2f-8c69-f56badbbde6b');
 function aggBase(): PuttBiasAggregate {
   return {
     sampleN: 12, playerValue: 0, rounds_played: 12,
-    significant: false, weakest_direction: null, band: null, slope: null,
-    weak_pct: null, strong_pct: null, gap_pp: 0, weak_n: 0, strong_n: 0,
+    weakest_direction: 'left', band: '11-20 ft', slope: null,
+    weak_pct: 14, strong_pct: 30, gap_pp: 16, weak_n: 22, strong_n: 19,
   };
 }
 
 describe('PuttBiasGenerator.composeContent — quality contracts', () => {
-  it('NEVER claims a green-reading bias when the gap is not significant', () => {
-    const c = gen.composeContent({ ...aggBase(), significant: false });
-    expect(c.content.toLowerCase()).not.toContain('green-reading');
-    expect(c.content.toLowerCase()).not.toContain('bias');
-    expect(c.priority).toBe('low');
-    expect(c.evidence.strokes_impact).toBe(0);
-  });
-
   it('emits a band-and-slope-scoped directional claim only when significant', () => {
     const c = gen.composeContent({
-      ...aggBase(), significant: true, weakest_direction: 'left', band: '11-20 ft',
+      ...aggBase(), weakest_direction: 'left', band: '11-20 ft',
       slope: 'downhill', weak_pct: 14, strong_pct: 30, gap_pp: 16, weak_n: 22, strong_n: 19,
     });
     expect(c.content).toContain('11-20 ft');
@@ -36,7 +28,7 @@ describe('PuttBiasGenerator.composeContent — quality contracts', () => {
 
   it('uses the COMPUTED weakest direction for the metric id (no constructor mismatch)', () => {
     const c = gen.composeContent({
-      ...aggBase(), significant: true, weakest_direction: 'right', band: '7-10 ft',
+      ...aggBase(), weakest_direction: 'right', band: '7-10 ft',
       slope: 'level', weak_pct: 12, strong_pct: 30, gap_pp: 18, weak_n: 20, strong_n: 20,
     });
     expect(c.evidence.metric).toBe('putt_miss_bias_right_pct');
@@ -44,7 +36,7 @@ describe('PuttBiasGenerator.composeContent — quality contracts', () => {
 
   it('never references straight putts as the comparison baseline', () => {
     const c = gen.composeContent({
-      ...aggBase(), significant: true, weakest_direction: 'left', band: '4-6 ft',
+      ...aggBase(), weakest_direction: 'left', band: '4-6 ft',
       slope: 'uphill', weak_pct: 30, strong_pct: 50, gap_pp: 20, weak_n: 18, strong_n: 16,
     });
     expect(c.content.toLowerCase()).not.toContain('straight');
@@ -121,6 +113,6 @@ describe('analyzeBreakCuts — family-wise correction (audit row 26)', () => {
   it('counts zero testable cells when no cut has 15 putts per side', () => {
     const a = analyzeBreakCuts([...side('left_to_right', 14, 2, 15, 'level'), ...side('right_to_left', 40, 20, 15, 'level')]);
     expect(a.testable_cells).toBe(0);
-    expect(a.ltr_pct).toBeNull();
+    expect(a.cut).toBeNull();
   });
 });

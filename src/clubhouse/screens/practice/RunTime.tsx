@@ -26,7 +26,7 @@ export function RunTime({ value, className }: { value: string; className?: strin
     done.current = seq;
     const el = ref.current;
     if (mode !== 'fade' || !el || typeof el.animate !== 'function') return undefined;
-    const run = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.quick, easing: CH_EASE_IOS_CSS });
+    const run = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS });
     return () => run.cancel();
   }, [seq, mode]);
   if (mode === 'full') return <DigitRoll value={value} className={className} />;
@@ -38,7 +38,7 @@ export function RunTime({ value, className }: { value: string; className?: strin
 }
 
 /**
- * The end time's wash: the linen selection (`--ch-sel`) in and out on the iOS curve over the reveal beat (520 ms, in then out), once per change after
+ * The end time's wash: the linen selection (`--ch-sel`) in and out on the iOS curve over the reveal beat (525 ms, in then out), once per change after
  * mount, with motion on only. A background on a few words of text: nothing moves, nothing reflows.
  */
 export function RunEnds({ value, children }: { value: string; children: ReactNode }) {

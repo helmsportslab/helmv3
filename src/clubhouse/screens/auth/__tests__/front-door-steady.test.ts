@@ -76,6 +76,7 @@ describe('the phone sheet over the keyboard', () => {
 describe('the Sign in key before hydration', () => {
   it('is drawn as it will be, not faded', () => {
     expect(rule(ui, '.ch-btn[data-ch-prehydrate]:disabled')).toMatch(/opacity:\s*1;[\s\S]*filter:\s*none/);
-    expect(ui).toMatch(/\.ch-btn--primary:disabled:not\(\[aria-busy='true'\], \[data-ch-prehydrate\]\) \{/);
+    // The blocked look (RD-011, one rule for every worded key) leaves a key that is only waiting for hydration alone.
+    expect(ui).toMatch(/\.ch-btn\.ch-btn:not\(\.ch-iconbtn\):is\(:disabled, \[aria-disabled='true'\], \.is-blocked\):not\(\[aria-busy='true'\], \[data-ch-prehydrate\]\) \{/);
   });
 });

@@ -8,7 +8,7 @@ import { chSpringCurve } from '../../../lib/motion';
 import { MUTE_CHOICES, MuteMenu, detailsLine, forgetSigned, muteToast, signedOnce, tokenBeat, usePopIn } from '../details-v2';
 import { durationLabel, fileSubline, fileTypeLabel } from '../files';
 import { faceOrder, pollHeadWords, soleLeader } from '../polls';
-import { MS_BEATS } from '../motion/messages-motion';
+import { MS_BEATS, menuOpenCurve } from '../motion/messages-motion';
 import { cssValue } from '@/test/css-value';
 
 /**
@@ -34,12 +34,12 @@ afterEach(() => {
 const css = readFileSync(resolve(process.cwd(), 'src/clubhouse/styles/messages-details.css'), 'utf8');
 
 describe('MOT-DET-3: the mute menu and the quick action', () => {
-  it('the menu grows 0.8 > 1 with opacity on the settle spring from its corner (3.12: lift retired); Reduce Motion is a fade', () => {
+  it('the menu opens from .96 with opacity on the curve every Messages menu uses (messages-47), from its corner; Reduce Motion is a fade', () => {
     render(<MuteMenu anchor={{ left: 10, top: 20, above: true }} onPick={vi.fn()} onClose={vi.fn()} />);
     const [frames, opts] = animate.mock.calls[0]!;
-    expect(frames).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
-    expect(opts.duration).toBe(chSpringCurve('settle').ms);
-    expect(opts.easing).toBe(chSpringCurve('settle').linear);
+    expect(frames).toEqual([{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }]);
+    expect(opts.duration).toBe(menuOpenCurve.ms);
+    expect(opts.easing).toBe(menuOpenCurve.easing);
     expect(screen.getByRole('menu').style.transformOrigin).toBe(cssValue('transform-origin', '0 100%'));
     cleanup();
     animate.mockClear();
@@ -99,7 +99,7 @@ describe('MOT-EMP-2', () => {
     result.current(el, 0.8, { once: true, fade: true });
     expect(animate).toHaveBeenCalledTimes(1);
     expect(animate.mock.calls[0]![0]).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
-    expect(tokenBeat(false)).toBe(520);
+    expect(tokenBeat(false)).toBe(525);
     expect(tokenBeat(true)).toBe(200);
   });
 });

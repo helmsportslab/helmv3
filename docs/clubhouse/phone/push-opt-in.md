@@ -58,18 +58,33 @@ The "This device" group shows the app's own push in place of the web row:
 
 | iOS says | The row | Under it |
 | --- | --- | --- |
-| Not asked yet | "Push on this device", switch off. Turning it on shows iOS's prompt (the switch is busy meanwhile); allowed, it stays on with the success tap and the toast "Push is on for this device" | |
-| Allowed | The switch on and not changeable here ("On. Turn it off in iOS Settings.") | "Open iOS Settings" |
+| Not asked yet | "Push on this device", switch off. Turning it on shows iOS's prompt (the switch is busy meanwhile); allowed, the success tap and the toast "Push is on for this device" come once the iPhone is registered | |
+| Allowed, and this iPhone is registered with the server | "On", not changeable here ("Turn it off in iOS Settings.") | "Send a test", "Open iOS Settings" |
+| Allowed, still registering | "Connecting…" | "Open iOS Settings" |
+| Allowed, but registering failed | "Not connected" ("iOS allows notifications, but this iPhone isn’t set up to get them yet.") | "Try again", "Open iOS Settings" |
 | Not allowed | The switch off and not changeable here ("Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.") | "Open iOS Settings" |
 | Not yet known | The switch off, busy | |
 
 "Open iOS Settings" opens GolfHelm's page in the iPhone's Settings app
 (`app-settings:`, which the app's WebView hands to iOS). Coming back to the app
-reads the state again, so the row is right on return. "Send a test" stays a web
-push action and is not shown in the app (the test route sends web push only).
+reads the state again, so the row is right on return. iOS's yes is not enough
+for "On": the phone also has to reach the server (settings-58). "Send a test"
+sends one fixed notification to the person's own devices, phones included.
 While push is not on here, the "Email and push" group keeps its note that push
 choices still apply to other devices. The same row appears on the wide layout
 (the app in landscape on a large iPhone).
+
+## Whose pushes a phone shows
+
+`setPushOwner` (`src/lib/utils/push-registration.ts`) hears who is signed in, from
+`CapacitorProvider`, on every session change and every page change. With nobody
+signed in, the phone stops taking pushes, however the person was signed out, and
+also when the app is opened or the page reloads signed out. The
+next person to sign in starts them again, and one person signing in over another
+moves the address to the new one. A session that can't be read changes nothing.
+On Android a sign-out and sign-in within moments may hand back the address being
+deleted; the next opening of the app puts that right.
+Not yet seen on a real iPhone.
 
 ## Not in this draft
 

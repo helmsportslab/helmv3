@@ -70,7 +70,7 @@ describe('PuttBiasGenerator', () => {
     const g = new PuttBiasGenerator(PLAYER_ID, 'left');
     const c = g.composeContent({
       sampleN: 20, playerValue: 28, rounds_played: 20,
-      significant: true, weakest_direction: 'left', band: '11-20 ft',
+      weakest_direction: 'left', band: '11-20 ft',
       slope: 'level', weak_pct: 28, strong_pct: 40, gap_pp: 12,
       weak_n: 20, strong_n: 20,
     });
@@ -91,17 +91,12 @@ describe('PuttBiasGenerator.aggregate (F2+F3 L-vs-R distance-controlled)', () =>
     expect(agg).toBeNull();
   });
 
-  it('returns a non-null agg (significant=false) when break sides are even', async () => {
-    // Even L-vs-R at 11-20 ft → no significant gap → significant=false
+  it('writes no read when the two break sides are even (CH-C32)', async () => {
     puttRows = [
       ...putts('left_to_right', 20, 4, 15, 'level'),
       ...putts('right_to_left', 20, 4, 15, 'level'),
     ];
-    const agg = await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate();
-    // aggregate() now always returns a value when rounds exist (no early null for even data)
-    expect(agg).not.toBeNull();
-    expect(agg!.significant).toBe(false);
-    expect(agg!.weakest_direction).toBeNull();
+    expect(await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate()).toBeNull();
   });
 
   it('excludes "multiple" and "straight" break types (not single-directional)', async () => {
@@ -124,23 +119,12 @@ describe('PuttBiasGenerator.aggregate (F2+F3 L-vs-R distance-controlled)', () =>
     expect(await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate()).toBeNull();
   });
 
-  it('a balanced row carries the real pooled rates per side, never 0% vs 0%', async () => {
+  it('writes no read for a small gap that the test does not back', async () => {
     puttRows = [
       ...putts('left_to_right', 20, 5, 15, 'level'),
       ...putts('right_to_left', 20, 6, 15, 'level'),
     ];
-    const g = new PuttBiasGenerator(PLAYER_ID, 'left');
-    const agg = await g.aggregate();
-    expect(agg!.significant).toBe(false);
-    const c = g.composeContent(agg!);
-    expect(c.signature).toBe('putt_bias:balanced');
-    expect(c.evidence.your_value).toBe(25);
-    expect(c.evidence.comparison_value).toBe(30);
-    expect(c.evidence.sample_n).toBe(40);
-    expect(c.content).toContain('25% of left-to-right breaks (n=20)');
-    expect(c.evidence.strokes_impact).toBe(0);
-    // 25% vs 30% would read as a leak by the scalars; the verdict is "no bias".
-    expect(c.framing).toBe('neutral');
+    expect(await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate()).toBeNull();
   });
 
   it('a directional row carries a measured impact: weak-side putts/round × gap', async () => {
@@ -159,17 +143,15 @@ describe('PuttBiasGenerator.aggregate (F2+F3 L-vs-R distance-controlled)', () =>
   });
 
   it('excludes unscored putts (putt_made=null)', async () => {
-    // 20 scored LtR + 20 scored RtL (even), plus unscored rows that should be ignored
     puttRows = [
-      ...putts('left_to_right', 20, 4, 15, 'level'),
-      ...putts('right_to_left', 20, 4, 15, 'level'),
-      // unscored LtR rows (putt_made=null) — should not affect result
-      ...putts('left_to_right', 30, 30, 15, 'level').map((r) => ({ ...r, putt_made: null })),
+      ...putts('left_to_right', 20, 20, 8, 'level'),
+      ...putts('right_to_left', 20, 4, 8, 'level'),
+      // Unscored: counting them would add 30 makes and 30 putts to one side.
+      ...putts('left_to_right', 30, 30, 8, 'level').map((r) => ({ ...r, putt_made: null })),
     ];
     const agg = await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate();
-    expect(agg).not.toBeNull();
-    // The 30 unscored rows should not inflate the LtR count or alter significance
-    expect(agg!.significant).toBe(false);
+    expect(agg!.strong_n).toBe(20);
+    expect(agg!.weak_n).toBe(20);
   });
 
   it('detects a significant gap and identifies the weaker break direction', async () => {
@@ -182,7 +164,7 @@ describe('PuttBiasGenerator.aggregate (F2+F3 L-vs-R distance-controlled)', () =>
     ];
     const agg = await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate();
     expect(agg).not.toBeNull();
-    expect(agg!.significant).toBe(true);
+    expect(agg).not.toBeNull();
     expect(agg!.weakest_direction).toBe('right'); // right_to_left is weaker
     expect(agg!.band).toBe('7-10 ft');
     expect(agg!.gap_pp).toBeGreaterThanOrEqual(12);
@@ -207,7 +189,7 @@ describe('PuttBiasGenerator.aggregate (F2+F3 L-vs-R distance-controlled)', () =>
     ];
     const agg = await new PuttBiasGenerator(PLAYER_ID, 'left').aggregate();
     expect(agg).not.toBeNull();
-    expect(agg!.significant).toBe(true);
+    expect(agg).not.toBeNull();
     expect(agg!.band).toBe('7-10 ft');
   });
 });

@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -23,14 +23,15 @@ import { ToastProvider } from '../../../ui/Toast';
 import '../../../__tests__/dialog-polyfill';
 import { unsignedTones } from '../../../__tests__/_tone-sign';
 
-const show = (r: ChRoundReview) =>
+const showNode = (node: React.ReactNode) =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
-        <RoundReview review={r} />
+        {node}
       </ToastProvider>
     </LazyMotion>,
   );
+const show = (r: ChRoundReview) => showNode(<RoundReview review={r} />);
 
 beforeEach(() => mocks.generateRoundRecap.mockReset().mockResolvedValue({ recap: 'Written now.' }));
 
@@ -63,6 +64,32 @@ describe('CoachHelm 30-second debrief (chs-30)', () => {
   it('asks for no recap while the debrief stands in its place', () => {
     show({ ...PREVIEW_REVIEW_DEBRIEF, recap: null, recapPending: true });
     expect(mocks.generateRoundRecap).not.toHaveBeenCalled();
+  });
+
+  describe('RND-C28: the debrief arrives after the review', () => {
+    const pendingReview = { ...PREVIEW_REVIEW, recap: null, recapPending: true };
+    const later = (debrief: PromiseLike<unknown>) => showNode(<RoundReview review={pendingReview} debrief={debrief as never} />);
+
+    it('a debrief that never finishes leaves the score and the card on screen, and asks for no recap', () => {
+      later(new Promise(() => {}));
+      expect(document.querySelector('.ch-rv-hero__s b')!.textContent).toBe('74');
+      expect(screen.getByTestId('debrief-pending')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Round debrief' })).toBeNull();
+      expect(mocks.generateRoundRecap).not.toHaveBeenCalled();
+    });
+
+    it('takes the waiting place when it lands, still with no recap asked for', async () => {
+      later(Promise.resolve(PREVIEW_REVIEW_DEBRIEF.debrief));
+      expect(await screen.findByRole('region', { name: 'Round debrief' })).toBeInTheDocument();
+      expect(screen.queryByTestId('debrief-pending')).toBeNull();
+      expect(mocks.generateRoundRecap).not.toHaveBeenCalled();
+    });
+
+    it.each([['nothing to say', () => Promise.resolve(null)], ['a stream cut off', () => Promise.reject(new Error('cut'))]])('with %s the recap is asked for then, once', async (_name, debrief) => {
+      later(debrief());
+      await waitFor(() => expect(mocks.generateRoundRecap).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId('debrief-pending')).toBeNull();
+    });
   });
 
   it('without a debrief (flag off, a coach, nothing to say) the review keeps its recap as before', () => {

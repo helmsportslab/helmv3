@@ -15,8 +15,6 @@ export interface HubNextProps {
   /** Two or more reads failed: the page notice carries the one Try again. */
   covered: boolean;
   go: (t: ChHubTab) => void;
-  /** False for the tab the page opened on (drawn in place, no first-paint stagger); true once another tab was shown. */
-  rise: boolean;
   /** Nothing in any card the page draws (SPEC 3.5). */
   nothing: boolean;
 
@@ -38,6 +36,8 @@ export interface HubNextProps {
   onAssign?: () => void;
   onDeleteTask?: (t: ChHubTask) => void;
   taskToFocus: string | null;
+  /** The post a new announcement's alert named (`?post=`): Announcements opens on it. */
+  postToFocus: string | null;
   onTaskFocused: () => void;
   taskGone: boolean;
 
@@ -58,7 +58,7 @@ export interface HubNextProps {
   replyPending: (r: ChHubRsvp) => boolean;
   onReply: (r: ChHubRsvp, answer: 'accepted') => Promise<ServerResult>;
   /** A player's queue: what loaded as owed (hub-summary queueOf). Null for a coach. */
-  queue: { items: QueueItem[]; left: number } | null;
+  queue: { items: QueueItem[]; left: number; /** The post card above still waits for this player's Got it. */ postAbove: boolean } | null;
 
   docs: ChTeamHub['documents'];
   opening: string | null;
@@ -66,7 +66,11 @@ export interface HubNextProps {
   onOpen: (f: ChHubFile) => void;
   onUpload: (files: File[]) => void;
   onDeleteFile?: (f: ChHubFile) => void;
-  docsPicker: { current: (() => void) | null };
+  /** A coach's changes to a file: its name, its folder (`folder` is the one it is listed under), who can open it, the file itself. */
+  onRenameFile?: (f: ChHubFile) => void;
+  onMoveFile?: (f: ChHubFile, folder: string) => void;
+  onFileReaders?: (f: ChHubFile, playersCanOpen: boolean) => void;
+  onReplaceFile?: (f: ChHubFile, next: File) => void;
 
   readUpdates: ReadonlySet<string>;
   onOpenUpdate: (n: ChHubUpdate) => void;

@@ -211,17 +211,19 @@ export function useSpringToEnd(scroller: RefObject<HTMLElement | null>, toEnd: (
  * new move starts from where the running one has the list, one animation at a time, so it stays on the compositor (an
  * additive animation can't). Only for a reader at the end: anyone reading further up stays put. A thread's first messages
  * landing are not room to make: the thread opens at rest.
+ * Older messages put in above (thread/use-thread-history.ts) are not room to make either, nor is the line over them.
  * Skipped when reduced. Runs after useThreadAnchor, which has already pinned the thread, in the same commit.
  */
 export function useThreadMakeRoom(scroller: RefObject<HTMLElement | null>, count: number, enabled: boolean, reduced: boolean): void {
   const height = useRef<number | null>(null);
   const seen = useRef(count);
+  const top = useRef<string | null>(null);
   // The list also grows with no render (a photo loading): that isn't room to make, so the height stays current between renders.
   useEffect(() => {
     const list = scroller.current?.querySelector<HTMLElement>('.ch-ms-msgs');
     if (!enabled || !list || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => {
-      height.current = list.offsetHeight;
+      height.current = messagesHeight(list);
     });
     ro.observe(list);
     return () => ro.disconnect();
@@ -232,9 +234,13 @@ export function useThreadMakeRoom(scroller: RefObject<HTMLElement | null>, count
     const s = scroller.current;
     const list = s?.querySelector<HTMLElement>('.ch-ms-msgs');
     if (!enabled || !s || !list) return;
-    const now = list.offsetHeight;
+    const now = messagesHeight(list);
     const was = height.current;
     height.current = now;
+    const oldest = list.querySelector('.ch-ms-msg[id]')?.id ?? null;
+    const paged = oldest !== top.current;
+    top.current = oldest;
+    if (paged) return;
     if (reduced || !list.animate || was == null || before === 0) return;
     const d = Math.max(-s.clientHeight, Math.min(s.clientHeight, now - was));
     if (Math.abs(d) < 1) return;
@@ -254,6 +260,10 @@ export function useThreadMakeRoom(scroller: RefObject<HTMLElement | null>, count
       }
     }
   });
+}
+/** The list's height without the line above the oldest message ("Start of the conversation"), which comes and goes. */
+function messagesHeight(list: HTMLElement): number {
+  return list.offsetHeight - (list.querySelector<HTMLElement>('.ch-ms-top')?.offsetHeight ?? 0);
 }
 /** The thread's move: a list insert's FLIP, the base beat on the iOS curve (3.5). */
 const MAKE_ROOM: KeyframeAnimationOptions = { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS };

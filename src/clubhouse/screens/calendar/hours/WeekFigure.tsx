@@ -5,7 +5,7 @@ import { useChangedValue } from '../../../lib/changed-value';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../../lib/motion';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { DigitRoll } from '../../../ui/DigitRoll';
-import { hoursCell, type ChHoursRow } from './model';
+import { hoursCell, splitWords, type ChHoursRow } from './model';
 import { fmtHours, type ChHoursLimits } from './rules';
 
 /** How much of the week's limit a total fills, 0 to 1. */
@@ -22,6 +22,7 @@ export function WeekFigure({ r, limits, weekOf, bar = false }: { r: ChHoursRow; 
   const unknown = r.days.some((d) => d.unknown);
   const hours = hoursCell(r.total, unknown);
   const limit = limits.week;
+  const split = splitWords(r);
   const reduced = useChReducedMotion();
   const fill = useRef<HTMLElement>(null);
   const { from, seq } = useChangedValue(r.total, { persistKey: `hrs:${r.id}:${weekOf}` });
@@ -42,6 +43,7 @@ export function WeekFigure({ r, limits, weekOf, bar = false }: { r: ChHoursRow; 
           <i ref={fill} style={{ transform: `scaleX(${share(r.total, limit)})` }} />
         </span>
       )}
+      {split && <span className="ch-hrs-split"> {split}</span>}
     </>
   );
 }

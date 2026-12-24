@@ -67,9 +67,9 @@ export function roundsHead(total: number, coach: boolean): string {
   return coach ? `${plural(total, 'round')} posted by the team. Newest first.` : `${plural(total, 'round')} this fall. Newest first.`;
 }
 
-/** "11 more in Team rounds" under the workspace's twenty. Null when everything shows. */
-export function roundsMore(total: number, shown: number): string | null {
-  return total > shown ? `${total - shown} more in Team rounds` : null;
+/** "11 more in Team rounds" under the workspace's twenty (a player's page is "Rounds"). Null when everything shows. */
+export function roundsMore(total: number, shown: number, coach = true): string | null {
+  return total > shown ? `${total - shown} more in ${coach ? 'Team rounds' : 'Rounds'}` : null;
 }
 
 /** The strokes-gained bar from its centre axis, as a signed share of the bar's half (a swing of 4 fills it). */
@@ -144,18 +144,18 @@ export function weekStrip(days: ChHubDay[]): StripDay[] {
   return days.slice(0, 7).map((d, i) => ({ date: d.date, letter: d.weekday.slice(0, 1), day: d.day, today: i === 0, dot: d.events.length > 0, flag: !!d.trip || d.events.some((e) => /qualif/i.test(e.kind)) }));
 }
 
-/** The next event across the week: its time, title and place (None when the week is empty). */
-export function nextEvent(days: ChHubDay[]): { time: string; title: string; place: string | null; day: ChHubDay } | null {
+/** The next event across the week, or the one on now: its time, title and place (null when nothing is left). One that has finished is passed over (HUB-C19). */
+export function nextEvent(days: ChHubDay[]): { time: string; title: string; place: string | null; day: ChHubDay; now: boolean } | null {
   for (const d of days) {
-    const e = d.events[0];
-    if (e) return { time: e.time, title: e.title, place: e.place, day: d };
+    const e = d.events.find((x) => x.phase !== 'over');
+    if (e) return { time: e.time, title: e.title, place: e.place, day: d, now: e.phase === 'now' };
   }
   return null;
 }
 
-/** "Today · Green 2": the day's word and the place. */
-export function nextEventWhere(day: ChHubDay, today: ChHubDay | undefined, place: string | null): string {
-  const word = today && day.date === today.date ? 'Today' : day.weekday;
+/** "Today · Green 2": the day's word and the place; "Now" for an event that has started. */
+export function nextEventWhere(day: ChHubDay, today: ChHubDay | undefined, place: string | null, now = false): string {
+  const word = now ? 'Now' : today && day.date === today.date ? 'Today' : day.weekday;
   return [word, place].filter(Boolean).join(' · ');
 }
 

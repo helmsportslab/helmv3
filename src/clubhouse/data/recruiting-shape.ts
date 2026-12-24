@@ -14,6 +14,7 @@ import { RECRUIT_FILM_ENABLED } from './recruiting-film';
 import { plural } from '../lib/plural';
 import { isoDay } from '../lib/dates';
 import { formatFixed } from '../lib/format';
+import { zoneFormat } from '../lib/zone-format';
 
 /**
  * Recruiting (P014): the coach's prospect list, in the shapes the screen draws. Client-safe (only types come from
@@ -105,6 +106,8 @@ export interface ChRecruiting {
    * Absent when the read failed; a null division is the coach's to choose on this device.
    */
   program?: { division: ChDivision | null; gender: ChProgramGender | null };
+  /** The signed-in coach's name, which heads a note they add. */
+  coachName?: string | null;
 }
 
 // ── Pipeline: counts, shares, search, sort ─────────────────────────────────
@@ -310,6 +313,81 @@ export function inputFromDraft(d: ChDraft, opts: { nextStep?: boolean } = {}): C
   };
 }
 
+/**
+ * What an edit sends: the fields that differ from what the form opened with, and what each of those held (`was`), so the
+ * server can tell a field somebody else changed in the meantime from one nobody did. A field the coach didn't touch is
+ * never sent, so it can't put an old value back.
+ */
+export function changesFrom(opened: ChDraft, now: ChDraft, opts: { nextStep?: boolean } = {}): { input: Partial<ChRecruitInput>; was: Partial<ChRecruitInput> } {
+  const before = inputFromDraft(opened, opts);
+  const after = inputFromDraft(now, opts);
+  const changed = (Object.keys(after) as Array<keyof ChRecruitInput>).filter((k) => after[k] !== before[k]);
+  const only = (from: ChRecruitInput) => Object.fromEntries(changed.map((k) => [k, from[k]])) as Partial<ChRecruitInput>;
+  return { input: only(after), was: only(before) };
+}
+
+/** The prospect with an edit's changes on them. A next step the edit didn't send stays as it was, absent included. */
+export function withChanges(p: ChProspect, input: Partial<ChRecruitInput>, updatedAt: string): ChProspect {
+  const nextStep = 'next_step_label' in input || 'next_step_date' in input;
+  const next = prospectFrom(p.id, { ...inputFromDraft(draftOf(p), { nextStep }), ...input }, { createdAt: p.createdAt, updatedAt });
+  const kept = nextStep ? {} : { ...('nextStepLabel' in p ? { nextStepLabel: p.nextStepLabel } : {}), ...('nextStepDate' in p ? { nextStepDate: p.nextStepDate } : {}) };
+  return { ...next, ...kept };
+}
+
+/** The form's field for a column, and what the form calls it. */
+const CLASH_FIELDS: Record<keyof ChRecruitInput, { draft: keyof ChDraft; label: string }> = {
+  first_name: { draft: 'first', label: 'First name' },
+  last_name: { draft: 'last', label: 'Last name' },
+  hs_class: { draft: 'classYear', label: 'Class of' },
+  email: { draft: 'email', label: 'Email' },
+  phone: { draft: 'phone', label: 'Phone' },
+  hometown: { draft: 'hometown', label: 'Hometown' },
+  state: { draft: 'state', label: 'State' },
+  notes: { draft: 'notes', label: 'Notes' },
+  status: { draft: 'stage', label: 'Stage' },
+  next_step_label: { draft: 'nextLabel', label: 'Next step' },
+  next_step_date: { draft: 'nextDate', label: 'Due' },
+};
+
+/** A save that met somebody else's newer change to the same fields: the prospect as they are now, and those fields. */
+export interface ChClash {
+  now: ChProspect;
+  fields: Array<keyof ChRecruitInput>;
+}
+
+/** The clash a failed save's answer carries, if that is why it failed. */
+export function clashOf(data: unknown): ChClash | null {
+  const d = data as { recruit?: Recruit; clash?: Array<keyof ChRecruitInput> } | null | undefined;
+  return d?.recruit && d.clash?.length ? { now: toProspect(d.recruit), fields: d.clash } : null;
+}
+
+/**
+ * The form after a clash: every field the coach didn't touch takes the newer value, and every one they did keeps what
+ * they typed. The newer copy is what the form now counts as opened, so the next save is compared with that.
+ */
+export function rebaseDraft(opened: ChDraft, draft: ChDraft, clash: ChClash): { opened: ChDraft; draft: ChDraft } {
+  const theirs = draftOf(clash.now);
+  const mine = Object.fromEntries((Object.keys(draft) as Array<keyof ChDraft>).filter((k) => draft[k] !== opened[k]).map((k) => [k, draft[k]]));
+  return { opened: theirs, draft: { ...theirs, ...mine } };
+}
+
+/** The draft with the clashing fields set to the newer values. */
+export function takeTheirs(draft: ChDraft, clash: ChClash): ChDraft {
+  const theirs = draftOf(clash.now);
+  return { ...draft, ...Object.fromEntries(clash.fields.map((f) => [CLASH_FIELDS[f].draft, theirs[CLASH_FIELDS[f].draft]])) };
+}
+
+const CLASH_NOTE_MAX = 80;
+/** One line per clashing field: what it is called and what it says now. */
+export function clashLines(clash: ChClash): Array<{ label: string; now: string }> {
+  const theirs = draftOf(clash.now);
+  return clash.fields.map((f) => {
+    const { draft, label } = CLASH_FIELDS[f];
+    const raw = draft === 'stage' ? stageMeta(theirs.stage).label : theirs[draft].replace(/\s+/g, ' ').trim();
+    return { label, now: !raw ? 'empty' : raw.length > CLASH_NOTE_MAX ? `${raw.slice(0, CLASH_NOTE_MAX - 1).trimEnd()}…` : raw };
+  });
+}
+
 /** The prospect as the list holds it after a save, before the server's own copy arrives. */
 export function prospectFrom(id: string, input: ChRecruitInput, at: { createdAt: string; updatedAt: string }): ChProspect {
   const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
@@ -381,6 +459,21 @@ export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: str
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
+
+/** How many of these have a step that is late, due today or due within two weeks: the phone's count beside the total (REC-C6). */
+export const stepsDue = (list: readonly ChProspect[], now: Date, tz?: string): number => list.filter((p) => isNextStepDue(p, now, tz)).length;
+
+/**
+ * REC-C4: a new note as it is stored, headed by its day and who wrote it: "Dec 23, 2026 · Sam Reed: Called, spoke to his dad."
+ * The day carries its year, since a note is read long after it is written.
+ */
+export function notedLine(text: string, by: string | null | undefined, now: Date, tz?: string): string {
+  const day = zoneFormat('en-US', tz ?? 'UTC', 'recruit-note-day', { month: 'short', day: 'numeric', year: 'numeric' }).format(now);
+  return `${[day, by?.trim() || null].filter(Boolean).join(' · ')}: ${text.trim()}`;
+}
+
+/** The notes with a new one on top; everything already written stays exactly as it was. */
+export const withNote = (notes: string | null | undefined, line: string): string => (notes?.trim() ? `${line}\n\n${notes}` : line);
 
 /** "Oct 12", or "Oct 12, 2027" in another year, for a yyyy-mm-dd day. */
 export function dayLabelOf(day: string, now: Date, tz?: string): string {

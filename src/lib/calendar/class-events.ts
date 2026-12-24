@@ -28,6 +28,25 @@ export function classTag(classId: string): string {
   return `[class:${classId}]`;
 }
 
+/** What a class meeting says on the calendar: its title, its place, and its details with the tag last. */
+export function classEventText(c: {
+  id: string;
+  code?: string | null;
+  name?: string | null;
+  instructor?: string | null;
+  credits?: number | null;
+  notes?: string | null;
+  building?: string | null;
+  room?: string | null;
+  location?: string | null;
+}): { title: string; location: string | null; description: string } {
+  return {
+    title: c.code ? `${c.code}: ${c.name}` : c.name || 'Class',
+    location: [c.building, c.room].filter(Boolean).join(' - ') || c.location || null,
+    description: [c.instructor && `Instructor: ${c.instructor}`, c.credits && `Credits: ${c.credits}`, c.notes, classTag(c.id)].filter(Boolean).join('\n'),
+  };
+}
+
 const CLASS_TAG_PATTERN = /\[class:([^\]\s]+)\]/;
 
 /** The class id a synced class occurrence belongs to, or null for a team event. */

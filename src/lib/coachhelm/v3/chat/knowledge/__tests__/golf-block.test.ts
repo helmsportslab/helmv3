@@ -85,7 +85,7 @@ describe('the golf block of the cached prompt', () => {
 
   it('a qualifier: a short card ranks below a complete one, a tie for the last place waits for the coach, and who plays is the coach’s call', () => {
     const text = golfBlock('ask');
-    expect(text).toMatch(/A card with fewer rounds in than the others ranks below every complete card/);
+    expect(text).toMatch(/Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card/);
     expect(text).toMatch(/A tie for the last place on score stays a tie until the coach chooses/);
     expect(text).toMatch(/lay out the qualifier standing, recent tournament scoring, form and course history side by side, and say that it is their call/);
   });

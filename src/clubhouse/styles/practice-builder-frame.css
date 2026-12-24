@@ -69,7 +69,7 @@
   box-shadow: none;
   opacity: 1;
 }
-/* Published keeps the ivory pill (A_p_sent): the plan went out, nothing is off. It cannot be pressed again until something changes. */
+/* Publishing and Published keep the ivory pill (A_p_sent): the plan went out, nothing is off. It cannot be pressed again until something changes. */
 .ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub[data-published] .ch-btn:disabled {
   background: var(--ch-on-fill-50);
   color: var(--ch-green-800);

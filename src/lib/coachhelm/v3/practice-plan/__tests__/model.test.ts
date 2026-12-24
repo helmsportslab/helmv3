@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoGrid, diffVersions, parsePlanBody, pathFor, splitEvenly, stationsLen, toPlayerPlan, toSaveBody, validatePlan, type PlanBodyV2, type StationsBlock } from '../model';
+import { NO_GROUP_STOP, autoGrid, diffVersions, parsePlanBody, pathFor, splitEvenly, stationsLen, toPlayerPlan, toSaveBody, validatePlan, type PlanBodyV2, type StationsBlock } from '../model';
 
 const body = (over: Partial<PlanBodyV2> = {}): PlanBodyV2 => ({
   v: 2,
@@ -34,6 +34,20 @@ describe('plan model', () => {
       ['B', 'C', 'A'],
     ]);
   });
+  it('a player in two groups is refused, by name, with both groups named (PRAC-C36)', () => {
+    const twice = body({ groups: [{ id: 'A', name: 'A', players: ['p1'], savedGroupId: null }, { id: 'B', name: 'B', players: ['p1', 'p2'], savedGroupId: null }] });
+    const { errors } = validatePlan(twice, { names: new Map([['p1', 'Sam']]) });
+    expect(errors).toEqual([expect.objectContaining({ code: 'CH-17120', message: 'Sam is in two groups: Group A and Group B. Keep them in one.' })]);
+    expect(validatePlan(body()).errors).toEqual([]);
+  });
+  it('fewer turns than stations is a warning that says how many each group misses (PRAC-C36)', () => {
+    const b = body();
+    const s = b.variants.main.blocks[1] as StationsBlock;
+    const short = body({ variants: { rain: null, main: { blocks: [b.variants.main.blocks[0]!, { ...s, turns: 1, len: 20 }] } } });
+    expect(validatePlan(short).errors).toEqual([]);
+    expect(validatePlan(short).warnings.map((w) => w.message)).toEqual(['Rotation: 1 turn for 2 stations. Each group misses 1.']);
+    expect(validatePlan(b).warnings).toEqual([]);
+  });
   it('gets a station block length from its turns and moves', () => {
     expect(stationsLen({ turns: 3, turnMin: 20, moveMin: 5 })).toBe(70);
   });
@@ -46,6 +60,35 @@ describe('plan model', () => {
     expect(stops.map((s) => s.place)).toEqual(['Range', 'Front', 'Back']);
     expect(stops[1]!.start.toISOString()).toBe('2026-11-05T19:30:00.000Z');
     expect(stops[2]!.start.toISOString()).toBe('2026-11-05T19:50:00.000Z');
+  });
+  describe('a player in none of a course block’s pairings (PRAC-C21)', () => {
+    const course = (pairings: Array<{ teeMin: number; players: string[] }>, len = 60) => ({ id: 'c', kind: 'course', title: 'Nine', len, coach: null, note: 'Match play', holeFrom: 1, holeTo: 9, format: 'stroke', pairings, qualifierId: null });
+    const withCourse = (pairings: Array<{ teeMin: number; players: string[] }>) => body({ variants: { rain: null, main: { blocks: [course(pairings) as never] } } });
+    const one = withCourse([{ teeMin: 0, players: ['p1'] }]);
+    const both = withCourse([{ teeMin: 0, players: ['p1', 'p2'] }]);
+
+    it('keeps the holes, and says there is no pairing', () => {
+      expect(pathFor(one, 'p2', start)).toMatchObject([{ place: 'Holes 1 to 9', note: 'No pairing yet · Match play' }]);
+      expect(pathFor(one, 'p1', start)).toMatchObject([{ place: 'Holes 1 to 9', note: 'Match play' }]);
+      expect(pathFor(withCourse([]), 'p2', start)).toMatchObject([{ note: 'Match play' }]);
+    });
+    it('warns the coach by name, and publishing still goes', () => {
+      const names = new Map([['p1', 'Player One'], ['p2', 'Player Two']]);
+      const { errors, warnings } = validatePlan(one, { names });
+      expect(errors).toEqual([]);
+      expect(warnings.filter((w) => w.code === 'CH-17118')).toEqual([{ code: 'CH-17118', message: 'Player Two isn’t in a pairing.', blockId: 'c' }]);
+      for (const fine of [both, withCourse([])]) expect(validatePlan(fine, { names }).warnings.some((w) => w.code === 'CH-17118')).toBe(false);
+    });
+    it('tells a player who is paired, or no longer is', () => {
+      const lines = (a: PlanBodyV2, b: PlanBodyV2) => diffVersions(a, b, start, 'America/New_York').changes.filter((c) => c.player === 'p2').map((c) => c.line);
+      expect(lines(one, both)).toEqual(['You’re in a pairing for Holes 1 to 9 now']);
+      expect(lines(both, one)).toEqual(['You have no pairing for Holes 1 to 9 yet']);
+      expect(lines(both, both)).toEqual([]);
+    });
+  });
+  it('reads an Own work block saved without its lines as having none', () => {
+    const own = { id: 'o', kind: 'own', title: 'Own', len: 20, coach: null, note: '', place: '' };
+    expect(parsePlanBody({ ...body(), variants: { main: { blocks: [own] }, rain: null } })!.variants.main.blocks[0]).toEqual({ ...own, lines: {} });
   });
   it('splits players evenly', () => {
     expect(splitEvenly(['a', 'b', 'c'], 2)).toEqual([['a', 'c'], ['b']]);
@@ -84,6 +127,17 @@ describe('plan model', () => {
     const copy = toPlayerPlan(body(), 'p1', start);
     expect(JSON.stringify(copy)).not.toMatch(/why|aim|because/i);
     expect(copy.group).toBe('A');
+  });
+  it('a player in no group is told so where the stations are, and nobody else’s notice says it (PRAC-C47)', () => {
+    const b = body();
+    const at = b.variants.main.blocks.findIndex((x) => x.kind === 'stations');
+    const copy = toPlayerPlan({ ...b, players: [...b.players, 'loose'] }, 'loose', start);
+    const gap = copy.stops.filter((s) => s.unassigned);
+    expect(gap.map((s) => s.place)).toEqual([NO_GROUP_STOP]);
+    expect(gap[0]!.blockId).toBe(b.variants.main.blocks[at]!.id);
+    expect(copy.stops).toHaveLength(b.variants.main.blocks.length);
+    expect(pathFor(b, 'loose', start).some((s) => s.unassigned)).toBe(false);
+    expect(toPlayerPlan(b, 'p1', start).stops.some((s) => s.unassigned)).toBe(false);
   });
 });
 

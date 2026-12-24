@@ -240,11 +240,13 @@ const Body = z
      * conversation has stored and nothing else (`engine/about.ts`); a reference that names nothing stored is ignored, never an error.
      */
     about: z.unknown().optional(),
+    /** A player's open page only: the last few things said before this question (`earlier-words.ts`), cut to size there, never an error. */
+    earlier: z.unknown().optional(),
     /** The message is a follow-up chip the coach tapped under the last answer: its position (0 first). Measurement only; the words are `message`. */
     chip: z.number().int().min(0).max(9).optional(),
   })
-  .transform((body, ctx): { conversation_id: string | null; client_turn_id: string; surface: ChatSurface; input: TurnInput; screen: unknown } => {
-    const base = { conversation_id: body.conversation_id ?? null, client_turn_id: body.client_turn_id, surface: (body.surface ?? 'ask') as ChatSurface, screen: body.screen ?? null };
+  .transform((body, ctx): { conversation_id: string | null; client_turn_id: string; surface: ChatSurface; input: TurnInput; screen: unknown; earlier: unknown } => {
+    const base = { conversation_id: body.conversation_id ?? null, client_turn_id: body.client_turn_id, surface: (body.surface ?? 'ask') as ChatSurface, screen: body.screen ?? null, earlier: body.earlier ?? null };
     if (body.approve_all && !body.message && !body.decision) return { ...base, input: { kind: 'approve_all', cards: body.approve_all.cards.map((c) => ({ key: c.key, ...(c.revision === undefined ? {} : { revision: c.revision }) })) } };
     if (body.decision && !body.message && !body.approve_all) {
       const { key, approved, edits, revision } = body.decision;
@@ -376,7 +378,7 @@ export async function POST(req: NextRequest) {
       const loaders = (who: PlayerChatContext) => playerScreenLoaders(supabase, who);
       // The player's answer to one of their own cards (owner, 11 Dec 2026): no model, their own ledger row, their own Confirm.
       if (body.data.input.kind !== 'message') return runPlayerDecision(supabase, body.data.input, loaders);
-      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen, arrivedAt }, req.signal, loaders);
+      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen, earlier: body.data.earlier, arrivedAt }, req.signal, loaders);
     }
     if (err instanceof CoachContextError) return refuse(err.status, err.message, kindForStatus(err.status));
     await logServerError('chat/stream: context resolution failed', { action: 'v3.chat.stream.ctx' });
@@ -562,8 +564,8 @@ export async function POST(req: NextRequest) {
       openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
-      // still carries the notes. So does a turn whose earlier ones may not be sent again: they took the notes with them.
-      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
+      // still carries the notes. So does a turn with no earlier answer left to send, because none may be or those that may are too old: they took the notes with them.
+      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed' && !r.past_replay);
       const line = [where.line, toneSentence(knows)].filter(Boolean).join(' ');
       // Only where the surface offers the read the sentence names.
       verified = tools.some((t) => t.name === 'get_verified_answer') ? matchVerified(input.text, ctx.roster) : null;

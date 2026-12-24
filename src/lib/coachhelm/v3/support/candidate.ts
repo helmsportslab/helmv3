@@ -228,11 +228,10 @@ function benchmarkFor(
 /**
  * The side the row claims (blocker 1 and finding 3). Generators that declare
  * their own framing do it from fields this reader can see again:
- *   - putt_bias "balanced" (no directional bias, `putt-bias.ts`): the only
- *     branch that writes `detail.testable_cells`; neutral;
- *   - tee_strategy: only the "laggy" pattern carries a strokes estimate
- *     (`laggyDiagnosticStrokesImpact`, > 0 whenever laggy fires); "sharp" and
- *     "inconclusive" make no cost claim, neutral;
+ *   - putt_bias "balanced" (no directional bias; written before CH-C32, never
+ *     since): the only rows with `detail.testable_cells`; neutral;
+ *   - tee_strategy: a leak only when the row carries a cost over 0. A row with
+ *     no cost makes no claim about a side, neutral;
  *   - pressure_gap: at or under 0 a strength, up to 0.5 neutral, else a leak;
  *   - opening hole: at or under 0 a strength, up to 0.1 neutral, else a leak.
  * Everything else resolves as the engine does (`resolveInsightFraming` in
@@ -390,7 +389,7 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
     // would otherwise overstate the pool's events. Without it the pool is the
     // prior only.
     const poolSample =
-      def.shape === 'rate_per_round' ? teamPool.exposureRounds : def.shape === 'proportion' ? teamPool.n : null;
+      def.shape === 'rate_per_round' ? teamPool.exposureRounds : def.shape === 'proportion' || def.family === 'approach_leave' ? teamPool.n : null;
     if (poolSample !== null) {
       usedBenchmark = {
         source: 'team',
@@ -411,12 +410,7 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
     case 'proportion': {
       let k: number | null = null;
       let total: number | null;
-      if (def.family === 'approach_green_hit') {
-        total = num(detail?.attempts) ?? sampleN;
-        k = num(detail?.green_hit_n);
-        const pct = num(detail?.green_hit_pct) ?? yourValue;
-        if (k === null && pct !== null && total !== null) k = Math.round((pct / 100) * total);
-      } else if (def.family === 'sand_save') {
+      if (def.family === 'sand_save') {
         total = num(detail?.save_n) ?? sampleN;
         k = num(detail?.saves_made);
         if (k === null && yourValue !== null && total !== null) k = Math.round((yourValue / 100) * total);
@@ -455,11 +449,6 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         const pB = num(detail?.level_pct);
         if (nA !== null && pA !== null) kA = Math.round((pA / 100) * nA);
         if (nB !== null && pB !== null) kB = Math.round((pB / 100) * nB);
-      } else if (def.family === 'tee_strategy') {
-        nA = num(detail?.driver_n);
-        nB = num(detail?.non_driver_n);
-        kA = num(detail?.driver_fairway_hits);
-        kB = num(detail?.non_driver_fairway_hits);
       } else if (def.family === 'putt_break') {
         // Only the thin branch stores per-side counts (ltr = your_value side).
         nA = num(detail?.ltr_n);
@@ -493,6 +482,25 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         // `meanInterval` is a normal 95% interval: se = half-width / 1.96.
         if (lo !== null && hi !== null && hi > lo) se = (hi - lo) / (2 * 1.959963984540054);
         if (sampleN !== null) df = Math.max(1, sampleN - 1);
+      } else if (def.family === 'approach_leave' && evidence.unit === 'feet') {
+        // Rows written before CH-C52 led with a greens-hit percent and carry no spread in feet: untestable, never guessed.
+        se = num(detail?.distance_left_se);
+        const attempts = num(detail?.attempts) ?? sampleN;
+        if (attempts !== null) {
+          n = attempts;
+          df = Math.max(1, attempts - 1);
+        }
+      }
+      // Rows written before CH-C51 compared fairway percents and carry no spread: untestable, never guessed.
+      const teeGapSe = def.family === 'tee_strategy' ? num(detail?.gap_se) : null;
+      const nonDriverMean = num(evidence.comparison_value);
+      if (teeGapSe !== null && nonDriverMean !== null) {
+        se = teeGapSe;
+        df = Math.max(1, num(detail?.gap_df) ?? 1);
+        n = Math.min(num(detail?.driver_n) ?? 0, num(detail?.non_driver_n) ?? 0);
+        // The player's own other tee shots, so the honest starting point is no difference between the two.
+        usedBenchmark = { source: 'self', value: nonDriverMean, basis: 'self' };
+        prior = { source: 'no_difference', value: nonDriverMean };
       }
       if (se === null || !(se > 0) || yourValue === null || !usedBenchmark) {
         untestableReason = 'no_standard_error';
@@ -504,7 +512,12 @@ export function buildCandidate(row: { id: string; insight_type: string | null; e
         se,
         df,
         benchmark: usedBenchmark.value,
-        ...(pool > 0 ? { benchmarkSe: se / Math.sqrt(pool) } : {}),
+        // A pooled value's own error, taking teammates' shots to scatter as this player's do.
+        ...(pooledN > 0
+          ? { benchmarkSe: se * Math.sqrt(n / pooledN) }
+          : pool > 0
+            ? { benchmarkSe: se / Math.sqrt(pool) }
+            : {}),
         polarity: polarityOf(evidence, 'lower_better'),
       };
       break;

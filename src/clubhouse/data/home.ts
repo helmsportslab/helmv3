@@ -33,6 +33,7 @@ import type { MarkEntries } from '../lib/marks-cookie';
 import type { ChCalChange } from '../screens/calendar/change-view';
 import type { ChHomeChange } from '../screens/home/change-rows';
 import { loadHomeChanges, withChange, withWas } from './home-changes';
+import { classLineInTime, loadHomeClassLine, type ChHomeClassLine } from './home-class-line';
 import { HOME_TRIP_COLUMNS, tripBack, tripDates, tripLeaves, tripTitle, type ChHomeTripRow } from './home-trips';
 
 export { classYearLabel, formStatus } from './season';
@@ -298,6 +299,8 @@ export interface ChCoachHome {
    * date now against `day` and reads the page again when it has rolled over (useHomeDayRollover). Optional for fixtures.
    */
   clock?: ChHomeClock;
+  /** HOME-C16: the class line as read with this page. Null: nothing to say, late or failed, and the line stays out for this visit. */
+  classLine?: ChHomeClassLine | null;
   week: { days: ChHomeDay[]; agenda: ChAgendaRow[]; error: boolean };
   /** holesError: the rounds loaded but their hole-by-hole detail didn't. */
   /** `recent`: the newest rounds without holes (up to RECENT_ROUNDS), for the desk's list, which folds one event's rounds into a row (W4). */
@@ -411,7 +414,7 @@ export async function loadCoachHome(input: {
     ((res.data ?? []) as Array<{ player: RosterPlayer | null }>).map((m) => m.player).filter((p): p is RosterPlayer => p !== null);
   const nameOf = fullName;
   const chatRead = Promise.resolve(
-    supabase.from('golf_conversations').select('id').eq('team_id', input.teamId).eq('is_team_chat', true).order('created_at', { ascending: true }).limit(1),
+    supabase.from('golf_conversations').select('id').eq('team_id', input.teamId).eq('is_team_channel', true).order('created_at', { ascending: true }).limit(1),
   );
   // The week waits for the roster's names only to label invitees.
   const weekRead = loadHomeWeek(supabase, {
@@ -473,6 +476,8 @@ export async function loadCoachHome(input: {
   });
   // P-14: the schedule changes, read beside the rest once the team's zone is known.
   const changesRead = loadHomeChanges(supabase, { teamId: input.teamId, tz: clockRead.then((c) => c.tz), now, coachId: input.coachId ?? null });
+  // HOME-C16: the class line starts with the rest and is waited for last, briefly: the page never opens later for it.
+  const classRead = loadHomeClassLine(supabase, input.teamId, clockRead.then((c) => c.day));
   const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes] = await Promise.all([
     readSpan('home.coach', 'clock', clockRead),
     readSpan('home.coach', 'roster', rosterRead),
@@ -486,6 +491,7 @@ export async function loadCoachHome(input: {
     readSpan('home.coach', 'queue', queueRead),
     readSpan('home.coach', 'changes', changesRead),
   ]);
+  const classLine = await readSpan('home.coach', 'class line', classLineInTime(classRead));
   if (teamRes.error) log('team', teamRes.error);
   // Home has no Message team action now; the read stays logged so a failing chat read is still seen.
   if (chatRes.error) log('team chat', chatRes.error);
@@ -591,6 +597,7 @@ export async function loadCoachHome(input: {
     brief,
     todayLabel,
     clock: { tz, day },
+    classLine,
     week: { ...wk.week, agenda: withWas(wk.week.agenda, changes.byEvent) },
     latestRounds: { rounds: latestRounds, recent: recentRounds, newestDay: latest.newestDay, error: roundsError, holesError },
     leaderboard: { rows, scorecards: seasonFull.length, rosterSize: roster.length, error: roundsError, ...(sgUnknown ? { sgBasisUnknown: true as const } : {}) },

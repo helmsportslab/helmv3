@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const scrub = vi.hoisted(() => vi.fn());
@@ -87,16 +87,16 @@ describe('P-4 mouse drag in the week', () => {
     expect(scrub.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['start', 'end']));
   });
 
-  it('Escape cancels and nothing moves', () => {
+  it('Escape cancels: the card glides home and nothing moves', async () => {
     const { block, onMove, container } = grid();
     down(block, x(2), y(9) + 10);
     moveTo(x(2), y(11));
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
-    expect(container.querySelector('.ch-dd-card')).toBeNull();
     up();
     expect(onMove).not.toHaveBeenCalled();
+    await waitFor(() => expect(container.querySelector('.ch-dd-card')).toBeNull());
   });
 
   it('the bottom grip stretches the end in quarters; Alt in 5 minutes; it never opens the event', () => {

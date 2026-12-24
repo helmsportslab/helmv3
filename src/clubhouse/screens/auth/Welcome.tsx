@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NotificationCategoryId } from '@/app/golf/actions/unified-notifications-model';
 import { isDashboardDestination, welcomeDestination, type ChWelcome, type ChWelcomeItem } from '../../data/welcome-shape';
 import { haptic } from '../../lib/haptics';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { useChMotionMode } from '../../lib/reduced-motion';
 import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -80,7 +80,8 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
   const router = useRouter();
   const stage = useWelcomeStage();
   const next = useQueryParam('next');
-  const reduced = useChReducedMotion();
+  const motion = useChMotionMode();
+  const reduced = motion !== 'full';
   const phone = useChPhone();
   const hour = useLocalHour();
   const sky = useSkyHour();
@@ -162,7 +163,7 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
   const spoken = word === null ? '' : named ? `${word}, ${data.name.status === 'named' ? data.name.display : ''}.` : `${word}.`;
   // P015-A1: the type flips with the real sky; the greeting above stays on the clock.
   const dark = sky !== null && isDarkSky(sky);
-  const custom: AuthCustom = { reduced };
+  const custom: AuthCustom = { reduced, fade: motion === 'fade' };
   const { news } = data;
 
   return (
@@ -207,7 +208,7 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
             ) : news.items.length > 0 ? (
               <ul>
                 {news.items.map((item, i) => (
-                  <Item key={item.id} item={item} custom={{ reduced, index: i }} />
+                  <Item key={item.id} item={item} custom={{ ...custom, index: i }} />
                 ))}
               </ul>
             ) : news.first ? (

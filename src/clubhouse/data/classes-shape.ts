@@ -1,5 +1,6 @@
 import { isClassEvent } from '@/lib/calendar/class-events';
-import { inferTermForImport, parseSemesterDates } from '@/lib/golf/semester';
+import { inferTermForImport, parseSemesterDates, termInProgress } from '@/lib/golf/semester';
+import { classWindow, type TeamTermDates } from '@/lib/golf/class-calendar';
 import type { ParsedClass } from '@/lib/utils/schedule-parser';
 import type { ChClock } from '../lib/clock-cookie';
 import { clockFromMinutes } from '../lib/clock-format';
@@ -76,22 +77,9 @@ export interface ChClass {
 // Names, days and times
 // ---------------------------------------------------------------------------
 
-/** A course code the way registrars print one: "STAT 201", "CS-101", "COMP 110.001", "ENGL 105W". */
-const CODE_RE = /^[A-Za-z&]{2,10}[\s.-]?\d{1,4}[A-Za-z.\d]{0,6}$/;
+import { parseClassName } from '@/lib/golf/class-name';
 
-/** `class_name` is stored as "CODE - Name". A name with no code-shaped first part is all name. */
-export function parseClassName(className: string): { code: string; name: string } {
-  const at = className.indexOf(' - ');
-  if (at > 0) {
-    const head = className.slice(0, at).trim();
-    const tail = className.slice(at + 3).trim();
-    // A registrar's department in words ("English and Creative Writing 101") is a code too: its first four letters and the number.
-    const worded = /^([A-Za-z]+)(?: [A-Za-z&]+)* (\d{3,4}[A-Za-z]?)$/.exec(head);
-    if (worded && worded[1]!.length > 4 && tail) return { code: `${worded[1]!.slice(0, 4).toUpperCase()} ${worded[2]}`, name: tail };
-    if (CODE_RE.test(head) && tail) return { code: head, name: tail };
-  }
-  return { code: '', name: className.trim() };
-}
+export { parseClassName };
 
 /** What is stored: "CODE - Name", or the name alone. */
 export const classNameOf = (code: string, name: string) => (code.trim() ? `${code.trim()} - ${name.trim()}` : name.trim());
@@ -249,6 +237,17 @@ export function classClashes(classes: readonly ChClass[], currentTerm = ''): ChC
   return out;
 }
 
+/** The clashes as the card reads them, each once: a doubled import makes the same line twice (L-071). Its length is the count, wherever one is shown. */
+export function clashLines(clashes: readonly ChClassClash[]): ChClassClash[] {
+  const seen = new Set<string>();
+  return clashes.filter((x) => {
+    const key = [[x.a.code || x.a.name, x.b.code || x.b.name].sort().join('+'), x.days.join(','), x.start, x.end].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function toChClass(row: ChClassRow, tone: ChTone): ChClass {
   const { code, name } = parseClassName(row.class_name);
   const place = cleanPlace(row.building, row.room);
@@ -315,7 +314,7 @@ export const joinList = (items: readonly string[]) => new Intl.ListFormat('en-US
 export interface ChTerm {
   /** "Fall 2026". */
   label: string;
-  /** Inclusive first and last day of the term window (`parseSemesterDates`, the window the calendar sync uses). */
+  /** Inclusive first and last day of the term window: the team's saved dates or the usual ones, as the calendar sync uses. */
   start: string;
   end: string;
   /** The week of the term today falls in (1-based), or null before it starts. */
@@ -325,20 +324,23 @@ export interface ChTerm {
   startsIn: number | null;
   /** How far through the term today is, 0 to 1. */
   progress: number;
+  /** The term a new class goes in: this one, or the coming one once this has under 21 days left (classes-01). */
+  forNew: string;
 }
 
 const DAY_MS = 86_400_000;
 
-/** The academic term in progress on `todayIso`, or the next one to begin. Same rule the importer uses. */
-export function termOn(todayIso: string): ChTerm | null {
-  const label = inferTermForImport(todayIso);
-  const window = label ? parseSemesterDates(label) : null;
+/** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
+export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = []): ChTerm | null {
+  const label = termInProgress(todayIso, tagged);
+  const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
   if (!label || !window) return null;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
   const sinceStart = Math.round((dateOf(todayIso).getTime() - dateOf(window.start).getTime()) / DAY_MS);
   const weeks = Math.ceil((span / DAY_MS + 1) / 7);
   return {
     label,
+    forNew: inferTermForImport(todayIso) ?? label,
     start: window.start,
     end: window.end,
     week: sinceStart < 0 ? null : Math.min(weeks, Math.floor(sinceStart / 7) + 1),
@@ -356,8 +358,39 @@ export const inTermLabel = (c: Pick<ChClass, 'semester'>, label: string, current
 /** In this term, or saved with no term. */
 export const inTerm = (c: Pick<ChClass, 'semester'>, term: Pick<ChTerm, 'label'>) => inTermLabel(c, term.label, term.label);
 
+/** The classes of this term, of terms that are over, and of the rest: a term still to come, or one whose name can't be read. */
+export function splitByTerm<T extends Pick<ChClass, 'semester'>>(classes: readonly T[], term: Pick<ChTerm, 'label' | 'start'>, teamTerms: readonly TeamTermDates[] = []): { now: T[]; past: T[]; later: T[] } {
+  const out = { now: [] as T[], past: [] as T[], later: [] as T[] };
+  for (const c of classes) {
+    if (inTerm(c, term)) out.now.push(c);
+    else if ((termWindow(c.semester ?? '', teamTerms)?.end ?? '9999') < term.start) out.past.push(c);
+    else out.later.push(c);
+  }
+  return out;
+}
+
 /** The last day of a class's own term (the calendar sync's window for it), or the current term's end when its label can't be read. */
-export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'end'>) => parseSemesterDates(semester || term.label)?.end ?? term.end;
+export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'end'>, teamTerms: readonly TeamTermDates[] = []) =>
+  classWindow(semester || term.label, { terms: [...teamTerms], breaks: [] })?.end ?? term.end;
+
+/** The days a term runs, the team's own when the coach saved them, or null when its name can't be read. */
+export const termWindow = (semester: string, teamTerms: readonly TeamTermDates[] = []) => classWindow(semester, { terms: [...teamTerms], breaks: [] });
+
+/** The class's term has begun and isn't over: some of its meetings may already have been held, so a change has a day it starts (CAL-C77). */
+export function termUnderWay(semester: string | null, term: Pick<ChTerm, 'label'>, todayIso: string, teamTerms: readonly TeamTermDates[] = []): boolean {
+  const own = termWindow(semester || term.label, teamTerms);
+  return !!own && own.start < todayIso && todayIso <= own.end;
+}
+
+/** Why these times can't be saved, in words that name the class, or null. Every save goes through it: the form's, and the import's. */
+export function timesFault(c: Pick<ChClassInput, 'code' | 'name' | 'start' | 'end'>): string | null {
+  const s = toMinutes(c.start);
+  const e = toMinutes(c.end);
+  const label = c.code.trim() || c.name.trim() || 'This class';
+  if (s != null && e != null && e <= s) return `${label} ends before it starts. Change its times and save again.`;
+  if ((s == null) !== (e == null)) return `${label} needs both a start and an end time.`;
+  return null;
+}
 
 /**
  * The first day to put a class on the calendar from, or undefined for the term's whole window. Like the current importer it is the Monday
@@ -682,18 +715,97 @@ export function checkDraft(d: ChClassDraft, others: readonly ChClass[], editingI
 export interface ChImportRow extends ChClassInput {
   key: string;
   color: string | null;
-  /** Why this row needs a look before it is imported, or null. */
-  look: string | null;
+  /** The player said it has no set days or times (online or arranged), so what is missing is an answer and not a gap. */
+  arranged?: boolean;
+  /** The schedule's end read as a morning time before the start, so it was moved twelve hours on (6:00 to 8:45 is 8:45 PM). Cleared once the row is edited. */
+  endMoved?: boolean;
+  /** The pasted line or lines it was read from, shown beside what was read. A picture has none. */
+  source?: string;
 }
 
-/** Why a parsed class needs a look, in plain words. */
-export function lookAt(p: Pick<ParsedClass, 'days' | 'start_time'>): string | null {
+/** What to check on a row before it is imported. One that `holds` keeps the import back until it is fixed, answered or removed. */
+export interface ChRowCheck {
+  text: string;
+  holds: boolean;
+}
+
+const LONG_CLASS_MIN = 4 * 60;
+const EARLY_CLASS_MIN = 7 * 60;
+
+/** What a class can't be saved without, in plain words: its days, its times in order, a name. Null when nothing is missing. */
+export function lookAt(p: Pick<ChImportRow, 'code' | 'name' | 'days' | 'start' | 'end' | 'arranged'>): string | null {
   const days = p.days.length > 0;
-  const time = !!toHHMM(p.start_time);
-  if (days && time) return null;
-  if (!days && time) return 'No meeting days found';
-  if (days) return 'No time found';
-  return 'No days or time found';
+  const s = toMinutes(p.start);
+  const e = toMinutes(p.end);
+  if (!p.code.trim() && !p.name.trim()) return 'No course name found';
+  if (s != null && e != null && e <= s) return 'Ends before it starts';
+  if (s != null && e == null) return 'No end time found';
+  if (s == null && e != null) return 'No start time found';
+  if (p.arranged) return null;
+  if (days && s != null) return null;
+  if (!days && s != null) return 'No meeting days found';
+  return days ? 'No time found' : 'No days or time found';
+}
+
+/** What the review says about each row, by key, beside the others it would be imported with. A row that reads as it should is not in it. */
+export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12'): Map<string, ChRowCheck> {
+  const out = new Map<string, ChRowCheck>();
+  const classes = rows.map(rowAsClass);
+  rows.forEach((r, i) => {
+    const missing = lookAt(r);
+    if (missing) {
+      out.set(r.key, { text: missing, holds: true });
+      return;
+    }
+    const s = toMinutes(r.start);
+    const e = toMinutes(r.end);
+    if (s == null || e == null) return;
+    const same = overlapsAmong(classes[i]!, classes.filter((c) => sameTerm(c.semester ?? '', r.semester)))[0];
+    const text = r.endMoved
+      ? `Ends at ${timeLabel(r.end, hours)}? The schedule didn’t say AM or PM`
+      : e - s > LONG_CLASS_MIN
+        ? 'Longer than 4 hours. Check the times'
+        : s < EARLY_CLASS_MIN
+          ? 'Starts before 7 AM. Check the time'
+          : same
+            ? `Same time as ${same.other.code || same.other.name}`
+            : null;
+    if (text) out.set(r.key, { text, holds: false });
+  });
+  return out;
+}
+
+/** The review's order: what holds the import, then what is worth a look, then the rest, each as the schedule had them. Set once, as the read lands, so a fixed row stays where it is. */
+export function reviewOrder(rows: readonly ChImportRow[]): ChImportRow[] {
+  const checks = checkRows(rows);
+  const rank = (r: ChImportRow) => (checks.get(r.key)?.holds ? 0 : checks.has(r.key) ? 1 : 2);
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+}
+
+/** A review row as the class form reads one. Its key stands in for the id it gets when it is saved. */
+export const rowAsClass = (r: ChImportRow): ChClass => ({
+  id: r.key,
+  code: r.code,
+  name: r.name,
+  instructor: r.instructor || null,
+  days: r.days,
+  start: r.start || null,
+  end: r.end || null,
+  building: r.building || null,
+  room: r.room || null,
+  location: null,
+  credits: r.credits,
+  semester: r.semester || null,
+  color: r.color,
+  notes: r.notes || null,
+  tone: 'mist',
+  createdAt: null,
+});
+
+/** The one term every row is in, or null when they differ. */
+export function rowsTerm(rows: readonly ChImportRow[]): string | null {
+  const first = rows[0]?.semester;
+  return first && rows.every((r) => sameTerm(r.semester, first)) ? first : null;
 }
 
 export function toImportRow(p: ParsedClass): ChImportRow {
@@ -701,21 +813,28 @@ export function toImportRow(p: ParsedClass): ChImportRow {
   const location = cleanRegistrarField(p.location);
   const place = cleanPlace(p.building, p.room);
   const building = place.building || (!place.room ? cleanPlace(location, '').building : '');
+  const start = toHHMM(p.start_time) ?? '';
+  const end = toHHMM(p.end_time) ?? '';
+  const s = toMinutes(start);
+  const e = toMinutes(end);
+  // "6:00-8:45" reads as 18:00 to 08:45: the start is taken for an evening and the end for a morning. An evening class ends in the evening.
+  const endMoved = s != null && e != null && e <= s && e < 12 * 60 && e + 12 * 60 > s;
   return {
     key: p.id,
     code,
-    name: p.course_name.trim() || code || 'Untitled class',
+    name: p.course_name.trim() || code,
     instructor: cleanInstructor(p.instructor),
     days: sortDays(p.days),
-    start: toHHMM(p.start_time) ?? '',
-    end: toHHMM(p.end_time) ?? '',
+    start,
+    end: endMoved ? toHHMM(`${Math.floor(e / 60) + 12}:${String(e % 60).padStart(2, '0')}`)! : end,
     building,
     room: place.room,
     credits: p.credits,
     semester: p.semester.trim(),
     notes: '',
     color: p.color ?? null,
-    look: lookAt(p),
+    ...(endMoved ? { endMoved } : {}),
+    ...(p.source ? { source: p.source } : {}),
   };
 }
 
@@ -726,12 +845,28 @@ export const importKey = (className: string, semester: string | null) => `${clas
 // The page
 // ---------------------------------------------------------------------------
 
+/**
+ * This term's classes that should be on the calendar and have no meeting there: they have days and times, a day of theirs
+ * is still to come before the term ends, and none of the term's class meetings carries their tag. A class added after its
+ * last meeting has nothing to put on the calendar, so it is never called missing.
+ */
+export function classesOffCalendar(classes: readonly ChClass[], onCalendar: ReadonlySet<string>, term: Pick<ChTerm, 'label' | 'start' | 'end'>, todayIso: string): string[] {
+  const first = todayIso < term.start ? term.start : addDays(todayIso, 1);
+  const left = new Set<string>();
+  for (let day = first, i = 0; day <= term.end && i < 7; day = addDays(day, 1), i += 1) left.add(dayToken(day));
+  return classes.filter((c) => inTerm(c, term) && !calendarGap(c) && c.days.some((d) => left.has(d)) && !onCalendar.has(c.id)).map((c) => c.id);
+}
+
 export interface ChClassesPage {
   /** Today in the team's zone, yyyy-mm-dd. */
   todayIso: string;
   term: ChTerm;
   classes: { list: ChClass[]; error: boolean };
+  /** This term's classes with no meeting on the calendar (`classesOffCalendar`). Absent when that couldn't be read: nothing is claimed. */
+  offCalendar?: string[];
   week: ChWeek;
+  /** The terms the coach has saved: a class ends with its own (classes-02). None saved, or not read: the usual dates. */
+  teamTerms?: TeamTermDates[];
   /** The team's zone and day, so a page left open reads again at the team's midnight. Used behind the lane's flag. */
   clock?: { tz: string; day: string };
 }

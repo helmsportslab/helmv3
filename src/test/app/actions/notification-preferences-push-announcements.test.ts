@@ -18,7 +18,8 @@ vi.mock('@/lib/supabase/server', () => ({
       update: (row: unknown) => {
         update(row);
         // The action asks for the written row back (`.select('id')`) to tell a save from a zero-row no-op.
-        return { eq: () => ({ select: async () => ({ data: [{ id: 'u1' }], error: null }) }) };
+        const chain = { eq: () => chain, is: () => chain, select: async () => ({ data: [{ id: 'u1' }], error: null }) };
+        return chain;
       },
     }),
   }),

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 
@@ -185,6 +185,11 @@ describe('Settings › Account › Privacy', () => {
     render(tree({ save, initial: 'granted' }));
     expect(screen.getByText('CoachHelm and Anthropic')).toBeTruthy();
     await press('Withdraw');
+    // It asks first, as the phone does (settings-61).
+    expect(save).not.toHaveBeenCalled();
+    const ask = screen.getByRole('dialog', { name: 'Withdraw permission?' });
+    expect(ask).toHaveAttribute('data-ch-code', 'CH-8515');
+    await act(async () => fireEvent.click(within(ask).getByRole('button', { name: 'Withdraw' })));
     expect(save).toHaveBeenCalledWith('declined');
     expect(screen.getByTestId('status').textContent).toBe('declined');
     await press('Send');

@@ -1,21 +1,22 @@
 /**
  * The Strokes ledger's view model (docs/clubhouse/team-stats-ledger SPEC 3 and 4): pure, so the copy and the rules are tested
  * without a render. Every figure is the page's own (`ChTeamStats`); nothing here invents one. Strokes gained is against the
- * team's Tour (PGA Tour or LPGA Tour), never D1 or college.
+ * team's Tour (the women's Tour baseline for a women's team), never D1 or college.
  */
 import type { ChFigure, ChTeamStats } from '../../../data/stats-team';
 import { LEGS_LIST as LEGS } from '../legs';
-import type { ChSgTour } from '../../../lib/sg';
+import { sgBaseline, type ChSgTour } from '../../../lib/sg';
 import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
+import { MIN_SG_ROUNDS } from '../../../lib/stat-definitions';
 import { deltaTone, SIGNAL_Z, WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
 import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
 
 export type LedgerTone = 'gain' | 'loss' | 'flat';
 
-/** The baseline chip: "vs PGA Tour", "vs LPGA Tour"; a tour the page could not read claims neither (CH-4210). */
+/** The baseline chip, in the shared helper's words: a tour the page could not read claims neither (CH-4210). */
 export function tourChip(tour: ChSgTour): string {
-  return tour === 'pga' ? 'vs PGA Tour' : tour === 'lpga' ? 'vs LPGA Tour' : 'vs the baseline';
+  return sgBaseline(tour).vs;
 }
 
 /** The Tour line's label on the chart and the ledger ("Tour pro"); a tour the page could not read is "Baseline". */
@@ -161,8 +162,17 @@ export function footnotes(data: Pick<ChTeamStats, 'sgMix' | 'eventsError' | 'tea
   return out;
 }
 
-/** The coverage line under the hero: "79 of 89 rounds shot-tracked", from the page's own counts. Null when nothing says it. */
-export function coverageLine(data: Pick<ChTeamStats, 'sgMix' | 'sgRounds' | 'roundCount'>): string | null {
+/**
+ * The coverage line under the hero. The team figure counts players, each with three rounds with shots, so while anyone is short it
+ * says who is in it ("From 5 of 7 players. 2 need 3 rounds with shots"); with everyone in, "79 of 89 rounds shot-tracked". Null when
+ * nothing says it.
+ */
+export function coverageLine(data: Pick<ChTeamStats, 'sgMix' | 'sgRounds' | 'roundCount' | 'sgPlayers'>): string | null {
+  const who = data.sgPlayers;
+  if (who && who.of > who.counted) {
+    const short = who.of - who.counted;
+    return `From ${who.counted} of ${plural(who.of, 'player')}. ${short} ${short === 1 ? 'needs' : 'need'} ${plural(MIN_SG_ROUNDS, 'round')} with shots`;
+  }
   const mix = data.sgMix;
   if (mix && !mix.unknown) {
     const n = mix.measured;

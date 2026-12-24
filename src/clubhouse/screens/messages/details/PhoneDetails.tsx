@@ -18,6 +18,7 @@ import { CalendarPlus, ChevronRight } from 'lucide-react';
 import { InlineNotice } from '../../../ui/Notices';
 import { Skeleton } from '../../../ui/States';
 import { muteLabel } from './mute-label';
+import { useGroupAdmin, ReturnedMembers } from './group-admin';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
 import { LeaveGroupModal, AddMembersModal, RemoveMemberModal } from './group-modals';
 
@@ -42,6 +43,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
   const [leaving, setLeaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ChMember | null>(null);
+  const admin = useGroupAdmin(api, conv);
   const titleId = `ch-msp-details-${conv.id}`;
   const mine = conv.creatorId === api.viewer.userId;
   const other = !conv.group ? personOf(api, conv.memberIds[0] ?? "") : undefined;
@@ -71,6 +73,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
               <p className="ch-num">
                 {detailsLine(conv, api.teamName, muted)}
               </p>
+              {admin.buttons}
               <QuickActions
                   api={api}
                   conv={conv}
@@ -95,7 +98,8 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
             )}
 
             <>
-                {conv.group && <MembersCard api={api} conv={conv} onMessage={(id) => void message(id)} onRemove={mine && api.removeMember ? setRemoving : undefined} />}
+                <ReturnedMembers api={api} conv={conv} />
+                {conv.group && <MembersCard api={api} conv={conv} onMessage={(id) => void message(id)} onRemove={mine && !conv.channel && api.removeMember ? setRemoving : undefined} />}
               </>
 
             <PhotosAndFiles api={api} conv={conv} />
@@ -139,9 +143,10 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
         </SectionBoundary>
       </div>
       {muteV2.choosing && <MuteMenu anchor={muteV2.anchor} onPick={(h) => void muteV2.setMute(true, h)} onClose={() => muteV2.setChoosing(false)} />}
+      {admin.sheets}
       <LeaveGroupModal api={api} conv={conv} open={leaving} onClose={() => setLeaving(false)} onLeft={() => {}} />
       {mine && conv.group && <AddMembersModal api={api} conv={conv} open={adding} onClose={() => setAdding(false)} />}
-      {mine && conv.group && api.removeMember && <RemoveMemberModal api={api} conv={conv} member={removing} onClose={() => setRemoving(null)} />}
+      {mine && conv.group && !conv.channel && api.removeMember && <RemoveMemberModal api={api} conv={conv} member={removing} onClose={() => setRemoving(null)} />}
     </PhoneScreen>
   );
 }

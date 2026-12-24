@@ -101,6 +101,7 @@ export function RoundEntrySkeleton() {
               <div className="ch-rsu-field">
                 <span>Round type</span>
                 <Well options={3} />
+                <span className="ch-rsu-field__hint">Practice rounds are not in your scoring average.</span>
               </div>
               <div className="ch-rsu-2">
                 <div className="ch-rsu-field">
