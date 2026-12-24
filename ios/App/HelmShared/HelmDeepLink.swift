@@ -71,6 +71,13 @@ enum HelmDeepLink {
         return !segments.contains { $0 == "." || $0 == ".." || $0.contains("%2e") || $0.contains("%2f") }
     }
 
+    /// The path as an https link on the app's own site: the app opens it like any universal link, with no URL scheme
+    /// to register.
+    static func webURL(_ path: String) -> URL {
+        let safe = isSafePath(path) ? path : Path.dashboard
+        return URL(string: "https://helmsportslabs.com\(safe)") ?? URL(fileURLWithPath: "/")
+    }
+
     static func url(_ path: String, source: Source) -> URL {
         let safe = isSafePath(path) ? path : Path.dashboard
         let encodedPath =

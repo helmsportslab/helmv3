@@ -79,12 +79,17 @@ final class HelmLiveActivityController {
     }
 
     /// `live.end`. A posted round stays an hour so the player sees "Posted"; a round ended without posting stays as
-    /// long as the system allows, because it still has an onward action; a final team board stays two hours.
+    /// long as the system allows, because it still has an onward action; a final team board stays two hours. A round
+    /// ended with no final state (discarded, or the person signed out) leaves at once.
     func end(id: String, final payload: HelmLiveActivityPayload?) async throws {
         if let activity = Activity<HelmRoundAttributes>.activities.first(where: { $0.id == id }) {
             let state = try payload?.roundState()
             let policy: ActivityUIDismissalPolicy =
-                state?.phase == .posted ? .after(Date().addingTimeInterval(Linger.posted)) : .default
+                switch state?.phase {
+                case nil: .immediate
+                case .posted: .after(Date().addingTimeInterval(Linger.posted))
+                default: .default
+                }
             await activity.end(state.map(Self.content), dismissalPolicy: policy)
             return
         }

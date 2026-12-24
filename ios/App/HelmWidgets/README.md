@@ -1,47 +1,58 @@
-# HelmWidgets: Live Activities, the Up Next widget, and App Shortcuts
+# HelmWidgets: the round on the Lock Screen, and widget sources kept for later
 
-Status: **sources only.** There is no widget extension target yet (the owner's call). Everything here typechecks
-against the iOS 27.2 SDK, and the pure logic runs under a macOS check harness, but none of it is in
-`App.xcodeproj` until the target is created (steps below). Nothing under `ios/App/App/**` was changed.
+Status (2026-12-23): **no widget extension target yet, so nothing in this folder is in the app.** Creating the target
+needs Xcode (steps below). Already in the app without it: the App Shortcuts, "Continue my round" among them
+(`ios/App/App/App.swift`), and the notification buttons (`AppDelegate.swift`). Already on the web: the driver for the
+Lock Screen card (`src/lib/native/live-round.ts`), which does nothing until the app announces `liveActivityV1`.
 
-| Surface | Who | Where it shows |
+| Surface | Who | State |
 |---|---|---|
-| **Your round** Live Activity | Player keeping score | Lock Screen, banner, Dynamic Island (compact, minimal, expanded), StandBy |
-| **Team live** Live Activity | Coach on qualifier or tournament day | Same |
-| **Up Next** widget | Everyone | Home Screen small and medium; Lock Screen rectangular, circular, inline |
-| **App Shortcuts** | Everyone (two are for coaches) | Spotlight, Siri, Shortcuts, Action button |
+| **Your round** Live Activity | Player keeping score | Sources, web driver and `HelmLiveBridge` ready; needs the target |
+| **Team live** Live Activity | Coach on qualifier or tournament day | Sources only, not in the bundle; nothing on the web drives it |
+| **Up Next** widget | Everyone | Sources only, not in the bundle; needs a web snapshot writer and an App Group |
 
 Floors: the extension is designed for **iOS 17.0**, with iOS 18 (live countdown text) and iOS 27
 (`isDynamicIslandLimitedInWidth`) refinements behind `#available`. The app target stays at iOS 16.0; the app-side
 files below compile there, with ActivityKit calls gated at 16.2.
 
-## Files and target membership
+## Creating the target (the round card only)
 
-| File | App | HelmWidgets | What it is |
-|---|:-:|:-:|---|
-| `HelmShared/HelmScoring.swift` | yes | yes | To-par text (`−2`, `E`, `+3`, true minus sign), spoken forms, score marks, the 25-minute stale rule |
-| `HelmShared/HelmWireDate.swift` | yes | yes | The one ISO 8601 parser for every wire (JS `toISOString()` with or without milliseconds) |
-| `HelmShared/HelmActivityAttributes.swift` | yes | yes | `HelmRoundAttributes`, `HelmTeamLiveAttributes` and their `ContentState`s (each well under 4 KB) |
-| `HelmShared/HelmLiveActivityPayload.swift` | yes | yes | Decodes the bridge's `LiveActivityState` and maps `values` to the typed state; size budget check |
-| `HelmShared/HelmDeepLink.swift` | yes | yes | `helm://open?path=…&source=…` builder and parser, path safety gate, route constants |
-| `HelmShared/HelmUpNextSnapshot.swift` | yes | yes | The Up Next JSON contract and the App Group file store |
-| `HelmShared/AppOnly/HelmAppShortcuts.swift` | yes | **no** | Seven `AppIntent`s, the `AppShortcutsProvider`, `HelmRoute` (iOS 16-safe) |
-| `HelmShared/AppOnly/HelmLiveActivityController.swift` | yes | **no** | `live.start/update/end` and `snapshot.write` handlers (ActivityKit requests, timeline reloads) |
-| `HelmWidgets/HelmWidgetsBundle.swift` | | yes | `@main` bundle: Up Next, Your round, Team live |
-| `HelmWidgets/Design/HelmSurfaceStyle.swift` | | yes | Palette (asset names), the motion vocabulary, the Reduce Motion and Always-On gate, island appearance |
-| `HelmWidgets/Design/ToParText.swift` | | yes | The to-par numeral in five sizes, rolling digits, spoken label |
-| `HelmWidgets/Design/ScoreMarks.swift` | | yes | Scorecard marks (circle, double circle, square, double square) and the five-hole strip |
-| `HelmWidgets/LiveActivities/RoundLiveActivity.swift` | | yes | Your round: Lock Screen card and every Dynamic Island presentation |
-| `HelmWidgets/LiveActivities/TeamLiveActivity.swift` | | yes | Team live: Lock Screen board and every Dynamic Island presentation |
-| `HelmWidgets/UpNext/UpNextWidget.swift` | | yes | Widget configuration, family switch, container background |
-| `HelmWidgets/UpNext/UpNextTimeline.swift` | | yes | Entry states, the timeline planner (pure), the provider |
-| `HelmWidgets/UpNext/UpNextHomeViews.swift` | | yes | systemSmall, systemMedium, the non-event states, event vocabulary |
-| `HelmWidgets/UpNext/UpNextAccessoryViews.swift` | | yes | accessoryRectangular, accessoryCircular, accessoryInline |
-| `HelmWidgets/Previews/*.swift` | | yes | Preview fixtures and every state, family and hard configuration |
-| `HelmWidgets/Assets.xcassets` | | yes | Colour sets (table below) |
-| `HelmWidgets/Info.plist` | | yes | `NSExtensionPointIdentifier = com.apple.widgetkit-extension` |
-| `HelmWidgets/HelmWidgets.entitlements` | | yes | App Group `group.com.helmsportslabs.golfhelm` |
-| `HelmWidgets/Checks/HelmWidgetsChecks.swift` | **no** | **no** | Behaviour checks, compiled out unless `HELM_CHECKS` is set; exclude it from membership anyway |
+1. Xcode: File > New > Target > **Widget Extension**. Product name `HelmWidgets`, bundle ID
+   `com.helmsportslabs.golfhelm.HelmWidgets`, **Include Live Activity** on, Configuration App Intent off, embed in App.
+2. Delete the template's Swift files, assets and Info.plist. Add to the HelmWidgets target: `HelmWidgetsBundle.swift`,
+   `Design/*`, `LiveActivities/*`, `UpNext/*`, `Assets.xcassets`. Leave out `Checks/` and `README.md`.
+3. Build settings: `IPHONEOS_DEPLOYMENT_TARGET = 17.0`, `INFOPLIST_FILE = HelmWidgets/Info.plist`,
+   `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor`, `SWIFT_VERSION` as the app,
+   `GENERATE_INFOPLIST_FILE = YES`. **No entitlements file:** the round card needs no App Group.
+4. `HelmShared/*.swift` goes in both targets. `HelmShared/AppOnly/HelmLiveActivityController.swift` and
+   `HelmLiveBridge.swift` go in App only. **Do not add `HelmAppShortcuts.swift`:** `App.swift` has the shortcuts, and
+   an app may have one provider.
+5. App target Info.plist: `NSSupportsLiveActivities = YES` (no frequent-updates key: there is no push to the card).
+6. `GolfBridgeViewController.swift`: in `handleBridge`, pass `live.start`, `live.update` and `live.end` to
+   `HelmLiveBridge.handle(method:params:)` (iOS 16.2, main actor) and reply with its result; add
+   `HelmLiveBridge.capability` to `HelmShellCapabilities.current()` behind the same availability check.
+
+Signing on a real iPhone then needs the new App ID `com.helmsportslabs.golfhelm.HelmWidgets`.
+
+Card taps are `https://helmsportslabs.com/golf/...` links (`HelmDeepLink.webURL`), which the app already routes; no
+URL scheme to register.
+
+The Up Next widget, when it is built, also needs the App Group `group.com.helmsportslabs.golfhelm` on both targets
+(`HelmWidgets.entitlements` here, plus `App.entitlements`).
+
+## Files
+
+| File | Target | What it is |
+|---|---|---|
+| `HelmShared/HelmScoring.swift` | both | To-par text, spoken forms, score marks, the 25-minute stale rule |
+| `HelmShared/HelmWireDate.swift` | both | The one ISO 8601 parser for every wire |
+| `HelmShared/HelmActivityAttributes.swift` | both | `HelmRoundAttributes`, `HelmTeamLiveAttributes` and their states (each under 4 KB) |
+| `HelmShared/HelmLiveActivityPayload.swift` | both | Decodes the bridge's `LiveActivityState`; size budget check |
+| `HelmShared/HelmDeepLink.swift` | both | The path gate and route constants; `webURL` for card taps |
+| `HelmShared/HelmUpNextSnapshot.swift` | both | The Up Next JSON contract and the App Group file store |
+| `HelmShared/AppOnly/HelmLiveActivityController.swift` | App | ActivityKit start, update, end; widget snapshot writes |
+| `HelmShared/AppOnly/HelmLiveBridge.swift` | App | `live.*` bridge methods |
+| `HelmShared/AppOnly/HelmAppShortcuts.swift` | none | Superseded by `App.swift`; do not add |
 
 ## Colour assets
 
@@ -75,41 +86,6 @@ Tinted and clear Home Screens and the Lock Screen's vibrant mode drop hue entire
 accent elements (kind label, glyphs, action line) as the tinted group, and hierarchy comes from weight and
 `.secondary`, never from colour alone. Score marks are shapes (circle, double circle, square, double square), so a
 birdie still reads in monochrome.
-
-## What the host app needs (for whoever owns `ios/App/App` when this is approved)
-
-**Info.plist (App target):**
-
-| Key | Value | Why |
-|---|---|---|
-| `NSSupportsLiveActivities` | `YES` | Required for `Activity.request` |
-| `NSSupportsLiveActivitiesFrequentUpdates` | **leave out** | Only for push-driven activities that need a higher push budget. v1 updates from the app with no push, so asking for it would be wrong. Add it if push updates land and the per-hole cadence needs it |
-| `INAlternativeAppNames` | `[{INAlternativeAppName: "Helm"}, {INAlternativeAppName: "GolfHelm"}]` | The display name is "Helm Sports Labs"; this lets "Start a round in Helm" match. At most three entries per localization |
-| `CFBundleURLTypes` | one entry, scheme `helm`, role Viewer | Widget, Live Activity and intent taps arrive as `helm://open?path=…`. The app has no URL scheme today |
-
-**Entitlements:** the App Group `group.com.helmsportslabs.golfhelm` on **both** the App and HelmWidgets targets
-(add it to `App.entitlements`; create the group in the developer portal for team `MK49MSX29G`). The group ID is an
-assumption; if you pick another, change `HelmSnapshotStore.appGroup` and both entitlements.
-
-**Wiring (SceneDelegate and the bridge view controller):**
-
-1. `scene(_:openURLContexts:)` and, on cold launch, `connectionOptions.urlContexts`: pass each URL to
-   `HelmDeepLink.route(from:)`. A non-nil result navigates the web view to that same-origin path and emits the
-   bridge event `link.opened { route: path, source }` (the bridge type already has this event and these sources).
-   A nil result is ignored: the parser already refused it.
-2. Make the bridge view controller conform to `HelmRouting` (`func open(_ path: String)`), set
-   `HelmRoute.router = self` once the web view exists, then call `HelmRoute.takePendingPath()` and open it. App
-   Shortcuts can run before the web view loads; `HelmRoute` holds the path until then.
-3. Bridge methods: `live.start` decodes `HelmLiveActivityPayload` and returns
-   `{ id: try await HelmLiveActivityController.shared.start(payload) }`; `live.update` and `live.end` call
-   `update(id:_:)` and `end(id:final:)`; `snapshot.write` calls
-   `HelmWidgetSnapshots.write(json, key:, reloadTimelines:)`. Answer `ControllerError.disabled` as a soft
-   "Live Activities are off" result, never as an error toast.
-4. The web type `LiveActivityState.kind` needs `'teamLive'` added (`'round' | 'game' | 'teamLive'`). `'game'`
-   (BaseballHelm) is refused with `unsupportedKind` until it has a design.
-5. The golf sign-in page reads no return path today (`src/app/golf/(auth)/login/page.tsx`). The signed-out widget
-   sends `/golf/login?next=/golf/dashboard/calendar` anyway; it is inert until sign-in honours `next`, at which point
-   signing in from the widget lands on the calendar instead of the dashboard.
 
 ## Wire contracts
 
@@ -157,24 +133,6 @@ island, which only shows on an unlocked phone, keeps it), and names are `.privac
 widget says "Schedule out of date" rather than claim an empty week it never saw. Write it on sign-in, sign-out
 (`session: 'signedOut'`, empty events), after any calendar change, and on foreground at most every 15 minutes.
 Unknown event kinds read as `other`; a `route` that fails the path gate falls back to the calendar.
-
-## Creating the target in Xcode (when approved)
-
-1. File > New > Target > **Widget Extension**. Product name `HelmWidgets`; bundle ID
-   `com.helmsportslabs.golfhelm.HelmWidgets`; check **Include Live Activity**; uncheck Include Configuration App
-   Intent. Embed in App.
-2. Delete the template's Swift files, asset catalog and Info.plist. Point the target at this folder: add
-   `ios/App/HelmWidgets` (a folder reference or synchronized group is fine; exclude `Checks/` and `README.md`).
-3. Build settings: `IPHONEOS_DEPLOYMENT_TARGET = 17.0`, `INFOPLIST_FILE = HelmWidgets/Info.plist`,
-   `CODE_SIGN_ENTITLEMENTS = HelmWidgets/HelmWidgets.entitlements`, `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
-   AccentColor`, `SWIFT_VERSION` matching the app. Keep `GENERATE_INFOPLIST_FILE = YES` so the display name and
-   version keys are filled in.
-4. Add `HelmShared/*.swift` (not `AppOnly/`) to HelmWidgets; add `HelmShared/*.swift` **and** `HelmShared/AppOnly/*`
-   to App. A shared source folder, not a framework: the extension stays small and launches fast.
-5. Add the App Group capability to both targets and the host Info.plist keys above. Then build both schemes and open
-   the previews in `Previews/` (every state and family is there).
-6. Not yet: `supplementalActivityFamilies([.small])` (Apple Watch and CarPlay Live Activity presentations) needs an
-   iOS 18 extension floor, because `Widget.body` cannot branch on availability. Revisit when the floor moves.
 
 ## Verification run on 2026-12-16 (Xcode 27.2, iOS 27.2 SDK)
 

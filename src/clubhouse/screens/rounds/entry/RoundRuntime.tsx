@@ -25,6 +25,7 @@ import { ReloadBanner, RoundErrorBanner } from './ReloadBanner';
 import { QUALIFIER_CLOSED_REASON, SaveAsPracticeSheet } from './SaveAsPracticeSheet';
 import { cardHoles, outcomeOf, postedScore, recoveryFacts, summaryHoles, type ChRecovery, type ChRoundSession } from './session';
 import { useEntryFailureToast } from './failures';
+import { useLiveRound } from './use-live-round';
 import { SETUP_READ_PORTS } from './setup-reads';
 import '../../../styles/rounds-track.css';
 import { fetchAhead, invalidatePrefetchTabs } from '../../../shell/use-prefetch-tabs';
@@ -106,6 +107,11 @@ export function RoundRuntime({
   const failToast = useEntryFailureToast();
   const s = useRef(session);
   s.current = session;
+  // The iPhone's Lock Screen card for this round (nothing on the web or a build without it). Read through a ref, like
+  // the session: a toast's Retry keeps the closure it was made with.
+  const lockCard = useLiveRound(session, sharing?.roundId ?? null);
+  const live = useRef(lockCard);
+  live.current = lockCard;
 
   const [sheet, setSheet] = useState<'exit' | 'card' | null>(null);
   const [running, setRunning] = useState<Running>(null);
@@ -153,7 +159,9 @@ export function RoundRuntime({
       try {
         const out = outcomeOf(await capture(() => (via === 'closed' ? s.current.submitSaveAndExit() : s.current.saveForLater())));
         if (out.conflict) return { success: false, error: 'conflict' };
-        return out.failed ? { success: false, error: out.reason } : { success: true };
+        if (out.failed) return { success: false, error: out.reason };
+        live.current.savedForLater();
+        return { success: true };
       } finally {
         saving.current = false;
       }
@@ -191,6 +199,7 @@ export function RoundRuntime({
         return { success: false, error: out.reason, data: { via } };
       }
       // The engine leaves the screen when a discard works. A failure it reports only as `error` comes later.
+      live.current.discarded();
       return { success: true, data: { pending: true } };
     },
     () => ({ done: '', failed: `Couldn’t discard the round at ${course}`, hint: 'It is still saved. Try again, or keep playing.', code: 'CH-11011', offline: () => s.current.offline() }),
@@ -365,7 +374,7 @@ export function RoundRuntime({
         startHole={session.startHole}
         initialShots={session.activeHoleShots}
         initialShotNumber={session.activeShotNumber}
-        onHoleComplete={session.onHoleComplete}
+        onHoleComplete={lockCard.onHoleComplete}
         onHoleStatsUpdate={session.onHoleStatsUpdate}
         onSaveShot={session.onSaveShot}
         onExit={() => setSheet('exit')}

@@ -1,3 +1,4 @@
+import { endLiveRound } from '@/lib/native/live-round';
 import { forgetOpenRound } from '@/lib/native/open-round';
 
 /**
@@ -21,7 +22,8 @@ import { forgetOpenRound } from '@/lib/native/open-round';
  * mid-delete.
  *
  * The iPhone app's note of the open round (src/lib/native/open-round.ts) goes at the same time, so the next person's
- * offline page never names the last person's course.
+ * offline page never names the last person's course, and its Lock Screen card
+ * (src/lib/native/live-round.ts) leaves too.
  */
 export const PRIVATE_CACHE_CLEAR_WAIT_MS = 1000;
 
@@ -35,7 +37,7 @@ export async function clearPrivateServiceWorkerCaches(): Promise<void> {
     const keys = await caches.keys();
     await Promise.all(keys.filter(isPrivateServiceWorkerCache).map((k) => caches.delete(k)));
   };
-  const clear = Promise.all([forgetOpenRound(), dropCaches().catch(() => undefined)]);
+  const clear = Promise.all([forgetOpenRound(), endLiveRound(), dropCaches().catch(() => undefined)]);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wait = new Promise<void>((done) => {
     timer = setTimeout(done, PRIVATE_CACHE_CLEAR_WAIT_MS);

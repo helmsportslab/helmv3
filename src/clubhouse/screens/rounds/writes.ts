@@ -1,6 +1,7 @@
 'use client';
 
 import { deleteInProgressRound } from '@/app/golf/actions/round-partial';
+import { endLiveRound } from '@/lib/native/live-round';
 import { forgetOpenRound } from '@/lib/native/open-round';
 import { deleteOfflineRound } from '@/lib/offline/indexed-db';
 import { clearEmergencySave, markRoundDiscarded } from '@/lib/utils/emergency-save';
@@ -28,6 +29,7 @@ export const LIVE_ROUNDS_WRITES: ChRoundsWrites = {
       markRoundDiscarded(roundId, playerId);
       // The iPhone app's no-signal page would go on saying this round is saved.
       void forgetOpenRound();
+      void endLiveRound({ roundId });
       // The discard mark above keeps the queue from syncing it back, so a copy left in the queue is reported, not fatal.
       void Promise.resolve()
         .then(() => deleteOfflineRound(roundId))

@@ -17,7 +17,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 vi.mock('../track', () => ({ chReport: () => {} }));
 const shellClear = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('@/lib/native/helm-shell', () => ({ clearShellForSignOut: shellClear }));
+vi.mock('@/lib/native/helm-shell', () => ({ clearShellForSignOut: shellClear, hasShellCapability: () => false }));
 const sends = vi.hoisted(() => ({ drain: vi.fn(), score: vi.fn(), own: vi.fn() }));
 vi.mock('@/hooks/golf/use-golf-messages', () => ({ drainMessageOutbox: sends.drain }));
 vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: sends.score }));

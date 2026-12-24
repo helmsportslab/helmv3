@@ -129,13 +129,14 @@ struct RoundStatusLabel: View {
 }
 
 enum RoundLinks {
-    /// A posted round opens its card; anything else opens the scorecard where it can be continued or posted.
+    /// A posted round opens its card; anything else opens the scorecard where it can be continued or posted. An https
+    /// link, so the app opens it as it does a tapped universal link (App.swift, then DeepLinks.tsx).
     static func url(_ attributes: HelmRoundAttributes, _ state: HelmRoundAttributes.ContentState) -> URL {
         let path =
             state.phase == .posted
             ? HelmDeepLink.Path.round(attributes.roundId)
             : HelmDeepLink.Path.continueRound(attributes.roundId)
-        return HelmDeepLink.url(path, source: .widget)
+        return HelmDeepLink.webURL(path)
     }
 }
 
