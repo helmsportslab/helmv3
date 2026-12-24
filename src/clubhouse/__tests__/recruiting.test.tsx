@@ -610,7 +610,75 @@ describe('Recruiting · desktop', () => {
     await waitFor(() => expect(document.activeElement?.id).toMatch(/-email$/));
     await user.click(within(dlg()).getByRole('button', { name: 'Cancel' }));
     await user.click(within(code('CH-14304') as HTMLElement).getByRole('button', { name: 'Add a note' }));
-    await waitFor(() => expect(document.activeElement?.id).toMatch(/-notes$/));
+    // REC-C4: a note is written on the page itself, not in the whole form.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'New note on Owen Park' })));
+    expect(dlg()).toBeNull();
+  });
+
+  describe('adding a note (REC-C4)', () => {
+    const mason = PREVIEW_RECRUITING.prospects.find((p) => p.name === 'Mason Reilly')!;
+    const add = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+      const p = panel('Mason Reilly');
+      await user.click(within(p).getByRole('button', { name: 'Add note' }));
+      await user.type(within(p).getByRole('textbox', { name: 'New note on Mason Reilly' }), text);
+      await user.click(within(p).getByRole('button', { name: 'Save note' }));
+      await waitFor(() => expect(within(p).queryByRole('textbox')).toBeNull());
+    };
+
+    it('two notes give two dated, named lines, and leave what was there as it was', async () => {
+      const user = userEvent.setup();
+      const { w } = wrap({ ...PREVIEW_RECRUITING, coachName: 'Sam Reed' });
+      expect(mason.notes).toBeTruthy();
+      await add(user, 'Spoke to his dad.');
+      await add(user, 'Visit set.');
+      const calls = w.update.mock.calls as unknown as Array<[string, { notes: string }, { notes: string | null }]>;
+      const [first, second] = calls;
+      expect(first![1].notes).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4} · Sam Reed: Spoke to his dad\.\n\n/);
+      expect(first![1].notes.endsWith(mason.notes!)).toBe(true);
+      expect(first![2]).toEqual({ notes: mason.notes });
+      expect(second![1].notes).toMatch(/ · Sam Reed: Visit set\.\n\n/);
+      expect(second![1].notes.endsWith(first![1].notes)).toBe(true);
+      expect(panel('Mason Reilly').querySelector('.ch-rec-notes')!.textContent).toBe(second![1].notes);
+    });
+
+    it('another coach’s note saved in between is kept: this one goes on top of it', async () => {
+      const user = userEvent.setup();
+      const w = fakeWrites();
+      const now = { id: mason.id, first_name: 'Mason', last_name: 'Reilly', status: 'recruiting', notes: 'Written by somebody else', created_at: '2026-09-01T00:00:00Z', updated_at: '2026-10-01T00:00:00Z' };
+      w.update.mockImplementationOnce((() => Promise.resolve({ success: false, error: 'This prospect changed since you opened them', data: { recruit: now, clash: ['notes'] } })) as never);
+      wrap({ ...PREVIEW_RECRUITING, coachName: 'Sam Reed' }, w);
+      await add(user, 'Called him.');
+      const last = w.update.mock.calls.at(-1) as unknown as [string, { notes: string }, { notes: string }];
+      expect(w.update).toHaveBeenCalledTimes(2);
+      expect(last[1].notes).toMatch(/Sam Reed: Called him\.\n\nWritten by somebody else$/);
+      expect(last[2]).toEqual({ notes: 'Written by somebody else' });
+    });
+
+    it('a refused save keeps what was typed', async () => {
+      const user = userEvent.setup();
+      const w = fakeWrites();
+      w.update.mockImplementation(() => fail('Failed to update recruit'));
+      wrap(PREVIEW_RECRUITING, w);
+      const p = panel('Mason Reilly');
+      await user.click(within(p).getByRole('button', { name: 'Add note' }));
+      await user.type(within(p).getByRole('textbox', { name: 'New note on Mason Reilly' }), 'Keep me');
+      await user.click(within(p).getByRole('button', { name: 'Save note' }));
+      await waitFor(() => expect(w.update).toHaveBeenCalled());
+      await screen.findByText('Couldn’t add the note to Mason Reilly');
+      expect((within(p).getByRole('textbox', { name: 'New note on Mason Reilly' }) as HTMLTextAreaElement).value).toBe('Keep me');
+    });
+
+    it('after Call, the page offers to log it, starting the note', async () => {
+      const user = userEvent.setup();
+      wrap();
+      const p = panel('Mason Reilly');
+      expect(within(p).queryByRole('button', { name: 'Log this call' })).toBeNull();
+      const call = within(p).getByRole('link', { name: /\(555\) 010-4418/ });
+      call.addEventListener('click', (e) => e.preventDefault());
+      await user.click(call);
+      await user.click(within(p).getByRole('button', { name: 'Log this call' }));
+      expect((within(p).getByRole('textbox', { name: 'New note on Mason Reilly' }) as HTMLTextAreaElement).value).toBe('Called. ');
+    });
   });
 
   it('CH-14805 Email and Call are plain mailto: and tel: links: nothing is sent from GolfHelm', () => {
@@ -1425,6 +1493,21 @@ describe('Recruiting · phone', () => {
     expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call · Oct 28');
     expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
     expect(plate('Hannah Duarte')).toBeNull();
+  });
+
+  it('REC-C6 under every other sort the steps still show, quiet when far off or with no day, and the count says how many are due', () => {
+    const w = { ...fakeWrites(), nextStepWrites: true };
+    for (const sort of ['updated', 'name', 'class'] as const) {
+      const r = wrap(PREVIEW_RECRUITING_NEXT, w, { sort });
+      const plate = (name: string) => within(screen.getByRole('list')).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
+      expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
+      expect(plate('Owen Park')?.className).toContain('is-quiet');
+      expect(plate('Caleb Nguyen')?.className).toContain('is-quiet');
+      expect(plate('Lila Brennan')?.className).toContain('is-late');
+      expect(plate('Mason Reilly')?.className).not.toContain('is-quiet');
+      expect(document.querySelector('.ch-recm-count > span')?.textContent).toBe('8 prospects · 2 steps due');
+      r.unmount();
+    }
   });
 });
 

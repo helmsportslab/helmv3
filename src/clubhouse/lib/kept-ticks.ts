@@ -8,8 +8,8 @@ import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
  * promise as `kept-scores.ts`: kept under the signed-in person, replaced by a newer tick for the same line, sent when the
  * connection is back, and a refusal comes back as one instead of vanishing. One that waited more than a week no longer sends
  * by itself, and it is never dropped unsaid: it stays until that person sends or deletes it (`stale`, the WaitingScores card)
- * or marks the line again. A sign-out sweeps them with the kept scores (`clearAllKeptScores`); a session that runs
- * out leaves them here, and they send when that person is back.
+ * or marks the line again. A sign-out sends that person's first and asks about what can't go (`unsent-work.ts`); a session
+ * that runs out leaves them here, and they send when that person is back.
  */
 
 /** Own work names its block. */

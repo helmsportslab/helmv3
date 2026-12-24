@@ -9,9 +9,9 @@ import { isSignedInAs } from '@/lib/golf/signed-in-as';
  * first, instead of a toast and a lost number.
  *
  * - **Whose:** kept under the signed-in person's user id and the plan (`ch-kept-scores:v1:<user>:<plan>`), so on a shared
- *   phone one coach never sends another's. With no user id nothing is kept (the save fails as it always did). Every
- *   sign-out sweeps every kept score on the device (`clearAllKeptScores`, from `chEndSession`); a session that runs out
- *   leaves them here. Each is sent only while the person who entered it is the one signed in.
+ *   phone one coach never sends another's. With no user id nothing is kept (the save fails as it always did). A
+ *   sign-out sends that person's first, asks about what can't go and then forgets it; a session that runs out leaves it
+ *   here for them (`unsent-work.ts`). Each is sent only while the person who entered it is the one signed in.
  * - **What:** one score per block, drill and player: entering again replaces the kept one, as the server's entry does.
  * - **Where:** this device's localStorage only. Nothing is sent anywhere but `recordDrillScore`.
  * - **Failures:** private mode, a full quota or bad JSON read as "nothing kept"; a refused write keeps nothing, and the
@@ -158,7 +158,7 @@ export function dropKept(key: string | null, score: Pick<KeptScore, 'blockId' | 
   if (list.some(gone)) writeKept(key, list.filter((k) => !gone(k)));
 }
 
-/** Every kept score on this device, whoever kept it: sign-out calls this, so the next person on the phone sends none. Kept ticks (`kept-ticks.ts`) share the prefix and go too. */
+/** Every kept score and tick on this device, whoever kept it. For tests: a sign-out forgets one person's (`forgetTypedWork`). */
 export function clearAllKeptScores(): void {
   const s = store();
   if (!s) return;

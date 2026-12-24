@@ -4,6 +4,7 @@
 // Once `npm run db:types` is run against the active database, these casts can be removed.
 'use server';
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import type { GolfDocument, DocumentVersion, VersionComparison } from '@/lib/types/golf';
@@ -203,6 +204,16 @@ function hasNoFile(row: { file_url?: string | null } | null | undefined): boolea
   return row?.file_url == null;
 }
 
+/**
+ * The versions a member may read, from a newest-first list: a coach every one, a player the current file only (HUB-C30).
+ * Replacing a file keeps the one before it as an earlier version, often because it was the wrong one to share.
+ * The database's own rule still lets a player read an earlier version's row and file, so the page says the old file is
+ * kept and points to Delete; closing that takes a migration.
+ */
+function readableVersions(role: 'coach' | 'player' | 'none', newestFirst: DocumentVersionRow[]): DocumentVersionRow[] {
+  return role === 'coach' ? newestFirst : newestFirst.slice(0, 1);
+}
+
 /** What a file-only read says about a practice-plan row. Not exported: a 'use server' module exports async functions only. */
 const NOT_A_FILE = 'This is a practice plan, not a file. Open it from Practice plans.';
 
@@ -301,9 +312,8 @@ async function getDocumentImpl(documentId: string): Promise<{ data: GolfDocument
 
     if (error) throw error;
 
-    const versions = (data?.versions ?? []) as DocumentVersionRow[];
-    // Sort versions by version number descending
-    versions.sort((a, b) => b.version_number - a.version_number);
+    // Newest first
+    const versions = readableVersions(role, ((data?.versions ?? []) as DocumentVersionRow[]).sort((a, b) => b.version_number - a.version_number));
     const uploaders = await resolveUploaders(supabase, [data?.uploaded_by, ...versions.map((v) => v.uploaded_by)]);
     const who = (id: string | null | undefined) => (id ? uploaders.get(id) : undefined);
     return {
@@ -339,6 +349,7 @@ async function createDocumentImpl(
     playerVisible?: boolean;
   } = {}
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([title, options.description])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -462,6 +473,7 @@ async function saveTextDocumentImpl(
     requestId?: string;
   } = {}
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([title, content, options.description])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -607,6 +619,7 @@ async function updateDocumentImpl(
     folder?: string | null;
   }
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([updates.title, updates.description, updates.folder])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -634,11 +647,15 @@ async function updateDocumentImpl(
       is_public?: boolean;
       folder?: string | null;
     } = {};
-    if (updates.title !== undefined) updatePayload.title = updates.title;
+    if (updates.title !== undefined) {
+      const title = updates.title.trim();
+      if (!title) return { data: null, error: 'Give the document a name' };
+      updatePayload.title = title;
+    }
     if (updates.description !== undefined) updatePayload.description = updates.description;
     if (updates.category !== undefined) updatePayload.category = updates.category;
     if (updates.playerVisible !== undefined) updatePayload.is_public = updates.playerVisible;
-    if (updates.folder !== undefined) updatePayload.folder = updates.folder;
+    if (updates.folder !== undefined) updatePayload.folder = updates.folder?.trim() || null;
 
     const { data, error } = await supabase
       .from('golf_documents')
@@ -822,6 +839,57 @@ export async function getDocumentPosts(documentId: string): Promise<DocumentPost
 // VERSION MANAGEMENT
 // ============================================
 
+type DocumentsClient = Awaited<ReturnType<typeof createClient>>;
+
+/** An object in this team's own documents folder: `golf-documents/{team}/{name}`, and nothing deeper or above it. */
+function isTeamDocumentPath(storagePath: string, teamId: string): boolean {
+  const prefix = `golf-documents/${teamId}/`;
+  const name = storagePath.startsWith(prefix) ? storagePath.slice(prefix.length) : '';
+  return !!name && !name.includes('/') && !name.includes('..');
+}
+
+/** Records a file already in Storage as the document's next version, and points the document at it. */
+async function addDocumentVersion(
+  supabase: DocumentsClient,
+  v: { documentId: string; versionNumber: number; file: { name: string; size: number; mimeType: string }; storagePath: string; changeNotes: string | null; userId: string },
+): Promise<DocumentVersion & { file_url: string; file_size: number }> {
+  const { data: urlData } = supabase.storage.from('documents').getPublicUrl(v.storagePath);
+  // file_url is NOT NULL in golf_document_versions, so it must be supplied here (omitting it throws a not-null
+  // violation). Derive it the same way createGolfDocument does, from the storage path.
+  const { data: version, error: versionError } = await supabase
+    .from('golf_document_versions' as any)
+    .insert({
+      document_id: v.documentId,
+      version_number: v.versionNumber,
+      file_url: urlData.publicUrl,
+      file_name: v.file.name,
+      file_size: v.file.size,
+      mime_type: v.file.mimeType,
+      storage_path: v.storagePath,
+      change_notes: v.changeNotes,
+      uploaded_by: v.userId,
+    })
+    // '*' only — see resolveUploaders() above for why an `uploader:uploaded_by(...)`
+    // embed on this table always throws (uploaded_by has no FK), and the
+    // caller never reads .uploader off the returned version anyway.
+    .select('*')
+    .single();
+  if (versionError) throw versionError;
+
+  const { error: updateError } = await supabase
+    .from('golf_documents')
+    .update({
+      file_url: urlData.publicUrl,
+      file_type: v.file.mimeType,
+      file_size: v.file.size,
+      version_count: v.versionNumber,
+    })
+    .eq('id', v.documentId);
+  if (updateError) throw updateError;
+
+  return { ...(version as unknown as DocumentVersion), file_url: urlData.publicUrl, file_size: v.file.size };
+}
+
 async function uploadNewVersionImpl(
   documentId: string,
   file: File,
@@ -868,59 +936,18 @@ async function uploadNewVersionImpl(
 
     if (uploadError) throw uploadError;
 
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from('documents')
-      .getPublicUrl(storagePath);
-
-    // Create version record. file_url is NOT NULL in golf_document_versions,
-    // so it must be supplied here (omitting it throws a not-null violation and
-    // breaks "Upload new version" entirely). Derive it the same way
-    // createGolfDocument does, from the just-uploaded storage path.
-    const { data: version, error: versionError } = await supabase
-      .from('golf_document_versions' as any)
-      .insert({
-        document_id: documentId,
-        version_number: newVersionNumber,
-        file_url: urlData.publicUrl,
-        file_name: file.name,
-        file_size: file.size,
-        mime_type: resolveMimeType(file),
-        storage_path: storagePath,
-        change_notes: changeNotes || null,
-        uploaded_by: user.id,
-      })
-      // '*' only — see resolveUploaders() above for why an `uploader:uploaded_by(...)`
-      // embed on this table always throws (uploaded_by has no FK), and the
-      // caller never reads .uploader off the returned version anyway.
-      .select('*')
-      .single();
-
-    if (versionError) throw versionError;
-
-    // Update main document with new version info
-    const { error: updateError } = await supabase
-      .from('golf_documents')
-      .update({
-        file_url: urlData.publicUrl,
-        file_type: resolveMimeType(file),
-        file_size: file.size,
-        version_count: newVersionNumber,
-      })
-      .eq('id', documentId);
-
-    if (updateError) throw updateError;
+    const version = await addDocumentVersion(supabase, {
+      documentId,
+      versionNumber: newVersionNumber,
+      file: { name: file.name, size: file.size, mimeType: resolveMimeType(file) },
+      storagePath,
+      changeNotes: changeNotes || null,
+      userId: user.id,
+    });
 
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
     revalidatePath('/golf/dashboard/team-hub');
-    return {
-      success: true,
-      version: {
-        ...(version as unknown as DocumentVersion),
-        file_url: urlData.publicUrl,
-        file_size: file.size,
-      }
-    };
+    return { success: true, version };
   } catch (error) {
     await logServerError(
       `Unexpected error in uploadNewVersion: ${describeError(error)}`,
@@ -944,6 +971,65 @@ export async function uploadNewVersion(
   changeNotes?: string
 ): Promise<{ success: boolean; version?: DocumentVersion & { file_url?: string }; error?: string }> {
   return observedUploadNewVersion(documentId, file, _teamId, _coachId, changeNotes);
+}
+
+/**
+ * Replaces a document's file with one the browser already sent to Storage on a `prepareGolfDocumentUpload` ticket, so a
+ * file over a server action's body limit can be replaced too. The document keeps its name, folder and who can open it.
+ */
+async function replaceGolfDocumentFileImpl(
+  documentId: string,
+  file: { name: string; type: string; size: number; storagePath: string },
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error('Not authenticated');
+
+    const { data: document, error: docError } = await supabase
+      .from('golf_documents')
+      .select('team_id, version_count')
+      .eq('id', documentId)
+      .single();
+    if (docError || !document) return { success: false, error: 'Document not found' };
+
+    const role = await resolveTeamRole(supabase, user.id, document.team_id);
+    if (role !== 'coach') return { success: false, error: 'Only a coach on this team can replace a document' };
+    // The path comes back from the browser: it must still name an object in this document's own team's folder.
+    if (!isTeamDocumentPath(file.storagePath, document.team_id)) {
+      return { success: false, error: 'That file isn’t in this team’s documents' };
+    }
+
+    await addDocumentVersion(supabase, {
+      documentId,
+      versionNumber: (document.version_count || 1) + 1,
+      file: { name: file.name, size: file.size, mimeType: resolveMimeType(file) },
+      storagePath: file.storagePath,
+      changeNotes: null,
+      userId: user.id,
+    });
+    revalidatePath('/golf/dashboard/team-hub');
+    return { success: true };
+  } catch (error) {
+    await logServerError(`Unexpected error in replaceGolfDocumentFile: ${describeError(error)}`, {
+      action: 'documents.replaceGolfDocumentFile',
+      featureArea: 'documents',
+    });
+    return { success: false, error: handleError(error) };
+  }
+}
+
+const observedReplaceGolfDocumentFile = withAdminObserved(
+  'replaceGolfDocumentFile',
+  { demoSafe: true, sport: 'golf', feature: 'documents' },
+  replaceGolfDocumentFileImpl,
+);
+
+export async function replaceGolfDocumentFile(
+  documentId: string,
+  file: { name: string; type: string; size: number; storagePath: string },
+): Promise<{ success: boolean; error?: string }> {
+  return observedReplaceGolfDocumentFile(documentId, file);
 }
 
 async function getDocumentVersionsImpl(documentId: string): Promise<{ data: DocumentVersion[] | null; error: string | null }> {
@@ -979,12 +1065,12 @@ async function getDocumentVersionsImpl(documentId: string): Promise<{ data: Docu
     if (error) throw error;
 
     // Cast to proper type
-    const versionsData = rawData as unknown as DocumentVersionRow[] | null;
+    const versionsData = readableVersions(role, (rawData as unknown as DocumentVersionRow[] | null) ?? []);
 
-    const uploaderMap = await resolveUploaders(supabase, (versionsData || []).map((v) => v.uploaded_by));
+    const uploaderMap = await resolveUploaders(supabase, versionsData.map((v) => v.uploaded_by));
 
     // Add file_url + resolved uploader to each version
-    const versionsWithUrls = (versionsData || []).map(version => {
+    const versionsWithUrls = versionsData.map(version => {
       const { data: urlData } = supabase.storage
         .from('documents')
         .getPublicUrl(version.storage_path);
@@ -1157,6 +1243,7 @@ async function compareVersionsImpl(
     if (role === 'none' || (role !== 'coach' && docCheck.is_public !== true)) {
       return { data: null, error: 'Not authorized to access this document' };
     }
+    if (role !== 'coach') return { data: null, error: 'Only a coach on this team can compare versions' };
 
     const { data: versionsData, error } = await supabase
       .from('golf_document_versions' as any)
@@ -1246,13 +1333,15 @@ async function getPreviewUrlImpl(
     // error logged. Without this a version number made `.single()` throw on the missing version row.
     if (hasNoFile(docCheck)) return { data: null, error: null, noContent: true };
 
-    if (versionNumber) {
+    // Anyone but a coach gets the current file, whatever version is asked for (HUB-C30).
+    const asked = role === 'coach' ? versionNumber : undefined;
+    if (asked) {
       // Get specific version
       const { data: versionData, error } = await supabase
         .from('golf_document_versions' as any)
         .select('storage_path, mime_type')
         .eq('document_id', documentId)
-        .eq('version_number', versionNumber)
+        .eq('version_number', asked)
         .single();
 
       if (error) throw error;
@@ -1542,6 +1631,7 @@ async function createGolfDocumentImpl(data: {
   // by uploadGolfDocument. Persisted verbatim so preview/download can sign it.
   storage_path?: string;
 }): Promise<{ success: boolean; data?: GolfDocument; error?: string }> {
+  if (anyObjectionableLanguage([data.title, data.description, data.folder])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1566,9 +1656,7 @@ async function createGolfDocumentImpl(data: {
     // Checked on every call: without storage_path the path comes from the client's file_url, which must name this
     // team's folder just the same.
     const storagePath = data.storage_path ?? deriveStoragePathFromPublicUrl(data.file_url);
-    const prefix = `golf-documents/${data.team_id}/`;
-    const name = storagePath.startsWith(prefix) ? storagePath.slice(prefix.length) : '';
-    if (!name || name.includes('/') || name.includes('..')) {
+    if (!isTeamDocumentPath(storagePath, data.team_id)) {
       return { success: false, error: 'That file isn’t in this team’s documents' };
     }
 
@@ -1890,12 +1978,14 @@ async function getTextFileContentImpl(
 
     let storagePath: string;
 
-    if (versionNumber) {
+    // Anyone but a coach gets the current file, whatever version is asked for (HUB-C30).
+    const asked = role === 'coach' ? versionNumber : undefined;
+    if (asked) {
       const { data: versionData, error } = await supabase
         .from('golf_document_versions' as any)
         .select('storage_path')
         .eq('document_id', documentId)
-        .eq('version_number', versionNumber)
+        .eq('version_number', asked)
         .single();
 
       if (error) throw error;

@@ -100,10 +100,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
             })
         : null,
       addCandidates,
-      addMember: (userId, name) =>
+      addMember: (userId, name, shareLast) =>
         attempt('addMember', { failed: `Couldn’t add ${firstName(name)}`, hint: 'Try again.', code: 'CH-7018' }, async () => {
           if (!selectedId) throw new Error('No conversation open');
-          const res = await addGolfGroupMember(selectedId, userId);
+          const res = await addGolfGroupMember(selectedId, userId, { shareLast });
           if ('error' in res) throw new Error(res.error);
           haptic('success');
           toast({ title: `Added ${firstName(name)} to ${selected?.title ?? 'the group'}` });

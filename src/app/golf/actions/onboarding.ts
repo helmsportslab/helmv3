@@ -33,7 +33,7 @@ const coachOnboardingSchema = z.object({
   /** The team's timezone. An older app sends none, and the team reads as Eastern until its coach picks one. */
   timezone: z.string().max(64).optional(),
   // Profile
-  fullName: z.string().min(1, 'Full name is required').max(200),
+  fullName: z.string().trim().min(1, 'Full name is required').max(200),
   title: z.string().max(100).optional(),
   email: z.string().email().max(255).optional().or(z.literal('')),
   phone: z.string().max(30).optional(),
@@ -41,8 +41,8 @@ const coachOnboardingSchema = z.object({
 });
 
 const playerOnboardingSchema = z.object({
-  firstName: z.string().min(1, 'First name is required').max(100),
-  lastName: z.string().min(1, 'Last name is required').max(100),
+  firstName: z.string().trim().min(1, 'First name is required').max(100),
+  lastName: z.string().trim().min(1, 'Last name is required').max(100),
   email: z.string().email().max(255).optional().or(z.literal('')),
   phone: z.string().max(30).optional(),
   gradYear: z.number().int().min(2020).max(2040).optional(),
@@ -493,8 +493,8 @@ async function ensurePlayerRecordImpl() {
       });
 
     // Create minimal golf_players record with onboarding_completed = false
-    const firstName = user.user_metadata?.first_name || '';
-    const lastName = user.user_metadata?.last_name || '';
+    const firstName = user.user_metadata?.first_name?.trim() || '';
+    const lastName = user.user_metadata?.last_name?.trim() || '';
 
     const { data: player, error: insertError } = await supabase
       .from('golf_players')

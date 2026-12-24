@@ -18,11 +18,15 @@
  * unread dot instead of a filled one. The rule is the fan-out's: `notification_level = 'muted'` with no `muted_until`, or
  * one still ahead. When the mute runs out the conversation counts again, from `last_read_at`.
  *
+ * Messages the viewer hid (a blocked sender, a reported message) don't count, and don't bring a deleted conversation back:
+ * the database's own rule, read through `leaveOutHidden`.
+ *
  * `null` means UNKNOWN (a read failed), never "no unread messages"; see the note in coach-notifications.ts.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { HIDDEN_FROM_ME, leaveOutHidden } from './hidden-messages';
 
 type Sb = SupabaseClient<Database>;
 
@@ -45,6 +49,15 @@ export function isMutedParticipant(row: { notification_level?: string | null; mu
   if (!row.muted_until) return true;
   const until = Date.parse(row.muted_until);
   return Number.isFinite(until) && until > now;
+}
+
+/**
+ * What a person hid, for a count made with the server's client: the database's rule (`leaveOutHidden`) asks who is signed
+ * in, and there nobody is. Leave it out with the person's own session.
+ */
+export interface HiddenByViewer {
+  senders: readonly string[];
+  messages: readonly string[];
 }
 
 /** Postgres undefined_column; PostgREST also words it "column … does not exist". */
@@ -73,13 +86,19 @@ export async function readViewerParticipants(
 }
 
 /** Whether a conversation the viewer hid is back in their inbox: a message (from anyone) arrived after the hide. */
-async function backInInbox(supabase: Sb, conversationId: string, hiddenAt: string): Promise<boolean | null> {
-  const { count, error } = await supabase
-    .from('golf_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('conversation_id', conversationId)
-    .eq('is_deleted', false)
-    .gt('created_at', hiddenAt);
+async function backInInbox(supabase: Sb, conversationId: string, hiddenAt: string, hiddenBy?: HiddenByViewer): Promise<boolean | null> {
+  const { count, error } = await leaveOutHidden((hide) => {
+    let q = supabase
+      .from('golf_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('conversation_id', conversationId)
+      .eq('is_deleted', false)
+      .eq('is_test', false)
+      .gt('created_at', hiddenAt);
+    for (const id of hiddenBy?.senders ?? []) q = q.neq('sender_id', id);
+    for (const id of hiddenBy?.messages ?? []) q = q.neq('id', id);
+    return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
+  });
   if (error) return null;
   return (count ?? 0) > 0;
 }
@@ -92,6 +111,7 @@ export async function countUnreadMessages(
   supabase: Sb,
   viewerId: string,
   participants: ViewerParticipantRow[],
+  hiddenBy?: HiddenByViewer,
 ): Promise<number | null> {
   if (participants.length === 0) return 0;
   const now = Date.now();
@@ -100,17 +120,23 @@ export async function countUnreadMessages(
       // MSG-6: a muted conversation is off the badge (its row still shows a hollow dot).
       if (isMutedParticipant(p, now)) return 0;
       if (p.hidden_at) {
-        const back = await backInInbox(supabase, p.conversation_id, p.hidden_at);
+        const back = await backInInbox(supabase, p.conversation_id, p.hidden_at, hiddenBy);
         if (back === null) return null;
         if (!back) return 0;
       }
-      const { count, error } = await supabase
-        .from('golf_messages')
-        .select('*', { count: 'exact', head: true })
-        .eq('conversation_id', p.conversation_id)
-        .neq('sender_id', viewerId)
-        .eq('is_deleted', false)
-        .gt('created_at', p.last_read_at || '1970-01-01');
+      const { count, error } = await leaveOutHidden((hide) => {
+        let q = supabase
+          .from('golf_messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('conversation_id', p.conversation_id)
+          .neq('sender_id', viewerId)
+          .eq('is_deleted', false)
+          .eq('is_test', false)
+          .gt('created_at', p.last_read_at || '1970-01-01');
+        for (const id of hiddenBy?.senders ?? []) q = q.neq('sender_id', id);
+        for (const id of hiddenBy?.messages ?? []) q = q.neq('id', id);
+        return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
+      });
       return error ? null : (count ?? 0);
     }),
   );

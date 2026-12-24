@@ -22,8 +22,8 @@ import {
 } from '../../data/recruiting-shape';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
-import { DraftOffer } from '../../ui/DraftOffer';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
+import { DraftOffer } from '../../ui/DraftOffer';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { RecFormSheet } from './RecSheet';
@@ -154,7 +154,7 @@ export function ProspectForm({
   };
 
   const adding = form?.mode === 'add';
-  const dirty = !!form && !adding && held.key === key && JSON.stringify(draft) !== JSON.stringify(draftOf(form.prospect));
+  const dirty = !!form && !adding && held.key === key && JSON.stringify(draft) !== JSON.stringify(held.opened);
   const guard = useDiscardGuard({ open: !!form && !phone, dirty, busy: saving, onClose: close });
   const fields = (
     <>

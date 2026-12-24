@@ -14,7 +14,7 @@ import { NoData } from '../../ui/NoData';
 import { sgWindowLine } from '../../lib/sg-window-line';
 import { rebuiltHref } from '../../shell/nav';
 import { AvailabilityPanel, CoachNote, HelmPanel, type AvailabilityControl, type NoteSaved } from './RosterPeek';
-import { AVAILABILITY_WORD, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
+import { AVAILABILITY_WORD, roundDay, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
 
 /**
  * The pushed profile behind the lane's flag (06 8): centred head on the page, then cards in the order 05 S-ROSTER.profile.order gives:
@@ -55,7 +55,7 @@ export function RosterProfileCrh({
   const facts: Array<[string, ReactNode]> = [
     ['Hometown', p.hometown ?? <NoData />],
     ['High school', p.highSchool ?? <NoData />],
-    ['Joined', p.joined ? p.joined.replace(/^Joined /, '') : <NoData />],
+    ['On GolfHelm since', p.joined ?? <NoData />],
     ['Rounds this season', String(p.roundsAll ?? p.rounds)],
     ...(p.practices === null ? ([['Practices this season', 'Didn’t load']] as Array<[string, ReactNode]>) : []),
     ...(p.practices?.taken ? ([['Practices this season', `${p.practices.attended} of ${p.practices.taken}`]] as Array<[string, ReactNode]>) : []),
@@ -94,10 +94,10 @@ export function RosterProfileCrh({
       </section>
 
       <div className="ch-rsx-sec">
-        <Surface variant="card" level={2} padded={false} title="This season" actions={<span className="ch-rsx-meta">Season</span>}>
+        <Surface variant="card" level={2} padded={false} title="This season">
           <dl className="ch-rsx-figs">
             <div>
-              <dt>Scoring avg</dt>
+              <dt>Scoring average</dt>
               {/* MO-11: where a roster row's average lands over the push (lib/share-morph.ts). */}
               <dd className="ch-num" data-ch-share={p.avg == null ? undefined : 'roster-avg'}>
                 {formatFixed(p.avg)}
@@ -106,13 +106,15 @@ export function RosterProfileCrh({
             <div>
               <dt>Handicap</dt>
               <dd className="ch-num">{formatHcp(p.handicap)}</dd>
-              <dd className="ch-rsx-figs__f">Index</dd>
+              {/* REC-C25: players type both handicap fields in Settings and nothing checks either, so neither reads as an official index. */}
+              {p.handicap != null && <dd className="ch-rsx-figs__f">Self-reported</dd>}
             </div>
             <div>
-              <dt>SG / round</dt>
+              <dt>Strokes gained</dt>
               <dd className={'ch-num ' + (sg == null ? 'is-none' : changeTone(sg, false, 1))} data-ch-share={sg == null ? undefined : 'roster-sg'}>
                 {sg == null ? <NoData /> : formatSigned(sg)}
               </dd>
+              <dd className="ch-rsx-figs__f">a round</dd>
               {/* F-0005: inside "This season", the figure says its rounds: the last ten can start before the season. */}
               {sg != null && sgWindowLine(p.sgWindow) && <dd className="ch-rsx-figs__f ch-num">{sgWindowLine(p.sgWindow)}</dd>}
               {/* S10 (owner decision 2 Dec): the measured-rounds read failed, so the figure's basis is unknown. */}
@@ -156,20 +158,7 @@ export function RosterProfileCrh({
               ) : undefined
             }
           >
-            <ul className="ch-group" style={{ ['--ch-group-inset' as string]: '16px' }}>
-              {p.recent.map((r) => (
-                <li key={r.id} className="ch-group__row" data-two-line="">
-                  <span className="ch-rsx-row__b">
-                    <b>{r.course}</b>
-                    <span>{r.date}</span>
-                  </span>
-                  <span className="ch-rsx-well">
-                    <b className="ch-num">{r.score}</b>
-                    <span className={'ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>{formatToPar(r.toPar)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RecentRounds rounds={p.recent} />
           </Surface>
         </div>
       )}
@@ -197,5 +186,25 @@ export function RosterProfileCrh({
         <HelmPanel p={p} helm={helm} />
       </div>
     </article>
+  );
+}
+
+/** The last rounds they posted, of any kind; a practice round says it is one (roster-07). */
+export function RecentRounds({ rounds }: { rounds: ChRosterPlayer['recent'] }) {
+  return (
+    <ul className="ch-group" style={{ ['--ch-group-inset' as string]: '16px' }}>
+      {rounds.map((r) => (
+        <li key={r.id} className="ch-group__row" data-two-line="">
+          <span className="ch-rsx-row__b">
+            <b>{r.course}</b>
+            <span>{roundDay(r)}</span>
+          </span>
+          <span className="ch-rsx-well">
+            <b className="ch-num">{r.score}</b>
+            <span className={'ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>{formatToPar(r.toPar)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

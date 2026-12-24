@@ -18,7 +18,7 @@ const ALLOW: Record<string, string> = {
   'calendar.css .ch-ev-bar.is-draggable .ch-ev-bar__grip::after': 'a desk drag hint; touch drags by holding the bar',
   'calendar.css .ch-ev::before': 'the hover tint itself, not a control',
   'home.css .ch-h-lb__row.is-link::after': 'the row chevron; the whole row is the link and takes the press wash (home.css is in #2658)',
-  'messages-overlays.css .ch-ms-msg, .ch-ms-msg:focus-within .ch-msv-hoverbar': 'the desk reaction bar; on the phone a held message lifts its own bar (hold-lift)',
+  'messages-overlays.css :where(.ch-ms-msg, .ch-ms-msg:has(:focus-visible)) .ch-msv-hoverbar': 'the desk reaction bar; on the phone a held message lifts its own bar (hold-lift)',
   'messages.css [data-ch-ms-v2] .ch-ms-msg .ch-msv-time': 'the time beside a message on a desk; the phone shows times in the day stamps',
   'qualifiers.css .ch-qf-hero::before': 'the hover lift’s shadow layer, a decoration (as ui.css .ch-lift::after)',
   'qualifiers.css .ch-qf-herobox:has(> .ch-qf-hero)::before': 'the hover lift’s shadow layer, a decoration (as ui.css .ch-lift::after)',

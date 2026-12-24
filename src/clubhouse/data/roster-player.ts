@@ -21,6 +21,8 @@ import { classYearLabel, currentSeasonLabel, displayHandicap, fullName, loadTeam
 export interface ChTeammate {
   id: string;
   name: string;
+  /** As saved, for the list's order (lib/name-order.ts). */
+  lastName?: string | null;
   classYear: string | null;
   /** For ordering by class only: it is not drawn. */
   gradYear: number | null;
@@ -90,6 +92,7 @@ export async function loadPlayerRoster(input: { teamId: string; playerId: string
     .map((p) => ({
       id: p.id,
       name: fullName(p),
+      lastName: p.last_name,
       classYear: classYearLabel(p.graduation_year, now, tz),
       gradYear: p.graduation_year,
       handicap: displayHandicap(p),

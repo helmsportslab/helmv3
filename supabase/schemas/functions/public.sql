@@ -19801,6 +19801,47 @@ ALTER FUNCTION "public"."golf_my_seat_starts"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_my_seat_starts"() IS 'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
 
+CREATE OR REPLACE FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") RETURNS TABLE("storage_path" "text", "verdict" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT DISTINCT
+    a.storage_path,
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_content_reports r
+        WHERE r.message_id = m.id
+      ) THEN 'reported'
+      WHEN a.storage_path !~ (
+        '^conversations/' || m.conversation_id::text || '/' || m.id::text
+        || '/[0-9]{10,16}_[A-Za-z0-9._-]+$'
+      ) THEN 'other_place'
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_message_attachments x
+        WHERE x.storage_path = a.storage_path AND x.message_id <> m.id
+      ) THEN 'shared'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments' AND o.name = a.storage_path
+      ) THEN 'gone'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments'
+          AND o.name = a.storage_path
+          AND o.owner = m.sender_id
+      ) THEN 'other_owner'
+      ELSE 'remove'
+    END
+  FROM public.golf_messages m
+  JOIN public.golf_message_attachments a ON a.message_id = m.id
+  WHERE m.id = p_message_id AND m.is_deleted IS TRUE
+  ORDER BY 1;
+$$;
+
+ALTER FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") IS 'For the server only: the files a deleted golf message names, each with whether it may be removed. Only a file its sender uploaded, in that message''s own folder, that no other message names and nobody reported, says remove.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
