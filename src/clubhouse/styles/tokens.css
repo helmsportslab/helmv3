@@ -213,7 +213,7 @@
   /* No wash: large soft gradients band on 8-bit displays (owner, 2026-10-06: the ivory looked grainy). */
   /* The one card (S1.3): a slightly whiter cream than the page (Nick, 17 Dec 2026: "a slightly whiter card like this
      cream"), never #ffffff. The ring and shadow carry the lift. --ch-card-bg is the same value. */
-  --ch-bg-surface: #fcfaf5;
+  --ch-bg-surface: #fefdf9;
   /* B4: what floats above the page (menus, popovers, the palette, toasts): a step lighter than the card (S1.6). */
   --ch-bg-elevated: #fffefb;
   /* The opaque paper of every overlay over content: a popover, a centred dialog, the team switcher (premium plan C2,
@@ -247,7 +247,7 @@
   --ch-selected-tint-hover: color-mix(in oklab, var(--ch-green-600) 9%, transparent);
   --ch-text-primary: var(--ch-ink-900);
   --ch-text-secondary: #2b2925;
-  --ch-text-tertiary: var(--ch-ink-600);
+  --ch-text-tertiary: var(--ch-ink-700);
   --ch-text-disabled: var(--ch-ink-300);
   /* Sample text in an empty field: the quiet ink, one token for tertiary and placeholder (S1.7). 4.5:1 or more on every
      surface a field sits on (6.3:1 on the linen page, 7.4:1 on the card), and a clear step under typed ink. */
@@ -778,6 +778,14 @@
      off the linen below its edge and never hazes the page beside it (layered key and ambient shadows: Josh Comeau,
      "Designing beautiful shadows"; Fluent 2 elevation; Stripe's two-layer tinted shadow). */
   --ch-elevation-card: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #837f75, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42);
+  /* The solid title band on a card (Nick, 24 Dec 2026): deep green, cream title, brass meta, a dark green lip below. */
+  --ch-band-bg: linear-gradient(180deg, #155a39, #0f4a2f);
+  --ch-band-ink: #f4eedd;
+  --ch-band-accent: #d9b66e;
+  --ch-on-brass-ink: #1c1300;
+  --ch-figure-ink: #1f6b45;
+  --ch-flag-fill: #8f1f18;
+  --ch-elevation-card-banded: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #0a2a1b, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42);
   /* The card with its face pressed in (RD-011): the face sinks 4px while this shorter edge keeps the bottom line still. */
   --ch-elevation-card-pressed: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 3px 0 1px #837f75, 0 8px 18px -8px rgb(28 25 18 / 0.3);
   /* What is not a card but once read the card's depth (a pill, a button, a nested part, a floating list): the soft cast. */
@@ -1005,7 +1013,7 @@
   --ch-card-shadow-flat: var(--ch-elevation-card);
   --ch-bubble-mine-ink: #fdfcf8;
   /* S2.4: the series line, 2px, 6.2:1 on the card. */
-  --ch-chart-line: #2d6a47;
+  --ch-chart-line: #1f6b45;
   --ch-countdown-on-green: #e3f5e9;
   --ch-coin-bg: #e9e3d3;
   --ch-coin-ink: #5a4e36;
@@ -1105,9 +1113,10 @@
   --ch-primary-bg-press: var(--ch-action-press);
   --ch-primary-shadow: none;
   --ch-primary-shadow-press: var(--ch-press-sink-deep);
-  --ch-btn-secondary-bg: #fefdf9;
-  --ch-btn-secondary-bg-hover: #f4f2ea;
-  --ch-btn-secondary-bg-press: #e7e3d8;
+  --ch-btn-secondary-bg: #ddebe1;
+  --ch-btn-secondary-ink: #0f4a2f;
+  --ch-btn-secondary-bg-hover: #d2e4d8;
+  --ch-btn-secondary-bg-press: #c5dccd;
   --ch-btn-secondary-shadow-press: var(--ch-btn-secondary-shadow), var(--ch-press-sink);
   /* The press well (owner, 16 Dec 2026: "the button being indented with touch and bouncing back up"). A key that carries the
      well (ui.css .ch-press-well) keeps only its ring while pressed (the sunk steps): the cast drops and the well's inset
@@ -1662,12 +1671,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-page-loss-ink: #f5c982;
   --ch-danger-text: #ef8576;
   /* S1.3: the night card, 1.18:1 over the canvas (it was #1b201c, 1.09:1). Dark cards carry no shadow. */
-  --ch-bg-surface: #333a34;
+  --ch-bg-surface: #2f3530;
   /* B4: what floats lifts by lightness, as iOS's elevated base does (Gray6 and Gray5, tinted green): a sheet, a menu
      or a popover sits visibly above the cards. The second step is for a layer on a layer, never under a text field
      (the placeholder ink falls under 4.5:1 there). */
   /* S1.6: 1.16:1 over the night card (it was #232925, 1.11:1). */
-  --ch-bg-elevated: #3b433c;
+  --ch-bg-elevated: #39413a;
   --ch-overlay-bg: var(--ch-bg-elevated);
   /* #2897: the sheet's fills a step up from its night paper, so the boxes still read. */
   --ch-sample-fill: var(--ch-ivory-300);
@@ -1741,6 +1750,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* Depth pass (27 Nov): a night card is lighter than its page and now also casts, as raised surfaces do in dark on
      Atlassian's and Material's systems (Apple's elevated base is the lighter tone; a shadow below it deepens the step). */
   --ch-elevation-card: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #060807, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000;
+  --ch-figure-ink: var(--ch-action);
+  --ch-elevation-card-banded: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #04130b, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000;
   --ch-elevation-card-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 3px 0 1px #060807, 0 8px 18px -8px #000;
   --ch-elevation-soft: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44);
   --ch-nameplate-bg: #155a39;
@@ -1759,9 +1770,10 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ledger-rule-double: 1px solid var(--ch-ledger-rule);
   --ch-ledger-row-press: color-mix(in oklab, var(--ch-green-600) 12%, transparent);
   --ch-ledger-avatar-ring: 0 0 0 3px var(--ch-workspace), 0 0 0 4px var(--ch-ledger-rule), 0 10px 22px -12px rgb(0 0 0 / 0.6);
-  --ch-btn-secondary-bg: transparent;
-  --ch-btn-secondary-bg-hover: rgb(132 201 160 / 0.08);
-  --ch-btn-secondary-bg-press: rgb(132 201 160 / 0.14);
+  --ch-btn-secondary-bg: #24412f;
+  --ch-btn-secondary-ink: #cfe8da;
+  --ch-btn-secondary-bg-hover: #2a4a36;
+  --ch-btn-secondary-bg-press: #30533d;
   --ch-primary-shadow-sunk: none;
   --ch-btn-secondary-shadow-sunk: var(--ch-btn-secondary-shadow);
   --ch-danger-shadow-sunk: 0 0 0 1px var(--ch-danger-ring);

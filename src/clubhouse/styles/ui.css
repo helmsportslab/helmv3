@@ -227,7 +227,7 @@
 /* The secondary key: an ivory face by day, clear at night, inside a green ring with its words in the same green
    (RD-011). Never white (Nick, 15 Nov 2026). */
 .ch-btn--secondary {
-  color: var(--ch-action-line);
+  color: var(--ch-btn-secondary-ink);
   background: var(--ch-btn-secondary-bg);
   box-shadow: var(--ch-btn-secondary-shadow);
 }
@@ -3002,6 +3002,80 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-rd.ch-trd:not(.is-phone) .ch-rd-h .ch-trb-figs dl.ch-fgr {
   padding: 14px 20px;
+}
+/* ── Title bands, type and accents (Nick, 24 Dec 2026). Colour and type only; layouts stay. ── */
+/* A card's title row is a solid green band: cream title at 20px, brass meta and chevron, a dark green lip under the card. */
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile:has(> .ch-h-tile__head) {
+  box-shadow: var(--ch-elevation-card-banded);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile > .ch-h-tile__head {
+  --ch-text-primary: var(--ch-band-ink);
+  --ch-text-secondary: var(--ch-band-accent);
+  --ch-text-tertiary: var(--ch-band-accent);
+  min-height: 52px;
+  margin: calc(-1 * var(--ch-space-5)) calc(-1 * var(--ch-space-5)) var(--ch-space-2);
+  padding: var(--ch-space-1) var(--ch-space-5);
+  border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+  background: var(--ch-band-bg);
+  color: var(--ch-band-ink);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile__head > .ch-h-tile__go {
+  color: var(--ch-band-accent);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile__title {
+  font: var(--ch-type-20-strong);
+  color: var(--ch-text-primary);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-tile__meta, .ch-h-tile__chip) {
+  font: var(--ch-type-15);
+}
+/* On a band the selected tab is brass. */
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile__head .ch-seg {
+  --ch-seg-on-bg: var(--ch-band-accent);
+  --ch-seg-on-ink: var(--ch-on-brass-ink);
+}
+/* Small lines are 14px at least, and never faded. */
+:is([data-ui='clubhouse'], #ch-look) main {
+  --ch-type-11: 400 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-11-medium: 500 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-11-strong: 600 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-12: 400 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-12-medium: 500 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-12-strong: 600 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-13: 400 calc(14 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-13-medium: 500 calc(14 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-13-strong: 600 calc(14 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-footnote: 500 calc(14 * var(--ch-type-k-read))/calc(19 * var(--ch-type-k-read)) var(--ch-font-sans);
+  --ch-type-caption: 500 calc(14 * var(--ch-type-k-read))/calc(18 * var(--ch-type-k-read)) var(--ch-font-sans);
+}
+/* Big numbers: semibold green. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-plan__time, .ch-h-total, .ch-h-tile .ch-display) {
+  color: var(--ch-figure-ink);
+  font-weight: 600;
+}
+/* Home accents, one a card: brass for Up next, today and the latest point; red for what needs attention. */
+:is([data-ui='clubhouse'], #ch-look) .ch-h-up :is(.ch-h-up__k, .ch-h-cd, .ch-h-cd b, .ch-h-cd__sep, .ch-h-cd em) {
+  color: var(--ch-band-accent);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-up .ch-h-up__pill {
+  background: var(--ch-flag-fill);
+  color: var(--ch-band-ink);
+  box-shadow: none;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-wk > li.is-today > span:first-child {
+  background: var(--ch-band-accent);
+  color: var(--ch-on-brass-ink);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-wk__dot.is-ring {
+  background: var(--ch-flag);
+  box-shadow: 0 0 0 2px var(--ch-card-bg), 0 0 0 3px var(--ch-flag);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-line__path {
+  stroke-width: 3.5px;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-line__dot.is-end {
+  background: var(--ch-band-accent);
+  border-color: var(--ch-on-brass-ink);
 }
 /* The page is waiting, not missing (EmptyState with a `shape` or `kind`; ui/EmptyShape.tsx). The sentence takes the place
    of the first row, flush on the Ledger like the rows that will follow it, and under it the layout's own rules, rings and
