@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChAskData, ChAskFinding } from '../../../../data/coachhelm-chat-shape';
 import { ASK_PULSE_FINDINGS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_NOROUNDS } from '../../../../preview/fixtures-ask';
-import { chatToResume, FIRST_TIME_STARTERS, findingFigure, findingTone, homeStarters, setupRows, stepsLeft, worthLabel } from '../home-a';
+import { chatToResume, FIRST_TIME_STARTERS, findingFigure, findingTone, homeLine, homeStarters, setupRows, stepsLeft, worthLabel } from '../home-a';
 
 describe('option A home: the Since Monday figure', () => {
   it('a percentage wins', () => {
@@ -118,5 +118,46 @@ describe('option A home: what is left to set up', () => {
   it('counts the steps still to do', () => {
     expect(stepsLeft(setupRows({ rosterCount: 8, scheduledThisWeek: false }))).toBe('Two steps and I can start.');
     expect(stepsLeft(setupRows({ rosterCount: 8, scheduledThisWeek: true }))).toBe('One step and I can start.');
+  });
+});
+
+describe('the home’s one line (RD-010, "First screen"): first match wins', () => {
+  const coach = (over: Partial<ChAskData> = {}): ChAskData => ({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST, ...over });
+  const player = (over: Partial<ChAskData> = {}): ChAskData => ({ ...PREVIEW_ASK_DATA, role: 'player', allowance: 'plenty', focus: [], ...over });
+  const quietPulse = { findings: [], coverage: null, asOfLabel: '2:00 PM' };
+
+  it('offline beats everything, for both roles, and opens nothing', () => {
+    for (const data of [coach(), player({ allowance: 'low' })])
+      expect(homeLine(data, { offline: true, out: true })).toMatchObject({ id: 'offline', text: 'You’re offline.', opens: null });
+  });
+
+  it('a team with no round: what is left, before any finding or digest', () => {
+    expect(homeLine(coach({ ...PREVIEW_ASK_NOROUNDS }))).toMatchObject({ id: 'setup', opens: 'setup', mark: { kind: 'bar' } });
+  });
+
+  it('findings, counted to three; then the digest’s event', () => {
+    expect(homeLine(coach())).toMatchObject({ id: 'findings', text: '3 things worth a look', count: 3, opens: 'findings' });
+    expect(homeLine(coach({ pulse: quietPulse }))).toMatchObject({ id: 'digest', text: 'Bayou City Invitational', opens: 'digest' });
+  });
+
+  it('nothing to lead with: the read failed, part of it failed, or a quiet team, and none of them opens', () => {
+    expect(homeLine(coach({ pulse: null, digest: null }))).toMatchObject({ id: 'failed', text: 'I couldn’t check what’s new just now.', opens: null });
+    const gaps = homeLine(coach({ pulse: { ...quietPulse, missing: ['rounds'] }, digest: null }));
+    expect(gaps).toMatchObject({ id: 'gaps', opens: null });
+    expect(gaps.text).toContain('didn’t load, so I can’t say what stands out.');
+    expect(homeLine(coach({ pulse: quietPulse, digest: null }))).toMatchObject({ id: 'quiet', text: 'Nothing stands out as of 2:00 PM.', opens: null });
+  });
+
+  it('a player: out, then low, then the focus area, then who sees this; a level, never an amount', () => {
+    const focus = [{ id: 'f1', text: 'Lag putting', sub: '', ask: 'How is my lag putting going?' }];
+    expect(homeLine(player({ focus }), { out: true })).toMatchObject({ id: 'out', opens: 'focus', mark: { kind: 'bar', fill: 0 } });
+    expect(homeLine(player({ focus, allowance: 'low' }))).toMatchObject({ id: 'low', text: 'Running low this week, resets Monday' });
+    expect(homeLine(player({ focus }))).toMatchObject({ id: 'focus', text: 'Your focus: Lag putting', mark: null });
+    expect(homeLine(player())).toMatchObject({ id: 'player', opens: 'focus' });
+    expect(homeLine(player({ allowance: undefined }))).toMatchObject({ id: 'player', opens: null });
+  });
+
+  it('a player never gets the team’s line, whatever the read holds', () => {
+    expect(['player', 'focus', 'low', 'out', 'offline']).toContain(homeLine(player()).id);
   });
 });

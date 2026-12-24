@@ -245,6 +245,12 @@ Older plans and audits stay where they are; link them here when they matter.
   is on wherever the code is deployed. Not done: per-shot
   replay, and any live evaluation of the wording. Cells already come only from
   shot-tracked holes, so a measured-only recompute would change nothing.
+- 2026-12-23: Ask wears the Daylight look for coach and player, with no feature
+  flag (RD-010). It opens on the greeting and one line; the findings, digest,
+  setup and focus are in a sheet behind that line, and the starter questions
+  come up when the empty box is tapped. While it works the turn shows one status
+  line; the steps open once it is over. No data, action or prompt changed.
+  `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-ask-daylight.md`.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag. It is the only design Ask has: the old one was deleted
   on 2026-12-22, so no preview can show it. A player's Ask has

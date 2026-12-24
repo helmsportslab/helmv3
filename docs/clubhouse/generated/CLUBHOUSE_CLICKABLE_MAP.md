@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2103 controls in 476 files; 23 forward their caller's id.
+2110 controls in 479 files; 23 forward their caller's id.
 
 ## P001 Shell
 
-83 controls.
+84 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -122,12 +122,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
-- CTL-P001-096 320 `button` "Search Clubhouse" (button, onClick)
-- CTL-P001-059 337 `Link` "{name}" (link, onClick, href)
-- CTL-P001-060 370 `Link` "{name}" (link, onClick, href)
-- CTL-P001-061 388 `button` "{Less|More} {{length}|}" (button, onClick)
-- CTL-P001-083 395 `button` "Account" (button, onClick)
-- CTL-P001-062 447 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+- CTL-P001-102 325 `button` "{label}" (button, onClick)
+- CTL-P001-096 344 `button` "Search Clubhouse" (button, onClick)
+- CTL-P001-059 361 `Link` "{name}" (link, onClick, href)
+- CTL-P001-060 394 `Link` "{name}" (link, onClick, href)
+- CTL-P001-061 412 `button` "{Less|More} {{length}|}" (button, onClick)
+- CTL-P001-083 419 `button` "Account" (button, onClick)
+- CTL-P001-062 471 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
@@ -2111,7 +2112,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-321 controls.
+327 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2141,21 +2142,35 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 414 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 580 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 584 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 614 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 620 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 636 `button` "Reading {typedScope} .…" (button, onClick) CH-13820
+- CTL-P013-345 417 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 585 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 589 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 619 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 625 `button` "New chat" (button, onClick) CH-13820
+
+### `src/clubhouse/screens/coachhelm/chat/AskQuestions.tsx`
+
+- CTL-P013-335 39 `button` "{reading} . Chat settings" (button, onClick)
+- CTL-P013-317 52 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-343 60 `button` "Back to {title} {whenLa…" (button, onClick) CH-13820
+
+### `src/clubhouse/screens/coachhelm/chat/AskSheets.tsx`
+
+- CTL-P013-355 57 `button` "{label}" (button, onClick)
+- CTL-P013-356 77 `button` "{label}" (button, onClick)
+- CTL-P013-357 111 `button` "{name}" (button, onClick)
+- CTL-P013-359 127 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 408 `button` "{Add to your question|Choose dates}" (button)
-- CTL-P013-018 420 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-019 483 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 497 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 507 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 527 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 418 `button` "{Add to your question|Choose dates}" (button)
+- CTL-P013-018 484 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-358 531 `button` "{rangeLabel}" (button, onClick)
+- CTL-P013-360 540 `Textarea` "Message box (ledger)" (onClick)
+- CTL-P013-019 566 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 582 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 592 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 613 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 
@@ -2177,13 +2192,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
-- CTL-P013-026 173 `Link` "{whenLabel}" (link, onClick, href)
-- CTL-P013-303 209 `button` "Options for {title}" (button)
-- CTL-P013-027 246 `button` "Hide chats" (button, onClick) CH-13820
-- CTL-P013-028 251 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-029 277 `dialog` "{retainContent}" (onClick) CH-13822
-- CTL-P013-030 295 `aside` "Chats New chat" (onPointerDown) CH-13822
-- CTL-P013-031 301 `button` "New chat" (button, onClick) CH-13822
+- CTL-P013-026 175 `Link` "{whenLabel}" (link, onClick, href)
+- CTL-P013-303 212 `button` "Options for {title}" (button)
+- CTL-P013-027 249 `button` "Hide chats" (button, onClick) CH-13820
+- CTL-P013-028 254 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-029 281 `dialog` "{retainContent}" (onClick) CH-13822
+- CTL-P013-030 301 `div` "Chats New chat" (onPointerDown) CH-13822
+- CTL-P013-031 308 `button` "New chat" (button, onClick) CH-13822
 
 ### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
 
@@ -2193,11 +2208,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-326 93 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
-- CTL-P013-346 121 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-316 162 `Link` "{action}: {title}" (link, href) CH-13322
-- CTL-P013-317 180 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-343 188 `button` "Back to {title} {whenL…" (button, onClick) CH-13820
+- CTL-P013-354 101 `button` "{words}" (button, onClick)
+
+### `src/clubhouse/screens/coachhelm/chat/HomeSheet.tsx`
+
+- CTL-P013-316 97 `Link` "{action}: {title}" (link, href) CH-13322
+- CTL-P013-346 115 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-326 141 `button` "{category} {headline} …" (button, onClick) CH-13721
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 
@@ -2260,20 +2277,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/island/TurnWork.tsx`
 
-- CTL-P013-340 95 `button` "{join}" (button, onClick) CH-13860
-- CTL-P013-338 106 `button` "Show {earlier} earlier…" (button, onClick) CH-13860
-- CTL-P013-339 141 `button` "{label}{, {detail}|}. Open what…" (button, onClick)
+- CTL-P013-340 72 `button` "{join}" (button, onClick) CH-13860
+- CTL-P013-339 102 `button` "{label}{, {detail}|}. Open what…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Allowance.tsx`
 
 - CTL-P013-057 52 `Button` "{Sent|Request more}" (button, onClick)
-- CTL-P013-058 144 `Button` "Cancel" (button, onClick)
-- CTL-P013-059 150 `Button` "Send request" (button, onClick)
-- CTL-P013-060 166 `button` "{Undoing|Undo}" (button, onClick)
+- CTL-P013-058 153 `Button` "Cancel" (button, onClick)
+- CTL-P013-059 159 `Button` "Send request" (button, onClick)
+- CTL-P013-060 175 `button` "{Undoing|Undo}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 289 `button` "Copy" (button, onClick)
+- CTL-P013-061 288 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerFootA.tsx`
 
@@ -2421,7 +2437,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
-- CTL-P013-304 368 `div` "{title}: read a round" (onPointerDown)
+- CTL-P013-304 374 `div` "{title}: read a round" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/visual/blocks.tsx`
 
@@ -3530,8 +3546,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Menu.tsx`
 
-- CTL-P000-020 320 `Link` "{content}" (link, onClick, href)
-- CTL-P000-021 331 `button` "{content}" (button, onClick)
+- CTL-P000-020 323 `Link` "{content}" (link, onClick, href)
+- CTL-P000-021 334 `button` "{content}" (button, onClick)
 
 ### `src/clubhouse/ui/Modal.tsx`
 

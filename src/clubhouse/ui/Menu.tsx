@@ -57,6 +57,7 @@ export function Menu({
   width = W,
   open: controlledOpen,
   onOpenChange,
+  className,
 }: {
   trigger: (props: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'menu'; 'aria-controls': string | undefined }) => ReactNode;
   items: MenuItem[];
@@ -69,6 +70,8 @@ export function Menu({
   /** Controlled: the caller opens it (a long press) and hears when it closes. Left out, the trigger's click toggles it. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** A screen's own class on the list: it is portaled out of the screen, so no ancestor of the screen's reaches it. */
+  className?: string;
 }) {
   const id = useId();
   const reduced = useChReducedMotion();
@@ -195,7 +198,7 @@ export function Menu({
                 role="menu"
                 aria-label={label}
                 tabIndex={-1}
-                className="ch-menu ch-popover"
+                className={className ? `ch-menu ch-popover ${className}` : 'ch-menu ch-popover'}
                 data-ui="clubhouse"
                 style={{ left: pos?.left ?? -9999, top: pos?.top, maxHeight: pos?.maxHeight, width, transformOrigin: pos?.origin }}
                 {...chMenuMotion(reduced)}

@@ -1,19 +1,9 @@
 'use client';
 
-import { CalendarDays, ClipboardList, Dumbbell, Megaphone, Target, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { ASK_RANGES, ASK_STARTERS, type ChAskStarter } from '../../../data/coachhelm-chat-shape';
 import { Menu, type MenuItem } from '../../../ui/Menu';
-
-const ICONS: Record<ChAskStarter['id'], LucideIcon> = {
-  'add-player': UserRound,
-  compare: Users,
-  'date-range': CalendarDays,
-  practice: Dumbbell,
-  focus: Target,
-  task: ClipboardList,
-  update: Megaphone,
-};
+import { STARTER_ICONS } from './AskSheets';
 
 /**
  * Ask's `+`: words to start or narrow a question, in two groups (what to ask about, and what to ask CoachHelm for). A row only ever
@@ -37,7 +27,7 @@ export function AskPlusMenu({
   const showDates = datesOnly || dates;
   const row = (s: ChAskStarter): MenuItem => ({
     label: s.label,
-    icon: ICONS[s.id],
+    icon: STARTER_ICONS[s.id],
     onSelect: () => {
       if (s.id === 'add-player') onPlayer?.();
       // The menu closes after a pick, so the dates open once that close is done.
@@ -56,6 +46,8 @@ export function AskPlusMenu({
   return (
     <Menu
       label={showDates ? 'Dates for your question' : 'Add to your question'}
+      className="ch-ask-menu is-compose"
+      width={300}
       align="start"
       keepFocus
       items={items}
