@@ -609,7 +609,15 @@ CREATE POLICY "golf_participants_delete_team_link" ON "public"."golf_conversatio
 
 CREATE POLICY "golf_conversations_insert_v2" ON "public"."golf_conversations" FOR INSERT TO "authenticated" WITH CHECK ((("created_by" = ( SELECT "auth"."uid"() AS "uid")) AND (("team_id" IS NULL) OR "public"."is_golf_team_coach"("team_id") OR "public"."is_golf_team_player"("team_id"))));
 
-CREATE POLICY "golf_conversations_select_v2" ON "public"."golf_conversations" FOR SELECT USING ((("id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")) OR ((("is_team_chat" = true) OR ("is_team_channel" = true)) AND "public"."is_golf_team_coach"("team_id")) OR ((("is_team_chat" = true) OR ("is_team_channel" = true)) AND "public"."is_golf_team_player"("team_id"))));
+-- From 20261223090600_golf_conversation_read_scope.sql (HELD)
+CREATE POLICY "golf_conversations_select_v2" ON "public"."golf_conversations" FOR SELECT USING (
+  id IN (SELECT public.user_conversation_ids((SELECT auth.uid())))
+  OR created_by = (SELECT auth.uid())
+  OR (
+    is_team_channel IS TRUE
+    AND (public.is_golf_team_coach(team_id) OR public.is_golf_team_player(team_id))
+  )
+);
 
 CREATE POLICY "golf_conversations_update_v2" ON "public"."golf_conversations" FOR UPDATE USING (("id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))) WITH CHECK (("id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")));
 
@@ -1522,6 +1530,40 @@ CREATE POLICY "golf_trip_travelers_insert_coach" ON "public"."golf_trip_traveler
 CREATE POLICY "golf_trip_travelers_delete_coach" ON "public"."golf_trip_travelers" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."golf_travel_itineraries" "t"
   WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))));
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+CREATE POLICY golf_account_suspensions_select_admin ON public.golf_account_suspensions
+FOR SELECT TO authenticated USING ((SELECT public.is_super_admin()));
+
+CREATE POLICY golf_messages_insert_not_suspended ON public.golf_messages
+AS RESTRICTIVE FOR INSERT TO public WITH CHECK (NOT (SELECT public.golf_is_suspended()));
+
+CREATE POLICY golf_messages_update_not_suspended ON public.golf_messages
+AS RESTRICTIVE FOR UPDATE TO public USING (NOT (SELECT public.golf_is_suspended()));
+
+CREATE POLICY golf_message_reactions_insert_not_suspended ON public.golf_message_reactions
+AS RESTRICTIVE FOR INSERT TO public WITH CHECK (NOT (SELECT public.golf_is_suspended()));
+
+CREATE POLICY golf_message_responses_insert_not_suspended ON public.golf_message_responses
+AS RESTRICTIVE FOR INSERT TO public WITH CHECK (NOT (SELECT public.golf_is_suspended()));
+
+CREATE POLICY golf_conversations_insert_not_suspended ON public.golf_conversations
+AS RESTRICTIVE FOR INSERT TO public WITH CHECK (NOT (SELECT public.golf_is_suspended()));
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE POLICY golf_message_edits_select ON public.golf_message_edits
+FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.golf_messages AS m WHERE m.id = message_id));
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+CREATE POLICY golf_conversation_departures_select ON public.golf_conversation_departures
+FOR SELECT TO authenticated
+USING (public.golf_conversation_created_by_me(conversation_id));
+
+-- From 20261223090700_golf_message_rules.sql (HELD)
+CREATE POLICY golf_participants_delete_leavable ON public.golf_conversation_participants
+AS RESTRICTIVE FOR DELETE TO public
+USING (user_id <> (SELECT auth.uid()) OR public.golf_conversation_can_leave(conversation_id));
 
 CREATE POLICY "golf_course_same_names_select" ON "public"."golf_course_same_names" FOR SELECT TO "authenticated" USING (("public"."is_golf_team_coach"("team_id") OR "public"."is_golf_team_player"("team_id")));
 

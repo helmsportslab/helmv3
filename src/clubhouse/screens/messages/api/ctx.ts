@@ -47,6 +47,8 @@ export interface MessagesApiCtx {
   setAutoOpened: Dispatch<SetStateAction<string | null>>;
   select: (id: string | null) => void;
   mark: (id: string, unread: boolean) => void;
+  /** Mark as unread, saved on the account: false when the save failed (item 33). */
+  saveUnread: (id: string) => Promise<boolean>;
   badges: ReturnType<typeof useNotificationBadges>;
   pins: ReturnType<typeof useConversationPins>;
   rowMutes: ReturnType<typeof useRowMutes>;
@@ -86,6 +88,9 @@ export interface MessagesApiCtx {
   quietMembers: MutableRefObject<boolean>;
   addCandidates: ChMessagesApi['addCandidates'];
   canHide: boolean;
+  /** This database can rename and hand over groups (item 37). */
+  canManageGroups: boolean;
+  loadDeparted: (conversationId: string) => Promise<string[]>;
   mute: ChMute | null;
   muteError: boolean;
   setMuteAttempt: Dispatch<SetStateAction<number>>;
