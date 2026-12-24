@@ -76,7 +76,7 @@ const tile = (id: string) => document.querySelector<HTMLElement>(`[data-slips-ta
 /** The workspace a tile opened (the board stays drawn, inert, behind it). */
 const body = () => document.querySelector<HTMLElement>('.ch-hn')!;
 /** Travel's focal card: the chosen trip, named by the trip. */
-const focal = () => document.querySelector<HTMLElement>('.ch-hn-focal')!;
+const focal = () => document.querySelector<HTMLElement>('.ch-ws-pass')!;
 
 describe('100101 Team Hub · the figures (the strip under the title is gone; SPEC 3.2)', () => {
   // W20 (12 Nov) made the strip's figures a number over its words; "Next up" moved them into Waiting on's first line; the
@@ -135,7 +135,7 @@ describe('100101 Team Hub · the board’s tiles', () => {
     expect(within(trip).getByText('2 of 2')).toBeTruthy();
     expect(within(trip).getByRole('button', { name: 'Next trip' })).toBeDisabled();
     await openWorkspace(user, 'Travel');
-    expect(within(focal()).getByRole('button', { name: 'Edit trip' })).toBeTruthy();
+    expect(within(focal()).getByRole('button', { name: /^More for / })).toBeTruthy();
   });
 
   it('says a trip leaving tomorrow in words, not as a figure of one', () => {
@@ -192,10 +192,12 @@ describe('100101 Team Hub · the board’s tiles', () => {
     await openWorkspace(user, 'Week');
     expect(workspaceTitleOf()?.textContent).toBe('This week');
     const card = within(body()).getByRole('heading', { name: 'The next 7 days' }).closest('section')!;
-    const days = [...card.querySelectorAll('li.ch-sl-ws__day')];
-    expect(days).toHaveLength(PREVIEW_HUB_COACH.week.days.length);
+    // RD-003 PR 3: a day with something on has its own heading; the empty days share one line.
+    const days = [...card.querySelectorAll('.ch-ws-day')];
+    expect(days).toHaveLength(PREVIEW_HUB_COACH.week.days.filter((d) => d.events.length || d.trip).length);
     const today = PREVIEW_HUB_COACH.week.days[0]!;
-    expect(days[0]!.textContent).toMatch(new RegExp(`^${today.weekday} ${today.day}`));
+    expect(days[0]!.textContent).toMatch(new RegExp(`^Today ${today.day}`));
+    for (const d of PREVIEW_HUB_COACH.week.days.filter((x) => !x.events.length && !x.trip)) expect(card.querySelector('.ch-ws-note')!.textContent).toContain(d.weekday);
     const busy = PREVIEW_HUB_COACH.week.days.filter((d) => d.events.length);
     expect(days.filter((d) => d.querySelector('ul'))).toHaveLength(busy.length);
     expect(card.textContent).toContain('Short-game block');
@@ -206,8 +208,8 @@ describe('100101 Team Hub · the board’s tiles', () => {
     const days = PREVIEW_HUB_COACH.week.days.map((d) => (d.date === '2026-10-18' ? { ...d, events: [], trip: 'Pinehurst' } : d));
     const { user } = show({ ...PREVIEW_HUB_COACH, week: { days, error: false } });
     await openWorkspace(user, 'Week');
-    const sat = [...body().querySelectorAll('li.ch-sl-ws__day')].find((li) => li.textContent?.includes('Sat 18'))!;
-    expect(sat.querySelector('.ch-sl-ws__trip')?.textContent).toBe('Pinehurst');
+    const sat = [...body().querySelectorAll('.ch-ws-day')].find((li) => li.textContent?.includes('Sat 18'))!;
+    expect(sat.querySelector('.ch-ws-trip')?.textContent).toBe('Pinehurst');
     expect(sat.textContent).not.toMatch(/Nothing on/);
   });
 
@@ -228,10 +230,12 @@ describe('100101 100102 Team Hub · Tasks (a player has the tab; the coach’s b
   it('the coach’s board counts tasks in its figures, and says player assignments over its track', () => {
     show(PREVIEW_HUB_COACH, 'tasks');
     const board = region('This season’s tasks');
-    expect([...board.querySelectorAll('.ch-hn-sum > span')].map((s) => said(s))).toEqual(['3open', '1overdue', '1complete']);
-    expect(board.querySelector('.ch-hn-sum > span.is-warn')?.textContent).toContain('overdue');
-    expect(within(board).getByText('Player assignments: 13 of 23 done')).toBeTruthy();
-    expect(board.querySelector('.ch-hn-track')?.getAttribute('aria-hidden')).toBe('true');
+    // RD-003 PR 3: one line for the season, a segment a task, and how many are late.
+    expect(board.querySelector('p')?.textContent).toBe('13 of 23 done this season');
+    expect(board.querySelector('.ch-ws-late')?.textContent).toBe('1 late');
+    const bar = board.querySelector('.ch-ws-sum__bar')!;
+    expect(bar.getAttribute('aria-hidden')).toBe('true');
+    expect(bar.children).toHaveLength(PREVIEW_HUB_COACH.tasks.rows.length);
     expect(within(board).getByText('The overdue task hasn’t been done by anyone.').className).toContain('is-warn');
   });
 
@@ -276,11 +280,12 @@ describe('Team Hub · the trip card at phone width (A24)', () => {
     const card = focal();
     // Visual pass 2026-10-28: the space before a separator is U+00A0 as well, so a wrapped line breaks after "·" or "–",
     // never opening on one.
-    expect(card.querySelector('.ch-hn-focal__name span')?.textContent).toContain('Mon, Nov 3 – Wed 5');
-    const stop = (k: string) => [...card.querySelectorAll('.ch-hn-rail > div')].find((d) => d.querySelector('dt')?.textContent === k)!;
-    expect(stop('Leaves').querySelector('b')?.textContent).toBe('Mon · 12:00 PM');
-    expect(stop('Home').querySelector('b')?.textContent).toBe('Wed · 5:00 PM');
-    expect(stop('Stays').querySelector('em')?.textContent).toBe('Pine Needles · Southern Pines, NC');
+    const rail = (k: string) => [...card.querySelectorAll('.ch-sl-pass__rail > div')].find((d) => d.querySelector('dt')?.textContent === k)!;
+    expect(rail('Plays').querySelector('em')?.textContent).toBe('Mon,\u00a0Nov\u00a03\u00a0– Wed\u00a05');
+    expect(rail('Leaves').querySelector('em')?.textContent).toBe('Mon\u00a0· 12:00\u00a0PM');
+    const fact = (k: string) => [...document.querySelectorAll('.ch-ws-facts dt')].find((d) => d.textContent === k)!.nextElementSibling!.textContent;
+    expect(fact('Home')).toBe('Wed\u00a0· 5:00\u00a0PM');
+    expect(fact('Leaves')).toContain('Mon\u00a0· 12:00\u00a0PM');
   });
 
   // The pass tile draws the same two facts: when it leaves and the dates it plays (RD-003; Home's stop is on Travel's card).
@@ -296,14 +301,14 @@ describe('Team Hub · the trip card at phone width (A24)', () => {
 describe('Team Hub · Travel', () => {
   it('the chosen trip counts the days to go, and only that card counts', () => {
     show(PREVIEW_HUB_COACH, 'travel');
-    const counts = [...document.querySelectorAll('.ch-hn-count')];
+    const counts = [...document.querySelectorAll('.ch-ws-pass .ch-sl-count')];
     expect(counts.map((c) => said(c))).toEqual(['20days to go']);
-    expect(counts[0]!.closest('.ch-hn-focal')).toBe(region('Carolina Fall Invitational'));
+    expect(counts[0]!.closest('.ch-ws-pass')).toBe(region('Carolina Fall Invitational'));
   });
 
   it('says leaves tomorrow or today rather than a figure of one or none', () => {
     const [first, ...rest] = PREVIEW_HUB_COACH.trips.rows;
     show({ ...PREVIEW_HUB_COACH, trips: { rows: [{ ...first!, inDays: 1 }, ...rest], error: false } }, 'travel');
-    expect(said(document.querySelector('.ch-hn-count')!)).toBe('Tomorrow');
+    expect(said(document.querySelector('.ch-ws-pass .ch-sl-count')!)).toBe('Tomorrow');
   });
 });

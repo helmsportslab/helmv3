@@ -155,9 +155,9 @@ describe('Team Hub board', () => {
     expect(within(body()).getByRole('heading', { name: 'Done' })).toBeTruthy();
   });
 
-  it('the coach’s Announcements: Post to the team…, the lead post and its read margin', () => {
+  it('the coach’s Announcements: New announcement in the head, the pinned notice and who has read it', () => {
     show(PREVIEW_HUB_COACH, 'ann');
-    expect(screen.getByRole('button', { name: /Post to the team/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New announcement' })).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Who has read it' })).toBeTruthy();
   });
 
@@ -167,8 +167,8 @@ describe('Team Hub board', () => {
     expect(screen.getByRole('heading', { name: 'Travelers' })).toBeTruthy();
     cleanupAll();
     show(PREVIEW_HUB_COACH, 'tasks');
-    expect(screen.getByText('overdue')).toBeTruthy();
-    expect(screen.getByText(/Player assignments:/)).toBeTruthy();
+    expect(screen.getAllByText(/^\d+ late$/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/done this season/)).toBeTruthy();
   });
 
   // team-hub-12: Travel drew every team trip as the player's own, rooms and bus time included.
@@ -278,7 +278,7 @@ describe('Team Hub board', () => {
         </ToastProvider>
       </LazyMotion>,
     );
-    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Past Invitational');
+    expect(document.querySelector('.ch-ws-pass h3')?.textContent).toBe('Past Invitational');
     expect(screen.queryByText('That trip isn’t here')).toBeNull();
   });
 
@@ -291,7 +291,7 @@ describe('Team Hub board', () => {
     await user.click(within(tile('travel')).getByRole('button', { name: 'Next trip' }));
     await user.click(within(tile('travel')).getByRole('button', { name: 'Second Invitational, open Travel' }));
     expect(workspace()).not.toBeNull();
-    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Second Invitational');
+    expect(document.querySelector('.ch-ws-pass h3')?.textContent).toBe('Second Invitational');
   });
 });
 

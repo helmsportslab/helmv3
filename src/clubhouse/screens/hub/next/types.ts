@@ -64,7 +64,6 @@ export interface HubNextProps {
   onOpen: (f: ChHubFile) => void;
   onUpload: (files: File[]) => void;
   onDeleteFile?: (f: ChHubFile) => void;
-  docsPicker: { current: (() => void) | null };
 
   readUpdates: ReadonlySet<string>;
   onOpenUpdate: (n: ChHubUpdate) => void;

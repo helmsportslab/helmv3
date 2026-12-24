@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2032 controls in 466 files; 23 forward their caller's id.
+2031 controls in 466 files; 23 forward their caller's id.
 
 ## P001 Shell
 
@@ -1441,11 +1441,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P010 Team Hub
 
-65 controls.
+64 controls.
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-002 663 `Button` "{label}" (button, onClick)
+- CTL-P010-002 671 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1472,9 +1472,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/tiles/PassTile.tsx`
 
-- CTL-P010-109 59 `button` "Plan a trip" (button, onClick)
-- CTL-P010-110 80 `button` "Previous trip" (button, onClick)
-- CTL-P010-111 86 `button` "Next trip" (button, onClick)
+- CTL-P010-109 58 `button` "Plan a trip" (button, onClick)
+- CTL-P010-110 79 `button` "Previous trip" (button, onClick)
+- CTL-P010-111 85 `button` "Next trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/board/tiles/RoundsTile.tsx`
 
@@ -1491,14 +1491,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/workspaces.tsx`
 
-- CTL-P010-116 47 `Link` "{inner}" (link, href)
-- CTL-P010-117 59 `Link` "Open Team rounds" (link, href)
+- CTL-P010-116 77 `Link` "{inner}" (link, href)
+- CTL-P010-119 97 `Link` "Post a round" (link, href)
+- CTL-P010-117 117 `Link` "Open Team rounds" (link, href)
 
 ### `src/clubhouse/screens/hub/next/docs.tsx`
 
-- CTL-P010-076 60 `button` "{Uploading…|{Tap to add files|Dr…" (button, onClick)
-- CTL-P010-077 141 `button` "Open {title}, {text}, {type}" (button, onClick)
-- CTL-P010-078 171 `button` "More for {title}" (button)
+- CTL-P010-077 32 `button` "Open {title}, {text}, {type}" (button, onClick)
+- CTL-P010-078 53 `button` "More for {title}" (button)
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 
@@ -1512,20 +1512,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
 - CTL-P010-092 34 `button` "More for {title}" (button)
-- CTL-P010-093 224 `button` "Post to the team…" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 
-- CTL-P010-094 99 `button` "{title} {|{text}} {{done} of {do…" (button, onClick)
-- CTL-P010-095 132 `Button` "Delete task" (button, onClick)
-- CTL-P010-096 184 `Button` "Assign a task" (button, onClick) CH-10303
+- CTL-P010-094 88 `button` "{title} {|{{detail} ·|{…}} {text…" (button, onClick)
+- CTL-P010-095 127 `Button` "Delete task" (button, onClick)
+- CTL-P010-096 179 `Button` "Assign a task" (button, onClick) CH-10303
 
 ### `src/clubhouse/screens/hub/next/travel.tsx`
 
-- CTL-P010-097 48 `Button` "Edit trip" (button, onClick)
-- CTL-P010-098 116 `Button` "Edit" (button, onClick)
-- CTL-P010-099 158 `button` "{name} {join} {{Today|{Tomorrow…" (button, onClick)
-- CTL-P010-100 168 `button` "Delete {name}" (button, onClick)
+- CTL-P010-120 75 `button` "More for {name}" (button)
+- CTL-P010-097 111 `Button` "Edit trip" (button, onClick)
+- CTL-P010-098 171 `Button` "Edit" (button, onClick)
+- CTL-P010-099 193 `button` "{name} {join} {{Today|{Tomorrow…" (button, onClick)
 
 ### `src/clubhouse/screens/hub/parts.tsx`
 
