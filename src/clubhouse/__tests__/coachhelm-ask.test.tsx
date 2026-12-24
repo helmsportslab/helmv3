@@ -14,6 +14,12 @@ import './dialog-polyfill';
  */
 
 const hapticSpy = vi.hoisted(() => vi.fn());
+vi.mock('../shell/section-menu-state', async (real) => ({
+  ...(await real<typeof import('../shell/section-menu-state')>()),
+  useSectionMenuBack: (label: string) => {
+    menuBack.current = label;
+  },
+}));
 vi.mock('../lib/haptics', () => ({ haptic: hapticSpy }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
@@ -129,6 +135,8 @@ const tree = (load: ChAskLoad, chat: Fake, initial?: Parameters<typeof Ask>[0]['
   </LazyMotion>
 );
 /** Ask as the route composes it: under the coach's one switch, mounted above the view (SwitchFrame; N13C-67, production audit 2026-11-15 P1-7). */
+/** The label Ask registered for the menu's Back row (the menu itself is the shell's, not rendered here). */
+const menuBack = { current: null as string | null };
 const showUnderSwitch = (load: ChAskLoad = ready(), chat: Fake = fakeChat()) =>
   render(
     <LazyMotion features={domAnimation}>
@@ -239,7 +247,7 @@ describe('CH-13923 the sub-tab strip', () => {
     }
   });
 
-  it('is the route’s switch above the chat, and the top bar carries no team label (desktop); the phone has a back arrow (N13C-67)', () => {
+  it('is the route’s switch above the chat, and the top bar carries no team label (desktop); the phone’s way back is the menu’s first row (N13C-67)', () => {
     // The chat no longer draws a switch of its own: the route's one switch stands above every view in the same place.
     show();
     expect(code('CH-13923')).toBeNull();
@@ -250,9 +258,10 @@ describe('CH-13923 the sub-tab strip', () => {
     cleanup();
     phoneState.on = true;
     showUnderSwitch();
-    // On the phone the bar's back arrow is in the switch's place (owner, 22 Dec 2026).
+    // On the phone the bar has no switch and no back arrow: the way back is the menu's first row (RD-010, 23 Dec 2026).
     expect(code('CH-13923')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Back to Team' })).toBeInTheDocument();
+    expect(document.querySelector('.ch-pbar__back')).toBeNull();
+    expect(menuBack.current).toBe('Back to Team');
   });
 });
 
@@ -580,22 +589,15 @@ describe('the composer on the phone', () => {
     expect(document.querySelector('.ch-ask-scroll')?.lastElementChild?.textContent).toBe(line);
   });
 
-  it('CH-13821 the @ key opens the mention list docked above the box, not a sheet: typing narrows it and a tap puts @Name in the text', async () => {
+  it('CH-13821 the @ key opens a sheet of the whole roster and the stats, and a tap puts @Name in the text (RD-010)', async () => {
     show();
-    await userEvent.click(box());
     await userEvent.click(screen.getByRole('button', { name: 'Mention a player or stat' }));
-    expect(box().value).toBe('@');
-    // The box keeps the focus (and the phone its keyboard): no dialog, no second field to type into.
-    expect(box()).toHaveFocus();
-    expect(document.querySelector('dialog[open]')).toBeNull();
+    const sheet = within(screen.getByRole('dialog', { name: 'Mention a player or stat' }));
+    // Nothing to type into: the roster is listed whole.
     expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(picker().closest('.ch-ask-cmp.is-phone .ch-ask-pick')).not.toBeNull();
-    await userEvent.type(box(), 'eli');
-    expect(optionNames(picker())).toEqual(['Eli Brandt']);
-    await userEvent.click(within(picker()).getByRole('option', { name: 'Eli Brandt' }));
+    expect(sheet.getByRole('list', { name: 'Stats' })).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Eli Brandt' }));
     expect(box().value).toBe('@Eli Brandt ');
-    expect(box()).toHaveFocus();
-    expect(screen.queryByRole('listbox')).toBeNull();
     expect(hapticSpy).toHaveBeenCalledWith('select');
   });
 
@@ -613,8 +615,9 @@ describe('the new chat page (phone)', () => {
     phoneState.on = true;
   });
 
-  it('with no recorded round the page shows what is left to set up, and claims nothing about what stands out', () => {
+  it('with no recorded round the line says what is left and opens the steps, and nothing claims what stands out', async () => {
     show(ready(PREVIEW_ASK_NOROUNDS));
+    await userEvent.click(screen.getByRole('button', { name: /steps? and I can start/ }));
     expect(screen.getByRole('progressbar', { name: 'Setup' })).toBeInTheDocument();
     expect(document.querySelector('.ch-aka-cards')).toBeNull();
     expect(document.querySelector('.ch-aka-home')!.textContent).not.toContain('Nothing stands out');
@@ -743,7 +746,7 @@ describe('History: the standing panel (desktop)', () => {
   });
 });
 
-describe('History: the phone drawer', () => {
+describe('History: the phone sheet', () => {
   beforeEach(() => {
     phoneState.on = true;
   });
@@ -780,18 +783,18 @@ describe('History: the phone drawer', () => {
     expect(row).not.toMatch(/white-space: nowrap/);
   });
 
-  it('CH-13621 a drag to the left past 80px closes it; a nudge of a few pixels leaves it open', async () => {
+  it('CH-13621 a drag down on its head past 80px closes it (RD-010); a nudge of a few pixels leaves it open', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
-    const aside = drawer().querySelector('aside') as HTMLElement;
-    const drag = (dx: number) => {
-      fireEvent.pointerDown(aside, { button: 0, clientX: 300, pointerId: 1, isPrimary: true });
-      fireEvent.pointerMove(window, { clientX: 300 + dx, pointerId: 1, isPrimary: true });
-      fireEvent.pointerUp(window, { clientX: 300 + dx, pointerId: 1, isPrimary: true });
+    const head = drawer().querySelector('.ch-ask-hist__drag') as HTMLElement;
+    const drag = (dy: number) => {
+      fireEvent.pointerDown(head, { button: 0, clientY: 300, pointerId: 1, isPrimary: true });
+      fireEvent.pointerMove(window, { clientY: 300 + dy, pointerId: 1, isPrimary: true });
+      fireEvent.pointerUp(window, { clientY: 300 + dy, pointerId: 1, isPrimary: true });
     };
-    drag(-5);
+    drag(5);
     expect(drawer().open).toBe(true);
-    drag(-120);
+    drag(120);
     await waitFor(() => expect(drawer().open).toBe(false));
   });
 
@@ -1174,44 +1177,54 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     </LazyMotion>
   );
 
-  it('on the desk (step 10): the page is option A’s, the composer in it, what changed three cards', () => {
+  /** The sheet the home’s one line opens (RD-010). */
+  const openSheet = async () => {
+    await userEvent.click(document.querySelector<HTMLButtonElement>('button.ch-aka-line')!);
+    return within(document.querySelector<HTMLElement>('dialog.ch-ak-line')!);
+  };
+  /** The questions that rise when the box is tapped with nothing in it. */
+  const tapBox = async () => {
+    await userEvent.click(box());
+    return within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
+  };
+
+  it('on the desk (step 10): the page is option A’s, the composer in it, and one line under it', () => {
     render(homeTree(ready(), fakeChat()));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
-    expect(document.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
-    expect(document.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
+    expect(document.querySelector('.ch-aka-home.is-desk .ch-aka-home__box .ch-ask-cmp')).not.toBeNull();
+    expect(document.querySelector('.ch-aka-line')!.textContent).toBe('3 things worth a look');
+    expect(document.querySelector('.ch-aka-cards, .ch-aka-qs')).toBeNull();
   });
 
-  it('look a on the phone: the greeting is one line, what changed is open under it, and the questions are whole rows', () => {
+  it('on the phone: the greeting and one line; a tap on the box brings the questions, and typing takes them away', async () => {
     phoneState.on = true;
     render(homeTree(ready({ firstName: 'Maya' }), fakeChat()));
-    expect(document.querySelector('.ch-ak-home')).toBeNull();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\.$/);
-    const found = screen.getByRole('region', { name: '3 things worth a look' });
-    expect(within(found).getAllByRole('button')).toHaveLength(3);
-    expect(document.querySelector('.ch-aka-home [aria-haspopup]')).toBeNull();
-    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button').filter((b) => !b.classList.contains('is-resume'));
+    expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
+    const starters = (await tapBox()).filter((b) => !b.classList.contains('is-resume'));
     expect(starters.length).toBe(PREVIEW_ASK_DATA.suggestions.slice(0, 4).length);
     expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text);
-    expect(document.querySelector('.ch-aka-setup')).toBeNull();
+    await userEvent.type(box(), 'B');
+    expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
   });
 
   it('a line of what changed leads with its figure in its tone and asks its own question', async () => {
     phoneState.on = true;
     const fake = fakeChat();
     render(homeTree(ready(), fake));
-    const lines = within(screen.getByRole('region', { name: '3 things worth a look' })).getAllByRole('button');
-    expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
+    const sheet = await openSheet();
+    const lines = within(sheet.getByRole('list', { name: '3 things worth a look' })).getAllByRole('button');
+    expect(lines.map((b) => (b.querySelector('.ch-aka-cards__fig b .ch-sr-only') ?? b.querySelector('.ch-aka-cards__fig b'))?.textContent ?? null)).toEqual(['58%', '3', '2']);
     expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
     await userEvent.click(lines[1]!);
     expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
   });
 
-  it('a starter card sends its question', async () => {
+  it('a starter question sends as it reads', async () => {
     phoneState.on = true;
     const fake = fakeChat();
     render(homeTree(ready(), fake));
-    const first = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button')[0]!;
-    await userEvent.click(first);
+    await userEvent.click((await tapBox())[0]!);
     expect(fake.calls.send).toHaveBeenCalledWith(PREVIEW_ASK_DATA.suggestions[0]!.text);
   });
 
@@ -1221,52 +1234,56 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\.$/);
   });
 
-  it('a pulse that did not load: nothing is listed, the greeting asks the question, and the page says why', () => {
+  it('a pulse that did not load: nothing opens, and the line says why', () => {
     phoneState.on = true;
     render(homeTree(ready({ pulse: null, firstName: 'Maya' }), fakeChat()));
-    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\. What should we look at\?$/);
-    expect(document.querySelector('.ch-aka-home')!.textContent).toContain('I couldn’t check what’s new just now.');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\.$/);
+    expect(document.querySelector('p.ch-aka-line')!.textContent).toBe('I couldn’t check what’s new just now.');
   });
 
-  it('first time: the setup card says what is done and what is left, with links that go somewhere, and starters that need no stats', () => {
+  it('first time: the sheet says what is done and what is left, with links that go somewhere, and the starters need no stats', async () => {
     phoneState.on = true;
     render(homeTree(ready({ ...PREVIEW_ASK_NOROUNDS, firstName: 'Maya' }), fakeChat()));
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Hi Maya, I’m CoachHelm.');
-    const meter = screen.getByRole('progressbar', { name: 'Setup' });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\.$/);
+    expect((await tapBox()).map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
+    const sheet = await openSheet();
+    // RD-010: the sheet is headed by what is left, not by a greeting.
+    expect(sheet.getByRole('heading', { name: 'Two steps and I can start' })).toBeInTheDocument();
+    const meter = sheet.getByRole('progressbar', { name: 'Setup' });
     expect(meter).toHaveAttribute('aria-valuenow', '1');
     expect(meter).toHaveAttribute('aria-valuemax', '3');
-    expect(screen.getByRole('link', { name: 'Log: Log the first round' })).toHaveAttribute('href', '/golf/dashboard/rounds/new');
-    expect(screen.getByRole('link', { name: 'Add: Add this week’s schedule' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
-    expect(screen.queryByRole('link', { name: /Add your roster/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
-    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
-    expect(starters.map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
+    expect(sheet.getByRole('link', { name: 'Log: Log the first round' })).toHaveAttribute('href', '/golf/dashboard/rounds/new');
+    expect(sheet.getByRole('link', { name: 'Add: Add this week’s schedule' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
+    expect(sheet.queryByRole('link', { name: /Add your roster/ })).toBeNull();
+    expect(sheet.queryByRole('list', { name: /worth a look/ })).toBeNull();
   });
 
   // 21 Dec 2026: this pinned "a player never gets option A's home", from when the design was the coach's alone. The player's page wears
   // the same look now, so what is pinned is what the old test protected: nothing of the team's is on it, whatever the read holds.
-  it('a player gets option A’s home with none of the team’s things on it', () => {
+  it('a player gets option A’s home with none of the team’s things on it', async () => {
     phoneState.on = true;
-    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat()));
+    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah', allowance: 'plenty' }), fakeChat()));
+    await tapBox();
     const page = document.querySelector('.ch-aka-home')!;
-    expect(page.textContent).toContain('This chat isn’t saved: once you leave the page, it’s gone.');
     expect(page.textContent).not.toContain('your coaches see this');
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
+    const sheet = await openSheet();
+    expect(sheet.getByText(/This chat isn’t saved: once you leave the page, it’s gone\./)).toBeInTheDocument();
+    expect(sheet.queryByRole('list', { name: /worth a look/ })).toBeNull();
     for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
   });
 
   it('on the phone, typing says what will be read in the page’s own line and adds nothing to the box', async () => {
     phoneState.on = true;
     render(homeTree(ready(), fakeChat()));
-    const line = () => document.querySelector('.ch-ak-scope, .ch-aka-scope')?.textContent ?? [...document.querySelectorAll('b')].find((b) => /Reading/.test(b.parentElement?.textContent ?? ''))?.parentElement?.textContent;
-    const before = line();
-    expect(before).toMatch(/^Reading /);
+    // RD-010: the open screen has no scope line; it appears above the box with the first words.
+    const line = () => document.querySelector('.ch-ask-dock > .ch-aka-qs__scope')?.textContent;
+    expect(line()).toBeUndefined();
     await userEvent.type(box(), 'How is Jonah doing');
     expect(document.querySelector('.ch-ak-cscope')).toBeNull();
-    expect(line()).toMatch(/Jonah/);
+    expect(line()).toMatch(/^Reading .*Jonah/);
   });
 });
 
