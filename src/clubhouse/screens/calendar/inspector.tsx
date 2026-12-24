@@ -33,7 +33,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getAttendanceReport, markAttendance, type AttendanceMark } from '@/app/golf/actions/attendance';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
 import { updateGolfTravelItinerary } from '@/app/golf/actions/travel';
-import { readRsvpLockCode } from '@/hooks/useRSVP';
 import { Avatar } from '../../ui/Avatar';
 import { AVAILABILITY_WORD } from '../roster/format';
 import { PlayerPeek } from '../../ui/PlayerPeek';
@@ -77,6 +76,7 @@ import {
   type ChRsvp,
 } from './model';
 import { freeCheck, type ChClassTerms } from './free-check';
+import { acceptResult } from './accept-result';
 import type { ChNow } from './views';
 import { messageCoachHref } from '../home/player-links';
 import { BusyDetail, ProspectDetail, EventFiles, LinkedTrip, TripLink } from './extras';
@@ -607,14 +607,6 @@ function InviteList({ e, ctx, coach }: { e: ChCalEvent; ctx: InspCtx; coach: boo
   );
 }
 
-/** Why the server refused an accept, from its lock codes (lib/calendar/rsvp.ts), said as an accept rather than an RSVP. */
-const ACCEPT_LOCKED: Record<string, string> = {
-  rsvp_deadline_passed: 'It can’t be accepted now. The deadline has passed.',
-  event_started: 'It can’t be accepted now. It has already started.',
-  event_cancelled: 'This event has been cancelled.',
-  rsvp_locked: 'It can’t be accepted now.',
-};
-
 function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: string; now: ChNow; onDone: () => void }) {
   const current = e.rsvp[playerId] ?? 'pending';
   const [accepted, setAccepted] = useState(current === 'accepted');
@@ -635,7 +627,7 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
         throw err;
       }
       // Lock reasons (deadline, started, cancelled) come back as codes; say which one, in the accept's own words.
-      const res = r.success ? r : { success: false, error: ACCEPT_LOCKED[readRsvpLockCode(r) ?? ''] ?? r.error };
+      const res = acceptResult(r);
       if (normalise(res).success) onDone();
       else setAccepted(false);
       return res;

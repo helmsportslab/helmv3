@@ -74,6 +74,13 @@ class GolfBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HelmLaunchPlugin())
         bridge?.registerPluginInstance(HelmLinksPlugin())
 
+        // A notification tap the app delegate received before the push plugin existed (AppDelegate.swift); the plugin
+        // keeps it until the page listens.
+        if let response = HelmNotificationAnswers.held {
+            HelmNotificationAnswers.held = nil
+            bridge?.notificationRouter.pushNotificationHandler?.didReceive(response: response)
+        }
+
         // Native edge-swipe back/forward through the web history, like any
         // iOS navigation stack (Capacitor leaves this WKWebView default off).
         webView?.configuration.userContentController.add(

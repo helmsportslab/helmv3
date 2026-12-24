@@ -685,6 +685,7 @@ async function sendReminderToRecipient(
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://helmsportslabs.com';
   const start = new Date(event.start_time);
   const data: Record<string, unknown> = {
+    eventId: event.id,
     eventName: event.title,
     eventDate: event.start_time,
     eventDateFormatted: start.toLocaleString('en-US', {

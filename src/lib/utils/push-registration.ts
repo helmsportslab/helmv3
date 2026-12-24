@@ -4,6 +4,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { Capacitor } from '@capacitor/core';
 import { isNativeApp } from './capacitor';
 import { isSafeInternalPath, toSameOriginPath } from './safe-redirect';
+import { parkPushAnswer, pushAnswerFrom } from '@/lib/native/push-answers';
 import { fwHaptic } from '@/lib/native-haptics';
 
 /**
@@ -422,6 +423,9 @@ async function wirePushListeners(): Promise<void> {
     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
       if (typeof window === 'undefined') return;
       const data = action.notification.data as Record<string, unknown> | undefined;
+      // Accept or Reply on the notification: kept for the signed-in shell to do. The push then opens as a tap does.
+      const answer = pushAnswerFrom(action.actionId, action.inputValue, data);
+      if (answer) parkPushAnswer(answer);
       // Senders store an absolute URL; keep only a same-origin one, as a path.
       const rawUrl = toSameOriginPath(typeof data?.url === 'string' ? data.url : null, window.location.origin);
 

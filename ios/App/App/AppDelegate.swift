@@ -10,6 +10,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         // Set notification delegate so foreground notifications display properly
         UNUserNotificationCenter.current().delegate = self
+        UNUserNotificationCenter.current().setNotificationCategories(HelmNotificationAnswers.categories)
 
         // Push notification registration deferred to after login
         // (handled by Capacitor PushNotifications plugin when user grants permission)
@@ -82,6 +83,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        // Only reached before Capacitor takes over the notification center (a cold launch): kept for the push plugin,
+        // which the view controller hands it to, so a tap or a Reply made from a closed app isn't lost.
+        HelmNotificationAnswers.held = response
+
         // Forward to Capacitor so the web app can handle deep linking
         NotificationCenter.default.post(
             name: NSNotification.Name("capacitorDidReceiveRemoteNotification"),
@@ -89,4 +94,34 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         )
         completionHandler()
     }
+}
+
+// MARK: - Answering from a notification (App Store 4.2)
+
+/// The buttons a push can carry: Accept on an event that asks for replies, Reply on a message. The ids match
+/// src/lib/native/push-answers.ts, which also says what each one does. Every button opens the app, after the phone is
+/// unlocked, and the page does the write with the signed-in session: nothing is written from here.
+enum HelmNotificationAnswers {
+    static let categories: Set<UNNotificationCategory> = [
+        UNNotificationCategory(
+            identifier: "HELM_EVENT",
+            actions: [
+                UNNotificationAction(
+                    identifier: "HELM_ACCEPT", title: "Accept", options: [.authenticationRequired, .foreground],
+                    icon: UNNotificationActionIcon(systemImageName: "checkmark"))
+            ],
+            intentIdentifiers: []),
+        UNNotificationCategory(
+            identifier: "HELM_MESSAGE",
+            actions: [
+                UNTextInputNotificationAction(
+                    identifier: "HELM_REPLY", title: "Reply", options: [.authenticationRequired, .foreground],
+                    icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"),
+                    textInputButtonTitle: "Send", textInputPlaceholder: "Message")
+            ],
+            intentIdentifiers: []),
+    ]
+
+    /// A response the app delegate received, waiting for the push plugin (GolfBridgeViewController.capacitorDidLoad).
+    static var held: UNNotificationResponse?
 }

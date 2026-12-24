@@ -28,6 +28,7 @@ import { getUserNotificationPreferences } from './email';
 import { decidedByCoachHelmList, gatedDelivery, type DeliveryNotificationKey } from '@/lib/coachhelm/v3/notifications/types';
 import { logServerError, logServerEvent, logServerException } from '@/lib/server-error-logger';
 import { readAppIconNumber } from '@/lib/golf/app-icon-number';
+import { answerablePush } from '@/lib/native/push-answers';
 import { recordPush } from '@/lib/observability/metrics';
 import { helmLog } from '@/lib/observability/structured-log';
 import { enqueueJob, isHelmQueueEnabled } from '@/lib/jobs/enqueue';
@@ -511,6 +512,8 @@ export async function sendPushNotificationDirect(
     let delivered = 0;
 
     const payload = generatePushPayload(type, data);
+    // Accept and Reply on the Lock Screen (lib/native/push-answers.ts). Older binaries ignore the category.
+    const answer = answerablePush(type, data, userId);
 
     // P-10 class hold. A push the class would hold is stored for the release job and this send ends here; any doubt (an error, a timeout,
     // a missing function) falls through to the send.
@@ -553,9 +556,10 @@ export async function sendPushNotificationDirect(
             platform: deviceToken.platform,
             title: payload.title,
             body: payload.body,
-            data: payload.data,
+            data: answer ? { ...payload.data, ...answer.data } : payload.data,
             ...onIcon,
             ...extras,
+            ...(answer ? { category: answer.category } : {}),
           },
         });
         observeEdgeInvoke({

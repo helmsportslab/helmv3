@@ -11,6 +11,7 @@ vi.mock('./../email', () => ({ getUserNotificationPreferences: async () => prefs
 
 let tokens: { token: string; platform: string }[] = [];
 let invokeError: { message: string } | null = null;
+let sent: Array<{ category?: string; data?: Record<string, unknown> }> = [];
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -23,7 +24,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       });
       return node;
     },
-    functions: { invoke: async () => ({ error: invokeError }) },
+    functions: { invoke: async (_fn: string, opts: { body: { category?: string; data?: Record<string, unknown> } }) => { sent.push(opts.body); return { error: invokeError }; } },
   }),
 }));
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   prefs.current = { push_messages: true };
   tokens = [{ token: 'tok_aaaaaaaa', platform: 'ios' }, { token: 'tok_bbbbbbbb', platform: 'ios' }];
   invokeError = null;
+  sent = [];
 });
 
 describe('sendPushNotificationDirect: delivered', () => {
@@ -53,5 +55,23 @@ describe('sendPushNotificationDirect: delivered', () => {
     const r = await send();
     expect(r.success).toBe(false);
     expect(r.delivered).toBeUndefined();
+  });
+});
+
+describe('sendPushNotificationDirect: answering from the notification', () => {
+  it('gives a message push its Reply button, naming the thread and the recipient', async () => {
+    await send();
+    expect(sent[0]).toMatchObject({ category: 'HELM_MESSAGE', data: { conversationId: 'c1', forUser: 'user-1', type: 'new_message' } });
+  });
+
+  it('gives an event reminder Accept, and a push with no item no button', async () => {
+    const { sendPushNotificationDirect } = await import('@/lib/notifications/push');
+    prefs.current = { push_events: true };
+    await sendPushNotificationDirect('event_rsvp_reminder', 'user-1', { eventId: 'e1', eventName: 'Practice' });
+    expect(sent[0]).toMatchObject({ category: 'HELM_EVENT', data: { eventId: 'e1', forUser: 'user-1' } });
+    sent = [];
+    await sendPushNotificationDirect('event_rsvp_reminder', 'user-1', { eventName: 'Practice' });
+    expect(sent[0]?.category).toBeUndefined();
+    expect(sent[0]?.data?.forUser).toBeUndefined();
   });
 });
