@@ -307,7 +307,7 @@ Team Access Control And RLS · active · criticality high · owner platform
 Team Communications · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 16 import-graph-only (weak)
-- **Tables:** `golf_account_suspensions`, `golf_content_reports`, `golf_conversation_departures`, `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_edits`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`, `golf_user_blocks`
+- **Tables:** `golf_content_reports`, `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`, `golf_user_blocks`
 - **RPCs:** `get_player_hub_announcements`, `golf_block_user`, `golf_blocked_between`, `golf_blocked_people`, `golf_message_seen_times`, `golf_moderate_delete_message`, `golf_pin_conversation`, `golf_report_message`, `mark_golf_messages_read`
 - **Test surfaces:** 16
 - **Sentry/admin_events signals:** `announcements`, `messaging`, `notifications`
