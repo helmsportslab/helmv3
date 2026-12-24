@@ -2077,6 +2077,9 @@ REVOKE ALL ON FUNCTION "public"."golf_my_seat_starts"() FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "service_role";

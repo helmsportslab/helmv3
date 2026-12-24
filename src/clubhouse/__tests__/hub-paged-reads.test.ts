@@ -46,7 +46,7 @@ describe('Team Hub reads page past 1000 rows', () => {
 });
 
 describe('Team Hub task order', () => {
-  const task = (id: string, status: ChHubTask['status'], dueDate: string | null): ChHubTask => ({ id, title: id, detail: null, dueDate, due: null, status, done: null });
+  const task = (id: string, status: ChHubTask['status'], dueDate: string | null): ChHubTask => ({ id, title: id, category: null, description: null, dueDate, due: null, status, done: null });
   it('lists the open tasks first, then by due date, the undated last', () => {
     const rows = [task('done-early', 'completed', '2026-10-01'), task('undated', 'pending', null), task('late', 'pending', '2026-10-20'), task('overdue', 'overdue', '2026-10-10'), task('done-undated', 'completed', null)];
     expect(taskOrder(rows).map((t) => t.id)).toEqual(['overdue', 'late', 'undated', 'done-early', 'done-undated']);

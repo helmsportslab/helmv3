@@ -18,7 +18,7 @@ import { TasksTile } from './tiles/TasksTile';
 import type { OpenTile } from './tiles/Tile';
 import { WeekTile } from './tiles/WeekTile';
 
-export function HubBoard({ p, open, onPlanTrip, onAddFiles, onFocusTrip }: { p: HubNextProps; open: OpenTile; onPlanTrip?: () => void; onAddFiles?: () => void; onFocusTrip?: (id: string) => void }) {
+export function HubBoard({ p, open, onPlanTrip, onAddFiles, onFocusTrip, onFocusPost }: { p: HubNextProps; open: OpenTile; onPlanTrip?: () => void; onAddFiles?: () => void; onFocusTrip?: (id: string) => void; onFocusPost?: (id: string) => void }) {
   const first = useBoardFirstView();
   const { data } = p;
   const lateCount = p.tasks.rows.filter((t: ChHubTask) => !p.taskDone(t) && t.status === 'overdue').length;
@@ -63,6 +63,7 @@ export function HubBoard({ p, open, onPlanTrip, onAddFiles, onFocusTrip }: { p: 
             ackPending={p.ackPending}
             onAck={p.onAck}
             onCompose={p.onCompose}
+            onFocusPost={onFocusPost}
           />
         </SectionBoundary>
         <SectionBoundary surface="hub.documents" label="Documents" code="CH-10205">

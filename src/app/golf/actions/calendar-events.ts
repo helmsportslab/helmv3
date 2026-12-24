@@ -1,6 +1,7 @@
 'use server';
 
 import { after } from 'next/server';
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { updateTag } from '@/lib/cache/safe-update-tag';
@@ -342,6 +343,9 @@ async function createGolfEventImpl(
   try {
     // Validate input
     const validatedData = golfEventSchema.parse(data);
+    if (anyObjectionableLanguage([validatedData.title, validatedData.location, validatedData.courseName, validatedData.description])) {
+      return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    }
 
     const supabase = await createClient();
 
@@ -819,6 +823,9 @@ async function updateGolfEventImpl(
 
     // Validate input
     const validatedData = golfEventUpdateSchema.parse(data);
+    if (anyObjectionableLanguage([validatedData.title, validatedData.location, validatedData.description])) {
+      return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    }
 
     const updateData: GolfEventUpdateData = { updated_at: new Date().toISOString() };
 

@@ -316,7 +316,7 @@
       "component": "src/clubhouse/screens/hub/parts.tsx#Documents",
       "handler": "onUpload",
       "useAction": "hub.uploadDocument",
-      "service": "src/app/golf/actions/documents.ts#uploadGolfDocument",
+      "service": "src/app/golf/actions/documents.ts#createGolfDocument",
       "data": [
         "storage documents",
         "golf_documents"
@@ -329,7 +329,55 @@
         "offline": 10703
       },
       "tests": [
-        "src/clubhouse/__tests__/hub.test.tsx"
+        "src/clubhouse/__tests__/hub.test.tsx",
+        "src/clubhouse/__tests__/hub-documents.test.tsx"
+      ]
+    },
+    {
+      "id": "ACT-P010-EDIT-FILE",
+      "label": "Rename, move or change who can open a file (coach)",
+      "component": "src/clubhouse/screens/hub/next/docs.tsx",
+      "handler": "onSubmit",
+      "useAction": [
+        "hub.editDocument",
+        "hub.documentReaders"
+      ],
+      "service": "src/app/golf/actions/documents.ts#updateDocument",
+      "data": [
+        "golf_documents"
+      ],
+      "bridge": {
+        "loading": 100201,
+        "success": 100901,
+        "failure": 100626,
+        "recovery": 101401,
+        "offline": 10703
+      },
+      "tests": [
+        "src/clubhouse/__tests__/hub-documents.test.tsx"
+      ]
+    },
+    {
+      "id": "ACT-P010-REPLACE-FILE",
+      "label": "Replace a file (coach)",
+      "component": "src/clubhouse/screens/hub/next/docs.tsx",
+      "handler": "onReplaceFile",
+      "useAction": "hub.replaceDocument",
+      "service": "src/app/golf/actions/documents.ts#replaceGolfDocumentFile",
+      "data": [
+        "storage documents",
+        "golf_document_versions",
+        "golf_documents"
+      ],
+      "bridge": {
+        "loading": 100201,
+        "success": 100901,
+        "failure": 100608,
+        "recovery": 101401,
+        "offline": 10703
+      },
+      "tests": [
+        "src/clubhouse/__tests__/hub-documents.test.tsx"
       ]
     },
     {

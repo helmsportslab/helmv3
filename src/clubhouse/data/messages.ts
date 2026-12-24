@@ -16,7 +16,7 @@ export interface ChMessagesData {
   teamName: string | null;
   timeZone: string;
   now: string;
-  /** Everyone the viewer may message: the program's coaches and the team's players, never themselves. */
+  /** Everyone the viewer may message: this team's coaches and players, never themselves. */
   directory: ChPerson[];
   directoryError: boolean;
   /** The program's coaches by golf_coaches.id, the viewer among them: who signs an announcement (P007-A1). */
@@ -48,9 +48,11 @@ export async function loadMessagesDirectory(input: {
   viewerPlayerId: string | null;
 }): Promise<ChMessagesData> {
   const supabase = await createClient();
-  const [teamRes, settingsRes, membersRes] = await Promise.all([
+  const [teamRes, settingsRes, staffRes, membersRes] = await Promise.all([
     supabase.from('golf_teams').select('name, organization_id').eq('id', input.teamId).maybeSingle(),
     supabase.from('golf_team_settings').select('timezone').eq('team_id', input.teamId).maybeSingle(),
+    // MSG-C16: who coaches THIS team. The team's players and coaches may read its staff rows (golf_team_coach_staff_select).
+    supabase.from('golf_team_coach_staff').select('coach_id').eq('team_id', input.teamId).limit(50),
     // Players' display columns through golf_player_profiles: a player may no longer read a teammate's golf_players row
     // (security review S4).
     (async () => {
@@ -66,6 +68,7 @@ export async function loadMessagesDirectory(input: {
   ]);
   if (teamRes.error) chLogServer('messages', 'team', teamRes.error, 'teams');
   if (settingsRes.error) chLogServer('messages', 'teamSettings', settingsRes.error, 'messaging');
+  if (staffRes.error) chLogServer('messages', 'staff', staffRes.error, 'teams');
   if (membersRes.error) chLogServer('messages', 'members', membersRes.error, 'teams');
 
   let coachesError = false;
@@ -78,12 +81,17 @@ export async function loadMessagesDirectory(input: {
     }
     coaches = res.data ?? [];
   }
+  // A school's other team has coaches of its own: they are not in this team's list (MSG-C16). The whole program is still
+  // read, because an announcement can be signed by a coach who has since moved to the other team. A team with no staff
+  // rows at all (a program from before they existed) lists the program's coaches, or nobody there could reach a coach.
+  const staffed = new Set((staffRes.data ?? []).map((s) => s.coach_id));
+  const teamCoaches = staffRes.error ? [] : staffed.size ? coaches.filter((c) => staffed.has(c.id)) : coaches;
 
   const timeZone = getValidTimezone(settingsRes.data?.timezone ?? null);
   const players = (membersRes.data ?? []).filter((p) => !!p.user_id);
 
   const directory: ChPerson[] = [
-    ...coaches
+    ...teamCoaches
       .filter((c) => c.user_id && c.user_id !== input.viewerUserId)
       .map((c) => ({ userId: c.user_id!, name: c.full_name?.trim() || 'Coach', role: 'coach' as const, gradYear: null, subtitle: c.title?.trim() || 'Coach', playerId: null })),
     ...players
@@ -101,7 +109,7 @@ export async function loadMessagesDirectory(input: {
     timeZone,
     now: new Date().toISOString(),
     directory,
-    directoryError: !!membersRes.error || coachesError || !!teamRes.error,
+    directoryError: !!membersRes.error || !!staffRes.error || coachesError || !!teamRes.error,
     signers: Object.fromEntries(coaches.map((c) => [c.id, { name: c.full_name?.trim() || 'Coach', title: c.title?.trim() || 'Coach' }])),
   };
 }

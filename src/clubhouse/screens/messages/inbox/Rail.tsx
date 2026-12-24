@@ -1,13 +1,12 @@
 'use client';
 
 import { type ChPageKey, usePageKeys } from '../../../shell/command/page-keys';
-import { plural } from '../../../lib/plural';
 import type { ChMessagesApi } from '../api/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBusy, useBusyReveal } from '../../../lib/use-busy';
 import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
 import { useRovingRows } from '../../../lib/roving';
-import { type ChConvFilter, INBOX_FILTERS, isUnread, filterConvs } from './model';
+import { type ChConvFilter, INBOX_FILTERS, filterConvs, inboxContextDesktop } from './model';
 import { RailEmpty } from '../RailEmpty';
 import { isMessagesFirstRun } from '../MessagesFirstRun';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -40,14 +39,6 @@ const RAIL_KEYS: readonly ChPageKey[] = [
   { label: "Back to the previous conversation", keys: ["Option", "Up"] },
 ];
 
-/**
- * "3 unread conversations" on the desktop rail, "7 conversations" with none unread. F-0021: it counts conversations, and says so, so it
- * never reads as a smaller count of the unread messages the sidebar badge counts ("1 unread" beside a badge of 2).
- */
-export function inboxContextDesktop(unread: number, total: number): string {
-  return unread > 0 ? plural(unread, "unread conversation") : plural(total, "conversation");
-}
-
 export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) {
   const body = useRef<HTMLDivElement | null>(null);
   usePanelSmoothScroll(body);
@@ -57,7 +48,6 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   useNextUnreadKey(api);
   const [filter, setFilter] = useState<ChConvFilter>(api.designFilter ?? "all");
   const [q, setQ] = useState("");
-  const unread = api.convs.filter(isUnread).length;
   const list = filterConvs(api.convs, filter, q);
   // A filter or search change cuts its leaving rows in one frame; rows that stay glide (MOT-LIST-4).
   const scope = `${filter}\u0000${q}`;
@@ -92,7 +82,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
             </button>
           </Tooltip>
         </div>
-        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(unread, api.convs.length)}</p>
+        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(api.convs)}</p>
         <SearchField
           value={q}
           onChange={setQ}
