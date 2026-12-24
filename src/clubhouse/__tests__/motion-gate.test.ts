@@ -82,16 +82,6 @@ export function retiredUses(text: string): number {
 
 const sheets = files(join(ROOT, 'src/clubhouse'), /\.css$/).map((path) => ({ file: relative(ROOT, path), css: readFileSync(path, 'utf8') }));
 
-/**
- * The one exception by name (Nick, 23 Dec 2026, RD-010, DESIGN_RULES "Motion"): Ask's thinking words shimmer. One keyframe in
- * motion.css that moves background-position, and one looping use of it in Ask's stylesheet. Each is taken out once, so a second
- * loop, keyframe or painted property still counts.
- */
-const OWNER_SHIMMER: Record<string, RegExp> = {
-  [MOTION_CSS]: /@keyframes ch-ask-shimmer \{\s*from \{\s*background-position: 100% 0;\s*\}\s*to \{\s*background-position: 0 0;\s*\}\s*\}/,
-  'src/clubhouse/styles/coachhelm-ask-a.css': /ch-ask-shimmer var\(--ch-ask-dur-shimmer\) linear infinite,/,
-};
-
 describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {
   it('reads an overshoot, a paint keyframe and a literal duration', () => {
     expect(overshoots('transition: transform 1s cubic-bezier(0.34, 1.3, 0.64, 1)')).toHaveLength(1);
@@ -120,7 +110,7 @@ describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {
       if (Object.keys(held).length) current[file] = held;
     };
     for (const { file, css } of sheets) {
-      const counts = motionCounts(OWNER_SHIMMER[file] ? css.replace(OWNER_SHIMMER[file], '') : css);
+      const counts = motionCounts(css);
       // styles/motion.css is where a kept keyframe lives (3.12), so its keyframes are the collection, not a leftover.
       if (file === MOTION_CSS) counts.keyframes = 0;
       keep(file, counts);
