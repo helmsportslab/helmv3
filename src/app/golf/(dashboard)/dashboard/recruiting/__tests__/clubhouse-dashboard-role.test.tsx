@@ -42,18 +42,18 @@ beforeEach(() => {
 describe('Recruiting (coach only)', () => {
   it('a dual-profile user on the coach dashboard gets Clubhouse Recruiting', async () => {
     mocks.session = { userId: 'u-1', role: 'coach', coach: { id: 'c-1', onboarding_completed: true }, player: { id: 'p-1', onboarding_completed: true } };
-    expect(((await RecruitingPage()) as El).type).toBe(ClubhouseRecruitingRoute);
+    expect(((await RecruitingPage({ searchParams: Promise.resolve({}) })) as El).type).toBe(ClubhouseRecruitingRoute);
     expect(mocks.getRecruits).not.toHaveBeenCalled();
   });
 
   it('a dual-profile user on the player dashboard never gets coach Recruiting, and nothing is read for them', async () => {
     mocks.session = { userId: 'u-1', role: 'coach', coach: { id: 'c-1', onboarding_completed: false }, player: { id: 'p-1', onboarding_completed: true } };
-    expect(await RecruitingPage()).toBeNull();
+    expect(await RecruitingPage({ searchParams: Promise.resolve({}) })).toBeNull();
     expect(mocks.getRecruits).not.toHaveBeenCalled();
   });
 
   it('a player-only session is still sent Home before any Clubhouse decision', async () => {
     mocks.session = { userId: 'u-1', role: 'player', coach: null, player: { id: 'p-1', onboarding_completed: true } };
-    await expect(RecruitingPage()).rejects.toThrow('REDIRECT:/golf/dashboard');
+    await expect(RecruitingPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT:/golf/dashboard');
   });
 });

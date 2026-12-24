@@ -8,7 +8,6 @@ import {
   countByStage,
   fullName,
   isSort,
-  isStage,
   nextStepSummary,
   notedLine,
   clashOf,
@@ -27,6 +26,7 @@ import {
   type ChSort,
   type ChStage,
 } from '../../data/recruiting-shape';
+import { useChSessionState } from '../../lib/session-state';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -42,7 +42,6 @@ import { RecActionSheet } from './RecSheet';
 import type { ChRecruitingWrites } from './writes';
 
 const SORT_KEY = 'ch-recruiting-sort';
-const STAGE_KEY = 'ch-recruiting-stage';
 /** The coach's own pick of division for the recruiting calendar, on this device, when the team's organization doesn't say. */
 const DIVISION_KEY = 'ch-recruiting-division';
 
@@ -73,7 +72,18 @@ export interface RecInitial {
  * server. The server revalidates the page after each write, so fresh props replace what this screen holds. When the server
  * refuses a write because the caller is not the team's coach (RLS), its sentence is the toast's reason (CH-14903).
  */
-export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; writes: ChRecruitingWrites; initial?: RecInitial }) {
+export function RecruitingView({
+  data,
+  writes,
+  initial,
+  linked = null,
+}: {
+  data: ChRecruiting;
+  writes: ChRecruitingWrites;
+  initial?: RecInitial;
+  /** REC-C3: the prospect a link names (`?prospect=`, from Calendar and Home), open as the page arrives. */
+  linked?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
   const phone = useChPhone();
@@ -98,8 +108,10 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, [frozen]);
 
-  const [query, setQuery] = useState(initial?.query ?? '');
-  const [stage, setStageState] = useState<ChStage | null>(initial?.stage ?? null);
+  // REC-C15: the search and the stage come back when the coach returns to the page, and are kept per team: a stage picked on
+  // the men's list was applied to the women's. The sort stays with the browser: it is how this coach reads any list.
+  const [query, setQuery] = useChSessionState('q', initial?.query ?? '');
+  const [stage, setStageState] = useChSessionState<ChStage | null>('stage', initial?.stage ?? null);
   const [stageTurn, setStageTurn] = useState(0);
   const [sortPicked, setSortState] = useState<ChSort>(initial?.sort ?? 'updated');
   // C1: the next-step columns exist only once their migration is applied. Until then every next-step surface is hidden,
@@ -108,14 +120,12 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const sort: ChSort = sortPicked === 'next' && !nextStep ? 'updated' : sortPicked;
   // C2: the program's division from its organization, else the coach's pick on this device.
   const [divisionPicked, setDivisionPicked] = useState<ChDivision | null>(initial?.division ?? null);
-  // The last sort and stage are a per-browser convenience, not account state (the current page keeps them the same way).
+  // The last sort is a per-browser convenience, not account state.
   useEffect(() => {
     if (initial) return;
     try {
       const s = localStorage.getItem(SORT_KEY);
       if (isSort(s)) setSortState(s);
-      const f = localStorage.getItem(STAGE_KEY);
-      if (isStage(f)) setStageState(f);
       const d = localStorage.getItem(DIVISION_KEY);
       if (isDivision(d)) setDivisionPicked(d);
     } catch {
@@ -133,12 +143,6 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const setStage = (s: ChStage | null) => {
     if (s !== stage) setStageTurn((n) => n + 1);
     setStageState(s);
-    try {
-      if (s) localStorage.setItem(STAGE_KEY, s);
-      else localStorage.removeItem(STAGE_KEY);
-    } catch {
-      /* not persisted; still filters */
-    }
   };
 
   const setDivision = (d: ChDivision) => {
@@ -159,8 +163,29 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
 
   // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows until another is picked.
   // Phone: the detail is a pushed screen and opens only when a prospect is tapped.
-  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? null);
-  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : null);
+  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? linked);
+  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : linked);
+  // The link has done its work once the page is up: a reload, or Back, shows the list as it is.
+  const [linkSeen, setLinkSeen] = useState(linked);
+  if (linked !== linkSeen) {
+    setLinkSeen(linked);
+    if (linked) {
+      setSelectedId(linked);
+      setDetailId(linked);
+    }
+  }
+  useEffect(() => {
+    if (!linked) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('prospect')) {
+      url.searchParams.delete('prospect');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    }
+    // The id can be another team's prospect, so the toast names nobody.
+    if (!data.error && !data.prospects.some((p) => p.id === linked)) toast({ title: 'That prospect isn’t on your list.' });
+    // Once for each link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked]);
   const byId = (id: string | null) => (id ? prospects.find((p) => p.id === id) ?? null : null);
   const open = phone ? byId(detailId) : (byId(selectedId) ?? rows[0] ?? null);
 
@@ -432,6 +457,10 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
         phone={phone}
         nextStep={nextStep && !!writes.nextStepWrites}
         saving={add.pending || save.pending}
+        prospects={prospects}
+        now={now}
+        tz={tz}
+        onOpen={(p) => ctx.select(p.id)}
         onClose={() => setForm(null)}
         onDelete={ctx.askDelete}
         onAdd={(input, f) => void add.run(input, requestIdFor(f, input))}

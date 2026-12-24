@@ -62,13 +62,14 @@ describe('RosterTeamCard', () => {
     expect(screen.getByText('5 can play · 1 injured · 1 away · 2 waiting')).toBeTruthy();
     expect(screen.getByText('Top five')).toBeTruthy();
   });
-  it('ROS-1 a team with nobody out says only who can play', () => {
+  it('ROS-1 a team with nobody out says everyone can play, and the count stands once (REC-C45)', () => {
     render(<RosterTeamCard viewer="coach" season="2026–27" players={FIVE} waiting={0} statsError={false} clock={CLOCK} />);
-    expect(screen.getByText('5 can play')).toBeTruthy();
+    expect(screen.getByText('Everyone can play')).toBeTruthy();
+    expect(screen.getByRole('group', { name: /season/ }).querySelector('.ch-rs-tcard__top')!.textContent!.match(/5/g)).toHaveLength(1);
   });
   it('a player’s card has no injured, waiting or top five, in the DOM', () => {
     const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={[{ gradYear: 2027 }, { gradYear: 2028 }]} clock={CLOCK} />);
-    expect(container.textContent).toContain('2 active');
+    expect(container.querySelector('.ch-rs-tcard__top')!.textContent).toBe('2026–27 season2players');
     for (const held of ['injured', 'waiting', 'Top five']) expect(container.textContent).not.toContain(held);
   });
   it('is one flat title with no card-specific season guess', () => {

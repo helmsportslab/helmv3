@@ -585,7 +585,7 @@ export async function loadCoachHome(input: {
   const brief = homeBrief(rows, {
     roundsError,
     nextCompetition: wk.nextCompetition,
-    unposted: roster.filter((p) => !byPlayer.get(p.id)?.length).map((p) => ({ name: nameOf(p), playerId: p.id, availability: availabilityById.get(p.id) ?? 'available', quietDays: quiet(p.id).days, none: quiet(p.id).none })),
+    unposted: roster.filter((p) => !byPlayer.get(p.id)?.length).map((p) => ({ name: nameOf(p), playerId: p.id, availability: availabilityById.get(p.id) ?? 'available', quietDays: quiet(p.id).days, none: quiet(p.id).none, joined: quiet(p.id).joined })),
     roster: roster.map(nameOf),
   });
 

@@ -199,11 +199,13 @@ function periodLine(p: ChPeriod): string {
 }
 
 /**
- * The header line for a program on a day, or null when there is nothing sourced to say: an unknown program, a day outside
- * the covered season, or a gender that is unknown on a day when the men's and women's calendars differ.
+ * The header line for a program on a day, or null when there is nothing sourced to say: an unknown program, a day before
+ * the covered season (a day after it says the new dates aren't out), or a gender that is unknown on a day when the men's and women's calendars differ.
  */
 export function calendarLine(division: ChDivision, gender: ChProgramGender | null, now: Date, tz?: string): ChCalendarLine | null {
   const at = localDay(now, tz);
+  // REC-C16: past the last day the books cover, the line says the dates are missing; the coach was left to think there were none.
+  if (at.day > RECRUITING_SEASON.to) return { kind: 'none', text: 'New recruiting dates aren’t out yet', source: '', bylaw: '' };
   if (!inSeason(at.day)) return null;
   if (!gender) {
     const m = calendarLine(division, 'mens', now, tz);

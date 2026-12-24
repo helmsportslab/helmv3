@@ -15,6 +15,7 @@ import 'server-only';
 import { z } from 'zod';
 import { takeDownPracticePlan } from '@/app/golf/actions/practice-publish';
 import { updateRecruit } from '@/app/golf/actions/recruiting';
+import { RECRUIT_STAGE_WORD } from '@/lib/golf/recruit-rules';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { keyOf } from '../action-planners';
 import type { CardNotReached, CardPerson, ProposalFact } from '../action-types';
@@ -149,7 +150,7 @@ const StageFields = z.object({ status: z.enum(STAGES).optional(), next_step_labe
 type StageFields = z.infer<typeof StageFields>;
 /** `was`: what each field in `patch` held when the card was made, as the prospect form keeps it. A card without it is not run. */
 const StageStored = z.object({ recruit_id: z.string().uuid(), name: z.string(), patch: StageFields, was: StageFields });
-const STAGE_WORDS: Record<string, string> = { recruiting: 'Recruiting', watched: 'Watching', offered: 'Offered', committed: 'Committed' };
+const STAGE_WORDS: Record<string, string> = RECRUIT_STAGE_WORD;
 
 export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
   kind: 'task',

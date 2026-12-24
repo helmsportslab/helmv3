@@ -28,6 +28,7 @@ import {
   type ChForm,
 } from './season';
 import { formatFixed } from '../lib/format';
+import { classYearLine } from '../lib/class-year';
 import { isoDay } from '../lib/dates';
 import { sgBaseline, type ChSgTour } from '../lib/sg';
 import { playerStrokesGained, roundsForFigures } from './figure-window';
@@ -218,7 +219,7 @@ export function attentionFor(
   now: Date,
   availability: ChAvailability = 'available',
   tz: string = SEASON_DEFAULT_TZ,
-  quiet?: { days: number; none: boolean; practiced?: string | null; inTeamLine?: boolean },
+  quiet?: { days: number; none: boolean; joined?: string; practiced?: string | null; inTeamLine?: boolean },
 ): ChRosterPlayer['attention'] {
   if (availability !== 'available') return null;
   if (s.status === 'slipping' && s.formChange != null && s.formChange > 0) {
@@ -227,7 +228,7 @@ export function attentionFor(
   const days = quiet ? quiet.days : s.lastRoundDate ? quietDaysFrom(s.lastRoundDate, now, tz) : 0;
   if (days >= QUIET_DAYS) {
     if (quiet?.inTeamLine) return null;
-    const since = quiet?.none ? 'No scoring round this season' : `No scoring round in ${days} days`;
+    const since = quiet?.none ? (quiet.joined ? `Joined ${shortDate(quiet.joined)}, no scoring round here yet` : 'No scoring round this season') : `No scoring round in ${days} days`;
     return { tone: 'warning', text: quiet?.practiced ? `${since}. Practiced ${shortDate(quiet.practiced)}` : since };
   }
   const last4 = s.recent.slice(0, 4).map((r) => r.total_score as number);
@@ -245,7 +246,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     supabase.from('golf_teams').select(`name, join_code, ${TEAM_TOUR_COLUMNS}`).eq('id', input.teamId).maybeSingle(),
     supabase
       .from('golf_team_members')
-      .select('status, jersey_number, joined_at, availability, availability_updated_at, player:golf_players(id, first_name, last_name, graduation_year, hometown, state, high_school_name, handicap, handicap_index)')
+      .select('status, jersey_number, joined_at, availability, availability_updated_at, player:golf_players(id, first_name, last_name, graduation_year, hometown, state, high_school_name, handicap, handicap_index, is_test)')
       .eq('team_id', input.teamId)
       .in('status', ['active', 'inactive']),
     getTeamJoinRequests().catch((e: unknown) => ({ success: false as const, error: e instanceof Error ? e.message : String(e), data: undefined })),
@@ -266,6 +267,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     high_school_name: string | null;
     handicap: number | null;
     handicap_index: number | null;
+    is_test?: boolean | null;
   };
   type M = {
     status: string | null;
@@ -276,7 +278,8 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     player: P | null;
   };
   const members = ((membersRes.data ?? []) as M[])
-    .filter((m): m is typeof m & { player: P } => m.player !== null);
+    // EAR-C54: a test account is on no list of the team, as on Calendar and Home.
+    .filter((m): m is typeof m & { player: P } => m.player !== null && m.player.is_test !== true);
   const ids = members.map((m) => m.player.id);
 
   // Rounds, focus areas, goals, this coach's notes and CoachHelm's counts, in parallel.
@@ -326,7 +329,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
           .filter((m) => m.status !== 'inactive')
           .map((m) => {
             const quiet = quietFor(m);
-            return { name: fullName(m.player), status: 'early' as const, quietDays: quiet.days, none: quiet.none, availability: parseAvailability(m.availability) };
+            return { name: fullName(m.player), status: 'early' as const, quietDays: quiet.days, none: quiet.none, joined: quiet.joined, availability: parseAvailability(m.availability) };
           }),
       );
 
@@ -408,7 +411,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
       return {
         id: r.id,
         name: r.player ? fullName(r.player) : 'A player',
-        meta: [classYear, gradYear ? `Class of ${gradYear}` : null, `requested ${requested}`].filter(Boolean).join(' · '),
+        meta: [classYearLine(classYear, gradYear), `requested ${requested}`].filter(Boolean).join(' · '),
         classYear,
         gradYear,
         requested,

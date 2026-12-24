@@ -15,6 +15,7 @@ import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-c
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
 import { observeStorageResult } from '@/lib/observability/supabase/observe-storage';
+import { EMAIL_PROBLEM, isStateCode, looksLikeEmail, looksLikePhone, PHONE_PROBLEM, RECRUIT_START_STAGE, STATE_PROBLEM } from '@/lib/golf/recruit-rules';
 import type { Tables, TablesUpdate } from '@/lib/types/database';
 
 export type RecruitStatus = 'recruiting' | 'watched' | 'offered' | 'committed';
@@ -74,7 +75,6 @@ const FIELD_LIMITS = {
   email: 254,
   phone: 40,
   hometown: 120,
-  state: 2,
   notes: 5000,
   next_step_label: 120,
 } as const;
@@ -118,9 +118,9 @@ function validateRecruitInput(input: Partial<RecruitInput>): string | null {
   if (input.hometown && input.hometown.trim().length > FIELD_LIMITS.hometown) {
     return 'Hometown is too long';
   }
-  if (input.state && input.state.trim().length > FIELD_LIMITS.state) {
-    return 'State should be a 2-letter abbreviation';
-  }
+  if (input.email?.trim() && !looksLikeEmail(input.email)) return EMAIL_PROBLEM;
+  if (input.phone?.trim() && !looksLikePhone(input.phone)) return PHONE_PROBLEM;
+  if (input.state?.trim() && !isStateCode(input.state)) return STATE_PROBLEM;
   if (input.notes && input.notes.length > FIELD_LIMITS.notes) {
     return `Notes are too long (max ${FIELD_LIMITS.notes} characters)`;
   }
@@ -184,7 +184,7 @@ async function resolveCoachAndTeam(): Promise<
  * them reads as the starting status rather than reaching the page as an unknown one.
  */
 function toRecruit(row: Tables<'golf_recruits'>): Recruit {
-  return { ...row, status: RECRUIT_STATUSES.has(row.status) ? (row.status as RecruitStatus) : 'recruiting' };
+  return { ...row, status: RECRUIT_STATUSES.has(row.status) ? (row.status as RecruitStatus) : RECRUIT_START_STAGE };
 }
 
 async function getRecruitsImpl(): Promise<ActionResult<Recruit[]>> {
@@ -271,7 +271,7 @@ async function createRecruitImpl(
       hometown: input.hometown?.trim() || null,
       state: input.state?.trim() || null,
       notes: input.notes?.trim() || null,
-      status: input.status ?? 'recruiting',
+      status: input.status ?? RECRUIT_START_STAGE,
       ...nextStepFields(input),
     };
 

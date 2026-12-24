@@ -8,6 +8,7 @@ import { Icon } from '../../ui/Icon';
 import { formatFixed, formatSigned } from '../../lib/format';
 import { FormRange } from '../../ui/FormLine';
 import { lastFive, leaderPicks, ROSTER_EARLY_FLOOR, yearKeyOf, type RosterClock, type RosterLeader } from './format';
+import { nameList } from './useJoinRequests';
 
 /**
  * Each card's name and the window its figure covers, on the card itself (prod audit 2026-11-15, ROSTER-01 and ROSTER-08):
@@ -33,20 +34,24 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
   return (
     <FormRange trends={players.map((p) => lastFive(p.trend))} earlyBelow={3}>
     <div className="ch-rs-ldrs">
-      {picks.map(({ kind, player: p, value }) => {
+      {picks.map(({ kind, player: p, value, tied }) => {
         const k = KIND[kind];
         const year = yearKeyOf(p.gradYear, clock);
         // The figure is always a number with its window; Needs a look says why in words under the name (prod audit
         // 2026-11-15, ROSTER-08: the reason set as a 24px amber "figure" read as a number and was cut at the edge).
-        const reason = kind === 'look' ? p.attention?.text ?? null : null;
+        const reason = kind === 'look' && tied.length === 1 ? (p.attention?.text ?? null) : null;
         const figure = kind === 'look' ? formatSigned(value) : formatFixed(value);
         return (
           // Named by its face, in the order it is drawn (MAC-09, N13C-19: Voice Control): the label, the figure and its unit,
           // the player; "Open profile" for a screen reader only. No aria-label to disagree with what it shows. A plain card
           // (ROSTER-04): the class year shows on the avatar coin only, not as a tint over the whole card.
-          <button data-ctl="CTL-P003-019" key={kind} type="button" className="ch-rs-ldr" data-ch-press-scale=".97" onClick={() => onOpen(p.id)}>
+          <button data-ctl="CTL-P003-019" key={kind} type="button" className={'ch-rs-ldr' + (tied.length > 1 ? ' is-tied' : '')} data-ch-press-scale=".97" onClick={() => onOpen(p.id)}>
             <span className="ch-rs-ldr__k">
-              {k.label}
+              <span>
+                {k.label}
+                {/* REC-C39: players level at the figure shown share the card. */}
+                {tied.length > 1 && <span className="ch-num"> · T1</span>}
+              </span>
               <Icon icon={k.icon} size={15} />
             </span>{' '}
             <span className={'ch-rs-ldr__v ch-num' + (kind === 'look' ? ' is-loss' : '')}>
@@ -57,10 +62,10 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
             </span>{' '}
             <span className="ch-rs-ldr__p">
               <Avatar name={p.name} id={p.id} size="sm" year={year} />
-              <b>{p.name}</b>
+              <b>{tied.length > 3 ? `${tied[0]!.name}, ${tied[1]!.name} and ${tied.length - 2} more` : nameList(tied.map((x) => x.name))}</b>
             </span>
             {reason && <span className="ch-rs-ldr__why">{reason}</span>}
-            <span className="ch-sr-only">. Open profile</span>
+            <span className="ch-sr-only">{tied.length > 1 ? `. Open ${p.name}` : '. Open profile'}</span>
             <span className="ch-press-well" aria-hidden="true" />
           </button>
         );

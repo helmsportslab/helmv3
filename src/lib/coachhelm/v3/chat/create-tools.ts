@@ -13,6 +13,7 @@ import { addCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
 import { addTeamBreak, saveTeamTerm } from '@/app/golf/actions/class-status';
 import { setPlayerAvailabilityCoachNote } from '@/app/golf/actions/team-management';
 import { createRecruit } from '@/app/golf/actions/recruiting';
+import { RECRUIT_STAGE_WORD, RECRUIT_START_STAGE } from '@/lib/golf/recruit-rules';
 import { lockTournamentLineup, setTournamentEntries } from '@/app/golf/actions/tournaments';
 import { createTeamDrill } from '@/app/golf/actions/practice-library';
 import { saveTextDocument } from '@/app/golf/actions/documents';
@@ -869,7 +870,7 @@ const availFlow: FlowDef<AvailStored> = {
     return { ok: !!(res.success ?? res.ok), error: res.error, summary: 'The note is saved.', kind: 'note', href: `/golf/dashboard/roster?player=${i.player_id}`, id: i.player_id };
   },
 };
-const recruitInput = z.object({ first_name: z.string().min(1).max(120), last_name: z.string().max(120).optional(), grad_year: z.number().int().min(2020).max(2040).optional(), email: z.string().email().max(254).optional(), phone: z.string().max(40).optional(), hometown: z.string().max(120).optional(), state: z.string().length(2).optional(), notes: z.string().max(5000).optional(), status: z.enum(['recruiting', 'watched', 'offered', 'committed']).default('recruiting') });
+const recruitInput = z.object({ first_name: z.string().min(1).max(120), last_name: z.string().max(120).optional(), grad_year: z.number().int().min(2020).max(2040).optional(), email: z.string().email().max(254).optional(), phone: z.string().max(40).optional(), hometown: z.string().max(120).optional(), state: z.string().length(2).optional(), notes: z.string().max(5000).optional(), status: z.enum(['recruiting', 'watched', 'offered', 'committed']).default(RECRUIT_START_STAGE) });
 const recruitDone = (): FlowDone => ({ summary: 'The recruit is added.', kind: 'recruit', href: '/golf/dashboard/recruiting' });
 const recruitFlow: FlowDef<z.infer<typeof recruitInput>> = {
   name: 'create_recruit',
@@ -882,7 +883,7 @@ const recruitFlow: FlowDef<z.infer<typeof recruitInput>> = {
     action: 'Add recruit',
     summary: [i.first_name, i.last_name].filter(Boolean).join(' '),
     // Contact details and notes are saved with the recruit, so they are on the card.
-    facts: [fact('Grad year', i.grad_year), fact('Status', i.status, false), fact('Hometown', [i.hometown, i.state].filter(Boolean).join(', ')), ...(i.email ? [fact('Email', i.email)] : []), ...(i.phone ? [fact('Phone', i.phone)] : []), ...(i.notes ? [fact('Notes', i.notes)] : [])],
+    facts: [fact('Grad year', i.grad_year), fact('Stage', RECRUIT_STAGE_WORD[i.status], false), fact('Hometown', [i.hometown, i.state].filter(Boolean).join(', ')), ...(i.email ? [fact('Email', i.email)] : []), ...(i.phone ? [fact('Phone', i.phone)] : []), ...(i.notes ? [fact('Notes', i.notes)] : [])],
     notifications: ['Nobody is told. Only coaches see it.'],
     recipients: [],
     delivery: null,
