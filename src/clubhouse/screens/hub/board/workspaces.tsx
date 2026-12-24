@@ -94,7 +94,7 @@ export function RoundsWorkspace({ data, covered }: { data: ChTeamHub; covered: b
         <b>{coach ? 'No rounds posted yet' : 'You have not posted a round yet'}</b>
         <span>{coach ? 'Rounds your players post show up here, newest first.' : 'Post a round and it shows up here.'}</span>
         {!coach && post ? (
-          <Link data-ctl="CTL-P010-119" href={post} className="ch-ws-more">
+          <Link data-ctl="CTL-P010-128" href={post} className="ch-ws-more">
             Post a round
           </Link>
         ) : null}

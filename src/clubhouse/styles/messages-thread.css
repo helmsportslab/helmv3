@@ -69,6 +69,26 @@
   font-weight:var(--ch-fw-400);
 }
 
+/* messages-92: the "New" line over the first message that was unread when the conversation opened. The day marker's words
+   in the accent, between two hairlines, so the eye finds it when the thread opens on it. */
+.ch-ms-new {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-4) 0 var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-accent-ink);
+}
+.ch-ms-new::before,
+.ch-ms-new::after {
+  content: "";
+  flex: 1;
+  height: var(--ch-hairline-w);
+  background: currentColor;
+  opacity: .35;
+}
+
 /* MSG-210 Floating date pill: glass-strong, blur 16 / saturate 160, float shadow, 13k/500 ink-2, centred 20 px clear of a marker.
    Its spot (74 under the phone bar, 76 under the desktop bar) is measured through an always-mounted anchor. */
 [data-ch-ms-v2] :is(.ch-ms-thread, .ch-msp-thread) {
@@ -116,7 +136,6 @@
 [data-ch-ms-v2] .ch-msv-jump b {
   padding: 0 var(--ch-ms-px-5);
   background: var(--ch-bubble-mine-fill);
-  color: var(--ch-accent-ink);
   font: var(--ch-type-caption);
   font-weight:var(--ch-fw-700);
   box-shadow: var(--ch-ms-badge-ring);
@@ -219,11 +238,13 @@
  * `keyboard-open` composer padding) are out-ranked here, not edited, so that file is left to its owner.
  */
 
-/* The scroller is the page: under both bars, no top fade (the bar blurs what slides under it). */
+/* The scroller is the page: under both bars, no top fade (the bar blurs what slides under it). It is a layer of its own
+   (MSG-C22), so a reaction badge or anything else raised inside it stays under the bars whatever its number. */
 [data-ch-ms-v2] .ch-msp-thread .ch-ms-scroll,
 [data-ch-ms-v2] .ch-ms-thread.is-layered .ch-ms-scroll {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   padding: 0;
   -webkit-mask-image: none;
   mask-image: none;

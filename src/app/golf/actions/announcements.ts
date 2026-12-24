@@ -350,7 +350,8 @@ async function notifyAnnouncementPlayers(
                   post.body.length > 160
                     ? `${post.body.slice(0, 157)}…`
                     : post.body,
-                action_url: '/golf/dashboard/announcements',
+                // The post itself, not the top of the page (messages-28).
+                action_url: `/golf/dashboard/team-hub?tab=ann&post=${post.announcementId}`,
                 data: { announcement_id: post.announcementId },
                 read: false,
               })),
@@ -388,7 +389,7 @@ async function notifyAnnouncementPlayers(
               'team_announcement',
               recipientUserIdsForPush,
               // `urgency` rides along for the class gate (P-10): an urgent announcement is never held for a class.
-              { title: post.title, content: post.body, urgency: post.urgency },
+              { title: post.title, content: post.body, urgency: post.urgency, announcementId: post.announcementId },
             );
             pushSent = pushResult.sent > 0;
             if (pushResult.failed > 0) {

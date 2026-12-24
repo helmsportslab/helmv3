@@ -2,29 +2,57 @@
 
 /**
  * Team Hub, Documents (RD-003 PR 3): each folder a grid of pages, with who can open the file, its date and size under it.
- * Add files is the workspace head's button; on a desktop, files can also be dropped onto the folders. Upload, open and delete
- * are TeamHub's own (upload.ts, upload-rules.ts unchanged).
+ * Add files is the workspace head's button; on a desktop, files can also be dropped onto the folders. Upload,
+ * open, change and delete are TeamHub's own (upload.ts, upload-rules.ts, file-sheets.tsx).
  */
-import { Ellipsis, Folder, Trash2 } from 'lucide-react';
-import { useState, type DragEvent } from 'react';
+import { Ellipsis, Folder, FolderInput, Lock, Pencil, Replace, Trash2, Users } from 'lucide-react';
+import { useRef, useState, type DragEvent } from 'react';
 import type { ChHubFile } from '../../../data/hub';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
-import { Menu } from '../../../ui/Menu';
+import { Menu, type MenuItem } from '../../../ui/Menu';
 import { plural } from '../../../lib/plural';
+import { HUB_UPLOAD_ACCEPT } from '../upload-rules';
 import { HubFailed } from './cards';
 import type { HubNextProps } from './types';
 
 const FOLDER_ORDER = ['Travel', 'Team', 'Policies'];
 
-/** Coach: who can open it and when; player: the date (SPEC 6). A file players can't open never reads as shared. */
-function fileLine(f: ChHubFile, coach: boolean): { text: string; draft: boolean } {
-  if (!coach) return { text: [f.size, f.date].filter(Boolean).join(' · '), draft: false };
-  if (!f.isPublic) return { text: [f.planId ? 'Draft · Only coaches' : 'Only coaches', f.date, f.planId ? null : f.size].filter(Boolean).join(' · '), draft: !!f.planId };
-  return { text: ['Shared with players', f.date, f.size].filter(Boolean).join(' · '), draft: false };
+/**
+ * Who can open it is said only when it isn't everyone. The label carries the type, date and that; the visible line under the
+ * page leaves the type out, because the page itself already says it.
+ */
+function fileLine(f: ChHubFile, coach: boolean): { label: string; text: string; draft: boolean } {
+  const kind = [f.type, f.date].filter(Boolean).join(' · ');
+  if (!coach || f.isPublic) return { label: kind, text: f.date ?? '', draft: false };
+  const who = f.planId ? 'Draft · Only coaches' : 'Only coaches';
+  return { label: [who, kind].filter(Boolean).join(' · '), text: [who, f.date].filter(Boolean).join(' · '), draft: true };
 }
 
-function FilePage({ d, p }: { d: ChHubFile; p: HubNextProps }) {
+/** A coach's menu on one file. A practice plan's row has no file behind it: it is changed on its plan page, so only Delete. */
+function fileMenu(p: HubNextProps, d: ChHubFile, folder: string, pickReplacement: (f: ChHubFile) => void): MenuItem[] {
+  const remove: MenuItem = { label: d.planId ? 'Delete plan' : 'Delete file', icon: Trash2, danger: true, onSelect: () => p.onDeleteFile?.(d) };
+  if (d.planId || !p.onRenameFile) return [remove];
+  return [
+    { label: 'Rename', icon: Pencil, onSelect: () => p.onRenameFile?.(d) },
+    {
+      label: 'Replace file',
+      icon: Replace,
+      // The old file stays on record, where a player who has it shared with them could still reach it: Delete is what removes it.
+      caption: d.isPublic ? 'Players could still get to the old file. To take it back, delete it instead.' : 'The old file is kept. To remove it, delete it instead.',
+      disabled: p.uploading,
+      onSelect: () => pickReplacement(d),
+    },
+    { label: 'Move', icon: FolderInput, onSelect: () => p.onMoveFile?.(d, folder) },
+    d.isPublic
+      ? { label: 'Only coaches', icon: Lock, caption: 'Players stop seeing it', onSelect: () => p.onFileReaders?.(d, false) }
+      : { label: 'Share with players', icon: Users, caption: 'Everyone on the team can open it', onSelect: () => p.onFileReaders?.(d, true) },
+    { kind: 'separator' },
+    remove,
+  ];
+}
+
+function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p: HubNextProps; onReplace: (f: ChHubFile) => void }) {
   const coach = p.data.role === 'coach';
   const line = fileLine(d, coach);
   return (
@@ -35,7 +63,7 @@ function FilePage({ d, p }: { d: ChHubFile; p: HubNextProps }) {
         className="ch-ws-doc__b"
         onClick={() => p.onOpen(d)}
         disabled={p.opening === d.id}
-        aria-label={`Open ${d.title}, ${line.text}, ${d.type}`}
+        aria-label={`Open ${d.title}, ${line.label}`}
       >
         <span className="ch-ws-doc__page">
           <em>{d.type}</em>
@@ -48,7 +76,7 @@ function FilePage({ d, p }: { d: ChHubFile; p: HubNextProps }) {
         <Menu
           label={`More for ${d.title}`}
           align="end"
-          items={[{ label: d.planId ? 'Delete plan' : 'Delete file', icon: Trash2, danger: true, onSelect: () => p.onDeleteFile!(d) }]}
+          items={fileMenu(p, d, folder, onReplace)}
           trigger={(t) => (
             <button data-ctl="CTL-P010-078" type="button" className="ch-ws-doc__more" aria-label={`More for ${d.title}`} {...t}>
               <Icon icon={Ellipsis} size={18} />
@@ -63,6 +91,12 @@ function FilePage({ d, p }: { d: ChHubFile; p: HubNextProps }) {
 export function HubDocs({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const [over, setOver] = useState(false);
+  const replacement = useRef<HTMLInputElement>(null);
+  const replacing = useRef<ChHubFile | null>(null);
+  const pickReplacement = (f: ChHubFile) => {
+    replacing.current = f;
+    replacement.current?.click();
+  };
   if (p.data.documents.error) return <HubFailed title="Documents" id="ch-hn-docs" code="CH-10204" what="documents" covered={p.covered} />;
   const folders = [...p.docs.folders].sort((a, b) => {
     const ia = FOLDER_ORDER.indexOf(a.name);
@@ -86,6 +120,22 @@ export function HubDocs({ p }: { p: HubNextProps }) {
     : {};
   return (
     <div className="ch-hn-stack ch-ws-docs" data-over={over || undefined} data-testid="hub-docs" {...drop}>
+      {coach ? (
+        <input
+          ref={replacement}
+          type="file"
+          data-ch-replace=""
+          accept={HUB_UPLOAD_ACCEPT}
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(e) => {
+            const next = e.target.files?.[0];
+            e.target.value = '';
+            if (next && replacing.current) p.onReplaceFile?.(replacing.current, next);
+          }}
+        />
+      ) : null}
       {p.uploading ? (
         <p className="ch-ws-note" role="status" data-ch-code="CH-10401">
           Uploading…
@@ -111,7 +161,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
             </div>
             <ul className="ch-ws-pages">
               {f.files.map((d) => (
-                <FilePage key={d.id} d={d} p={p} />
+                <FilePage key={d.id} d={d} folder={f.name} p={p} onReplace={pickReplacement} />
               ))}
             </ul>
           </section>

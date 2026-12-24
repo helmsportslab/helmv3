@@ -453,6 +453,52 @@
   color: var(--ch-hn-warn);
   font-weight: var(--ch-fw-600);
 }
+.ch-hn-meta.is-warn {
+  color: var(--ch-hn-warn);
+}
+/* A line of someone's own words: one line where it only identifies the row, all of it (their line breaks kept) where it is read. */
+.ch-hn-1line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-hn-words {
+  display: block;
+  margin: 0;
+  color: var(--ch-hn-ink-2);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+/* A whole row or post that opens: the text's own look, with the browser's button look taken off. */
+.ch-hn-qi__open,
+.ch-hn-op__open,
+.ch-hn-lp__open {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0;
+  text-align: start;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.ch-hn-qi__open {
+  inline-size: auto;
+  align-content: center;
+}
+.ch-hn-op__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-hn-op__open.is-open .ch-hn-cv {
+  transform: rotate(180deg);
+}
 .ch-hn-row__b > span.is-brass {
   color: var(--ch-hn-brass);
   font-weight: var(--ch-fw-600);
@@ -961,6 +1007,26 @@
   color: var(--ch-hn-ink-3);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-400);
+}
+/* The hotel's address and phone: one line each, a full 44px to press. */
+.ch-hn-facts__links {
+  display: grid;
+}
+.ch-hn-facts__links a {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-block-size: 44px;
+  min-inline-size: 0;
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  font-weight: var(--ch-fw-600);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ch-hn-facts__links svg {
+  margin: 0;
 }
 .ch-hn-itin {
   list-style: none;
@@ -2623,9 +2689,18 @@ html[data-motion='off'] .ch-sl-tile {
   align-items: center;
   gap: var(--ch-space-2);
 }
-.ch-ws-pass__head h3 {
+.ch-ws-pass__head > div {
   flex: 1;
   min-inline-size: 0;
+}
+/* Where the trip stands: "Next trip", "On the road · Day 2 of 3", "Past trip". */
+.ch-ws-pass__kick {
+  display: block;
+  color: var(--ch-hn-forest-ink-3);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ws-pass__head h3 {
   margin: 0;
   overflow-wrap: anywhere;
   color: inherit;
@@ -2662,6 +2737,11 @@ html[data-motion='off'] .ch-sl-tile {
   padding-inline-end: var(--ch-space-3);
   color: var(--ch-hn-ink-3);
   font: var(--ch-type-footnote);
+}
+.ch-ws-facts dt svg {
+  display: inline-block;
+  margin-inline-end: var(--ch-space-1);
+  vertical-align: -2px;
 }
 .ch-ws-facts dd {
   overflow-wrap: anywhere;
@@ -2797,6 +2877,12 @@ html[data-motion='off'] .ch-sl-tile {
   block-size: 100%;
   background: var(--ch-hn-accent);
   transform-origin: left;
+}
+
+.ch-ws-task__sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
 }
 
 /* Announcements */

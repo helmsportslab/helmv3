@@ -10,6 +10,7 @@ import {
   isSort,
   isStage,
   nextStepSummary,
+  notedLine,
   clashOf,
   prospectFrom,
   sharesOf,
@@ -18,6 +19,7 @@ import {
   toProspect,
   visibleProspects,
   withChanges,
+  withNote,
   type ChDraftField,
   type ChRecruitInput,
   type ChProspect,
@@ -258,6 +260,46 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     },
   );
 
+  // ── Add a note (REC-C4) ────────────────────────────────────────────────────
+  // A note goes on top of the notes under its day and the coach's name. Another coach's note saved in between is kept: the
+  // refusal carries the notes as they are now, and this one goes on top of those.
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [reached, setReached] = useState<{ id: string; how: 'call' | 'email' } | null>(null);
+  const dropDraft = (id: string) => setNoteDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+  const noteAction = async (p: ChProspect, text: string) => {
+    const at = new Date();
+    const line = notedLine(text, data.coachName, frozen ? now : at, tz);
+    const put = (was: string | null) => writes.update(p.id, { notes: withNote(was, line) }, { notes: was });
+    let was = prospects.find((x) => x.id === p.id)?.notes ?? null;
+    let res = await put(was);
+    let r = normalise(res);
+    const clash = r.success ? null : clashOf(r.data);
+    if (clash) {
+      was = clash.now.notes ?? null;
+      res = await put(was);
+      r = normalise(res);
+    }
+    if (r.success) {
+      const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, { notes: withNote(was, line) }, at.toISOString());
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
+      dropDraft(p.id);
+      setReached((x) => (x?.id === p.id ? null : x));
+      toast({ title: 'Note added', code: 'CH-14906' });
+    }
+    return res;
+  };
+  const addNote = useAction(
+    'recruiting.note',
+    noteAction,
+    (p: ChProspect) => ({
+      done: '',
+      failed: `Couldn’t add the note to ${p.name}`,
+      hint: 'What you typed is still here. Try again.',
+      code: 'CH-14002',
+    }),
+    (r, c) => (r.success ? c : { ...c, hint: friendlyReason(r.error) ?? c.hint }),
+  );
+
   // ── Move a prospect to another stage (CH-14003, optimistic: CH-14909) ──────
   // The prospect moves before the save, and the move is undone inside this action if the save does not land, so the toast's Retry
   // (which runs it again with the same prospect) applies it again and undoes it again. Offline, `useAction` refuses before this runs
@@ -364,6 +406,18 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     },
     // CH-14702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
     askDelete: (p) => setAsking(p),
+    note: {
+      draft: (p) => noteDrafts[p.id] ?? null,
+      type: (p, text) => setNoteDrafts((d) => ({ ...d, [p.id]: text })),
+      cancel: (p) => dropDraft(p.id),
+      save: (p) => {
+        const text = noteDrafts[p.id]?.trim();
+        if (text) void addNote.run(p, text);
+      },
+      saving: addNote.pending,
+      reached: (p) => (reached?.id === p.id ? reached.how : null),
+      reach: (p, how) => setReached({ id: p.id, how }),
+    },
     // CH-14911: Try again asks the server for the list again.
     tryAgain: () => router.refresh(),
     error: data.error,

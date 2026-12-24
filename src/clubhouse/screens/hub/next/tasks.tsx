@@ -16,13 +16,15 @@ import { InlineNotice } from '../../../ui/Notices';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { notDoneBy } from '../../../lib/hub-tab-logic';
-import { untouchedLine } from '../hub-summary';
+import { noOneLeft, untouchedLine } from '../hub-summary';
 import { HubCard, HubFailed, HubQuiet } from './cards';
-import { TaskSaving, TaskTick } from './home';
+import { TaskSaving, TaskTick, taskLine } from './home';
 import type { HubNextProps } from './types';
 
-function dueWords(t: ChHubTask, done: boolean): { text: string; warn: boolean } {
+function dueWords(t: ChHubTask, done: boolean, lastSeason = false): { text: string; warn: boolean } {
   if (done) return { text: 'Done', warn: false };
+  if (noOneLeft(t)) return { text: 'No one left to do this', warn: false };
+  if (lastSeason) return { text: `Was due ${t.due ?? ''}`.trim(), warn: false };
   if (t.status === 'overdue') return { text: `Overdue · ${t.due ?? ''}`.trim(), warn: true };
   return { text: t.due ? `Due ${t.due}` : 'No date', warn: false };
 }
@@ -78,9 +80,31 @@ function Assigning({ className }: { className?: string }) {
   );
 }
 
-function CoachRow({ t, p, names, open, onOpen }: { t: ChHubTask; p: HubNextProps; names: string[] | undefined; open: boolean; onOpen: () => void }) {
+/** What the task is for: its category as a small word, then all the coach wrote, with its line breaks. */
+function TaskWords({ t }: { t: ChHubTask }) {
+  return (
+    <>
+      {t.category ? <span className="ch-hn-k">{t.category}</span> : null}
+      {t.description ? <span className="ch-hn-words">{t.description}</span> : null}
+    </>
+  );
+}
+
+interface CoachRowProps {
+  t: ChHubTask;
+  p: HubNextProps;
+  names?: string[];
+  /** Due before August 1: it says the day it was due and is not called overdue. */
+  lastSeason?: boolean;
+  open: boolean;
+  onOpen: () => void;
+}
+
+function CoachRow({ t, p, names, lastSeason, open, onOpen }: CoachRowProps) {
   const done = p.taskDone(t);
-  const due = dueWords(t, done);
+  const due = dueWords(t, done, lastSeason);
+  const nobody = noOneLeft(t);
+  const line = taskLine(t);
   const row = useTaskFocus(t, p);
   const provisional = isProvisional(t.id);
   return (
@@ -91,13 +115,14 @@ function CoachRow({ t, p, names, open, onOpen }: { t: ChHubTask; p: HubNextProps
           {provisional ? (
             <Assigning />
           ) : (
-            <span>
-              {t.detail ? `${t.detail} · ` : null}
+            <span className="ch-ws-task__sub">
+              {/* What it is for keeps to one line here; opening the row shows all the coach wrote. */}
+              {line ? <span className="ch-hn-1line">{line}</span> : null}
               <span className={due.warn ? 'is-warn' : undefined}>{due.text}</span>
             </span>
           )}
         </span>
-        {t.done ? (
+        {t.done && !nobody ? (
           <span className="ch-hn-meter ch-num">
             <span className="ch-hn-meter__bar" aria-hidden="true">
               <i
@@ -115,7 +140,10 @@ function CoachRow({ t, p, names, open, onOpen }: { t: ChHubTask; p: HubNextProps
         <div>
           {open && (
             <div className="ch-hn-det">
-              {names && names.length ? (
+              <TaskWords t={t} />
+              {nobody ? (
+                <p className="ch-hn-meta">Everyone it was given to has left the team.</p>
+              ) : names && names.length ? (
                 <>
                   <span className="ch-hn-k">Not done yet</span>
                   <p className="ch-hn-names-line">{names.join(', ')}</p>
@@ -146,7 +174,7 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
       <TaskTick t={t} done={done} pending={pending} onToggle={p.onToggle} />
       <span className="ch-hn-row__b">
         <b>{t.title}</b>
-        {t.detail ? <span>{t.detail}</span> : null}
+        <TaskWords t={t} />
       </span>
       {pending ? <TaskSaving t={t} className="ch-hn-st ch-num" /> : <span className={'ch-hn-st ch-num' + (due.warn ? ' is-warn' : '')}>{due.text}</span>}
     </PresenceRow>
@@ -161,7 +189,8 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   ) : null;
   if (p.data.tasks.error) return <HubFailed title="Tasks" id="ch-hn-tasks" code="CH-10203" what="tasks" covered={p.covered} />;
   const rows = p.tasks.rows;
-  if (!rows.length) {
+  const older = p.tasks.older ?? [];
+  if (!rows.length && !older.length) {
     return (
       <div className="ch-hn-stack">
         {notice}
@@ -187,25 +216,30 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   }
   if (coach) {
     const names = notDoneBy(p.data.ledger);
+    const loaded = rows.length + older.length;
+    const row = (t: ChHubTask, lastSeason = false) => (
+      <CoachRow key={t.id} t={t} p={p} names={names.get(t.id)} lastSeason={lastSeason} open={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} />
+    );
     return (
       <div className="ch-hn-stack">
         {notice}
-        <Summary p={p} rows={rows} />
+        <Summary p={p} rows={rows.filter((t) => !noOneLeft(t))} />
         <HubCard id="ch-hn-tasklist" label="Tasks" className="ch-ws-tasks">
-          <ListPresence>
-            {rows.map((t) => (
-              <CoachRow key={t.id} t={t} p={p} names={names.get(t.id)} open={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} />
-            ))}
-          </ListPresence>
-          {p.tasks.total != null && p.tasks.total > rows.length ? (
+          {rows.length ? <ListPresence>{rows.map((t) => row(t))}</ListPresence> : <HubQuiet icon={ClipboardList}>No tasks this season yet.</HubQuiet>}
+          {p.tasks.total != null && p.tasks.total > loaded ? (
             <p className="ch-ws-note ch-num">
               <span>
-                {rows.length} of {p.tasks.total}
+                {loaded} of {p.tasks.total}
               </span>{' '}
               shown
             </p>
           ) : null}
         </HubCard>
+        {older.length > 0 && (
+          <HubCard title="From last season" id="ch-hn-older">
+            <ListPresence>{older.map((t) => row(t, true))}</ListPresence>
+          </HubCard>
+        )}
         <p className="ch-ws-note">Tasks you assign land on each player’s calendar as a deadline.</p>
       </div>
     );

@@ -35,12 +35,12 @@ describe('71502 MSG-6 a muted conversation', () => {
   });
 });
 
-describe('70104 MSG-9 a busy group says how many messages are new', () => {
-  it('a group or the channel with more than one unread, not muted; nothing for one, a direct thread, muted, or marked only', () => {
+describe('70104 MSG-9, messages-34 a row says how many messages are new', () => {
+  it('any chat with something new, a direct one and a single message too; nothing when muted or marked only', () => {
     expect(newCountLabel(conv({ group: true, unread: 4 }))).toBe('4 new');
     expect(newCountLabel(conv({ group: true, channel: true, unread: 140 } as Partial<ChConv>))).toBe('99+ new');
-    expect(newCountLabel(conv({ group: true, unread: 1 }))).toBeNull();
-    expect(newCountLabel(conv({ unread: 5 }))).toBeNull();
+    expect(newCountLabel(conv({ group: true, unread: 1 }))).toBe('1 new');
+    expect(newCountLabel(conv({ unread: 5 }))).toBe('5 new');
     expect(newCountLabel(conv({ group: true, unread: 5, muted: true }))).toBeNull();
     expect(newCountLabel(conv({ group: true, unread: 0, markedUnread: true }))).toBeNull();
   });

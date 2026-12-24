@@ -323,7 +323,8 @@ export function classYearLabel(graduationYear: number | null, now = new Date(), 
 }
 
 export function fullName(p: { first_name: string | null; last_name: string | null }): string {
-  return [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unnamed player';
+  // Trimmed: a name saved with a stray space read as two spaces, or ended in one.
+  return [p.first_name?.trim(), p.last_name?.trim()].filter(Boolean).join(' ') || 'Unnamed player';
 }
 
 /**

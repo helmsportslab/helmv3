@@ -25,7 +25,7 @@ export const HUB_COPY = {
     compose: { text: 'Post to the team…', isNew: true },
     emptyTitle: { text: 'Nothing posted yet', code: 'CH-10307' },
     empty: {
-      coach: { text: 'Post one and see who has read it.', code: 'CH-10307' },
+      coach: { text: 'Post one and ask players to acknowledge it.', code: 'CH-10307' },
       player: { text: 'Posts from your coaches show here.', code: 'CH-10307' },
     } satisfies ByRole,
     acknowledged: { text: 'Acknowledged' },

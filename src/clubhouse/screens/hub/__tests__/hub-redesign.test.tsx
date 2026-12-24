@@ -47,6 +47,8 @@ const writes = (): ChHubWrites =>
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
 
@@ -285,7 +287,7 @@ describe('Team Hub · the trip card at phone width (A24)', () => {
     expect(rail('Leaves').querySelector('em')?.textContent).toBe('Mon\u00a0· 12:00\u00a0PM');
     const fact = (k: string) => [...document.querySelectorAll('.ch-ws-facts dt')].find((d) => d.textContent === k)!.nextElementSibling!.textContent;
     expect(fact('Home')).toBe('Wed\u00a0· 5:00\u00a0PM');
-    expect(fact('Leaves')).toContain('Mon\u00a0· 12:00\u00a0PM');
+    expect(fact('Bus leaves')).toContain('Mon\u00a0· 12:00\u00a0PM');
   });
 
   // The pass tile draws the same two facts: when it leaves and the dates it plays (RD-003; Home's stop is on Travel's card).

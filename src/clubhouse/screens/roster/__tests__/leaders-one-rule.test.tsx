@@ -29,10 +29,10 @@ const p = (id: string, avg: number | null, rounds: number, over: Partial<ChRoste
 
 describe('ROSTER-01 a player takes one leader card at most', () => {
   it('names three different players when one player leads all three rules', () => {
-    const quiet = { tone: 'warning', text: 'No rounds in 25 days' } as ChRosterPlayer['attention'];
-    const cole = p('Cole', 77.5, 6, { trend: [76, 75, 74], sgPerRound: -6, attention: quiet });
-    const dylan = p('Dylan', 78.1, 5, { trend: [80, 79, 78], sgPerRound: -5, attention: quiet });
-    const will = p('Will', 80.2, 4, { trend: [81, 80, 79], sgPerRound: -7.1, attention: quiet });
+    const worse = { tone: 'loss', text: 'Scoring 2.0 worse' } as ChRosterPlayer['attention'];
+    const cole = p('Cole', 77.5, 6, { trend: [76, 75, 74], sgPerRound: -6, attention: worse });
+    const dylan = p('Dylan', 78.1, 5, { trend: [80, 79, 78], sgPerRound: -5, attention: worse });
+    const will = p('Will', 80.2, 4, { trend: [81, 80, 79], sgPerRound: -7.1, attention: worse });
     const picks = leaderPicks([cole, dylan, will]);
     expect(picks.map((x) => [x.kind, x.player.id])).toEqual([
       ['low', 'Cole'],
@@ -42,8 +42,8 @@ describe('ROSTER-01 a player takes one leader card at most', () => {
   });
 
   it('never spends a player who needs a look on Best last 3', () => {
-    const quiet = { tone: 'warning', text: 'No rounds in 25 days' } as ChRosterPlayer['attention'];
-    const picks = leaderPicks([p('Cole', 74, 6), p('Will', 80, 4, { trend: [70, 70, 70], sgPerRound: -7.1, attention: quiet })]);
+    const worse = { tone: 'loss', text: 'Scoring 2.0 worse' } as ChRosterPlayer['attention'];
+    const picks = leaderPicks([p('Cole', 74, 6), p('Will', 80, 4, { trend: [70, 70, 70], sgPerRound: -7.1, attention: worse })]);
     expect(picks.map((x) => [x.kind, x.player.id])).toEqual([
       ['low', 'Cole'],
       ['look', 'Will'],
@@ -51,13 +51,13 @@ describe('ROSTER-01 a player takes one leader card at most', () => {
   });
 
   it('labels each card with its window and keeps Needs a look a number with its reason in words', () => {
-    const quiet = { tone: 'warning', text: 'No rounds in 25 days' } as ChRosterPlayer['attention'];
-    render(<RosterLeaders players={[p('Cole', 74, 6), p('Will', 80, 4, { sgPerRound: -7.1, attention: quiet })]} statsError={false} clock={CLOCK} onOpen={() => {}} />);
+    const worse = { tone: 'loss', text: 'Scoring 2.0 worse' } as ChRosterPlayer['attention'];
+    render(<RosterLeaders players={[p('Cole', 74, 6), p('Will', 80, 4, { sgPerRound: -7.1, attention: worse })]} statsError={false} clock={CLOCK} onOpen={() => {}} />);
     expect(screen.getByText('Lowest average')).toBeTruthy();
     expect(screen.getByText('season')).toBeTruthy();
     expect(screen.getByText('Needs a look')).toBeTruthy();
     expect(screen.getByText('SG a round')).toBeTruthy();
-    expect(screen.getByText('No rounds in 25 days')).toBeTruthy();
+    expect(screen.getByText('Scoring 2.0 worse')).toBeTruthy();
     expect(screen.queryByText('On a heater')).toBeNull();
   });
 });

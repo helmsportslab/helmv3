@@ -322,6 +322,12 @@
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
 }
+/* The column's window under its name, so SG/rd beside Rounds never reads as this season's rounds. */
+.ch-rs-sgh {
+  display: block;
+  color: var(--ch-text-tertiary);
+  white-space: nowrap;
+}
 .ch-rs-status {
   display: inline-flex;
   align-items: center;
@@ -1121,7 +1127,7 @@ a.ch-rs-peek__dev:focus-visible {
 
 /* The player's Roster (TeamRoster): the coach's rows with nothing to open, so none of them reads as a control. */
 .ch-rs-list--team .ch-rs-row {
-  grid-template-columns: minmax(200px, 1.6fr) 140px 72px;
+  grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) minmax(88px, 1fr);
   min-width: 0;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1234,10 +1240,10 @@ a.ch-rs-peek__dev:focus-visible {
     margin-inline: -12px;
     padding: 16px 0 0;
   }
-  /* L-078: the player's tables have no hover tint to clear, so no bleed past the gutter, and they keep to the reading
-     measure so Role and Class sit beside the name, not 900px away. */
+  /* The player's tables have no hover tint to clear, so no bleed past the gutter. They fill the page as the coach's does:
+     the three columns share the width, so Class and Role start at the middle, not 900px from the name (L-078), and no
+     third of the page is empty (REC-C36). */
   .ch-rs[data-canopy] .ch-rs-list.ch-rs-list--team {
-    max-width: var(--ch-measure-reading);
     margin-inline: 0;
   }
   .ch-rs[data-canopy] .ch-rs-row {
@@ -2061,9 +2067,10 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   [data-ch-crh='on'] .ch-rsx-head__btns .ch-btn {
     min-height: 46px;
   }
+  /* EAR-C47: the outer two carry the longer labels ("Scoring average", "Strokes gained"), so each stays on one line at 390. */
   [data-ch-crh='on'] .ch-rsx-figs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
     margin: 0;
   }
   [data-ch-crh='on'] .ch-rsx-figs > div {
@@ -2636,6 +2643,13 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);
 }
+/* roster-02: the team's quiet spell, once above the list (RosterQuietLine), in the ink of the leaders' rule. */
+.ch-rs-quiet {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+  text-wrap: pretty;
+}
 @media print {
   [data-ch-crh='on'] .ch-rs-ldrs__rule {
     display: none;
@@ -3000,10 +3014,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   }
 }
 
-/* ROS-9: a coach's Message, on the player's roster. On the desk it is the coaches table's third cell, sized to its key. */
-.ch-rs-coaches .ch-rs-row {
-  grid-template-columns: minmax(200px, 1.6fr) 140px auto;
-}
+/* ROS-9: a coach's Message, on the player's roster. On the desk it is the coaches table's third cell, on the players' own columns, so
+   Role stands over Class (REC-C36). */
 .ch-rs-coach__msg {
   display: flex;
   justify-content: flex-end;

@@ -19,8 +19,12 @@ Held items:     none
   later trips with their days to go. Edit and Delete sit behind the pass's ⋯.
 - Documents is a grid of drawn pages; the whole body takes a dropped file, and
   Add files sits in the workspace head.
-- A coach's private file that isn't a practice plan says "Only coaches". It said
-  "Shared with players" before.
+- The pass and Travel say "Left", "Played" and "Stayed" once a trip has started
+  or finished, name who can't go, and show the ride's own icon.
+- The newer work already on main keeps working inside these layouts: the upload
+  sheet, a file's Rename, Replace, Move and sharing, hotel links, the day by
+  day, earlier posts that open, "From last season" and the alert that opens its
+  post. A file under its page leaves its type out, since the page says it.
 - At a large text size the pass's Leaves and Plays stack, the faces grow with
   their initials, and the score marks stay round. The board's pass tile takes the
   same three fixes.

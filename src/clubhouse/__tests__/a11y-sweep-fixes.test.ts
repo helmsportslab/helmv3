@@ -17,7 +17,7 @@ describe('accessibility fixes from the sweep', () => {
   it('the season figures hold only dt and dd inside their groups', () => {
     const profile = src('screens/roster/RosterProfileCrh.tsx');
     expect(profile).not.toContain('<span className="ch-rsx-figs__f"');
-    expect(profile).toContain('<dd className="ch-rsx-figs__f">Index</dd>');
+    expect(profile).toContain('<dd className="ch-rsx-figs__f">Self-reported</dd>');
     expect(src('styles/roster.css')).toContain('.ch-rsx-figs dd.ch-rsx-figs__f');
   });
 });

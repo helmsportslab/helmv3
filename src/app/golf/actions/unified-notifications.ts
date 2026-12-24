@@ -38,17 +38,19 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
+import { readAppIconNumber } from '@/lib/golf/app-icon-number';
+import { countUnreadNotifications, countsAsUnread, expiredReceipts } from '@/lib/golf/bell-count';
 import {
+  MESSAGE_NOTIFICATION_TYPE,
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
   composeFirstPage,
-  insightIdOfReceipt,
+  conversationIdOf,
   mergeAndSortNotifications,
   normalizeCalendarNotificationRow,
-  partitionExpiredReceipts,
   normalizeNotificationRow,
   notificationTeamRef,
+  withChatName,
   type NotificationSource,
   type NotificationTeam,
   type NotificationTeamRef,
@@ -89,37 +91,6 @@ export interface UnifiedNotificationsResult {
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
-const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
-/** Ids of the user's CoachHelm receipts whose insight is no longer visible,
- *  and how many of those are unread. */
-async function expiredReceipts(
-  supabase: ServerClient,
-  userId: string,
-  pageRows: ReadonlyArray<{ id: string; read_at: string | null; data: RawNotificationRow['data'] }>,
-): Promise<{ expired: Set<string>; expiredUnread: number }> {
-  const none = { expired: new Set<string>(), expiredUnread: 0 };
-  try {
-    const { data: unreadRows, error } = await supabase
-      .from('notifications')
-      .select('id, read_at, data')
-      .eq('user_id', userId)
-      .is('read_at', null)
-      .not('data->>insightId', 'is', null)
-      .limit(RECEIPT_EXPIRY_SCAN_LIMIT);
-    if (error) return none;
-
-    const rows = [...pageRows, ...((unreadRows ?? []) as typeof pageRows)];
-    const insightIds = [...new Set(rows.map((r) => insightIdOfReceipt(r.data)).filter((id): id is string => !!id))];
-    if (insightIds.length === 0) return none;
-
-    const visible = await visibleReadIds(supabase, userId, insightIds);
-    if (!visible) return none;
-    return partitionExpiredReceipts(rows, visible);
-  } catch {
-    return none;
-  }
-}
-
 /**
  * The team each item is for (coach audit 13 Nov 2026, §2 and §7: with Guilford active, the bell showed Demo University's
  * messages with nothing to say whose they were). Neither table has a team column: a message's team is its conversation's,
@@ -137,17 +108,22 @@ async function withTeams(
   const conversationIds = [...new Set(wanted.filter((r) => r.kind === 'conversation').map((r) => r.id))];
   const teamIds = [...new Set(wanted.filter((r) => r.kind === 'team').map((r) => r.id))];
   const byConversation = new Map<string, NotificationTeam | null>();
+  const chatNames = new Map<string, string>();
   const byTeam = new Map<string, NotificationTeam>();
   try {
     const [conversations, teams] = await Promise.all([
       conversationIds.length
-        ? supabase.from('golf_conversations').select('id, team:golf_teams(id, name)').in('id', conversationIds)
+        ? supabase.from('golf_conversations').select('id, title, is_team_chat, team:golf_teams(id, name)').in('id', conversationIds)
         : Promise.resolve({ data: [], error: null }),
       teamIds.length ? supabase.from('golf_teams').select('id, name').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
     ]);
     if (conversations.error) throw conversations.error;
     if (teams.error) throw teams.error;
-    for (const c of conversations.data ?? []) byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
+    for (const c of conversations.data ?? []) {
+      byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
+      const name = c.title?.trim() || (c.is_team_chat ? 'Team chat' : '');
+      if (name) chatNames.set(c.id, name);
+    }
     for (const t of teams.data ?? []) byTeam.set(t.id, { id: t.id, name: t.name });
   } catch (error) {
     await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(error)}`, {
@@ -159,7 +135,7 @@ async function withTeams(
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
     const team = !ref ? null : ref.kind === 'team' ? byTeam.get(ref.id) : byConversation.get(ref.id);
-    return { ...i, team: team ?? null };
+    return { ...withChatName(i, (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null), team: team ?? null };
   });
 }
 
@@ -202,19 +178,21 @@ async function getUnifiedNotificationsImpl(
     if (before) calendarQuery = calendarQuery.lt('created_at', before);
     else calendarQuery = calendarQuery.gte('created_at', calendarCutoff);
 
-    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleCalendar] = await Promise.all([
+    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleCalendar, staleMessages] = await Promise.all([
       notificationsQuery,
       calendarQuery,
       supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .is('read_at', null),
+        .is('read_at', null)
+        .or(countsAsUnread()),
       supabase
         .from('golf_calendar_notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
         .is('read_at', null)
+        .neq('notification_type', MESSAGE_NOTIFICATION_TYPE)
         .gte('created_at', calendarCutoff),
       before
         ? Promise.resolve({ count: 0, error: null })
@@ -222,6 +200,15 @@ async function getUnifiedNotificationsImpl(
             .from('golf_calendar_notifications')
             .select('id', { count: 'exact', head: true })
             .eq('user_id', user.id)
+            .neq('notification_type', MESSAGE_NOTIFICATION_TYPE)
+            .lt('created_at', calendarCutoff),
+      before
+        ? Promise.resolve({ count: 0, error: null })
+        : supabase
+            .from('golf_calendar_notifications')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('notification_type', MESSAGE_NOTIFICATION_TYPE)
             .lt('created_at', calendarCutoff),
     ]);
 
@@ -234,6 +221,7 @@ async function getUnifiedNotificationsImpl(
         ['notifications unread count', notificationsUnread.error],
         ['golf_calendar_notifications unread count', calendarUnread.error],
         ['golf_calendar_notifications older count', staleCalendar.error],
+        ['golf_calendar_notifications older messages count', staleMessages.error],
       ] as const
     ).filter(([, error]) => error);
     if (failedReads.length) {
@@ -271,6 +259,7 @@ async function getUnifiedNotificationsImpl(
           notifications: notificationItems,
           calendar: calendarItems,
           staleCalendarCount: staleCalendar.count ?? 0,
+          staleMessageCount: staleMessages.count ?? 0,
           limit,
         });
     const items = await withTeams(supabase, page, teamRefs);
@@ -316,19 +305,10 @@ async function getNotificationsUnreadCountImpl(): Promise<ActionResult<{ unread:
   }
 
   try {
-    const { count, error } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .is('read_at', null);
-
-    if (error) {
-      return { success: false, error: 'Failed to fetch unread count' };
-    }
-
     // Same expiry as the feed, so the badge never counts a receipt the feed hides.
-    const { expiredUnread } = await expiredReceipts(supabase, user.id, []);
-    return { success: true, data: { unread: Math.max(0, (count ?? 0) - expiredUnread) } };
+    const unread = await countUnreadNotifications(supabase, user.id);
+    if (unread === null) return { success: false, error: 'Failed to fetch unread count' };
+    return { success: true, data: { unread } };
   } catch (error) {
     await logServerError(`getNotificationsUnreadCount failed: ${describeError(error)}`, {
       action: 'getNotificationsUnreadCount',
@@ -346,6 +326,26 @@ const observedGetNotificationsUnreadCount = withAdminObserved(
 
 export async function getNotificationsUnreadCount(): Promise<ActionResult<{ unread: number }>> {
   return observedGetNotificationsUnreadCount();
+}
+
+// ============================================================================
+// THE NUMBER ON THE PHONE'S APP ICON (messages-18): Messages and the bell, every team's. `null`: couldn't be read.
+// ============================================================================
+
+async function getAppIconNumberImpl(): Promise<number | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user ? readAppIconNumber(supabase, user.id, { onBehalf: false }) : null;
+}
+
+const observedGetAppIconNumber = withAdminObserved(
+  'getAppIconNumber',
+  { sport: 'golf', feature: 'notifications' },
+  getAppIconNumberImpl,
+);
+
+export async function getAppIconNumber(): Promise<number | null> {
+  return observedGetAppIconNumber();
 }
 
 // ============================================================================
@@ -370,12 +370,33 @@ async function markNotificationReadImpl(id: string, source: NotificationSource):
         .eq('user_id', user.id);
       if (error) throw error;
     } else {
+      const row = await supabase
+        .from('golf_calendar_notifications')
+        .select('notification_type, action_url, created_at')
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (row.error) throw row.error;
       const { error } = await supabase
         .from('golf_calendar_notifications')
         .update({ read_at: readAt })
         .eq('id', id)
         .eq('user_id', user.id);
       if (error) throw error;
+      // A chat is one line in the bell (`joinMessagesByChat`), so reading it reads its earlier rows too. A message that
+      // came in after the line was drawn stays unread.
+      const chat = row.data;
+      if (chat?.created_at && chat.notification_type === MESSAGE_NOTIFICATION_TYPE && conversationIdOf(chat.action_url)) {
+        const earlier = await supabase
+          .from('golf_calendar_notifications')
+          .update({ read_at: readAt })
+          .eq('user_id', user.id)
+          .eq('notification_type', MESSAGE_NOTIFICATION_TYPE)
+          .eq('action_url', chat.action_url!)
+          .lte('created_at', chat.created_at)
+          .is('read_at', null);
+        if (earlier.error) throw earlier.error;
+      }
     }
 
     revalidatePath('/golf/dashboard');

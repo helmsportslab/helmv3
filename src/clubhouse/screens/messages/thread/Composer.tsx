@@ -249,9 +249,9 @@ export function Composer({
     const ok = recoveredRequest
       ? await (api.retryPendingAttachmentSend?.() ?? Promise.resolve("unknown" as const))
       : pending.length
-      ? await (parentId ? api.sendFiles(text, pending, parentId) : api.sendFiles(text, pending))
+      ? await (notifyAnyway ? api.sendFiles(text, pending, parentId ?? null, { notifyAnyway: true }) : parentId ? api.sendFiles(text, pending, parentId) : api.sendFiles(text, pending))
       : notifyAnyway
-      // P-10: only a plain text send carries the flag (the attachment path has none), and only when the coach chose it.
+      // P-10: a send carries the flag, files or not (messages-41), only when the coach chose it.
       ? await api.send(text, parentId ?? null, { notifyAnyway: true })
       : await (parentId ? api.send(text, parentId) : api.send(text));
     if (plain) flights.current -= 1;
@@ -325,7 +325,7 @@ export function Composer({
   // below changes: same placeholder, same Send, same hint, and Cmd/Ctrl+Shift+Enter keeps meaning a new line.
   const classText = useClassText(api.classDay?.day ? { teamTimeZone: api.classDay.day.teamTimeZone, classTimeZone: api.classDay.day.classTimeZone } : null);
   const notifyRule = sendNotify(api.classDay, conv, (id) => personOf(api, id), classText);
-  const notify = notifyRule && !files.length && !resumed && !unconfirmed && !checking && !checkFailed && !closed ? notifyRule : null;
+  const notify = notifyRule && !resumed && !unconfirmed && !checking && !checkFailed && !closed ? notifyRule : null;
   const [mac, setMac] = useState(false);
   useEffect(() => setMac(/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)), []);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {

@@ -119,8 +119,8 @@ yet" (CH-10306). Green 48px icon square above, no other cards.
 
 - Got it morphs to a green "Acknowledged" with a 300ms pop, then the badge drops
   by one. In Your queue the row leaves.
-- Empty (CH-10307) "Nothing posted yet": coach "Post one and see who has read
-  it." + New announcement; player "Posts from your coaches show here."
+- Empty (CH-10307) "Nothing posted yet": coach "Post one and ask players
+  to acknowledge it." + New announcement; player "Posts from your coaches show here."
 
 ## 5. Travel
 

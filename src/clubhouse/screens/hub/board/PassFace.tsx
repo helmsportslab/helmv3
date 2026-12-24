@@ -2,32 +2,38 @@
  * The face of the boarding pass (RD-003): Leaves and Plays, the perforation, then days to go, who travels and where the team
  * stays. The board's tile and the Travel workspace draw this one face, so the trip reads the same in both.
  */
-import { Bus, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChHubTrip } from '../../../data/hub';
 import { initials } from '../../../lib/hub-tab-logic';
 import { Icon } from '../../../ui/Icon';
 import { keepTokens } from '../next/cards';
 import { tripStay } from '../hub-summary';
+import { rideOf } from './ride';
 
 export function PassFace({ t, coach, count }: { t: ChHubTrip; coach: boolean; count: ReactNode }) {
+  const gone = t.phase === 'away' || t.phase === 'past';
+  const past = t.phase === 'past';
+  const travelers = t.travelers?.length ? (t.travelerCount ?? t.travelers.length) : 0;
+  const cantGo = t.cantGo?.length ? `${t.cantGo.length} ${past ? 'couldn’t go' : 'can’t go'}` : null;
+  const who = [travelers ? `${travelers} ${past ? 'traveled' : 'traveling'}` : null, cantGo].filter(Boolean).join(' · ');
   return (
     <>
     {/* The box the rail measures itself against: at a large text size Leaves and Plays stack (RD-003). */}
     <div className="ch-sl-pass__railbox">
     <dl className="ch-sl-pass__rail">
       <div>
-        <dt>Leaves</dt>
+        <dt>{gone ? 'Left' : 'Leaves'}</dt>
         <dd>
           <b>{t.from ?? 'Not set'}</b>
           <em>{t.depart ? keepTokens(t.depart) : 'Not set'}</em>
         </dd>
       </div>
       <span className="ch-sl-pass__way" aria-hidden="true">
-        <Icon icon={Bus} size={18} />
+        <Icon icon={rideOf(t)[0]} size={18} />
       </span>
       <div className="is-end">
-        <dt>Plays</dt>
+        <dt>{past ? 'Played' : 'Plays'}</dt>
         <dd>
           <b>{t.destination ?? 'Not set'}</b>
           <em>{t.dates ? keepTokens(t.dates) : 'Not set'}</em>
@@ -49,14 +55,14 @@ export function PassFace({ t, coach, count }: { t: ChHubTrip; coach: boolean; co
       </span>
       <span className="ch-sl-pass__right">
         {coach ? (
-          t.travelers && t.travelers.length ? <b>{`${t.travelerCount ?? t.travelers.length} traveling`}</b> : null
+          who ? <b>{who}</b> : null
         ) : t.mine ? (
           <b className="ch-sl-pass__you">
             <Icon icon={Check} size={15} />
-            You’re traveling
+            {past ? 'You traveled' : 'You’re traveling'}
           </b>
         ) : null}
-        <span>{t.hotel ? `Stays at ${t.hotel}` : tripStay(t)}</span>
+        <span>{t.hotel ? `${past ? 'Stayed' : 'Stays'} at ${t.hotel}` : tripStay(t)}</span>
       </span>
     </div>
     </>
