@@ -2111,3 +2111,95 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
     outline-offset: -1px;
   }
 }
+
+/* Loading cards (CH-12401): each block that lands as a card waits as that card, at the loaded page's size (RD-011). */
+[data-ch-crh='on'] .ch-cl-sk-crh__term {
+  min-height: 326px;
+  align-content: start;
+  border-radius: var(--ch-radius-card);
+  box-shadow: var(--ch-elevation-card-feature);
+}
+[data-ch-crh='on'] .ch-cl-sk-crh__term.is-desk {
+  min-height: 226px;
+  align-content: center;
+}
+.ch-cl-sk-crh .ch-crh-skcard,
+.ch-cl-sk-dcrh .ch-crh-skcard {
+  border-radius: var(--ch-radius-card);
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3) {
+  min-height: 349px;
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4) {
+  min-height: 312px;
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-cl-h.ch-cl-sk-dcrh__h {
+    box-sizing: border-box;
+    min-height: 103px;
+  }
+  .ch-cl-sk-dcrh .ch-cl-yours__h {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    min-width: 213px;
+    min-height: 52px;
+  }
+  .ch-cl-sk-dcrh__deck {
+    align-items: start;
+    margin-top: 8px;
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel {
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::before,
+  .ch-cl-sk-dcrh__deck > .ch-skel::after {
+    position: absolute;
+    left: 16px;
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-skel-base);
+    content: '';
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::before {
+    top: 20px;
+    width: 40%;
+    height: 22px;
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::after {
+    top: 58px;
+    width: 72%;
+    height: 12px;
+  }
+  .ch-cl-sk-dcrh__grid > .ch-cl-sk-dcrh__stack {
+    align-content: start;
+    gap: 12px;
+  }
+  .ch-cl-sk-dcrh .ch-crh-skcard:first-child {
+    min-height: 312px;
+  }
+  .ch-cl-sk-dcrh .ch-crh-skcard:last-child {
+    min-height: 124px;
+  }
+}
+/* Today and Overlaps land with a green head (ui.css), so they wait with it. */
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3),
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4),
+.ch-cl-sk-dcrh .ch-crh-skcard:first-child {
+  align-content: start;
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3) > b,
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4) > b,
+.ch-cl-sk-dcrh .ch-crh-skcard:first-child > b {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+  background-color: var(--ch-feature-bg);
+  background-image: var(--ch-band-bg); /* the loaded head's own ground */
+  color: var(--ch-band-ink);
+}

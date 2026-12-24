@@ -80,7 +80,7 @@ describe('Practice in waiting mirrors the loaded pages', () => {
   it('the player’s tab: their card, three stops and Open plan, then the week under its heading and their plans', () => {
     const { container } = render(<PlayerPracticeHomeSkeleton />);
     const main = container.querySelector('main.ch-page.ch-prc')!;
-    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-cpv ch-cpv-ply ch-prc-today', 'ch-prc-sec', 'ch-prc-sec']);
+    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-cpv ch-cpv-ply ch-prc-today', 'ch-prc-sec', 'ch-prc-ply__lists']);
     // No keys in a player's head, and no tabs.
     expect(main.querySelector('.ch-prc-h__a, .ch-prc-tabs')).toBeNull();
     expect(classes(main.querySelector('.ch-prc-today')!.children)).toEqual(['art', 'art', 'ch-skel']);
