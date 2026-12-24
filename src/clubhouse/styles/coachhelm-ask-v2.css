@@ -94,7 +94,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-pane header small { font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-ak-pane .apb, .ch-ak-push .apb { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; }
 .ch-ak-pane .apf, .ch-ak-push .apf { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
-.ch-ak-push { display: flex; flex-direction: column; background: var(--ch-grouped-bg); }
+.ch-ak-push { display: flex; flex-direction: column; background: var(--ch-page-paint); }
 .ch-ak-push .apdock { background: var(--ch-card-bg); padding-bottom: env(safe-area-inset-bottom); }
 /* AK9, AK10: brief card and the allowance */
 .ch-ak-th .qcard { overflow: hidden; border-radius: var(--ch-radius-lg); background: var(--ch-card-bg); box-shadow: var(--ch-ask-shadow-2); }

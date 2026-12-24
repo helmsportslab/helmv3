@@ -91,7 +91,7 @@ describe('chHoverCardMotion', () => {
     const m = chHoverCardMotion(false);
     expect(m.initial).toEqual({ opacity: 0, transform: 'translateY(4px)' });
     expect(m.animate).toMatchObject({ opacity: 1, transform: 'translateY(0px)', transition: { duration: CH_DUR.quick, ease: [...CH_EASE_SHEET] } });
-    expect(CH_DUR.quick).toBe(0.18);
+    expect(CH_DUR.quick).toBe(0.3);
   });
 
   it('hides over the press beat on ease-out, fading where it stands', () => {
@@ -99,7 +99,7 @@ describe('chHoverCardMotion', () => {
     expect(exit.opacity).toBe(0);
     expect(exit.transform).toBeUndefined();
     expect(exit.transition).toEqual({ duration: CH_DUR.press, ease: [...CH_EASE] });
-    expect(CH_DUR.press).toBe(0.11);
+    expect(CH_DUR.press).toBe(0.18);
   });
 
   it('under Reduce Motion only fades', () => {

@@ -46,11 +46,11 @@ describe('judgePalette', () => {
     expect(judgePalette({
       open: [row({ tags: ['panel'], duration: 420 }), row({ tags: ['row'], target: 'div.ch-cmd-item', kind: 'CSSAnimation', name: 'ch-arrive', duration: 180 })],
       typed: [row({ tags: ['row'], target: 'div.ch-cmd-item', kind: 'CSSTransition', name: 'transform', duration: 260 })],
-      close: [row({ tags: ['panel'], duration: 180 })],
+      close: [row({ tags: ['panel'], duration: 260 })],
     })).toEqual([
       'palette: a result row animates as it opens (div.ch-cmd-item ch-arrive)',
       'palette: a result row animates as you type (div.ch-cmd-item transform)',
-      'palette: the panel closes over 180 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 110',
+      'palette: the panel closes over 260 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 180',
       'palette: the panel opens over 420 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 320',
     ]);
   });

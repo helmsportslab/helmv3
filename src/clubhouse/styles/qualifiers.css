@@ -1584,7 +1584,7 @@
   color: var(--ch-text-secondary);
 }
 .ch-qfs-opt input {
-  accent-color: var(--ch-green-600);
+  accent-color: var(--ch-action);
 }
 .ch-qfs-opt > b {
   flex: 1;
@@ -2591,6 +2591,25 @@
   .ch-qfm.ch-qfm-skel {
     padding: 0;
   }
+  /* The green head's lines and the key under it at their loaded places (WebKit 390, 2026-12-23). */
+  .ch-qfm-skel .ch-qv2-head__k {
+    min-height: 28px;
+  }
+  .ch-qfm-skel .ch-qv2-head__k + .ch-skel {
+    margin: var(--ch-space-3) 0 calc(var(--ch-space-px) * 3);
+  }
+  .ch-qfm.ch-qfm-skel .ch-qfm-acts {
+    margin-top: calc(-1 * (var(--ch-space-6) + var(--ch-space-1)));
+  }
+  .ch-qfm.ch-qfm-skel .ch-qf-panel__head {
+    box-sizing: border-box;
+    height: 29px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .ch-qfm-skel .ch-qv2-widget {
+    min-height: 105px;
+  }
   .ch-qfm-skel .ch-qfm-acts > .ch-skel:first-child {
     flex: 1 1 0;
   }
@@ -2925,13 +2944,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   border-top-color: color-mix(in srgb, var(--ch-champagne-300) 55%, transparent);
 }
 
-/* Loading in the framed page head (desktop): the list's head holds the loaded head's measured height (WebKit 1440 and
-   1100, 2026-10-07: 170.6px with the engraved eyebrow, the sans title and the line, and no border under the rule), so
-   the tools and the hero don't move on load. A qualifier's, the form's and Manage selections' hold line by line. */
+/* Loading in the framed page head (desktop): the list's head holds the loaded head's measured height (WebKit 1440,
+   2026-12-23: 133px), so the tools and the hero don't move on load. A qualifier's, the form's and Manage selections' hold line by line. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-qf--list[aria-busy='true'][data-canopy] > .ch-qf-head {
     box-sizing: border-box;
-    min-height: 170.62px;
+    min-height: 133px;
   }
 }
 
@@ -3243,9 +3261,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   .ch-qf[data-canopy] .ch-qf-held--eyebrow {
     height: var(--ch-lead-detail-eyebrow);
   }
-  .ch-qf[data-canopy] .ch-qf-held--title,
-  .ch-qf[data-canopy] .ch-qf-held--name {
+  .ch-qf[data-canopy] .ch-qf-held--title {
     height: 47.52px;
+  }
+  /* A qualifier's name line in the framed head is 46px as loaded (WebKit 1440, 2026-12-23). */
+  .ch-qf[data-canopy] .ch-qf-held--name {
+    height: 46px;
   }
   .ch-qf[data-canopy] .ch-qf-held--line {
     height: 24.8px;
@@ -3255,7 +3276,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     align-items: flex-start;
     justify-content: space-around;
     width: 600px;
-    height: 49.6px;
+    height: 42px;
   }
   .ch-qf[data-canopy] .ch-qf-held--lede > .ch-skel + .ch-skel {
     display: block;

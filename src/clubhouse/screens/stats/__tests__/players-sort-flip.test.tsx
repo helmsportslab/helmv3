@@ -72,7 +72,7 @@ describe('Players: switching Avg and SG moves only who changed place (MO-16)', (
     fireEvent.click(screen.getByRole('radio', { name: /^SG/ }));
     const moved = rowMoves();
     expect(moved.map((m) => (m.el as HTMLElement).dataset.flip).sort()).toEqual(['b', 'c']);
-    for (const m of moved) expect(m.options).toEqual({ duration: 360, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    for (const m of moved) expect(m.options).toEqual({ duration: 360, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     const ben = moved.find((m) => (m.el as HTMLElement).dataset.flip === 'b')!;
     // Ben stood second (60) and is now third (120): he starts 60px up and settles.
     expect(ben.keyframes).toEqual([{ transform: 'translateY(-60px)' }, { transform: 'none' }]);

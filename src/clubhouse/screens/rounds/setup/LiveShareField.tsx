@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '../../../lib/haptics';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SHARE_COPY } from '../../../live/copy';
 import type { LiveRoundType, LiveShare } from '../../../live/model';
@@ -106,6 +107,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       if (!remember) {
         const back = await putDefaultBack();
         if (!back.success) {
+          haptic('error');
           // The default is still the one chosen here, so the switch says so again.
           if (alive) {
             setError(back.error);
@@ -116,6 +118,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         }
       }
       const r = await ports.setNext(level, remember);
+      haptic(r.success ? 'success' : 'error');
       if (r.success) {
         unsure.current = false;
         if (remember) replaced.current = true;
@@ -140,6 +143,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     // One at a time, in the order they were made: a default put back must not land before the choice it undoes.
     const before = inflight.current;
     const request = (before ? before.then(send) : send()).catch((err: unknown) => {
+      haptic('error');
       // A throw (a dropped request) used to be an unhandled rejection: the field kept the level the server never took.
       unsure.current = true;
       if (remember) replaced.current = true;

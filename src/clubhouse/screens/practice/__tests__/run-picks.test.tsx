@@ -193,7 +193,7 @@ describe('PRAC-9: a time a move changed rolls; the end is washed', () => {
     const real = window.getComputedStyle;
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => Object.assign(real(el), { getPropertyValue: (n: string) => (n === '--ch-sel' ? '#ebe4d2' : '') }));
     ends.rerender(<RunEnds value="10:10">Ends 10:10</RunEnds>);
-    expect(animate).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#ebe4d2' })]), expect.objectContaining({ duration: 520 }));
+    expect(animate).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#ebe4d2' })]), expect.objectContaining({ duration: 525 }));
     vi.restoreAllMocks();
   });
   it('Reduce Motion crossfades the new time over 180 ms and washes nothing; Animations off swaps at once', () => {

@@ -171,11 +171,11 @@
 .ch-rs .ch-pill[aria-pressed='true'] {
   background: var(--ch-seg-on-bg);
   box-shadow: var(--ch-seg-on-shadow);
-  color: var(--ch-on-fill-50);
+  color: var(--ch-action-ink);
 }
 @media (hover: hover) {
   .ch-rs .ch-pill[aria-pressed='true']:hover {
-    background: var(--ch-selected-strong);
+    background: var(--ch-action);
   }
 }
 .ch-rs-sg.is-gain {
@@ -826,7 +826,7 @@ a.ch-rs-peek__dev:focus-visible {
   /* Inset by the ring's 3px, so the ring (not the coin) meets the column's edge; the skeleton's coin sits there too. */
   .ch-rsm-row .ch-avatar {
     margin-inline-start: 4px;
-    box-shadow: 0 0 0 2px var(--ch-workspace), 0 0 0 3px var(--ch-champagne-rule);
+    box-shadow: 0 0 0 2px var(--ch-chart-knockout), 0 0 0 3px var(--ch-champagne-rule);
   }
   .ch-rsm-row > .ch-skel:first-child {
     margin-inline-start: 4px;
@@ -1749,6 +1749,10 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   min-height: 168px;
   align-content: start;
 }
+/* The coach's season card, at its loaded height (RD-011, nothing moves when the page lands). */
+[data-ch-crh='on'] .ch-rs-tcard--skel.is-coach {
+  min-height: 208px;
+}
 [data-ch-crh='on'] .ch-rs-tcard--skel .ch-skel {
   background: var(--ch-on-green-rule);
 }
@@ -1816,7 +1820,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
     z-index: 2;
     margin: 12px calc(-1 * var(--ch-page-x-phone)) 4px;
     padding: 6px var(--ch-page-x-phone) 8px;
-    background: var(--ch-grouped-bg);
+    background: var(--ch-page-top);
   }
   [data-ch-crh='on'] .ch-rsx-sec {
     margin-top: 24px;
@@ -2062,7 +2066,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   }
   [data-ch-crh='on'] .ch-rsx-head__btns .ch-btn {
     min-height: 46px;
-    border-radius: var(--ch-radius-md);
   }
   /* EAR-C47: the outer two carry the longer labels ("Scoring average", "Strokes gained"), so each stays on one line at 390. */
   [data-ch-crh='on'] .ch-rsx-figs {
@@ -3029,4 +3032,9 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 .ch-rsm-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
+}
+
+/* RD-011: a leader's figure takes the number ink; a loss keeps its own colour. */
+[data-ch-crh='on'] .ch-rs-ldr__v.ch-num:not(.is-loss) {
+  color: var(--ch-number-ink);
 }

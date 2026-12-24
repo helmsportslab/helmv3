@@ -133,7 +133,7 @@ export function BoardV2Skeleton() {
         </div>
       </div>
       <div className="ch-qfm-acts">
-        <Skeleton width="100%" height={48} radius={12} />
+        <Skeleton width="100%" height={36} radius={12} />
       </div>
       <div className="ch-qf-panel ch-qv2-board">
         <div className="ch-qf-panel__head">
@@ -151,7 +151,7 @@ export function BoardV2Skeleton() {
         </div>
         <div className="ch-qv2-race">
           <Skeleton width={120} height={14} />
-          <Skeleton width="100%" height={96} radius={12} />
+          <Skeleton width="100%" height={146} radius={12} />
         </div>
         <ol className="ch-qv2-list ch-qv2-skel__cards">
           {Array.from({ length: 5 }, (_, i) => (

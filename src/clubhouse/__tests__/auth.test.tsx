@@ -563,12 +563,12 @@ describe('the sign-in micro-motion', () => {
     expect(busy.querySelector('.ch-au-key')).toHaveAttribute('data-busy');
     expect(busy.querySelector('.ch-au-key__idle')).toHaveAttribute('aria-hidden', 'true');
     expect(busy.querySelector('.ch-au-key__busy')).not.toHaveAttribute('aria-hidden');
-    // Off is drawn, not faded: the shared opacity and desaturation are undone, the unlit face is the soft well, and in
-    // flight (also disabled) the face stays lifted so the key is the lit green.
-    expect(css()).toMatch(/\.ch-au-submit \.ch-btn:disabled \{\s*opacity: 1;\s*filter: none;/);
-    expect(css()).toMatch(/\.ch-au-submit \.ch-btn::before \{[^}]*background: var\(--ch-well-soft-bg\)/);
-    // Held only until hydrated, it is drawn lit (data-ch-prehydrate): drawn unlit, it lit itself at hydration on every load.
-    expect(css()).toMatch(/\.ch-au-submit \.ch-btn:disabled:not\(\[aria-busy='true'\], \[data-ch-prehydrate\]\)::before \{\s*opacity: 1;/);
+    // Off takes the shared blocked look (RD-011): Sign in draws no disabled face of its own, and the shared rule leaves
+    // a busy or not-yet-hydrated key lit.
+    expect(css()).not.toMatch(/\.ch-au-submit \.ch-btn:disabled/);
+    expect(readFileSync('src/clubhouse/styles/ui.css', 'utf8')).toMatch(
+      /\.ch-btn\.ch-btn:not\(\.ch-iconbtn\):is\(:disabled[^{]*:not\(\[aria-busy='true'\], \[data-ch-prehydrate\]\) \{[^}]*background: var\(--ch-btn-off-bg\)/,
+    );
     await act(async () => finish({ success: false, error: 'Too many requests' }));
   });
 
@@ -618,7 +618,7 @@ describe('the sign-in micro-motion', () => {
     expect(animate).toHaveBeenCalledTimes(2);
     expect(animate.mock.calls[0]?.[0]).toEqual([{ transform: 'translateY(37px)' }, { transform: 'translateY(0)' }]);
     expect(animate.mock.calls[1]?.[0]).toEqual([{ transform: 'translateY(-75px)' }, { transform: 'translateY(0)' }]);
-    expect(animate.mock.calls[1]?.[1]).toMatchObject({ duration: 260, id: 'ch-au-glide' });
+    expect(animate.mock.calls[1]?.[1]).toMatchObject({ duration: 300, id: 'ch-au-glide' });
     // Nothing captured, nothing played; and reduced motion takes the new layout at once.
     animate.mockClear();
     formGliding = false;

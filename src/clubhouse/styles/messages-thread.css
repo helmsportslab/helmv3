@@ -368,7 +368,7 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
   min-height: 64px;
   padding: 10px 14px;
   border-bottom: 0;
-  background: var(--ch-glass);
+  background: var(--ch-glass-pane);
   -webkit-backdrop-filter: var(--ch-glass-filter);
   backdrop-filter: var(--ch-glass-filter);
 }

@@ -41,7 +41,7 @@ describe('Back to a parent that was never shown (STAT-C19)', () => {
     await frame();
     const off = calls.find((c) => c.el === copies()[0]);
     expect(off?.keyframes.at(-1)).toMatchObject({ transform: 'translateX(100%)' });
-    expect(off?.options.duration).toBe(312);
+    expect(off?.options.duration).toBe(300);
   });
 
   it('under Reduce Motion takes no copy: the page crossfades as every other page does', async () => {

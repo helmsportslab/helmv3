@@ -50,9 +50,9 @@ describe('CH-1608 reduced motion and Animations off (owner decision 2, OQ-15)', 
     expect(read()).toEqual({ reduced: true, mode: 'off' });
   });
 
-  it('CH-1608 Reduce Motion fades over the quick beat (180ms); Animations off swaps at once', () => {
-    expect(chFade('fade').duration).toBe(CH_DUR.quick);
-    expect(chFade('full').duration).toBe(CH_DUR.quick);
+  it('CH-1608 Reduce Motion fades over its own beat (180ms); Animations off swaps at once', () => {
+    expect(chFade('fade').duration).toBe(CH_DUR.fade);
+    expect(chFade('full').duration).toBe(CH_DUR.fade);
     expect(chFade('off').duration).toBe(0);
     expect(CH_FADE_MS).toBe(180);
     // The page crossfade under Reduce Motion is the same beat in CSS (--ch-dur-vt-fade), in opacity only.
