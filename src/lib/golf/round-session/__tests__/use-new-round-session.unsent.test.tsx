@@ -82,6 +82,7 @@ vi.mock('@/lib/golf/round-start-guard-signal', () => ({
 
 import { useNewRoundSession, type NewRoundStartForm } from '@/lib/golf/round-session/use-new-round-session';
 import { LEGACY_ROUND_ROUTES } from '@/lib/golf/round-session/routes';
+import { loadEmergencySave } from '@/lib/utils/emergency-save';
 import type { HoleStats } from '@/lib/types/golf';
 
 const ports = { showToast: vi.fn(), hideMobileNav: vi.fn(), showMobileNav: vi.fn(), haptic: vi.fn() };
@@ -172,5 +173,51 @@ it('opens the round when the phone had already sent it by itself, so it is never
   await submit(hook);
   expect(mocks.submitGolfRoundComprehensive.mock.calls.map((call) => call[1])).toEqual(['round-1', 'round-1']);
   expect(mocks.router.replace).toHaveBeenCalledWith(LEGACY_ROUND_ROUTES.round('round-1'));
+  // Nothing is left for the sender to try again and call unsaved.
+  expect(mocks.deleteOfflineRound).toHaveBeenCalledWith('round-1');
   expect(hook.result.current.completedRoundId).toBeNull();
+});
+
+/** RND-C17: nine of 18 scored, then the player finishes the round as nine holes. */
+async function withNine() {
+  const hook = await started();
+  await act(async () => {
+    hook.result.current.setCompletedHoleStats(stats.slice(0, 9));
+  });
+  return hook;
+}
+const sentRounds = () => mocks.submitGolfRoundComprehensive.mock.calls.map((call) => call[0] as { finishAsNine?: boolean; holes: HoleStats[] });
+
+it('finishes a round early as nine holes: the nine are sent, marked as the player\u2019s choice', async () => {
+  const hook = await withNine();
+  expect(hook.result.current.nineToFinish).toMatchObject({ first: 1, strokes: 36, toPar: 0 });
+  mocks.submitGolfRoundComprehensive.mockResolvedValue({ success: true, data: { roundId: 'round-1' } });
+  await act(async () => {
+    await hook.result.current.handleFinishAsNine();
+  });
+  expect(sentRounds()[0]).toMatchObject({ finishAsNine: true });
+  expect(sentRounds()[0]!.holes).toHaveLength(9);
+  expect(hook.result.current.completedRoundId).toBe('round-1');
+});
+
+it('a nine that can\u2019t be sent is never sent by the phone on its own: Try again sends it, Go back keeps all 18 open', async () => {
+  const hook = await withNine();
+  mocks.submitGolfRoundComprehensive.mockRejectedValue(new TypeError('Load failed'));
+  await act(async () => {
+    await hook.result.current.handleFinishAsNine();
+  });
+  expect(hook.result.current.error).toBe(SAVED);
+  expect(queuedIds()).toEqual([]);
+  const copy = loadEmergencySave('round-1', 'player-1')!;
+  expect(copy.holes).toHaveLength(18);
+  expect(copy.submissionIntent).toBeUndefined();
+  await act(async () => hook.result.current.handleSubmitRetry());
+  expect(sentRounds().map((r) => [r.finishAsNine, r.holes.length])).toEqual([[true, 9], [true, 9]]);
+  act(() => hook.result.current.handleSubmitGoBack());
+  expect(hook.result.current.step).toBe('tracking');
+  expect(hook.result.current.completedHoleStats).toHaveLength(9);
+  // The full round, once it is played, posts as 18.
+  await submit(hook);
+  expect(sentRounds().at(-1)!.finishAsNine).toBeUndefined();
+  expect(hook.result.current.finishingNine).toBeNull();
 });

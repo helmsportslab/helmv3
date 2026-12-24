@@ -2945,3 +2945,22 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_departures" (
     left_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (conversation_id, user_id)
 );
+
+CREATE TABLE "public"."golf_course_same_names" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "team_id" "uuid" NOT NULL,
+    "from_key" "text" NOT NULL,
+    "from_name" "text" NOT NULL,
+    "to_key" "text" NOT NULL,
+    "to_name" "text" NOT NULL,
+    "same_course" boolean DEFAULT true NOT NULL,
+    "created_by" "uuid" DEFAULT "auth"."uid"(),
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_course_same_names_from_key_check" CHECK ((("from_key" ~~ 'n-_%'::"text") AND ("char_length"("from_key") <= 1200))),
+    CONSTRAINT "golf_course_same_names_from_name_check" CHECK ((("char_length"("from_name") >= 1) AND ("char_length"("from_name") <= 200))),
+    CONSTRAINT "golf_course_same_names_to_key_check" CHECK ((("char_length"("to_key") >= 3) AND ("char_length"("to_key") <= 1200))),
+    CONSTRAINT "golf_course_same_names_to_name_check" CHECK ((("char_length"("to_name") >= 1) AND ("char_length"("to_name") <= 200))),
+    CONSTRAINT "golf_course_same_names_two_courses" CHECK (("from_key" <> "to_key"))
+);
+
+ALTER TABLE "public"."golf_course_same_names" OWNER TO "postgres";

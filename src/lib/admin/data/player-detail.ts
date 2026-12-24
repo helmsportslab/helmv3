@@ -282,7 +282,6 @@ interface RoundRow {
 interface QualifierEntryRow {
   qualifier_id: string;
   status: string | null;
-  position: number | null;
   total_to_par: number | null;
   rounds_completed: number | null;
   golf_qualifiers: { name: string; num_rounds: number; status: string | null } | null;
@@ -351,7 +350,6 @@ export interface PlayerQualifierView {
   qualifierStatus: string | null;
   numRounds: number;
   entryStatus: string | null;
-  position: number | null;
   totalToPar: number | null;
   /** Denormalized `golf_qualifier_entries.rounds_completed` field, shown
    *  alongside (not instead of) the independently-derived `roundNumbersUsed`
@@ -624,7 +622,7 @@ export async function fetchPlayerDetail(userId: string): Promise<PlayerDetailRes
   try {
     const { data, error } = await admin
       .from('golf_qualifier_entries')
-      .select('qualifier_id, status, position, total_to_par, rounds_completed, golf_qualifiers(name, num_rounds, status)')
+      .select('qualifier_id, status, total_to_par, rounds_completed, golf_qualifiers(name, num_rounds, status)')
       .eq('player_id', playerId)
       .order('created_at', { ascending: false })
       .limit(PLAYER_QUALIFIER_ENTRIES_LIMIT);
@@ -654,7 +652,6 @@ export async function fetchPlayerDetail(userId: string): Promise<PlayerDetailRes
           qualifierStatus: e.golf_qualifiers.status,
           numRounds,
           entryStatus: e.status,
-          position: e.position,
           totalToPar: e.total_to_par,
           roundsCompletedField: e.rounds_completed,
           roundNumbersUsed: used,

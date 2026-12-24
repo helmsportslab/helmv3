@@ -49,6 +49,8 @@ describe('the usual', () => {
     expect(baselineWords(baseline([r, r, r, r], [null, null, null, null]))).toEqual({ bounce: null, ppg: null, closing: null, big: null });
     const b = baseline([r, r, r, r, r], [null, null, null, null, null]);
     const w = baselineWords(b);
+    // RND-C26: a usual with practice in it says so.
+    expect(baselineWords(b, true).ppg).toBe(`${w.ppg}, practice included`);
     expect(w.bounce).toBe('Usually 67% · 5 rounds');
     expect(w.ppg).toBe('Usually 2.00 · 5 rounds');
     expect(w.closing).toBe('Usually 0.0 · 5 rounds');

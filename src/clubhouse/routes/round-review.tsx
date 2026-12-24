@@ -42,8 +42,9 @@ export async function ClubhouseRoundReviewRoute({ id, hole = null, fromRounds = 
   }
   if (result.kind === 'error') return <ReviewLoadFailed />;
   if (result.kind === 'notFound') return <RoundNotFound coach={viewer?.role === 'coach'} />;
-  // P-7 stage 3 streams in after the review (the promise never rejects), so the review is not held for its two reads.
-  return <RoundReview review={result.review} history={loadReviewHistory(result.historyFrom)} typeEdit={result.typeEdit} initialHole={hole} fromRounds={fromRounds} fromHome={fromHome} />;
+  // P-7 stage 3 and the debrief stream in after the review (neither promise rejects), so the review is not held for their reads.
+  // Only the player's own view has a debrief to wait for.
+  return <RoundReview review={result.review} history={loadReviewHistory(result.historyFrom)} debrief={viewer?.role === 'player' ? result.debrief() : undefined} typeEdit={result.typeEdit} initialHole={hole} fromRounds={fromRounds} fromHome={fromHome} />;
 }
 
 /** CH-11307: a round that answered with nothing (deleted, or a wrong link). Exported for the preview (GAP-S-29). */

@@ -1564,3 +1564,9 @@ USING (public.golf_conversation_created_by_me(conversation_id));
 CREATE POLICY golf_participants_delete_leavable ON public.golf_conversation_participants
 AS RESTRICTIVE FOR DELETE TO public
 USING (user_id <> (SELECT auth.uid()) OR public.golf_conversation_can_leave(conversation_id));
+
+CREATE POLICY "golf_course_same_names_select" ON "public"."golf_course_same_names" FOR SELECT TO "authenticated" USING (("public"."is_golf_team_coach"("team_id") OR "public"."is_golf_team_player"("team_id")));
+
+CREATE POLICY "golf_course_same_names_insert" ON "public"."golf_course_same_names" FOR INSERT TO "authenticated" WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("created_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+CREATE POLICY "golf_course_same_names_delete" ON "public"."golf_course_same_names" FOR DELETE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));

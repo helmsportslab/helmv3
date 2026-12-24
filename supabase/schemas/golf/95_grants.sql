@@ -861,3 +861,8 @@ REVOKE ALL ON public.golf_conversation_departures FROM public, anon, authenticat
 GRANT SELECT ON public.golf_conversation_departures TO authenticated;
 
 GRANT ALL ON public.golf_conversation_departures TO service_role;
+
+-- Course names (HELD 20261223160000).
+REVOKE ALL ON TABLE "public"."golf_course_same_names" FROM "anon", "authenticated";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_course_same_names" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_course_same_names" TO "service_role";

@@ -44,6 +44,15 @@ describe('greens hit, by distance and by lie', () => {
     expect(s.girTotal).toBe(1);
   });
 
+  it('each distance says how many shots its rate comes from, so a screen can hold a rate from one shot', () => {
+    const s = statsOf([shot(1, 420, 'tee', 'rough', 200), shot(2, 200, 'rough', 'fairway', 150), shot(3, 150, 'fairway', 'green', 20), ...putts(4)], 5);
+    expect(s.girCountByDistance['125_150']).toBe(1);
+    expect(Object.values(s.girCountByDistance).reduce((a, n) => a + n, 0)).toBe(s.girCountFromFairway + s.girCountFromRough + s.girCountFromSand);
+    const chip = statsOf([shot(1, 420, 'tee', 'fairway', 150), shot(2, 150, 'fairway', 'rough', 8), shot(3, 8, 'rough', 'green', 3), ...putts(4)], 5);
+    expect(chip.scrambleCountByDistance).toEqual({ '0_10': 1, '10_20': 0, '20_30': 0 });
+    expect(chip.girCountByDistance['100_125']).toBe(0);
+  });
+
   it('a full shot that misses the green is still a miss', () => {
     const s = statsOf([shot(1, 420, 'tee', 'rough', 160), shot(2, 160, 'rough', 'sand', 15), shot(3, 15, 'sand', 'green', 20), ...putts(4)], 5);
     expect(s.girPct150_175).toBe(0);

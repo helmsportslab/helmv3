@@ -21,7 +21,8 @@ import { AddCourseSheet } from './AddCourseSheet';
 import { CoursePicker } from './CoursePicker';
 import { clearSetupDraft, readSetupDraft, restoreSetupDraft, useSetupDraftKey, writeSetupDraft } from './draft';
 import { HoleConfig } from './HoleConfig';
-import { holesForRound, parOf, setupBlocker, startPosition, type ChSetupCourse, type ChSetupForm, type ChSetupHole, type ChSetupPick, type ChSetupPorts, type ChSetupQualifier, type ChStartFailure, type ChStartResult } from './shape';
+import { offersFor, openRoundsOf, plannedRoundAt, planOf, planWords, playsPlan, roundFor } from './qualifier-rounds';
+import { holesForRound, parOf, setupBlocker, startPosition, type ChSetupCourse, type ChSetupForm, type ChSetupHole, type ChSetupPick, type ChSetupPlan, type ChSetupPorts, type ChSetupQualifier, type ChStartFailure, type ChStartResult } from './shape';
 import { LiveShareField, type LiveShareFlush } from './LiveShareField';
 import type { LiveSharePorts } from '../../../live/share-ports';
 import { glanceFor, type ChCourseGlance } from '../../../data/course-glance';
@@ -76,6 +77,25 @@ function ScorecardHead() {
   );
 }
 
+/** One open qualifier, offered at the top of setup: the round it would be and where, and Play. */
+function QualifierOffer({ q, pick, onPlay }: { q: ChSetupQualifier; pick: ChSetupPick | null; onPlay: (q: ChSetupQualifier) => void }) {
+  const round = roundFor(q, pick);
+  const plan = planOf(q, round);
+  return (
+    <button data-ctl="CTL-P011-115" type="button" className="ch-rsu-qual" onClick={() => onPlay(q)}>
+      <span className="ch-rsu-qual__ic" aria-hidden="true">
+        <Icon icon={CH_SECTION_ICON.qualifiers} size={17} />
+      </span>
+      <span className="ch-rsu-qual__b">
+        <em>Open qualifier</em>
+        <b>{q.name}</b>
+        <span>{[`Round ${round} of ${q.rounds}`, plan?.courseName ?? q.courseName, plan?.tee?.name].filter(Boolean).join(' · ')}</span>
+      </span>
+      <span className="ch-rsu-qual__cta">Play</span>
+    </button>
+  );
+}
+
 /**
  * New round (board `rounds-flow.jsx` Setup): pick a course and tees (or type
  * one in), the round's type, date and holes, check the scorecard, start. The
@@ -108,6 +128,10 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
   // page never chooses for them. `autoQualifier` is the qualifier chosen this way, for the line.
   const typeChosen = useRef(false);
   const [autoQualifier, setAutoQualifier] = useState<string | null>(null);
+  // The round of the qualifier follows the course the same way (qualifiers-13), until the player says which one it is.
+  const roundChosen = useRef(false);
+  const chosenQ = qualifiers?.find((q) => q.id === form.qualifierId) ?? null;
+  const chosenRound = chosenQ && chosenQ.nextRound != null ? (form.qualifierRound ?? chosenQ.nextRound) : null;
   // The setup kept for this tab comes back after mount (never during hydration), unless the page opened on a qualifier
   // to play; from then on every change is kept, until the round starts.
   const draftKey = useSetupDraftKey(viewerId);
@@ -118,6 +142,8 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
       if (draft) {
         const kept = restoreSetupDraft(draft, qualifiers);
         if (kept.type !== 'practice') typeChosen.current = true;
+        const q = qualifiers?.find((x) => x.id === kept.qualifierId);
+        if (q) roundChosen.current = kept.qualifierRound !== roundFor(q, kept.pick);
         setForm(kept);
       }
     }
@@ -154,39 +180,56 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
     [ports],
   );
 
+  /** The picked course's round of the qualifier already chosen: moves with the course unless the player set it. */
+  const roundWith = (pick: ChSetupPick): Partial<ChSetupForm> => {
+    const q = form.type === 'qualifier' && !roundChosen.current ? qualifiers?.find((x) => x.id === form.qualifierId && x.nextRound != null) : null;
+    return q ? { qualifierRound: roundFor(q, pick) } : {};
+  };
+
   const pickTee = (
     course: { id: string | null; name: string; place: string | null; city?: string | null; state?: string | null; saved?: ChSetupCourse['saved'] },
     tee: { id: string; name: string; color: ChSetupPick['teeColor']; rating: number | null; slope: number | null; yards: number | null },
+    // The course set for a round just chosen: that choice stands.
+    forRound = false,
   ) => {
     setPicker(null);
     const pickedCourse = course.saved ? course.saved.courseId : course.id;
     const pickedTee = course.saved ? null : tee.id;
     // Exactly one open qualifier on this course and these tees: none or several leave the type as it is.
-    const matches = typeChosen.current || !pickedCourse || !pickedTee ? [] : (qualifiers ?? []).filter((q) => q.nextRound != null && q.courseId === pickedCourse && q.teeId === pickedTee);
+    const matches =
+      typeChosen.current || !pickedCourse || !pickedTee
+        ? []
+        : (qualifiers ?? []).flatMap((q) => {
+            const round = plannedRoundAt(q, pickedCourse, pickedTee);
+            return round == null ? [] : [{ id: q.id, round }];
+          });
     const match = matches.length === 1 ? matches[0]! : null;
     setAutoQualifier(match ? match.id : null);
+    // A saved course ("Your courses") starts as Fairway's saved-course start does: its library link, if any, and no tee.
+    const pick: ChSetupPick = {
+      courseId: pickedCourse,
+      courseName: course.name,
+      place: course.place,
+      city: course.city,
+      state: course.state,
+      savedId: course.saved?.id ?? null,
+      teeId: pickedTee,
+      teeName: tee.name,
+      teeColor: tee.color,
+      rating: tee.rating,
+      slope: tee.slope,
+      yards: tee.yards,
+    };
     set({
       ...(match
-        ? { type: 'qualifier' as const, qualifierId: match.id, qualifierRound: match.nextRound }
+        ? { type: 'qualifier' as const, qualifierId: match.id, qualifierRound: match.round }
         : // A type the page chose for the last course goes back to the default when the new course is not that qualifier's.
           autoQualifier && !typeChosen.current
           ? { type: 'practice' as const, qualifierId: null, qualifierRound: null }
-          : {}),
-      // A saved course ("Your courses") starts as Fairway's saved-course start does: its library link, if any, and no tee.
-      pick: {
-        courseId: pickedCourse,
-        courseName: course.name,
-        place: course.place,
-        city: course.city,
-        state: course.state,
-        savedId: course.saved?.id ?? null,
-        teeId: course.saved ? null : tee.id,
-        teeName: tee.name,
-        teeColor: tee.color,
-        rating: tee.rating,
-        slope: tee.slope,
-        yards: tee.yards,
-      },
+          : forRound
+            ? {}
+            : roundWith(pick)),
+      pick,
       holes: [],
       baseline: null,
       saveCourse: false,
@@ -198,8 +241,28 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
     // The player's own choice (the offer, the list, or the link that opened the page): the page stops choosing.
     typeChosen.current = true;
     setAutoQualifier(null);
-    set({ type: 'qualifier', qualifierId: q.id, qualifierRound: q.nextRound });
-    if (q.courseName && q.teeId && q.teeName) pickTee({ id: q.courseId, name: q.courseName, place: null }, { id: q.teeId, name: q.teeName, color: null, rating: null, slope: null, yards: null });
+    // At the course already picked it is the round set for there; otherwise the next one, on its own course.
+    const round = q.id === form.qualifierId && form.qualifierRound != null ? form.qualifierRound : roundFor(q, form.pick);
+    if (q.id !== form.qualifierId) roundChosen.current = false;
+    set({ type: 'qualifier', qualifierId: q.id, qualifierRound: round });
+    playPlanned(planOf(q, round));
+  };
+  /** Fills in the course and tees set for the round just chosen, unless they are the ones picked. */
+  const playPlanned = (plan: ChSetupPlan | null) => {
+    if (!plan?.courseId || !plan.tee || (form.pick && playsPlan(plan, form.pick))) return;
+    pickTee({ id: plan.courseId, name: plan.courseName, place: null }, plan.tee, true);
+  };
+  const chooseRound = (q: ChSetupQualifier, round: number) => {
+    haptic('select');
+    roundChosen.current = true;
+    // Saying which round it is also says it is the qualifier: a change of tees no longer takes it back to practice.
+    typeChosen.current = true;
+    setAutoQualifier(null);
+    // The course moves with the round while it is the one that was set for the last round, or none is picked. One the
+    // player picked themselves stays, and the line under the round says it isn't the one set.
+    const was = planOf(q, chosenRound);
+    set({ qualifierRound: round });
+    if (!form.pick || (was && playsPlan(was, form.pick))) playPlanned(planOf(q, round));
   };
   const playQualifier = (q: ChSetupQualifier) => {
     haptic('select');
@@ -263,9 +326,10 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
   }, [preselectCourseId, ports]);
 
   const blocker = holesLoad.state === 'loading' ? 'Loading the scorecard' : holesLoad.state === 'failed' ? 'The scorecard didn’t load' : setupBlocker(form, today);
-  const open = qualifiers?.filter((q) => q.nextRound != null) ?? [];
-  const offer = form.type !== 'qualifier' ? open[0] : undefined;
-  const chosenQ = qualifiers?.find((q) => q.id === form.qualifierId) ?? null;
+  // Every open qualifier can be reached from here, the likeliest first (qualifiers-40).
+  const offers = form.type !== 'qualifier' ? offersFor(qualifiers ?? [], form.pick, form.date) : [];
+  const chosenPlan = chosenQ ? planOf(chosenQ, chosenRound) : null;
+  const openRounds = chosenQ ? openRoundsOf(chosenQ) : [];
   const played = holesForRound(form.holes, form.count, form.nine);
   // Shotgun start (CONTRACT 01, "Starting hole"): the hole the round starts on, by the card's number. Every hole is still
   // played once, in order from there and wrapping past the last one (lib/golf/round-session/play-order.ts).
@@ -356,18 +420,14 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
               retrying={retryingQualifiers}
             />
           )}
-          {offer && (
-            <button data-ctl="CTL-P011-115" type="button" className="ch-rsu-qual" onClick={() => playQualifier(offer)}>
-              <span className="ch-rsu-qual__ic" aria-hidden="true">
-                <Icon icon={CH_SECTION_ICON.qualifiers} size={17} />
-              </span>
-              <span className="ch-rsu-qual__b">
-                <em>Open qualifier</em>
-                <b>{offer.name}</b>
-                <span>{[`Round ${offer.nextRound} of ${offer.rounds}`, offer.courseName, offer.teeName].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span className="ch-rsu-qual__cta">Play</span>
-            </button>
+          {offers.length > 1 ? (
+            <div className="ch-rsu-quals" role="group" aria-label="Open qualifiers">
+              {offers.map((q) => (
+                <QualifierOffer key={q.id} q={q} pick={form.pick} onPlay={playQualifier} />
+              ))}
+            </div>
+          ) : (
+            offers[0] && <QualifierOffer q={offers[0]} pick={form.pick} onPlay={playQualifier} />
           )}
 
           <section className="ch-rsu-card" aria-label="Round details">
@@ -390,6 +450,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                     set({ type: t, ...(t !== 'qualifier' ? { qualifierId: null, qualifierRound: null } : {}) });
                   }}
                 />
+                {form.type === 'practice' && <span className="ch-rsu-field__hint">Practice rounds are not in your scoring average.</span>}
                 {autoQualifier && chosenQ?.id === autoQualifier && form.type === 'qualifier' && (
                   <span className="ch-rsu-field__hint" role="status">
                     {/* The qualifier's name keeps to one line, so the sentence never breaks inside it. */}
@@ -465,17 +526,38 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                         <span className="ch-rsu-radio" aria-hidden="true" />
                         <span>
                           <b>{q.name}</b>
-                          <em>{q.nextRound != null ? `Round ${q.nextRound} of ${q.rounds} · ${q.completed} played` : (q.blocked ?? 'No round open')}</em>
+                          <em>{q.nextRound != null ? `Round ${q.id === chosenQ?.id ? chosenRound : roundFor(q, form.pick)} of ${q.rounds} · ${q.completed} played` : (q.blocked ?? 'No round open')}</em>
                         </span>
                       </button>
                     ))}
                   </div>
                 ))}
-              {chosenQ && chosenQ.nextRound != null && (
+              {chosenQ && openRounds.length > 1 && (
+                // More than one round still to play: a player who missed a day says which one this is.
+                <div className="ch-rsu-field">
+                  <label htmlFor="ch-rsu-qround">Qualifier round</label>
+                  <Select
+                    id="ch-rsu-qround"
+                    value={String(chosenRound)}
+                    options={openRounds.map((n) => {
+                      const plan = planOf(chosenQ, n);
+                      return { value: String(n), label: plan ? `Round ${n} · ${planWords(plan)}` : `Round ${n}` };
+                    })}
+                    onChange={(v) => chooseRound(chosenQ, Number(v))}
+                  />
+                </div>
+              )}
+              {chosenPlan && p && !playsPlan(chosenPlan, p) && (
+                // CH-11111: said, never blocked: the coach may have moved the round on the day.
+                <p className="ch-rsu-off" role="status" data-ch-code="CH-11111">
+                  Round {chosenPlan.round} is set for {planWords(chosenPlan)}. Check with your coach before you start it here.
+                </p>
+              )}
+              {chosenQ && chosenRound != null && (
                 <p className="ch-rsu-qsel">
                   <Icon icon={CH_SECTION_ICON.qualifiers} size={15} />
                   <span>
-                    This counts as round {chosenQ.nextRound} of {chosenQ.rounds} in {chosenQ.name}.
+                    This counts as round {chosenRound} of {chosenQ.rounds} in {chosenQ.name}.
                   </span>
                 </p>
               )}
@@ -594,7 +676,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
           // The course typed in by hand is the latest choice: a tee read still on its way no longer applies.
           holesSeq.current++;
           setHolesLoad({ state: 'idle' });
-          set({ pick, holes, baseline: null, count, nine: 'front', saveCourse, coursePhoto });
+          set({ ...roundWith(pick), pick, holes, baseline: null, count, nine: 'front', saveCourse, coursePhoto });
         }}
       />
     </main>

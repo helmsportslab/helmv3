@@ -2,6 +2,7 @@
 
 import { useContext } from 'react';
 import { RouteScope } from '../../../lib/session-state';
+import { openRoundsOf, roundFor } from './qualifier-rounds';
 import type { ChSetupForm, ChSetupQualifier } from './shape';
 
 /**
@@ -57,9 +58,13 @@ export function clearSetupDraft(key: string | null): void {
   }
 }
 
-/** A kept form against today's qualifiers: one that is no longer open goes back to a practice round. */
+/**
+ * A kept form against today's qualifiers: one that is no longer open goes back to a practice round, and a round sent in
+ * meanwhile gives way to the one the course is set for.
+ */
 export function restoreSetupDraft(draft: ChSetupForm, qualifiers: ChSetupQualifier[] | null): ChSetupForm {
   if (draft.type !== 'qualifier' || !draft.qualifierId) return draft;
   const q = qualifiers?.find((x) => x.id === draft.qualifierId && x.nextRound != null);
-  return q ? { ...draft, qualifierRound: q.nextRound } : { ...draft, type: 'practice', qualifierId: null, qualifierRound: null };
+  if (q && draft.qualifierRound != null && openRoundsOf(q).includes(draft.qualifierRound)) return draft;
+  return q ? { ...draft, qualifierRound: roundFor(q, draft.pick) } : { ...draft, type: 'practice', qualifierId: null, qualifierRound: null };
 }

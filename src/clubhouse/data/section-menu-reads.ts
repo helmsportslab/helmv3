@@ -138,7 +138,7 @@ export function menuRecentAverageOf(rounds: readonly ChRound[]): NonNullable<Men
   const counted = roundsForFigures(rounds).filter((r) => r.total_score != null);
   const recent = [...counted].sort((a, b) => (a.round_date < b.round_date ? 1 : a.round_date > b.round_date ? -1 : 0)).slice(0, MENU_AVERAGE_FALLBACK_ROUNDS);
   const avg = menuAverageOf(recent as ChRound[]);
-  return avg ? { ...avg, lastOn: recent[0]!.round_date } : null;
+  return avg ? { ...avg, lastOn: recent[0]!.round_date, rounds: recent.length } : null;
 }
 
 /** The last 30 days; with none, the newest rounds of any date (one more read); null only when there are no rounds at all. */
@@ -286,7 +286,7 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
         if (!ps) return undefined;
         if (!ps.length) return null;
         const ids = ps.map((p) => p.id);
-        return averageWithFallback((since) => deps.rounds(supabase, ids, { surface: SURFACE, since, teamId: team.teamId }), averageSince(now, tz));
+        return averageWithFallback((since) => deps.rounds(supabase, ids, { surface: SURFACE, since }), averageSince(now, tz));
       }),
     );
     const [roster, joins, week, average, insights, tz] = await Promise.all([rosterRead, joinsRead, weekRead, averageRead, settle('insights', deps.insights(supabase, team.userId)), zone]);

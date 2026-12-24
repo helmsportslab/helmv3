@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 
 /**
- * CH-4310 (D-71): no countable round all season, so the whole page is the v2
+ * CH-4310 (D-71): no counted round all season, so the whole page is the v2
  * first-run empty: what fills it and the one next step (the roster, where the
  * coach sees who has posted). Other windows keep CH-4301 and its Show the season.
  * `invite`: nobody is on the roster yet, so the step is Invite players (Roster's
