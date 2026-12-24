@@ -1532,7 +1532,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P010-116 77 `Link` "{inner}" (link, href)
 - CTL-P010-128 97 `Link` "Post a round" (link, href)
-- CTL-P010-117 117 `Link` "Open Team rounds" (link, href)
+- CTL-P010-117 117 `Link` "{Open Team rounds|Open Rounds}" (link, href)
 
 ### `src/clubhouse/screens/hub/file-sheets.tsx`
 
