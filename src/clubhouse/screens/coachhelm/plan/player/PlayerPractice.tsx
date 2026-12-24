@@ -89,8 +89,10 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
   const placed = placeScores(data.stops, scoring?.drills ?? [], scoring?.results ?? [], scoring?.planId ?? '');
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice">
-      <LargeTitle>Practice</LargeTitle>
-      <p className="ctx">{data.context}</p>
+      <header className="ch-cpv-h">
+        <LargeTitle>Practice</LargeTitle>
+        <p className="ctx">{data.context}</p>
+      </header>
       <section className="art">
         <header className="art-h">
           <span className="tile">

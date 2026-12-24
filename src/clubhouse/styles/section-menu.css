@@ -112,7 +112,7 @@
     padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
     border-radius: var(--ch-radius-xl);
     background: var(--ch-menu-hero-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-soft);
     color: var(--ch-menu-hero-ink);
     text-decoration: none;
   }

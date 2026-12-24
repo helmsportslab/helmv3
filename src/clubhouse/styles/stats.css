@@ -4842,7 +4842,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   overflow: hidden;
   border-radius: var(--ch-radius-xl);
   background: radial-gradient(120% 90% at 85% -10%, rgb(79 138 100 / 0.38), transparent 60%), linear-gradient(165deg, var(--ch-green-700), var(--ch-green-900) 70%);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-feature);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-card-feature);
   color: var(--ch-on-fill-100);
 }
 /* The stage is deep green and its ink ivory in both themes (overnight polish, 2026-10-15): drawn from the palette, it

@@ -821,16 +821,16 @@
     font-size: calc(15 * var(--ch-type-k));
   }
 }
-/* On the phone no text sits on the page (DESIGN_LANGUAGE law 1 and 9). A notice that nothing holds (ui/Notices marks
-   it once it has looked: data-ch-bare) is its own card, the one card recipe, with the card's 16 inset; one that also
-   starts at the screen's edge takes the page gutter. Inside a card it stays flush, as above. */
+/* A notice that nothing holds (ui/Notices marks it once it has looked: data-ch-bare) is its own card, the one card
+   recipe, with the card's 16 inset, on every width; on the phone one that also starts at the screen's edge takes the
+   page gutter. Inside a card it stays flush, as above. */
+.ch-notice[data-ch-bare] {
+  --ch-notice-fill: var(--ch-card-bg);
+  padding: 16px;
+  border-radius: var(--ch-radius-card);
+  box-shadow: var(--ch-card-shadow);
+}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-notice[data-ch-bare] {
-    --ch-notice-fill: var(--ch-card-bg);
-    padding: 16px;
-    border-radius: var(--ch-radius-lg);
-    box-shadow: var(--ch-card-shadow);
-  }
   .ch-notice[data-ch-bare='edge'] {
     margin-inline: var(--ch-page-x-phone);
   }
@@ -869,7 +869,7 @@
    when it lands (F-0060). */
 .ch-skel.ch-skel--feature {
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:
@@ -1997,7 +1997,7 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     --ch-sheet-shadow: none;
     gap: 0;
     padding: 0 20px 20px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-card-shadow);
   }

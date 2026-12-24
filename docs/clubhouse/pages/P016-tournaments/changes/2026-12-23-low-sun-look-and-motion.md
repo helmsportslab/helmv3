@@ -19,6 +19,8 @@ Held items:      part 2 (card and chart looks)
   curve.
 - On the first view in a session the first screenful of cards rises 8 px, 30 ms
   apart; a page that showed a placeholder does not.
+- The player's list placeholder holds the next event's card and the results card
+  at their loaded heights.
 
 ### Verification
 
