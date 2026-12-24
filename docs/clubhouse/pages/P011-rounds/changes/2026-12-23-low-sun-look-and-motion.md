@@ -22,6 +22,8 @@ Held items:      part 2 (card and chart looks)
 - On the first view in a session the first screenful of cards rises 8 px, 30 ms
   apart; a page that showed a placeholder does not.
 - The Team rounds stagger is replaced by the shared first-view cascade.
+- A saved hole's digit rolls up, then its ring or square fades in; a birdie or
+  better pops as one mark.
 
 ### Verification
 
