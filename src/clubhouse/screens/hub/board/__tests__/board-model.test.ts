@@ -85,6 +85,7 @@ describe('board model: the slip', () => {
     expect(roundsHead(14, true)).toBe('14 rounds posted by the team. Newest first.');
     expect(roundsHead(1, true)).toBe('1 round posted by the team. Newest first.');
     expect(roundsMore(31, 20)).toBe('11 more in Team rounds');
+    expect(roundsMore(31, 20, false)).toBe('11 more in Rounds');
     expect(roundsMore(20, 20)).toBeNull();
   });
 
