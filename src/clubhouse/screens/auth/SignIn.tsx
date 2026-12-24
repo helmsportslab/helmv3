@@ -169,7 +169,7 @@ export function SignIn({
                 }}
               />
             ) : (
-              <ResetSent email={sentTo} focusOnMount={moved} onBack={backToSignIn} />
+              <ResetSent email={sentTo} focusOnMount={moved} onBack={backToSignIn} requestReset={requestReset} />
             )}
           </Swap>
         </div>

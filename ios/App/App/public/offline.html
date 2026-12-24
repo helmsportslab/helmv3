@@ -116,12 +116,14 @@
         //
         // Detect the local case and navigate back to the app explicitly. The
         // apex host matches capacitor.config.ts server.url (www 307s to it).
+        var home = 'https://helmsportslabs.com/golf/dashboard';
+        var back = home;
+        var local = location.protocol === 'file:' ||
+                    location.protocol === 'capacitor:' ||
+                    location.hostname === 'localhost';
         function helmRetry() {
-            var local = location.protocol === 'file:' ||
-                        location.protocol === 'capacitor:' ||
-                        location.hostname === 'localhost';
             if (local) {
-                location.replace('https://helmsportslabs.com/golf/dashboard');
+                location.replace(back);
             } else {
                 location.reload();
             }
@@ -129,6 +131,28 @@
         // Auto-recover: if the device regains connectivity while this page is
         // up, go back on its own rather than waiting for a tap.
         window.addEventListener('online', helmRetry);
+
+        // In the app, a round may have been open when it was closed. The app
+        // keeps its course and hole on this phone (HelmOpenRoundPlugin,
+        // src/lib/native/open-round.ts): say the round is saved, and make both
+        // ways back above go to it instead of Home. An older app, or no round,
+        // answers nothing and the page stays as it is.
+        if (local && window.Capacitor && window.Capacitor.nativePromise) {
+            window.Capacitor.nativePromise('HelmOpenRound', 'read', {}).then(function (round) {
+                if (!round || !(round.hole >= 1 && round.hole <= 18)) return;
+                if (!round.roundId) {
+                    // Started with no signal, so not on the site yet: the new
+                    // round page offers the copy kept on this phone.
+                    back = home + '/rounds/new';
+                } else if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(round.roundId)) {
+                    back = home + '/rounds/continue/' + round.roundId;
+                }
+                document.querySelector('h1').textContent = 'Your round is saved';
+                document.querySelector('.lede').textContent =
+                    'You were on hole ' + round.hole + (round.course ? ' at ' + round.course : '') +
+                    '. The round opens again when you have signal.';
+            }).catch(function () {});
+        }
     </script>
 </body>
 </html>

@@ -76,7 +76,7 @@ Admin SLO Center · active · criticality high · owner platform
 
 Auth Onboarding And Join · active · criticality high · owner platform
 
-- **Relations:** 1 doc/structurally-evidenced, 33 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 35 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 13 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 14 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -146,7 +146,7 @@ CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
 Outbound Customer Email (kill switch) · active · criticality high · owner founder
 
-- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 12 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -176,7 +176,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 iOS Native Shell · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 4 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -186,7 +186,7 @@ iOS Native Shell · active · criticality high · owner product
 
 Lift Lab (helm_lifting_*) · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 8 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `helm_lifting_athletes`, `helm_lifting_availability_statuses`, `helm_lifting_bodyweight_entries`, `helm_lifting_coach_assignments`, `helm_lifting_coach_invites`, `helm_lifting_coaches`, `helm_lifting_days`, `helm_lifting_exercise_substitutions`, `helm_lifting_exercises`, `helm_lifting_group_audit`, `helm_lifting_group_members`, `helm_lifting_groups`, `helm_lifting_import_rows`, `helm_lifting_import_runs`, `helm_lifting_maxes`, `helm_lifting_nutrition_plan_assignments`, `helm_lifting_nutrition_plans`, `helm_lifting_org_viewers`, `helm_lifting_prescriptions`, `helm_lifting_program_assignments`, `helm_lifting_programs`, `helm_lifting_prs`, `helm_lifting_readiness_checkins`, `helm_lifting_sections`, `helm_lifting_session_exercises`, `helm_lifting_sessions`, `helm_lifting_set_results`, `helm_lifting_soreness_check_requests`, `helm_lifting_soreness_check_schedules`, `helm_lifting_soreness_maps`, `helm_lifting_weeks`, `helm_lifting_weight_checkin_requests`, `helm_lifting_weight_checkin_schedules`
 - **RPCs:** none
 - **Test surfaces:** 1
@@ -216,7 +216,7 @@ Supabase Database Observability — Zero-Cost Error/Health Control Plane · acti
 
 Player CoachHelm And Development · active · criticality high · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 28 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_focus_area_criteria`, `golf_focus_area_practice_sessions`
 - **RPCs:** `get_player_hub_announcements`, `golf_team_class_day`, `ingest_external_round_atomic`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -276,7 +276,7 @@ Settings And Preferences · active · criticality medium · owner product
 
 Shot Tracking · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `helm_debug`, `helm_private`
 - **RPCs:** none
 - **Test surfaces:** 4
@@ -349,6 +349,7 @@ Team Operations · active · criticality high · owner product
 | `vercel_cron:/api/cron/integrity-check` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/log-retention` | vercel_cron | `admin_selfheal` |
 | `vercel_cron:/api/cron/practice-scheduled-publish` | vercel_cron | `team_operations` |
+| `vercel_cron:/api/cron/push-health` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/refresh-coach-pages` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/refresh-engagement` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/reliability-triage` | vercel_cron | `admin_platform` |
@@ -406,10 +407,12 @@ Team Operations · active · criticality high · owner product
 | `admin_slo` | `observability_sentry` | import_graph (weak) |
 | `auth_onboarding_join` | `admin_platform` | import_graph (weak) |
 | `auth_onboarding_join` | `baseball_core` | import_graph (weak) |
+| `auth_onboarding_join` | `calendar_events` | import_graph (weak) |
 | `auth_onboarding_join` | `crm_outreach` | import_graph (weak) |
 | `auth_onboarding_join` | `email_outbound` | import_graph (weak) |
 | `auth_onboarding_join` | `golf_round_lifecycle` | import_graph (weak) |
 | `auth_onboarding_join` | `ios_native_shell` | import_graph (weak) |
+| `auth_onboarding_join` | `lift_lab` | import_graph (weak) |
 | `auth_onboarding_join` | `observability_sentry` | import_graph (weak) |
 | `auth_onboarding_join` | `roster_team` | import_graph (weak) |
 | `auth_onboarding_join` | `shot_tracking` | import_graph (weak) |
@@ -459,6 +462,7 @@ Team Operations · active · criticality high · owner product
 | `email_outbound` | `admin_platform` | import_graph (weak) |
 | `email_outbound` | `auth_onboarding_join` | import_graph (weak) |
 | `email_outbound` | `lift_lab` | import_graph (weak) |
+| `email_outbound` | `player_coachhelm_development` | import_graph (weak) |
 | `feature_awareness_system` | `admin_incidents` | feature_doc_contract |
 | `feature_awareness_system` | `admin_platform` | feature_doc_contract |
 | `feature_awareness_system` | `admin_reliability_collector` | feature_doc_contract |
@@ -532,6 +536,7 @@ Team Operations · active · criticality high · owner product
 | `shot_tracking` | `auth_onboarding_join` | import_graph (weak) |
 | `shot_tracking` | `calendar_events` | import_graph (weak) |
 | `shot_tracking` | `golf_round_lifecycle` | import_graph (weak) |
+| `shot_tracking` | `ios_native_shell` | import_graph (weak) |
 | `shot_tracking` | `observability_sentry` | import_graph (weak) |
 | `shot_tracking` | `qualifiers` | import_graph (weak) |
 | `shot_tracking` | `stats_analytics` | import_graph (weak) |

@@ -448,7 +448,7 @@ export function playerFollowUps(followUps: readonly string[], envelopes: ToolEnv
   if (followUps.length === 0) return [];
   const read = envelopes.filter((e) => e.coverage !== 'unavailable');
   const area = playerArea(question, read);
-  // Every one stands on its own: a player's Ask keeps no conversation, so the model reads the question that is sent and nothing before it.
+  // Every one stands on its own: a player's Ask keeps no conversation, and only the last few messages go with a question.
   const out = [
     ...(area === 'putting' && !read.some(byDistance) ? ['Break my putting down by distance'] : []),
     `How does my ${area} compare with the Tour?`,

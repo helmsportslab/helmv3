@@ -892,6 +892,19 @@ dialog.ch-cpv-full::backdrop {
     width: max(380px, min(452px, 45vw));
     box-shadow: 0 0 0 1px var(--ch-separator);
   }
+  /* It slides in from the edge it leaves by (CH-C14; the way out is pane-exit.ts). Reduce Motion: a fade in place. */
+  div.ch-cpv-full {
+    --ch-arrive-o: 1;
+    --ch-arrive-t: translateX(100%);
+    animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    div.ch-cpv-full {
+      --ch-arrive-o: 0;
+      --ch-arrive-t: none;
+      --ch-rm-animation: var(--ch-dur-quick);
+    }
+  }
 }
 /* Read pictures under the steps. */
 .ch-cpv-vz {

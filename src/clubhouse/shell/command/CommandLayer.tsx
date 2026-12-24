@@ -262,15 +262,16 @@ export function CommandLayer({
   const hasSearch = place !== null && (place !== 'sheet' || role === 'coach');
   const { Part: Search, failed: noSearch } = useChLater(glassSearch, palette, hasSearch);
   const { Part: Shortcuts, failed: noShortcuts } = useChLater(shortcutsSheet, help, desktop);
-  // Asked for and it couldn't be fetched: say so and stand down, so the next press asks again.
+  // Asked for and it couldn't be fetched: say so and stand down, so the next press asks again. Read as it is now, not as it was
+  // drawn: the press that asks again draws once with the last failure still showing, and must not close what it opens.
   const toast = useToast();
   useEffect(() => {
-    if (!palette || !noSearch) return;
+    if (!palette || !noSearch || !glassSearch.state().failed) return;
     setPalette(false);
     toast({ tone: 'error', title: 'Search didn’t open', body: 'Try again.', code: 'CH-1201' });
   }, [palette, noSearch, toast]);
   useEffect(() => {
-    if (!help || !noShortcuts) return;
+    if (!help || !noShortcuts || !shortcutsSheet.state().failed) return;
     setHelp(false);
     toast({ tone: 'error', title: 'Shortcuts didn’t open', body: 'Try again.', code: 'CH-1201' });
   }, [help, noShortcuts, toast]);
