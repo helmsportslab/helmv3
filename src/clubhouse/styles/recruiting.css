@@ -2329,3 +2329,7 @@
     outline-offset: -1px;
   }
 }
+/* The calendar chip sits inside the header card, so it takes the small shadow, not a second card's lip. */
+:is([data-ui='clubhouse'], #ch-look) .ch-rec-head .ch-rec-cal {
+  box-shadow: var(--ch-elevation-soft);
+}
