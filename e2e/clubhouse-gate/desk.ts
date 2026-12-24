@@ -27,7 +27,7 @@ export type DeskTag = [tag: string, selector: string, how: 'self' | 'inside'];
  * the press beat (CH_DUR_MS.press).
  */
 export const PALETTE_OPEN_MS = 320;
-export const PALETTE_CLOSE_MS = 110;
+export const PALETTE_CLOSE_MS = 180;
 
 /** A palette result row: cmdk's items and the palette's own rows. */
 export const PALETTE_ROW = '.ch-cmd-item, .ch-cmd-row, [cmdk-item]';

@@ -1997,6 +1997,8 @@ REVOKE ALL ON FUNCTION "public"."golf_events_shift_practice_plan_time"() FROM PU
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_own_time"() FROM PUBLIC, "anon", "authenticated";
 
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_score_format"() FROM PUBLIC, "anon", "authenticated";
+
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) TO "authenticated", "service_role";
 
@@ -2014,6 +2016,9 @@ GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_scored_drills"(uuid) TO "
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) TO "authenticated", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;
 
@@ -2072,6 +2077,9 @@ REVOKE ALL ON FUNCTION "public"."golf_my_seat_starts"() FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "service_role";
@@ -2081,6 +2089,38 @@ GRANT ALL ON FUNCTION "public"."golf_participants_seat_start"() TO "service_role
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "anon", "authenticated";
 
+-- Confirmed squad (HELD 20261223200000).
+REVOKE ALL ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() FROM PUBLIC, "anon", "authenticated";
+
 REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_is_suspended() FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_is_suspended() TO authenticated, service_role;
+
+-- From 20261223090300_golf_group_rename_and_hand_over.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_group_admin_ready() FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_group_admin_ready() TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) FROM public, anon;
+
+REVOKE EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) TO authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) TO authenticated, service_role;
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_messages_keep_history() FROM public, anon, authenticated;
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_participants_clear_departure() FROM public, anon, authenticated;
+
+-- From 20261223090700_golf_message_rules.sql (HELD)
+REVOKE EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) FROM public, anon;
+
+GRANT EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) TO authenticated, service_role;

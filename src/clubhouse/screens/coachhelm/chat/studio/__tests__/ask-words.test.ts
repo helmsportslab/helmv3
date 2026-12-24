@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { askAboutWords, legInWords, statInWords } from '../ask-words';
+import { askAboutWords, statInWords } from '../ask-words';
+import { legQuestion } from '../drawings';
 
 /** Every quoted name in a source file that speaks of strokes gained. */
 const sgNames = (file: string) => [...readFileSync(file, 'utf8').matchAll(/['"`]((?:SG|Strokes [Gg]ained)\b[^'"`$]*)['"`]/g)].map((m) => m[1]!);
@@ -36,9 +37,10 @@ describe('what a tapped stat writes (RD-007 fix 2)', () => {
   });
 
   it('a leg named by itself is a strokes gained leg', () => {
-    expect(legInWords('Around green')).toBe('strokes gained around the green');
-    expect(legInWords('Approach')).toBe('strokes gained approach');
-    expect(legInWords('SG putting')).toBe('strokes gained putting');
+    const asks = (label: string) => legQuestion({ key: label, label, display: '−0.4' });
+    expect(asks('Around green')).toBe('Ask about strokes gained around the green, −0.4');
+    expect(asks('Approach')).toBe('Ask about strokes gained approach, −0.4');
+    expect(asks('SG putting')).toBe('Ask about strokes gained putting, −0.4');
   });
 
   it('no name in the app’s registry or rankings says "sg", doubles "strokes gained" or drops "the"', () => {

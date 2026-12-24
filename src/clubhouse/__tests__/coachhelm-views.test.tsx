@@ -215,14 +215,14 @@ describe('CH-13930 the player’s sub-navigation', () => {
     for (const where of ['board', 'deep-dive'] as const) {
       router.push.mockImplementationOnce(() => new Promise(() => {}));
       render(wrap(where === 'board' ? week() : underSwitch('deep-dive', <DeepDive load={diveLoad(PREVIEW_DIVE)} />)));
-      expect(screen.getByRole('heading', { level: 1, name: where === 'board' ? 'Your week' : 'Deep dive' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 1, name: where === 'board' ? 'Your reads' : 'Deep dive' })).toBeTruthy();
       const group = screen.getByRole('radiogroup', { name: 'CoachHelm view' });
       await userEvent.click(screen.getByRole('radio', { name: 'Standing' }));
       await waitFor(() => expect(screen.getByRole('main', { name: 'Loading your standing' })).toBeTruthy());
       expect(screen.getByRole('radio', { name: 'Standing' })).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByRole('radio', { name: where === 'board' ? 'Board' : 'Deep dive' })).toHaveAttribute('aria-checked', 'false');
       // The view that was on screen is gone; the switch above it is the same one, in the same place.
-      expect(screen.queryByRole('heading', { level: 1, name: where === 'board' ? 'Your week' : 'Deep dive' })).toBeNull();
+      expect(screen.queryByRole('heading', { level: 1, name: where === 'board' ? 'Your reads' : 'Deep dive' })).toBeNull();
       expect(screen.getByRole('radiogroup', { name: 'CoachHelm view' })).toBe(group);
       cleanup();
     }

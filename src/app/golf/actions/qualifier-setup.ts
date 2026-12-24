@@ -46,6 +46,10 @@ type Gate =
 /** The one squad-size ceiling the database enforces (golf_qualifiers_selection_slots_total_check). */
 const SQUAD_MAX = 12;
 
+const SQUAD_CONFIRMED = 'The squad is confirmed. Reopen the squad first.';
+/** The database's own refusal of a change to a confirmed squad (golf_confirmed_squad_lock): a confirm landed after the check. */
+const squadConfirmedSince = (error: unknown) => (error as { code?: string } | null)?.code === '55000' && /reopen the squad/i.test((error as { message?: string }).message ?? '');
+
 async function coachOfQualifier(qualifierId: string, action: string): Promise<Gate> {
   if (!isUuid(qualifierId)) return { ok: false, error: 'That qualifier link isn’t valid.' };
   // Open only to a user the dashboard draws the coach shell for (getGolfDashboardRole, the layout's rule), before any
@@ -150,6 +154,8 @@ async function setQualifierEntrantsImpl(qualifierId: string, playerIds: string[]
   const add = [...want].filter((id) => !have.has(id));
   const remove = [...have].filter((id) => !want.has(id));
   if (!add.length && !remove.length) return { success: true, data: { added: 0, removed: 0 } };
+  // QUAL-C39: the players were told about this squad, so the field under it stays until the coach reopens it.
+  if (gate.selectionState === 'selected') return { success: false, error: SQUAD_CONFIRMED };
 
   if (add.length) {
     const { data: members, error } = await sb.from('golf_team_members').select('player_id').eq('team_id', gate.teamId).eq('status', 'active').in('player_id', add);
@@ -188,6 +194,7 @@ async function setQualifierEntrantsImpl(qualifierId: string, playerIds: string[]
       .from('golf_qualifier_entries')
       .insert(add.map((player_id) => ({ qualifier_id: qualifierId, player_id, status: 'entered' })))
       .select('player_id');
+    if (squadConfirmedSince(error)) return { success: false, error: SQUAD_CONFIRMED };
     if (error || (inserted?.length ?? 0) !== add.length) {
       await logServerError(`qualifierSetup.entrants: insert failed: ${describeError(error ?? 'row count mismatch')}`, { action: 'qualifierSetup.entrants', featureArea: 'qualifiers' });
       return { success: false, error: 'Couldn’t enter the new players. Nothing else changed. Try again.' };
@@ -204,6 +211,7 @@ async function setQualifierEntrantsImpl(qualifierId: string, playerIds: string[]
       }
       removed += res.data?.length ?? 0;
     }
+    if (squadConfirmedSince(error) && !add.length && !removed) return { success: false, error: SQUAD_CONFIRMED };
     if (error || removed !== remove.length) {
       await logServerError(`qualifierSetup.entrants: delete failed: ${describeError(error ?? 'row count mismatch')}`, { action: 'qualifierSetup.entrants', featureArea: 'qualifiers' });
       revalidate(qualifierId);

@@ -18,6 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_QUALIFIER_BOARD as M } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
+import { drawnOffset } from '../../../lib/drawn-offset';
 import { rankMovers } from '../rank-slide';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -40,22 +41,33 @@ export interface ChMove {
   dy: number;
   /** lift: a climber; slide: moved down or passed; enter: newly on the board (it was yet to post). */
   kind: 'lift' | 'slide' | 'enter';
+  /** The card was still moving when the board changed again: `dy` is from where it was drawn, at this scale, and it goes on at once. */
+  from?: number;
 }
 
 /**
  * Which cards move and how (MOTION.md, new round, step 3 and 4): every mover rankMovers named that is drawn in both
  * frames slides from where it was; a climber (moved up) lifts. A card that is on the board now and was not before
- * (`entered`) enters from below. Rows that kept their order, and moves under a pixel, hold still.
+ * (`entered`) enters from below. Rows that kept their order, and moves under a pixel, hold still. `drawn` holds the cards
+ * still moving from the update before: each goes on from where it is drawn, a mover or not.
  */
-export function movesOf(before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>, moved: ReadonlyMap<string, number>, entered: ReadonlySet<string>): ChMove[] {
+export function movesOf(before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>, moved: ReadonlyMap<string, number>, entered: ReadonlySet<string>, drawn: ReadonlyMap<string, { y: number; scale: number }> = new Map()): ChMove[] {
   const out: ChMove[] = [];
   for (const [id, by] of moved) {
     const was = before.get(id);
     const now = after.get(id);
     if (was == null || now == null) continue;
-    const dy = was - now;
+    const mid = drawn.get(id);
+    const dy = was + (mid?.y ?? 0) - now;
     if (Math.abs(dy) < 1) continue;
-    out.push({ id, dy, kind: by > 0 ? 'lift' : 'slide' });
+    out.push({ id, dy, kind: by > 0 ? 'lift' : 'slide', ...(mid ? { from: mid.scale } : {}) });
+  }
+  // Still moving and not a mover this time, but its place shifted under it.
+  for (const [id, mid] of drawn) {
+    const was = before.get(id);
+    const now = after.get(id);
+    if (moved.has(id) || was == null || now == null || Math.abs(was - now) < 1) continue;
+    out.push({ id, dy: was + mid.y - now, kind: 'slide', from: mid.scale });
   }
   for (const id of entered) if (after.has(id) && !before.has(id)) out.push({ id, dy: 0, kind: 'enter' });
   return out;
@@ -70,8 +82,11 @@ export function playMoves(root: HTMLElement, moves: readonly ChMove[], start: nu
     if (!el) continue;
     for (const a of el.getAnimations?.() ?? []) a.cancel();
     const lift = el.querySelector('.ch-qv2-lift');
+    // A card already on its way doesn't stop to wait for the beat.
+    const running = m.from != null;
+    const first = `translateY(${m.dy}px)${running && m.from !== 1 ? ` scale(${m.from})` : ''}`;
     if (m.kind === 'slide') {
-      run(el, [{ transform: `translateY(${m.dy}px)` }, { transform: 'none' }], M.slideMs, start + M.slideLagMs, CH_EASE_IOS_CSS);
+      run(el, [{ transform: first }, { transform: 'none' }], M.slideMs, running ? 0 : start + M.slideLagMs, CH_EASE_IOS_CSS);
       continue;
     }
     const shadow: Keyframe[] = [{ opacity: 0 }, { opacity: 1, offset: M.liftAt }, { opacity: 0 }];
@@ -79,12 +94,12 @@ export function playMoves(root: HTMLElement, moves: readonly ChMove[], start: nu
       run(
         el,
         [
-          { transform: `translateY(${m.dy}px)` },
+          { transform: first },
           { transform: `translateY(${m.dy * (1 - M.liftAt)}px) scale(${M.liftScale})`, offset: M.liftAt },
           { transform: 'none' },
         ],
         M.liftMs,
-        start,
+        running ? 0 : start,
         CH_EASE_IOS_CSS,
       );
     } else {
@@ -92,7 +107,7 @@ export function playMoves(root: HTMLElement, moves: readonly ChMove[], start: nu
         el,
         [
           { opacity: 0, transform: `translateY(${M.enterRisePx}px) scale(${M.enterScale})` },
-          { opacity: 1, transform: `translateY(${-M.enterOverPx}px) scale(${M.liftScale})`, offset: M.liftAt },
+          { opacity: 1, offset: M.liftAt },
           { opacity: 1, transform: 'none' },
         ],
         M.liftMs,
@@ -100,7 +115,7 @@ export function playMoves(root: HTMLElement, moves: readonly ChMove[], start: nu
         CH_EASE_IOS_CSS,
       );
     }
-    run(lift, shadow, M.liftMs, start, CH_EASE_IOS_CSS);
+    run(lift, shadow, M.liftMs, running ? 0 : start, CH_EASE_IOS_CSS);
   }
 }
 
@@ -114,12 +129,25 @@ export function playNewRounds(root: HTMLElement, fresh: ReadonlyArray<readonly [
   }
 }
 
-/** Each card's top under `root`, by its rank id, from layout relative to the root (so a scroll changes nothing). */
-export function cardTops(root: HTMLElement): Map<string, number> {
+type Drawn = ReturnType<typeof drawnOffset>;
+
+/**
+ * Each card's top under `root`, by its rank id, relative to the root (so a scroll changes nothing), and the cards a running
+ * move holds away from it. A rect includes that move, so it is taken back out: a scale is about the centre, so the centre
+ * less the drawn offset is the layout's own.
+ */
+export function cardTops(root: HTMLElement): { tops: Map<string, number>; drawn: Map<string, Drawn> } {
   const top = root.getBoundingClientRect().top;
-  const out = new Map<string, number>();
-  root.querySelectorAll<HTMLElement>('[data-rank-id]').forEach((el) => out.set(el.dataset.rankId!, el.getBoundingClientRect().top - top));
-  return out;
+  const tops = new Map<string, number>();
+  const drawn = new Map<string, Drawn>();
+  root.querySelectorAll<HTMLElement>('[data-rank-id]').forEach((el) => {
+    const id = el.dataset.rankId!;
+    const mid = drawnOffset(el);
+    const rect = el.getBoundingClientRect();
+    tops.set(id, rect.top + (rect.height - rect.height / mid.scale) / 2 - mid.y - top);
+    if (Math.abs(mid.y) >= 1) drawn.set(id, mid);
+  });
+  return { tops, drawn };
 }
 
 /** Each card's filled round numbers, by rank id. */
@@ -156,14 +184,14 @@ export function useBoardReplay(root: RefObject<HTMLElement | null>, signature: s
     if (!el) return;
     const before = tops.current;
     const beforeDots = dots.current;
-    const after = cardTops(el);
+    const { tops: after, drawn } = cardTops(el);
     const afterDots = filledRounds(el);
     tops.current = after;
     dots.current = afterDots;
     if (!before || !boardMayMove()) return;
     if (latest.current.go) {
       const entered = new Set([...after.keys()].filter((id) => !before.has(id)));
-      playMoves(el, movesOf(before, after, latest.current.moved, entered));
+      playMoves(el, movesOf(before, after, latest.current.moved, entered, drawn));
     }
     playNewRounds(el, newRounds(beforeDots, afterDots));
     // Runs when the board changes; `go` and `moved` are read on that render.
@@ -178,7 +206,7 @@ export function useBoardReplay(root: RefObject<HTMLElement | null>, signature: s
  * enters from below; the new rounds pop and flash. Returns the moves, for the rank chips. Exported for tests.
  */
 export function playSeenReplay(root: HTMLElement, before: readonly string[], fresh: ReadonlyArray<readonly [string, number]>): Map<string, number> {
-  const tops = cardTops(root);
+  const { tops } = cardTops(root);
   const now = [...tops.keys()];
   const was = before.filter((id) => tops.has(id));
   const moved = rankMovers(was, now);

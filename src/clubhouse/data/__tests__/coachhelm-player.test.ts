@@ -194,12 +194,14 @@ describe('the loaders read only the scope’s player', () => {
 
   it('Deep dive: the coach feed for the player (never the player’s feed), and a row of anyone else’s is dropped', async () => {
     const scope = await okScope();
+    // The newest-round read is a list; the scope's own read of one round is done.
+    tables.current = { ...tables.current, golf_rounds: { data: [] } };
     delivery.coach.mockResolvedValue([penalties(PID), slope(PID), penalties(OTHER, 'in-not-theirs')]);
     const out = await loadCoachPlayerDeepDive({ scope });
     expect(delivery.coach).toHaveBeenCalledWith(COACH, { player_id: PID, limit: PLAYER_FEED_LIMIT, includeMore: true, drawnLater: expect.any(Function) });
     expect(delivery.player).not.toHaveBeenCalled();
     expect(delivery.coachThemes).toHaveBeenCalledWith(expect.objectContaining({ player_id: PID }));
-    // SC-01: this season's strokes gained by category is handed in (null here: this fake's rounds are not a list), never left to a cache read.
+    // SC-01: this season's strokes gained by category is handed in (null or empty here: this fake has no rounds), never left to a cache read.
     expect(delivery.coachThemes.mock.calls[0]![0]).toHaveProperty('sg');
     expect(delivery.playerThemes).not.toHaveBeenCalled();
     if (out.status !== 'ready') throw new Error(out.status);

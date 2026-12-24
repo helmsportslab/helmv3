@@ -44,18 +44,17 @@ const show = () =>
 describe('Ask option A, step 3: a live turn in the real thread', () => {
   afterEach(cleanup);
 
-  it('one status line named by the running step, the finished steps with what each found, and no figure until the words are in', () => {
+  // RD-010, "Thinking": the line stands alone while it works.
+  it('one status line named by the running step, no list under it, and no figure until the words are in', () => {
     show();
-    const line = screen.getByRole('button', { name: /^Comparing 3 distance bands/ });
-    expect(line.getAttribute('aria-expanded')).toBe('true');
     const page = document.querySelector('.ch-ak-page.is-last')!;
-    // Once on the whole turn: the line. Not again in the list, a strip of chips or a header.
+    expect(page.querySelector('.ch-aka-work .hd .t')?.textContent).toBe('Comparing 3 distance bands');
+    expect(page.querySelector('.ch-aka-work button')).toBeNull();
+    // Once on the whole turn: the line. Not again in a list, a strip of chips or a header.
     expect(page.textContent!.split('Comparing 3 distance bands')).toHaveLength(2);
     expect(document.body.textContent).not.toContain('Working on your question');
     expect(screen.queryByRole('list', { name: 'What CoachHelm read' })).toBeNull();
-    const rows = [...page.querySelectorAll('.ch-aka-work .steps .st')];
-    expect(rows.filter((r) => r.classList.contains('is-done')).length).toBeGreaterThanOrEqual(2);
-    expect(rows.filter((r) => r.querySelector('.dt')?.textContent).length).toBeGreaterThanOrEqual(2);
+    expect(page.querySelector('.ch-aka-work .steps')).toBeNull();
     // Before any words nothing is drawn under the work: words would land above it and push it down.
     expect(page.querySelector('.prose')).toBeNull();
     expect(page.querySelector('.ch-aka-figs')).toBeNull();

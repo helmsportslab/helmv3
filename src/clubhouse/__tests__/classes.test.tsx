@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { accessibleName, expectLabelInName } from './label-in-name';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coachhelm/coachhelm-consent';
@@ -95,7 +95,10 @@ import {
   importKey,
   inputFromDraft,
   inTerm,
+  checkRows,
   lookAt,
+  reviewOrder,
+  timesFault,
   nextMonday,
   orderClasses,
   overlapsAmong,
@@ -103,10 +106,12 @@ import {
   parseCredits,
   syncStartFor,
   tabParts,
+  termEnd,
   termOn,
   termOptions,
   timeRange,
   toChClasses,
+  inputOf,
   toImportRow,
   toTeamEvent,
   weekDates,
@@ -242,6 +247,20 @@ describe('Classes shaping', () => {
     expect(termOn('2026-08-18')).toMatchObject({ label: 'Fall 2026', week: null, startsIn: 2, progress: 0 });
     expect(termOn('2026-08-20')!.week).toBe(1);
     expect(termOn('2026-10-14')!.progress).toBeCloseTo(55 / 117, 5);
+    // classes-01: the page keeps the term that is on; only a new class goes in the coming one.
+    expect(termOn('2026-10-14')!.forNew).toBe('Fall 2026');
+    expect(termOn('2026-08-14')).toMatchObject({ label: 'Summer 2026', forNew: 'Fall 2026' });
+    expect(termOn('2026-12-08')).toMatchObject({ label: 'Fall 2026', week: 16, forNew: 'Spring 2027' });
+    // Between terms it is the next one, never a winter term the player has no class in.
+    expect(termOn('2026-12-22')).toMatchObject({ label: 'Spring 2027', week: null, startsIn: 24, forNew: 'Spring 2027' });
+    expect(termOn('2026-12-22', ['Winter 2026'])).toMatchObject({ label: 'Winter 2026', week: 2, forNew: 'Spring 2027' });
+  });
+
+  it('classes-02 the term is the team’s own dates when the coach has saved them', () => {
+    const own = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+    expect(termOn('2026-10-14', [], own)).toMatchObject({ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', week: 9, weeks: 16 });
+    expect(termEnd('Fall 2026', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2026-12-04');
+    expect(termEnd('Spring 2027', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2027-05-15');
   });
 
   it('a class saved with no term counts as this term; one from another term does not', () => {
@@ -407,6 +426,14 @@ describe('Classes shaping', () => {
     expect(checkDraft({ ...same, semester: 'Spring 2027' }, [untermed], null, 'Fall 2026')).toEqual([]);
   });
 
+  it('CAL-C34 a class whose end is before its start is refused in words, on a save and on an import, and nothing is written', async () => {
+    const row = importRow({ start: '18:00', end: '08:45' });
+    expect(timesFault(row)).toBe('GEOG 110 ends before it starts. Change its times and save again.');
+    expect(timesFault(importRow({ end: '' }))).toBe('GEOG 110 needs both a start and an end time.');
+    expect(timesFault(importRow({ start: '', end: '' }))).toBeNull();
+    expect(timesFault(importRow())).toBeNull();
+  });
+
   it('CH-12304 a class with days and no full time is not on the calendar for want of a time, and one with no days for want of days', () => {
     const stat = PREVIEW_CLASSES.classes.list.find((c) => c.code === 'STAT 201')!;
     expect(calendarGap(stat)).toBeNull();
@@ -417,17 +444,53 @@ describe('Classes shaping', () => {
     expect(calendarGap({ ...stat, days: [], start: null, end: null })).toBe('days');
   });
 
-  it('a parsed class needs a look when it has no days or no time, and a location with no building becomes the building', () => {
-    expect([lookAt({ days: ['M'], start_time: '09:00' }), lookAt({ days: [], start_time: '09:00' }), lookAt({ days: ['M'], start_time: '' }), lookAt({ days: [], start_time: '' })]).toEqual([
-      null,
-      'No meeting days found',
-      'No time found',
-      'No days or time found',
-    ]);
+  const importRow = (over: Partial<ChImportRow> = {}): ChImportRow => ({ ...toImportRow(PREVIEW_PARSED[0]!), ...over });
+
+  it('CAL-C34 a class that can’t be saved as it was read says what is wrong with it', () => {
+    const at = (over: Partial<ChImportRow>) => lookAt(importRow(over));
+    expect(at({})).toBeNull();
+    expect(at({ days: [] })).toBe('No meeting days found');
+    expect(at({ start: '', end: '' })).toBe('No time found');
+    expect(at({ days: [], start: '', end: '' })).toBe('No days or time found');
+    expect(at({ start: '18:00', end: '08:45' })).toBe('Ends before it starts');
+    expect(at({ end: '' })).toBe('No end time found');
+    expect(at({ start: '' })).toBe('No start time found');
+    expect(at({ code: '', name: '' })).toBe('No course name found');
+    // Said to have no set time: an answer. A start with no end is still a gap.
+    expect(at({ days: [], start: '', end: '', arranged: true })).toBeNull();
+    expect(at({ end: '', arranged: true })).toBe('No end time found');
+  });
+
+  it('CAL-C34 times that are possible but unlikely are worth a look and hold nothing', () => {
+    const check = (...rows: ChImportRow[]) => [...checkRows(rows).values()];
+    expect(check(importRow())).toEqual([]);
+    expect(check(importRow({ start: '09:00', end: '13:30' }))).toEqual([{ text: 'Longer than 4 hours. Check the times', holds: false }]);
+    expect(check(importRow({ start: '05:30', end: '06:20' }))).toEqual([{ text: 'Starts before 7 AM. Check the time', holds: false }]);
+    expect(check(importRow(), importRow({ key: 'b', code: 'HIST 210' })).map((c) => c.text)).toEqual(['Same time as HIST 210', 'Same time as GEOG 110']);
+    // Two at one time in different terms never meet.
+    expect(check(importRow(), importRow({ key: 'b', code: 'HIST 210', semester: 'Spring 2027' }))).toEqual([]);
+  });
+
+  it('CAL-C36 an end read as a morning before an evening start is moved twelve hours on, and asked about', () => {
+    const row = toImportRow({ ...PREVIEW_PARSED[0]!, start_time: '18:00', end_time: '08:45' });
+    expect(row).toMatchObject({ start: '18:00', end: '20:45', endMoved: true });
+    expect(checkRows([row]).get(row.key)).toEqual({ text: 'Ends at 8:45 PM? The schedule didn’t say AM or PM', holds: false });
+    // Moving it wouldn't put it after the start: left as it was read, and held.
+    const stuck = toImportRow({ ...PREVIEW_PARSED[0]!, start_time: '18:00', end_time: '14:00' });
+    expect(stuck).toMatchObject({ end: '14:00' });
+    expect(checkRows([stuck]).get(stuck.key)).toEqual({ text: 'Ends before it starts', holds: true });
+  });
+
+  it('CAL-C33 the review puts what holds the import first, then what is worth a look, and keeps the schedule’s order otherwise', () => {
+    const rows = [importRow({ key: 'a', code: 'A 1', days: ['M'] }), importRow({ key: 'b', code: 'B 1', days: ['T'], start: '05:00', end: '05:50' }), importRow({ key: 'c', code: 'C 1', days: [] }), importRow({ key: 'd', code: 'D 1', days: ['W'] })];
+    expect(reviewOrder(rows).map((r) => r.key)).toEqual(['c', 'b', 'a', 'd']);
+  });
+
+  it('a location with no building becomes the building', () => {
     const rows = PREVIEW_PARSED.map(toImportRow);
     expect(rows.map((r) => r.code)).toEqual(['GEOG 110', 'MATH 232', 'ART 101', 'PHIL 150', 'STAT 201']);
-    expect(rows.find((r) => r.code === 'PHIL 150')!.look).toBe('No days or time found');
-    expect(rows.find((r) => r.code === 'GEOG 110')).toMatchObject({ days: ['M', 'W'], start: '15:30', end: '16:45', look: null });
+    expect(lookAt(rows.find((r) => r.code === 'PHIL 150')!)).toBe('No days or time found');
+    expect(rows.find((r) => r.code === 'GEOG 110')).toMatchObject({ days: ['M', 'W'], start: '15:30', end: '16:45' });
     expect(toImportRow({ ...PREVIEW_PARSED[0]!, building: '', room: '', location: 'Hall 1' })).toMatchObject({ building: 'Hall 1', room: '' });
     // A room with no building isn't taken for one.
     expect(toImportRow({ ...PREVIEW_PARSED[0]!, building: '', room: '111', location: 'Hall 1 111' })).toMatchObject({ building: '', room: '111' });
@@ -471,6 +534,8 @@ describe('Classes loader', () => {
         return { data: PREVIEW_CLASS_ROWS };
       },
       golf_events: (f) => {
+        // The other read of the table is the classes' own meetings (CAL-C40).
+        if (filter(f, 'eq', 'event_type') === 'class') return { data: [] };
         eventFilters = f;
         return {
           data: [
@@ -514,6 +579,44 @@ describe('Classes loader', () => {
     const d = await loadClasses({ playerId: 'p1', teamId: 't1' });
     expect(d.todayIso).toBe('2026-10-17');
     expect(d.week.dates[0]).toBe('2026-10-12');
+  });
+
+  describe('CAL-C40 a class that never reached the calendar', () => {
+    const withMeetings = (answer: (f: Array<[string, unknown[]]>) => { data?: unknown; error?: unknown }) => {
+      tables.current = {
+        golf_team_settings: { data: { timezone: 'America/New_York' } },
+        golf_player_classes: { data: PREVIEW_CLASS_ROWS },
+        golf_events: (f) => (filter(f, 'eq', 'event_type') === 'class' ? answer(f) : { data: [] }),
+      };
+    };
+    const tagged = (ids: string[]) => ids.map((id) => ({ description: `Credits: 3\n[class:${id}]` }));
+
+    it('is named by the load, so the warning is still there on the next visit', async () => {
+      const [missing, ...placed] = PREVIEW_CLASS_ROWS.map((r) => r.id);
+      let asked: Array<[string, unknown[]]> = [];
+      withMeetings((f) => {
+        asked = f;
+        return { data: tagged(placed) };
+      });
+      const d = await loadClasses({ playerId: 'p1', teamId: 't1' });
+      expect(d.offCalendar).toEqual([missing]);
+      expect(filter(asked, 'eq', 'team_id')).toBe('t1');
+      expect(filter(asked, 'gte', 'start_time')).toBe('2026-08-20T00:00:00Z');
+    });
+
+    it('a read that failed, or came back too full to be whole, claims nothing', async () => {
+      withMeetings(() => ({ error: { message: 'boom' } }));
+      expect((await loadClasses({ playerId: 'p1', teamId: 't1' })).offCalendar).toBeUndefined();
+      expect(logServer).toHaveBeenCalledWith('classes', 'classMeetings', expect.anything(), 'calendar');
+      withMeetings(() => ({ data: tagged(Array<string>(1000).fill('someone')) }));
+      expect((await loadClasses({ playerId: 'p1', teamId: 't1' })).offCalendar).toBeUndefined();
+    });
+
+    it('a class with nothing left to meet this term, or no days or times, is not missing', async () => {
+      vi.setSystemTime(new Date('2026-12-15T16:00:00Z'));
+      withMeetings(() => ({ data: [] }));
+      expect((await loadClasses({ playerId: 'p1', teamId: 't1' })).offCalendar ?? []).toEqual([]);
+    });
   });
 
   it('122101 CH-12201 a failed classes read is an error, logged, never an empty schedule', async () => {
@@ -589,7 +692,7 @@ describe('Classes route and page', () => {
     expect(document.querySelector('.ch-cl-sk-crh .ch-large-title')?.textContent).toBe('Classes');
     expect(document.querySelector('.ch-cl-sk-dcrh__title')?.textContent).toBe('Classes');
     expect(document.querySelectorAll('.ch-cl-sk-crh .ch-cl-sk-crh__term > i')).toHaveLength(4);
-    expect([...document.querySelectorAll('.ch-cl-sk-crh .ch-crh-skcard > b')].map((b) => b.textContent)).toEqual(['Today', 'Your classes']);
+    expect([...document.querySelectorAll('.ch-cl-sk-crh .ch-crh-skcard > b')].map((b) => b.textContent)).toEqual(['Today', 'Overlaps', 'Your classes']);
     // Five binders on the desktop, three to a row, beside the overlaps.
     expect(document.querySelectorAll('.ch-cl-sk-dcrh__deck > .ch-skel')).toHaveLength(5);
     // The shapes are drawing: a screen reader hears "Loading your classes" once, from the page.
@@ -665,6 +768,19 @@ describe('Classes live writes', () => {
     expect(await live().save(input(), cls, 'new-1')).toEqual({ success: false, error: 'denied' });
     client.answers['golf_player_classes.insert'] = { error: { message: 'no' } };
     expect(await live().save(input(), null, 'new-1')).toEqual({ success: false, error: 'no' });
+  });
+
+  it('CAL-C78 an edit sends only what was changed, so a page left open never puts back the room another one changed', async () => {
+    const cls = toChClasses([PREVIEW_CLASS_ROWS[0]!])[0]!;
+    client.answers['golf_player_classes.update'] = { data: [PREVIEW_CLASS_ROWS[0]] };
+    await live().save({ ...inputOf(cls), end: '10:20' }, cls, 'new-1');
+    // The two times go together, so one page's start can never meet another's end.
+    expect(last('update').args[0]).toEqual({ start_time: '09:00', end_time: '10:20', color: cls.color });
+    await live().save({ ...inputOf(cls), room: '', notes: 'Bring the lab book' }, cls, 'new-1');
+    expect(last('update').args[0]).toEqual({ room: null, notes: 'Bring the lab book', color: cls.color });
+    // A row saved before terms were stored gets the one the form shows.
+    await live().save(inputOf({ ...cls, semester: null }), { ...cls, semester: null }, 'new-1');
+    expect(last('update').args[0]).toEqual({ semester: 'Fall 2026', color: cls.color });
   });
 
   it('removing takes the class off the calendar first, and the class row only if that worked', async () => {
@@ -867,6 +983,15 @@ describe('Classes live writes', () => {
     expect(report).toHaveBeenCalled();
   });
 
+  it('CAL-C34 a class that ends before it starts is written by neither a save nor an import', async () => {
+    const w = live();
+    const bad = { ...toImportRow(PREVIEW_PARSED[0]!), start: '18:00', end: '08:45' };
+    const refused = { success: false, error: 'GEOG 110 ends before it starts. Change its times and save again.' };
+    expect(await w.importRows([toImportRow(PREVIEW_PARSED[1]!), bad])).toEqual(refused);
+    expect(await w.save(bad, null, 'new-1')).toEqual(refused);
+    expect(client.log).toHaveLength(0);
+  });
+
   it('120515 an import skips what is already on the schedule, reads before it writes, and stops when it cannot read', async () => {
     const rows = PREVIEW_PARSED.map(toImportRow);
     client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: 'Fall 2026' }] };
@@ -1056,7 +1181,7 @@ describe('Classes, on screen', () => {
     expect(screen.getByRole('main').getAttribute('aria-labelledby')).toBe('ch-cl-title');
     // What the read policy allows: the coach can read the class, teammates can't.
     expect(screen.getByText('What your coach sees')).toBeTruthy();
-    expect(screen.getByText(/Your coach can see your classes, when they meet and where.*Your teammates don.t see them\./)).toBeTruthy();
+    expect(screen.getByText(/Your coaches can see your classes, when they meet and where\. Your teammates can’t\./)).toBeTruthy();
     expect(screen.getByText('Fall 2026 · Aug 20 – Dec 15')).toBeTruthy();
     expect(names()).toEqual(['Intermediate Macroeconomics', 'Writing in the Disciplines', 'Probability and Statistics', 'Corporate Finance', 'Golf Performance Lab']);
     expect(card(/^STAT 201 .*Probability and Statistics .*Tue, Thu 9:00–10:15 AM/)).toBeTruthy();
@@ -1508,6 +1633,14 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     expect(names().length).toBe(PREVIEW_CLASSES.classes.list.length);
   });
 
+  it('CAL-C81 on a phone the import sheet asks for the schedule in words a finger can do: nothing to drop', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_CLASSES_EMPTY);
+    await user.click(screen.getByRole('button', { name: 'Import schedule' }));
+    expect(await screen.findByRole('button', { name: /^Add your schedule/ })).toBeTruthy();
+    expect(screen.queryByText(/Drop your/)).toBeNull();
+  });
+
   it('CH-12308 a day with no class says "No classes today", names the next class day, draws that day from 7 to 5 and lists its classes, each opening its class', async () => {
     const user = userEvent.setup();
     // Saturday of the fixture's week: nothing meets, and Monday is the next class day.
@@ -1520,6 +1653,83 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     expect(rows.length).toBeGreaterThan(0);
     await user.click(rows[0]!);
     expect((await screen.findAllByRole('dialog')).some((d) => d.hasAttribute('open'))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// This term and the others (CAL-C73, CAL-C74, CAL-C75)
+// ---------------------------------------------------------------------------
+
+describe('Classes, one term at a time', () => {
+  const at = (n: number, semester: string, over: Partial<ChClass> = {}): ChClass => ({
+    ...PREVIEW_CLASSES.classes.list[0]!,
+    id: `c0000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+    code: `TST ${n}`,
+    name: `Course ${n}`,
+    days: [['M', 'T', 'W', 'Th'][n % 4]!],
+    semester,
+    ...over,
+  });
+  const terms = (list: ChClass[]): ChClassesPage => ({ ...PREVIEW_CLASSES, classes: { list, error: false }, week: { ...PREVIEW_CLASSES.week, events: [] }, offCalendar: [] });
+  const four = (from: number, semester: string) => [0, 1, 2, 3].map((i) => at(from + i, semester));
+  const deckHeading = () => screen.getByRole('heading', { level: 2, name: /^Your classes/ }).textContent;
+
+  it('CAL-C74 four classes this term and four from an earlier one: the heading reads 4, and the others wait under "Past terms, 4 classes"', async () => {
+    const user = userEvent.setup();
+    show(terms([...four(0, 'Fall 2026'), ...four(10, 'Spring 2026')]));
+    expect(deckHeading()).toBe('Your classes4');
+    expect(names()).toEqual(['Course 0', 'Course 1', 'Course 2', 'Course 3']);
+    const past = screen.getByRole('button', { name: 'Past terms, 4 classes' });
+    expect(past.getAttribute('aria-expanded')).toBe('false');
+    await user.click(past);
+    expect(past.getAttribute('aria-expanded')).toBe('true');
+    expect(names()).toHaveLength(8);
+    await user.click(card(/^TST 12/));
+    expect(await screen.findByRole('dialog', { name: /TST 12/ })).toBeTruthy();
+  });
+
+  it('CAL-C74 classes for a term still to come are shown, under "Later terms"', () => {
+    show(terms([...four(0, 'Fall 2026'), at(20, 'Spring 2027')]));
+    expect(deckHeading()).toBe('Your classes4');
+    expect(screen.getByRole('button', { name: 'Later terms, 1 class' }).getAttribute('aria-expanded')).toBe('true');
+    expect(names()).toContain('Course 20');
+  });
+
+  it('CAL-C74 a new term with nothing in it yet says so, and has no Delete all', () => {
+    show(terms(four(10, 'Spring 2026')));
+    expect(deckHeading()).toBe('Your classes0');
+    expect(screen.getByText('No classes for Fall 2026 yet.').getAttribute('data-ch-code')).toBe('CH-12309');
+    expect(screen.queryByRole('button', { name: 'More for your classes' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Past terms, 4 classes' })).toBeTruthy();
+  });
+
+  it('CAL-C74 CH-12503 Delete all covers this term only, and says the others stay', async () => {
+    const user = userEvent.setup();
+    const w = show(terms([...four(0, 'Fall 2026'), ...four(10, 'Spring 2026')]));
+    await user.click(screen.getByRole('button', { name: 'More for your classes' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete all classes' }));
+    await expectCode('CH-12503', /All 4 Fall 2026 classes come off your schedule and your calendar\. Your classes from other terms stay\. This can’t be undone\./);
+    await user.click(within(screen.getByRole('dialog', { name: 'Delete all classes?' })).getByRole('button', { name: 'Delete all classes' }));
+    await waitFor(() => expect(w.removeAll).toHaveBeenCalledTimes(1));
+    expect(w.removeAll.mock.calls[0]![0]).toEqual(four(0, 'Fall 2026').map((c) => c.id));
+    expect(await screen.findByRole('button', { name: 'Past terms, 4 classes' })).toBeTruthy();
+  });
+
+  it('CAL-C73 two classes under one practice are one overlap in both places, and so are doubled rows of one clash', () => {
+    const day = PREVIEW_CLASSES.week.dates[0]!;
+    const practice = { id: 'e1', title: 'Practice', type: 'practice', startDate: day, startMin: 540, endDate: day, endMin: 720, allDay: false, where: null };
+    const data = terms([at(1, 'Fall 2026', { days: ['M'], start: '09:00', end: '09:50' }), at(2, 'Fall 2026', { days: ['M'], start: '10:00', end: '10:50' })]);
+    show({ ...data, week: { ...data.week, events: [practice] } });
+    expect(screen.getByRole('button', { name: '1 overlap' })).toBeTruthy();
+    expect(document.querySelector('#ch-cl-overlaps .ch-cl-chip')!.textContent).toBe('1 this week');
+  });
+
+  it('CAL-C75 a new class can meet on any day: all seven are offered, the weekend last', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(headerButton('Add class'));
+    const days = within(await screen.findByRole('group', { name: 'Days' })).getAllByRole('button');
+    expect(days.map((d) => d.textContent)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   });
 });
 
@@ -1564,11 +1774,11 @@ describe('Classes, delete all', () => {
     expect(more()).toBeNull();
   });
 
-  it('CH-12503 the question counts the classes from other terms too, and a single class is named', async () => {
+  it('CH-12503 with classes from another term too, the question counts this term’s and says the others stay (CAL-C74)', async () => {
     const user = userEvent.setup();
     show(PREVIEW_CLASSES_MIXED);
     await user.click(deleteAll());
-    await expectCode('CH-12503', /All 7 classes come off your schedule and your calendar, including 1 from another term\. This can’t be undone\./);
+    await expectCode('CH-12503', /All 6 Fall 2026 classes come off your schedule and your calendar\. Your classes from other terms stay\. This can’t be undone\./);
   });
 
   it('CH-12503 with one class the question names it, and the done line says class', async () => {
@@ -1714,6 +1924,14 @@ describe('Classes, delete all', () => {
 // Import a schedule
 // ---------------------------------------------------------------------------
 
+/** PHIL 150 came with no days and no time (HIST 210 with no time): say so for each, and none holds the import. */
+const answerArranged = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (;;) {
+    const [next] = inSheet().queryAllByRole('button', { name: /is online or arranged$/ });
+    if (!next) return;
+    await user.click(next);
+  }
+};
 const later = <T,>() => {
   let resolve: (v: T) => void = () => {};
   const promise = new Promise<T>((r) => (resolve = r));
@@ -1748,6 +1966,18 @@ async function pasteAndRead(user: ReturnType<typeof userEvent.setup>, text = PRE
 const reviewSummary = () => Object.fromEntries([...importSheet().querySelectorAll('.ch-cl-rv__sum > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
 
 describe('Classes, import', () => {
+  it('CAL-C76 the review shows the line each class was read from, and a class read from a picture has none', async () => {
+    const user = userEvent.setup();
+    const from = 'ACCT 201 Financial Accounting MWF 10:00-10:50 Duke 208';
+    show(undefined, { read: vi.fn(async () => ({ ok: true as const, rows: [{ ...PREVIEW_PARSED[0]!, source: from }, PREVIEW_PARSED[1]!].map(toImportRow), warnings: [] })) });
+    await user.click(screen.getByRole('button', { name: 'Import schedule' }));
+    await pasteAndRead(user);
+    const found = await inSheet().findByRole('list', { name: 'Classes found' });
+    await waitFor(() => expect(within(found).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(found).getByText(`From “${from}”`)).toBeTruthy();
+    expect(within(found).getAllByText(/^From “/)).toHaveLength(1);
+  });
+
   it('CH-8509 I-79 closing Import schedule with text pasted in asks first; with nothing pasted it just closes', async () => {
     const user = userEvent.setup();
     show(PREVIEW_CLASSES);
@@ -1768,7 +1998,7 @@ describe('Classes, import', () => {
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
   });
 
-  it('P012-B1 the read shows its work: nothing for a quick read, then each row arrives tagged, with a status line', async () => {
+  it('P012-B1 the read shows its work: nothing for a quick read, then each row arrives, with a status line', async () => {
     const user = userEvent.setup();
     const answer = later<Awaited<ReturnType<ChClassesWrites['read']>>>();
     show(PREVIEW_CLASSES, { read: vi.fn(() => answer.promise) });
@@ -1779,10 +2009,9 @@ describe('Classes, import', () => {
     await expectCode('CH-12402', /Reading your schedule/);
     await act(async () => answer.resolve({ ok: true, rows: PREVIEW_PARSED.map(toImportRow), warnings: [] }));
     const dialog = await reviewArrived();
-    expect(dialog.querySelector('.ch-cl-rv__line')!.textContent).toBe('Read 5 classes · 1 to check');
-    const tags = [...dialog.querySelectorAll('.ch-cl-rv__tag')].map((t) => t.textContent);
-    expect(tags.filter((t) => t === 'Read clearly')).toHaveLength(4);
-    expect(tags).toContain('Check the time');
+    expect(dialog.querySelector('.ch-cl-rv__line')!.textContent).toBe('Read 5 classes · Fix 1 before you import');
+    expect(dialog.querySelectorAll('.ch-cl-rv__r')).toHaveLength(5);
+    expect(dialog.querySelectorAll('.ch-cl-rv__r em')).toHaveLength(1);
   });
 
   it('CH-12110 CH-12402 CH-12705 pasted text: nothing to read is refused; then it says it is reading, and the rows come back for review', async () => {
@@ -1809,13 +2038,127 @@ describe('Classes, import', () => {
     expect(reviewSummary()).toEqual({ Classes: '5', Credits: '15', 'Days a week': '5', 'Need a look': '1' });
     expect(within(importSheet().querySelector('.ch-cl-clash') as HTMLElement).getByText('Worth a look')).toBeTruthy();
     const rows = [...importSheet().querySelectorAll('.ch-cl-rv__r')];
-    expect(rows.map((r) => r.querySelector('.ch-cl-rv__b > b')!.textContent)).toEqual(['Global Environmental Change', 'Linear Algebra', 'Drawing', 'Ethics', 'Probability and Statistics']);
-    expect(rows[0]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('Mon, Wed · 3:30–4:45 PM · Carroll Hall 111');
-    expect(rows[3]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('No days · No time');
-    expect(rows[3]!.textContent).toContain('No days or time found. Add it from the class after importing.');
-    expect(rows[3]!.className).toContain('is-check');
+    // What holds the import comes first; the rest keep the schedule's order and carry no badge.
+    expect(rows.map((r) => r.querySelector('.ch-cl-rv__b > b')!.textContent)).toEqual(['Ethics', 'Global Environmental Change', 'Linear Algebra', 'Drawing', 'Probability and Statistics']);
+    expect(rows[1]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('Mon, Wed · 3:30–4:45 PM · Carroll Hall 111');
+    expect(rows[1]!.querySelector('em')).toBeNull();
+    expect(rows[0]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('No days · No time');
+    expect(rows[0]!.querySelector('em')!.textContent).toBe('No days or time found.');
+    expect(rows[0]!.className).toContain('is-check');
+    expect(importSheet().textContent).not.toContain('Read clearly');
     // Nothing is saved until the person says so.
     expect(w.importRows).not.toHaveBeenCalled();
+  });
+
+  it('CAL-C33 CH-12115 the import waits for a class that can’t be saved as it is, and says so; “Online or arranged” is an answer', async () => {
+    const user = userEvent.setup();
+    const w = show();
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await expectCode('CH-12115', /^Read 5 classes · Fix 1 before you import$/);
+    const go = inSheet().getByRole('button', { name: 'Import 5 classes' }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    expect(document.getElementById(go.getAttribute('aria-describedby')!)).toBe(code('CH-12115'));
+    await user.click(inSheet().getByRole('button', { name: 'PHIL 150 is online or arranged' }));
+    expect(code('CH-12115')).toBeNull();
+    expect(inSheet().getByText('Read 5 classes')).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Edit PHIL 150, Online or arranged' })).toBeTruthy();
+    expect((inSheet().getByRole('button', { name: 'Import 5 classes' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(w.importRows).not.toHaveBeenCalled();
+  });
+
+  it('CAL-C40 a class the load found off the calendar says so on arrival, with the Retry', () => {
+    const d = PREVIEW_CLASSES;
+    show({ ...d, offCalendar: [d.classes.list[0]!.id] });
+    expect(screen.getByText('1 class is not on your calendar')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry sync' })).toBeTruthy();
+  });
+
+  it('CAL-C38 classes with no credits claim no total and share the term’s bar evenly', () => {
+    const d = PREVIEW_CLASSES;
+    const four = d.classes.list.slice(0, 4);
+    const grow = () => [...document.querySelectorAll<HTMLElement>('.ch-cl-term__bar i')].map((i) => i.style.flexGrow);
+    show({ ...d, classes: { ...d.classes, list: four.map((c) => ({ ...c, credits: null })) } });
+    expect(document.querySelector('.ch-cl-term')!.textContent).not.toMatch(/credit/);
+    expect(document.querySelector('.ch-cl-term')!.getAttribute('aria-label')).not.toMatch(/credit/);
+    expect(grow()).toEqual(['1', '1', '1', '1']);
+    cleanup();
+    show({ ...d, classes: { ...d.classes, list: four.map((c, i) => ({ ...c, credits: i ? 3 : null })) } });
+    expect(document.querySelector('.ch-cl-term')!.textContent).not.toMatch(/credit/);
+    expect(grow()).toEqual(['1', '1', '1', '1']);
+  });
+
+  it('CAL-C37 a class’s times are offered every 5 minutes, and a usual length sets the end in one tap', async () => {
+    const user = userEvent.setup();
+    show();
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await user.click(inSheet().getByRole('button', { name: /^Edit PHIL 150/ }));
+    const form = within(await screen.findByRole('dialog', { name: 'Edit class' }));
+    expect(form.queryByRole('radiogroup', { name: 'Class length' })).toBeNull();
+    await user.click(form.getAllByRole('button', { name: 'Pick a time' })[0]!);
+    const times = within(await screen.findByRole('listbox', { name: 'Times' }));
+    expect(times.getByRole('option', { name: '9:50 AM' })).toBeTruthy();
+    expect(times.getByRole('option', { name: '9:55 AM' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    fireEvent.change(form.getByLabelText('Starts'), { target: { value: '09:50' } });
+    const lengths = within(form.getByRole('radiogroup', { name: 'Class length' }));
+    expect(lengths.getAllByRole('radio').map((b) => b.textContent)).toEqual(['50 min', '75 min', '110 min']);
+    await user.click(lengths.getByRole('radio', { name: '75 min' }));
+    expect(lengths.getByRole('radio', { name: '75 min' }).getAttribute('aria-checked')).toBe('true');
+    expect(lengths.getByRole('radio', { name: '50 min' }).getAttribute('aria-checked')).toBe('false');
+    expect((form.getByLabelText('Ends') as HTMLInputElement).value).toBe('11:05 AM');
+  });
+
+  it('CAL-C17 a row opens in the class form, one dialog at a time, and what is changed there is what is imported', async () => {
+    const user = userEvent.setup();
+    const w = show();
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await user.click(inSheet().getByRole('button', { name: /^Edit PHIL 150/ }));
+    const form = await screen.findByRole('dialog', { name: 'Edit class' });
+    expect(screen.queryByRole('dialog', { name: 'Review your schedule' })).toBeNull();
+    fireEvent.change(within(form).getByLabelText('Course name'), { target: { value: 'Ethics and Society' } });
+    await user.click(within(form).getByRole('button', { name: 'Fri' }));
+    fireEvent.change(within(form).getByLabelText('Starts'), { target: { value: '09:00' } });
+    await user.click(within(form).getByRole('radio', { name: '50 min' }));
+    await user.click(within(form).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByRole('dialog', { name: 'Review your schedule' })).toBeTruthy();
+    expect(w.save).not.toHaveBeenCalled();
+    expect(inSheet().getByRole('button', { name: 'Edit PHIL 150, Fri · 9:00–9:50 AM' })).toBeTruthy();
+    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await screen.findByRole('dialog', { name: 'Schedule imported' });
+    expect(w.importRows.mock.calls[0]![0].find((r: ChImportRow) => r.code === 'PHIL 150')).toMatchObject({ name: 'Ethics and Society', days: ['F'], start: '09:00', end: '09:50' });
+  });
+
+  it('CAL-C34 CH-12116 the review names the term and its dates; another one is picked once for every class, and a term that is over is said', async () => {
+    const user = userEvent.setup();
+    const w = show();
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    const term = inSheet().getByLabelText('Term');
+    expect(term.textContent).toContain('Fall 2026');
+    expect(document.getElementById(term.getAttribute('aria-describedby')!)!.textContent).toMatch(/to Dec 15$/);
+    expect(code('CH-12116')).toBeNull();
+    await user.selectOptions(term, 'Spring 2027');
+    await answerArranged(user);
+    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await screen.findByRole('dialog', { name: 'Schedule imported' });
+    expect(new Set(w.importRows.mock.calls[0]![0].map((r: ChImportRow) => r.semester))).toEqual(new Set(['Spring 2027']));
+  });
+
+  it('CAL-C34 CH-12116 a schedule from a term that has ended asks whether it is the right one, and doesn’t hold the import', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_CLASSES, { read: vi.fn(async () => ({ ok: true as const, rows: [{ ...toImportRow(PREVIEW_PARSED[0]!), semester: 'Spring 2026' }], warnings: [] })) });
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await expectCode('CH-12116', /^Spring 2026 is over\. Is this the right term\?$/);
+    expect((inSheet().getByRole('button', { name: 'Import 1 class' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('the review: a class can come off it and the button counts what is left; with none left there is nothing to import; Start over goes back', async () => {
@@ -1863,10 +2206,11 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await user.click(inSheet().getByRole('button', { name: 'Remove STAT 201' }));
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Schedule imported' })).toBeTruthy();
     expect(w.importRows).toHaveBeenCalledTimes(1);
-    expect(w.importRows.mock.calls[0]![0].map((r: ChImportRow) => r.code)).toEqual(['GEOG 110', 'MATH 232', 'ART 101', 'PHIL 150']);
+    expect(w.importRows.mock.calls[0]![0].map((r: ChImportRow) => r.code)).toEqual(['PHIL 150', 'GEOG 110', 'MATH 232', 'ART 101']);
     await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(4));
     // The current importer's start: the Monday after today (Wednesday the 14th), so a schedule read mid-term doesn't add meetings already held.
     for (const call of w.sync.mock.calls) expect(call[1]).toEqual({ semesterStartDate: '2026-10-19' });
@@ -1874,7 +2218,7 @@ describe('Classes, import', () => {
     expect(inSheet().getByText('4 classes imported')).toBeTruthy();
     // PHIL 150 has no days: it is saved, and the result says it isn't on the calendar and why, rather than "they're on your calendar".
     expect(inSheet().getByText("3 of 4 are on your calendar and repeat weekly until Dec 15. Not on your calendar: PHIL 150 (no meeting days). Open the class to add what’s missing.")).toBeTruthy();
-    expect([...importSheet().querySelectorAll('.ch-cl-ok__chips > *')].map((s) => s.textContent)).toEqual(['GEOG 110', 'MATH 232', 'ART 101', 'PHIL 150']);
+    expect([...importSheet().querySelectorAll('.ch-cl-ok__chips > *')].map((s) => s.textContent)).toEqual(['PHIL 150', 'GEOG 110', 'MATH 232', 'ART 101']);
     // Only the class that isn't on the calendar is a button: it opens that class's form.
     expect([...importSheet().querySelectorAll('.ch-cl-ok__chips > button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open PHIL 150 to add what’s missing']);
     await expectCode('CH-12109', /3 overlaps with the team this week\.GEOG 110 meets over Practice; GEOG 110 meets over Practice/);
@@ -1895,6 +2239,7 @@ describe('Classes, import', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
     await expectCode('CH-12004', /Couldn’t import your schedule.*Nothing was saved\. Try again\./);
     expect(hapticSpy).toHaveBeenCalledWith('error');
@@ -1912,6 +2257,7 @@ describe('Classes, import', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Nothing new to import' })).toBeTruthy();
     await expectCode('CH-12307', /Already on your schedule.*That class is already on your schedule, so nothing was imported\. Remove the existing entry first to import again\./);
@@ -1925,12 +2271,13 @@ describe('Classes, import', () => {
     const user = userEvent.setup();
     const importRows = vi.fn(async (rows: ChImportRow[]) => ({
       success: true as const,
-      data: { rows: rows.slice(0, 3).map((r, i) => rowFor(`i${i}`, { ...r, semester: r.semester || 'Fall 2026' })), skipped: ['STAT 201 - Probability and Statistics', 'ART 101 - Drawing'] },
+      data: { rows: rows.filter((r) => r.days.length).slice(0, 3).map((r, i) => rowFor(`i${i}`, { ...r, semester: r.semester || 'Fall 2026' })), skipped: ['STAT 201 - Probability and Statistics', 'ART 101 - Drawing'] },
     }));
     show(PREVIEW_CLASSES, { importRows });
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Schedule imported' })).toBeTruthy();
     expect(inSheet().getByText('3 classes imported')).toBeTruthy();
@@ -1951,6 +2298,7 @@ describe('Classes, import', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
     await waitFor(() => expect(names()).toContain('Global Environmental Change'));
     await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
@@ -1967,6 +2315,7 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await user.click(inSheet().getByRole('button', { name: 'Remove STAT 201' }));
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     await expectCode('CH-12002', /1 of 4 classes are saved, but not on your calendar.*MATH 232: Could not determine semester dates\. Try again\./);
     expect(
@@ -2244,6 +2593,7 @@ describe('Classes, calendar sync in the background', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Schedule imported' })).toBeTruthy();
     expect(inSheet().getByText('Adding them to your calendar…')).toBeTruthy();
@@ -2252,6 +2602,7 @@ describe('Classes, calendar sync in the background', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     expect((inSheet().getByRole('button', { name: 'Import 4 classes' }) as HTMLButtonElement).disabled).toBe(false);
     await act(async () => held.resolve({ success: true }));
   });
@@ -2263,10 +2614,11 @@ describe('Classes, calendar sync in the background', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     await expectCode('CH-12002');
     expect(syncMany).toHaveBeenCalledTimes(1);
-    expect(syncMany.mock.calls[0]![0].map((x: { c: ChClass }) => x.c.code)).toEqual(['GEOG 110', 'MATH 232', 'ART 101', 'PHIL 150']);
+    expect(syncMany.mock.calls[0]![0].map((x: { c: ChClass }) => x.c.code)).toEqual(['PHIL 150', 'GEOG 110', 'MATH 232', 'ART 101']);
     for (const item of syncMany.mock.calls[0]![0] as Array<{ opts?: { semesterStartDate?: string } }>) expect(item.opts).toEqual({ semesterStartDate: '2026-10-19' });
     expect(w.sync).not.toHaveBeenCalled();
     expect(document.querySelector('.ch-cl-sync.is-failed')).not.toBeNull();
@@ -2281,6 +2633,7 @@ describe('Classes, calendar sync in the background', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 2 classes' }));
     await expectCode('CH-12002');
     const starts = () => Object.fromEntries(w.sync.mock.calls.map((c) => [c[0].code, c[1]]));
@@ -2294,6 +2647,34 @@ describe('Classes, calendar sync in the background', () => {
     expect(await inSheet().findByText("They’re on your calendar and repeat weekly until the end of their terms, Dec 15 and May 15.")).toBeTruthy();
   });
 
+  const OWN_TERM = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+  it('classes-02 the form names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(screen.getByText('Repeats weekly until Dec 4, the end of the term.')).toBeTruthy();
+  });
+
+  it('classes-02 the import names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await answerArranged(user);
+    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    expect(await inSheet().findByText(/repeat weekly until Dec 4\./)).toBeTruthy();
+  });
+
+  it('classes-01 a class added in the last weeks of a term defaults to the coming one', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, todayIso: '2026-12-08', term: termOn('2026-12-08')!, week: { dates: weekDates('2026-12-08'), events: [], error: false } });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(field('Term').value).toBe('Spring 2027');
+  });
+
   it('CH-12002 a schedule read in early summer for the fall goes on the calendar for the whole fall, never from a summer start', async () => {
     const user = userEvent.setup();
     const w = show({ todayIso: '2026-07-08', term: termOn('2026-07-08')!, classes: { list: [], error: false }, week: { dates: weekDates('2026-07-08'), events: [], error: false } });
@@ -2301,6 +2682,7 @@ describe('Classes, calendar sync in the background', () => {
     await screen.findByRole('dialog', { name: 'Import schedule' });
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
     await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(5));
     for (const call of w.sync.mock.calls) expect(call[1]).toBeUndefined();
@@ -2320,6 +2702,61 @@ describe('Classes, calendar sync in the background', () => {
   });
 });
 
+describe('Classes, a change once the term has begun (CAL-C77)', () => {
+  const editFirst = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.click(card(new RegExp(`^${code}`)));
+    await user.click(await screen.findByRole('button', { name: 'Edit class' }));
+    await screen.findByRole('dialog', { name: 'Edit class' });
+  };
+  const ask = () => within(sheet()).queryByRole('group', { name: 'Change the calendar' });
+  // October 14, 2026: Fall 2026 is under way.
+  it('a new time asks where it starts, and from today leaves the meetings already held alone', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    expect(ask()).toBeNull();
+    setField('Ends', '10:20');
+    expect((within(ask()!).getByRole('radio', { name: /^From today/ }) as HTMLInputElement).checked).toBe(true);
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toEqual({ keepBefore: PREVIEW_CLASSES.todayIso });
+  });
+
+  it('Whole term changes every meeting', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    setField('Ends', '10:20');
+    await user.click(within(ask()!).getByRole('radio', { name: /^Whole term/ }));
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toBeUndefined();
+  });
+
+  it('a new room asks nothing and leaves the meetings already held alone', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_CLASSES);
+    await editFirst(user, 'STAT 201');
+    setField('Room', '9');
+    expect(ask()).toBeNull();
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toEqual({ keepBefore: PREVIEW_CLASSES.todayIso });
+  });
+
+  it('a class that never reached the calendar goes on for its whole term when it is edited', async () => {
+    const user = userEvent.setup();
+    const stat = PREVIEW_CLASSES.classes.list.find((c) => c.code === 'STAT 201')!;
+    const w = show({ ...PREVIEW_CLASSES, offCalendar: [stat.id] });
+    await editFirst(user, 'STAT 201');
+    setField('Ends', '10:20');
+    expect(ask()).toBeNull();
+    await submitForm(user);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    expect(w.sync.mock.calls[0]![1]).toBeUndefined();
+  });
+});
+
 describe('Classes, review fixes on screen', () => {
 
   it('CH-12004 CH-12109 the import result says which classes are not on the calendar and why, and counts only the ones that are', async () => {
@@ -2329,6 +2766,7 @@ describe('Classes, review fixes on screen', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 3 classes' }));
     expect(
       await inSheet().findByText(
@@ -2344,6 +2782,7 @@ describe('Classes, review fixes on screen', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 1 class' }));
     const result = await inSheet().findByText(/^Not on your calendar: PHIL 150 \(no meeting days\)\./);
     expect(result.textContent).not.toMatch(/on your calendar and repeat/);
@@ -2361,6 +2800,7 @@ describe('Classes, review fixes on screen', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
+    await answerArranged(user);
     await user.click(inSheet().getByRole('button', { name: 'Import 1 class' }));
     expect(await inSheet().findByText('1 class imported')).toBeTruthy();
     expect(code('CH-12109')).toBeNull();
@@ -2468,7 +2908,6 @@ describe('Classes reader', () => {
       building: 'Hanes Hall',
       room: '120',
       credits: 3,
-      look: null,
     });
     expect(await readScheduleLive({ kind: 'text', text: 'hello there' })).toMatchObject({ ok: false, kind: 'none' });
   });

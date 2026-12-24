@@ -66,16 +66,16 @@ describe('the long press', () => {
     const [frames, opts] = animate.mock.calls[0] as unknown as Call;
     expect(frames).toEqual([{ scale: '1' }, { scale: String(CH_HOLD_IN_SCALE) }]);
     expect(CH_HOLD_IN_SCALE).toBe(0.975);
-    expect(opts).toMatchObject({ delay: CH_HOLD_IN_DELAY_MS, duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+    expect(opts).toMatchObject({ delay: CH_HOLD_IN_DELAY_MS, duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)', fill: 'forwards' });
   });
 
-  it('comes back from where it is over release (280 ms) on the iOS curve, with no overshoot', () => {
+  it('comes back from where it is over release (300 ms) on the one curve, with no overshoot', () => {
     const el = document.createElement('div');
     holdIn(el).release();
     expect(sinkCancel).toHaveBeenCalled();
     const [frames, opts] = animate.mock.calls[1] as unknown as Call;
     expect(frames).toEqual([{ scale: '0.985' }, { scale: '1' }]);
-    expect(opts).toEqual({ duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(opts).toEqual({ duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
   });
 
   it('a release inside the 150 ms wait moves nothing', () => {

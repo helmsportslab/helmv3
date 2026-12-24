@@ -23,9 +23,9 @@ export const HUB_COPY = {
   },
   ann: {
     compose: { text: 'Post to the team…', isNew: true },
-    emptyTitle: { text: 'No announcements yet', code: 'CH-10307' },
+    emptyTitle: { text: 'Nothing posted yet', code: 'CH-10307' },
     empty: {
-      coach: { text: 'Post one and see who has read it.', code: 'CH-10307' },
+      coach: { text: 'Post one and ask players to acknowledge it.', code: 'CH-10307' },
       player: { text: 'Posts from your coaches show here.', code: 'CH-10307' },
     } satisfies ByRole,
     acknowledged: { text: 'Acknowledged' },
@@ -53,7 +53,7 @@ export const HUB_COPY = {
     hint: { text: 'PDF, Office files, images, video or zip, up to 25 MB', isNew: true },
     uploading: { text: 'Uploading…' },
     draft: { text: 'Draft · Only coaches' },
-    emptyTitle: { text: 'No documents yet', code: 'CH-10304' },
+    emptyTitle: { text: 'No files yet', code: 'CH-10304' },
     empty: {
       coach: { text: 'Files you share show here in folders.', code: 'CH-10304' },
       player: { text: 'Files your coaches share show here.', code: 'CH-10304' },
@@ -66,8 +66,8 @@ export const HUB_COPY = {
   },
   tasks: {
     empty: {
-      coach: { text: 'No tasks assigned', code: 'CH-10303' },
-      player: { text: 'No tasks right now', code: 'CH-10303' },
+      coach: { text: 'No tasks right now', code: 'CH-10303' },
+      player: { text: 'Nothing to do', code: 'CH-10303' },
     } satisfies ByRole,
     emptyBody: {
       coach: { text: 'Assign a task and see who has done it.', code: 'CH-10303' },

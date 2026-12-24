@@ -326,14 +326,9 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   font: var(--ch-type-footnote);
 }
 
-/* A slow source: the rows found so far stay, the waiting group shows a small spinner and two skeleton rows. */
+/* A slow source: the rows found so far stay, the waiting group shows the one spinner and two skeleton rows. */
 .ch-gl-busy {
-  width: 12px;
-  height: 12px;
-  border: 1.6px solid var(--ch-skel-base);
-  border-top-color: var(--ch-gl-ink-3);
-  border-radius: var(--ch-radius-full);
-  animation: ch-spinner-turn var(--ch-gl-spin);
+  color: var(--ch-gl-ink-3);
 }
 .ch-gl-skrow {
   display: flex;

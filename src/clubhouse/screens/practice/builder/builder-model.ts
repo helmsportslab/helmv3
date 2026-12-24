@@ -1,5 +1,5 @@
 import { formatWith } from '../../../lib/dates';
-import { autoGrid, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { autoGrid, evenTurn, evenTurns, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 
 /** The builder's edits as pure functions over the plan body: no React and no server, so they are tested on their own. Every result stays inside what the save checks. */
 export type BuilderStep = 'blocks' | 'groups' | 'drills' | 'review';
@@ -52,8 +52,10 @@ export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string 
   if (kind === 'break') return { ...base, kind, len: fit(10), title: KIND_TITLE.break, place: '' };
   if (kind === 'own') return { ...base, kind, len: fit(30), title: KIND_TITLE.own, place, lines: {} };
   if (kind === 'course') return { ...base, kind, len: fit(60), title: 'Holes 1 to 6', holeFrom: 1, holeTo: 6, format: 'stroke', pairings: [], qualifierId: null };
-  const stations = ['Putting green', 'Short game area', 'Range'].map((p) => ({ id: newId('s'), place: p, coach: null, drill: null, note: '' }));
-  const block: StationsBlock = { ...base, kind, len: 0, title: KIND_TITLE.stations, stations, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), turnMin: 20, moveMin: 0, turns: stations.length, grid: null };
+  // A station for every group, so none is left out of the rotation, and shorter turns so more than three still fit about an hour (PRAC-C36).
+  const count = Math.max(3, Math.min(8, body.groups.length));
+  const stations = PLACES.slice(0, count).map((p) => ({ id: newId('s'), place: p, coach: null, drill: null, note: '' }));
+  const block: StationsBlock = { ...base, kind, len: 0, title: KIND_TITLE.stations, stations, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), turnMin: Math.max(10, Math.floor(60 / count / 5) * 5), moveMin: 0, turns: stations.length, grid: null };
   return { ...block, len: stationsLen(block) };
 }
 
@@ -77,6 +79,8 @@ export function onRoster(source: PlanBodyV2, roster: readonly string[]): PlanBod
   const groups = source.groups.map((g) => ({ ...g, players: g.players.filter((p) => active.has(p)) }));
   const blocks = blocksOf(source).map((b): PlanBlock => {
     if (b.kind === 'own') return { ...b, lines: Object.fromEntries(Object.entries(b.lines).filter(([p]) => active.has(p))) };
+    // Turns that ran long belong to the day they ran on (PRAC-C19).
+    if (b.kind === 'stations') return evenTurns(b);
     if (b.kind === 'course') return { ...b, pairings: b.pairings.map((pr) => ({ ...pr, players: pr.players.filter((p) => active.has(p)) })).filter((pr) => pr.players.length > 0) };
     return b;
   });
@@ -111,17 +115,13 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
   const stationsBlocks = blocksOf(body).filter((b): b is StationsBlock => b.kind === 'stations');
   if (body.groups.length === 0 && stationsBlocks.length === 0) return body;
   const players = body.players;
-  const playing = new Set(players);
-  // A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
-  const widest = Math.max(0, ...stationsBlocks.map((b) => b.stations.length));
+  const widest = mostStations(body);
   const stale = body.groups.length === 0 || body.groups.some((g) => g.players.length === 0) || (widest > 0 && body.groups.length > widest);
   let groups: PlanGroup[];
   if (stale) {
-    const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
-    const all = mapped.flatMap((s) => s.playerIds);
-    const disjoint = new Set(all).size === all.length;
-    if (mapped.length >= 2 && mapped.length <= Math.min(6, widest || 6) && disjoint) {
-      groups = mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+    const split = savedSplit(body, saved);
+    if (split) {
+      groups = split;
     } else {
       const n = Math.min(6, Math.max(2, widest || body.groups.length));
       groups = splitEvenly(players, n).map((p, i) => ({ id: body.groups[i]?.id ?? `g${i + 1}`, name: body.groups[i]?.name ?? letterOf(i), players: p, savedGroupId: null }));
@@ -137,6 +137,24 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
     placed.add(p);
   }
   return syncStations({ ...body, groups });
+}
+
+// A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
+const mostStations = (body: PlanBodyV2) => Math.max(0, ...blocksOf(body).map((b) => (b.kind === 'stations' ? b.stations.length : 0)));
+
+/** The team's saved groups as this plan's split: their players who are in the practice. Null when they can't be one (fewer than two, more than the stations rotate, or a player in two). */
+export function savedSplit(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanGroup[] | null {
+  const playing = new Set(body.players);
+  const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
+  const all = mapped.flatMap((s) => s.playerIds);
+  if (mapped.length < 2 || mapped.length > Math.min(6, mostStations(body) || 6) || new Set(all).size !== all.length) return null;
+  return mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+}
+
+/** "Use saved groups" (PRAC-C40): the split a new plan gets from them, on a plan that already has groups. Nothing changes when they can't be one. */
+export function applySavedGroups(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanBodyV2 {
+  const groups = savedSplit(body, saved);
+  return groups ? fillGroups({ ...body, groups }, saved) : body;
 }
 
 export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number, key: LayoutKey = 'main'): PlanBodyV2 => {
@@ -165,7 +183,7 @@ export function moveBlockTo(body: PlanBodyV2, id: string, to: number, key: Layou
 export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
   if (b.kind === 'stations') {
     const turnMin = Math.min(60, Math.max(5, b.turnMin + by));
-    const next = { ...b, turnMin };
+    const next = { ...evenTurns(b), turnMin };
     return { ...next, len: stationsLen(next) };
   }
   return { ...b, len: Math.min(MAX_MIN, Math.max(5, b.len + by)) };
@@ -178,7 +196,7 @@ export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
  */
 export function setStationsLen(b: StationsBlock, len: number): StationsBlock {
   const turns = Math.max(1, Math.floor((Math.max(5, len) + b.moveMin) / (b.turnMin + b.moveMin)));
-  const next: StationsBlock = { ...b, turns, grid: turns === b.turns ? b.grid : null };
+  const next: StationsBlock = { ...evenTurns(b), turns, grid: turns === b.turns ? b.grid : null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -202,7 +220,7 @@ export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): 
   const stations = [...b.stations];
   while (stations.length < count) stations.push({ id: newId('s'), place: PLACES[stations.length % PLACES.length] ?? 'Range', coach: null, drill: null, note: '' });
   stations.length = count;
-  const next: StationsBlock = { ...b, stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
+  const next: StationsBlock = { ...evenTurns(b), stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -272,6 +290,8 @@ export function restoreGroup(body: PlanBodyV2, before: PlanGroup[], id: string):
   const untouched = before.filter((g) => g.id !== id).map((g) => g.id).join() === body.groups.map((g) => g.id).join();
   return syncStations({ ...body, groups: untouched ? groups.map((g, i) => ({ ...g, name: before[i]!.name })) : groups.map((g, i) => ({ ...g, name: letterOf(i) })) });
 }
+/** Undo for "Use saved groups": the groups as they were, without anyone taken out of the practice since. */
+export const restoreGroups = (body: PlanBodyV2, before: PlanGroup[]): PlanBodyV2 => syncStations({ ...body, groups: before.map((g) => ({ ...g, players: g.players.filter((p) => body.players.includes(p)) })) });
 /** One player, to one group or to none. `out` also takes them out of this practice. */
 export function movePlayer(body: PlanBodyV2, player: string, to: string | null, out = false): PlanBodyV2 {
   const groups = body.groups.map((g) => ({ ...g, players: g.id === to ? [...g.players.filter((p) => p !== player), player] : g.players.filter((p) => p !== player) }));
@@ -386,7 +406,7 @@ export function clockFor(start: string, zone: string, minutes: number): string {
 }
 
 export function blockSub(b: PlanBlock): string {
-  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${fmtMinutes(b.turnMin)} turns`;
+  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${evenTurn(b) === null ? b.turns : fmtMinutes(evenTurn(b)!)} turns`;
   if (b.kind === 'course') return `Holes ${b.holeFrom} to ${b.holeTo}`;
   if (b.kind === 'own') return b.place || 'Each player’s own list';
   return b.place || (b.kind === 'team' ? 'Everyone' : '');

@@ -119,8 +119,8 @@ yet" (CH-10306). Green 48px icon square above, no other cards.
 
 - Got it morphs to a green "Acknowledged" with a 300ms pop, then the badge drops
   by one. In Your queue the row leaves.
-- Empty (CH-10307) "No announcements yet": coach "Post one and see who has read
-  it." + New announcement; player "Posts from your coaches show here."
+- Empty (CH-10307) "Nothing posted yet": coach "Post one and ask players
+  to acknowledge it." + New announcement; player "Posts from your coaches show here."
 
 ## 5. Travel
 
@@ -163,8 +163,8 @@ yet" (CH-10306). Green 48px icon square above, no other cards.
 - Toasts: "Couldn't open {file}" (CH-10004); "Couldn't upload {name}" + "Check
   the file is under 25 MB and try again." (CH-10008); "Couldn't delete {name}"
   (CH-10009).
-- Empty (CH-10304) "No documents yet": coach "Files you share show here in
-  folders." (drop zone stays above); player "Files your coaches share show
+- Empty (CH-10304) "No files yet": coach "Files you share show here in
+  folders." (the whole body takes a drop); player "Files your coaches share show
   here."
 
 ## 7. Tasks
@@ -178,7 +178,7 @@ yet" (CH-10306). Green 48px icon square above, no other cards.
   ("4 of 9"), chevron. Expand: "Not done yet" + names, **Remind** (**New**,
   OPEN-DECISIONS #1), Delete task. Delete confirm: "It comes off every player's
   list. This can't be undone."
-- Empty (CH-10303): "No tasks assigned" / "Assign a task and see who has done
+- Empty (CH-10303): "No tasks right now" / "Assign a task and see who has done
   it." + Assign a task.
 
 ### Player
@@ -186,7 +186,7 @@ yet" (CH-10306). Green 48px icon square above, no other cards.
 - Two sections: To do (overdue first, then by due) and Done.
 - Tick: the row leaves To do (MOTION §5), a toast "Task done" with Undo for 4
   seconds; Undo puts it back where it was. A Done row can be unticked.
-- Empty (CH-10303): "No tasks right now" / "Tasks your coaches assign show here
+- Empty (CH-10303): "Nothing to do" / "Tasks your coaches assign show here
   with their due date." Everything done (**New**): "All done" / "You've finished
   every task your coaches assigned."
 
@@ -271,7 +271,7 @@ Remind (new write) and the player's trip events (widen `tripEvents`).
    as named exceptions.
 2. **Shell**: `TeamHubTabs` (Segmented with badges + Swap slide + scroll
    memory), `HubStep`, `HubCount`, `use-count-up.ts` + a test for `bezierAt`.
-   Behind a flag, old bodies inside.
+   No flag: it replaces the old page.
 3. **States**: `hub-states.tsx` for every tab: loading, one failed, several
    failed (banner), each empty, first run.
 4. **Home** → **Announcements** → **Travel** → **Documents** → **Tasks**, each

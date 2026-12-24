@@ -58,8 +58,9 @@ function Agenda({ rows }: { rows: ChAgendaRow[] }) {
 
 /**
  * This week: day letters M to S with no dates under them, today as a pill, a dot per event, a ring for a qualifier,
- * tournament or trip, and one line for the next notable event. Each day opens the calendar on that day. The desk lists today's
- * events and the week's competitions, and then leaves out the line, which would name one of them twice. Empty when no event and no trip.
+ * tournament or trip, and one line for the next notable event. On the desk each day opens the calendar on that day; the
+ * phone's half card is too narrow for seven of them (about 16 px a day), so there the card is the one link. The desk lists today's events
+ * and the week's competitions, and then leaves out the line, which would name one of them twice. Empty when no event and no trip.
  */
 export function WeekTile({
   days,
@@ -110,10 +111,10 @@ export function WeekTile({
               {d.events + (d.ring && d.events === 0 ? 1 : 0) === 0 ? (
                 <i className="ch-h-wk__dot is-muted" />
               ) : (
-                Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring' : '')} />)
+                Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring is-flag' : '')} />)
               )}
             </span>
-            {calendar ? (
+            {desk && calendar ? (
               <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d)} />
             ) : (
               <span className="ch-sr-only">{dayWords(d)}</span>

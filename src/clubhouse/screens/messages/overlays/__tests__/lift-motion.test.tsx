@@ -18,7 +18,7 @@ vi.mock('../../motion/messages-motion', async (orig) => {
   };
 });
 
-import { HoldLift, atRestBox, placeLift, type LiftGeometry } from '../../hold-lift';
+import { HoldLift, useLiftPick, atRestBox, placeLift, type LiftGeometry } from '../../hold-lift';
 import { menuOpenCurve } from '../../motion/messages-motion';
 import { HoldReactKeys } from '../HoldKeys';
 import { ComposerPlusV2, ATTACH_IN, ATTACH_OUT } from '../../ComposerPlusV2';
@@ -124,16 +124,16 @@ describe('MSG-402 / 403 the lift', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Like' }));
   });
 
-  it('MOT-HOLD-6: dismiss shrinks bar .6 and menu .85 over 160 ms live, scrim 280 ms, copy settles home; the row returns and takes focus', () => {
+  it('MOT-HOLD-6: dismiss shrinks bar .6 and menu .85 over 160 ms live, scrim 300 ms, copy settles home; the row returns and takes focus', () => {
     const onClosed = vi.fn();
-    const { row, rerender, ui } = mount({ onClosed });
+    const { row } = mount({ onClosed });
     played.calls.length = 0;
-    rerender(ui(1));
+    fireEvent.keyDown(document, { key: 'Escape' });
     const by = (cls: string) => calls().find((c) => c.node.className.includes(cls))!;
     expect(by('ch-mso-rbar').keyframes[1]).toEqual({ opacity: 0, transform: 'scale(.6)' });
     expect(by('ch-mso-rbar').opts).toMatchObject({ live: true, fill: 'forwards', timing: { ms: 160 } });
     expect(by('ch-mso-menu').keyframes[1]).toEqual({ opacity: 0, transform: 'scale(.85)' });
-    expect(by('ch-mso-lift__scrim').opts).toMatchObject({ live: true, timing: { ms: 280 } });
+    expect(by('ch-mso-lift__scrim').opts).toMatchObject({ live: true, timing: { ms: 300 } });
     expect(by('ch-mso-lift__copy').spring).toBe('settle');
     expect(onClosed).not.toHaveBeenCalled();
     act(() => calls().forEach((c) => c.anim.onfinish?.()));
@@ -144,14 +144,48 @@ describe('MSG-402 / 403 the lift', () => {
 
   it('touching the settling copy takes it back from the live frame (MC-04): every part reversed, none finishes', () => {
     const onClosed = vi.fn();
-    const { rerender, ui } = mount({ onClosed });
+    mount({ onClosed });
     played.calls.length = 0;
-    rerender(ui(1));
+    fireEvent.keyDown(document, { key: 'Escape' });
     const out = calls().slice();
     fireEvent.pointerDown(document.querySelector('.ch-mso-lift__copy')!);
     for (const c of out) expect(c.anim.reverse).toHaveBeenCalled();
     act(() => out.forEach((c) => c.anim.onfinish?.()));
     expect(onClosed).not.toHaveBeenCalled();
+  });
+
+  it('a pick runs on the tap, once, from the message, and the fade over it leaves focus where the pick put it (MSG-C26)', () => {
+    const { row, unmount } = mount();
+    unmount();
+    const field = document.createElement('textarea');
+    document.body.append(field);
+    const from: (Element | null)[] = [];
+    const picked = vi.fn(() => {
+      from.push(document.activeElement);
+      field.focus();
+    });
+    const closed = vi.fn();
+    function Host() {
+      const lift = useLiftPick(closed);
+      return (
+        <HoldLift messageId="m1" mine closeSignal={lift.closeSignal} onClosed={lift.onClosed} bar={null}>
+          <button type="button" role="menuitem" onClick={() => lift.pick('m1', picked)}>Reply</button>
+        </HoldLift>
+      );
+    }
+    render(<Host />);
+    played.calls.length = 0;
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reply' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reply' }));
+    expect(picked).toHaveBeenCalledOnce();
+    expect(closed).not.toHaveBeenCalled();
+    expect(from[0]).toBe(row.querySelector('[data-ch-msg-focus]'));
+    // Something was picked, so a touch on the settling copy doesn't bring the menu back.
+    fireEvent.pointerDown(document.querySelector('.ch-mso-lift__copy')!);
+    act(() => calls().forEach((c) => c.anim.onfinish?.()));
+    expect(closed).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(field);
+    expect(row.style.opacity).toBe('');
   });
 
   it('Escape dismisses', () => {
@@ -209,11 +243,11 @@ describe('MOT-ATT-2 / MC-06 the attach menu', () => {
   const show = () => render(<ComposerPlusV2 api={api} conv={conv} onPick={() => {}} />);
   const key = () => screen.getByRole('button', { name: /Add a photo|Close/ });
 
-  it('grows 0.4 to 1 on settle (3.12: lift retired) from the +; exactly Photos and File in a DM', () => {
+  it('opens from .96 on the curve every menu uses (messages-47) from the +; exactly Photos and File in a DM', () => {
     show();
     fireEvent.click(key());
-    expect(ATTACH_IN[0]).toEqual({ transform: 'scale(.4)', opacity: 0 });
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
+    expect(ATTACH_IN[0]).toEqual({ transform: 'scale(.96)', opacity: 0 });
+    expect(calls()[0]).toMatchObject({ spring: null, opts: { timing: menuOpenCurve } });
     expect(calls()[0]!.keyframes).toEqual([...ATTACH_IN]);
     expect(screen.getAllByRole('menuitem').map((r) => r.textContent)).toEqual(['Photos', 'File']);
   });
@@ -237,7 +271,7 @@ describe('MOT-ATT-2 / MC-06 the attach menu', () => {
     const out = calls()[calls().length - 1]!;
     played.calls.length = 0;
     fireEvent.click(screen.getByRole('button', { name: /Add a photo|Close/ }));
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
+    expect(calls()[0]).toMatchObject({ spring: null, opts: { timing: menuOpenCurve } });
     expect(calls()[0]!.opts).toMatchObject({ live: true });
     expect(out.anim.cancel).toHaveBeenCalled();
     expect(screen.getAllByRole('menu')).toHaveLength(1);

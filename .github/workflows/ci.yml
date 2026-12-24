@@ -27,14 +27,14 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Per-COMMIT groups on main (playwright.yml's old pattern): two merges landing
-  # seconds apart used to cancel the first commit's suite mid-flight, and the
-  # always()-running aggregate then FAILED on its cancelled needs — every
-  # stacked merge painted a red X on a superseded main commit (owner report
-  # 2026-08-20 22:15). On PR branches the old behavior stands: a new push
-  # supersedes the previous run.
-  group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # One group per ref, main included (2026-12-23): a newer merge cancels the
+  # older main run, because the newer run tests the same tree and more, and
+  # the queue for runners was holding up PR checks. The aggregate below
+  # excuses a superseded main run so the cancel does not paint it failed
+  # (owner report 2026-08-20). A manual run on main keeps its own group and
+  # is never cancelled by a merge.
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -161,6 +161,21 @@ jobs:
       # (inherited) or when two PRs each regenerated the same block and the
       # merge describes neither tree (skew). Both of those went red on every
       # open PR whenever main moved; Docs Regen now regenerates after merge.
+      # A branch that commits a generated file main owns makes every other open branch conflict after it merges.
+      - name: Generated files are left to main
+        id: generated_left_to_main
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          # Only the Docs Regen branch of this repository commits them.
+          if [ "$EVENT_NAME" != "pull_request" ] || { [ "$HEAD_REF" = "docs/auto-regen" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; }; then
+            exit 0
+          fi
+          node scripts/generated/main-owned.mjs check --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+
       - name: Generated inventory is current
         id: inventory
         continue-on-error: true
@@ -541,12 +556,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read  # dorny/paths-filter lists the PR's files via the API
-    env:
-      # Read by scripts/github/pr-drift-gate.mjs: on a pull_request, a failing
-      # drift check is re-run on the base (main) and the PR head to tell
-      # "introduced by this PR" from "inherited from main". Empty elsewhere.
-      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -581,9 +590,12 @@ jobs:
         if: steps.knowledge_gate.outputs.run == 'true'
         uses: ./.github/actions/setup-node-npm
 
-      - name: World Model graph is current
+      # A branch never commits docs/generated/WORLD_MODEL.* (scripts/generated/main-owned.mjs), so there is no
+      # committed copy to compare on a PR. Building it proves the generator still works on these sources; Docs
+      # Regen keeps main's copy current.
+      - name: World Model graph builds
         if: steps.knowledge_gate.outputs.run == 'true'
-        run: node scripts/github/pr-drift-gate.mjs --allow-merge-skew -- npm run knowledge:world-model:check
+        run: npm run knowledge:world-model
 
   # TypeScript and Lint are two PARALLEL jobs again (2026-10-07, plan 5.6).
   # They were folded into one on 2026-09-23 to save a runner slot and an
@@ -745,6 +757,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read  # dorny/paths-filter lists the PR's files via the API
+      actions: read  # a follow-up push reads the last run's failed test files (scripts/ci/unit-scope.mjs)
     # Sharded because the suite is runner-bound, not config-bound: 8,657 tests
     # take ~2.4 min on a 10-core laptop and ~13.9 min on a 4-core hosted runner.
     # `npm ci` is only ~1.2 min of that, so installs are not the lever — cores
@@ -754,11 +767,14 @@ jobs:
     #
     # 2026-10-21 (owner: CI must take 10 minutes max on the free runner pool,
     # 20 concurrent jobs shared by every open PR): a FOLLOW-UP push to a PR
-    # (`synchronize`) runs one job with only the tests related to the diff
-    # (`vitest --changed`, import-graph based). Everything else keeps the five
+    # (`synchronize`) runs only the tests related to what changed since the last
+    # run in which every shard finished, plus the test files that failed there
+    # (`scripts/ci/unit-scope.mjs`, `vitest related`, import-graph based). With
+    # no such run it is the whole PR diff. Owner, 2026-12-24: a push must not
+    # rerun tests that already passed. Everything else keeps the five
     # shards: the run when a PR is opened or marked ready, a reopen, a manual
     # dispatch, and every push to main (so main always gets the full suite).
-    # The related tests are sharded too (`--changed ... --shard=N/5`): a diff
+    # The related tests are sharded too (`related ... --shard=N/5`): a diff
     # to a widely imported file pulls in most of the suite, and one job for all
     # of it ran 16-21 minutes (2026-10-21: 06:33, 07:05 and 08:10Z runs, the
     # last behind a 21 minute queue). Sharded, the worst case is a full run and
@@ -852,18 +868,49 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: bash .github/scripts/install-ast-grep.sh
 
-      - name: Unit tests (shard ${{ matrix.shard }}/5)
-        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'full'
-        run: npm run test:run -- --shard=${{ matrix.shard }}/5
+      - name: Files to re-test (follow-up push)
+        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'scoped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/ci/unit-scope.mjs plan unit-related.txt
 
-      # Follow-up push: only the tests related to this PR's diff, in this
+      - name: Unit tests (shard ${{ matrix.shard }}/5)
+        id: full
+        if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'full'
+        run: npm run test:run -- --shard=${{ matrix.shard }}/5 --reporter=default --reporter=json --outputFile.json=unit-report.json
+
+      # Follow-up push: only the tests related to the files above, in this
       # shard's slice. Not evidence that the suite passes (the full run on
-      # ready and on main is), hence the different step name.
+      # ready and on main is), hence the different step name. `vitest related`
+      # with no file at all would run everything, so an empty list runs nothing.
       - name: Related unit tests (shard ${{ matrix.shard }}/5, follow-up push)
+        id: related
         if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'scoped'
         run: |
-          echo "::notice::follow-up push: running this shard's slice of the tests related to the diff (the full suite runs when the PR is opened or ready, on main, and on the run pr:land starts)"
-          npm run test:run -- --changed HEAD^1 --shard=${{ matrix.shard }}/5 --passWithNoTests
+          echo "::notice::follow-up push: only tests related to what changed or failed last (full suite: open, ready, main, pr:land)"
+          mapfile -t FILES < unit-related.txt
+          if [ "${#FILES[@]}" -eq 0 ]; then echo "nothing to test"; echo '{"testResults":[]}' > unit-report.json; exit 0; fi
+          node scripts/serialize.mjs -- npx --no-install vitest related --run --project unit --project unit-dom --shard=${{ matrix.shard }}/5 --passWithNoTests \
+            --reporter=default --reporter=json --outputFile.json=unit-report.json "${FILES[@]}"
+
+      - name: Record failed test files
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        env:
+          OUTCOME: ${{ steps.full.outcome == 'skipped' && steps.related.outcome || steps.full.outcome }}
+        run: node scripts/ci/unit-scope.mjs record unit-report.json ${{ matrix.shard }} "$OUTCOME"
+
+      - name: Keep them for the next push
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unit-state-shard-${{ matrix.shard }}
+          path: unit-state/shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       # The `integration` project ran in no job of its own. It was still being
       # executed — but only by accident, because `--project business` matched
@@ -1336,7 +1383,8 @@ jobs:
       # suite (concurrency above), and this always() job used to turn that
       # cancellation into a red X on the old commit — noise on every
       # force-push or quick follow-up. A cancelled or skipped result is now
-      # excused ONLY when the PR's live head is no longer this run's commit;
+      # excused ONLY when the PR's live head (on a push, main's) is no longer
+      # this run's commit;
       # a cancellation on the current head (manual cancel, job timeout) and
       # any real failure still fail. Fail closed: if the live head cannot be
       # read, nothing is excused.
@@ -1374,6 +1422,13 @@ jobs:
             live="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .head.sha 2>/dev/null || true)"
             if [ -n "$live" ] && [ "$live" != "$RUN_HEAD" ]; then
               echo "::notice::Superseded: PR head is now ${live:0:12}, this run was for ${RUN_HEAD:0:12}. Cancelled jobs here are not a result."
+              exit 0
+            fi
+          fi
+          if [ "$EVENT_NAME" = "push" ]; then
+            live="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
+            if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ]; then
+              echo "::notice::Superseded: main is now ${live:0:12}, this run was for ${GITHUB_SHA:0:12}. Cancelled jobs here are not a result."
               exit 0
             fi
           fi

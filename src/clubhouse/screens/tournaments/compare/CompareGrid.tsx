@@ -216,9 +216,16 @@ export function CompareGrid({
       setDrag(false);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    };
+    // A scroll or a system swipe took the finger: the divider goes back to where it was.
+    const cancel = () => {
+      up();
+      onSplit(split);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
   };
   const key = (e: KeyboardEvent) => {
     if (e.key === "ArrowLeft") onSplit(clamp(split - 0.02));

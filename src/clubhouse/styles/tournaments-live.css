@@ -14,6 +14,9 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
+.ch-tour-live-muted.is-behind {
+  color: var(--ch-warning-600);
+}
 .ch-tour-live-rounds {
   max-width: 320px;
 }
@@ -314,6 +317,15 @@
   flex-direction: column;
   gap: var(--ch-space-4);
 }
+/* The question before a save writes over a score: plain words in the sheet's own inset well, answered by the foot's two keys. */
+.ch-tour-live-sheet__ask {
+  margin: 0;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-body);
+  color: var(--ch-text-primary);
+}
 .ch-tour-live-sheet__nines {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -426,8 +438,8 @@
   cursor: pointer;
 }
 .ch-tour-live-hs__c.is-on {
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-tour-live-hs__c:disabled {
   opacity: 0.6;

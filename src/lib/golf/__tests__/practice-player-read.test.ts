@@ -130,13 +130,11 @@ describe('readPlayerLive', () => {
       expect(JSON.stringify(data)).not.toMatch(/other|far|for_player_id/);
     }
   });
-  it('one plan by id; a make-up only for the player it is for', async () => {
-    const rows = [version({ plan_id: 'mk-1', kind: 'makeup', for_player_id: 'me' }), version({ plan_id: 'mk-2', kind: 'makeup', for_player_id: 'far' })];
+  it('one plan by id; an old make-up plan is never returned, not even to the player it was for', async () => {
+    const rows = [version({ plan_id: 'mk-1', kind: 'makeup', for_player_id: 'me' })];
     const mine = client(missing, rows);
-    expect(((await readPlayerLive(mine.sb, { planId: 'mk-1' }, 'me')).data as unknown[]).length).toBe(1);
+    expect((await readPlayerLive(mine.sb, { planId: 'mk-1' }, 'me')).data).toEqual([]);
     expect(mine.reads[0]!.eq).toEqual({ is_live: true, plan_id: 'mk-1' });
-    const theirs = client(missing, rows);
-    expect((await readPlayerLive(theirs.sb, { planId: 'mk-2' }, 'me')).data).toEqual([]);
   });
   it('names a missing function only', () => {
     expect(['PGRST202', '42883'].every(isFunctionMissing)).toBe(true);

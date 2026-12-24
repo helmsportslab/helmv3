@@ -98,7 +98,7 @@ describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&tr
   // "Next up" opens Travel on the named trip (SPEC 5): it is the forest card at the top, a later trip as the next one.
   it('Travel opens on that trip, for a later trip as for the next one, and a rerender keeps it', () => {
     const view = render(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));
-    const focal = () => document.querySelector('.ch-hn-focal')!;
+    const focal = () => document.querySelector('.ch-ws-pass')!;
     expect(screen.getByRole('region', { name: 'Seahawk Intercollegiate' })).toBe(focal());
     expect(screen.getByRole('heading', { name: 'Later trips' }).closest('section')!.textContent).toContain('Carolina Fall Invitational');
     view.rerender(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));
@@ -110,5 +110,47 @@ describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&tr
     render(hub(PREVIEW_HUB_PLAYER, 'travel', null, 'not-here'));
     await screen.findAllByText('Carolina Fall Invitational');
     expect(scrolled).toHaveLength(0);
+  });
+});
+
+describe('messages-28 Team Hub · an announcement notification’s post', () => {
+  it('opens Announcements on the post the notification named, in full', () => {
+    const older = PREVIEW_HUB_PLAYER.announcements.rows[1]!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_PLAYER} writes={writes} initialTab="ann" viewerName="Maya Reyes" focusPost={older.id} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    const open = screen.getAllByRole('button', { name: older.title }).find((b) => b.classList.contains('ch-hn-op__open'))!;
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(scrolled.some((s) => s.el.contains(open))).toBe(true);
+  });
+
+  it('another post’s link while Announcements is already open opens that one too', async () => {
+    const [, first, second] = PREVIEW_HUB_PLAYER.announcements.rows;
+    const page = (focusPost: string) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_PLAYER} writes={writes} initialTab="ann" viewerName="Maya Reyes" focusPost={focusPost} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const key = (title: string) => screen.getAllByRole('button', { name: title }).find((b) => b.classList.contains('ch-hn-op__open'))!;
+    const { rerender } = render(page(first!.id));
+    expect(key(second!.title).getAttribute('aria-expanded')).toBe('false');
+    scrolled.length = 0;
+    rerender(page(second!.id));
+    await waitFor(() => expect(key(second!.title).getAttribute('aria-expanded')).toBe('true'));
+    expect(scrolled.some((s) => s.el.contains(key(second!.title)))).toBe(true);
+    // Folding it stays the reader's choice while the address is the same.
+    await userEvent.setup().click(key(second!.title));
+    rerender(page(second!.id));
+    expect(key(second!.title).getAttribute('aria-expanded')).toBe('false');
   });
 });

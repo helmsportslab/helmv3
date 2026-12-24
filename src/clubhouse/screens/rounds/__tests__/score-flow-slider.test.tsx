@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChReviewHole } from '../../../data/round-review-shape';
@@ -16,6 +18,26 @@ const draw = (over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
   const turning = turningStretch(flow(ROUND));
   return render(<ScoreFlow holes={ROUND} outScore={35} outToPar={-1} inScore={39} inToPar={3} selected={14} turning={turning} {...over} />);
 };
+
+describe('the band of a round that turned at the end (EAR-C22)', () => {
+  // Its words used to run over "In 39 · +3". RD-007 fix 4 prints them above the chart at every size, so nothing is left to overlap.
+  it('writes no words of its own in the chart, and starts under Out and In', () => {
+    const late = holes([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1]);
+    const turning = turningStretch(flow(late))!;
+    const { container } = draw({ holes: late, turning });
+    const words = [...container.querySelectorAll('svg text')];
+    expect(words.some((t) => t.textContent?.includes(turning.words))).toBe(false);
+    const ins = words.filter((t) => /^(Out|In)\b/.test(t.textContent ?? ''));
+    expect(ins).toHaveLength(2);
+    const top = Number(container.querySelector('.ch-rzband rect')!.getAttribute('y'));
+    for (const t of ins) expect(top - Number(t.getAttribute('y'))).toBeGreaterThanOrEqual(4);
+  });
+
+  it('says them above the chart', () => {
+    const review = readFileSync(join(__dirname, '../RoundReview.tsx'), 'utf8');
+    expect(review).toMatch(/\{turning\.words\}/);
+  });
+});
 
 describe('ScoreFlow is a slider over the holes (P-7, 7.2)', () => {
   it('names itself and speaks the picked hole', () => {

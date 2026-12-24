@@ -25,6 +25,3 @@ export function statInWords(label: string): string {
   const said = whole.replace(/\bavg\b/gi, 'average').replace(/\bGIR\b/g, 'greens in regulation');
   return /^.[a-z]/.test(said) ? lowerFirst(said) : said;
 }
-
-/** A strokes gained leg, whose label may be the leg's name alone ("Approach"). */
-export const legInWords = (label: string): string => statInWords(/^(?:sg|strokes gained)\b/i.test(label) ? label : `Strokes gained ${label}`);

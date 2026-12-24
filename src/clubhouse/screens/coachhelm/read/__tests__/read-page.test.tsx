@@ -12,6 +12,12 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard/coachhelm', useSearchParams: () => new URLSearchParams() }));
 const device = vi.hoisted(() => ({ phone: false }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => device.phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
+// The phone's bar is drawn in the shell's own slot, which this page alone doesn't have: keep what the page hands it.
+const phoneBar = vi.hoisted(() => ({ back: null as { label: string; onBack: () => void } | null }));
+vi.mock('../../../../shell/phone-chrome', async (orig) => ({
+  ...(await orig<typeof import('../../../../shell/phone-chrome')>()),
+  PhoneTop: (p: { back?: typeof phoneBar.back }) => ((phoneBar.back = p.back ?? null), null),
+}));
 vi.mock('../../../../shell/nav', async (orig) => ({ ...(await orig<typeof import('../../../../shell/nav')>()), rebuiltHref: (href: string) => href }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
 vi.mock('@/app/golf/actions/insights-feed', () => ({ dismissInsight: vi.fn(), reactivateInsight: vi.fn() }));
@@ -21,7 +27,7 @@ vi.mock('@/app/golf/actions/coachhelm-course-plan', () => ({ getCoursePlan: vi.f
 
 import { CH_TOAST_ACTION_MS, ToastProvider } from '../../../../ui/Toast';
 import { previewReadHead, previewReadView } from '../../../../preview/fixtures-coachhelm-read';
-import type { ChViewLoad, ChViewVoice } from '../../../../data/coachhelm-views-shape';
+import { COACH_MONDAY_BRIEF_HREF, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../../data/coachhelm-views-shape';
 import type { ChReadView } from '../../../../data/coachhelm-read-view-shape';
 import type { ChCoachHelmWrites } from '../../writes';
 import type { ChReadWrites } from '../actions';
@@ -58,7 +64,7 @@ const writesSpy = (over: Partial<ChCoachHelmWrites> = {}): ChCoachHelmWrites => 
 const readWritesSpy = (): ChReadWrites => ({ removeFocus: vi.fn(async () => ({ success: true })), recheck: vi.fn(async () => ({ success: true, insightsCreated: 1 })) });
 const lastRead = { writes: readWritesSpy() };
 
-function show(q: string, role: 'coach' | 'player', opts: { state?: string; load?: ChViewLoad<ChReadView>; writes?: ChCoachHelmWrites; over?: (v: ChReadView) => ChReadView; holdMs?: number } = {}) {
+function show(q: string, role: 'coach' | 'player', opts: { state?: string; load?: ChViewLoad<ChReadView>; writes?: ChCoachHelmWrites; over?: (v: ChReadView) => ChReadView; holdMs?: number; from?: ReadFrom } = {}) {
   const Wrap = ({ children }: { children: ReactNode }) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>{children}</ToastProvider>
@@ -69,7 +75,7 @@ function show(q: string, role: 'coach' | 'player', opts: { state?: string; load?
   const writes = opts.writes ?? writesSpy();
   const hrefOf = (id: string) => `/read/${id}`;
   lastRead.writes = readWritesSpy();
-  render(<ReadPage load={load} voice={role === 'coach' ? coachVoice(q) : PLAYER} writes={writes} playerWrites={{ accept: vi.fn(async () => ({ success: true })), decline: vi.fn(async () => ({ success: true })) }} readWrites={lastRead.writes} holdMs={opts.holdMs ?? 60} hrefOf={hrefOf} />, { wrapper: Wrap });
+  render(<ReadPage load={load} voice={role === 'coach' ? coachVoice(q) : PLAYER} writes={writes} playerWrites={{ accept: vi.fn(async () => ({ success: true })), decline: vi.fn(async () => ({ success: true })) }} readWrites={lastRead.writes} holdMs={opts.holdMs ?? 60} hrefOf={hrefOf} from={opts.from} />, { wrapper: Wrap });
   return writes;
 }
 const main = () => screen.getByRole('main');
@@ -587,5 +593,32 @@ describe('S8 the read’s extras that did not load', () => {
     const note = main().querySelector('[data-ch-code="CH-13949"]');
     expect(note?.textContent).toContain('Each hole’s score didn’t load');
     expect(note?.textContent).not.toContain('trend');
+  });
+});
+
+describe('CH-C23 a read opened from the Monday brief goes back to it', () => {
+  it('on a desk the link reads Monday brief and opens it; without the brief it is CoachHelm', () => {
+    show('penalties', 'coach', { from: 'monday-brief' });
+    expect(screen.getByRole('link', { name: 'Monday brief' }).getAttribute('href')).toBe(COACH_MONDAY_BRIEF_HREF);
+    cleanup();
+    show('penalties', 'coach');
+    expect(screen.queryByRole('link', { name: 'Monday brief' })).toBeNull();
+    expect(document.querySelector('[data-ctl="CTL-P013-223"]')?.textContent).toBe('CoachHelm');
+  });
+
+  it('on a phone the Back button does the same', () => {
+    device.phone = true;
+    show('penalties', 'coach', { from: 'monday-brief' });
+    expect(phoneBar.back?.label).toBe('Monday brief');
+    phoneBar.back?.onBack();
+    expect(router.push).toHaveBeenCalledWith(COACH_MONDAY_BRIEF_HREF);
+  });
+
+  it('a read that is gone still opens that player’s reads, and a player is never sent to the brief', () => {
+    show('penalties', 'coach', { state: 'gone', from: 'monday-brief' });
+    expect(screen.getByRole('link', { name: 'Open Eli’s reads' }).getAttribute('href')).toContain('player=pl-eli');
+    cleanup();
+    show('penalties', 'player', { from: 'monday-brief' });
+    expect(screen.queryByRole('link', { name: 'Monday brief' })).toBeNull();
   });
 });

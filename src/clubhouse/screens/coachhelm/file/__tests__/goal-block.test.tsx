@@ -43,4 +43,11 @@ describe('GoalBlock · better is up (CH-07)', () => {
     const { container } = render(<PlanCard plan={plan(goal(true, [1.2, 1.3, 0.9], 0.5))} lens="coach" first="Ava" />);
     expect(container.querySelector('.goal')!.textContent).toContain('No clear change');
   });
+
+  it('CH-C49 every word stands outside the drawing, so nothing stretches with the card or lands on the line', () => {
+    const { container } = render(<PlanCard plan={plan(goal(true, [1.2, 1.0, 0.8], 0.5))} lens="coach" first="Ava" />);
+    expect(container.querySelectorAll('.goal svg text')).toHaveLength(0);
+    expect(container.querySelector('.goal__k')!.textContent).toBe('Goal 0.5');
+    expect(container.querySelector('.goal__d')!.textContent).toMatch(/Oct 1 · 1\.2.*Oct 3 · 0\.8/);
+  });
 });

@@ -18,6 +18,8 @@ Held items:     the list's head, count, matching letters, rise and closing fade
   them. The list is measured again when the keyboard's height changes, stops
   under the title bar, and takes up to 292px. The scroll key steps out while it
   is open.
+- This is the list a typed @ opens. The phone's @ key opens the sheet from
+  RD-010, so its short wait for a keyboard is gone.
 - A tapped stat writes "Ask about …" with the stat said in words
   (`studio/ask-words.ts`). Cards keep their own labels.
 

@@ -14,18 +14,12 @@ export interface TurnIslandProps {
   /** Said in place of the work while the turn is live and this browser is not hearing it; null while it is. */
   instead?: string | null;
   open: boolean;
-  /** Every step, not only the latest few (the coach opened the list by hand). */
-  all?: boolean;
-  /** When the question was sent (performance.now), for the wait's clock; null when this browser did not watch it. */
-  since?: number | null;
   onToggle: () => void;
-  /** The coach asked for the folded steps. */
-  onShowAll?: () => void;
   onOpenStep?: (ref: string, label: string) => void;
 }
 
 /**
- * How CoachHelm's steps show in the thread while it works: a status line over a short list (`TurnWork`). Every row is one of
+ * How CoachHelm's steps show in the thread while it works: one status line, and its steps once the answer is there (`TurnWork`). Every row is one of
  * the engine's own events (`island/model.ts`). When the answer's first words arrive, or the work finishes, it folds to one line.
  */
 export function TurnIsland(props: TurnIslandProps) {

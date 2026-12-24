@@ -1,5 +1,5 @@
 import { TERMS } from '../lib/glossary';
-import { clockText, type LiveRoundType, type LiveSort } from './model';
+import { clockText, type LiveRoundType, type LiveShare, type LiveSort } from './model';
 import { LIVE_SHARE_FAILURE_COPY } from '@/lib/golf/live-share-copy';
 
 /**
@@ -77,6 +77,9 @@ export const SHARE_COPY = {
   ...LIVE_SHARE_FAILURE_COPY,
   /** CH-16684 */
   notLiveNote: 'Not live keeps this round off live views. Your team can still open it in Rounds.',
+  /** CH-16689: the round opened, but the level setup showed couldn't be set on it. */
+  startFailed: 'Couldn’t set who sees this round live',
+  startHint: (level: LiveShare) => `You chose ${SHARE_LABEL[level]}. Try again, or tap Exit, then Sharing.`,
 } as const;
 
 /** The player's own cards (slices 1 and 4). */

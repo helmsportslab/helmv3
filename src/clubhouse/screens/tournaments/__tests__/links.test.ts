@@ -66,6 +66,15 @@ describe('link confidence levels', () => {
 });
 
 describe('suggestLinks', () => {
+  it('never suggests a nine for an eighteen-hole event, nor as another choice, and the other way round', () => {
+    const [nine] = suggestLinks([cand({ holes: 9 })], OAKMONT.map((e) => ({ ...e, holes: 18 })));
+    expect(nine).toMatchObject({ match: null, alternatives: [] });
+    const [full] = suggestLinks([cand({ holes: 18 })], OAKMONT.map((e) => ({ ...e, holes: 9 })));
+    expect(full!.match).toBeNull();
+    const [fits] = suggestLinks([cand({ holes: 9 })], OAKMONT.map((e) => ({ ...e, holes: 9 })));
+    expect(fits!.match?.confidence).toBe('high');
+  });
+
   it('suggests the High match and lists the rest as alternatives', () => {
     const [s] = suggestLinks([cand()], OAKMONT);
     expect(s?.match).toMatchObject({ confidence: 'high', days: 0, eventRound: { roundEventId: 'oak-r3' } });

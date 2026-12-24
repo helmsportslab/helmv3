@@ -92,7 +92,7 @@ export function RosterPeek({
 }
 
 /** The lane's figure that takes a gain or loss colour (06 7.12). */
-const SG_FIGURE = 'SG / round';
+const SG_FIGURE = 'Strokes gained';
 /** Under this many rounds there is no line to draw (the rows' bars hold the same floor). */
 const PEEK_LINE_FLOOR = 3;
 
@@ -116,7 +116,7 @@ function PeekBody({
 }) {
   // F-0005: strokes gained reads the last ten rounds, which can start before the season "Rounds" counts; it names its window.
   const figs: Array<[string, string, (string | null)?]> = [
-    ['Scoring avg', formatFixed(p.avg)],
+    ['Scoring average', formatFixed(p.avg)],
     ['Handicap', formatHcp(p.handicap)],
     [SG_FIGURE, p.sgPerRound == null ? NO_DATA : formatSigned(p.sgPerRound), p.sgPerRound == null ? null : sgWindowLine(p.sgWindow)],
     ['Rounds', String(roundsPlayed(p))],
@@ -171,6 +171,7 @@ function PeekBody({
           <div key={l}>
             <dt>{l}</dt>
             <dd className={'ch-num' + (l === SG_FIGURE ? ' ' + changeTone(p.sgPerRound, false, 1) : '')}>{v}</dd>
+            {l === SG_FIGURE && <dd className="ch-rs-peek__f">a round</dd>}
             {/* S10 (owner decision 2 Dec): the measured-rounds read failed, so the figure's basis is unknown. Words in the caption's
                 size, as Stats says it: a badge does not fit the panel's quarter-width column. */}
             {l === SG_FIGURE && p.sgPerRound != null && sgBasisUnknown && <dd className="ch-rs-peek__f">SG basis unknown</dd>}
@@ -183,6 +184,14 @@ function PeekBody({
         ) : (
           <p className="ch-rs-peek__early">{p.trend.length > 0 ? 'Early read. Form shows at three rounds.' : 'No 18-hole rounds yet this season.'}</p>
         ))}
+      {/* practice-49: attendance was taken and shown nowhere; the phone profile has it under About. */}
+      {p.practices === null && <p className="ch-rs-peek__early">Practice attendance didn’t load.</p>}
+      {p.practices && p.practices.taken > 0 && (
+        <p className="ch-rs-peek__early ch-num">
+          {`Came to ${p.practices.attended} of ${p.practices.taken} practices this season.`}
+          {p.practices.missed.length > 0 && ` Missed ${p.practices.missed.join(', ')}.`}
+        </p>
+      )}
       {/* The rest lives on the full profile (06 7.12: identity, buttons, four figures, chart, the link). */}
 
       {profileHref && (

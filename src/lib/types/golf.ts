@@ -156,10 +156,12 @@ export interface ShotRecord {
    */
   lieAfterRecovery?: boolean;
   /**
-   * On a water / unplayable penalty row: the stroke just before it was written by the same Penalty tap (`buildDroppedStroke`), so
-   * one Undo lifts both. Kept on the device only; the server does not store it.
+   * On a penalty row: whether the stroke just before it was written by the same Penalty tap (`confirmPenalty`), so one Undo lifts
+   * both. False when the player had entered that shot and the two rows alone would not show it (`buildPenaltyShot`), when only a
+   * later edit makes the two look like one entry (`keepEnteredShots`), and once the row before it was deleted by hand
+   * (`relinkAfterDelete`): the one there now is another shot. Absent otherwise, and after a reload: `golf_shots` has no column for it.
    */
-  strokeAdded?: true;
+  strokeAdded?: boolean;
 }
 
 /**

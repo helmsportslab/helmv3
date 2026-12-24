@@ -28,6 +28,9 @@ export interface FakeDb {
   client: unknown;
 }
 
+/** The most rows PostgREST gives for one request, whatever was asked for. */
+const ROW_CAP = 1000;
+
 const UNIQUE: Record<string, string[]> = {
   golf_coachhelm_chat_conversations: ['id'],
   golf_coachhelm_chat_messages: ['conversation_id', 'role', 'client_turn_id'],
@@ -35,6 +38,7 @@ const UNIQUE: Record<string, string[]> = {
 };
 
 let seq = 0;
+let pageReads = 0;
 const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, '0')}`;
 
 /** A PostgREST-shaped query builder over arrays. Only what the chat code calls. */
@@ -63,8 +67,10 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
     let payload: Row = {};
     let columns: string[] = [];
     let upsertOpts: { onConflict?: string; ignoreDuplicates?: boolean } = {};
-    let order: { column: string; ascending: boolean } | null = null;
+    const orders: { column: string; ascending: boolean }[] = [];
     let limit: number | null = null;
+    let offset = 0;
+    let paged = false;
     let returning = false;
 
     const run = (): { data: Row[] | null; error: { code: string; message: string } | null } => {
@@ -74,11 +80,18 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
       const match = () => rows.filter((r) => filters.every((f) => f(r)));
       if (op === 'select') {
         let out = match();
-        if (order) {
-          const { column, ascending } = order;
-          out = [...out].sort((a, b) => (String(a[column]) < String(b[column]) ? -1 : 1) * (ascending ? 1 : -1));
+        if (orders.length > 0) {
+          // Rows that tie on every column asked for come in any order, and Postgres may change it between two pages of one read.
+          const ties = orders.some((o) => !o.ascending) !== (paged && (pageReads += 1) % 2 === 0) ? 1 : -1;
+          const place = new Map(out.map((r, i) => [r, i]));
+          out = [...out].sort((a, b) => {
+            for (const { column, ascending } of orders) {
+              if (String(a[column]) !== String(b[column])) return (String(a[column]) < String(b[column]) ? -1 : 1) * (ascending ? 1 : -1);
+            }
+            return (place.get(b)! - place.get(a)!) * ties;
+          });
         }
-        return { data: limit == null ? out : out.slice(0, limit), error: null };
+        return { data: out.slice(offset, offset + Math.min(limit ?? ROW_CAP, ROW_CAP)), error: null };
       }
       if (op === 'insert' || op === 'upsert') {
         // The ledger's CHECK on `task`, as it stands without the held migration.
@@ -161,7 +174,13 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
         return builder;
       },
       order(column: string, options: { ascending?: boolean } = {}) {
-        order = { column, ascending: options.ascending ?? true };
+        orders.push({ column, ascending: options.ascending ?? true });
+        return builder;
+      },
+      range(first: number, last: number) {
+        offset = first;
+        paged = true;
+        limit = last - first + 1;
         return builder;
       },
       limit(n: number) {

@@ -17,6 +17,11 @@ import { describe, expect, it } from 'vitest';
  * nothing grainy ("make it so it's not grainy"), so the ivory light no longer paints a soft gradient that bands. The
  * night page is option A's #101411. The paint keeps its layers; the light layers are flat.
  */
+/*
+ * RD-011 "Low sun" (G2), newer than the 17 Dec ivory: the page is lit from the top left, from a near-white down to
+ * #c9c2b1, with the same #101411 at night under a soft lamp. The cards stay #fefdf9. Bars that must be solid take the
+ * light at the page's head, and pop-up sheets keep the old ivory.
+ */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
 const shell = postcss.parse(read('shell.css'));
@@ -71,17 +76,17 @@ const pageBackgrounds = () => {
 const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
-describe('the page: ivory light over a deeper linen', () => {
-  it('--ch-workspace is the light ivory, #fbf9f4 by day and #101411 at night (Nick, 17 Dec 2026)', () => {
+describe('the page: the low sun over its deepest stone', () => {
+  it('--ch-workspace is the page\u2019s darkest stone by day, #101411 at night (RD-011)', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#fbf9f4', dark: false },
+      { value: '#c9c2b1', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
 
-  it('--ch-bg-page is the same ivory by day and the same #101411 at night', () => {
+  it('--ch-bg-page is the same stone by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#fbf9f4', dark: false },
+      { value: '#c9c2b1', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
@@ -99,8 +104,11 @@ describe('the page: ivory light over a deeper linen', () => {
     });
   });
 
-  it('the light and the paper tint are flat in both themes, so the page has no soft gradient to band (17 Dec 2026)', () => {
-    expect(values('--ch-light-canvas').map((v) => v.value)).toEqual(['linear-gradient(transparent, transparent)', 'linear-gradient(transparent, transparent)']);
+  it('the light is one smooth fall from the top left in both themes, and the paper tint stays clear (RD-011)', () => {
+    expect(values('--ch-light-canvas').map((v) => v.value.replace(/\s+/g, ' '))).toEqual([
+      'radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%)',
+      'radial-gradient(130% 760px at 0% 0%, #1b211c 0%, rgb(16 20 17 / 0) 100%)',
+    ]);
     expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
   });
 
@@ -117,10 +125,11 @@ describe('the page: ivory light over a deeper linen', () => {
     expect(last(/\.ch-app$/)).toBe('var(--ch-light-paper), var(--ch-workspace)');
   });
 
-  it('the desktop canvas paints the light, a sidebar bleed, the paper and the linen, scrolling with the page, under a mist', () => {
+  it('the desktop canvas paints a sidebar bleed, the light, the paper and the stone, scrolling with the page, under a mist', () => {
     const canvas = pageBackgrounds().filter((b) => DESKTOP.test(b.media) && /\.ch-canvas$/.test(b.selector)).at(-1)?.value ?? '';
-    expect(canvas.startsWith('var(--ch-light-canvas) local, linear-gradient(90deg,'), canvas).toBe(true);
-    expect(canvas.endsWith(') local, var(--ch-light-paper), var(--ch-workspace)'), canvas).toBe(true);
+    // The light is opaque, so the sidebar's bleed is painted above it.
+    expect(canvas.startsWith('linear-gradient(90deg,'), canvas).toBe(true);
+    expect(canvas.endsWith(') local, var(--ch-light-canvas) local, var(--ch-light-paper), var(--ch-workspace)'), canvas).toBe(true);
     let mist = 0;
     shell.walkRules(/\.ch-canvas::before$/, () => {
       mist++;
@@ -149,8 +158,8 @@ describe('the page: ivory light over a deeper linen', () => {
   });
 });
 
-describe('cream cards on the ivory page, never white', () => {
-  it('the card is a slightly whiter cream #fefdf9 than the #fbf9f4 page by day (Nick, 17 Dec 2026)', () => {
+describe('cream cards on the stone page, never white', () => {
+  it('the card is the cream #fefdf9 by day, lighter than the page (Nick, 17 and 24 Dec 2026; RD-011)', () => {
     expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
     expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
     expect(luminance(resolve('--ch-card-bg', false))).toBeGreaterThan(luminance(resolve('--ch-workspace', false)));
@@ -161,7 +170,7 @@ describe('cream cards on the ivory page, never white', () => {
     expect(resolve('--ch-well-bg-flat', false)).toBe('#f1ede2');
   });
 
-  it.each(['--ch-card-bg', '--ch-bg-surface', '--ch-bg-elevated', '--ch-sheet-bg', '--ch-chart-paper', '--ch-bubble-theirs-bg', '--ch-raised-bg', '--ch-ivory-0', '--ch-ivory-25', '--ch-ivory-50'])(
+  it.each(['--ch-card-bg', '--ch-bg-surface', '--ch-bg-elevated', '--ch-sheet-bg', '--ch-chart-paper', '--ch-bubble-theirs-bg', '--ch-raised-bg', '--ch-ivory-0', '--ch-ivory-25', '--ch-ivory-50', '--ch-fsheet-bg', '--ch-page-top', '--ch-field-bg'])(
     '%s is cream, never white, by day (blue channel at least 4 under red, so it keeps its warmth)',
     (name) => {
       const hex = resolve(name, false);
@@ -172,8 +181,8 @@ describe('cream cards on the ivory page, never white', () => {
     },
   );
 
-  it('at night the card is #212722 and lifts off the page', () => {
-    expect(resolve('--ch-card-bg', true)).toBe('#212722');
+  it('at night the card is #2f3530 and lifts off the page', () => {
+    expect(resolve('--ch-card-bg', true)).toBe('#2f3530');
     expect(ratio(resolve('--ch-card-bg', true), resolve('--ch-workspace', true))).toBeGreaterThan(1.1);
   });
 });

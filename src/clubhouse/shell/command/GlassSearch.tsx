@@ -12,6 +12,7 @@ import { Avatar } from '../../ui/Avatar';
 import { HelmGlyph } from '../../ui/HelmGlyph';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { Spinner } from '../../ui/Spinner';
 import { buildCommands, nearestSection, shellActions, type ChCmdGroup, type ChCommand, type ChPaletteEvent, type ChPerson, type ChRecent } from './commands';
 import type { ChSearchPlace } from './palette-open';
 import { rankCommands } from './rank';
@@ -271,7 +272,7 @@ function GlassBody({
           <Command.Group
             heading={
               <>
-                People <span className="ch-gl-busy" aria-hidden="true" />
+                People <Spinner size="sm" tone="current" className="ch-gl-busy" />
               </>
             }
           >

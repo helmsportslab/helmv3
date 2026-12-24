@@ -2,20 +2,17 @@
 
 import { BellOff, BookOpen, Moon, RotateCcw, Smartphone } from 'lucide-react';
 import { useState } from 'react';
-import { DELIVERY_NOTIFICATION_GROUPS } from '@/lib/coachhelm/v3/notifications/types';
+import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { channelsFor, DEFAULT_CHANNELS, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
+import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
 import { haptic } from '../../lib/haptics';
-import { useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
+import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
 import { useHoldDuringClass } from './hold-during-class';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
-
-/** Recruiting and profile-view emails don't apply to GolfHelm coaches or players (as in the current app). */
-export const DELIVERY_GROUPS = DELIVERY_NOTIFICATION_GROUPS.filter((g) => g.id !== 'pipeline' && g.id !== 'profile_views');
 
 /** Notifications' reads that failed, for its one section notice (shared with NotificationsPhone). */
 export const notificationReadsFailed = (data: ChSettingsData) =>
@@ -33,12 +30,12 @@ export function NotificationsSection({ data, writes, device }: { data: ChSetting
       {data.delivery.error ? (
         <ReadFailed what="Your email and push settings" code="CH-8202" onRetry={writes.refresh} title="Email and push" description="Which updates reach you, and how. Changes save as you make them." covered={covered} />
       ) : (
-        <DeliveryCard prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
+        <DeliveryCard role={data.role} noPhone={data.phoneSetUp === false} prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
       )}
       <HoldCard data={data} />
       {data.playerRouting &&
         (data.playerRouting.error ? (
-          <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. These are separate from email and push above." covered={covered} />
+          <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you." covered={covered} />
         ) : (
           <RoutingCard initial={data.playerRouting.value} writes={writes} emailPaused={data.emailPaused} />
         ))}
@@ -63,12 +60,17 @@ function HoldCard({ data }: { data: ChSettingsData }) {
 }
 
 function DeliveryCard({
+  role,
+  noPhone,
   prefs,
   writes,
   device,
   digest,
   emailPaused,
 }: {
+  role: ChSettingsData['role'];
+  /** Push goes to the phones signed in to the app, and this account has none (null when that could not be read: say nothing). */
+  noPhone: boolean;
   prefs: Record<string, boolean>;
   writes: ChSettingsWrites;
   device: ChDevice;
@@ -76,6 +78,8 @@ function DeliveryCard({
   emailPaused: boolean;
 }) {
   const { p, dg, quiet, pending, saved, flip, flipDigest } = useDelivery(prefs, digest, writes);
+  const groups = noticeRowsFor(role);
+  const lead = `Which updates reach you, and how. Changes save as you make them.${role === 'coach' ? ` ${BELL_ONLY_FOR_COACH}` : ''}`;
   const push = device.push;
   const native = device.nativePush;
   const onDevice = push.status === 'subscribed';
@@ -89,10 +93,10 @@ function DeliveryCard({
       description={
         emailPaused ? (
           <>
-            Which updates reach you, and how. Changes save as you make them. <EmailPaused />
+            {lead} <EmailPaused />
           </>
         ) : (
-          'Which updates reach you, and how. Changes save as you make them.'
+          lead
         )
       }
     >
@@ -104,15 +108,21 @@ function DeliveryCard({
         <Row
           label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
           help={
-            native.status === 'granted'
-              ? 'On. Turn it off in iOS Settings.'
-              : native.status === 'denied'
-                ? 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.'
-                : 'Lets GolfHelm send notifications to this iPhone.'
+            native.status === 'granted' ? `${nativePushWords(native).value}. ${nativePushWords(native).help}` : nativePushWords(native).help
           }
         >
           {native.status === 'granted' || native.status === 'denied' ? (
             <span className="ch-set-pair" data-ch-code="CH-8903">
+              {native.status === 'granted' && native.connection === 'failed' && (
+                <Button data-ctl="CTL-P008-130" size="sm" onClick={() => void native.retry()}>
+                  Try again
+                </Button>
+              )}
+              {native.status === 'granted' && native.connection === 'connected' && push.test && (
+                <Button data-ctl="CTL-P008-131" size="sm" busy={test.busy} onClick={() => void test.run()}>
+                  {test.busy ? 'Sending…' : 'Send a test'}
+                </Button>
+              )}
               {native.openSettings && (
                 <Button data-ctl="CTL-P008-018" size="sm" onClick={native.openSettings}>
                   Open iOS Settings
@@ -149,22 +159,30 @@ function DeliveryCard({
           {/* P008 #4: with push off here, the column still saves for other devices, and says so. */}
           <span role="columnheader">
             Push
-            {(native ? native.status !== 'granted' : push.status !== 'unsupported' && !onDevice) && <> <em className="ch-set-matrix__note">Off on this device</em></>}
+            {noPhone && native?.status !== 'granted' ? (
+              <> <em className="ch-set-matrix__note">No phone set up yet</em></>
+            ) : (
+              (native ? nativePushOff(native) : push.status !== 'unsupported' && !onDevice) && <> <em className="ch-set-matrix__note">Off on this device</em></>
+            )}
           </span>
         </div>
-        {DELIVERY_GROUPS.map((g) => {
+        {groups.map((g) => {
           const silenced = quiet && !g.quietExempt;
           return (
             <div key={g.id} className={'ch-set-matrix__row' + (silenced ? ' is-dim' : '')} role="row">
               <span role="rowheader" className="ch-set-matrix__what">
                 <span className="ch-set-row__top">
                   <b>{g.label}</b>
-                  <SavedMark show={saved.has(g.emailKey) || (!!g.pushKey && saved.has(g.pushKey))} />
+                  <SavedMark show={(!!g.emailKey && saved.has(g.emailKey)) || (!!g.pushKey && saved.has(g.pushKey))} />
                 </span>
                 <span>{silenced ? 'Paused by quiet mode' : g.description}</span>
               </span>
               <span role="cell">
-                <SettingSwitch label={`${g.label} by email`} hideLabel checked={!!p[g.emailKey]} disabled={silenced || emailPaused} busy={pending.has(g.emailKey)} onChange={flip(g.emailKey, `${g.label.toLowerCase()} email`)} />
+                {g.emailKey ? (
+                  <SettingSwitch label={`${g.label} by email`} hideLabel checked={!!p[g.emailKey]} disabled={silenced || emailPaused} busy={pending.has(g.emailKey)} onChange={flip(g.emailKey, `${g.label.toLowerCase()} email`)} />
+                ) : (
+                  <span className="ch-set-na">Push only</span>
+                )}
               </span>
               <span role="cell">
                 {g.pushKey ? (
@@ -208,7 +226,6 @@ const CHANNELS: Array<{ key: keyof ChannelPref; label: string }> = [
 function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: PrefsByCategory; quiet: boolean }; writes: ChSettingsWrites; emailPaused: boolean }) {
   const { prefs, quiet, pending, saved, bulkBusy, cellBusy, all, setCell, bulk, flipQuiet } = useRouting(initial, writes);
   const [confirmReset, setConfirmReset] = useState(false);
-  const muted = (ch: 'push' | 'email') => Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
 
   return (
     <Card
@@ -217,18 +234,18 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
       description={
         emailPaused ? (
           <>
-            Round reviews, goals and insights from CoachHelm. These are separate from email and push above. <EmailPaused />
+            Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you. <EmailPaused />
           </>
         ) : (
-          'Round reviews, goals and insights from CoachHelm. These are separate from email and push above.'
+          'Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you.'
         )
       }
       aside={
         <div className="ch-set-bulk">
-          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(muted('push'), "Couldn’t mute push")}>
+          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(mutedPrefs(prefs, all, 'push'), "Couldn’t mute push")}>
             Mute push
           </Button>
-          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(muted('email'), "Couldn’t mute email")}>
+          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(mutedPrefs(prefs, all, 'email'), "Couldn’t mute email")}>
             Mute email
           </Button>
           <Button data-ctl="CTL-P008-022" size="sm" variant="ghost" leftIcon={RotateCcw} disabled={bulkBusy || cellBusy} onClick={() => setConfirmReset(true)}>
@@ -296,8 +313,8 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         code="CH-8504"
         onClose={() => setConfirmReset(false)}
         icon={RotateCcw}
-        title="Reset CoachHelm updates?"
-        description="Every update goes back to in app only, with push and email off."
+        title={RESET_UPDATES.title}
+        description={RESET_UPDATES.body}
         footer={
           <>
             <Button data-ctl="CTL-P008-023" variant="secondary" onClick={() => setConfirmReset(false)}>
@@ -309,10 +326,10 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
                 // The confirmed reset: its warning plays now, not as the question opened (Article XX).
                 haptic('warning');
                 setConfirmReset(false);
-                void bulk(Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory, "Couldn’t reset your updates");
+                void bulk(resetPrefs(all), "Couldn’t reset your updates");
               }}
             >
-              Reset to defaults
+              {RESET_UPDATES.action}
             </Button>
           </>
         }

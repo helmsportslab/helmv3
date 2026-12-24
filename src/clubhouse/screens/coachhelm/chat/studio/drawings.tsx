@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { haptic } from '../../../../lib/haptics';
 import { useChartWidth } from '../../../../ui/charts/use-chart-width';
 import { fewCount, fewKey } from '../../../../lib/few-sample';
 import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
@@ -9,7 +10,7 @@ import { ChartTable } from '../../../../ui/charts/ChartTable';
 import { linePath, lineY } from '../../../../ui/charts/Line';
 import { sampleSd } from '../../../../lib/stats-signal';
 import { AskKey, type AskTarget } from './ask';
-import { askAboutWords, legInWords } from './ask-words';
+import { askAboutWords } from './ask-words';
 import type { StudioLeg } from './types';
 
 /**
@@ -65,6 +66,13 @@ export function onTheHole(legs: readonly StudioLeg[]): Array<{ at: Station; leg:
     placed.set(at, leg);
   }
   return ORDER.flatMap((at) => (placed.has(at) ? [{ at, leg: placed.get(at)! }] : []));
+}
+
+/** The question a leg's key types: "Ask about strokes gained around the green, −0.4". Its label can already say strokes gained, or its short form; the question says it once. */
+export function legQuestion(leg: Pick<StudioLeg, 'key' | 'label' | 'display'>): string {
+  const at = stationOf(leg);
+  const part = at ? STATION_NAME[at].join(' ') : leg.label.replace(/^\s*(?:strokes gained|sg)\b[\s:·,-]*/i, '');
+  return askAboutWords(`strokes gained${part ? ` ${part.toLowerCase()}` : ''}, ${leg.display}`);
 }
 
 /** The names end here; the soundings start under it. */
@@ -156,7 +164,7 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
       <ul className="ch-aks-hole__keys">
         {placed.map(({ at, leg }) => (
           <li key={at} style={{ left: `${((STATIONS[at].x + 2) / 322) * 100}%` }}>
-            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={askAboutWords(`${legInWords(leg.label)}, ${leg.display}`)}>
+            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={legQuestion(leg)}>
               <span className="ch-sr-only">{legSaid(leg)}</span>
             </AskKey>
           </li>
@@ -175,7 +183,7 @@ const DEFAULT_W = 318;
 const LEFT = 40;
 const TOP = 30;
 /** The rules' own depth, and the room under them for the dates. Paper across a desktop card is deeper, or the same rounds would read as a flat line. */
-const plotDepth = (W: number) => (W >= 520 ? 136 : 96);
+const plotDepth = (W: number) => (W >= 520 ? 176 : 154);
 const FOOT = 38;
 
 /** The finest round step that rules the span in seven lines or fewer, and the rules the span runs between. */
@@ -245,6 +253,7 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   const n = values.length;
   const [box, W] = useChartWidth(DEFAULT_W, { min: 240, max: 960 });
   const [at, setAt] = useState<number | null>(null);
+  const ticked = useRef<number | null>(null);
   if (n === 0) return null;
   const down = block.goodDirection === 'down';
   const thin = block.points.filter((p) => p.few).length;
@@ -290,10 +299,14 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   const lastAbove = y(values[last - 1]!) >= y(values[last]!);
   // The dates between the first and the last: every round's where each has the room, else the middle one's on wide paper.
   const between = n > 2 && (right - LEFT) / last >= 84 ? values.map((_, i) => i).slice(1, -1) : W >= 440 && n >= 5 ? [Math.round(last / 2)] : [];
-  const point = (clientX: number, el: Element) => {
+  const point = (clientX: number, el: Element, pointerType: string) => {
     const r = el.getBoundingClientRect();
     if (!(r.width > 0)) return;
-    setAt(roundAt(((clientX - r.left) / r.width) * W, LEFT, right, n));
+    const next = roundAt(((clientX - r.left) / r.width) * W, LEFT, right, n);
+    // A finger scrubbing ticks once at each new point (RD-010, haptics); a mouse never does.
+    if (pointerType !== 'mouse' && next !== ticked.current) haptic('select');
+    ticked.current = next;
+    setAt(next);
   };
   const inspected = at === null ? null : block.points[at] ?? null;
   const rate = block.unit === 'percent';
@@ -324,7 +337,7 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           {block.points.map((p, i) =>
             // A long run keeps its line and its newest round; a point for every round would be a second, dotted line.
             n > 24 && i !== last && i !== at ? null : (
-              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (p.few ? ' is-few' : '') + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === last || i === at ? 4.5 : p.few ? 3.5 : 4}>
+              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (p.few ? ' is-few' : '') + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === at ? 4.5 : 4}>
                 <title>{`${p.label}: ${fmt(p.value)}${p.few ? `, ${countOf(i)}` : ''}`}</title>
               </circle>
             ),
@@ -368,9 +381,9 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           aria-valuemax={n}
           aria-valuenow={(at ?? last) + 1}
           aria-valuetext={`${block.points[at ?? last]!.label}: ${fmt(values[at ?? last]!)}${isThin(at ?? last) ? `, ${countOf(at ?? last)}` : ''}`}
-          onPointerDown={(e) => point(e.clientX, e.currentTarget)}
+          onPointerDown={(e) => point(e.clientX, e.currentTarget, e.pointerType)}
           onPointerMove={(e) => {
-            if (e.pointerType === 'mouse' || e.buttons > 0) point(e.clientX, e.currentTarget);
+            if (e.pointerType === 'mouse' || e.buttons > 0) point(e.clientX, e.currentTarget, e.pointerType);
           }}
           onPointerLeave={(e) => {
             if (e.pointerType === 'mouse') setAt(null);

@@ -124,7 +124,10 @@ feature card, its byline, menu, Got it (an ivory key) and reads bar kept in
 the on-green inks. A trip is an entry on its double rule with its facts between
 two hairlines like the kit's figure row and its plan under them; a later trip is
 a row. Announcements are entries ruled apart under the composer line, and the
-drop zone keeps its dashed material. Rows that go somewhere press with the
+drop zone keeps its dashed material. (Since RD-003 PR 3, 24 Dec 2026, the six
+workspaces draw their own layouts from the Build Doc's "Workspaces" section:
+there is no drop zone or composer line, and an empty workspace is a card.)
+Rows that go somewhere press with the
 Ledger's tint and never scale. Tab empties sit flush at the panel's edge with no
 card; with more than one read failed, the page says so once under its head with
 one Try again (the shell's CH-1209) and each section keeps only its title.

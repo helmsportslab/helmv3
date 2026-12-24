@@ -27,7 +27,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Swap } from '../../ui/Swap';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { EmptyState } from '../../ui/States';
+import { EmptyState, SkelLine } from '../../ui/States';
 import { TeeSwatch, TYPE_LABEL } from './parts';
 import { kickerDay } from './labels';
 import { approachFinish, costliest, flow, headline, puttSplit, teeMisses, turningStretch } from './round-insights';
@@ -47,6 +47,7 @@ import { useJustSubmitted } from './card/just-submitted';
 import { RoundCard } from './card/RoundCard';
 import { useRoundRecap } from './use-round-recap';
 import { useCoachHelmReview } from './use-coachhelm-review';
+import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { openedFromLibrary } from './return-state';
 import { SideScroll } from '../../ui/SideScroll';
 import { rebuiltHref } from '../../shell/nav';
@@ -61,9 +62,9 @@ const pct = (hit: number, of: number) => `${Math.round((hit / of) * 100)}%`;
 /** A coach is looking at a player's round. The loader says so outright; a name alone also means it, for a review built without it (a fixture). */
 export const isCoachView = (r: ChRoundReview) => r.coachView ?? r.playerName != null;
 
-/** Where "back" goes: the player's Rounds, or for a coach, that player's rounds on Stats (D-53). */
+/** Where "back" goes: the player's Rounds, or for a coach, that player's rounds on Stats (D-53); a player who left is not on Stats, so theirs goes to Rounds. */
 export function reviewBack(r: ChRoundReview): { label: string; href: string } {
-  return isCoachView(r) ? { label: r.playerName ?? 'Stats', href: `/golf/dashboard/stats?player=${r.playerId}&tab=rounds` } : { label: 'Rounds', href: '/golf/dashboard/rounds' };
+  return isCoachView(r) && !r.playerFormer ? { label: r.playerName ?? 'Stats', href: `/golf/dashboard/stats?player=${r.playerId}&tab=rounds` } : { label: 'Rounds', href: '/golf/dashboard/rounds' };
 }
 
 /** CH-11216: what the review's supporting reads (the tee, the coach's read of the player's name) left out, in words. */
@@ -457,9 +458,20 @@ function RoundDebrief({ debrief: d }: { debrief: ChDebrief }) {
   );
 }
 
+/**
+ * What the other round drawn as the best here is to this one (RND-C26): it leaves this round out, so when this round beat or tied it
+ * the words say so instead of naming a best that isn't.
+ */
+export function bestHereWord(best: { score: number; earlier: boolean }, score: number | null): string {
+  if (score == null || score > best.score) return 'Best here';
+  if (score === best.score) return 'Equals best here';
+  return best.earlier ? 'Previous best' : 'Next best here';
+}
+
 export function RoundReview({
   review: given,
   history: historyIn,
+  debrief: debriefIn,
   typeEdit = null,
   initialHole = null,
   fromRounds = false,
@@ -468,6 +480,8 @@ export function RoundReview({
   review: ChRoundReview;
   /** P-7 stage 3, streamed by the server after the review (it never rejects); a fixture puts it in `review.history` instead. */
   history?: PromiseLike<ChReviewHistory | null>;
+  /** CoachHelm's debrief, streamed the same way (RND-C28); a fixture puts it in `review.debrief` instead. */
+  debrief?: PromiseLike<ChDebrief | null>;
   typeEdit?: ChReviewTypeEdit | null;
   /** P-7: `?hole=`, a hole to open on. */ initialHole?: number | null;
   /** `?from=rounds`, Team rounds' own link: the server knows where Back goes, so it is right on the first paint and after a reload. */
@@ -488,7 +502,26 @@ export function RoundReview({
       live = false;
     };
   }, [historyIn]);
-  const review = useMemo(() => (streamed && streamed.from === historyIn ? { ...given, history: streamed.history } : given), [given, streamed, historyIn]);
+  const [debriefed, setDebriefed] = useState<{ from: PromiseLike<ChDebrief | null>; debrief: ChDebrief | null } | null>(null);
+  useEffect(() => {
+    if (!debriefIn) return;
+    let live = true;
+    // A stream cut off in the browser is no debrief: the recap stands in its place, as when there is nothing to say.
+    Promise.resolve(debriefIn).then(
+      (debrief) => live && setDebriefed({ from: debriefIn, debrief }),
+      () => live && setDebriefed({ from: debriefIn, debrief: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [debriefIn]);
+  const debriefHere = debriefed && debriefed.from === debriefIn ? debriefed.debrief : null;
+  // Until it is known whether there is a debrief, neither it nor the recap is drawn, so one never replaces the other on screen.
+  const debriefPending = !!debriefIn && debriefed?.from !== debriefIn && !given.debrief;
+  const review = useMemo(
+    () => ({ ...given, ...(streamed && streamed.from === historyIn ? { history: streamed.history } : {}), ...(debriefHere ? { debrief: debriefHere } : {}) }),
+    [given, streamed, historyIn, debriefHere],
+  );
   // The history is still on its way: the records row holds its place (F3) so the hero never drops when it lands.
   const historyPending = !!historyIn && !(streamed && streamed.from === historyIn) && given.history == null;
   const phone = useChPhone();
@@ -513,7 +546,7 @@ export function RoundReview({
   // The stored recap, or the one written now for a completed round that has none (useRoundRecap, as the Fairway page
   // does); then D13: less any sentence its own figures contradict (recap-check.ts).
   // With the debrief drawn in its place (chs-30), no recap is asked for.
-  const recapText = useRoundRecap(r.id, r.recap, r.recapPending === true && !r.debrief);
+  const recapText = useRoundRecap(r.id, r.recap, r.recapPending === true && !r.debrief && !debriefPending);
   // The round's CoachHelm review, written once on open when it has none (as the Fairway review page did). Asked after
   // the recap, so the recap the page draws is not queued behind it.
   useCoachHelmReview(r.id, r.playerId, r.coachHelmPending === true);
@@ -543,9 +576,9 @@ export function RoundReview({
   const ghostOptions = useMemo(() => {
     const out: Array<{ value: 'none' | 'average' | 'best'; label: string }> = [{ value: 'none', label: 'None' }];
     if (ghosts?.average) out.push({ value: 'average', label: 'Average here' });
-    if (ghosts?.best) out.push({ value: 'best', label: `Best here · ${ghosts.best.score}` });
+    if (ghosts?.best) out.push({ value: 'best', label: `${bestHereWord(ghosts.best, r.score)} · ${ghosts.best.score}` });
     return out;
-  }, [ghosts]);
+  }, [ghosts, r.score]);
   const [ghostPref, setGhostPref] = useState<'none' | 'average' | 'best'>('none');
   useEffect(() => {
     try {
@@ -569,7 +602,7 @@ export function RoundReview({
     ghostChoice === 'average' && ghosts?.average
       ? { cum: ghosts.average, spoken: 'average here', legend: 'Average here' }
       : ghostChoice === 'best' && ghosts?.best
-        ? { cum: ghosts.best.cum, spoken: 'best here', legend: `Best here, ${shortDate(ghosts.best.date)}` }
+        ? { cum: ghosts.best.cum, spoken: bestHereWord(ghosts.best, r.score).toLowerCase(), legend: `${bestHereWord(ghosts.best, r.score)}, ${shortDate(ghosts.best.date)}` }
         : null;
   const says = useMemo(
     () => saysFigures({ holes: r.holes, startHole: null, usual: r.history?.usual ?? null, nine: r.holesPlayed === 9, who: coach ? (r.playerName?.split(' ')[0] ?? null) : null }),
@@ -591,7 +624,7 @@ export function RoundReview({
     if (!stepBack()) router.push(back.href);
   };
   const under = r.toPar != null && r.toPar < 0;
-  const kicker = [r.playerName, kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null]
+  const kicker = [r.playerName ?? (r.playerFormer ? FORMER_MEMBER : null), kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null]
     .filter(Boolean)
     .join(' · ');
   const step = (d: -1 | 1) => {
@@ -794,7 +827,7 @@ export function RoundReview({
             <StrokesGained review={r} onRetry={refresh} retrying={refreshing} />
           </SectionBoundary>
           {costly.length > 0 && (
-            <ZoneBlock title="Where the strokes were lost">
+            <ZoneBlock title="Holes over par">
               <div className="ch-rzcost">
                 {costly.map((c) => (
                   <div key={c.n} className="ch-rzcost__r">
@@ -965,11 +998,17 @@ export function RoundReview({
               </SectionBoundary>
             </Zone>
 
-            {(r.debrief || recap || r.notes || r.coachNote || r.coachNoteError || coach) && (
+            {(debriefPending || r.debrief || recap || r.notes || r.coachNote || r.coachNoteError || coach) && (
               <Zone
                 title="In words"
               >
-                {r.debrief ? (
+                {debriefPending ? (
+                  <div className="ch-rv-recap" data-testid="debrief-pending">
+                    <SkelLine line={18} bar={11} width={96} />
+                    <SkelLine line={24} bar={14} width="92%" />
+                    <SkelLine line={24} bar={14} width="74%" />
+                  </div>
+                ) : r.debrief ? (
                   <RoundDebrief debrief={r.debrief} />
                 ) : (
                   recap && (
@@ -996,7 +1035,7 @@ export function RoundReview({
                     <p>{r.notes}</p>
                   </section>
                 )}
-                <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={coach} playerFirst={r.playerName ? (r.playerName.split(' ')[0] ?? null) : null} />
+                <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={coach && !r.playerFormer} playerFirst={r.playerName ? (r.playerName.split(' ')[0] ?? null) : null} />
               </Zone>
             )}
           </>

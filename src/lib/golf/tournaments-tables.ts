@@ -11,6 +11,7 @@
  * one helper: no I/O of its own.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Json } from '@/lib/types/database';
 
 export const TOUR_TABLES = [
   'golf_tournaments',
@@ -222,6 +223,9 @@ export interface TourLinkCandidateRow {
   round_type: string | null;
 }
 
+/** The longest reflection `golf_tournament_reflections.body` holds (its check): the box, the action and the count share it. */
+export const TOUR_REFLECTION_MAX = 2000;
+
 /** Column lists, so a select names exactly what the row type above declares. */
 export const TOUR_COLUMNS = {
   golf_tournaments:
@@ -239,7 +243,8 @@ export const TOUR_COLUMNS = {
   golf_tournament_advice_givers: 'tournament_id, team_id, user_id',
   golf_team_seasons: 'team_id, season, division, conference, official_rank, official_rank_at',
   golf_tournament_link_dismissals: 'team_id, round_id, dismissed_at',
-} as const satisfies Partial<Record<TourTableName, string>>;
+  golf_tournament_score_notes: 'round_event_id, player_id, note',
+} as const satisfies Partial<Record<TourTableName | 'golf_tournament_score_notes', string>>;
 
 /** A row as the generated types spell one: a type alias (an interface has no index signature, so PostgREST's typing refuses it). */
 type Plain<T> = { [K in keyof T]: T[K] };
@@ -251,7 +256,8 @@ export type TourDatabase = {
   __InternalSupabase: { PostgrestVersion: '14.15' };
   public: {
     Tables: {
-      golf_tournaments: HeldTable<TourRow>;
+      /** `lineup_published_entries`: the lineup as players read it since `lineup_published_at`, stored by `golf_tournament_publish`. */
+      golf_tournaments: HeldTable<TourRow & { lineup_published_entries: Json | null }>;
       golf_tournament_rounds: HeldTable<TourRoundRow>;
       golf_tournament_entries: HeldTable<TourEntryRow>;
       golf_tournament_round_lineups: HeldTable<TourRoundLineupRow>;

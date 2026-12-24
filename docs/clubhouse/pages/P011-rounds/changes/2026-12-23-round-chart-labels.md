@@ -15,6 +15,8 @@ Held items:     rounded white areas (PR 2, after RD-008 and RD-009)
 
 - The stretch's sentence and the past round's name are no longer written inside
   the chart. The sentence above it and the line under it say them.
+- That replaces the row the stretch's sentence had under Out and In (EAR-C22):
+  with no words in the chart there is nothing left to run over them.
 - Rows, scale figures, score columns, hole numbers and the costliest hole's
   label are placed from the size the words are drawn at.
 - The stretch's first and last hole numbers are bold.

@@ -14,6 +14,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../lib/track-server', () => ({ chLogServer: vi.fn() }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
+vi.mock('@/lib/supabase/admin', async () => {
+  const client = await (await import('./supabase-fake')).fakeServer(tables).createClient();
+  return { createAdminClient: () => client };
+});
 const actions = vi.hoisted(() => ({ requests: vi.fn(), accept: vi.fn(), reject: vi.fn() }));
 vi.mock('@/app/golf/actions/teams', () => ({ getTeamJoinRequests: actions.requests, acceptJoinRequest: actions.accept, rejectJoinRequest: actions.reject }));
 vi.mock('@/app/golf/actions/roster', () => ({ removePlayerFromTeam: vi.fn() }));
@@ -27,6 +31,7 @@ import { loadRoster, type ChRoster } from '../data/roster';
 import { PREVIEW_ROSTER } from '../preview/fixtures-roster';
 import { ClubhouseRosterRoute } from '../routes/roster';
 import { resolveClubhouseTeam } from '../routes/team';
+import { NewPlayerEvents } from '../screens/roster/NewPlayerEvents';
 import { Roster } from '../screens/roster/Roster';
 import { RosterNoTeam } from '../screens/roster/RosterNoTeam';
 import { TeamRoster } from '../screens/roster/TeamRoster';
@@ -67,8 +72,9 @@ describe('P003 · the screen follows the resolved role, not "has a coach row"', 
     tables.current = { golf_teams: { data: { name: 'Varsity', join_code: 'X', season: null } }, golf_team_members: { data: [] } };
     vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: { id: 'c1', onboarding_completed: true }, player: null } as never);
     vi.mocked(resolveClubhouseTeam).mockResolvedValue({ role: 'coach', teamId: 't1', coachId: 'c1' });
-    const el = (await ClubhouseRosterRoute()) as React.ReactElement;
-    expect(el.type).toBe(Roster);
+    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ children: React.ReactElement[] }>;
+    // Beside it, the question about a new player's coming events (CH-3503), which draws nothing until it is asked.
+    expect(el.props.children.map((c) => c.type)).toEqual([Roster, NewPlayerEvents]);
   });
 });
 
