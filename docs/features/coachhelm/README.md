@@ -43,6 +43,11 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   table, no migration. Rules: `src/lib/coachhelm/ai-consent.ts`
   (`AI_CONSENT_VERSION`: raise it when the sheet names a new recipient or kind
   of data, and everyone is asked again).
+- Another person's choice is read by the server with `golf_ai_consent_of` (a
+  service-role function that returns only that key; migration
+  `20261224050000`), and by the auth admin API only if that fails. The admin API
+  loads the whole account and fails on a row it cannot parse, which once left
+  players out of Ask who had not said no. A choice neither can read is left out.
 - Enforced on the server: `POST /api/coachhelm/v3/chat/stream` makes one
   `auth.getUser()`, checks `hasAiConsent` on that user's metadata (a failed read
   is no user: 401, and no consent) and hands the same user to

@@ -392,6 +392,10 @@ REVOKE ALL ON FUNCTION "public"."get_crm_coach_signs"() FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_coach_signs"() TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_ai_consent_of"("p_user_ids" "uuid"[]) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."golf_ai_consent_of"("p_user_ids" "uuid"[]) TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) TO "service_role";
