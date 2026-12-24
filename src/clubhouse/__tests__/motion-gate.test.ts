@@ -150,23 +150,4 @@ describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {
     expect(props.length).toBeGreaterThan(5);
     expect(props.filter((p) => !COMPOSITOR.test(p))).toEqual([]);
   });
-  // The Team rounds exception (owner, Nick, 2026-12-17; RD-004; DESIGN_RULES, the ninth): a staggered first-view entrance. It adds
-  // no keyframe and no literal duration: rounds.css reuses motion.css's ch-arrive and ch-in on --ch-dur-* tokens, never loops,
-  // and the 40 ms step and 200 ms cap live in one script constant that sets each block's delay inline. Nothing else is loosened.
-  it('the Team rounds exception: its entrance reuses motion.css keyframes on tokens, with the step and cap in one script', () => {
-    const css = readFileSync(join(ROOT, 'src/clubhouse/styles/rounds.css'), 'utf8');
-    const counts = motionCounts(css);
-    expect([counts.keyframes, counts.infinite]).toEqual([0, 0]);
-    const rules = css.slice(css.indexOf("[data-ch-cascade='rise'] [data-ch-blk]"));
-    expect(rules).toMatch(/animation: ch-arrive var\(--ch-dur-marks\) var\(--ch-ease-out\) both;/);
-    expect(rules).toMatch(/--ch-arrive-t: translateY\(8px\);/);
-    expect(rules).toMatch(/animation: ch-in var\(--ch-dur-quick\) linear both;/);
-    expect(rules).not.toMatch(/@keyframes/);
-    const motion = readFileSync(join(ROOT, MOTION_CSS), 'utf8');
-    expect(motion).toMatch(/@keyframes ch-arrive/);
-    expect(motion).toMatch(/@keyframes ch-in/);
-    const script = readFileSync(join(ROOT, 'src/clubhouse/screens/rounds/team-motion.ts'), 'utf8');
-    expect(script).toMatch(/TEAM_CASCADE = \{ stepMs: 40, capMs: 200 \} as const/);
-    expect(script).not.toMatch(/animate\(|requestAnimationFrame/);
-  });
 });

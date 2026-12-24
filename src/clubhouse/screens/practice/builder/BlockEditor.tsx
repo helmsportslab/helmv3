@@ -245,7 +245,7 @@ function play(el: HTMLElement | null, dir: 'in' | 'out', mode: ChMotionMode, don
   const slide = mode === 'full';
   const frames: Keyframe[] =
     dir === 'in' ? (slide ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }] : [{ opacity: 0 }, { opacity: 1 }]) : slide ? [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }] : [{ opacity: 1 }, { opacity: 0 }];
-  const anim = el.animate(frames, { duration: slide ? CH_DUR_MS.base : CH_FADE_MS, easing: `cubic-bezier(${CH_EASE_OUT.join(', ')})`, fill: dir === 'out' ? 'forwards' : 'none' });
+  const anim = el.animate(frames, { duration: slide ? (dir === 'in' ? CH_DUR_MS.standard : CH_DUR_MS.quick) : CH_FADE_MS, easing: `cubic-bezier(${CH_EASE_OUT.join(', ')})`, fill: dir === 'out' ? 'forwards' : 'none' });
   let once = false;
   const finish = () => {
     if (once) return;

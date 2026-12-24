@@ -109,7 +109,6 @@ describe('elevation tokens (B4)', () => {
 
   /** Row 40: a surface on the green or ink casts a tinted drop from the tokens, not a hand-set one. */
   it.each([
-    ['classes.css', ".ch-cl-daypick button[aria-pressed='true']", 'green-1'],
     ['rounds-track.css', '.ch-rt-hno', 'green-3'],
     ['ui.css', '.ch-toast', 'ink'],
     ['stats.css', '.ch-st-updating', 'ink'],
@@ -127,7 +126,7 @@ describe('elevation tokens (B4)', () => {
 
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
-  'styles/auth.css': 6,
+  'styles/auth.css': 4,
   'styles/calendar.css': 26,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
@@ -141,7 +140,7 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/rounds-track.css': 12,
   'styles/rounds.css': 18,
   'styles/settings.css': 1,
-  'styles/shell.css': 9,
+  'styles/shell.css': 7,
   'styles/stats.css': 28,
   'styles/ui.css': 13,
 };

@@ -82,8 +82,8 @@ function show(data: ChTeamHub = PREVIEW_HUB_COACH, w: ChHubWrites = writes()) {
 
 type User = ReturnType<typeof userEvent.setup>;
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
-/** The trip Travel shows in forest (SPEC 5): the one Edit trip opens. */
-const shownTrip = () => document.querySelector('.ch-hn-focal [id^="ch-hn-trip-"]')?.textContent ?? null;
+/** The trip Travel shows on its boarding pass: the one ⋯ edits and deletes. */
+const shownTrip = () => document.querySelector('.ch-ws-pass h3')?.textContent ?? null;
 /** Opens a trip on Travel from Later trips, unless it is the one shown. */
 const showTrip = async (user: User, trip: string) => {
   if (shownTrip() === trip) return;
@@ -91,18 +91,17 @@ const showTrip = async (user: User, trip: string) => {
   await user.click(within(later).getByRole('button', { name: new RegExp(`^${trip}`) }));
   await waitFor(() => expect(shownTrip()).toBe(trip));
 };
-/** Edit trip: open the trip, then its forest card's Edit trip. */
+/** Edit trip: open the trip, then its pass's ⋯. */
 const openEdit = async (user: User, trip: string) => {
   await showTrip(user, trip);
-  await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
+  await user.click(screen.getByRole('button', { name: `More for ${trip}` }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Edit trip' }));
 };
-/** Delete: a trip in Later trips carries its own Delete; the shown one is reached by opening another. */
+/** Delete: open the trip, then its pass's ⋯. */
 const openDelete = async (user: User, trip: string) => {
-  if (shownTrip() === trip) {
-    const later = screen.getByRole('heading', { name: 'Later trips' }).closest('section')!;
-    await user.click(within(later).getAllByRole('button').find((b) => !b.getAttribute('aria-label'))!);
-  }
-  await user.click(screen.getByRole('button', { name: `Delete ${trip}` }));
+  await showTrip(user, trip);
+  await user.click(screen.getByRole('button', { name: `More for ${trip}` }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete trip' }));
 };
 const editSheet = async () => within(await screen.findByRole('dialog', { name: 'Edit trip' }));
 /** A date field set the way a person picks one: the value changes and the change is announced. */
@@ -120,18 +119,20 @@ beforeEach(() => {
 });
 
 describe('Team Hub · Travel · who can edit and delete', () => {
-  it('a coach can edit and delete every trip: the shown one has Edit trip, each later one its Delete', async () => {
+  it('a coach can edit and delete every trip: each from its own ⋯ once it is the one shown', async () => {
     const { user } = show();
     for (const [trip, other] of [[CFI, SEA], [SEA, CFI]] as const) {
       await showTrip(user, trip);
-      expect(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: `Delete ${other}` })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: `More for ${trip}` }));
+      expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['Edit trip', 'Delete trip']);
+      await user.keyboard('{Escape}');
+      expect(within(screen.getByRole('heading', { name: 'Later trips' }).closest('section')!).getByText(other)).toBeTruthy();
     }
   });
 
   it('a coach can delete a trip that is the only one', () => {
     show({ ...PREVIEW_HUB_COACH, trips: { rows: PREVIEW_HUB_COACH.trips.rows.filter((t) => t.name === CFI), error: false } });
-    expect(screen.getByRole('button', { name: `Delete ${CFI}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `More for ${CFI}` })).toBeTruthy();
   });
 
   it('a player can neither edit nor delete a trip', () => {

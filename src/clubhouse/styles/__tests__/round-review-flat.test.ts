@@ -93,6 +93,6 @@ describe('zone heads carry no ornament (#2925)', () => {
   it('no coloured edge bar on a zone (an inset 0 Npx 0 shadow) and one paper for every zone', () => {
     const bars = zone.filter((d) => d.prop === 'box-shadow' && /inset\s+0\s+-?\d+(?:\.\d+)?px\s+0\s+(?!0)/.test(d.value) && /^\.ch-zn(?:\s*\+\s*\.ch-zn)?$/.test(d.sel));
     expect(bars).toEqual([]);
-    expect(zone.filter((d) => d.sel === '.ch-zn' && d.prop === 'background').map((d) => d.value)).toEqual(['var(--ch-ivory-25)']);
+    expect(zone.filter((d) => d.sel === '.ch-zn' && d.prop === 'background').map((d) => d.value)).toEqual(['transparent']);
   });
 });

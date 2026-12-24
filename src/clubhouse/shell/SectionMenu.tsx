@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Bus, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
-import { formatFixed } from '../lib/format';
-import { CH_DUR_MS, CH_EASE_OUT, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET, chBezier } from '../lib/motion';
-import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
+import { CH_DUR_MS, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET } from '../lib/motion';
+import { useChMotionMode } from '../lib/reduced-motion';
 import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
@@ -30,9 +29,9 @@ const SWITCH_GIVE_UP_MS = 5000;
  * close, focus, the swipe to close and the arrival marks, and, taken over from the strip, choosing a section (`go`), the
  * retap to the top (CH-1907) and keeping the sections warm.
  *
- * Motion (MOTION.md): the panel and the page behind ride CSS transitions on --ch-menu-* tokens. The card cascade and the
- * figures rising on open are the named exceptions in lib/motion.ts (CH_SECTION_MENU, owner decision 2026-12-12). Reduce
- * Motion fades only; Animations off is instant. Shut, the panel stays in the document, hidden and inert.
+ * Motion (MOTION.md): the panel and the page behind ride CSS transitions on --ch-menu-* tokens. The panel arrives with its
+ * contents as one piece, and a figure rolls only when its value changes (motion audit I-3, I-19). Reduce Motion fades
+ * only; Animations off is instant. Shut, the panel stays in the document, hidden and inert.
  */
 export function SectionMenu() {
   const menu = useSectionMenu();
@@ -118,8 +117,6 @@ export function SectionMenu() {
     />
   );
 }
-
-const step = (i: number) => ({ '--ch-smenu-i': i }) as CSSProperties;
 
 const KIND_ICON: Record<string, LucideIcon> = {
   Practice: Target,
@@ -324,7 +321,7 @@ function Panel({
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
           {back && (
-            <div className="ch-smenu-list ch-smenu-back ch-smenu-step" style={step(0)}>
+            <div className="ch-smenu-list ch-smenu-back">
               <button data-ctl="CTL-P001-102"
                 type="button"
                 className="ch-smenu-row"
@@ -346,8 +343,7 @@ function Panel({
           {coach && (
             <button data-ctl="CTL-P001-096"
               type="button"
-              className="ch-smenu-search ch-smenu-step"
-              style={step(0)}
+              className="ch-smenu-search"
               aria-haspopup="dialog"
               onClick={() => {
                 onClose();
@@ -361,7 +357,7 @@ function Panel({
           <UpNextCard next={upNext} pathname={pathname} onGo={onClose} />
 
           <div className="ch-smenu-tiles">
-            {tiles.map((t, i) => (
+            {tiles.map((t) => (
               <Link
                 data-ctl="CTL-P001-059"
                 key={t.id}
@@ -370,10 +366,9 @@ function Panel({
                 prefetch={navLinkPrefetch(t.href, pathname)}
                 scroll={false}
                 data-ch-section=""
-                className="ch-smenu-tile ch-smenu-step"
+                className="ch-smenu-tile"
                 // A tile that opens a section presses in as a key does (owner, 16 Dec 2026): scale and well.
                 data-ch-press-scale=".97"
-                style={step(i + 1)}
                 aria-label={t.name}
                 onClick={(e) => onGo(e, items[t.id])}
               >
@@ -383,7 +378,7 @@ function Panel({
                   <Icon icon={ChevronRight} className="ch-smenu-tile__chev" size={16} stroke={1.5} />
                 </span>
                 <span className="ch-smenu-tile__fig ch-num" aria-hidden="true">
-                  {/^\d+(\.\d+)?$/.test(t.figure) ? <Figure text={t.figure} open={open} index={i} mode={mode} /> : t.figure}
+                  {/^\d+(\.\d+)?$/.test(t.figure) ? <DigitRoll value={t.figure} point={t.figure.includes('.')} still={mode !== 'full'} /> : t.figure}
                   {t.unit && <small>{t.unit}</small>}
                 </span>
                 <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
@@ -394,7 +389,7 @@ function Panel({
             ))}
           </div>
 
-          <nav className="ch-smenu-list ch-smenu-step" style={step(tiles.length + 1)} aria-label="More sections">
+          <nav className="ch-smenu-list" aria-label="More sections">
             {[...rows, ...(more ? folded : [])].map((r) => (
               <Link
                 data-ctl="CTL-P001-060"
@@ -473,7 +468,7 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
     // (MAC-12, link-prefetch.ts).
-    <Link data-ctl="CTL-P001-062" href={next.href} prefetch={navLinkPrefetch(next.href, pathname)} className="ch-smenu-next ch-smenu-step" style={step(0)} onClick={onGo}>
+    <Link data-ctl="CTL-P001-062" href={next.href} prefetch={navLinkPrefetch(next.href, pathname)} className="ch-smenu-next" onClick={onGo}>
       <span className="ch-smenu-next__eyebrow">
         <span>{next.eyebrow}</span>
         {left && (
@@ -545,40 +540,4 @@ function useCountdown(startsAt: number | null): string | null {
     return () => window.clearInterval(t);
   }, [startsAt, fast]); // eslint-disable-line react-hooks/exhaustive-deps -- re-arm only when the cadence changes
   return countdownText(startsAt, now);
-}
-
-/**
- * A tile's plain-number figure. As the menu opens with full motion it rises to its value over the reveal beat on the
- * ease-out curve, whole numbers from 0 and decimals from 90%, keeping their decimal places: the section menu's named
- * count-up exception (CH_SECTION_MENU, owner decision 2026-12-12). After that, a change while open rolls its digits.
- */
-function Figure({ text, open, index, mode }: { text: string; open: boolean; index: number; mode: ChMotionMode }) {
-  const shown = useMenuCountUp(text, open && mode === 'full', CH_SECTION_MENU.figureStartMs + index * CH_SECTION_MENU.cascadeStepMs);
-  if (shown !== null) return <span>{shown}</span>;
-  return <DigitRoll value={text} point={text.includes('.')} still={mode !== 'full'} />;
-}
-
-function useMenuCountUp(text: string, run: boolean, delay: number): string | null {
-  const [shown, setShown] = useState<string | null>(null);
-  useEffect(() => {
-    if (!run) {
-      setShown(null);
-      return;
-    }
-    const value = Number(text);
-    const places = text.includes('.') ? text.split('.')[1]!.length : 0;
-    const from = places ? value * 0.9 : 0;
-    const ease = chBezier(CH_EASE_OUT);
-    const t0 = performance.now() + delay;
-    let raf = 0;
-    setShown(formatFixed(from, places));
-    const tick = (t: number) => {
-      const p = Math.min(1, Math.max(0, (t - t0) / CH_DUR_MS.reveal));
-      setShown(p >= 1 ? null : formatFixed(from + (value - from) * ease(p), places));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [run]); // eslint-disable-line react-hooks/exhaustive-deps -- once per open, not per value change
-  return shown;
 }

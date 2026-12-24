@@ -14,7 +14,7 @@ const BEAT = 'var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard)';
 describe('the keyboard beat', () => {
   it('is 250 ms on the iOS keyboard curve, and the 480 ms token is left alone', () => {
     expect(tokens).toMatch(/--ch-dur-keyboard-ios: 250ms;/);
-    expect(tokens).toMatch(/--ch-ease-keyboard: var\(--ch-ease-ios\);/);
+    expect(tokens).toMatch(/--ch-ease-keyboard: cubic-bezier\(0\.32, 0\.72, 0, 1\);/);
     expect(tokens).toMatch(/--ch-dur-keyboard: 480ms;/);
   });
 

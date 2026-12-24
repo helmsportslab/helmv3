@@ -13,7 +13,7 @@ import { chMotionModeNow } from './reduced-motion';
  *
  * The figure arrives formatted ("74.3", "−1.2", "68%", "1,204"): the first run of digits counts and everything around it
  * stays put. From 0, or from CH_HERO_COUNT.floorShare of the figure for a decimal figure of CH_HERO_COUNT.floorFrom or more,
- * to the figure, over CH_HERO_COUNT.ms from CH_HERO_COUNT.startMs on the iOS curve, in the figure's own decimals, and the
+ * to the figure, over CH_HERO_COUNT.ms from CH_HERO_COUNT.startMs on the app's curve, in the figure's own decimals, and the
  * last frame is the figure itself. A sign shows only once the counting figure is not zero. Text that is not one plain
  * figure (`E`, `—`, "3 of 7") never counts.
  *

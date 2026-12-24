@@ -208,6 +208,8 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
         return;
       }
       s.mode = 'idle';
+      // I-5: the pull's read has landed.
+      haptic('success');
       home(rest);
     };
     const speed = () => {
@@ -274,7 +276,7 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
         s.triggeredAt = performance.now();
         if (ring) ring.style.opacity = '1';
         el.dataset.state = 'spin';
-        haptic('threshold');
+        haptic('press');
       }
     };
     const onEnd = () => {

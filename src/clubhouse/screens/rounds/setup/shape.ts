@@ -1,4 +1,5 @@
 import type { ChRoundType, ChTeeColor } from '../../../data/rounds-shape';
+import type { LiveShare } from '../../../live/model';
 
 /**
  * Round setup's neutral contract (docs/clubhouse/ROUNDS_PLAN.md, step 3): what
@@ -153,8 +154,11 @@ export interface ChSetupPorts {
   listCourses: () => Promise<ChResult<ChSetupCourse[]>>;
   listTees: (courseId: string) => Promise<ChResult<ChSetupTee[]>>;
   teeHoles: (teeId: string) => Promise<ChResult<ChSetupHole[]>>;
-  /** Creates the round; resolves once it is saved (then the round screen opens tracking). */
-  start: (form: ChSetupForm) => Promise<ChStartResult>;
+  /**
+   * Creates the round; resolves once it is saved (then the round screen opens tracking). `share` is who setup said would
+   * see it live, null where it drew no choice (a qualifier, a tournament, or no live sharing).
+   */
+  start: (form: ChSetupForm, share: LiveShare | null) => Promise<ChStartResult>;
 }
 
 /** The holes this round plays: all of them, or the chosen nine of an 18-hole card. */

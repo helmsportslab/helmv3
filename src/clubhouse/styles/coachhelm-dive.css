@@ -1127,7 +1127,7 @@
     border-top-color: var(--ch-ledger-rule-soft);
   }
   .ch-hd-strip__chart .ch-line__dot.is-hollow {
-    fill: var(--ch-workspace);
+    fill: var(--ch-chart-knockout);
   }
   .ch-hd-r {
     padding-inline: 0;
