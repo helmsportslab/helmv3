@@ -1,7 +1,8 @@
 'use client';
 
 import { CourseLocationCard } from './course-location';
-import { Copy, Link2, RotateCw, Share } from 'lucide-react';
+import { SchoolCalendarCard } from './school-calendar';
+import { Clock, Copy, Link2, RotateCw, Share } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -9,8 +10,9 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { Slider } from '../../ui/Slider';
 import {
-  HANDICAP_OPTIONS,
+  HEAD_COACH_ONLY,
   hoursLabel,
+  isAssistantCoach,
   minutesLabel,
   programCodeLabel,
   programCodePhrase,
@@ -18,16 +20,16 @@ import {
   remindersProblem,
   splitProgramCodes,
   teamProblem,
-  TIMEZONE_OPTIONS,
   type ChProgramCode,
   type ChReminders,
-  type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChTeamInfo,
 } from './model';
-import { SAVE_COPY, useInvite, useTeamCodeActions } from './hooks';
+import { zoneOptions } from '@/lib/golf/team-zone-options';
+import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from './hooks';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction } from './parts';
+import { DIVISIONS } from '../onboard/logic';
 import { StaffCards } from './Staff';
 import { NoTeam } from '../../ui/NoTeam';
 
@@ -36,11 +38,13 @@ export const teamReadsFailed = (data: ChSettingsData) =>
   failedReads([
     [data.joinCode?.error, 'your team code'],
     [data.team?.error, 'team details'],
-    [data.scoring?.error, 'scoring settings'],
+    [data.scoring?.error, 'team defaults'],
     [data.reminders?.error, 'event reminders'],
   ]);
 
 export function TeamSection({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+  // The timezone sits in Team details and the default tees below: one saved record, so one state.
+  const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   if (!data.teamId) {
     return (
       <div className="ch-surface ch-set-failed">
@@ -50,25 +54,34 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   }
   const failed = teamReadsFailed(data);
   const covered = failed.length > 1;
+  const readOnly = isAssistantCoach(data);
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       {/* The team code first: it is what a coach comes here for most, and Team details ran it under the fold (wave-6 #20). */}
-      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} />}
-      {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} />}
+      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
+      {data.team?.error ? (
+        <Card title="Team details" description="Shown to your players, and on invites and exports.">
+          <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
+          <ZoneRow scoring={scoring} writes={writes} />
+        </Card>
+      ) : (
+        data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} scoring={scoring} />
+      )}
       <StaffCards coachId={data.coachId} writes={writes} />
-      {data.scoring?.error ? <ReadFailed what="Scoring settings" code="CH-8207" onRetry={writes.refresh} title="Scoring and format" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
+      {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds, and the team timezone." covered={covered} /> : <ScoringCard scoring={scoring} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
+      <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
       {/* The global light's place (P001-A1): drawn only once its columns exist (migration 20261008150000). */}
       <CourseLocationCard teamId={data.teamId} />
     </>
   );
 }
 
-function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettingsWrites; season: string }) {
+function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInfo; writes: ChSettingsWrites; season: string; readOnly: boolean; scoring: Scoring }) {
   const f = useDraft(team);
   useReportDirty('team', f.dirty);
-  const save = useSaveAction('settings.saveTeam', writes.saveTeam, SAVE_COPY.team, (_r, saved) => {
+  const save = useSaveAction('settings.saveTeam', (t: ChTeamInfo) => writes.saveTeam(t, f.saved), SAVE_COPY.team, (_r, saved) => {
     f.commit(saved);
     writes.refresh();
   });
@@ -81,11 +94,11 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
     <Card
       id="set-team"
       title="Team details"
-      description="Shown to your players, and on invites and exports."
-      save={{ dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      description={readOnly ? `Shown to your players, and on invites and exports. ${HEAD_COACH_ONLY}` : 'Shown to your players, and on invites and exports.'}
+      save={readOnly ? undefined : { dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
     >
       <div className="ch-set-grid">
-        <Field id="set-team-name" kind="text" label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
+        <Field id="set-team-name" kind="text" readOnly={readOnly} label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
         {/* #2865: computed from 1 August in the team's zone, as every other tab reads it; a typed season never turned over. */}
         <Field id="set-team-season" kind="text" label="Season" readOnly value={season} help="Turns over on August 1." />
       </div>
@@ -93,19 +106,25 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
         <>
           <div className="ch-set-sub">School</div>
           <div className="ch-set-grid">
-            <Field id="set-org-name" kind="text" label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
-            <Field id="set-org-city" kind="text" label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
-            <Field id="set-org-state" kind="text" label="State" maxLength={2} placeholder="e.g. NC" error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-            <Field id="set-org-div" kind="text" label="Division" placeholder="e.g. NCAA D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
-            <Field id="set-org-conf" kind="text" label="Conference" placeholder="e.g. ACC" value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
+            <Field id="set-org-name" kind="text" readOnly={readOnly} label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
+            <Field id="set-org-city" kind="text" readOnly={readOnly} label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
+            <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" maxLength={2} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
+            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. D1'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+            <Field id="set-org-conf" kind="text" readOnly={readOnly} label="Conference" placeholder={readOnly ? undefined : 'e.g. ACC'} value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
+            <datalist id="set-org-divs">
+              {DIVISIONS.map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
           </div>
         </>
       )}
+      <ZoneRow scoring={scoring} writes={writes} />
     </Card>
   );
 }
 
-function InviteCard({ code: initial, writes, program = null }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes> }) {
+function InviteCard({ code: initial, writes, program = null, readOnly }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [confirm, setConfirm] = useState(false);
   // A men's and women's coach: each team's code, named, so the wrong one is never handed out.
@@ -124,18 +143,20 @@ function InviteCard({ code: initial, writes, program = null }: { code: string; w
           team's code is drawn by the same box with the same actions, so no team's code reads as the lesser one. */}
       <CodeBox label={activeLabel ? `${activeLabel} code` : 'Team code'} code={code} live gender={program?.active?.gender} named={!!program} actions={{ canShare, copy, copied, share }} />
       {program?.others.map((t) => <OtherTeamCode key={t.teamId} team={t} />)}
-      <Row
-        label="New code"
-        help={
-          activeLabel
-            ? `Replaces the code for ${programCodePhrase(program!.active!)}, the team you’re viewing, and stops the old one working right away. To replace another team’s code, switch to that team.`
-            : 'Stops the current code from working right away. Anyone mid-join will need the new one.'
-        }
-      >
-        <Button data-ctl="CTL-P008-037" size="sm" variant="secondary" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
-          {regen.pending ? 'Making…' : 'Make a new code'}
-        </Button>
-      </Row>
+      {!readOnly && (
+        <Row
+          label="New code"
+          help={
+            activeLabel
+              ? `Replaces the code for ${programCodePhrase(program!.active!)}, the team you’re viewing, and stops the old one working right away. To replace another team’s code, switch to that team.`
+              : 'Stops the current code from working right away. Anyone mid-join will need the new one.'
+          }
+        >
+          <Button data-ctl="CTL-P008-037" size="sm" variant="secondary" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
+            {regen.pending ? 'Making…' : 'Make a new code'}
+          </Button>
+        </Row>
+      )}
       <Modal
         open={confirm}
         code="CH-8503"
@@ -212,46 +233,54 @@ export const TEES = [
   { value: 'gold', label: 'Gold' },
 ] as const;
 
-function ScoringCard({ scoring, writes }: { scoring: ChScoring; writes: ChSettingsWrites }) {
-  const f = useDraft(scoring);
-  useReportDirty('scoring', f.dirty);
-  const save = useSaveAction('settings.saveScoring', writes.saveScoring, SAVE_COPY.scoring, (_r, saved) => f.commit(saved));
+/** The default tees, saved as they are picked (the phone's own save, settings-45). */
+function ScoringCard({ scoring }: { scoring: Scoring }) {
+  if (!scoring.s) return null;
   return (
-    <Card
-      id="set-scoring"
-      title="Scoring and format"
-      description="Defaults for new rounds and events. The timezone sets when every event and reminder happens."
-      save={{ dirty: f.dirty, pending: save.pending, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
-    >
-      <Row label="Scoring format">
-        <Segmented
-          label="Scoring format"
-          size="sm"
-          value={f.draft.scoringFormat}
-          options={[
-            { value: 'stroke_play', label: 'Stroke play' },
-            { value: 'match_play', label: 'Match play' },
-          ]}
-          onChange={(v) => f.setDraft((d) => ({ ...d, scoringFormat: v }))}
-        />
-      </Row>
-      <Row label="Default tees">
-        <Segmented label="Default tees" size="sm" value={f.draft.defaultTees} options={TEES} onChange={(v) => f.setDraft((d) => ({ ...d, defaultTees: v }))} />
-      </Row>
-      <Row label="Handicap system" htmlFor="set-hcp">
-        <Select id="set-hcp" value={f.draft.handicapSystem} options={HANDICAP_OPTIONS} onChange={(v) => f.setDraft((d) => ({ ...d, handicapSystem: v }))} />
-      </Row>
-      <Row label="Team timezone" htmlFor="set-tz">
-        <Select id="set-tz" value={f.draft.timezone} options={TIMEZONE_OPTIONS} onChange={(v) => f.setDraft((d) => ({ ...d, timezone: v }))} />
+    <Card id="set-scoring" title="Team defaults" description="Defaults for new rounds.">
+      <Row label="Default tees" saved={scoring.saved.has('defaultTees')}>
+        <Segmented label="Default tees" size="sm" value={scoring.s.defaultTees} options={TEES.map((t) => ({ ...t, disabled: scoring.busy }))} onChange={(v) => scoring.pick('defaultTees', v)} />
       </Row>
     </Card>
+  );
+}
+
+/** The team timezone in Team details, as on the phone: it asks first when coming events would move (CH-8513), then saves. */
+function ZoneRow({ scoring, writes }: { scoring: Scoring; writes: ChSettingsWrites }) {
+  const zone = useZoneChange(writes);
+  const now = scoring.s?.timezone;
+  if (!now) return null;
+  return (
+    <>
+      <Row label="Team timezone" htmlFor="set-tz" help="Sets when every event and reminder happens." saved={scoring.saved.has('timezone')}>
+        <Select id="set-tz" value={now} options={zoneOptions(now)} disabled={scoring.busy || zone.checking} onChange={(v) => void zone.start(now, v, () => scoring.pick('timezone', v))} />
+      </Row>
+      <Modal
+        open={zone.open}
+        code="CH-8513"
+        onClose={zone.keep}
+        icon={Clock}
+        title={zone.words.title}
+        description={zone.words.message}
+        footer={
+          <>
+            <Button data-ctl="CTL-P008-108" variant="secondary" onClick={zone.keep}>
+              {zone.words.keep}
+            </Button>
+            <Button data-ctl="CTL-P008-109" variant="primary" onClick={zone.change}>
+              {zone.words.change}
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }
 
 function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: ChSettingsWrites }) {
   const f = useDraft(reminders);
   useReportDirty('reminders', f.dirty);
-  const save = useSaveAction('settings.saveReminders', writes.saveReminders, SAVE_COPY.reminders, (_r, saved) => f.commit(saved));
+  const save = useSaveAction('settings.saveReminders', (r: ChReminders) => writes.saveReminders(r, f.saved), SAVE_COPY.reminders, (_r, saved) => f.commit(saved));
   // The database checks the order whether or not reminders are on (golf_team_settings_event_reminder_ordering), as
   // Fairway's panel does: times left out of order and then switched off would otherwise send and fail.
   const invalid = remindersProblem({ ...f.draft, enabled: true });

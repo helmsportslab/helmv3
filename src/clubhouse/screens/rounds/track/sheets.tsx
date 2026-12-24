@@ -1,13 +1,14 @@
 'use client';
 
 import { useId, useState, type Dispatch } from 'react';
-import { FlagTriangleRight, Pencil, Trash2, TriangleAlert } from 'lucide-react';
+import { FlagTriangleRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import type { EditFormData, PenaltyOrigin, ShotAction } from '@/hooks/golf/use-shot-state-machine';
 import { isDropPenalty, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
 import { resolveDistanceAfterShot } from '@/hooks/golf/use-shot-tracking';
 import { feetLabel, yardsLabel, type DistancePreference } from '@/lib/golf/distance-units';
 import type { RoundEntryIssue } from '@/lib/golf/round-entry-validation';
 import { editedShotIssues, editResultUpdates, togglePuttMissTag, type EditShotHoleContext } from '@/lib/golf/shot-entry-rules';
+import { canInsertBefore } from '@/lib/golf/shot-chain-relink';
 import type { ShotRecord } from '@/lib/types/golf';
 import type { LieType } from '@/lib/utils/shot-helpers';
 import { haptic } from '../../../lib/haptics';
@@ -252,9 +253,14 @@ export function UnsavedSheet({ open, onStay, onDiscard }: { open: boolean; onSta
  * block says why and disables Save; a warning shows once and Save becomes
  * "Save anyway" (CH-11105). Delete asks first. A failed save or delete keeps
  * the sheet open with the reason (CH-11004).
+ *
+ * "Add a shot before this" turns it to a forgotten shot (RND-C13): its start
+ * is where the ball already lay, so only the result, the distance and the
+ * miss are asked, by the same rules as a shot entered live.
  */
 export function EditShotSheet({
   open,
+  inserting,
   shot,
   form,
   hole,
@@ -266,8 +272,11 @@ export function EditShotSheet({
   onClose,
   onSave,
   onDelete,
+  onInsertBefore,
 }: {
   open: boolean;
+  /** The sheet adds a forgotten shot at this number instead of changing the recorded one. */
+  inserting: boolean;
   shot: ShotRecord;
   form: EditFormData;
   hole: EditShotHoleContext;
@@ -279,6 +288,7 @@ export function EditShotSheet({
   onClose: () => void;
   onSave: () => void;
   onDelete: () => void;
+  onInsertBefore: (shot: ShotRecord) => void;
 }) {
   const [issue, setIssue] = useState<RoundEntryIssue | null>(null);
   const [checked, setChecked] = useState(form);
@@ -287,6 +297,7 @@ export function EditShotSheet({
     setChecked(form);
     if (issue) setIssue(null);
   }
+  const approach = shot.shotType === 'approach' || shot.shotType === 'around_green';
   const update = (u: Partial<EditFormData>) => dispatch({ type: 'SET_EDIT_FORM_DATA', payload: { ...form, ...u } });
   const save = () => {
     // The shared rules read the boxes with parseFloat ("150y" is 150); a box that isn't a plain number is refused here,
@@ -294,7 +305,11 @@ export function EditShotSheet({
     const notNumber = (v: string) => v.trim() !== '' && !isDistanceText(v);
     const typo = !form.isPenalty && (notNumber(form.distanceToHoleBefore) || (form.result !== 'hole' && notNumber(form.distanceToHoleAfter)));
     if (typo) return setIssue({ rule: 'distance_not_decreasing', severity: 'block', message: 'Enter each distance as a number, like 150.', holeNumber: hole.holeNumber, shotNumber: shot.shotNumber });
-    const issues = editedShotIssues(form, shot, hole, shots);
+    // A forgotten shot is judged on the hole up to where it goes in; the shots after it are moved along behind it.
+    const issues = editedShotIssues(form, shot, hole, inserting ? [...shots.filter((s) => s.shotNumber < shot.shotNumber), shot] : shots);
+    if (inserting && approach && !['green', 'hole'].includes(form.result) && !form.approachMissDirection) {
+      issues.push({ rule: 'distance_not_decreasing', severity: 'block', message: 'Choose a miss direction.', holeNumber: hole.holeNumber, shotNumber: shot.shotNumber });
+    }
     const block = issues.find((i) => i.severity === 'block');
     if (block) return setIssue(block);
     const confirm = issues.find((i) => i.severity === 'confirm');
@@ -302,16 +317,15 @@ export function EditShotSheet({
     setIssue(null);
     onSave();
   };
-  const approach = shot.shotType === 'approach' || shot.shotType === 'around_green';
   const unit = (u: 'yards' | 'feet') => (u === 'feet' ? 'ft' : 'yds');
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={`Change shot ${shot.shotNumber}`}
-      description={`Hole ${hole.holeNumber} · ${shotTitle(shot)}`}
-      icon={Pencil}
+      title={inserting ? `Add a shot before shot ${shot.shotNumber}` : `Change shot ${shot.shotNumber}`}
+      description={inserting ? `Hole ${hole.holeNumber} · from ${LIE_LABEL[shot.lieBefore]}, ${shot.distanceToHoleBefore} ${unit(shot.distanceUnitBefore)}` : `Hole ${hole.holeNumber} · ${shotTitle(shot)}`}
+      icon={inserting ? Plus : Pencil}
       code="CH-11505"
       footer={
         showDeleteConfirm ? (
@@ -324,11 +338,11 @@ export function EditShotSheet({
           </>
         ) : (
           <>
-            <Button data-ctl="CTL-P011-169" variant="ghost" className="ch-rt-danger" leftIcon={Trash2} disabled={saving} onClick={() => dispatch({ type: 'SHOW_DELETE_CONFIRM' })}>Delete</Button>
+            {!inserting && <Button data-ctl="CTL-P011-169" variant="ghost" className="ch-rt-danger" leftIcon={Trash2} disabled={saving} onClick={() => dispatch({ type: 'SHOW_DELETE_CONFIRM' })}>Delete</Button>}
             <span className="ch-rt-grow" />
             <Button data-ctl="CTL-P011-170" variant="ghost" disabled={saving} onClick={onClose}>Cancel</Button>
             <Button data-ctl="CTL-P011-171" variant="primary" busy={saving} disabled={issue?.severity === 'block'} onClick={save}>
-              {saving ? 'Saving…' : issue?.severity === 'confirm' ? 'Save anyway' : 'Save shot'}
+              {saving ? 'Saving…' : issue?.severity === 'confirm' ? (inserting ? 'Add anyway' : 'Save anyway') : inserting ? 'Add shot' : 'Save shot'}
             </Button>
           </>
         )
@@ -372,34 +386,38 @@ export function EditShotSheet({
               />
             </div>
           )}
-          <div className="ch-rt-sub">
-            <em>Lie before</em>
-            <Seg
-              label="Lie before"
-              cols={3}
-              value={form.lieBefore}
-              onChange={(v) => update({ lieBefore: v, distanceUnitBefore: v === 'green' ? 'feet' : 'yards' })}
-              options={LIES.map((l) => ({ value: l, label: LIE_LABEL[l] }))}
-            />
-          </div>
-          <div className="ch-rt-sub">
-            <label htmlFor="ch-rt-edit-before">Distance before</label>
-            <div className="ch-rt-dist">
-              <Input kind="numeric" id="ch-rt-edit-before" value={form.distanceToHoleBefore} onChange={(e) => update({ distanceToHoleBefore: cleanDistance(e.target.value) })} />
-              <em>{unit(form.distanceUnitBefore)}</em>
-            </div>
-          </div>
+          {!inserting && (
+            <>
+              <div className="ch-rt-sub">
+                <em>Lie before</em>
+                <Seg
+                  label="Lie before"
+                  cols={3}
+                  value={form.lieBefore}
+                  onChange={(v) => update({ lieBefore: v, distanceUnitBefore: v === 'green' ? 'feet' : 'yards' })}
+                  options={LIES.map((l) => ({ value: l, label: LIE_LABEL[l] }))}
+                />
+              </div>
+              <div className="ch-rt-sub">
+                <label htmlFor="ch-rt-edit-before">Distance before</label>
+                <div className="ch-rt-dist">
+                  <Input kind="numeric" id="ch-rt-edit-before" value={form.distanceToHoleBefore} onChange={(e) => update({ distanceToHoleBefore: cleanDistance(e.target.value) })} />
+                  <em>{unit(form.distanceUnitBefore)}</em>
+                </div>
+              </div>
+            </>
+          )}
           <div className="ch-rt-sub">
             <em>Result</em>
             <Seg
               label="Result"
               cols={3}
-              value={form.result}
-              onChange={(r) => update(editResultUpdates(r, shot.shotType))}
-              options={EDIT_RESULTS.map((r) => ({ value: r, label: RESULT_LABEL[r], note: r === 'green' ? 'not fringe' : null }))}
+              value={form.resultPicked === false ? null : form.result}
+              onChange={(r) => update({ ...editResultUpdates(r, shot.shotType), ...(inserting && { resultPicked: true }) })}
+              options={EDIT_RESULTS.filter((r) => !inserting || r !== 'hole').map((r) => ({ value: r, label: RESULT_LABEL[r], note: r === 'green' ? 'not fringe' : null }))}
             />
           </div>
-          {form.result !== 'hole' && (
+          {form.result !== 'hole' && form.resultPicked !== false && (
             <div className="ch-rt-sub">
               <label htmlFor="ch-rt-edit-after">Distance after</label>
               <div className="ch-rt-dist">
@@ -422,7 +440,7 @@ export function EditShotSheet({
               />
             </div>
           )}
-          {approach && form.result !== 'hole' && form.result !== 'green' && (
+          {approach && form.resultPicked !== false && form.result !== 'hole' && form.result !== 'green' && (
             <div className="ch-rt-sub">
               <em>Where it missed the green</em>
               <div className="ch-rt-amiss" role="radiogroup" aria-label="Where it missed the green" {...roving}>
@@ -463,6 +481,9 @@ export function EditShotSheet({
                 </div>
               )}
             </>
+          )}
+          {!inserting && canInsertBefore(shot) && (
+            <Button data-ctl="CTL-P011-202" variant="ghost" leftIcon={Plus} disabled={saving} onClick={() => onInsertBefore(shot)}>Add a shot before this</Button>
           )}
         </div>
       )}

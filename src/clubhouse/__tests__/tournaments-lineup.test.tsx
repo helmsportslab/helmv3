@@ -31,6 +31,75 @@ const spot = (n: number) => screen.getByLabelText(`Spot ${n}`) as HTMLSelectElem
 const free = fx.players.find((p) => !p.alumni && !fx.slots.some((s) => s.playerId === p.id))!;
 
 describe('LineupBuilder', () => {
+  it('an individual event asks for players, not spots, and one is enough to publish', () => {
+    const solo: ChTourLineupData = { ...fx, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [free.id], bTeam: undefined };
+    const c = draw(solo);
+    expect(c.textContent).toContain('1 player');
+    expect(c.textContent).not.toMatch(/of \d+ (spots )?set/);
+    expect(screen.queryByLabelText('Spot 1')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Publish lineup' })).toBeEnabled();
+    expect(c.textContent).not.toMatch(/count each round|Set each spot/);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Lock/ })[0]!);
+    expect(screen.getByRole('dialog').textContent).toContain('1 player is entered. Once it is locked, players can’t be added or swapped.');
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/substitution/);
+    cleanup();
+    const locked = draw({ ...solo, lineup: { ...solo.lineup, status: 'locked' } });
+    expect(locked.textContent).toContain('The lineup is locked. Players can’t be added or swapped now.');
+    cleanup();
+    const bare = draw({ ...solo, individuals: [] });
+    expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');
+  });
+
+  it('offers no B team on an individual event, and one an older save filled still shows and counts', () => {
+    const solo: ChTourLineupData = { ...fx, qualifier: null, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [free.id], bTeam: { slots: [], alternate: null } };
+    draw(solo);
+    expect(screen.queryByText('B team')).toBeNull();
+    cleanup();
+    const other = fx.players.find((p) => !p.alumni && p.id !== free.id)!;
+    const c = draw({ ...solo, bTeam: { slots: [{ playerId: other.id, slot: 1 }], alternate: null } });
+    expect(screen.getByText('B team')).toBeTruthy();
+    expect(c.textContent).toContain('2 players');
+  });
+
+  it('says why Publish is off on an individual event whose only players are on an old B team', () => {
+    const solo: ChTourLineupData = { ...fx, qualifier: null, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [] };
+    const c = draw({ ...solo, bTeam: { slots: [{ playerId: free.id, slot: 1 }], alternate: null } });
+    expect(c.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish. An individual event doesn’t count the B team.');
+  });
+
+  it('CH-16384: a confirmed qualifier’s team is offered by name, and only the open spots are filled', async () => {
+    const c = draw();
+    const box = c.querySelector<HTMLElement>('[data-ch-code="CH-16384"]')!;
+    const jonah = fx.players.find((p) => p.id === 'jonah')!;
+    expect(box.textContent).toContain(`${fx.qualifier!.name}: the team is confirmed`);
+    expect(box.textContent).toContain(`${jonah.first} to spot 5.`);
+    expect(spot(5).value).toBe('');
+    fireEvent.click(within(box).getByRole('button', { name: 'Use the qualifier’s team' }));
+    expect(spot(5).value).toBe('jonah');
+    expect(spot(1).value).toBe(fx.slots[0]!.playerId);
+    expect(screen.getByRole('status').textContent).toBe(`${jonah.first} added from the qualifier.`);
+    // Nobody left to add: the offer goes, and nothing is saved until the coach says so.
+    expect(c.querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    expect(setEntries).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
+  });
+
+  it('CH-16384: offers nothing with no confirmed qualifier, on a locked lineup, or for players who have left', () => {
+    expect(draw({ ...fx, qualifier: null }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    cleanup();
+    expect(draw({ ...fx, lineup: { ...fx.lineup, status: 'locked' } }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+    cleanup();
+    expect(draw({ ...fx, qualifier: { ...fx.qualifier!, picks: ['someone-who-left'] } }).querySelector('[data-ch-code="CH-16384"]')).toBeNull();
+  });
+
+  it('CH-16385: a qualifier that didn’t load says so and leaves the lineup working', () => {
+    const c = draw({ ...fx, qualifier: null, errors: { qualifier: true } });
+    expect(c.querySelector('[data-ch-code="CH-16385"]')?.textContent).toContain('The qualifier’s team didn’t load');
+    expect(spot(1).value).toBe(fx.slots[0]!.playerId);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it('opens on the event with the spots as saved, and says what is left', () => {
     const c = draw();
     expect(c.querySelector('[data-ch-tour-view="lineup"] h1')?.textContent).toBe('Lineup');
@@ -99,6 +168,74 @@ describe('LineupBuilder', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith(fx.event.id));
     expect(setEntries.mock.invocationCallOrder[0]).toBeLessThan(publish.mock.invocationCallOrder[0]!);
+  });
+
+  it.each([
+    ['team', 'Lineup published. The team is told'],
+    ['changed', 'Lineup published. Players whose place changed are told'],
+    ['unchanged', 'Lineup published. No place changed, so nobody is told'],
+  ])('says who the publish told: %s', async (told, title) => {
+    setEntries.mockResolvedValue({ success: true, data: { version: 9 } });
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', told } });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title })));
+  });
+
+  it('publish, swap a player, save: the save goes at the version the publish left, so it is not refused as changed', async () => {
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 9 } });
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', version: { was: 9, now: 10 } } });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 11 } });
+    fireEvent.change(spot(5), { target: { value: '' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(setEntries).toHaveBeenCalledTimes(2));
+    expect(setEntries.mock.calls[1]![2]).toBe(10);
+  });
+
+  it('a publish that went over someone else’s change does not hide it: the next save still says so', async () => {
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', version: { was: (fx.version ?? 0) + 3, now: (fx.version ?? 0) + 4 } } });
+    setEntries.mockResolvedValue({ success: false, error: 'x', code: 'stale' });
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(setEntries).toHaveBeenCalled());
+    expect(setEntries.mock.calls[0]![2]).toBe(fx.version);
+  });
+
+  it('on a real clash the picks stay and can be saved over the newer lineup (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const mine = await screen.findByRole('button', { name: 'Save my picks' });
+    expect(spot(5).value).toBe(free.id);
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 12 } });
+    fireEvent.click(mine);
+    await waitFor(() => expect(setEntries).toHaveBeenCalledTimes(2));
+    expect(setEntries.mock.calls[1]![2]).toBeNull();
+    expect(setEntries.mock.calls[1]![1]).toContainEqual({ playerId: free.id, role: 'lineup', slot: 5 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull());
+  });
+
+  it('or the newer lineup can be opened instead, once it has been read again (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    const { rerender } = render(<LineupBuilder data={fx} load="ready" phone={false} />);
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the newer lineup' }));
+    expect(refresh).toHaveBeenCalled();
+    expect(spot(5).value).toBe(free.id);
+    rerender(<LineupBuilder data={{ ...fx, version: 40, slots: fx.slots.map((s) => (s.playerId === fx.slots[0]!.playerId ? { ...s, playerId: null } : s)) }} load="ready" phone={false} />);
+    await waitFor(() => expect(spot(1).value).toBe(''));
+    expect(spot(5).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull();
   });
 
   it('each failure says what failed, with the server’s words, under its own code (CH-16062, CH-16063, CH-16064)', async () => {

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CH_EASE_IOS_CSS, CH_HERO_COUNT, CH_LINE_DRAW } from '../../lib/motion';
+import { CH_EASE_IOS_CSS, CH_HERO_COUNT, CH_DUR_MS, CH_LINE_DRAW } from '../../lib/motion';
 import { countFloor, countFrame, countParts } from '../../lib/hero-count';
 import { firstViewKey, resetFirstViews, useFirstViewDraw } from '../../lib/motion-glide';
 import { Ribbon } from '../../screens/stats/ShsBlocks';
@@ -208,23 +208,24 @@ describe('a line chart’s first view', () => {
     expect(calls[0]![0]).toEqual([{ opacity: 0 }, { opacity: '0.14' }]);
   });
 
-  it('the Ribbon wipes in by clip-path (its stroke cannot follow pathLength), and marks nothing without firstView', () => {
+  it('the Ribbon fades in on quick, never wipes (RD-011; its stroke cannot follow pathLength), and marks nothing without firstView', () => {
     const pts = [
       { label: 'a', value: 72 },
       { label: 'b', value: 74 },
       { label: 'c', value: 71 },
     ];
     const plain = render(<Ribbon points={pts} />);
-    expect(plain.container.querySelector('[data-ch-draw],[data-ch-draw-fade],[data-ch-draw-at],[data-ch-draw-wipe],[pathLength]')).toBeNull();
+    expect(plain.container.querySelector('[data-ch-draw],[data-ch-draw-fade],[data-ch-draw-at],[data-ch-draw-quick],[pathLength]')).toBeNull();
     expect(animate).not.toHaveBeenCalled();
     plain.unmount();
     const { container } = render(<Ribbon points={pts} firstView="t-rib" />);
-    expect(container.querySelector('svg')!.hasAttribute('data-ch-draw-wipe')).toBe(true);
+    expect(container.querySelector('svg')!.hasAttribute('data-ch-draw-quick')).toBe(true);
     expect(container.querySelector('[data-ch-draw],[pathLength]')).toBeNull();
     const calls = animate.mock.calls as unknown as Array<[Keyframe[], KeyframeAnimationOptions]>;
-    const wipe = calls.find(([k]) => 'clipPath' in k[0]!)!;
-    expect(wipe[0]).toEqual([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]);
-    expect(wipe[1]).toMatchObject({ delay: CH_LINE_DRAW.startMs, duration: CH_LINE_DRAW.ms, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+    expect(calls.some(([k]) => 'clipPath' in k[0]!)).toBe(false);
+    const fade = calls.find(([, o]) => o.duration === CH_DUR_MS.quick)!;
+    expect(fade[0].map((k) => Object.keys(k))).toEqual([['opacity'], ['opacity']]);
+    expect(fade[1]).toMatchObject({ delay: CH_LINE_DRAW.startMs, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
   });
 
   it('a line without firstView never draws in (Q-153 holds everywhere else)', () => {

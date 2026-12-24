@@ -7,6 +7,9 @@
  *   npm run pr:land -- <pr-number> [--any-branch]
  *
  * What it does, in order:
+ *   0. Refuses a PR whose base is not `main`: the required checks, the merge
+ *      trial and the collision checks below all describe main, and GitHub
+ *      requires no checks on any other base.
  *   1. Reads the SIX required status contexts off `main`'s branch protection
  *      (falls back to a hardcoded list if that API call is unavailable —
  *      see DEFAULT_REQUIRED_CONTEXTS below) and refuses unless every one of
@@ -15,7 +18,10 @@
  *      "Unit tests (n)" job's "Unit tests (shard n/5)" step concluded success
  *      on all five shards (see evaluateUnitShards). A follow-up push runs only
  *      the related tests (a separate step in each shard), so the required
- *      contexts can be green without the suite having run.
+ *      contexts can be green without the suite having run. The same run must
+ *      have run the production build and the Supabase/RLS job.
+ *   1c. Refuses unless each required "Analyze (...)" leg really scanned this
+ *      head, or found no file of its language changed (see evaluateCodeql).
  *   2. Refuses a PR whose branch is not `agent/*`, unless --any-branch is
  *      passed — this tool is for the agent-worktree workflow, not for
  *      landing arbitrary branches on someone's behalf.
@@ -66,6 +72,12 @@ export const DEFAULT_REQUIRED_CONTEXTS = [
   'Analyze (python)',
   'block-historical-edits',
 ];
+
+/** Why this PR cannot be landed here, or null. Pure. */
+export function baseProblem(baseRefName) {
+  if (baseRefName === 'main') return null;
+  return `its base is '${baseRefName || 'unknown'}', not main. Retarget it to main (or land its parent first): nothing here checks another base`;
+}
 
 /**
  * Parse argv into { prNumber, anyBranch, help, error }.
@@ -153,14 +165,24 @@ export function unitShardVerdict(job, shard, total = UNIT_SHARDS.length) {
  */
 export const BUILD_JOB = 'Next build';
 export function nextBuildVerdict(job) {
+  return fullRunJobVerdict(job, 'skipped (a follow-up push does not build)');
+}
+
+/** The same for the Supabase lint and RLS job, which a follow-up push skips too while "CI aggregate" stays green. */
+export const SUPABASE_JOB = 'Supabase lint + RLS tests';
+export function supabaseVerdict(job) {
+  return fullRunJobVerdict(job, 'skipped (a follow-up push does not run it)');
+}
+
+function fullRunJobVerdict(job, skippedWhy) {
   if (!job) return { ok: false, why: 'no such job in the run' };
   if (job.conclusion === 'success') return { ok: true, why: 'ran' };
-  if (job.conclusion === 'skipped') return { ok: false, why: 'skipped (a follow-up push does not build)' };
+  if (job.conclusion === 'skipped') return { ok: false, why: skippedWhy };
   return { ok: false, why: `job ${job.conclusion ?? job.status ?? 'unfinished'}` };
 }
 
 /**
- * Whether ONE CI run of the head commit ran all five shards and the production build. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
+ * Whether ONE CI run of the head commit ran all five shards, the production build and the Supabase/RLS job. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
  * with their latest-attempt jobs. They must all pass inside the same run, so a scoped follow-up run plus an old full run cannot
  * be mixed. With no passing run, the report names the best run's shortfalls (most shards passing, then the newest).
  *
@@ -172,12 +194,14 @@ export function evaluateUnitShards(runs, shards = UNIT_SHARDS) {
   for (const run of runs) {
     const verdicts = shards.map((n) => ({ n, ...unitShardVerdict((run.jobs ?? []).find((j) => j.name === `Unit tests (${n})`), n, shards.length) }));
     const build = nextBuildVerdict((run.jobs ?? []).find((j) => j.name === BUILD_JOB));
+    const supabase = supabaseVerdict((run.jobs ?? []).find((j) => j.name === SUPABASE_JOB));
     const passing = verdicts.filter((v) => v.ok).length;
-    if (passing === shards.length && build.ok) return { ok: true, runId: run.id, problems: [] };
-    if (!best || passing > best.passing || (passing === best.passing && run.id > best.run.id)) best = { run, passing, verdicts, build };
+    if (passing === shards.length && build.ok && supabase.ok) return { ok: true, runId: run.id, problems: [] };
+    if (!best || passing > best.passing || (passing === best.passing && run.id > best.run.id)) best = { run, passing, verdicts, build, supabase };
   }
   const problems = best.verdicts.filter((v) => !v.ok).map((v) => `shard ${v.n}/${shards.length}: ${v.why}`);
   if (!best.build.ok) problems.push(`${BUILD_JOB}: ${best.build.why}`);
+  if (!best.supabase.ok) problems.push(`${SUPABASE_JOB}: ${best.supabase.why}`);
   return { ok: false, runId: best.run.id, problems };
 }
 
@@ -254,7 +278,7 @@ export function checkUnitShards({ repo, sha, run }) {
     const checks = graphRuns.get(runId);
     if (!checks) return null;
     const jobs = [];
-    for (const c of checks.filter((x) => x.name === BUILD_JOB || /^Unit tests \(\d+\)$/.test(x.name ?? ''))) {
+    for (const c of checks.filter((x) => x.name === BUILD_JOB || x.name === SUPABASE_JOB || /^Unit tests \(\d+\)$/.test(x.name ?? ''))) {
       const job = readJsonRetry(['api', `repos/${repo}/actions/jobs/${c.databaseId}`]);
       if (!job || !Array.isArray(job.steps)) return null;
       jobs.push(job);
@@ -303,6 +327,52 @@ export function checkUnitShards({ repo, sha, run }) {
   const verdict = evaluateUnitShards(runs);
   if (!verdict.ok && unreadable !== null) return { ok: false, runId: unreadable, problems: [`could not read the jobs of CI run ${unreadable}`] };
   return verdict;
+}
+
+/**
+ * The required "Analyze (...)" contexts go green on a follow-up push without scanning anything (codeql.yml skips the analysis),
+ * so the contexts alone do not say this head was scanned. Each leg must have, in some CodeQL run of the head, either run the
+ * analysis or recorded that no file of its language changed. Pure: `jobs` are the jobs of every CodeQL run of the head.
+ *
+ * @returns {{ok: boolean, problems: string[]}}
+ */
+export const CODEQL_WORKFLOW_PATH = '.github/workflows/codeql.yml';
+export const CODEQL_SCAN_STEP = 'Perform CodeQL Analysis';
+export const CODEQL_UNCHANGED_STEP = 'No paths of this language changed';
+
+export function evaluateCodeql(jobs, contexts) {
+  const legs = (contexts ?? []).filter((c) => c.startsWith('Analyze ('));
+  const proves = (j) =>
+    j.conclusion === 'success' &&
+    (j.steps ?? []).some((s) => (s.name === CODEQL_SCAN_STEP || s.name === CODEQL_UNCHANGED_STEP) && s.conclusion === 'success');
+  const problems = legs
+    .filter((leg) => !(jobs ?? []).some((j) => j.name === leg && proves(j)))
+    .map((leg) => `${leg}: no analysis ran on this head (a follow-up push skips the scan)`);
+  return { ok: problems.length === 0, problems };
+}
+
+/** Reads the head's CodeQL runs through `run(args)` (gh) and judges them. Fails closed: an unreadable read proves nothing. */
+export function checkCodeql({ repo, sha, contexts, run }) {
+  const readJson = (args) => {
+    const r = run(args);
+    if (!r.ok) return null;
+    try {
+      return JSON.parse(r.stdout);
+    } catch {
+      return null;
+    }
+  };
+  const listed = readJson(['api', `repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`]);
+  if (!listed || !Array.isArray(listed.workflow_runs)) return { ok: false, problems: ['could not read the CodeQL runs for this head commit'] };
+  const jobs = [];
+  for (const wr of listed.workflow_runs.filter((w) => workflowFile(w.path) === CODEQL_WORKFLOW_PATH && w.head_sha === sha)) {
+    for (const j of readJson(['api', `repos/${repo}/actions/runs/${wr.id}/jobs?filter=all&per_page=100`])?.jobs ?? []) {
+      // GitHub's listing sometimes leaves a finished job's steps out; the job read on its own has them.
+      const bare = j.conclusion === 'success' && !(j.steps ?? []).length && j.id != null;
+      jobs.push(bare ? (readJson(['api', `repos/${repo}/actions/jobs/${j.id}`]) ?? j) : j);
+    }
+  }
+  return evaluateCodeql(jobs, contexts);
 }
 
 /**
@@ -646,6 +716,11 @@ async function main(argv) {
     process.stderr.write(`pr-land: PR #${args.prNumber} is ${pr.state}, not OPEN — refusing\n`);
     return 1;
   }
+  const wrongBase = baseProblem(pr.baseRefName);
+  if (wrongBase) {
+    process.stderr.write(`pr-land: PR #${args.prNumber}: ${wrongBase}\n`);
+    return 1;
+  }
   if (!args.anyBranch && !String(pr.headRefName ?? '').startsWith('agent/')) {
     process.stderr.write(
       `pr-land: PR #${args.prNumber}'s branch '${pr.headRefName}' is not agent/* — pass --any-branch to override\n`,
@@ -666,15 +741,23 @@ async function main(argv) {
   const shards = repo && pr.headRefOid
     ? checkUnitShards({ repo, sha: pr.headRefOid, run: (a) => exec('gh', a, { cwd: canonicalRoot }) })
     : { ok: false, runId: null, problems: ['could not resolve the repository or the head commit'] };
-  if (!shards.ok) {
-    // Follow-up pushes run the quick tier (ci.yml), so the full suite and the production build run once, here, on the head about to merge.
-    const dispatched = exec('gh', ['workflow', 'run', 'ci.yml', '--ref', String(pr.headRefName)], { cwd: canonicalRoot });
+  const codeql = repo && pr.headRefOid
+    ? checkCodeql({ repo, sha: pr.headRefOid, contexts, run: (a) => exec('gh', a, { cwd: canonicalRoot }) })
+    : { ok: false, problems: ['could not resolve the repository or the head commit'] };
+  if (!shards.ok || !codeql.ok) {
+    // Follow-up pushes run the quick tier (ci.yml, codeql.yml), so the full run happens once, here, on the head about to merge.
+    const start = (workflow) => {
+      const r = exec('gh', ['workflow', 'run', workflow, '--ref', String(pr.headRefName)], { cwd: canonicalRoot });
+      return r.ok
+        ? `Started ${workflow} on ${pr.headRefName} (gh workflow run ${workflow}).\n`
+        : `Could not start ${workflow} (${String(r.stderr ?? '').trim()}). Convert the PR to draft and mark it ready again, then land it.\n`;
+    };
     process.stderr.write(
-      `pr-land: PR #${args.prNumber} is green on its required contexts, but the whole unit suite and the production build have not both run on ${String(pr.headRefOid ?? '').slice(0, 9)}:\n` +
-        shards.problems.map((p) => `  ${p}\n`).join('') +
-        (dispatched.ok
-          ? `Started the full CI run on ${pr.headRefName} (gh workflow run ci.yml). Land it again when that run is green.\n`
-          : `Could not start the full CI run (${String(dispatched.stderr ?? '').trim()}). Run \`gh workflow run ci.yml --ref ${pr.headRefName}\`, then land it again.\n`),
+      `pr-land: PR #${args.prNumber} is green on its required contexts, but not everything they stand for has run on ${String(pr.headRefOid ?? '').slice(0, 9)}:\n` +
+        [...shards.problems, ...codeql.problems].map((p) => `  ${p}\n`).join('') +
+        (shards.ok ? '' : start('ci.yml')) +
+        (codeql.ok ? '' : start('codeql.yml')) +
+        'Land it again when the new runs are green.\n',
     );
     return 1;
   }
@@ -700,7 +783,7 @@ async function main(argv) {
     }
 
     process.stdout.write(
-      `pr-land: PR #${args.prNumber} is green on all ${contexts.length} required contexts (${source}), CI run ${shards.runId} ran all ${UNIT_SHARDS.length} unit shards, and it merges cleanly into main ${String(pre.mainSha).slice(0, 9)} with no Bridge ID or CH code used twice — merging\n`,
+      `pr-land: PR #${args.prNumber} is green on all ${contexts.length} required contexts (${source}), CI run ${shards.runId} ran all ${UNIT_SHARDS.length} unit shards, the build and Supabase/RLS, CodeQL scanned it, and it merges cleanly into main ${String(pre.mainSha).slice(0, 9)} with no Bridge ID or CH code used twice — merging\n`,
     );
     // The async merge API pins the squash to the head whose checks were just read; a host without it falls back to `gh pr merge`.
     mergedVia = 'async merge API (squash, pinned to the checked head)';

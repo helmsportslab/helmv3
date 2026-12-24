@@ -978,6 +978,17 @@ function main() {
     }
     console.log(`registry sync: ${bridge.length} Bridge IDs (${bridge.length - ctx.bridge.length} new), ${ctx.manifests.length} pages.`);
   }
+  if (cmd === 'docs') {
+    // Only docs/clubhouse/generated/**, which main owns (scripts/generated/main-owned.mjs). It reads the committed
+    // contracts and writes no source, so the check still reports a contract file that was never synced.
+    for (const [p, content] of Object.entries(generateDocs(load(root)))) {
+      if (!p.startsWith('docs/clubhouse/generated/')) continue;
+      mkdirSync(dirname(join(root, p)), { recursive: true });
+      writeFileSync(join(root, p), content);
+    }
+    console.log('registry docs: docs/clubhouse/generated written.');
+    return;
+  }
   const { violations, pages, ids } = runRegistryCheck(root);
   if (violations.length) {
     console.error(`clubhouse registry: ${violations.length} violation(s):`);

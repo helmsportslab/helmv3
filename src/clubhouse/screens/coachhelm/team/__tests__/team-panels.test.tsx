@@ -15,6 +15,7 @@ vi.mock('@/app/golf/actions/insights-coachhelm', () => ({ refreshTeamAnalysisAsC
 vi.mock('@/app/golf/actions/coachhelm-course-plan', () => ({ getCoursePlan: vi.fn(), getMyCoursePlan: vi.fn(), listCoursePlanCourses: vi.fn(), listMyCoursePlanCourses: vi.fn() }));
 
 import { ToastProvider } from '../../../../ui/Toast';
+import type { ChDeepInsight } from '../../../../data/coachhelm-dive-shape';
 import type { ChInsight } from '../../../../data/coachhelm-shape';
 import { useFocusActions } from '../../parts';
 import type { ChCoachHelmWrites } from '../../writes';
@@ -142,5 +143,22 @@ describe('GAP-H-24 no empty chrome', () => {
   it('a drill keeps its card', () => {
     show({ ins: read({ week: { title: 'Ladder drill', text: null, meta: '12 min · intermediate' } }) });
     expect(screen.getByText('Ladder drill')).toBeTruthy();
+  });
+});
+
+describe('the read’s strip in words (EAR-C41)', () => {
+  const deep = (strip: number[]) => ({ base: read(), rounds: { strip }, where: null, closes: null, firmness: null }) as unknown as ChDeepInsight;
+  const panel = (strip: number[], penalties?: Array<{ label: string; value: number }>) =>
+    render(<ReadPanel read={read()} player={PLAYER} roster={[{ id: 'p1' }]} onClose={() => {}} deep={deep(strip)} penalties={penalties} />, { wrapper: Wrap });
+
+  it('says the rounds and the average, and prints the newest', () => {
+    panel([4, 2, 0, 6]);
+    expect(screen.getByText('Score to par over 4 rounds: average 3.0 over par, newest round +6.')).toBeTruthy();
+    expect(screen.getByText(/^Newest \+6/)).toBeTruthy();
+  });
+
+  it('does the same for penalties', () => {
+    panel([], [1, 0, 2].map((value) => ({ label: '', value })));
+    expect(screen.getByText('Penalties over 3 rounds: average 1.0 a round, newest round 2.')).toBeTruthy();
   });
 });

@@ -13,7 +13,7 @@ import { sgBaseline } from '../sg';
 describe('the sentence', () => {
   it('names the team’s own Tour, says below zero is normal, and claims no tour it could not read', () => {
     expect(sgBaseline('pga').why).toBe('Measured against PGA Tour pros, so below zero is normal for nearly everyone else.');
-    expect(sgBaseline('lpga').why).toBe('Measured against LPGA Tour pros, so below zero is normal for nearly everyone else.');
+    expect(sgBaseline('lpga').why).toBe("Measured against the Tour, adjusted for the women’s game, so below zero is normal for nearly everyone else.");
     expect(sgBaseline(null).why).toBe('Measured against Tour pros, so below zero is normal for nearly everyone else.');
     for (const tour of ['pga', 'lpga', null] as const) {
       const b = sgBaseline(tour);

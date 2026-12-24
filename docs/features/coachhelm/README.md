@@ -15,6 +15,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## Implementation pointers
 - Engine and reads: `src/lib/coachhelm/` (start at its `README.md`).
+- A player's own reads go through
+  `src/lib/coachhelm/delivery/own-reads-client.ts` (`readsClientFor`), never
+  the player's own session. Coaches keep their session.
 - UI: `src/clubhouse/screens/coachhelm/`, route
   `src/clubhouse/routes/coachhelm.tsx`, page
   `src/app/golf/(dashboard)/dashboard/coachhelm/`.
@@ -82,7 +85,9 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   words it held on the stored turn (`data-turn-words-from`, account ids, never
   sent to the model or the browser). They are asked about again on every later
   turn (`withWithdrawnWords`), and that turn stays out once any of them has said
-  no, on the roster or not. If the roster can't be read, the turn is refused
+  no, on the roster or not. For that every saved row is read, in pages of 300,
+  while only the newest 300 go to the model again (`loadConversation`,
+  `buildHistory`). If the roster can't be read, the turn is refused
   with a 503 before anything is claimed or stored, because nobody's choice was
   read. A player's grant covers the player's own questions, uploads and round
   recaps. The player's sheet says so.
@@ -125,6 +130,11 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-23: a player who never opened Notifications gets the CoachHelm
+  updates the settings page says are on (`DEFAULT_CHANNELS`,
+  `src/lib/coachhelm/v3/notifications/router.ts`): the page, the send and the
+  database default read alike. The weekly digest stays in the app only. If the
+  saved choice can't be read, the update goes to the bell and nowhere else.
 - 2026-12-22: Stop, a dropped line and Back. Stop now reaches the server, which
   ends the answer and its cost there; a card still counting down is taken back.
   A coach who locks the phone, reloads, leaves the page or loses the line finds
@@ -239,6 +249,12 @@ Older plans and audits stay where they are; link them here when they matter.
   is on wherever the code is deployed. Not done: per-shot
   replay, and any live evaluation of the wording. Cells already come only from
   shot-tracked holes, so a measured-only recompute would change nothing.
+- 2026-12-23: Ask wears the Daylight look for coach and player, with no feature
+  flag (RD-010). It opens on the greeting and one line; the findings, digest,
+  setup and focus are in a sheet behind that line, and the starter questions
+  come up when the empty box is tapped. While it works the turn shows one status
+  line; the steps open once it is over. No data, action or prompt changed.
+  `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-ask-daylight.md`.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag. It is the only design Ask has: the old one was deleted
   on 2026-12-22, so no preview can show it. A player's Ask has
@@ -348,6 +364,13 @@ Older plans and audits stay where they are; link them here when they matter.
   applied a rating is `unavailable` (kept on screen) and the ledger row is
   written without the columns. Weekly report, SELECT-only:
   `node scripts/coachhelm/ask-usage-report.mjs`.
+- 2026-12-22: prospects go to the model as labels. `get_recruits` returns
+  "Prospect 1", "Prospect 2" and so on, as teammates already did, and the app
+  puts the name back where an answer, a card or a receipt is drawn
+  (`src/lib/coachhelm/v3/chat/prospect-names.ts`). Names in the coach's question
+  and in the notes are replaced too, once the list has been read. Still sent:
+  hometown, class, stage and the words of the notes, a name typed before the list
+  is read, and a first name on its own.
 - 2026-12-18: Ask quotes the Stats page's strokes-to-hole-out table (branch
   `agent/coachhelm-ask-accuracy`). `get_distance_report` (coach and the
   player's own) returns the page's own cells for the window the page uses,

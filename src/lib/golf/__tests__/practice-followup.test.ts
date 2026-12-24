@@ -122,6 +122,8 @@ describe('make-up body for one player (RULES F4)', () => {
       ['s-1', 'team', 'Green'],
       ['s-2', 'team', 'Bunker'],
       ['c', 'course', 'Nine'],
+      // In no pairing on this one: the holes are still theirs to make up (PRAC-C21).
+      ['c2', 'course', 'Back nine'],
       ['o', 'own', 'Own work'],
     ]);
     const station = b.variants.main.blocks[1]!;
@@ -144,9 +146,9 @@ describe('make-up body for one player (RULES F4)', () => {
     expect(own && own.kind === 'own' && own.lines).toEqual({ [me]: 'Wedges 50 to 90' });
   });
 
-  it('a player in no group gets no stations, and a course they weren’t in is left out', () => {
+  it('a player in no group gets no stations, and keeps the holes even where no pairing names them', () => {
     const b = buildMakeupBody({ ...live, groups: [] }, me)!;
-    expect(b.variants.main.blocks.map((x) => x.id)).toEqual(['w', 'c', 'o']);
+    expect(b.variants.main.blocks.map((x) => x.id)).toEqual(['w', 'c', 'c2', 'o']);
   });
 
   it('returns null when nothing is left to make up', () => {

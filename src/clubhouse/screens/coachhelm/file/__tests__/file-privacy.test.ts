@@ -54,6 +54,6 @@ describe('the cards a player, or a coach looking through the player’s lens, is
     expect(own.length).toBeGreaterThan(200);
     expect(own).toMatch(/loadFileField\([^)]*\{ role: 'player' \}/);
     expect(own).not.toMatch(/loadFileIntent|loadFileTrack|role: 'coach'/);
-    expect(own).toMatch(/const cards: ChFileCards = \{ \.\.\.playerCards\(list, rows\), sg, plan, field: field \?\? null \};/);
+    expect(own).toMatch(/const cards: ChFileCards = \{ from: readsFrom\(lastRound, zone\), \.\.\.playerCards\(list, rows\), sg, plan: plan \?\? null, field: field \?\? null \};/);
   });
 });

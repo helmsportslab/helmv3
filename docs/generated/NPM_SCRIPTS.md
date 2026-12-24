@@ -258,6 +258,8 @@ script calls are listed too.
 | `check` | Typecheck, then lint. |
 | `golf:review:seed` | App Review accounts and a populated GolfHelm team ("Review University Golf"), so App Review can sign in, save, and delete an account (guidelines 2.1 and 5.1.… |
 | `regen:resolve` | Resolve merge or rebase conflicts in GENERATED files by regenerating them. |
+| `generated:build` | The generated files that only main writes. |
+| `generated:restore` | The generated files that only main writes. |
 | `ratchets:lower` | Lower every ratchet record a change has beaten, in one go. |
 | `golf:coach-welcome` | **SENDS EMAIL to a real coach: only when Nick asks.** Send a GolfHelm head coach the Locker welcome email: their username, a temporary password, one code per team and how players join (owner, 2026-11-25: tempora… |
 | `screens:gallery` | Pictures of every screen in one place, each saying who sees it, whether it is live, the day and the commit: ~/helm-audit-runs/gallery/index.html. |

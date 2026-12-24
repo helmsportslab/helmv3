@@ -17,13 +17,25 @@ import { HubFaces, keepTokens } from './cards';
 import { HubFigure } from './HubFigure';
 import type { HubNextProps } from './types';
 
+/** The rail's three words for where the trip stands: what is still to come, and what has already happened. */
+export const RAIL_WORDS = { before: ['Leaves', 'Stays', 'Home'], away: ['Left', 'Stays', 'Home'], past: ['Left', 'Stayed', 'Back'] } as const;
+
+/** The focal card's name for the trip: the next one, the one the team is on, or one that is over. */
+export function tripKicker(t: ChHubTrip, notMine: boolean): string {
+  if (t.phase === 'past') return 'Past trip';
+  if (notMine) return 'Team trip';
+  if (t.phase !== 'away') return 'Next trip';
+  return t.dayOf ? `On the road · Day ${t.dayOf[0]} of ${t.dayOf[1]}` : 'On the road';
+}
+
 /** The focal card's rail: Leaves, Stays, Home (SPEC 3.1). */
 function Rail({ t }: { t: ChHubTrip }) {
+  const [leaves, stays, home] = RAIL_WORDS[t.phase ?? 'before'];
   const stops: Array<[string, string | null, string | null]> = [
     // A date or a time keeps its spaces whole (A24); a stop's place breaks only after its " · ".
-    ['Leaves', t.depart ? keepTokens(t.depart) : null, t.from],
-    ['Stays', tripStay(t), t.hotel && t.destination ? t.destination.replace(/ · /g, '\u00a0· ') : null],
-    ['Home', t.back ? keepTokens(t.back) : null, null],
+    [leaves, t.depart ? keepTokens(t.depart) : null, t.from],
+    [stays, tripStay(t), t.hotel && t.destination ? t.destination.replace(/ · /g, '\u00a0· ') : null],
+    [home, t.back ? keepTokens(t.back) : null, null],
   ];
   return (
     <dl className="ch-hn-rail">
@@ -75,7 +87,7 @@ export function TripFocal({
   return (
     <section className="ch-hn-focal" aria-labelledby={`ch-hn-trip-${t.id}`}>
       <div className="ch-hn-focal__top">
-        <span className="ch-hn-kick">{away ? 'Team trip' : 'Next trip'}</span>
+        <span className="ch-hn-kick">{tripKicker(t, away)}</span>
         {trips.length > 1 && (
           <span className="ch-hn-pager ch-num">
             <button data-ctl="CTL-P010-079" type="button" aria-label="Previous trip" disabled={i === 0} onClick={() => page(-1)}>
@@ -114,16 +126,21 @@ export function TripFocal({
           t.travelers && t.travelers.length ? (
             <span className="ch-hn-focal__who">
               <HubFaces names={t.travelers} max={3} onForest />
-              <span>{plural(t.travelerCount ?? t.travelers.length, 'player traveling', 'players traveling')}</span>
+              <span>
+                {t.phase === 'past' ? `${plural(t.travelerCount ?? t.travelers.length, 'player')} traveled` : plural(t.travelerCount ?? t.travelers.length, 'player traveling', 'players traveling')}
+                {t.cantGo?.length ? ` · ${t.cantGo.length} ${t.phase === 'past' ? 'couldn’t go' : 'can’t go'}` : ''}
+              </span>
             </span>
+          ) : t.cantGo?.length ? (
+            <span className="ch-hn-focal__who">{plural(t.cantGo.length, 'player')} {t.phase === 'past' ? 'couldn’t go' : 'can’t go'}</span>
           ) : null
         ) : t.mine ? (
           <span className="ch-hn-focal__who">
             <Icon icon={Check} size={15} />
-            <span>You’re traveling</span>
+            <span>{t.phase === 'past' ? 'You traveled' : 'You’re traveling'}</span>
           </span>
         ) : away ? (
-          <span className="ch-hn-focal__who">Team away. You’re not on this trip.</span>
+          <span className="ch-hn-focal__who">{t.phase === 'past' ? 'You weren’t on this trip.' : 'Team away. You’re not on this trip.'}</span>
         ) : null}
         <span className="ch-hn-focal__sp" />
         {onItinerary && (
@@ -180,3 +197,6 @@ export function TaskSaving({ t, className }: { t: ChHubTask; className?: string 
     </span>
   );
 }
+
+/** A task's own words in one line: what the coach wrote, else its category. */
+export const taskLine = (t: ChHubTask): string | null => t.description?.split('\n').find((l) => l.trim())?.trim() ?? t.category;

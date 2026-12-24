@@ -10,6 +10,7 @@
  * Pure: no Supabase, no React. Client-safe.
  */
 
+import { wrongHoles } from '@/lib/golf/tournaments/round-holes';
 
 export type LinkConfidence = 'high' | 'medium' | 'low';
 
@@ -27,6 +28,8 @@ export interface LinkCandidateRound {
   roundType: string | null;
   /** When the round started, to order two rounds of one day (a 36-hole day). */
   startedAt?: string | null;
+  /** `golf_rounds.holes_played`: a round of another length than the event's is never suggested for it. */
+  holes?: number | null;
 }
 
 export interface LinkEventRound {
@@ -38,6 +41,8 @@ export interface LinkEventRound {
   date: string;
   courseId: string | null;
   courseName?: string | null;
+  /** Holes the event plays a round. */
+  holes?: number | null;
 }
 
 export interface LinkMatch {
@@ -118,7 +123,7 @@ export function suggestLinks(candidates: readonly LinkCandidateRound[], eventRou
   const rounds = candidates.filter((r) => r.roundType === 'tournament' && !linked.has(r.id) && !dismissed.has(r.id));
   const out: LinkSuggestion[] = rounds.map((round) => {
     const matches = eventRounds
-      .filter((e) => !taken.has(`${round.playerId}|${e.roundEventId}`))
+      .filter((e) => !taken.has(`${round.playerId}|${e.roundEventId}`) && !wrongHoles(round.holes, e.holes))
       .flatMap((eventRound): LinkMatch[] => {
         const confidence = linkConfidence(round, eventRound);
         return confidence ? [{ eventRound, confidence, days: dayDiff(round.date, eventRound.date) as number }] : [];

@@ -182,6 +182,8 @@ function StoryViewer({
   // Slides down and out, then unmounts; under Reduce Motion the floor makes that transition land at once, so the fallback closes it.
   const [leaving, setLeaving] = useState(false);
   const leave = () => {
+    // The drag held its place with an inline `transition: none`, which would cut the slide out to one frame (CH-C38).
+    if (box.current) box.current.style.transition = '';
     setLeaving(true);
     window.setTimeout(onClose, CH_DUR.release * 1000 + 40);
   };

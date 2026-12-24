@@ -72,6 +72,10 @@ Older plans and audits stay where they are; link them here when they matter.
   a phone (VoiceOver read it first on every page); the toast region is
   "Notifications" on a phone, not "Notifications alt+T"; the offline page
   (`public/offline.html`) moved from the Fairway palette to Clubhouse's.
+- 22 Dec 2026, a cold open with no signal during a round (iPhone app): that
+  offline page says the round is saved, names the course and hole, and goes back
+  to the round when signal returns. The app keeps only the round id, course and
+  hole, for a day (`src/lib/native/open-round.ts`, `HelmOpenRoundPlugin`).
 - 12 Dec 2026, second iPhone pass (every switcher screen, player and coach):
   Calendar's List with only earlier days says "Nothing coming up" under its fold
   instead of a blank page (F22 kept); Messages' Acknowledge and Open reach 44 to

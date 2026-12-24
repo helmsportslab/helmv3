@@ -91,9 +91,9 @@ see §6 "OWNER ACTION" for what widens it.
 | `baseball-player-passport` | `/baseball/player/passport` | `baseball-player` project |
 | `baseball-player-timeline` | `/baseball/player/timeline` | `baseball-player` project |
 
-The six golf routes are exactly the set `e2e/appstore-screenshots.spec.ts`
-already ships App Store screenshots for under the player fixture (proven
-reachable). The two baseball entry routes
+The six golf routes are the player's main pages, all reachable under the
+player fixture. (The App Store picture set is its own list now:
+`e2e/appstore/shots.ts`, review team only.) The two baseball entry routes
 (`/baseball/dashboard/command-center`, `/baseball/player/today`) are
 `e2e/visual-audit.spec.ts`'s own entry routes for those roles.
 
@@ -159,7 +159,7 @@ mitigates that and what doesn't.
   900ms settle — the same shape as `visual-audit.spec.ts`'s
   `settleForCapture`, generalized. This job deliberately does NOT wait on a
   per-route content landmark (a specific heading, a specific button) the way
-  `appstore-screenshots.spec.ts` does for its six golf routes: with 15
+  `appstore-screenshots.spec.ts` used to for its six golf routes: with 15
   routes across two products, a hand-picked selector that drifts (a renamed
   heading, a moved `aria-label`) would fail this whole advisory job over a
   cosmetic rename instead of just producing a screenshot a human diff review

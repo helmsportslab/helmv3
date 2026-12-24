@@ -82,6 +82,8 @@ function writes(over: Partial<ChHubWrites> = {}): ChHubWrites {
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
     ...over,
   } as ChHubWrites;
@@ -508,7 +510,7 @@ describe('Documents takes what Fairway’s Documents takes', () => {
   it('the picker offers Fairway’s exact file types', () => {
     expect(HUB_UPLOAD_ACCEPT).toBe(FAIRWAY_ACCEPT);
     show(PREVIEW_HUB_COACH, writes(), 'docs');
-    expect(document.querySelector('.ch-hn input[type="file"]')!.getAttribute('accept')).toBe(FAIRWAY_ACCEPT);
+    expect(document.querySelector('input[aria-label="Add files"]')!.getAttribute('accept')).toBe(FAIRWAY_ACCEPT);
   });
 
   it('refuses a type or size the bucket would refuse, by name, before sending', () => {
@@ -522,16 +524,31 @@ describe('Documents takes what Fairway’s Documents takes', () => {
   it('a drop of mixed files sends only the ones that can be shared and says why the others were not', async () => {
     const w = show(PREVIEW_HUB_COACH, writes(), 'docs');
     const files = [new File(['x'], 'setup.exe', { type: 'application/x-msdownload' }), sized(new File(['x'], 'Film.mov', { type: 'video/quicktime' }), 30 * 1024 * 1024), new File(['x'], 'Rules.pdf', { type: 'application/pdf' })];
-    fireEvent.drop(screen.getByRole('button', { name: /Drop files to share with the team/ }), { dataTransfer: { files } });
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload' }));
     await waitFor(() => expect(w.uploadDocument).toHaveBeenCalledTimes(1));
     expect((w.uploadDocument as ReturnType<typeof vi.fn>).mock.calls[0]![0].file.name).toBe('Rules.pdf');
     expect(await screen.findByText('setup.exe can’t be shared')).toBeTruthy();
     expect(screen.getByText('Film.mov is too large')).toBeTruthy();
   });
 
+  it('a drop while a batch is still uploading is not taken, so no file is dropped without a word', async () => {
+    let finish: () => void = () => {};
+    const w = writes();
+    (w.uploadDocument as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise((done) => (finish = () => done({ ok: true }))));
+    show(PREVIEW_HUB_COACH, w, 'docs');
+    const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' });
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [pdf('First.pdf')] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(w.uploadDocument).toHaveBeenCalledTimes(1));
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [pdf('Second.pdf')] } });
+    expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
+    finish();
+  });
+
   it('nothing sendable sends nothing', async () => {
     const w = show(PREVIEW_HUB_COACH, writes(), 'docs');
-    fireEvent.drop(screen.getByRole('button', { name: /Drop files to share with the team/ }), { dataTransfer: { files: [new File(['x'], 'a.exe', { type: 'application/x-msdownload' })] } });
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [new File(['x'], 'a.exe', { type: 'application/x-msdownload' })] } });
     expect(await screen.findByText('a.exe can’t be shared')).toBeTruthy();
     expect(w.uploadDocument).not.toHaveBeenCalled();
   });

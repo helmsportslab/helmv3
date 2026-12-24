@@ -14,7 +14,7 @@ const rsvp = (over: Partial<ChHubRsvp> = {}): ChHubRsvp => ({
   counts: null,
   ...over,
 });
-const task = (over: Partial<ChHubTask> = {}): ChHubTask => ({ id: 't1', title: 'Waiver', detail: null, dueDate: '2026-10-17', due: 'Fri 17', status: 'pending', done: null, ...over });
+const task = (over: Partial<ChHubTask> = {}): ChHubTask => ({ id: 't1', title: 'Waiver', category: null, description: null, dueDate: '2026-10-17', due: 'Fri, Oct 17', status: 'pending', done: null, ...over });
 const ann = (over: Partial<ChHubAnnouncement> = {}): ChHubAnnouncement =>
   ({ id: 'a1', title: 'Pairings', needAck: true, acked: false, ackCount: 5, recipients: 6, ...over }) as ChHubAnnouncement;
 const row = (over: Partial<ChHubLedgerRow> = {}): ChHubLedgerRow => ({ id: 'p', name: 'Pat', replies: [], posts: [], tasks: [], rounds: { n: 5, recent: true }, ...over });
@@ -36,6 +36,14 @@ describe('queueOf', () => {
     const q = queueOf({ ...base, rsvps: [rsvp()], replies: new Map<string, ChRsvp>([['e1', 'accepted']]), announcements: [ann()], isAcked: () => true, tasks: [task()], isDone: () => true });
     expect(q.items).toHaveLength(3);
     expect(q.left).toBe(0);
+  });
+
+  it('the post its own card asks about has no row, and still counts until it is acknowledged', () => {
+    const waiting = queueOf({ ...base, announcements: [ann()], shownPost: 'a1' });
+    expect(waiting).toEqual({ items: [], left: 1, postAbove: true });
+    const done = queueOf({ ...base, announcements: [ann()], shownPost: 'a1', isAcked: () => true });
+    expect(done).toEqual({ items: [], left: 0, postAbove: false });
+    expect(queueOf({ ...base, announcements: [ann({ needAck: false })], shownPost: 'a1' }).left).toBe(0);
   });
 });
 
@@ -82,6 +90,12 @@ describe('taskFigures', () => {
   it('sums completions across every assignment and counts what is late and untouched', () => {
     const rows = [task({ done: [0, 6], status: 'overdue' }), task({ id: 't2', done: [4, 6] }), task({ id: 't3', done: [3, 5], status: 'overdue' }), task({ id: 't4', done: [6, 6], status: 'completed' })];
     expect(taskFigures(rows, done)).toEqual({ open: 3, overdue: 2, complete: 1, done: 13, left: 10, untouched: 1 });
+  });
+
+  it('leaves out a task nobody is left to do, and still totals the others', () => {
+    const gone = task({ id: 't9', done: [0, 0] });
+    expect(taskFigures([gone, task({ done: [1, 2], status: 'overdue' })], done)).toEqual({ open: 1, overdue: 1, complete: 0, done: 1, left: 1, untouched: 0 });
+    expect(taskFigures([gone], done)).toBeNull();
   });
 
   it('is absent when any task’s completion did not load, or there are no tasks', () => {

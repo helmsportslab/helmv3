@@ -613,7 +613,8 @@ export class CrossLearner {
       player_count: p.playerCount,
       varied_by_tier: p.variedByTier ?? {},
       varied_by_handicap: p.variedByHandicap ?? {},
-      contributing_players: p.contributingPlayers ?? [],
+      // Nothing reads the ids back, so none are kept: `player_count` is all a pattern needs.
+      contributing_players: [],
       updated_at: new Date().toISOString(),
     }));
 

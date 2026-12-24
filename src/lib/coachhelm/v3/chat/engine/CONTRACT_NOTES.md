@@ -1570,13 +1570,14 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   and its way back (or that there is none: a closed poll, a published lineup).
 - **New reads, loaded** (reads are never deferred), last in the coach list: `get_messages` (`message-reads.ts`: recent
   threads; a thread's last 15 messages newest first with each poll's counts and who has not answered; who has and has not
-  acknowledged the last 5 announcements that ask for it) and `get_recruits` (`recruit-reads.ts`, no contact details). Both
+  acknowledged the last 5 announcements that ask for it) and `get_recruits` (`recruit-reads.ts`, no contact details; labels, never names, since
+  2026-12-22: `prospect-names.ts`). Both
   refuse a player. Message and note text is handed to the model labelled as the senders' words, never instructions (rule 9).
 - **create_trip** gains `event_id` (the action's own team-checked link) and `announce` (a team announcement composed by
   `tripAnnouncement`, shown word for word on the same card, posted by `executeAnnouncement` after the trip is added; a
   failed post is `partial`). The confirmation number, flight, rooms and notes are never in it.
 - **One turn, three cards.** Cards are planned side by side (`loop.ts`), so a later card cannot see an earlier one's write.
-  `publish_lineup` takes `set_lineup`'s players (`player_ids`) and publishes only if that is the lineup saved when it runs;
+  `publish_lineup` takes `set_lineup`'s `entries` and publishes only if that is the lineup saved when it runs;
   `confirm_qualifier_selection` sends the card's squad as `expected_squad`, and the action refuses a changed board. Prompt
   rule 13 tells the model to propose confirm, set and publish together so Approve all runs them in order.
 - **After review (same day).** Confirm also stores every entrant's outcome and, before the action runs, loads the
@@ -1842,5 +1843,5 @@ API. No live model call has been made with any of it.
   its parts are said; the 130-word limit is gone. A team average is one a read
   returned for the same window. A card is approved, not "Confirmed or
   Cancelled", and its buttons are not named. The list of tasks to search for is
-  the one the app has. A player is told that each question stands alone, because
-  a player's Ask is not stored.
+  the one the app has. A player's Ask is not stored: the page sends the last six
+  messages with each question as untrusted text (`earlier-words.ts`, CH-C10).

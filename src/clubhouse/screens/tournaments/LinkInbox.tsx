@@ -1,19 +1,21 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
-import { dismissTournamentLink, linkTournamentRound } from '@/app/golf/actions/tournaments';
+import { dismissTournamentLink, enterTournamentScore, linkTournamentRound, type TourScoreNow } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
-import { pluralWord } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 import { InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { useToast } from '../../ui/Toast';
 import { formatToPar, tourDay } from './format';
-import { CONFIDENCE_WORDS, openCandidates, roundOption, startingPick } from './link-model';
+import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption, startingPick, sureMatches, type ChSureLink } from './link-model';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import type { ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
@@ -28,7 +30,8 @@ const NONE = '';
  * likely belongs to and how sure that match is, and the lineup players who have no round for a round that has started.
  * Coach only. Link writes `linkTournamentRound` (the same row the desk reads, so Fairway and Clubhouse agree) and "Not a
  * tournament round" writes `dismissTournamentLink`; neither changes the player's round itself (D-82). A row leaves the
- * list the moment its write lands. Bulk linking is not offered: two close matches are the coach's call.
+ * list the moment its write lands. "Link 8 sure matches" links every row with the same day and course and only one round it
+ * can be, with an Undo (TRN-C67); it never replaces a saved score, and two close matches stay the coach's call.
  */
 export function LinkInbox({ data, load, phone: forced }: LinkInboxProps) {
   const phone = useTourPhone(forced);
@@ -51,6 +54,9 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const leave = (roundId: string) => setGone((g) => new Set(g).add(roundId));
   const rows = useMemo(() => openCandidates(data.candidates, gone), [data.candidates, gone]);
+  const [changed, setChanged] = useState<ReadonlySet<string>>(() => new Set());
+  const sure = useMemo(() => sureMatches(rows, data.events, changed), [rows, data.events, changed]);
+  const all = useSureLinks(setGone);
   const player = (id: string) => data.players.find((p) => p.id === id);
   const eventName = (id: string) => data.events.find((e) => e.id === id)?.name ?? 'an event';
 
@@ -60,7 +66,15 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
       {/* The phone's back label already says Tournaments, as on New event (F-0054). */}
       <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-067" href={paths.home()} />} eyebrow={phone ? undefined : 'Tournaments'} title="Link rounds" line={LINE} />
       <div className="ch-tour-links-body">
-        <Section id="ch-tour-links-rounds" title="Rounds to link" meta={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}${data.dismissed ? ` · ${data.dismissed} dismissed` : ''}`}>
+        <Section id="ch-tour-links-rounds" title="Rounds to link" meta={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}${data.dismissed ? ` · ${data.dismissed} dismissed` : ''}`}
+          actions={
+            sure.length > 1 || all.pending ? (
+              <Button data-ctl="CTL-P016-174" variant="secondary" size="sm" busy={all.pending} onClick={() => void all.link(sure)}>
+                {`Link ${plural(sure.length, 'sure match', 'sure matches')}`}
+              </Button>
+            ) : undefined
+          }
+        >
           {data.errors.candidates ? (
             <InlineNotice code="CH-16238" title="The rounds didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
           ) : rows.length === 0 ? (
@@ -68,7 +82,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
           ) : (
             <ul className="ch-tour-links-list">
               {rows.map((c) => (
-                <LinkRow key={c.roundId} candidate={c} player={player(c.playerId)} events={data.events} phone={phone} eventName={eventName} onDone={() => leave(c.roundId)} />
+                <LinkRow key={c.roundId} candidate={c} player={player(c.playerId)} events={data.events} phone={phone} eventName={eventName} busyAll={all.pending} onChanged={() => setChanged((x) => new Set(x).add(c.roundId))} onDone={() => leave(c.roundId)} />
               ))}
             </ul>
           )}
@@ -94,12 +108,63 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
   );
 }
 
+/** Links every sure row, one after the other, and offers the way back: Undo takes off exactly the links it made. */
+function useSureLinks(setGone: Dispatch<SetStateAction<ReadonlySet<string>>>) {
+  const router = useRouter();
+  const toast = useToast();
+  const undo = useAction<[ChSureLink[]], number>(
+    'tournaments.unlinkSure',
+    async (links) => {
+      const back = await eachLink(links, (l) => enterTournamentScore(l.roundEventId, l.playerId, {}, { clear: true, keepNote: true, seen: { total: null, status: 'ok', roundId: l.roundId } }));
+      setGone((g) => new Set([...g].filter((id) => !back.some((l) => l.roundId === id))));
+      router.refresh();
+      return back.length === links.length ? { success: true as const, data: back.length } : { success: false as const, data: links.length - back.length };
+    },
+    (links) => ({ done: `${plural(links.length, 'round')} unlinked`, failed: 'Couldn’t unlink every round', hint: 'Open the event to take the rest off.', code: 'CH-16040', retry: false }),
+    (result, copy) => (result.success || !result.data ? copy : { ...copy, failed: `Couldn’t unlink ${plural(result.data, 'round')}` }),
+  );
+  const link = useAction<[ChSureLink[]], null>(
+    'tournaments.linkSure',
+    async (links) => {
+      const made = await eachLink(links, (l) => linkTournamentRound(l.roundEventId, l.playerId, l.roundId, false));
+      if (!made.length) return { success: false as const };
+      setGone((g) => new Set([...g, ...made.map((l) => l.roundId)]));
+      router.refresh();
+      const left = links.length - made.length;
+      toast({
+        title: `${plural(made.length, 'round')} linked`,
+        body: left ? `${left} couldn’t be linked and ${left === 1 ? 'is' : 'are'} still in the list. Link ${left === 1 ? 'it' : 'them'} one at a time to see why.` : undefined,
+        replace: 'tour-link-sure',
+        action: { label: 'Undo', run: () => void undo.run(made) },
+      });
+      return { success: true as const, data: null };
+    },
+    () => ({ done: '', failed: 'Couldn’t link the sure matches', hint: 'Nothing was changed. Link one round to see why.', code: 'CH-16040' }),
+  );
+  return { link: link.run, pending: link.pending || undo.pending };
+}
+
+/** The links whose write landed. One that is refused is passed over; a lost connection ends the run there. */
+async function eachLink(links: readonly ChSureLink[], write: (l: ChSureLink) => Promise<{ success: boolean }>): Promise<ChSureLink[]> {
+  const landed: ChSureLink[] = [];
+  for (const l of links) {
+    try {
+      if ((await write(l)).success) landed.push(l);
+    } catch {
+      break;
+    }
+  }
+  return landed;
+}
+
 function LinkRow({
   candidate: c,
   player,
   events,
   phone,
   eventName,
+  busyAll,
+  onChanged,
   onDone,
 }: {
   candidate: ChTourLinkCandidate;
@@ -107,29 +172,41 @@ function LinkRow({
   events: ChTourLinksData['events'];
   phone: boolean;
   eventName: (id: string) => string;
+  /** The sure matches are being linked: this row waits. */
+  busyAll: boolean;
+  /** The coach has picked for this row, so it is no longer one of the sure matches. */
+  onChanged: () => void;
   onDone: () => void;
 }) {
   const router = useRouter();
   const start = startingPick(c, events);
-  const [eventId, setEventId] = useState(start?.eventId ?? NONE);
+  const [eventId, setEventId] = useState(start?.eventId ?? c.suggestion?.eventId ?? NONE);
   const [roundEventId, setRoundEventId] = useState(start?.roundEventId ?? NONE);
   const event = events.find((e) => e.id === eventId);
   const name = player?.first ?? 'the player';
   const conf = c.suggestion ? CONFIDENCE_WORDS[c.suggestion.confidence] : null;
   const pickedRound = event?.rounds.find((r) => r.roundEventId === roundEventId);
 
-  const link = useAction<[], null>(
+  const wrongDay = dayMismatch(c, pickedRound, (d) => tourDay(d));
+  // What the player already has for the picked round: the link never takes its place until the coach says so.
+  const [taken, setTaken] = useState<TourScoreNow | null>(null);
+
+  const link = useAction<[boolean], null>(
     'tournaments.link',
-    async () => {
-      const res = await linkTournamentRound(roundEventId, c.playerId, c.roundId);
+    async (replace) => {
+      const res = await linkTournamentRound(roundEventId, c.playerId, c.roundId, replace);
       if (res.success) {
+        setTaken(null);
         onDone();
         router.refresh();
-      }
+      } else if ('now' in res) {
+        setTaken(res.now);
+        return { success: false as const, error: 'ask' };
+      } else setTaken(null);
       return res;
     },
     () => ({ done: `Linked ${name}’s round to ${eventName(eventId)}`, failed: `Couldn’t link ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16038' }),
-    (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
+    (result, copy) => (result.success ? copy : result.error === 'ask' ? { ...copy, quiet: true } : { ...copy, hint: result.error ?? copy.hint }),
   );
   const dismiss = useAction<[], null>(
     'tournaments.dismissLink',
@@ -144,7 +221,7 @@ function LinkRow({
     () => ({ done: `${name}’s round won’t be suggested again`, failed: `Couldn’t dismiss ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16039' }),
     (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
   );
-  const busy = link.pending || dismiss.pending;
+  const busy = link.pending || dismiss.pending || busyAll;
   // L-033: a row that starts on a suggestion says it in one line, and the pickers wait behind Change, so 79 rounds are not 79
   // stacks of four controls. A row with no suggestion keeps the pickers and Link round behind one "Link to an event…". Closed, they stay in the page.
   const pickers = (
@@ -156,6 +233,7 @@ function LinkRow({
         onChange={(v) => {
           setEventId(v);
           setRoundEventId(NONE);
+          onChanged();
         }}
         options={[{ value: NONE, label: 'Pick an event' }, ...events.map((e) => ({ value: e.id, label: e.name }))]}
       />
@@ -163,14 +241,17 @@ function LinkRow({
         label={`Round for ${name}’s round`}
         value={roundEventId}
         disabled={busy || !event}
-        onChange={setRoundEventId}
+        onChange={(v) => {
+          setRoundEventId(v);
+          onChanged();
+        }}
         options={[{ value: NONE, label: event ? 'Pick a round' : 'Pick an event first' }, ...(event?.rounds ?? []).map((r) => ({ value: r.roundEventId, label: roundOption(r, (d) => tourDay(d)) }))]}
       />
     </div>
   );
 
   const linkButton = (
-    <Button data-ctl="CTL-P016-069" variant="secondary" size="sm" busy={link.pending} disabled={!roundEventId || dismiss.pending} onClick={() => void link.run()}>
+    <Button data-ctl="CTL-P016-069" variant="secondary" size="sm" busy={link.pending} disabled={!roundEventId || dismiss.pending || busyAll} onClick={() => void link.run(false)}>
       Link round
     </Button>
   );
@@ -184,14 +265,21 @@ function LinkRow({
           <div className="ch-tour-links-muted">
             {tourDay(c.date)}
             {c.courseName ? ` · ${c.courseName}` : ''} · <span className="ch-num">{c.score}</span> (<span className="ch-num">{formatToPar(c.toPar)}</span>)
+            {c.holes != null ? ` · ${plural(c.holes, 'hole')}` : ''}
           </div>
         </div>
       </div>
       <div className="ch-tour-links-row__pick">
         {conf && c.suggestion && (
           <div className="ch-tour-links-row__sug">
-            <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
-            <span className="ch-tour-links-muted">{conf.why}</span>
+            {c.suggestion.ambiguous ? (
+              <TourChip>{PICK_WORDS}</TourChip>
+            ) : (
+              <>
+                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
+                <span className="ch-tour-links-muted">{conf.why}</span>
+              </>
+            )}
           </div>
         )}
         {start ? (
@@ -214,10 +302,25 @@ function LinkRow({
             <div className="ch-tour-links-row__act">{linkButton}</div>
           </details>
         )}
+        {wrongDay && (
+          <p className="ch-field__help" role="status">
+            {wrongDay}
+          </p>
+        )}
       </div>
+      <ConfirmAction
+        open={!!taken}
+        onClose={() => setTaken(null)}
+        title={`Replace ${name}’s score?`}
+        body={`${name} already has ${taken?.total != null ? taken.total : 'a round'}${taken?.roundId ? ' from another logged round' : ''} for ${pickedRound ? `round ${pickedRound.number}` : 'that round'}. Linking puts ${c.score} in its place.`}
+        confirm={`Use ${c.score}`}
+        destructive={false}
+        busy={link.pending}
+        onConfirm={() => void link.run(true)}
+      />
       <div className="ch-tour-links-row__act">
         {start && linkButton}
-        <Button data-ctl="CTL-P016-072" variant="ghost" size="sm" busy={dismiss.pending} disabled={link.pending} onClick={() => void dismiss.run()}>
+        <Button data-ctl="CTL-P016-072" variant="ghost" size="sm" busy={dismiss.pending} disabled={link.pending || busyAll} onClick={() => void dismiss.run()}>
           Not a tournament round
         </Button>
       </div>

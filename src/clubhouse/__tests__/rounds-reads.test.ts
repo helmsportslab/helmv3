@@ -48,12 +48,13 @@ describe('Rounds library reads', () => {
       golf_holes: { data: [{ round_id: 'u1', hole_number: 1, par: 4, score: 4 }] },
     };
     const { result, waves: depth } = await waves.run(loadRoundsLibrary({ playerId: 'p1', teamId: 't1' }));
-    expect(depth).toEqual([['golf_rounds', 'golf_rounds', 'golf_team_settings'], ['golf_holes']]);
+    // golf_course_same_names: the team's list of names that mean one course (RND-C23), beside the rest.
+    expect(depth).toEqual([['golf_course_same_names', 'golf_rounds', 'golf_rounds', 'golf_team_settings'], ['golf_holes']]);
     expect(result.rounds.list).toHaveLength(1);
     expect(result.unfinished.list[0]).toMatchObject({ id: 'u1', nextHole: 2 });
   });
 
-  it('a team still being resolved holds back only the clock: the rounds are read meanwhile', async () => {
+  it('a team still being resolved holds back only the clock and its course names: the rounds are read meanwhile', async () => {
     const waves = readWaves();
     tables.gate = waves.gate;
     tables.current = {
@@ -74,7 +75,7 @@ describe('Rounds library reads', () => {
       })(),
     );
     expect(depth[0]).toEqual(['golf_rounds', 'golf_rounds']);
-    expect(depth[1]).toEqual(['golf_team_settings']);
+    expect(depth[1]).toEqual(['golf_course_same_names', 'golf_team_settings']);
     expect(result.todayIso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

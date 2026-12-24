@@ -70,8 +70,8 @@ export function offToneDeclarations(selector, body) {
   return out;
 }
 const RED_ALLOWED_CONTEXT = /flag|pin|danger|error|invalid|penalty|destructive|fail/i;
-/** v2 motion (D-64): press, quick, base, release, reveal, in seconds. */
-const ALLOWED_DURATIONS_S = new Set(['0', '0.11', '.11', '0.18', '.18', '0.26', '.26', '0.28', '.28', '0.52', '.52']);
+/** Motion (D-64): the five values, marks and the fade, in seconds. */
+const ALLOWED_DURATIONS_S = new Set(['0', '0.18', '.18', '0.3', '.3', '0.36', '.36', '0.525', '.525', '0.6', '.6', '0.75', '.75']);
 const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
 /**
  * CONS-35: a z-index is a ladder step (tokens.css --ch-z-*), a step plus or minus 1 to 5, or a local -1 to 5 inside

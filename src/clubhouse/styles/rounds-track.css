@@ -57,6 +57,15 @@
 .ch-rt-pill__s {
   display: none;
 }
+/* At night the raised ivory face sinks into the page's light, so on a desk the head's keys wear the secondary key's ring.
+   The phone's stand on the lit course and keep their own face. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  :where(html[data-fw-theme='dark']) .ch-rt-top > button {
+    background: var(--ch-btn-secondary-bg);
+    box-shadow: var(--ch-btn-secondary-shadow);
+    color: var(--ch-action-line);
+  }
+}
 /* The entry's card wrapper only draws on the phone (board 3); on the desktop the panel is the card. */
 .ch-rt-card {
   display: contents;
@@ -119,7 +128,8 @@
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
-.ch-rt-sync.is-error {
+.ch-rt-sync.is-error,
+.ch-rt-sync.is-signin {
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
@@ -164,7 +174,7 @@ button.ch-rt-strip__h {
   color: var(--ch-text-primary);
 }
 .ch-rt-strip__h.is-done {
-  background: var(--ch-ivory-100);
+  background: color-mix(in oklab, var(--ch-ink-900) 10%, transparent);
   box-shadow: none;
 }
 .ch-rt-strip__h.is-done em {
@@ -172,7 +182,7 @@ button.ch-rt-strip__h {
 }
 @media (hover: hover) {
   button.ch-rt-strip__h.is-done:hover {
-    background: var(--ch-ivory-0);
+    background: color-mix(in oklab, var(--ch-ink-900) 15%, transparent);
   }
 }
 .ch-rt-strip__h.is-cur {
@@ -203,9 +213,9 @@ button.ch-rt-strip__h {
   color: var(--ch-green-700);
   font-weight: 700;
 }
-/* A finished hole looked back at: its card stays ivory, ringed. */
+/* A finished hole looked back at: its card stays filled, ringed. */
 .ch-rt-strip__h.is-cur.is-done {
-  background: var(--ch-ivory-100);
+  background: color-mix(in oklab, var(--ch-ink-900) 10%, transparent);
   box-shadow: inset 0 0 0 2px var(--ch-green-500);
 }
 .ch-rt-strip__h.is-cur.is-done em {
@@ -292,11 +302,10 @@ button.ch-rt-strip__h {
   gap: 16px;
   min-width: 0;
   padding: 24px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 .ch-rt-hero__main {
   display: flex;
@@ -772,7 +781,7 @@ path.ch-rt-map__shot {
      at the panel's foot, clear of the last row, whatever the shot asks (a putt's card is short). */
   align-self: stretch;
   min-width: 0;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -887,7 +896,7 @@ path.ch-rt-map__shot {
   box-shadow: var(--ch-seg-on-shadow);
 }
 .ch-rt-seg button[aria-checked='true'] em {
-  color: var(--ch-on-green-ink-soft);
+  color: var(--ch-action-ink);
 }
 
 /* The approach miss grid, from behind the green */
@@ -928,8 +937,8 @@ path.ch-rt-map__shot {
   background: rgb(255 255 255 / 0.6);
 }
 .ch-rt-amiss button[aria-checked='true'] {
-  background: var(--ch-green-fill-600);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-rt-amiss__g {
   display: grid;
@@ -963,8 +972,8 @@ path.ch-rt-map__shot {
   box-shadow: var(--ch-elevation-flat);
 }
 .ch-rt-tags button[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   box-shadow: none;
 }
 /* L-084: on the desk card the prompt's choices drew ivory on ivory and read as text beside the "Shot result" keys; they take
@@ -1160,8 +1169,8 @@ path.ch-rt-map__shot {
   box-shadow: var(--ch-elevation-flat);
 }
 .ch-rt-quick button[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   box-shadow: none;
 }
 .ch-rt-shotlen {
@@ -1312,8 +1321,11 @@ path.ch-rt-map__shot {
   margin: 4px 0 0;
   color: var(--ch-danger-600);
 }
+.ch-rt-confirm--sheet,
 .ch-rt-confirm--danger {
   margin: 12px 0 0;
+}
+.ch-rt-confirm--danger {
   background: var(--ch-danger-100);
 }
 
@@ -1384,20 +1396,12 @@ path.ch-rt-map__shot {
   height: 52px;
   font-size: calc(16 * var(--ch-type-k));
 }
-.ch-rt-bar__go:disabled {
-  background: #e4e0d6;
-  /* 4.6:1, readable on a sunny course and still plainly dimmer than Next (A27); #8a857a was 2.8:1. */
-  color: #66625a;
-  box-shadow: none;
-  opacity: 1;
-}
 /* CH-11101: a blocked button names what is missing in place of "Next shot" (owner 2026-10-18: the line above it
    crowded the bar), so it reads as a hint, not a dimmed label. */
 .ch-rt-bar__go.is-blocked {
   font-weight: 500;
   font-size: calc(15 * var(--ch-type-k));
   line-height: 1.2;
-  color: var(--ch-ink-600);
 }
 .ch-rt-bar__go.is-blocked > span {
   white-space: normal;
@@ -1525,7 +1529,7 @@ path.ch-rt-map__shot {
   box-shadow: var(--ch-ring-accent);
 }
 .ch-rt-opt[aria-checked='true'] .ch-rt-radio {
-  box-shadow: inset 0 0 0 5px var(--ch-green-700);
+  box-shadow: inset 0 0 0 5px var(--ch-action);
 }
 .ch-rt-edit {
   display: flex;
@@ -1912,7 +1916,7 @@ path.ch-rt-map__shot {
 .ch-rt-subm > .ch-btn.ch-btn--primary {
   background: var(--ch-on-green-ink);
   color: var(--ch-green-900);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-rt-subm > .ch-btn.ch-btn--ghost {
   color: var(--ch-on-green-ink);
@@ -2100,8 +2104,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-hero {
   box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 /* The drawn hole is the same course at night (its greens are lit); only its shadow deepens. */
 :where(html[data-fw-theme='dark']) .ch-rt-hero__map {
@@ -2140,8 +2143,7 @@ path.ch-rt-map__shot {
 }
 :where(html[data-fw-theme='dark']) .ch-rt-panel {
   box-shadow:
-    0 0 0 1px rgb(107 187 140 / 0.16),
-    var(--ch-elevation-cast);
+    var(--ch-elevation-card);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-sec.is-tint {
   background: var(--ch-bg-subtle);
@@ -2161,8 +2163,8 @@ path.ch-rt-map__shot {
 :where(html[data-fw-theme='dark']) .ch-rt-amiss button[aria-checked='true'],
 :where(html[data-fw-theme='dark']) .ch-rt-tags button[aria-pressed='true'],
 :where(html[data-fw-theme='dark']) .ch-rt-quick button[aria-pressed='true'] {
-  background: var(--ch-green-fill-600);
-  color: var(--ch-on-green-ink);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-amiss__g {
   background: radial-gradient(circle, #3f7a54 0 55%, #4f8c63 56%);
@@ -2179,10 +2181,6 @@ path.ch-rt-map__shot {
   background: rgb(27 32 28 / 0.92);
   box-shadow: none;
 }
-:where(html[data-fw-theme='dark']) .ch-rt-bar__go:disabled {
-  background: var(--ch-ivory-200);
-  color: var(--ch-ink-500);
-}
 :where(html[data-fw-theme='dark']) .ch-rt-radio {
   box-shadow: inset 0 0 0 1.5px rgb(237 231 216 / 0.35);
 }
@@ -2190,7 +2188,7 @@ path.ch-rt-map__shot {
   background: var(--ch-bg-selected);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-opt[aria-checked='true'] .ch-rt-radio {
-  box-shadow: inset 0 0 0 5px var(--ch-green-700);
+  box-shadow: inset 0 0 0 5px var(--ch-action);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-xopt.is-primary {
   background: var(--ch-bg-selected);
@@ -2580,7 +2578,8 @@ path.ch-rt-map__shot {
     margin-top: 1px;
   }
   .ch-rt-sync.is-saving,
-  .ch-rt-sync.is-error {
+  .ch-rt-sync.is-error,
+  .ch-rt-sync.is-signin {
     background: none;
     color: var(--ch-champagne-300);
   }
@@ -2664,7 +2663,13 @@ path.ch-rt-map__shot {
   /* The scorecard's mark at the strip's size, in the strip's inks (ui.css draws it for an ivory card): a plain figure
      for par, a solid gain disc under par (ringed for an eagle), an outlined square over par, a filled one for a
      double or worse. */
+  /* The saved score's digit rolls up inside its mark (TrackStrip), so the mark clips it. */
+  .ch-rt-strip .ch-rt-strip__n {
+    display: block;
+    font-style: normal;
+  }
   .ch-rt-strip .ch-rt-strip__h .ch-score {
+    overflow: hidden;
     width: 20px;
     height: 20px;
     font: var(--ch-type-13-strong);
@@ -3093,8 +3098,8 @@ path.ch-rt-map__shot {
     padding: 16px 16px 12px;
     /* The card's words turn 12px across with a new hole; the card's own edge holds them. */
     overflow-x: clip;
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-ivory-100);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
     color: var(--ch-ink-900);
     box-shadow:
       var(--ch-elevation-card);
@@ -3389,10 +3394,10 @@ path.ch-rt-map__shot {
     color: var(--ch-ink-700);
     box-shadow: none;
   }
-  /* The picked distance is the course's green, as on desktop, not black. */
+  /* The picked distance is the action green, as on desktop, not black. */
   .ch-rt-quick button[aria-pressed='true'] {
-    background: var(--ch-selected-strong);
-    color: var(--ch-on-fill-100);
+    background: var(--ch-action);
+    color: var(--ch-action-ink);
   }
   /* The other choices on the shot card take the result keys' raised face (owner 2026-10-18): miss squares, putt-miss
      chips and quick picks. Picked ones keep their green. */
@@ -3484,17 +3489,17 @@ path.ch-rt-map__shot {
     line-height: var(--ch-lead-tight);
     background: var(--ch-on-green-ink);
     color: var(--ch-green-900);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-soft);
   }
-  .ch-rt-bar__row > .ch-btn.ch-rt-bar__go:disabled {
+  /* The shot bar is a green panel: the blocked look on green (RD-011). */
+  .ch-rt-bar__row > .ch-btn.ch-btn.ch-rt-bar__go:is(:disabled, .is-blocked):not([aria-busy='true']) {
     background: rgb(244 238 221 / 0.16);
     color: var(--ch-on-green-ink-muted);
-    box-shadow: none;
+    box-shadow: var(--ch-btn-off-green-ring);
   }
   .ch-rt-bar__row > .ch-btn.ch-rt-bar__go.is-blocked {
     font: var(--ch-type-15-medium);
     letter-spacing: var(--ch-track-15);
-    color: var(--ch-on-green-ink-soft);
   }
 
   /* A holed hole: its shots in the same ivory card, on the card's own inset, the rules between them running edge to
@@ -3570,7 +3575,7 @@ path.ch-rt-map__shot {
 @container chrt (max-width: 640px) {
   :where(html[data-fw-theme='dark']) .ch-rt-card {
     box-shadow:
-      var(--ch-elevation-cast);
+      var(--ch-elevation-card);
   }
 }
 
@@ -3731,5 +3736,17 @@ path.ch-rt-map__shot {
   .ch-rt-opt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+}
+
+/* Forced colours: the shot screen's cards keep an edge. */
+@media (forced-colors: active) {
+  .ch-rt-hero,
+  .ch-rt-panel,
+  .ch-rt-card,
+  :where(html[data-fw-theme='dark']) .ch-rt-hero,
+  :where(html[data-fw-theme='dark']) .ch-rt-panel,
+  :where(html[data-fw-theme='dark']) .ch-rt-card {
+    outline: 1px solid CanvasText;
   }
 }

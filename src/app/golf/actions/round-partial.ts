@@ -13,6 +13,7 @@ import { roundStage, classifyAutosaveOutcome, OPERATION } from '@/lib/observabil
 import { recordWorkflow } from '@/lib/observability/metrics';
 import { helmLog } from '@/lib/observability/structured-log';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
+import { readMissedSaves, type MissedSaves } from '@/lib/golf/round-session/missed-saves';
 import { withTransientPostgrestRetry, type TransientRetryOutcome } from '@/lib/supabase/transient-postgrest';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
@@ -304,6 +305,8 @@ export interface SavePartialRoundOptions {
    * warning) still applies.
    */
   confirmSeparateRound?: boolean;
+  /** RND-C12: saves that did not get through since the last good one. Counts only, for the team's log; never stored on the round. */
+  missed?: MissedSaves;
 }
 /**
  * A hole in the payload failed validation and is NOT durable on the server
@@ -1490,6 +1493,15 @@ async function savePartialRoundImpl(
       }
 
       roundId = existingRoundId;
+
+      const missed = readMissedSaves(options?.missed);
+      if (missed) {
+        void logServerEvent(
+          'Round saved after saves that did not get through',
+          { action: 'savePartialRound.missedSaves', featureArea: 'shot_tracking', roundId: existingRoundId, extra: { ...missed } },
+          'info',
+        );
+      }
 
       // Extract updated_at from RPC result for optimistic locking
       const rpcUpdatedAt = rpcResult?.updated_at as string | undefined;

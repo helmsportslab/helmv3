@@ -4,6 +4,7 @@ import {
   deadSectionRefs,
   headingsIn,
   lifecycle,
+  hasFinding,
   renderCategorySection,
   splitPathspec,
   LIVING_CATEGORIES,
@@ -218,17 +219,35 @@ describe('renderCategorySection() (committed table omits In/Out; --refs restores
     expect(joined).toContain('| `memory/features/example.md` | current | yes | - | - | 3 | 5 | - |');
   });
 
-  it('leaves the ARCHIVE count-only section unaffected by the refs flag', () => {
+  it('leaves the ARCHIVE section unaffected by the refs flag, and never commits a count two PRs could both raise', () => {
     const archiveRows = [{ path: 'docs/archive/old.md', routed: false }];
     const withoutRefs = renderCategorySection('ARCHIVE', archiveRows).join('\n');
     const withRefs = renderCategorySection('ARCHIVE', archiveRows, { refs: true }).join('\n');
     expect(withoutRefs).toBe(withRefs);
-    expect(withoutRefs).toContain('1 file(s) under `docs/archive/`');
+    const two = renderCategorySection('ARCHIVE', [...archiveRows, { path: 'docs/archive/older.md', routed: false }]).join('\n');
+    expect(withoutRefs).toContain('Everything under `docs/archive/`');
+    expect(two).toBe(withoutRefs);
   });
 
   it('renders a real deadRefs count instead of the placeholder dash', () => {
     const withDead = [{ ...rows[0], deadRefs: 2 }];
     const lines = renderCategorySection('CURRENT_FEATURE', withDead);
     expect(lines.join('\n')).toContain('| `memory/features/example.md` | current | yes | - | - | 2 |');
+  });
+
+  const ordinary = { path: 'docs/clubhouse/changes/2026-12-23-a.md', lifecycle: 'current', routed: false, autogen: false, claimsAuthority: false, incoming: 0, outgoing: 1, deadRefs: 0 };
+
+  it('an ordinary new document changes nothing in the committed table, so two PRs that each add one do not conflict', () => {
+    expect(renderCategorySection('CURRENT_FEATURE', [...rows, ordinary])).toEqual(renderCategorySection('CURRENT_FEATURE', rows));
+    expect(renderCategorySection('UNKNOWN', [ordinary])).toEqual([]);
+    expect(renderCategorySection('UNKNOWN', [ordinary], { refs: true }).join('\n')).toContain(ordinary.path);
+  });
+
+  it('every kind of finding still lists the document', () => {
+    expect(hasFinding(ordinary)).toBe(false);
+    for (const finding of [{ lifecycle: 'superseded' }, { lifecycle: 'generated' }, { routed: true }, { autogen: true }, { claimsAuthority: true }, { deadRefs: 1 }]) {
+      expect(hasFinding({ ...ordinary, ...finding })).toBe(true);
+      expect(renderCategorySection('UNKNOWN', [{ ...ordinary, ...finding }]).join('\n')).toContain(ordinary.path);
+    }
   });
 });

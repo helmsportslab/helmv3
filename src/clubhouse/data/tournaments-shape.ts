@@ -14,12 +14,14 @@
  *   - a round's par: the tee's total par, else the course's, else 72 (36 for nine holes) — the one stand-in, because a
  *     round's par is not nullable in the view and a round with no course still has to read to par.
  */
+import { wrongHoles } from '@/lib/golf/tournaments/round-holes';
 import { formatOf, teamEvent, teamRound, type ChTourPlayerScore, type ChTourTeamRound as EngineTeamRound } from '../screens/tournaments/scoring';
 import { placeField, recordFromFinish, type ChTourRecord as EngineRecord, type ChTourTiebreak } from '../screens/tournaments/standings';
 import type {
   ChTourAvailability,
   ChTourCount,
   ChTourCourse,
+  ChTourCourseHole,
   ChTourEntry,
   ChTourEvent,
   ChTourEventKind,
@@ -137,10 +139,12 @@ export interface TourCourseInput {
   par: number | null;
   rating: number | null;
   tees: string | null;
+  /** The course's saved holes, in any order. Without them a round takes totals only. */
+  holes?: readonly ChTourCourseHole[];
 }
 
 export function courseOf(c: TourCourseInput, holes: 9 | 18 = 18): ChTourCourse {
-  return { id: c.id, name: c.name, tees: c.tees ?? '', par: c.par ?? (holes === 9 ? 36 : 72), rating: c.rating, holes: [] };
+  return { id: c.id, name: c.name, tees: c.tees ?? '', par: c.par ?? (holes === 9 ? 36 : 72), rating: c.rating, holes: [...(c.holes ?? [])].sort((a, b) => a.n - b.n) };
 }
 
 // ── One event ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -199,20 +203,26 @@ export interface TourLinkedRound {
   submitted?: boolean;
   holes: boolean;
   shots: boolean;
+  /** The round's holes, when they aren't the event's: its total can't count here, so there is none. */
+  wrongHoles?: number;
 }
 
 /**
  * What a linked golf_rounds row brings to the tournament. A round still in progress whose every hole is scored is a
  * finished card: its total is the holes' sum, so a tournament scored hole by hole (the round the coach or player keeps in
  * golf_rounds and golf_holes) reaches the desk without a second score store. The round stays Fairway's: submitting it
- * there later completes it with the same holes. A completed round's total is its own.
+ * there later completes it with the same holes. A completed round's total is its own. `eventHoles` is what the event plays: an open
+ * card is finished at that many, and a round of another length (a nine in an eighteen-hole event) brings no total.
  */
 export function linkedRoundOf(
   r: { status: string | null; total_score: number | null; strokes_gained_total: number | null; holes_played: number | null },
   card: { n: number; sum: number } | undefined,
   hasHoles: boolean,
+  eventHoles?: number | null,
 ): TourLinkedRound {
-  const full = r.status !== 'completed' && card != null && card.n >= (r.holes_played ?? 18);
+  const full = r.status !== 'completed' && card != null && card.n >= Math.max(eventHoles ?? 0, r.holes_played ?? 18);
+  const played = r.status === 'completed' ? r.holes_played : full ? card.n : null;
+  if (played != null && wrongHoles(played, eventHoles)) return { total: null, completed: false, submitted: r.status === 'completed', holes: hasHoles, shots: r.strokes_gained_total != null, wrongHoles: played };
   return { total: full ? card.sum : r.total_score, completed: r.status === 'completed' || full, submitted: r.status === 'completed', holes: hasHoles, shots: r.strokes_gained_total != null };
 }
 
@@ -221,8 +231,14 @@ export interface TourRawRound extends TourRoundRow {
   date: string;
   /** One player's par for the round (the tee's, else the course's); null when neither is known. */
   par: number | null;
+  /** The course rating of the tee the round was set up with, for eighteen holes; null with no tee saved, or a tee with no rating. */
+  rating?: number | null;
+  /** That tee's name ("White"). */
+  teeName?: string | null;
   /** Its calendar entry is cancelled: the round will not be played, so it never holds the event open. */
   cancelled?: boolean;
+  /** Its calendar entry is all day: no tee time, whatever instant is stored. */
+  allDay?: boolean;
 }
 
 export interface TourRawEvent {
@@ -246,6 +262,15 @@ const parOf = (r: TourRawRound, holes: 9 | 18) => r.par ?? (holes === 9 ? 36 : 7
 export function eventRoundPar(par18: number | null | undefined, holesPerRound: number | null | undefined): number | null {
   if (par18 == null) return null;
   return holesPerRound === 9 && par18 >= 45 ? Math.round(par18 / 2) : par18;
+}
+
+/** A rating for the holes a round had: one stored for eighteen is halved for nine, and a nine hole tee's own (35.6) stands. */
+export const ratingFor = (rating: number, holesPlayed: number) => (holesPlayed === 9 && rating >= 45 ? rating / 2 : rating);
+
+/** How far a total is from the rating of the tee it was played from, put on eighteen holes so nine and eighteen hole rounds compare. */
+export function vsRatingOf(total: number, tee: number | null | undefined, holesPlayed: number): number | null {
+  if (tee == null || holesPlayed <= 0) return null;
+  return Math.round(((total - ratingFor(tee, holesPlayed)) / holesPlayed) * 18 * 10) / 10;
 }
 
 /** The engine's team round in the views' shape (`reason` and `missing` are optional there). */
@@ -289,7 +314,8 @@ export function lineupStateOf(t: TourRow, rounds: readonly TourRawRound[], entri
   // An individual event has no lineup size: each player entered is set (the form sends no team size, so the
   // stored default of 5 read "0 of 5 set" beside three entered players).
   const individual = format.kind === 'individual';
-  const set = entries.filter((e) => e.role === (individual ? 'individual' : 'lineup')).length;
+  // A spot an older save filled on one is a player entered too, as the lineup page counts it.
+  const set = entries.filter((e) => e.role === 'lineup' || (individual && e.role === 'individual')).length;
   const status: ChTourLineupState['status'] = t.lineup_locked_at
     ? 'locked'
     : published && shown
@@ -341,6 +367,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
     firstTeeAt: r.first_tee_at,
     status: roundStatusOf(r.status, official),
     par: parOf(r, format.holes),
+    rating: r.rating ?? null,
     thirtySix: rounds.filter((x) => x.date === r.date).length > 1,
     ...(r.status === 'cancelled' ? { cancelled: 'washed_out' as const } : r.cancelled ? { cancelled: 'calendar' as const } : {}),
   }));
@@ -368,7 +395,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
       });
     const started = r.status !== 'upcoming' || scores.some((s) => s.total != null);
     // A cancelled round (washed out, or cancelled on the calendar) doesn't count: its scores stay as a record (T6).
-    const result = started && !r.cancelled && r.status !== 'cancelled' ? teamRound(scores, format, view.par) : null;
+    const result = started && !r.cancelled && r.status !== 'cancelled' ? teamRound(scores, format, view.par, view.status !== 'final' && view.status !== 'official') : null;
     if (result) {
       engineRounds.push(result);
       teamRounds.push(teamRoundView(result, r.round_number, r.round_event_id, view.par * format.counting));
@@ -392,19 +419,17 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
         trust: TRUST_OF_ROUND[view.status],
         roundId: row?.round_id ?? null,
         ...(row?.round_id && linked ? { cardOpen: !linked.submitted } : {}),
+        ...(linked?.wrongHoles != null && row?.entered_total == null ? { wrongHoles: linked.wrongHoles } : {}),
         holesKnown: !!linked?.holes && row?.entered_total == null,
         shotData: !!linked?.shots && row?.entered_total == null,
-        officialTotal: null,
         count: countOf(s.role, s.playerId, result),
       });
     }
   }
 
-  const ev = engineRounds.length ? teamEvent(engineRounds) : null;
-  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal } : null;
-
   // A round cancelled on the calendar will never be final: the event completes on the rounds that are played.
   const played = rounds.filter((r) => !r.cancelled && r.status !== 'cancelled');
+  const ev = engineRounds.length ? teamEvent(engineRounds, played.length) : null;
   const cancelled = rounds.length > 0 && played.length === 0;
   const allFinal = played.length > 0 && played.every((r) => r.status === 'final');
   const anyStarted = played.some((r) => r.status !== 'upcoming');
@@ -415,6 +440,17 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
   const shown = eventShow(rounds.map((r) => ({ number: r.round_number, status: r.status, date: r.date, cancelled: r.cancelled || r.status === 'cancelled' })), today);
 
   const field = shapeField(raw, teamRounds, format, viewRounds);
+  const result: TeamEventResult | null =
+    ev && ev.kind !== 'none'
+      ? {
+          kind: ev.kind,
+          total: ev.total,
+          toPar: ev.toPar,
+          rounds: teamRounds,
+          droppedTotal: ev.droppedTotal,
+          through: ev.through && { ...ev.through, ...placeThrough(field, teamRounds.filter((r) => r.kind === 'complete').map((r) => r.roundNumber)) },
+        }
+      : null;
   const us = field?.teams.find((x) => x.us) ?? null;
   // The place is among the teams with an entered score, so it is "of" them: "T2 of 10" with five entered claimed a place
   // among teams nobody had scored.
@@ -512,6 +548,17 @@ export function shapeField(raw: TourRawEvent, teamRounds: readonly ChTourTeamRou
   return { size: raw.t.field_size ?? teams.length, entered: teams.filter((x) => x.total != null).length, teams, line, asOf, tieNote };
 }
 
+/** Where we stand on the rounds we have in, among the teams with a score in every one of them; ties share a place. */
+function placeThrough(field: ChTourField | null, numbers: readonly number[]): { place: string | null; among: number } {
+  const teams = (field?.teams ?? []).flatMap((t) => {
+    const own = numbers.map((n) => t.rounds[n - 1] ?? null);
+    return own.includes(null) ? [] : [{ id: t.id, us: t.us, total: own.reduce<number>((a, b) => a + b!, 0) }];
+  });
+  const us = teams.find((t) => t.us);
+  if (!us || teams.length < 2) return { place: null, among: 0 };
+  return { place: placeField(teams, 'ties_stand').find((p) => p.id === us.id)!.label, among: teams.length };
+}
+
 /** The field's shared-place note for an event whose tiebreak separates ties (F-04); null when ties stand. */
 export function fieldTieNote(tiebreak: ChTourTiebreak): string | null {
   if (tiebreak === 'ties_stand') return null;
@@ -543,7 +590,8 @@ export function shapeHoles(event: ChTourEvent, holes: readonly TourHoleRow[]): C
   const size = event.format.holes;
   const cards: ChTourHoleLedger['cards'] = [];
   const totalsOnly: ChTourHoleLedger['totalsOnly'] = [];
-  let pars: number[] | null = null;
+  // Each round has its own pars: an event can play a different course, or other tees, from one day to the next.
+  const parsByRound: Record<number, number[]> = {};
   for (const pr of event.playerRounds) {
     if (pr.total == null) continue;
     const rows = pr.roundId && pr.holesKnown ? (byRound.get(pr.roundId) ?? []) : [];
@@ -552,17 +600,18 @@ export function shapeHoles(event: ChTourEvent, holes: readonly TourHoleRow[]): C
       continue;
     }
     const sorted = [...rows].sort((a, b) => a.hole_number - b.hole_number);
-    pars ??= Array.from({ length: size }, (_, i) => sorted.find((h) => h.hole_number === i + 1)?.par ?? 4);
+    const pars = (parsByRound[pr.roundNumber] ??= Array.from({ length: size }, (_, i) => sorted.find((h) => h.hole_number === i + 1)?.par ?? 4));
     cards.push({
       playerId: pr.playerId,
       roundNumber: pr.roundNumber,
       roundEventId: pr.roundEventId,
       holes: Array.from({ length: size }, (_, i) => {
         const h = sorted.find((x) => x.hole_number === i + 1);
-        return { n: i + 1, par: h?.par ?? pars![i] ?? 4, strokes: h?.score ?? null, source: 'card' as const, disputed: false };
+        return { n: i + 1, par: h?.par ?? pars[i] ?? 4, strokes: h?.score ?? null, source: 'card' as const, disputed: false };
       }),
       startHole: 1,
     });
   }
-  return { courseId: event.courseIds[0] ?? '', pars: pars ?? Array.from({ length: size }, () => 4), handicaps: Array.from({ length: size }, () => null), cards, totalsOnly };
+  const first = cards[0] ? parsByRound[cards[0].roundNumber] : undefined;
+  return { courseId: event.courseIds[0] ?? '', parsByRound, pars: first ?? Array.from({ length: size }, () => 4), handicaps: Array.from({ length: size }, () => null), cards, totalsOnly };
 }

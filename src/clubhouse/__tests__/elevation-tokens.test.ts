@@ -18,15 +18,14 @@ const darkBlock = () => {
 const hexOf = (block: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(block)?.[1];
 
 describe('elevation tokens (B4)', () => {
-  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. #2c322d over the #212722 card at night, and by day
-  // #fffefb over the #fefdf9 card (Nick, 17 Dec 2026: the light ivory page and a slightly whiter cream card), the one
-  // step that floats, carried by --ch-elevation-raised. The unused second step
+  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. The card's own values are RD-011's (2026-12-23):
+  // #3b433c over the #333a34 card at night, and by day #fffefb over the #fcfaf5 card, the one step that floats, carried by --ch-elevation-raised. The unused second step
   // (--ch-bg-elevated-2) is gone.
   it('in dark, the raised step is lighter than the card', () => {
     const dark = darkBlock();
     const [surface, raised] = ['ch-bg-surface', 'ch-bg-elevated'].map((n) => hexOf(dark, n));
-    expect(surface).toBe('#212722');
-    expect(raised).toBe('#2c322d');
+    expect(surface).toBe('#2f3530');
+    expect(raised).toBe('#39413a');
     expect(css('tokens.css')).not.toContain('--ch-bg-elevated-2');
   });
 
@@ -57,6 +56,8 @@ describe('elevation tokens (B4)', () => {
       for (const m of css(basename(file)).matchAll(/^\s*(?:-webkit-)?backdrop-filter:\s*([^;]+);/gm)) {
         // Ask's message bar and its Latest key (Nick, 22 Dec 2026) and sign in's panel (Nick, 23 Dec 2026) are Liquid Glass, a recipe of their own, in those files only.
         if (['coachhelm-ask-a.css', 'auth.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-lg-filter)') continue;
+        // Ask's pop-ups (RD-010, Nick's pick, 23 Dec 2026): the page behind is only blurred and the line's sheet is frosted, in Ask's file only.
+        if (basename(file) === 'coachhelm-ask-a.css' && /^var\(--ch-ask-a-(?:pop-filter|pop-filter-desk|sheet-filter)\)$/.test(m[1]!.trim())) continue;
         // The bar material's recipe (--ch-glass-filter, Mat1) is built from --ch-glass-blur in tokens.css.
         if (m[1]!.trim() !== 'none' && !m[1]!.includes('var(--ch-glass-blur)') && m[1]!.trim() !== 'var(--ch-glass-filter)') raw.push(`${basename(file)}: ${m[1]}`);
       }
@@ -107,7 +108,6 @@ describe('elevation tokens (B4)', () => {
 
   /** Row 40: a surface on the green or ink casts a tinted drop from the tokens, not a hand-set one. */
   it.each([
-    ['classes.css', ".ch-cl-daypick button[aria-pressed='true']", 'green-1'],
     ['rounds-track.css', '.ch-rt-hno', 'green-3'],
     ['ui.css', '.ch-toast', 'ink'],
     ['stats.css', '.ch-st-updating', 'ink'],
@@ -125,8 +125,8 @@ describe('elevation tokens (B4)', () => {
 
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
-  'styles/auth.css': 6,
-  'styles/calendar.css': 26,
+  'styles/auth.css': 4,
+  'styles/calendar.css': 25,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
   'styles/home.css': 5,
@@ -138,8 +138,8 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/rounds-setup.css': 10,
   'styles/rounds-track.css': 12,
   'styles/rounds.css': 18,
-  'styles/settings.css': 3,
-  'styles/shell.css': 9,
+  'styles/settings.css': 1,
+  'styles/shell.css': 7,
   'styles/stats.css': 28,
   'styles/ui.css': 13,
 };

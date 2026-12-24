@@ -38,6 +38,7 @@ import { DetailHero, StatsDetailScreen } from './StatsDetailScreen';
 import { StatsTeamFirstRun } from './StatsTeamFirstRun';
 import { PhoneWindowSwitch, RetryNotice, ShowSeason, TeamFilter, TeamFilterEmpty } from './StatsTeamIslands';
 import { figureValue, Players, Putting, reference, teamDaysMean, teamTrendReading, type ChLegPick } from './StatsTeamPhone';
+import { SeasonBests } from './SeasonBests';
 import { TeamInsight } from './StatsInsight';
 import { ShsCard, ShsChangeChip, ShsPill, SummaryCard } from './SummaryCard';
 import { teamRankRows } from './team-rank';
@@ -197,7 +198,7 @@ export function StatsTeamPhoneShs({
                   code={data.window === 'qualifiers' ? 'CH-4302' : 'CH-4301'}
                   icon={data.window === 'qualifiers' ? Medal : ChartColumn}
                   title={data.window === 'qualifiers' ? 'No qualifier rounds this season yet' : 'No 18-hole rounds in this window yet'}
-                  body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post countable rounds.'}
+                  body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post counted rounds.'}
                   action={data.window !== 'season' ? <ShowSeason /> : undefined}
                 />
               </section>
@@ -245,7 +246,7 @@ export function StatsTeamPhoneShs({
   // place and the page stands (CH-4204, CH-4206), as the cards beside it do.
   const drill = (id: StatsTeamDetailId) => (
     <SectionBoundary key={id} surface={`stats.team.detail.${id}`} label={TITLE[id]} code={id === 'tscore' ? 'CH-4204' : 'CH-4206'}>
-      {id === 'tscore' && <TeamScoringDetail data={data} covered={covered} days={days} mean={mean} />}
+      {id === 'tscore' && <TeamScoringDetail data={data} covered={covered} days={days} mean={mean} bests={!desk} />}
       {id === 'tgame' && <TeamGameDetail data={data} initialPin={ledger ? pinLeg : null} />}
       {id === 'tplayers' && <TeamPlayersDetail data={data} />}
     </SectionBoundary>
@@ -531,11 +532,14 @@ function TeamScoringDetail({
   covered,
   days,
   mean,
+  bests,
 }: {
   data: ChTeamStats;
   covered: boolean;
   days: ReadonlyArray<TeamDay & { score: number }>;
   mean: number | null;
+  /** The phone's: the desktop page draws Season bests under its cards. */
+  bests: boolean;
 }) {
   const f = scoringFigure(data);
   // The separators keep to the words before them, as the page head's do: a wrapped line never starts with the dot.
@@ -586,6 +590,11 @@ function TeamScoringDetail({
       <SectionBoundary surface="stats.team.putting" label="Team putting" code="CH-4207">
         <Putting data={data} covered={covered} />
       </SectionBoundary>
+      {bests && (
+        <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
+          <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
+        </SectionBoundary>
+      )}
       <SectionBoundary surface="stats.team.insight" label="What changed" code="CH-4204">
         <TeamInsight figures={data.figures} last={data.last} />
       </SectionBoundary>

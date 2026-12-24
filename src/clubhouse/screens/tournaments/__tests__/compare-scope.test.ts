@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
-import { parseScope, presetsFor, printScope, sameScope, selectRounds, summarize, type ScopeEnv, type ScopeNames } from '../compare/scope';
+import { emptySample, parseScope, presetsFor, printScope, sameScope, selectRounds, summarize, type ScopeEnv, type ScopeNames } from '../compare/scope';
 import type { ChTourScope } from '../types';
 
 const d = tourFixture('ready').compare;
@@ -91,5 +91,19 @@ describe('compare scope selection', () => {
     }
     expect(new Set(ps.map((p) => p.key)).size).toBe(ps.length);
     expect(presetsFor({ ...env, events: [], matchedPlayers: [] }, names)).toEqual([]);
+  });
+
+  it('last season is empty when no earlier season is on file, and says so', () => {
+    const one = env.seasons.slice(0, 1);
+    const last = scope({ period: { kind: 'last-season' } });
+    expect(selectRounds(last, { ...env, seasons: one })).toEqual([]);
+    expect(emptySample(last, one)).toBe('No earlier season yet');
+    expect(emptySample(last, env.seasons)).toBe('No rounds in this sample');
+    expect(emptySample(scope({ context: { kind: 'event', id: 'e33', rounds: null }, period: { kind: 'last-season' } }), one)).toBe('No rounds in this sample');
+  });
+
+  it('tournaments vs practice compares the same season', () => {
+    const tp = presetsFor(env, names).find((p) => p.key === 'tp')!;
+    expect(tp.b.period).toEqual(tp.a.period);
   });
 });

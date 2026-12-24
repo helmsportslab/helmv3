@@ -145,7 +145,10 @@ const StageInput = z.strictObject({
   next_step_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
 type StageInput = z.infer<typeof StageInput>;
-const StageStored = z.object({ recruit_id: z.string().uuid(), name: z.string(), patch: z.record(z.string(), z.string().nullable()) });
+const StageFields = z.object({ status: z.enum(STAGES).optional(), next_step_label: z.string().nullable().optional(), next_step_date: z.string().nullable().optional() });
+type StageFields = z.infer<typeof StageFields>;
+/** `was`: what each field in `patch` held when the card was made, as the prospect form keeps it. A card without it is not run. */
+const StageStored = z.object({ recruit_id: z.string().uuid(), name: z.string(), patch: StageFields, was: StageFields });
 const STAGE_WORDS: Record<string, string> = { recruiting: 'Recruiting', watched: 'Watching', offered: 'Offered', committed: 'Committed' };
 
 export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
@@ -160,22 +163,26 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
     if (error) throw new Error('The recruit could not be read just now. Try again in a moment.');
     if (!r || r.team_id !== who.team_id) throw new Error('That recruit is not on your team. Read the recruits first.');
     const name = [r.first_name, r.last_name].filter(Boolean).join(' ').trim() || 'This recruit';
-    const patch: Record<string, string | null> = {};
+    const patch: StageFields = {};
+    const was: Record<string, string | null> = {};
     const facts: ProposalFact[] = [{ label: 'Recruit', value: name }];
     if (input.status && input.status !== r.status) {
       patch.status = input.status;
+      was.status = r.status;
       facts.push({ label: 'Stage', value: `${STAGE_WORDS[r.status] ?? r.status} to ${STAGE_WORDS[input.status]}` });
     }
     const label = input.next_step === undefined ? undefined : input.next_step?.trim() || null;
     if (label !== undefined && label !== (r.next_step_label ?? null)) {
       patch.next_step_label = label;
+      was.next_step_label = r.next_step_label ?? null;
       facts.push({ label: 'Next step', value: `${r.next_step_label ?? 'None'} to ${label ?? 'None'}` });
     }
     if (input.next_step_date !== undefined && input.next_step_date !== (r.next_step_date ?? null)) {
       patch.next_step_date = input.next_step_date;
+      was.next_step_date = r.next_step_date ?? null;
       facts.push({ label: 'Next step date', value: `${r.next_step_date ?? 'None'} to ${input.next_step_date ?? 'None'}` });
     }
-    if (facts.length === 1) throw new Error(`Nothing would change for ${name}: that is how the recruit is set already.`);
+    if (facts.length === 1) throw new Error('Nothing would change: that is how this recruit is set already.');
     return {
       action: 'Update the recruit',
       summary: `Update ${name}.`,
@@ -189,7 +196,7 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
       visible_note: 'Recruits are only ever seen by this team’s coaches.',
       undo: { window: true, after: 'Change it back in Recruiting.' },
       tool: 'update_recruit_stage',
-      input: { recruit_id: r.id, name, patch, asked: input },
+      input: { recruit_id: r.id, name, patch, was, asked: input },
       planned_at: now(),
     };
   },
@@ -209,8 +216,10 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
         const row = data as Record<string, string | null>;
         return Object.entries(s.patch).every(([k, v]) => (row[k] ?? null) === v);
       },
-      write: () => updateRecruit(s.recruit_id, { ...(s.patch.status ? { status: s.patch.status as (typeof STAGES)[number] } : {}), ...('next_step_label' in s.patch ? { next_step_label: s.patch.next_step_label } : {}), ...('next_step_date' in s.patch ? { next_step_date: s.patch.next_step_date } : {}) }),
-      receipt: () => done(name, `${s.name} is updated in Recruiting.`, [{ kind: 'recruit', count: 1, href: '/golf/dashboard/recruiting', label: s.name }]),
+      write: () => updateRecruit(s.recruit_id, s.patch, { was: s.was }),
+      refusal: (a) => ((a as { data?: { clash?: unknown[] } }).data?.clash?.length ? { outOfDate: 'Someone changed this prospect after the card was made. Ask for the change again' } : null),
+      // The model reads this line too, so the name is on the card and the link and not in it (prospect-names.ts).
+      receipt: () => done(name, 'The recruit is updated.', [{ kind: 'recruit', count: 1, href: '/golf/dashboard/recruiting', label: s.name }]),
     });
   },
 };

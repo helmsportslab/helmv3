@@ -35,11 +35,11 @@ describe('Team rounds preview renders', () => {
   afterEach(cleanup);
   it.each([undefined, 'player', 'pnone', 'wd', 'one', 'long', 'earlier', 'unscored', 'eventserror', 'empty', 'error', 'rosterfailed', 'noroster'])('state %s draws the page', (state) => {
     draw(state);
-    expect(screen.getByRole('heading', { name: 'Team rounds' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Rounds' })).toBeTruthy();
   });
   it('draws the live band and the stale notice', async () => {
     draw('live', { live: true });
-    expect(screen.getByRole('heading', { name: 'Team rounds' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Rounds' })).toBeTruthy();
     cleanup();
     draw('stale', { stale: true });
     expect(await screen.findByText('The team’s rounds may be out of date')).toBeTruthy();

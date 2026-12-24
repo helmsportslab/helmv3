@@ -488,7 +488,7 @@ function addSandSaveCandidates(
     strokeImpact: (deltaPct / 100) * attemptsPer18 * STROKES_PER_FAILED_SAVE,
     confidence: Math.min(1, attempts / 15),
     recommendation: deltaPct < 0
-      ? `Sand save rate ${savePct.toFixed(0)}%, against ${tourPct}% on the ${tourName}. Prioritize greenside bunker practice.`
+      ? `Sand save rate ${savePct.toFixed(0)}%, against ${tourPct.toFixed(0)}% on the ${tourName}. Prioritize greenside bunker practice.`
       : undefined,
   });
 }

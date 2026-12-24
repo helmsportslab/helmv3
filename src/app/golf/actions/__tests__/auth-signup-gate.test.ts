@@ -85,6 +85,8 @@ vi.mock('@/lib/server-error-logger', () => ({
 vi.mock('@/app/golf/actions/teams', () => ({
   redeemStaffInvite: vi.fn(async () => ({ success: true })),
 }));
+const grantCoachRole = vi.fn(async (..._args: unknown[]) => true);
+vi.mock('@/lib/auth/grant-coach-role', () => ({ grantCoachRole: (...args: unknown[]) => grantCoachRole(...args) }));
 vi.mock('@/lib/analytics/posthog-server', () => ({ captureServer: vi.fn(async () => undefined) }));
 vi.mock('@/lib/demo/config.server', () => ({ isDemoCoachEmail: () => false }));
 
@@ -124,6 +126,25 @@ describe('signupAction — server-side access-code gate (B8-1)', () => {
 
     expect(result).toEqual({ success: true, redirectTo: '/golf/coach' });
     expect(signUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the new account a coach from the server, only once the code has passed', async () => {
+    cookieJar.set(GRANT_COOKIE, 'HELM25');
+    await signupAction('new@example.com', STRONG_PASSWORD, 'coach', 'New', 'Coach');
+    expect(grantCoachRole.mock.calls).toEqual([['user-1', 'auth.signupAction']]);
+
+    grantCoachRole.mockClear();
+    await signupAction('player@example.com', STRONG_PASSWORD, 'player', 'New', 'Player');
+    cookieJar.clear();
+    await signupAction('nocode@example.com', STRONG_PASSWORD, 'coach', 'No', 'Code');
+    expect(grantCoachRole).not.toHaveBeenCalled();
+  });
+
+  it('makes the account a coach even when the e-mail still has to be confirmed', async () => {
+    cookieJar.set(GRANT_COOKIE, 'HELM25');
+    signUp.mockResolvedValue({ data: { user: { id: 'user-1' }, session: null }, error: null });
+    await signupAction('new@example.com', STRONG_PASSWORD, 'coach', 'New', 'Coach');
+    expect(grantCoachRole).toHaveBeenCalledTimes(1);
   });
 
   // (b) valid team join code — the coach-invited player path

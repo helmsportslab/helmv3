@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkScore, checkScoreFormat, clampScore, formatWords, parseScoreFormat, scoreErrorOf, scoreText, toStoredFormat } from '../practice-scores';
+import { checkScore, checkScoreFormat, clampScore, formatWords, parseScoreFormat, planScores, sameFormat, savedWords, scoreErrorOf, scoreText, toStoredFormat, type DrillResult } from '../practice-scores';
 
 /** Practice F5: the score format's shape and the score maths, per format. The database's check is the same shape (20261201140000). */
 describe('parseScoreFormat', () => {
@@ -65,5 +65,46 @@ describe('words', () => {
     expect(scoreErrorOf('practice_score_forbidden')).toBe('You can only enter your own score.');
     expect(scoreErrorOf('practice_score_unavailable')).toBe('This drill can’t take a score now.');
     expect(scoreErrorOf('connection reset')).toBe('Couldn’t save the score.');
+  });
+});
+
+/** PRAC-C17: "Last" is the practices before this one, by the day they were played. */
+describe('planScores', () => {
+  const r = (id: string, planId: string, practiceAt: string | null, enteredAt: string, over: Partial<DrillResult> = {}): DrillResult => ({ id, planId, blockId: 'b1', drillId: 'd1', playerId: 'me', format: 'makes', value: 5, attempts: 10, enteredAt, practiceAt, ...over });
+  const here = { planId: 'today', startsAt: Date.parse('2026-11-20T20:00:00Z') };
+  it('an old result edited today keeps its place', () => {
+    const edited = r('edited', 'oct', '2026-10-01T20:00:00Z', '2026-11-20T21:00:00Z');
+    const lastWeek = r('week', 'nov', '2026-11-13T20:00:00Z', '2026-11-13T21:00:00Z');
+    expect(planScores([edited, lastWeek], here).earlier.map((x) => x.id)).toEqual(['week', 'edited']);
+  });
+  it('leaves out a practice after this one, and this one', () => {
+    const later = r('later', 'dec', '2026-12-01T20:00:00Z', '2026-12-01T21:00:00Z');
+    const mine = r('mine', 'today', here.startsAt ? '2026-11-20T20:00:00Z' : null, '2026-11-20T21:00:00Z');
+    const before = r('before', 'nov', '2026-11-13T20:00:00Z', '2026-11-13T21:00:00Z');
+    const out = planScores([later, mine, before], here);
+    expect(out.earlier.map((x) => x.id)).toEqual(['before']);
+    expect(out.today.map((x) => x.id)).toEqual(['mine']);
+  });
+  it('goes by when it was entered where the practice has no date, and keeps the last five of each drill', () => {
+    const many = Array.from({ length: 7 }, (_, i) => r(`r${i}`, `p${i}`, null, `2026-11-0${i + 1}T20:00:00Z`));
+    const other = r('other', 'p9', null, '2026-01-01T20:00:00Z', { drillId: 'd2' });
+    expect(planScores([...many, other], here).earlier.map((x) => x.id)).toEqual(['r6', 'r5', 'r4', 'r3', 'r2', 'other']);
+  });
+});
+
+/** PRAC-C16: a saved score is read by the scoring it was saved with. */
+describe('a saved score and the drill’s scoring', () => {
+  it('matches on the type and the attempts, never on the number alone', () => {
+    expect(sameFormat({ format: 'makes', attempts: 10 }, { type: 'makes', attempts: 10, best: 'Team best 9' })).toBe(true);
+    expect(sameFormat({ format: 'makes', attempts: 10 }, { type: 'makes', attempts: 20 })).toBe(false);
+    expect(sameFormat({ format: 'points', attempts: null }, { type: 'makes', attempts: 20 })).toBe(false);
+    expect(sameFormat({ format: 'points', attempts: null }, { type: 'points' })).toBe(true);
+  });
+  it('says the score with its own scoring', () => {
+    expect(savedWords({ format: 'makes', value: 8, attempts: 10 })).toBe('8 of 10, saved');
+    expect(savedWords({ format: 'points', value: 18, attempts: null })).toBe('18 pts, saved');
+  });
+  it('says a score sent before practice in plain words', () => {
+    expect(scoreErrorOf('practice_score_early')).toBe('Scores open when practice starts.');
   });
 });

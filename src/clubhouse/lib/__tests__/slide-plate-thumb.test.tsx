@@ -52,14 +52,14 @@ function Thumb({ chosen, reduced = false }: { chosen: string; reduced?: boolean 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
 
 describe('the filter thumb', () => {
-  it('is the base beat on the iOS curve (S3.1, MOT-08)', async () => {
+  it('is the base beat on the one curve (S3.1, MOT-08)', async () => {
     const { rerender } = render(<Thumb chosen="a" />);
     await settle();
     rerender(<Thumb chosen="b" />);
     expect(played).toHaveLength(1);
     expect(played[0]!.options.duration).toBe(CH_THUMB.ms);
     expect(CH_THUMB.ms).toBe(CH_DUR.base * 1000);
-    expect(played[0]!.options.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(played[0]!.options.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     // It starts where it was (the old option's left edge) and ends at rest.
     expect(played[0]!.keyframes[0]).toMatchObject({ transform: 'translate(-100px, 0px)' });
     expect(played[0]!.keyframes[1]).toMatchObject({ transform: 'none' });
@@ -79,7 +79,7 @@ describe('the filter thumb', () => {
     rerender(<Thumb chosen="c" reduced />);
     expect(played).toHaveLength(1);
     expect(played[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(played[0]!.options).toMatchObject({ duration: 180, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(played[0]!.options).toMatchObject({ duration: 180, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
   });
 
   it('jumps with Animations off', async () => {

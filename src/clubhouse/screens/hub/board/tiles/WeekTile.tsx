@@ -33,7 +33,7 @@ export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week'
           </b>
           <span className="ch-sl-week__what">
             <b>{next.title}</b>
-            <span>{nextEventWhere(next.day, week.days[0], next.place)}</span>
+            <span>{nextEventWhere(next.day, week.days[0], next.place, next.now)}</span>
           </span>
         </div>
       ) : (

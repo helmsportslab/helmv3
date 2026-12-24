@@ -1,37 +1,25 @@
-# Helm Sports Labs — App Store submission package (v2.0, build 9)
+# GolfHelm: the App Store submission page (2.0)
 
-> **Build 11 (2026-12-13), updated 2026-12-16:** §7 (privacy), §8 (review
-> accounts and notes) and §9 (age rating) below are current and match
-> `RELEASE_CANDIDATE_2.0-11.md` §5 word for word. Read the RC file for the
-> build state and §10 screenshots, and `ios/appstore/READINESS-2026-12-16.md`
-> (repo root) for what still blocks submission.
+**This is the only page that answers App Store Connect.** The name, the
+description, the privacy answers, the review notes, the age form and the
+picture list live here and nowhere else. `RELEASE_CANDIDATE_2.0-11.md` holds
+the build runbook, and `APPSTORE-READINESS-2026-12-16.md` (repo root) says what
+still blocks submission.
+`src/lib/__tests__/app-store-page.test.ts` checks this page against the project.
 
-> Build 9 (2026-08-26) supersedes build 8: iOS premium update — safe-area
-> fixes in round chrome (web layer, deploy before archive), portrait-only
-> lock, Dark/Tinted app icon variants, tab selection haptics. See
-> `RELEASE_CANDIDATE_2.0-9.md` for the runbook and §88 report.
-
-Everything you need to fill in App Store Connect and submit. The native build is
-ready (version bumped, icon, splash, privacy strings, encryption flag, push
-entitlement). What requires *you* is: archive + upload, paste this metadata,
-upload screenshots, answer the privacy questionnaire, enter the review
-accounts (§8; in App Store Connect only), and hit Submit.
-
-> **This is a big one.** The store last saw this app at v1.7 (PR #298).
-> **942 commits** have landed since. The entire dashboard was rebuilt on the
-> Fairway design system, CoachHelm was rewritten, navigation was consolidated,
-> and dark mode shipped. Reviewers will effectively be looking at a new app —
-> which is why this is 2.0 and not 1.8.
+Nick's own steps are in §14: archive and upload, paste this page, add the
+pictures, enter the review sign-ins, and press Submit.
 
 ---
 
-## 0. READ FIRST — what changed in this submission beyond the app itself
+## 0. Where the build stands
 
 | | |
 |---|---|
-| **Version** | `1.7 (7)` → **`2.0 (9)`**, Debug + Release, in `project.pbxproj` (build 9, 2026-08-26) |
-| **Guideline 3.1.1 fix** | `DemoPricingNudge` is now hard-gated off native — see §11 |
-| **Scope** | **Golf only.** BaseballHelm is live on the web but is deliberately NOT part of this submission — see §12 |
+| **Version** | 2.0, Debug and Release, in `project.pbxproj` |
+| **Build** | Build in the project: **11**. `tools/ios/lib/release.sh` adds one before it archives, so the next upload is 12 or higher. Check App Store Connect for the highest build already there |
+| **Scope** | **Golf only.** BaseballHelm is live on the web and is not part of this submission (§12) |
+| **Guideline 3.1.1** | The pricing message stays off in the app (§11) |
 
 ---
 
@@ -39,7 +27,8 @@ accounts (§8; in App Store Connect only), and hit Submit.
 
 | Field | Value |
 |---|---|
-| **Name** (max 30) | `Helm Sports Labs` |
+| **Name** (max 30) | `GolfHelm` |
+| **If that name is taken** | `GolfHelm by Helm Sports Labs` (28). Only App Store Connect can say. The name under the icon stays GolfHelm |
 | **Subtitle** (max 30) | `Team golf, run by the data` (26) |
 | **Bundle ID** | `com.helmsportslabs.golfhelm` |
 | **SKU** | `helmsportslabs-golf` |
@@ -54,9 +43,9 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 
 ## 2. Privacy Policy / Support / Marketing URLs (all live)
 
-- **Privacy Policy URL:** `https://www.helmsportslabs.com/privacy`
-- **Support URL:** `https://www.helmsportslabs.com/support`
-- **Marketing URL:** `https://www.helmsportslabs.com`
+- **Privacy Policy URL:** `https://helmsportslabs.com/privacy`
+- **Support URL:** `https://helmsportslabs.com/support`
+- **Marketing URL:** `https://helmsportslabs.com`
 
 ---
 
@@ -71,7 +60,7 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 
 ## 4. Description
 
-> **Helm Sports Labs is the command center for college golf programs — every round, every stat, every player, in one place.**
+> **GolfHelm is the command center for college golf programs: every round, every stat, every player, in one place.**
 >
 > Built with coaches, for coaches and their players. Track rounds shot-by-shot and turn them into the numbers that actually move scores: strokes gained off the tee, approach, around the green, and putting — benchmarked against PGA Tour and LPGA Tour standards. See exactly where strokes leak with putting make-percentage and approach-proximity leak maps, and a true approach-putting metric: the average distance left to the hole after every putt.
 >
@@ -80,7 +69,7 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 > • Team calendar, travel itineraries, tasks, documents, and messaging
 > • Qualifiers and lineup competitions
 > • CoachHelm — a coaching intelligence layer that surfaces each player's biggest strengths and leaks, explains the cause behind them, and recommends focus areas
-> • Recruiting — track prospects from first look to letter of intent, with per-recruit notes, schedules, and documents
+> • Recruiting — track prospects from first look to commitment, with per-recruit notes, schedules, and documents
 > • Run a men's and a women's program from one login and switch between them instantly
 >
 > **For players**
@@ -91,7 +80,7 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 >
 > **Designed for the way coaches actually work** — a calm, dense interface, full light and dark modes, and haptics on the moments that matter.
 >
-> Helm Sports Labs is a team product — you'll need an account from your program to sign in.
+> GolfHelm is a team product. You'll need an account from your program to sign in.
 
 ---
 
@@ -108,21 +97,15 @@ golf,college golf,strokes gained,golf stats,team,coach,roster,recruiting,putting
 ## 6. What's New in This Version (v2.0)
 
 ```
-A complete rebuild of the app you already use.
+GolfHelm has been rebuilt from the ground up.
 
-• A new interface: calmer, denser, and faster on every screen.
-• A new launch: the Helm wheel turns and hands you straight to sign in.
-• A new app icon.
-• Full dark mode, with Light / Dark / System in Settings.
-• CoachHelm rebuilt: it tells you what changed, why it changed, and what to do next.
-• One section menu instead of tabs, so every part of the app is a tap away.
-• Round review rebuilt with shot-by-shot visuals.
-• Stats in one place, with team and player views.
-• Focus areas and goals tracked over the goal window, not your all-time average.
-• Haptics on the moments that matter: logging a shot, saving, choosing.
-• Branded password reset and account emails.
-• Hundreds of fixes to speed, accessibility, and reliability.
+• Log a round shot by shot, faster, and keep going with no signal.
+• See where your strokes go: off the tee, approach, around the green and putting, next to the Tour.
+• CoachHelm tells you what changed in your game and what to work on next.
+• Full dark mode, and a calmer look on every screen.
 ```
+
+Four lines, each one a player would notice. Fixes and inside work stay out.
 
 ---
 
@@ -132,30 +115,38 @@ A complete rebuild of the app you already use.
 networks, no data brokers, no cross-company linking, and no App Tracking
 Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
-One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
-(settled 2026-12-16, `ios/appstore/READINESS-2026-12-16.md` S3). **Every type is
-linked to the user, none is used for tracking.** Linked is the safe answer for
-the two analytics types too: Sentry sets the user id, and Datadog's page
-addresses carry user and player ids, so neither is anonymous enough to call
+One answer for App Store Connect, the same as
+`ios/App/App/PrivacyInfo.xcprivacy`. Both follow the one list in
+`src/lib/legal/kept-data.ts`, which also draws the privacy page;
+`kept-data.test.ts` fails when any of the three drifts. The Android data safety
+form in the Play Console is filled in by hand: give it the same change. **Every
+type is linked to the user, none is used for tracking.** Linked is the safe
+answer for the two analytics types too: Sentry sets the user id, and Datadog's
+page addresses carry user and player ids, so neither is anonymous enough to call
 "not linked".
 
 | App Store Connect type | Specifics | Purpose | Source |
 | --- | --- | --- | --- |
 | Contact Info > Name | Profile name | App Functionality | account |
 | Contact Info > Email Address | Sign-in email | App Functionality | account |
+| Contact Info > Phone Number | Players' and coaches' phone numbers, when given | App Functionality | account |
 | Identifiers > User ID | Account id | App Functionality | Supabase auth |
 | Identifiers > Device ID | Push token | App Functionality | APNs |
 | User Content > Photos or Videos | Profile photo, message and document photos and videos | App Functionality | uploads |
 | User Content > Audio Data | Sound in a video recorded for a team message | App Functionality | camera + microphone |
-| User Content > Other User Content | Messages, posts, replies, notes | App Functionality | team messages |
-| Location > Precise Location | Once, when a coach sets the team's course from the device | App Functionality | Settings > course location |
+| User Content > Emails or Text Messages | Team, group and direct messages | App Functionality | team messages |
+| User Content > Customer Support | What someone writes to us for help | App Functionality | support email |
+| User Content > Other User Content | Announcements, notes, tasks, reports, CoachHelm questions | App Functionality | team content |
+| Contacts > Contacts | Prospects a coach types in, with email and phone. The phone's address book is never read | App Functionality | recruiting |
+| Location > Coarse Location | Once, when a coach sets the team's course from the device; rounded to about a kilometer before it is stored | App Functionality | Settings > course location |
 | Diagnostics > Crash Data | Error reports | App Functionality | Sentry |
 | Diagnostics > Performance Data | Traces, load times, web vitals | App Functionality, Analytics | Sentry, Datadog RUM, Vercel Speed Insights |
+| Diagnostics > Other Diagnostic Data | Device type and network address kept with sign-ins and errors | App Functionality | server records |
 | Usage Data > Product Interaction | Screens opened, taps | Analytics | Datadog RUM, PostHog, Vercel Analytics |
-| Other Data | Golf rounds, shots, stats | App Functionality | rounds |
+| Other Data | Golf rounds, shots, stats, grades and class times | App Functionality | rounds |
 
 Not collected: Financial Info (nothing is sold in the app), Health and Fitness,
-Contacts, Browsing or Search History, Sensitive Info, Coarse Location.
+Browsing or Search History, Sensitive Info, Precise Location.
 Third parties that receive data are named in the privacy policy
 (`/privacy`): Anthropic (CoachHelm, only after the in-app consent), Sentry,
 Datadog, PostHog, Vercel, Supabase, Resend, Apple Push Notification service.
@@ -185,14 +176,10 @@ the calendar has upcoming events. Before submitting, sign in to each account on
 a phone, and delete the spare once yourself (then re-run the script to bring it
 back).
 
-- Do **not** use the shared demo account. It is the account prospects sign in
-  to, it is read-only, and it cannot be deleted, so a reviewer could not try
-  saving a change or deleting an account with it.
-- Give Apple **dedicated, writable** review accounts on the demo team: one
-  coach account and one player account, plus one **spare account the reviewer
-  may delete**.
-- Put the coach account in the sign-in fields and the player and spare
-  accounts in the review notes, all entered in App Store Connect only.
+Put the coach account in the sign-in fields, and the player and spare accounts
+in the review notes. Type all three only into App Store Connect.
+
+**Review notes (paste this):**
 
 ```text
 GolfHelm is the team app for college golf programs: coaches run the roster,
@@ -217,13 +204,22 @@ coaches can also Remove a message. Blocked people are listed in Settings.
 Reports are reviewed within 24 hours.
 
 CoachHelm (the AI coach) asks before it sends anything to its AI provider,
-Anthropic, and works only after you agree.
+Anthropic. To see the question:
+1. Sign in as the coach, open CoachHelm, then Ask, and send any question.
+2. A sheet titled "Allow CoachHelm to use Anthropic?" lists what would be
+   sent and links to the privacy policy.
+3. Choose Allow or Not now. Nothing is sent until you choose Allow.
+To undo it: Settings > Account > Privacy, "CoachHelm and Anthropic", Withdraw.
 
 Delete account: Settings > Account > Delete account. Use the third account
 provided; it deletes completely.
 
 The backend is production and stays up during review.
 ```
+
+Attach one picture of the "Allow CoachHelm to use Anthropic?" sheet to the
+notes, taken signed in as the review coach. An account that has already said
+yes doesn't see it again: choose Withdraw first.
 
 The Report and Block paragraph is true only once the Guideline 1.2 PR is
 merged and deployed; do not paste it before then (and do not submit before
@@ -242,8 +238,9 @@ before).** Accounts are made on the web only. In the app:
 Before submitting, check on the TestFlight build: sign in shows only the
 fields, "Forgot password?", Privacy and Terms.
 
-**Contact:** Nick Rini — njrini99@gmail.com — **add a phone number** (App Review
-will use it if they need to reach you, and a missing number slows escalation).
+**Contact:** Nick Rini. Apple asks for a name, a phone number and an email it
+can use during review. Nick types his own number and email only into App Store
+Connect; this repository is public, so neither goes on this page.
 
 ---
 
@@ -260,13 +257,17 @@ Made for Kids.
 | Capabilities | Unrestricted web access | No | the web view stays on helmsportslabs.com; links open in Safari View Controller |
 | Capabilities | User-generated content | **Yes** | team messages, posts, photos and videos |
 | Capabilities | Messaging and chat | **Yes** | team, group and one-to-one messages |
+| Capabilities | Social media | No | a team's own messages and posts; there is no public feed, and nobody can find or follow people outside their team |
+| Capabilities | Shared location | No | no one's location is shown to anyone; a coach may save where the home course is |
+| Capabilities | Dating | No | a team app, with no matching or meeting people |
 | Capabilities | Advertising | No | no ads |
 | Mature Themes | Profanity or crude humor; horror or fear; alcohol, tobacco or drugs | None | none in the app's own content |
 | Medical or Wellness | Medical or treatment information | No | none |
-| Medical or Wellness | Health or wellness topics | No | CoachHelm advises on golf practice and stats, not fitness, diet or health. If you read its practice plans as fitness advice, answer Yes (9+) |
+| Medical or Wellness | Health or wellness topics | **Yes** | practice plans have Fitness and Mental game areas (Nick, 22 Dec 2026). Expect 9+ or higher |
 | Sexuality or Nudity | all | None | none |
 | Violence | all | None | none |
-| Chance-Based Activities | Gambling, simulated gambling, contests, loot boxes | No | qualifiers decide a team's lineup, not prizes |
+| Chance-Based Activities | Gambling, simulated gambling, loot boxes | No | none |
+| Chance-Based Activities | Contests | **Nick to choose** | qualifiers rank a team's players for a place in the lineup, with no prize. If App Store Connect counts that as a contest, Infrequent leads to 4+ and Frequent to 13+ |
 
 The answers for user content and messaging are honest only with the 1.2
 controls in place (report, block, moderation).
@@ -275,23 +276,28 @@ controls in place (report, block, moderation).
 
 ## 10. Screenshots
 
-Apple needs **iPhone 6.7" (1290 × 2796)** at minimum — one set covers 6.7"/6.9".
+One set at **6.9 inches (1320 × 2868)**; App Store Connect scales it down for
+smaller iPhones. Do not reuse the 1.7 pictures: they show an app that no longer
+exists.
 
-> **These must be recaptured.** Any existing screenshots predate the Fairway
-> rebuild and no longer resemble the app. Shipping stale screenshots is both a
-> metadata-rejection risk and the single biggest conversion lever on the page.
+Take them signed in to the **review team** only (§8), never a real team, so no
+real person's name or score is on the store. Run
+`e2e/appstore-screenshots.spec.ts`: it stops when a screen is not the one it
+expects, so a wrong picture can't slip through, and takes nothing with any other
+account. Pictures 1 and 5 need something made by hand first (an open round, a
+question to CoachHelm); the script says what to copy. In this order, and the
+first two are what people see in search:
 
-Capture on the iOS Simulator (iPhone 16 Pro Max) for a real status bar and crisp
-text. Recommended 5, in order — the first two are the thumbnail:
+1. **Logging a shot**, on the course
+2. **Strokes gained**, where a player's strokes go
+3. **A live qualifier**, the standings during play
+4. **Coach Home**
+5. **A CoachHelm answer**
+6. **A round review**
+7. **One of these in dark mode**
 
-1. **Player Stats** — the strokes-gained dashboard (the "wow")
-2. **Coach Dashboard / Triage**
-3. **CoachHelm insight** (rebuilt in this version)
-4. **Round review** with shot visuals
-5. **Roster or Calendar**
-
-Consider capturing 2–3 in **dark mode** — it's the headline feature of 2.0 and
-it differentiates the listing.
+If the set can't be taken, `RELEASE_CANDIDATE_2.0-11.md` §6 names the 13 Dec
+staging set. Use it only if it still matches the app.
 
 ---
 
@@ -305,8 +311,8 @@ toast reading *"Interested in pricing? — Grab a quick 15-minute call for your
 program"* with a **"Schedule a call"** action opening an external booking page.
 
 Why it mattered:
-- It fires **only for the shared demo coach account** — the exact account App
-  Review signs in with.
+- It fires **only for the shared demo coach account**, which App Review used
+  before it had accounts of its own (§8).
 - It arms on the **golf dashboard**, the screen the native app cold-starts onto.
 - It triggers after **30 seconds or 8 taps**, both of which a reviewer exceeds.
 - `proxy.ts` blocks marketing *routes* by user agent, but this is a toast mounted
@@ -343,15 +349,14 @@ accounts, and updated metadata. Tracked separately.
 
 ## 13. What's already done (no action needed)
 
-- ✅ **Version** → Marketing `2.0`, Build `8` (Debug + Release).
 - ✅ **App icon** — brand cream (#EDE0C8) + green mark, fully opaque (no alpha).
-  Build 9 adds Dark and Tinted appearance variants (same mark; compiled
+  Dark and Tinted variants are in (same mark; compiled
   Assets.car verified to carry UIAppearanceDark + ISAppearanceTintable).
-- ✅ **Orientation** — iPhone portrait-only as of build 9 (landscape was
+- ✅ **Orientation** — iPhone portrait-only (landscape was
   declared but unaudited; intentionally restricted per the premium audit).
 - ✅ **Splash + launch screen** — on-brand cream; auto-hide wired in `CapacitorProvider`.
 - ✅ **Status bar** — dark content for the light background.
-- ✅ **Privacy usage strings** — descriptive Camera + Photo Library strings in `Info.plist`.
+- ✅ **Permission questions** — each says what GolfHelm uses it for, in `Info.plist`. No background mode is declared, because the app does no work in the background.
 - ✅ **Encryption** — `ITSAppUsesNonExemptEncryption = false` (skips the per-build export prompt).
 - ✅ **Push** — `aps-environment: production` entitlement present; permission is
   requested only behind an in-app soft-ask, never cold.
@@ -365,7 +370,7 @@ accounts, and updated metadata. Tracked separately.
 ## 14. Your steps
 
 1. `npx cap sync ios`, then **Archive** (Xcode → Product → Archive, or Xcode
-   Cloud) and **upload** build `2.0 (9)`.
+   Cloud) and **upload** it. The number to expect is in §0.
 2. App Store Connect → **+ Version 2.0** → paste §1, §3, §4, §5, §6; set URLs (§2).
 3. **Recapture and upload screenshots** (§10) — do not reuse the 1.7 set.
 4. **App Privacy** → §7. **Age rating** → §9.

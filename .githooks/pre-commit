@@ -8,6 +8,12 @@
 
 set -uo pipefail
 
+# Generated files that only main writes (scripts/generated/main-owned.mjs): leave them out of branch commits.
+ROOT="$(git rev-parse --show-toplevel)"
+if [ -f "$ROOT/scripts/generated/main-owned.mjs" ] && command -v node >/dev/null 2>&1; then
+  node "$ROOT/scripts/generated/main-owned.mjs" unstage || echo "pre-commit: could not unstage generated files; CI will say so."
+fi
+
 STAGED_FILES="$(git diff --cached --name-only)"
 
 if command -v gitleaks >/dev/null 2>&1; then

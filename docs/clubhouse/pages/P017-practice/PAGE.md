@@ -149,9 +149,13 @@ and player screens are retired, so this is the whole of that gate now).
 | A plan that is gone | plan page, print, builder | "This plan isn't available" | the plan row or its event did not read |
 | No plan ever made | home | "Plan your first practice" and three starts | `firstRun` (no plan rows) |
 | No practice this week | home | "No practices this week"; earlier plans still list | no event ahead |
+| A practice with no plan yet (player) | Practice home, Home's Today's plan | The practice keeps its day, time and place. The nearest leads the page: "No plan yet. You’ll get an alert when your coach posts it."; one in the next 7 days is a row that opens nothing, "No plan yet"; the week tile says "No plan". One that is over is kept for today only | a practice on the calendar with no live version (`loadPlayerPracticeHome`) |
+| No practice ahead (player) | Practice home | "No practices coming up" | no practice ahead, no live plan |
+| A plan that isn’t up (player) | the plan’s page | "This plan isn’t up right now", the same for a draft and a wrong address | no live plan for this player at that address |
+| In no group (player) | the player’s plan | The Stations block keeps its time and says "You’re not in a group yet. Ask your coach." | the player is in none of the plan’s groups |
 | Draft | home rows, Up next, plan page | "Draft"; on the plan page "Only coaches can see this. Players get it when you publish." | `status = 'draft'` |
 | Published | the same | "Published"; "Players have this plan." | `status = 'published'`, `edited_after_publish = false` |
-| Published, with edits players do not have | the same | "Updated" on the week and row with "Edits not published"; on the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
+| Published, with edits players do not have | the same | "Edits not published" in the warning color ("Edits" on a week tile, the rest read out). Up next draws the plan players have, says "Players have 1 h." and "Your edits: 1 h 30.", and keeps the edits off the page; if the live version did not read it says so and draws no blocks. On the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
 | Ended | home rows, week | "Ended" | the practice's end is past |
 | Saving, saved, offline, failed, stale | builder | One caption in the bar ("Saving", "Saved", "Offline", "Not saved") and one notice at a time (`pickNotice`): "Didn't save. Your changes are on this phone. Publish waits until they save." with Try again; "You're offline. Edits save on this phone and sync when you're back. Publish needs a connection." ("this computer" on a desk); "Coach Lin saved changes. Yours are kept so you can add them back." (or "Another coach saved changes.") with Load latest (RULES R14) | `useAutosave` |
 | Insights: no published practice in the weeks | insights | "No published practice in these weeks" and Go to Practice | no live version on a practice in the window |
@@ -200,8 +204,10 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   shell's CoachHelm key, bell and gear are hidden on the desk builder.
 - **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring
   drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
-  written or sent; the coach stays on the builder, and the bar reads Published,
-  then Republish after an edit. No confirm.
+  written or sent; leaving the page or closing the app inside the hold
+  publishes at once (`/api/golf/practice/publish` when it closes). The coach
+  stays on the builder; the bar reads Publishing until the server answers, then
+  Published, then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a
   published plan: the block under way, each
   group's stop now and next (one clock a row), and two shifts of five minutes

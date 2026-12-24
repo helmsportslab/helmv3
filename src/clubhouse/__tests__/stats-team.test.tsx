@@ -156,7 +156,7 @@ describe('Stats team · reads that fail', () => {
     await expectCode('CH-4201', /Team rounds didn’t load/);
     expect(code('CH-4301')).toBeNull();
     // A roster that did not load is not "0 active players".
-    expect(document.querySelector('.ch-hero .ch-hero__line')!.textContent).toBe('Countable rounds only');
+    expect(document.querySelector('.ch-hero .ch-hero__line')!.textContent).toBe('Counted rounds only');
     expect(document.querySelector('.ch-hero')!.textContent).not.toMatch(/\b0 active/);
   });
 

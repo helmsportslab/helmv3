@@ -67,6 +67,59 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Until `20261216120000_golf_ugc_reports_blocks.sql` is applied, none of
   Report/Block/Remove is offered and the filter still runs.
 
+## Who can read what in a group, and what deleting takes (2026-12-22)
+
+- **New members** read from the moment they join (`sees_from` on the seat, set by
+  the database). In Add, the coach can share the last 25 messages instead. Until
+  `20261223050000_golf_message_seats.sql` is applied a new member reads
+  everything and the choice isn't offered (`mayShareLast`).
+- **The Team Channel follows the roster**: nobody is removed from it by hand, in
+  the app or in the database.
+- **Deleting a message** (its sender, or a coach's Remove) also takes its files
+  out of storage, after the answer (`after-message-delete.ts`). The database says
+  which files may go (`golf_deleted_message_files`): only the sender's own
+  upload, in that message's own folder, that no other message names. Until
+  `20261223223000_golf_deleted_message_files.sql` is applied, no file is removed.
+  A reported message keeps its files for `/admin/reports`. A failure is logged;
+  `scripts/repair/remove-deleted-message-files.ts` takes what was left, dry run
+  unless `--confirm`.
+
+## What has not sent, and signing out (2026-12-22)
+
+One rule for messages and kept Practice scores (`src/clubhouse/lib/unsent-work.ts`): what a person wrote is theirs.
+
+- **A waiting message sends from any page** (`shell/UnsentWork.tsx`), not only
+  while Messages is open.
+- **A sign-out they choose** sends what waits first, for up to 8 seconds, then
+  asks about the rest (CH-7036). Signing out anyway clears it, with every draft
+  they typed. The theme, clock, units and the sign-in email stay.
+- **A session that runs out** clears cached rows and deletes nothing unsent. It
+  stays under that person's id, is read and sent for nobody else, and sends when
+  they sign in again.
+- Offline rounds have their own queue and are not part of this.
+
+## While the block list is unknown (2026-12-22)
+
+Other people's words stay covered in the thread, and the inbox line reads
+"Message not shown yet" until the block list loads. Search waits for it too.
+
+## Edits, groups, marks and suspensions (2026-12-23)
+
+Each needs a held migration (`supabase/migrations/HELD.md`, 20261223090000 to
+090700). Until it is applied the app says so, offers nothing, or keeps the old
+behaviour.
+
+- **Edit** for 15 minutes; earlier text is kept and shown from "Edited".
+- **Rules**: no blank text, 5,000 letters at most, the server sets the sent time,
+  and only a group can be left.
+- **Mark as unread** is saved on the account and counts 1.
+- **Groups**: any coach in one renames it; its maker hands it to another coach.
+  Someone who left the team and is back can be added back by the maker.
+- **Who reads a group's row**: its members; the whole team reads only the Team
+  Channel's.
+- **Suspend**: `/admin/reports` suspends the sender of a reported message and
+  lifts it again. The sign-in ban covers every Helm app on that account.
+
 ## Shared references
 - How it was built, in detail (engineering notes; the code wins where they disagree): [`team-communications`](../../../memory/features/team-communications.md).
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.

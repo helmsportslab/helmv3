@@ -113,7 +113,7 @@ describe('F4 · a late start never ends past 11:59 PM', () => {
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '22:30' } });
     expect((screen.getByLabelText('End time') as HTMLInputElement).value).toBe('11:59 PM');
     expect(screen.getByLabelText('End time').getAttribute('aria-invalid')).not.toBe('true');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalled());
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ startTime: '22:30', endTime: '23:59' });
   });

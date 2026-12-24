@@ -89,7 +89,7 @@ describe('the row wash (3.8)', () => {
     const [frames, opts] = washes()[0]!;
     expect(frames).toEqual([{ backgroundColor: REST }, { backgroundColor: WASH }]);
     expect(opts).toEqual(PRESS_WASH_IN);
-    expect(opts).toEqual({ duration: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    expect(opts).toEqual({ duration: 180, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
   });
 
   it('letting go fades the wash over release on the iOS curve, to the colour the sheet gives the row then', () => {
@@ -103,7 +103,7 @@ describe('the row wash (3.8)', () => {
     // From the wash, with the end left open: the live colour under the fade, never one read before a toggle changed it.
     expect(frames).toEqual([{ backgroundColor: WASH, offset: 0 }]);
     expect(opts).toEqual(PRESS_WASH_OUT);
-    expect(opts).toEqual({ duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(opts).toEqual({ duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
   });
 
   it('a tap shorter than 50ms still flashes the wash for 110ms, then fades it', () => {
@@ -183,6 +183,6 @@ describe('the row wash (3.8)', () => {
     expect(washes()).toHaveLength(0);
     const [frames, opts] = (animate.mock.calls as unknown as Call[])[0]!;
     expect(frames).toEqual([{ scale: '1' }, { scale: '0.97' }]);
-    expect(opts.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(opts.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
   });
 });
