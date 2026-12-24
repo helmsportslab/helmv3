@@ -28,6 +28,15 @@ tasks, data, actions, prompts and answers are as they were.
 - **Haptics.** Opening the home line's sheet is silent. A finger scrubbing the
   trend chart ticks once at each new point (a mouse never does). The rest are
   today's.
+- **Kept from the Ask fixes that landed first (#3246, #3266).** The `+` menu's
+  grouped rows (a player's has the dates alone); no scope chips inside a phone's
+  box, so the typed scope reads on its own line above it; the footnote
+  "CoachHelm is AI and can be wrong" on every size; times in the device's clock;
+  a player is told their chat is not saved.
+- **Where the screen differs from the drawing.** The phone's bar stands 16px from
+  the sides, not 12 (`HOME-ask-bar-page-edge`). The chosen row in a picker sheet
+  has its check and no wash. The fade behind the bar stops at the page's foot, so
+  the footnote reads in full.
 
 This replaces what `DESIGN.md` said about Ask sitting on the Ledger parchment,
 with hairline chips for suggestions and a still wheel while it works.

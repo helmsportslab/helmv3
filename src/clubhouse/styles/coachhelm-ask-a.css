@@ -121,12 +121,13 @@
 .ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock > * {
   pointer-events: auto;
 }
-/* A 156px fade behind the bar: words thin out before they pass under the glass and never run into the home indicator. */
+/* A fade behind the bar: words thin out before they pass under the glass and never run into the home indicator. It stops at the
+   page's own foot (the bar and its 12px), so the AI footnote that ends the page reads in full; 156px at most. */
 .ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock::before {
   content: '';
   inset: auto 0 0;
   z-index: -1;
-  height: 156px;
+  height: min(156px, calc(var(--ch-ask-dock-h, 84px) + var(--ch-space-3)));
   background: linear-gradient(color-mix(in oklab, var(--ch-ask-a-bg) 0%, transparent), var(--ch-ask-a-bg) 52%);
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-main:has(> .ch-ask-dock) > .ch-ask-scroll {
