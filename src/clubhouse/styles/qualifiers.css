@@ -2474,10 +2474,10 @@
     min-height: 28px;
   }
   .ch-qfm-skel .ch-qv2-head__k + .ch-skel {
-    margin: 12px 0 calc(2px + 1px);
+    margin: var(--ch-space-3) 0 calc(var(--ch-space-px) * 3);
   }
   .ch-qfm.ch-qfm-skel .ch-qfm-acts {
-    margin-top: calc(-24px - 4px);
+    margin-top: calc(-1 * (var(--ch-space-6) + var(--ch-space-1)));
   }
   .ch-qfm.ch-qfm-skel .ch-qf-panel__head {
     box-sizing: border-box;

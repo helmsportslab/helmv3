@@ -2233,7 +2233,7 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
 }
 .ch-choice.is-on {
   border-color: transparent;
-  box-shadow: 0 0 0 2px var(--ch-action);
+  box-shadow: var(--ch-action-ring);
 }
 .ch-choice.is-disabled {
   cursor: not-allowed;

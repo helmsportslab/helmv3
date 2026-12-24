@@ -41,7 +41,7 @@
   filter: none;
   color: var(--ch-btn-off-ink);
   background: var(--ch-btn-off-bg);
-  box-shadow: inset 0 0 0 1.5px var(--ch-btn-off-edge);
+  box-shadow: var(--ch-btn-off-ring);
   text-shadow: none;
   scale: none;
   transform: none;

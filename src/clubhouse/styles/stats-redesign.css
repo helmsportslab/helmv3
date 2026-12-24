@@ -2232,7 +2232,7 @@ p.ch-shs-mini-cap {
 }
 /* A section after the first sits 4px closer in the loaded page than the loading sheet's gap. */
 .ch-shs-skel-sec + .ch-shs-skel-sec > .ch-shs-sech {
-  margin-top: -4px;
+  margin-top: calc(-1 * var(--ch-space-1));
 }
 .ch-shs-skel-f {
   display: block;
