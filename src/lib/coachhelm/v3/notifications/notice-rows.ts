@@ -33,6 +33,7 @@ export const NOTICE_SENDERS: readonly NoticeSender[] = [
   { type: 'qualifier_updated', by: 'push', to: PLAYER, key: 'push_events' },
   { type: 'practice_plan', by: 'push', to: PLAYER, key: 'push_events' },
   { type: 'tournament_lineup', by: 'push', to: PLAYER, key: 'push_events' },
+  { type: 'trip_changed', by: 'push', to: PLAYER, key: 'push_events' },
   { type: 'round_submitted', by: 'push', to: COACH, key: 'push_events' },
   { type: 'team_announcement', by: 'email', to: PLAYER, key: 'email_announcements' },
   { type: 'team_announcement', by: 'push', to: PLAYER, key: 'push_announcements' },
