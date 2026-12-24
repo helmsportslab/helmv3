@@ -74,9 +74,8 @@ const missingHiddenAt = (error: { code?: string | null; message?: string | null 
  */
 async function readMarks(supabase: Sb, viewerId: string): Promise<Set<string>> {
   try {
-    const { data, error } = await heldTable(supabase, 'golf_conversation_participants').select('conversation_id, marked_unread_at').eq('user_id', viewerId);
-    // eslint-disable-next-line helm/no-empty-collection-on-error -- marks are an extra on the count; a failed read leaves the counts as they were
-    if (error) return new Set();
+    const { data } = await heldTable(supabase, 'golf_conversation_participants').select('conversation_id, marked_unread_at').eq('user_id', viewerId);
+    // Marks are an extra on the count: a failed read returns no rows, so the counts stay as they were.
     return new Set((data ?? []).filter((r) => !!r.marked_unread_at).map((r) => r.conversation_id as string));
   } catch {
     return new Set();

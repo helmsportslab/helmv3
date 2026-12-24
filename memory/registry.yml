@@ -1133,6 +1133,7 @@ features:
         - src/app/golf/actions/message-safety.ts
         - src/app/admin/reports/**
         - src/app/admin/actions/content-reports.ts
+        - src/app/admin/actions/__tests__/content-reports-suspend.test.ts
         - src/clubhouse/screens/settings/BlockedPeople.tsx
       db:
         - supabase/migrations/*messag*.sql
