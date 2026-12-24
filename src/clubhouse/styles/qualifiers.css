@@ -1784,7 +1784,7 @@
   }
   .ch-qf-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--ch-space-3);
   }
   .ch-qf-card {
     gap: 12px;
@@ -2304,7 +2304,7 @@
   }
   .ch-qf--form .ch-qf-fs {
     gap: 16px;
-    padding: 20px;
+    padding: var(--ch-space-5);
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
@@ -4337,7 +4337,7 @@ button.ch-qf-prounds__r.is-open {
    for phone"): each qualifier its own sheet with a gap between, no seams. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-qf--list .ch-qf-grid.is-ledger {
-    gap: 12px;
+    gap: var(--ch-space-3);
     margin: 8px 0 0;
   }
   .ch-qf--list .ch-qf-grid.is-ledger .ch-qf-card,

@@ -2764,8 +2764,8 @@ main.ch-prc-planpage > .ch-backlink {
     display: flex;
     /* 8px above and below, taken back by the margin: a scroller clips at its padding box, and at 2px the tiles' shadows
        ended on a hard line just under them. */
-    margin: calc(-1 * var(--ch-space-1_5)) calc(-1 * var(--ch-page-x-phone)) -12px;
-    padding: var(--ch-space-2) var(--ch-page-x-phone) 14px;
+    margin: calc(-1 * var(--ch-space-1_5)) calc(-1 * var(--ch-page-x-phone)) calc(-1 * var(--ch-space-3));
+    padding: var(--ch-space-2) var(--ch-page-x-phone) calc(var(--ch-space-1) * 3.5);
     overflow-x: auto;
     scroll-padding-inline: var(--ch-page-x-phone);
     scroll-snap-type: x mandatory;

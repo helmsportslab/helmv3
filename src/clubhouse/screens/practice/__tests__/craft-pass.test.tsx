@@ -61,7 +61,7 @@ describe('Practice craft pass (13 Nov 2026)', () => {
 
   it('today is the date on the accent disc, as Calendar marks it, not a ring in the focus colour', () => {
     const today = rule('.ch-prc-tile.is-today');
-    expect(today).toContain('background: var(--ch-selected-bg)');
+    expect(today).toContain('background: var(--ch-action-well)');
     expect(today).not.toMatch(/box-shadow|--ch-border-focus/);
     const disc = rule('.ch-prc-tile.is-today .ch-prc-tile__d b');
     expect(disc).toContain('background: var(--ch-action)');

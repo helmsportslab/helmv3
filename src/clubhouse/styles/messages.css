@@ -3187,15 +3187,15 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
 /* On a desk each group in the list is a card, as the phone's groups are; its rows stay flat inside it. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec {
-    margin: 0 12px 16px;
-    padding: 6px 0;
+    margin: 0 var(--ch-space-3) var(--ch-space-4);
+    padding: calc(var(--ch-space-1) * 1.5) 0;
     overflow: hidden;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
   [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec .ch-ms-row {
-    margin-inline: 6px;
+    margin-inline: calc(var(--ch-space-1) * 1.5);
   }
 }
 [data-ch-ms-v2] .ch-ms-rail .ch-ms-row {

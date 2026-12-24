@@ -2148,7 +2148,7 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
   }
   .ch-cl-sk-dcrh__deck {
     align-items: start;
-    margin-top: 8px;
+    margin-top: var(--ch-space-2);
   }
   .ch-cl-sk-dcrh__deck > .ch-skel {
     background: var(--ch-card-bg);
@@ -2174,7 +2174,7 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
   }
   .ch-cl-sk-dcrh__grid > .ch-cl-sk-dcrh__stack {
     align-content: start;
-    gap: 12px;
+    gap: var(--ch-space-3);
   }
   .ch-cl-sk-dcrh .ch-crh-skcard:first-child {
     min-height: 312px;

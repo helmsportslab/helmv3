@@ -80,7 +80,7 @@
   /* The deep-green stage (round review, player ribbon): one set of colours for every picture drawn on it. */
   --ch-stage-bg: linear-gradient(160deg, #0f4430 0%, #0a3322 55%, #082b1c 100%);
   --ch-stage-line: #9fe0b6;
-  --ch-stage-gold: #e7b866;
+  --ch-stage-gold: #f0c77e;
   /* Under par on the stage: the feature gain (4.7). Red on the stage is an error, a penalty stake or the pin. */
   --ch-stage-gain: #8fd3aa;
   --ch-stage-red: #ff8a7a;
@@ -92,7 +92,7 @@
   --ch-tip-ink-soft: rgb(244 238 221 / 0.78);
   /* Ink on a champagne fill, pinned: champagne-500 is light in both themes. */
   --ch-on-champagne-ink: #141412;
-  --ch-stage-ink-soft: rgb(244 238 221 / 0.62);
+  --ch-stage-ink-soft: rgb(244 238 221 / 0.84);
   --ch-stage-rule: rgb(244 238 221 / 0.14);
   --ch-stage-rule-soft: rgb(244 238 221 / 0.1); /* row 36: a faint light line on the dark green */
   --ch-hero-mint: #9fe0b6;
@@ -914,8 +914,6 @@
   --ch-bar-hatch: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.32) 3px 6px);
   --ch-feature-axis: #d3e3d7;
   /* The round review's forest stage: its soft ink and its gold. */
-  --ch-stage-ink-soft: rgb(244 238 221 / 0.84);
-  --ch-stage-gold: #f0c77e;
   --ch-ring-card-hover: inset 0 0 0 1px rgb(15 74 47 / 0.35);
   /* Sunken wells (an inset strip, a receipt, the day strip) and paper on a card (a slip, a peek, a stack): the low-sun
      look's flat well with a top shade, and a lighter sheet with a 3px edge. */
