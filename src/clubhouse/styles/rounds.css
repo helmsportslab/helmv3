@@ -312,6 +312,13 @@
   font-style: normal;
   color: var(--ch-text-secondary);
 }
+.ch-rd-season__of {
+  display: block;
+  margin-top: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-tight);
+  color: var(--ch-text-tertiary);
+}
 .ch-rd-season__f {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3982,7 +3989,8 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
     font-size: 22px;
   }
-  .ch-rv .ch-rzsvg__hint {
+  /* The band's words are in the note under the picture; at this size they would run over Out and In (EAR-C22). */
+  .ch-rv :is(.ch-rzsvg__hint, .ch-rzband__label) {
     display: none;
   }
 }
@@ -4145,8 +4153,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzpt__c i {
   transition:
     transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    filter var(--ch-dur-quick) var(--ch-ease-out);
+    opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
   .ch-rv .ch-rzpt:hover .ch-rzpt__c:not(:hover) i {
@@ -4488,8 +4495,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   transform-origin: 50% 100%;
   transition:
     transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    filter var(--ch-dur-quick) var(--ch-ease-out);
+    opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-rd .ch-rd-rib__bar.is-down {
   transform-origin: 50% 0%;
@@ -6148,6 +6154,38 @@ button.ch-hip__row:focus-visible,
   min-height: 44px;
 }
 
+/* RND-C23: the course's other names, a coach's page only. */
+.ch-ch-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ch-names li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-primary);
+}
+.ch-ch-names li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ch-names__ask {
+  overflow-wrap: anywhere;
+}
+.ch-ch-names + .ch-ch-names__ask {
+  margin-top: var(--ch-space-2);
+}
+.ch-ch-names__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+}
+
 /* P-7 4.2.7: compare two rounds here. A checkbox row per round, a bar at the foot with the one action, and the sheet. */
 .ch-ch-textbtn {
   min-height: 44px;
@@ -6968,9 +7006,8 @@ button.ch-hip__row:focus-visible,
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ch-space-0_5);
-  min-height: 0;
+  height: 100%;
   padding: var(--ch-space-2) var(--ch-space-3);
-  border: 0;
   border-radius: var(--ch-radius-md);
   background: var(--ch-on-green-wash-6);
 }
@@ -6991,11 +7028,18 @@ button.ch-hip__row:focus-visible,
   grid-template-columns: minmax(0, 1fr) auto 56px;
   align-items: center;
   column-gap: var(--ch-space-3);
-  min-height: 36px;
-  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
+  min-height: 44px;
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
 }
-.ch-trb-lane:first-child {
-  border-top: 0;
+.ch-trb-lane:focus-visible {
+  border-radius: var(--ch-radius-sm);
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+/* Phone: a hairline between the rows. Desktop's tiles stand apart without one. */
+.ch-trb-live:not(.is-desk) .ch-trb-lanei + .ch-trb-lanei {
+  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
 }
 .ch-trb-lane__nm {
   overflow: hidden;
@@ -7253,6 +7297,21 @@ button.ch-hip__row:focus-visible,
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ch-space-1);
+}
+/* A practice day opened: its rounds under it, set in under the day's words. */
+.ch-trb-day {
+  padding: 0 0 var(--ch-space-2) calc(var(--ch-space-12) + var(--ch-space-3));
+}
+.ch-trb-day__go {
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-trb-day__go.is-open {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-trb-day__go {
+    transition: none;
+  }
 }
 .ch-trb-prac .ch-lgr__title,
 .ch-trb-prac .ch-lgr__meta {

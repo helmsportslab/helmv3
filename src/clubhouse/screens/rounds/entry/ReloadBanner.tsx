@@ -1,12 +1,12 @@
 'use client';
 
-import { RotateCw, TriangleAlert } from 'lucide-react';
+import { LogIn, RotateCw, TriangleAlert } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import '../../../styles/rounds-track.css';
 
 /*
- * Both banners are the shot screen's note with an action, the one the hole
+ * The banners are the shot screen's note with an action, the one the hole
  * review draws when a hole doesn't save (`.ch-rt-note`, CH-11003): an icon, a
  * bold first sentence, what to do, and a small button.
  */
@@ -37,6 +37,25 @@ export function ReloadBanner({ reloading = false, onReload }: { reloading?: bool
       </span>
       <Button data-ctl="CTL-P011-075" variant="secondary" size="sm" busy={reloading} onClick={onReload}>
         {reloading ? 'Reloading…' : 'Reload'}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * CH-11940: the player was signed out mid-round, so no save can land until they sign in (RND-C10). It is a step to take, not a
+ * failure: the holes and shots are on this phone, play goes on, and signing in comes back to the round, whose copy here
+ * is then sent. It leaves by itself when a save lands (the player signed in on another tab), so there is nothing to dismiss.
+ */
+export function SignInBanner({ leaving = false, onSignIn }: { leaving?: boolean; onSignIn: () => void }) {
+  return (
+    <div className="ch-rt-note is-warn" role="alert" data-ch-code="CH-11940">
+      <Icon icon={LogIn} size={15} />
+      <span>
+        <b>You’re signed out.</b> This round is kept on this phone. Sign in to save it, then carry on where you left off.
+      </span>
+      <Button data-ctl="CTL-P011-201" variant="secondary" size="sm" busy={leaving} onClick={onSignIn}>
+        {leaving ? 'Opening…' : 'Sign in'}
       </Button>
     </div>
   );

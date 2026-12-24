@@ -12,6 +12,10 @@ describe('one name module (CONS-17)', () => {
     expect(firstName('Mary Ann Lee')).toBe('Mary');
   });
 
+  it('the words for someone nobody can name are said whole, never "Former" (RND-C37)', () => {
+    expect([firstName('Former member'), shortName('Former member')]).toEqual(['Former member', 'Former member']);
+  });
+
   it('a short name is the first word and the last initial; one name stays as it is', () => {
     expect(shortName('Theo Marchetti')).toBe('Theo M.');
     expect(shortName('Mary Ann Lee')).toBe('Mary L.');

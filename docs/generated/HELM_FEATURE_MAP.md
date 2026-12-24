@@ -80,7 +80,7 @@ is a second thing to keep true.
 **Golf Round Lifecycle** · active · criticality high · owner product
 
 - **Behaviour:** `memory/features/golf-round-lifecycle.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/rounds/**`, `src/hooks/golf/use-shot-tracking.ts`, `src/app/api/golf/rounds/**`, `src/app/api/cron/golf-demo-refresh/**`, `src/app/golf/actions/round-submit.ts`, `src/app/golf/actions/round-partial.ts` … and 47 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/rounds/**`, `src/hooks/golf/use-shot-tracking.ts`, `src/app/api/golf/rounds/**`, `src/app/api/cron/golf-demo-refresh/**`, `src/app/golf/actions/round-submit.ts`, `src/app/golf/actions/round-partial.ts` … and 49 more in the registry
 - **Telemetry:** `round_tracking` (golfhelm, high), `course_library` (golfhelm, med)
 - **Incidents:** `memory/incidents/golf_round_lifecycle/INC-2026-08-19-assistant-coach-cascade-delete-round-history.md`, `memory/incidents/golf_round_lifecycle/INC-2026-08-25-completed-round-sg-capability.md`, `memory/incidents/golf_round_lifecycle/INC-2026-08-25-nondestructive-submit-and-checkpoint-fallback.md`, `memory/incidents/golf_round_lifecycle/INC-2026-08-25-recap-persist-schema-permission.md`, `memory/incidents/golf_round_lifecycle/INC-2026-08-30-account-deletion-still-cascades-golf-history.md`, `memory/incidents/golf_round_lifecycle/INC-2026-09-16-course-state-two-letter-rejection.md`, `memory/incidents/golf_round_lifecycle/INC-2026-09-25-player-lookup-pgrst116.md`, `memory/incidents/golf_round_lifecycle/INC-2026-10-20-round-start-retypes-empty-shell.md`
 - **Repair units:** `player-lookup-maybe-single-2026-09-25` (verified)
@@ -102,7 +102,7 @@ is a second thing to keep true.
 **Qualifiers** · active · criticality high · owner product
 
 - **Behaviour:** `memory/features/qualifiers.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/qualifiers/**`, `src/app/golf/(dashboard)/dashboard/coachhelm/qualifying/**`, `src/clubhouse/screens/qualifiers/**`, `src/clubhouse/data/qualifiers.ts`, `src/clubhouse/routes/qualifiers.tsx`, `src/app/golf/actions/qualifier-actions.ts` … and 17 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/qualifiers/**`, `src/app/golf/(dashboard)/dashboard/coachhelm/qualifying/**`, `src/clubhouse/screens/qualifiers/**`, `src/clubhouse/data/qualifiers.ts`, `src/clubhouse/routes/qualifiers.tsx`, `src/app/golf/actions/qualifier-actions.ts` … and 19 more in the registry
 - **Telemetry:** `qualifiers` (golfhelm, med), `my_qualifiers` (golfhelm, low)
 - **Incidents:** `memory/incidents/qualifiers/INC-2026-08-22-end-date-closed-qualifier-early.md`
 - **Repair units:** `qualifier-manual-close-only-2026-08-22` (verified_in_production)

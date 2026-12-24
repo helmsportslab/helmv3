@@ -124,7 +124,8 @@ below 820px (since 2026-11-11 `StatsTeamPhoneShs`, the Stats v2 phone in
 the window switch, four figures with their change (green when better, amber when
 worse, D-42), the scoring line with its mean, strokes gained by leg as bars
 either side of zero, the players sorted by Avg or SG (a row opens their
-profile), and Team putting. Season bests and Export stay on desktop (Q-68). The
+profile), and Team putting. Export stays on desktop (Q-68); Season bests is on the
+phone's Team scoring page since 2026-12-23 (stats-14). The
 phone is a different structure, never the desktop shrunk.
 
 In the Mobile clubhouse pass (owner, 2026-10-08) the page is the parchment sheet
@@ -251,7 +252,7 @@ One filter for every figure, shared with the player profile (P005) and kept in t
 ## Explicit non-goals
 
 The team stat sheet (the owner removed it), the prediction card, "vs. tour" figures for anything but strokes gained (which is stored against the Tour), a Season best
-marker on the Scoring lens, handicap on the phone rows, Season bests and Export on the phone.
+marker on the Scoring lens, handicap on the phone rows, Export on the phone.
 
 ## Fresh-build confirmation
 

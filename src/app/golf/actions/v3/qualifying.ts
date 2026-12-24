@@ -33,7 +33,12 @@ export interface QualifyingActionResult {
   error?: string;
   /** Confirm, reopen and a score correction: false when the write landed but telling the players failed (Q-116). */
   notified?: boolean;
+  /** Closing selection: exempt players left without a coach's pick; null when that couldn't be checked. Left out, none. */
+  exempt_not_placed?: number | null;
 }
+
+/** Why a level player got the place at the cut: one line, as a player's exemption is. */
+const TIE_REASON_MAX = 280;
 
 /** What a coach is told when the store a write needs isn't there yet (its migration is held). */
 const NOT_YET = 'This isn’t available yet. Try again after the next update.';
@@ -76,7 +81,7 @@ async function advanceSelectionStateImpl(
     if (!r.ok) return r;
 
     pathsToRevalidate(qualifier_id).forEach((p) => revalidatePath(p));
-    return { ok: true };
+    return { ok: true, ...(r.data.exempt_not_placed === 0 ? {} : { exempt_not_placed: r.data.exempt_not_placed }) };
   } catch (err) {
     await logServerError(
       `advanceSelectionState failed: ${describeError(err)}`,
@@ -242,6 +247,7 @@ async function chooseQualifierTiePlaceImpl(
   qualifier_id: string,
   player_id: string,
   give: boolean,
+  reason?: string,
 ): Promise<QualifyingActionResult> {
   try {
     const ctx = await getAuthedCoachContext(qualifier_id);
@@ -255,7 +261,8 @@ async function chooseQualifierTiePlaceImpl(
           : 'That player is not on this team',
       };
     }
-    const r = await chooseTiePlace(ctx.supabase, { qualifier_id, player_id, user_id: ctx.user.id, give });
+    if ((reason ?? '').length > TIE_REASON_MAX) return { ok: false, error: `Keep the reason to ${TIE_REASON_MAX} characters` };
+    const r = await chooseTiePlace(ctx.supabase, { qualifier_id, player_id, user_id: ctx.user.id, give, reason });
     if (!r.ok) return r;
     pathsToRevalidate(qualifier_id).forEach((p) => revalidatePath(p));
     return { ok: true };
@@ -273,14 +280,15 @@ const observedChooseQualifierTiePlace = withAdminObserved(
 
 /**
  * Which players are level at the cut is the server's call (the one order,
- * ranking.ts rankStandings); the caller only says who gets the place.
+ * ranking.ts rankStandings); the caller only says who gets the place, and may say why.
  */
 export async function chooseQualifierTiePlace(
   qualifier_id: string,
   player_id: string,
   give: boolean,
+  reason?: string,
 ): Promise<QualifyingActionResult> {
-  return observedChooseQualifierTiePlace(qualifier_id, player_id, give);
+  return observedChooseQualifierTiePlace(qualifier_id, player_id, give, reason);
 }
 
 const observedConfirmQualifierSelection = withAdminObserved(

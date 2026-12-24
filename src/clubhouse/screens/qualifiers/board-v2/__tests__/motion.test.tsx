@@ -16,7 +16,8 @@ import { ToastProvider } from '../../../../ui/Toast';
 import { QualifierDetail } from '../../QualifierDetail';
 import { RANK_CHIP_MS } from '../../rank-slide';
 import { CH_QUALIFIER_BOARD as M } from '../../../../lib/motion';
-import { movesOf, newRounds, playMoves } from '../motion';
+import { cardTops, movesOf, newRounds, playMoves } from '../motion';
+import { drawnOffset } from '../../../../lib/drawn-offset';
 import { DETAIL_INDEX, previewDetail } from '../../../../preview/fixtures-qualifiers';
 
 const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
@@ -92,6 +93,43 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
       { id: 'e', dy: 0, kind: 'enter' },
     ]);
     expect(movesOf(before, new Map([['a', 144]]), new Map([['a', -2]]), new Set())).toEqual([{ id: 'a', dy: -144, kind: 'slide' }]);
+  });
+
+  it('a second update half way: a moving card goes on from where it is drawn, a mover or not; one already on its way to the same place is left alone', () => {
+    const before = new Map([['a', 0], ['b', 72], ['c', 144], ['d', 216]]);
+    const now = new Map([['b', 0], ['a', 72], ['c', 216], ['d', 216]]);
+    const drawn = new Map([['b', { y: 40, scale: 1.02 }], ['c', { y: -30, scale: 1 }], ['d', { y: 12, scale: 1 }]]);
+    expect(movesOf(before, now, new Map([['b', 1]]), new Set(), drawn)).toEqual([
+      { id: 'b', dy: 112, kind: 'lift', from: 1.02 },
+      { id: 'c', dy: -102, kind: 'slide', from: 1 },
+    ]);
+  });
+
+  it('cardTops gives the layout place of a card in motion and its drawn offset apart; playMoves starts it at once, from there', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<li data-rank-id="a" style="transform: matrix(1.02, 0, 0, 1.02, 0, 40)"></li><li data-rank-id="b"></li>';
+    document.body.append(root);
+    const [a, b] = [...root.children];
+    expect(drawnOffset(a!)).toEqual({ y: 40, scale: 1.02 });
+    expect(drawnOffset(b!)).toEqual({ y: 0, scale: 1 });
+    const { tops, drawn } = cardTops(root);
+    expect(tops.get('a')).toBe(-40);
+    expect([...drawn]).toEqual([['a', { y: 40, scale: 1.02 }]]);
+    playMoves(root, [{ id: 'a', dy: 112, kind: 'lift', from: 1.02 }]);
+    const first = calls.find((c) => c.el === a)!;
+    expect(first.frames[0]!.transform).toBe('translateY(112px) scale(1.02)');
+    expect(first.opts.delay).toBe(0);
+    root.remove();
+  });
+
+  it('a new card rises straight into its place, never past it', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<li data-rank-id="a"></li>';
+    document.body.append(root);
+    playMoves(root, [{ id: 'a', dy: 0, kind: 'enter' }]);
+    const ys = calls.find((c) => c.el === root.firstElementChild)!.frames.flatMap((f) => [...String(f.transform ?? '').matchAll(/translateY\((-?[\d.]+)px\)/g)].map((m) => Number(m[1])));
+    expect(ys).toEqual([M.enterRisePx]);
+    root.remove();
   });
 
   it('newRounds: the rounds filled now that were not before', () => {
