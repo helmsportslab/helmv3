@@ -32,6 +32,8 @@ export function PreviewHub({ data, state, tab }: { data: ChTeamHub; state?: stri
       travelerClasses: (i) =>
         wait(fail ? { success: false, error: 'Preview: this check is set to fail.' } : { success: true, data: { classes: i.playerIds.slice(0, 1).map((playerId) => ({ playerId, title: 'CHEM 102 lab', days: ['Mon'], time: '3:00–4:15 PM' })), partial: false } }),
       uploadDocument: r,
+      editDocument: r,
+      replaceDocument: r,
       deleteDocument: r,
     };
   }, [fail]);

@@ -58,10 +58,10 @@ describe('Roster counts nine-hole rounds (DF-C-05)', () => {
     expect(ada.avg).toBe(75);
     expect([bo.rounds, roundsPlayed(bo), bo.avg]).toEqual([0, 2, null]);
     expect(roundsPlayed(cy)).toBe(0);
-    // Under the row: never "No rounds this season" for a player who posted nines.
+    // Under the row: never "No scoring round this season" for a player who posted nines.
     expect(rowNote(ada, false)?.text).toBe('Early read · 2 rounds and 2 nines');
     expect(rowNote(bo, false)?.text).toBe('Early read · 2 nine-hole rounds');
-    expect(rowNote(cy, false)?.text).toBe('No rounds this season');
+    expect(rowNote(cy, false)?.text).toBe('No scoring round this season');
     // The Rounds order reads the count shown.
     expect(sortRoster(data.players, 'rounds').map((p) => p.id)).toEqual(['mixed', 'nines', 'none']);
   });

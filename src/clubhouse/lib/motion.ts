@@ -5,25 +5,29 @@ import type { Transition } from 'motion/react';
  * styles/tokens.css. Three things move: the page, the overlay and the control under the finger. Content never moves on
  * its own, first paint is still and nothing overshoots. In the app the working dots are the one loop; the signed-out auth
  * course and onboarding keep their own loops, held by the motion ratchet (config/clubhouse/motion-ratchet.json).
- *   Durations (CH_DUR in seconds for motion/react, CH_DUR_MS in ms for WAAPI and timers): press 110 (press down, a menu
- *   out), quick 180 (fades, a menu in, crossfades, Reduce Motion), base 260 (the pill, the thumb, a toast in, a list
- *   insert, a FLIP), release 280 (a press let go, a sheet out, a digit rolling), marks 360 (chart marks gliding,
- *   first-view bars, a goal ring filling, a drawn tick), reveal 520 (a push, a sheet in).
- *   Two named beats sit off the scale (motion audit 2026-12-03, decisions 1 and 7): a tap-Back pop, 0.6 of the push
- *   (CH_POP_BACK_MS, 312), and the command palette opening (CH_PALETTE_MS, 100).
- *   Two curves: the iOS curve (.32,.72,0,1) for everything that travels (CH_EASE_IOS), ease-out (.22,1,.36,1) for a press
- *   going down and things leaving (CH_EASE_OUT). The overshooting (.34,1.3,.64,1) is gone (MOT-08), and so is the
- *   desktop crossfade's ease-in (motion audit 2026-12-03, F4).
- *   Springs: five CH_SPRINGS kinds, all bounce 0; a released gesture finishes on `gesture` (CH_SPRING's physics), seeded
- *   with the finger's speed. A WAAPI or CSS copy of a spring comes from chSpringCurve, which on an engine that does not
- *   run `linear()` on the compositor settles on the iOS curve instead (chLinearAccelerated, B1).
+ *   Five values (CH_MOTION; RD-011 and the RD-014 motion research, 2026-12-23): press 0.12 s, quick 0.2, standard
+ *   0.35, sheet 0.4 (0.2 after a flick) and celebrate 0.5 with bounce 0.3 (rare wins only). Motion no finger drags runs
+ *   on one curve (CH_CURVE, .29,.51,.03,1) over 1.5 times the spring's length: CH_DUR_MS and the --ch-dur-* tokens.
+ *   base and release are quick, and reveal is standard, under their older names; marks 360 (chart marks gliding) stays.
+ *   Beside them: the Reduce Motion fade (fade, 180, CH_FADE_MS) and the command palette opening (CH_PALETTE_MS, 100).
+ *   A tap-Back pop takes quick (CH_POP_BACK_MS): back is quicker than in.
+ *   The older iOS curve (CH_EASE_HELD) stays only on the iOS keyboard's ride.
+ *   Springs: CH_SPRINGS, all bounce 0, for drags and sheets that can be interrupted; a released gesture finishes on
+ *   `gesture` (CH_SPRING's physics), seeded with the finger's speed. A WAAPI or CSS copy of a spring comes from
+ *   chSpringCurve, which on an engine that does not run `linear()` on the compositor settles on the curve instead
+ *   (chLinearAccelerated, B1).
  *   Loading (CH_BUSY): nothing for 150 ms, then a static skeleton held at least 300 ms (lib/use-busy.ts).
  * Banned: count-ups, routine staggers and first-paint motion. A chart's figures changing (a new window) glide its marks
  * to their new places over the marks beat (useGlide, lib/motion-glide.ts). A named hero figure may roll its changed
  * digits after mount (ui/DigitRoll.tsx, the release beat); every other figure takes the new value at once.
  */
-/** A press going down and things leaving (--ch-ease-out). */
-export const CH_EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/** The one curve for motion nobody is dragging (--ch-ease-ios and --ch-ease-out in tokens.css). */
+export const CH_CURVE = [0.29, 0.51, 0.03, 1] as const;
+/** The older iOS curve: the keyboard's ride only (CH_KEYBOARD_EASE). */
+export const CH_EASE_HELD = [0.32, 0.72, 0, 1] as const;
+export const CH_EASE_HELD_CSS = `cubic-bezier(${CH_EASE_HELD.join(', ')})`;
+/** A press going down and things leaving (--ch-ease-out). The same curve, under its role's name. */
+export const CH_EASE_OUT = CH_CURVE;
 /** Retiring: CH_EASE_OUT under its old name. Still imported by a handful of callers; new code names CH_EASE_OUT. */
 export const CH_EASE = CH_EASE_OUT;
 /** Retiring (3.2): the in-out curve. New code travels on CH_EASE_IOS or leaves on CH_EASE_OUT. */
@@ -31,37 +35,58 @@ export const CH_EASE_IO = [0.65, 0, 0.35, 1] as const;
 /** A chart's marks gliding to a changed value, and a bar chart's first-view growth, in ms (--ch-dur-marks). */
 export const CH_MARKS_MS = 360;
 
-export const CH_DUR = {
-  press: 0.11,
-  quick: 0.18,
-  base: 0.26,
-  release: 0.28,
-  marks: 0.36,
-  reveal: 0.52,
+/**
+ * The five motion values: the spring (seconds, bounce, mass 1) for what a finger drags or can interrupt, and its CSS
+ * length (`ms`, 1.5 times the spring) on CH_CURVE for what nobody drags.
+ */
+export const CH_MOTION = {
+  press: { spring: 0.12, bounce: 0, ms: 180 },
+  quick: { spring: 0.2, bounce: 0, ms: 300 },
+  standard: { spring: 0.35, bounce: 0, ms: 525 },
+  sheet: { spring: 0.4, bounce: 0, ms: 600, flickSpring: 0.2 },
+  celebrate: { spring: 0.5, bounce: 0.3, ms: 750 },
 } as const;
-/** CH_DUR in milliseconds, the tokens' own unit, for WAAPI and timers. */
+/** CH_MOTION's CSS lengths in milliseconds, the tokens' own unit, for WAAPI and timers. */
 export const CH_DUR_MS = {
-  press: 110,
-  quick: 180,
-  base: 260,
-  release: 280,
+  press: CH_MOTION.press.ms,
+  quick: CH_MOTION.quick.ms,
+  base: CH_MOTION.quick.ms,
+  release: CH_MOTION.quick.ms,
   marks: 360,
-  reveal: 520,
+  reveal: CH_MOTION.standard.ms,
+  standard: CH_MOTION.standard.ms,
+  sheet: CH_MOTION.sheet.ms,
+  celebrate: CH_MOTION.celebrate.ms,
+  /** The Reduce Motion fade: its own value, so a change to quick never changes it. */
+  fade: 180,
+} as const;
+/** CH_DUR_MS in seconds, for motion/react. */
+export const CH_DUR = {
+  press: CH_DUR_MS.press / 1000,
+  quick: CH_DUR_MS.quick / 1000,
+  base: CH_DUR_MS.base / 1000,
+  release: CH_DUR_MS.release / 1000,
+  marks: CH_DUR_MS.marks / 1000,
+  reveal: CH_DUR_MS.reveal / 1000,
+  standard: CH_DUR_MS.standard / 1000,
+  sheet: CH_DUR_MS.sheet / 1000,
+  celebrate: CH_DUR_MS.celebrate / 1000,
+  fade: CH_DUR_MS.fade / 1000,
 } as const;
 
 /**
- * A tapped Back's pop (motion audit 2026-12-03, decision 7; Article IX, exits shorter than entrances): 0.6 of the push,
- * on the iOS curve (--ch-dur-pop-back). A released back swipe keeps its own timing (what is left of 520 ms).
+ * A tapped Back's pop (--ch-dur-pop-back): quick, so back is faster than the push. A released back swipe keeps its own
+ * timing (what is left of the push).
  */
-export const CH_POP_BACK_MS = Math.round(CH_DUR_MS.reveal * 0.6);
+export const CH_POP_BACK_MS = CH_DUR_MS.quick;
 /**
  * The command palette opening (motion audit 2026-12-03, decision 1): at most 100 ms, opacity and scale 0.98 to 1 only,
  * no content motion; it closes over the press beat (--ch-dur-palette).
  */
 export const CH_PALETTE_MS = 100;
 
-/** CH_SPRINGS.gesture's physics (3.2): mass 1, stiffness 157.9, damping 25.13, exactly critically damped (WWDC23's 0.5 s, bounce 0). */
-export const CH_SPRING = { mass: 1, stiffness: 157.9, damping: 25.13 } as const;
+/** CH_SPRINGS.gesture's physics: the sheet spring (mass 1, stiffness 246.74, damping 31.42), exactly critically damped. */
+export const CH_SPRING = { mass: 1, stiffness: 246.74, damping: 31.42 } as const;
 /** How far past its stop a dragged surface follows the finger (UIKit's rubber band coefficient). */
 export const CH_RUBBER_BAND = 0.55;
 /** The back swipe (S4.2): starts within `edge` px of the left edge, commits past `commitProgress` of the width or above `commitVelocity` px/ms. */
@@ -80,20 +105,20 @@ const animationsOff = () => typeof document !== 'undefined' && document.document
 
 /** Reduced is the 180ms fade, never a jump (MOT-22); with Animations off it is instant. Callers drop their transforms. */
 export function chTween(duration: keyof typeof CH_DUR = 'base', reduced = false): Transition {
-  if (reduced) return { duration: animationsOff() ? 0 : CH_DUR.quick, ease: CH_EASE };
+  if (reduced) return { duration: animationsOff() ? 0 : CH_DUR.fade, ease: CH_EASE };
   return { duration: CH_DUR[duration], ease: CH_EASE };
 }
 
 /**
  * The Reduce Motion fade (owner decision 2, 2026-10-24, OQ-15): under the OS setting a page or a sheet fades in opacity
- * over the quick beat (180ms) instead of sliding or scaling, as iOS does; with Animations off (`'off'`) it is instant.
+ * over the fade beat (180ms) instead of sliding or scaling, as iOS does; with Animations off (`'off'`) it is instant.
  * Opacity only: the caller drops every transform.
  */
 export function chFade(mode: 'full' | 'fade' | 'off'): Transition {
-  return { duration: mode === 'off' ? 0 : CH_DUR.quick, ease: CH_EASE };
+  return { duration: mode === 'off' ? 0 : CH_DUR.fade, ease: CH_EASE };
 }
 /** The same fade in milliseconds, for WAAPI and a view transition (--ch-dur-vt-fade in tokens.css). */
-export const CH_FADE_MS = CH_DUR.quick * 1000;
+export const CH_FADE_MS = CH_DUR_MS.fade;
 
 /**
  * Springs (D-64 extension, 2026-10-08; a lead decision under the owner's full-auto brief, for the owner to confirm).
@@ -107,43 +132,32 @@ export const CH_FADE_MS = CH_DUR.quick * 1000;
  *   reveal  a layer that comes over the whole screen and should glide, not snap: the phone notification drop
  *           (owner 2026-10-12, "ultra smooth"). D-64's reveal duration, no bounce. It leaves on smooth.
  */
-const CH_SPRING_BASE = { visualDuration: CH_DUR.base, bounce: 0 } as const;
+/** A CH_MOTION spring as framer reads it: framer takes a visual duration as 1.2 times shorter than Apple's. */
+const framer = (seconds: number) => ({ visualDuration: seconds / 1.2, bounce: 0 }) as const;
+const CH_SPRING_SHEET = framer(CH_MOTION.sheet.spring);
+const CH_SPRING_QUICK = framer(CH_MOTION.quick.spring);
 export const CH_SPRINGS = {
-  smooth: CH_SPRING_BASE,
-  /**
-   * Bounce 0 on every tap-opened surface (production audit 2026-11-15, S3.1, MOT-08): settle (a free part arriving: the
-   * reaction bar, a held bubble, a menu, the jump key, the Ask island) is the smooth spring.
-   */
-  settle: CH_SPRING_BASE,
-  /**
-   * Retiring (3.12): the smooth spring under its old name. No caller is left (the toast moved to smooth); it stays
-   * until motion-physics.test.tsx stops listing it. lift, launch and send are gone: a sent message is an insert (3.5),
-   * the base beat on the iOS curve (ui/ListPresence), and every held or popped surface settles.
-   */
-  pop: CH_SPRING_BASE,
-  reveal: { visualDuration: CH_DUR.reveal, bounce: 0 },
-  /**
-   * CH_SPRING, the one spring a released gesture finishes on (production audit 2026-11-15, S3.1, S4.2): Apple's 0.5 s
-   * with no bounce, seeded with the finger's speed. framer reads a visual duration as 1.2 times shorter than Apple's,
-   * so 0.5 s is written as 0.5 / 1.2 (stiffness (2π / 0.5)² = 157.9, damping 2√157.9 = 25.13). The back swipe's commit
-   * and its spring home ride it.
-   */
-  gesture: { visualDuration: 0.5 / 1.2, bounce: 0 },
+  /** Sheets, trays and released drags. */
+  smooth: CH_SPRING_SHEET,
+  /** A small part arriving: the segmented pill, a swap's incoming copy, the reaction bar. */
+  settle: CH_SPRING_QUICK,
+  /** Retiring (3.12): settle under its old name. */
+  pop: CH_SPRING_QUICK,
+  /** A layer that comes over the whole screen: the phone notification drop. */
+  reveal: CH_SPRING_SHEET,
+  /** CH_SPRING, the one spring a released gesture finishes on, seeded with the finger's speed. */
+  gesture: CH_SPRING_SHEET,
 } as const;
-/**
- * The iOS curve (--ch-ease-ios; audit spec S3.1, 15 Nov 2026): UIKit's own page push, sheet and keyboard curve, as the
- * best web replicas measure it. Every tap-started enter and exit rides it: a push and its pop over the reveal beat
- * (CH_PUSH_MS), a sheet, the keyboard.
- */
-export const CH_EASE_IOS = [0.32, 0.72, 0, 1] as const;
-/** The iOS curve as a CSS easing string. */
+/** The travel curve (--ch-ease-ios): a push and its pop, a sheet. CH_CURVE under its role's name. */
+export const CH_EASE_IOS = CH_CURVE;
+/** The travel curve as a CSS easing string. */
 export const CH_EASE_IOS_CSS = `cubic-bezier(${CH_EASE_IOS.join(', ')})`;
 /** CH_EASE_OUT as a CSS easing string, for WAAPI. */
 export const CH_EASE_OUT_CSS = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
-/** The iOS sheet curve: the quick chat's close, live pill out, and the down half of press dips. The iOS curve itself. */
+/** The sheet curve: the quick chat's close, live pill out, and the down half of press dips. */
 export const CH_EASE_SHEET = CH_EASE_IOS;
-/** A tapped push and its pop (S4.1): the reveal beat, on the iOS curve. A released swipe finishes on a spring instead. */
-export const CH_PUSH_MS = CH_DUR.reveal * 1000;
+/** A tapped push (S4.1): standard, on the curve. A released swipe finishes on a spring instead. */
+export const CH_PUSH_MS = CH_DUR_MS.standard;
 
 /**
  * A cubic-bezier easing as a function of progress, `x` to `y` (the curve a CSS `cubic-bezier()` draws): where a running
@@ -189,11 +203,11 @@ export type ChSpringKind = keyof typeof CH_SPRINGS;
  *   field     220  the field's placeholder fading back (MOT-SEND-8), the hover bar's slide (MSG-224)
  *   receipt   260  Delivered rising into place after the bubble lands (MOT-SEND-8)
  *   keyboard  480  the iOS keyboard's ride (MOT-KB-1), on CH_KEYBOARD_EASE
- *   reveal    520  content opening out (the reveal spring's own length)
+ *   reveal    525  content opening out (the reveal spring's own length)
  */
-export const CH_MS = { fill: 150, fillInk: 160, arrow: 200, field: 220, receipt: 260, keyboard: 480, reveal: 520 } as const;
-/** The iOS keyboard curve as a CSS easing string (--ch-ease-sheet in tokens.css is the same curve). */
-export const CH_KEYBOARD_EASE = `cubic-bezier(${CH_EASE_SHEET.join(', ')})`;
+export const CH_MS = { fill: 150, fillInk: 160, arrow: 200, field: 220, receipt: 260, keyboard: 480, reveal: 525 } as const;
+/** The iOS keyboard curve as a CSS easing string (--ch-ease-keyboard in tokens.css): it follows the system keyboard. */
+export const CH_KEYBOARD_EASE = CH_EASE_HELD_CSS;
 
 /** framer's own reading of a visual duration and a bounce (motion-dom spring.mjs): ω = 2π / (1.2 × duration), ζ = 1 − bounce. */
 function physics(kind: ChSpringKind): { omega: number; zeta: number } {
@@ -292,11 +306,11 @@ export function chResetSettleMode(): void {
   settleParamRead = false;
 }
 
-/** The iOS curve's starting slope, y1 / x1 = 0.72 / 0.32: how many times the average speed it leaves at. */
+/** The iOS curve's starting slope, y1 / x1 = 0.51 / 0.29: how many times the average speed it leaves at. */
 const IOS_CURVE_START_SLOPE = CH_EASE_IOS[1] / CH_EASE_IOS[0];
-/** The velocity-matched cubic settle's bounds, in ms (S1): never shorter than 200, never longer than the reveal beat. */
+/** The velocity-matched cubic settle's bounds, in ms (S1): never shorter than 200, never longer than the sheet beat. */
 const CUBIC_SETTLE_MIN_MS = 200;
-const CUBIC_SETTLE_MAX_MS = CH_DUR_MS.reveal;
+const CUBIC_SETTLE_MAX_MS = CH_DUR_MS.sheet;
 
 /** A spring's start speed (limited by `hold`) and how long it takes to stay within `rest` of its mark, in seconds. */
 function springRun(kind: ChSpringKind, velocity: number, rest: number, hold: boolean): { v0: number; end: number } {
@@ -321,8 +335,8 @@ function springRun(kind: ChSpringKind, velocity: number, rest: number, hold: boo
 }
 
 /**
- * The cubic settle's length (S1): the iOS curve leaves at 2.25 times its average speed, so to leave at `velocity`
- * (progress per second) it runs 2.25 / velocity seconds, between 200 ms and the kind's own settle (at most 520). Still,
+ * The cubic settle's length (S1): the curve leaves at 1.76 times its average speed, so to leave at `velocity`
+ * (progress per second) it runs 1.76 / velocity seconds, between 200 ms and the kind's own settle (at most 600). Still,
  * or thrown away from its mark, it takes the kind's own settle.
  */
 export function chCubicSettleMs(velocity: number, springMs: number): number {
@@ -364,7 +378,7 @@ export function chSpringCurve(
   return { ms: springMs, ease, linear: `linear(${points.join(', ')})`, settle: 'linear' };
 }
 
-/** How long the shared smooth spring takes to settle, in ms (462): its physics, so a caller timing a copy of it never
+/** How long the shared smooth spring takes to settle, in ms: its physics, so a caller timing a copy of it never
  *  drifts from the spring, whichever settle this engine runs. CSS has no spring durations (S3.1). */
 export const CH_SPRING_SETTLE_MS = Math.round(springRun('smooth', 0, 0.001, false).end * 1000);
 
@@ -383,8 +397,8 @@ export const CH_ROUTE = {
 export const CH_POP = {
   initial: { opacity: 0, transform: 'translateY(-4px) scale(0.97)' },
   animate: { opacity: 1, transform: 'translateY(0px) scale(1)' },
-  exit: { opacity: 0, transform: 'translateY(-2px) scale(0.98)' },
-  transition: chTween('quick'),
+  exit: { opacity: 0, transform: 'translateY(-2px) scale(0.98)', transition: chTween('quick') },
+  transition: chTween('sheet'),
 } as const;
 
 /** Content swap inside a fixed frame (for example, paging rounds). */
@@ -397,37 +411,18 @@ export function chSwap(direction: 1 | -1, reduced = false) {
   } as const;
 }
 
-/**
- * Named exceptions (owner decision 2026-12-12, "Restore and push", PR #2980; docs/clubhouse/section-menu/MOTION.md 1): the phone
- * section menu, and only it, keeps two motions the vocabulary above bans. Its cards cascade in as the panel opens (Up
- * next, the tiles, the list; 150 ms, then 35 ms apart), and its plain-number tile figures rise to their value over the
- * reveal beat (whole numbers from 0, decimals from 90%). Reduce Motion gets fades only; Animations off, nothing.
- * scripts/clubhouse/check.mjs allows the figure rise in shell/SectionMenu.tsx alone, so no other surface copies it.
- * The CSS copies are --ch-menu-cascade-start, --ch-menu-cascade-step and --ch-menu-figure-start (tokens.css).
- */
+/** The phone section menu (docs/clubhouse/section-menu/MOTION.md): it arrives as one piece, with no card stagger or
+ * count-up (RD-011, I-3 and I-19). */
 export const CH_SECTION_MENU = {
-  cascadeStartMs: 150,
-  cascadeStepMs: 35,
-  figureStartMs: 120,
   /** A horizontal pan that moves this far left before it moves this far down is a swipe to close (--ch-menu-drag-slop). */
   dragSlopPx: 6,
 } as const;
 
 /**
- * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4):
- * Team Hub's "Next up" tabs, and only they, keep two motions the vocabulary above bans. A tab's cards rise in as it opens
- * (10px, 60 ms after the panel, then 40 ms apart, at most 8 steps, over 460 ms on the iOS curve), and its named figures
- * (Waiting on, the read margin, the Tasks board, the trip countdown and travelers) count up from 0 over the reveal beat,
- * and move old to new over the marks beat when they change in place. Reduce Motion gets fades only; Animations off,
- * nothing. scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx alone.
+ * The first-view card cascade (RD-011; lib/cascade.ts): each card rises `risePx` and fades in on the standard beat,
+ * `stepMs` apart; past `maxSteps` steps the rest go together. CSS copies: --ch-cascade-rise, -step and -max.
  */
-export const CH_HUB_NEXT = {
-  riseStartMs: 60,
-  riseStepMs: 40,
-  riseMs: 460,
-  riseMaxSteps: 8,
-  risePx: 10,
-} as const;
+export const CH_CASCADE = { risePx: 8, stepMs: 30, maxSteps: 4 } as const;
 
 /**
  * Named exception (Nick's pick of 17 Dec 2026, "make sure motion is well thought out and widgets of opening and creating
@@ -443,10 +438,10 @@ export const CH_HUB_NEXT = {
  * scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx (useHubCountUp's slips argument) alone.
  */
 export const CH_HUB_SLIPS = {
-  tileStartMs: 150,
-  tileStepMs: 35,
-  tileMaxSteps: 6,
-  countStartMs: 120,
+  tileStartMs: 0,
+  tileStepMs: CH_CASCADE.stepMs,
+  tileMaxSteps: CH_CASCADE.maxSteps + 1,
+  countStartMs: 0,
   stepStartMs: 120,
   stepGapMs: 40,
   stepMaxSteps: 8,
@@ -463,22 +458,15 @@ export const CH_HUB_SLIPS = {
  * allows the count in screens/stats/ledger/LedgerHero.tsx and PillarWidget.tsx alone.
  */
 export const CH_STATS_LEDGER = {
-  cardStartMs: 60,
-  cardStepMs: 40,
-  cardMs: 460,
-  cardRisePx: 10,
-  figureStartMs: 120,
-  figureMs: 520,
-  lineStartMs: 180,
-  lineMs: 520,
-  barStartMs: 200,
-  barStepMs: 40,
-  barMs: 360,
-  rowStartMs: 380,
-  rowStepMs: 40,
-  rowMs: 180,
-  /** Pins land as the line finishes: lineStartMs + lineMs, over the quick beat. */
-  pinStartMs: 700,
+  figureStartMs: 0,
+  figureMs: CH_DUR_MS.standard,
+  /** The line and the bars start CH_LINE_DRAW.startMs after their card, on the standard beat, together (RD-011). */
+  lineStartMs: 60,
+  lineMs: CH_DUR_MS.standard,
+  barStartMs: 60,
+  barMs: CH_DUR_MS.standard,
+  /** Pins land as the line finishes. */
+  pinStartMs: 405,
   pinMs: 180,
   /** Reduce Motion: the body's one fade. */
   fadeMs: 180,
@@ -491,7 +479,7 @@ export const CH_STATS_LEDGER = {
  *   No first-paint entrance (owner, 2026-12-17: the board appears all at once).
  *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
  *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide
- *   without it (slide, slideLag later), a newly scored card enters from below (enterRisePx past enterOverPx, lift), the
+ *   without it (slide, slideLag later), a newly scored card enters from below (from enterRisePx, lift), the
  *   race dots and the ring tween to their new values (tween), the new round dot pops (popStart, pop) and the
  *   card's tint flashes once (flash). The banner drops in (bannerStart, bannerDropPx, the reveal beat).
  * MOTION.md's springy overshoot is not used: the gate allows no overshooting curve (motion-gate.test.ts), so every beat
@@ -506,7 +494,6 @@ export const CH_QUALIFIER_BOARD = {
   slideMs: 900,
   slideLagMs: 80,
   enterRisePx: 40,
-  enterOverPx: 6,
   enterScale: 0.94,
   tweenMs: 900,
   popStartMs: 350,
@@ -529,8 +516,8 @@ export const CH_QUALIFIER_BOARD = {
  * figure is always the accessible text. Never under Reduce Motion or Animations off, never on a revisit.
  */
 export const CH_HERO_COUNT = {
-  startMs: 120,
-  ms: 520,
+  startMs: 0,
+  ms: CH_DUR_MS.standard,
   floorShare: 0.9,
   floorFrom: 20,
 } as const;
@@ -538,12 +525,13 @@ export const CH_HERO_COUNT = {
 /**
  * The trend lines' first view (same decision; `useFirstViewDraw` in `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s
  * `firstView`): the main Stats trend lines and the player scoring trend draw along their length once per screen per
- * session, from `startMs` over `ms` on the iOS curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
+ * session, from `startMs` over `ms` (the standard beat) on the app's curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
  * fades in with it, and each point fades in over `dotMs` as the line reaches it. Never under Reduce Motion or Animations
  * off, never on a revisit, never over a page the server drew.
  */
+export const CH_DRAW_ID = 'ch-draw';
 export const CH_LINE_DRAW = {
-  startMs: 120,
-  ms: 520,
+  startMs: 60,
+  ms: CH_DUR_MS.standard,
   dotMs: 180,
 } as const;

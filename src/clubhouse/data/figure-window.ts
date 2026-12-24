@@ -283,13 +283,20 @@ export function figureWindowName(w: ChFigureWindow): string {
   return w === 'season' ? 'This season' : 'All rounds';
 }
 
+/** A window's first and last round, "Mar 9 to Oct 5"; one day when they are the same, null with no rounds. */
+export function figureWindowDates(set: Pick<ChFigureSet, 'from' | 'to'>): string | null {
+  if (!set.from || !set.to) return null;
+  return set.from === set.to ? shortDate(set.from) : `${shortDate(set.from)} to ${shortDate(set.to)}`;
+}
+
 /**
  * The label a figure prints beside it, so a reader can tell two windows apart: "Last 10 · 22 Aug to 9 Nov · hole stats from 8". The
  * hole count is said only when it is fewer than the rounds; a window with no rounds is its name alone.
  */
 export function figureWindowLabel(set: Pick<ChFigureSet, 'n' | 'holeN' | 'from' | 'to'>, w: ChFigureWindow): string {
   const parts = [figureWindowName(w)];
-  if (set.from && set.to) parts.push(set.from === set.to ? shortDate(set.from) : `${shortDate(set.from)} to ${shortDate(set.to)}`);
+  const dates = figureWindowDates(set);
+  if (dates) parts.push(dates);
   if (set.holeN < set.n) parts.push(`hole stats from ${set.holeN}`);
   return parts.join(' · ');
 }

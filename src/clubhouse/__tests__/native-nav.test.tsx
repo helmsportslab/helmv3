@@ -100,10 +100,10 @@ describe('the push and the pop (S4.1)', () => {
   const tokens = css('tokens.css');
 
   it('ride the reveal beat on the one curve, with a third of parallax under a 0.075 black dim', () => {
-    expect(CH_PUSH_MS).toBe(520);
-    expect(chTapTiming().timing).toEqual({ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(CH_PUSH_MS).toBe(525);
+    expect(chTapTiming().timing).toEqual({ duration: 525, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     expect(chTapTiming().curve.ease(0.5)).toBeGreaterThan(0.9);
-    expect(tokens).toContain('--ch-ease-ios: cubic-bezier(0.32, 0.72, 0, 1);');
+    expect(tokens).toContain('--ch-ease-ios: cubic-bezier(0.29, 0.51, 0.03, 1);');
     expect(tokens).toContain('--ch-push-parallax: -30%;');
     expect(tokens).toContain('--ch-push-dim: rgb(0 0 0 / 0.075);');
   });

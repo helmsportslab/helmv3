@@ -60,10 +60,10 @@ describe('CH-1606 press', () => {
     fireEvent.pointerUp(getByText('Save'));
     expect(animate).toHaveBeenCalledTimes(2);
     expect((animate.mock.calls[1] as unknown as [unknown, KeyframeAnimationOptions])[1].duration).toBe(CH_DUR.release * 1000);
-    // MOTION-AND-VISUAL 3.8 (replaces S3.11's iOS curve both ways): down on ease-out, back on the iOS curve, which never
+    // MOTION-AND-VISUAL 3.8 (replaces S3.11's iOS curve both ways): down and back on the one curve, which never
     // overshoots (MOT-08).
-    expect(opts.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
-    expect((animate.mock.calls[1] as unknown as [unknown, KeyframeAnimationOptions])[1].easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(opts.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
+    expect((animate.mock.calls[1] as unknown as [unknown, KeyframeAnimationOptions])[1].easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
   });
 
   it('audit F02: rows, links and tabs do not scale, and neither does a button wider than a button', () => {
@@ -103,8 +103,8 @@ describe('CH-1606 press', () => {
 });
 
 describe('v2 durations', () => {
-  it('are press 110, quick 180, base 260, release 280, marks 360 and reveal 520ms (3.2)', () => {
-    expect(CH_DUR).toEqual({ press: 0.11, quick: 0.18, base: 0.26, release: 0.28, marks: 0.36, reveal: 0.52 });
+  it('are press 180, quick 300, standard 525, sheet 600 and celebrate 750ms, marks 360 and a 180ms fade', () => {
+    expect(CH_DUR).toEqual({ press: 0.18, quick: 0.3, base: 0.3, release: 0.3, marks: 0.36, reveal: 0.525, standard: 0.525, sheet: 0.6, celebrate: 0.75, fade: 0.18 });
   });
 });
 
@@ -119,7 +119,7 @@ describe('animation preference timing', () => {
     expect(chTween('base', false).duration).toBe(CH_DUR.base);
   });
   it('is the 180ms fade under Reduce Motion, not a jump (MOT-22)', () => {
-    expect(chTween('base', true).duration).toBe(CH_DUR.quick);
+    expect(chTween('base', true).duration).toBe(CH_DUR.fade);
   });
   it('finishes content swaps immediately with Animations off', () => {
     document.documentElement.dataset.motion = 'off';

@@ -271,10 +271,10 @@
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-cl-daypick button[aria-pressed='true'] {
-  background: var(--ch-green-fill-700);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   font-weight: 600;
-  box-shadow: var(--ch-drop-green-1);
+  box-shadow: none;
 }
 .ch-cl-daypick button:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -416,7 +416,7 @@
   padding: 6px 8px;
   border-radius: var(--ch-radius-full);
   background: #fff;
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-caption);
   color: var(--ch-ink-600);
 }
@@ -988,7 +988,6 @@ html[data-fw-theme='dark'] .ch-cl-t-sage {
   --ch-cl-tf: #bdd0c0;
   --ch-cl-tb: #3b4b3d;
 }
-html[data-fw-theme='dark'] .ch-cl-daypick button[aria-pressed='true'],
 html[data-fw-theme='dark'] .ch-cl-drop__art > span,
 html[data-fw-theme='dark'] .ch-cl-rv__sum,
 html[data-fw-theme='dark'] .ch-cl-ok__ic {
@@ -1010,9 +1009,6 @@ html[data-fw-theme='dark'] .ch-cl-drop__tip {
 }
 html[data-fw-theme='dark'] .ch-cl-daypick {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
-}
-html[data-fw-theme='dark'] .ch-cl-daypick button[aria-pressed='true'] {
-  box-shadow: var(--ch-elevation-flat);
 }
 html[data-fw-theme='dark'] .ch-cl-drop {
   border-color: rgb(107 187 140 / 0.3);
@@ -1227,9 +1223,9 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   display: grid;
   gap: 16px;
   padding: 16px 16px 16px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-on-green-plate);
 }
 [data-ch-crh='on'] .ch-cl-term__top {
@@ -1875,9 +1871,9 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   min-width: 0;
   padding: 16px 16px 12px;
   border: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-cl-t);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb), var(--ch-elevation-cast);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
   font: inherit;
   text-align: left;
@@ -1890,7 +1886,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 @media (hover: hover) {
   .ch-cl-card:hover {
-    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tf), var(--ch-elevation-cast);
+    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card);
   }
 }
 .ch-cl-card:focus-visible {
@@ -2111,6 +2107,104 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
 .ch-cl-rv,
 [data-ch-crh='on'] .ch-cl-term,
 [data-ch-crh='on'] .ch-cl-sk-crh__term {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
+/* Loading cards (CH-12401): each block that lands as a card waits as that card, at the loaded page's size (RD-011). */
+[data-ch-crh='on'] .ch-cl-sk-crh__term {
+  min-height: 326px;
+  align-content: start;
+  border-radius: var(--ch-radius-card);
+  box-shadow: var(--ch-elevation-card-feature);
+}
+[data-ch-crh='on'] .ch-cl-sk-crh__term.is-desk {
+  min-height: 226px;
+  align-content: center;
+}
+.ch-cl-sk-crh .ch-crh-skcard,
+.ch-cl-sk-dcrh .ch-crh-skcard {
+  border-radius: var(--ch-radius-card);
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3) {
+  min-height: 349px;
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4) {
+  min-height: 312px;
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-cl-h.ch-cl-sk-dcrh__h {
+    box-sizing: border-box;
+    min-height: 103px;
+  }
+  .ch-cl-sk-dcrh .ch-cl-yours__h {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    min-width: 213px;
+    min-height: 52px;
+  }
+  .ch-cl-sk-dcrh__deck {
+    align-items: start;
+    margin-top: var(--ch-space-2);
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel {
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::before,
+  .ch-cl-sk-dcrh__deck > .ch-skel::after {
+    position: absolute;
+    left: 16px;
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-skel-base);
+    content: '';
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::before {
+    top: 20px;
+    width: 40%;
+    height: 22px;
+  }
+  .ch-cl-sk-dcrh__deck > .ch-skel::after {
+    top: 58px;
+    width: 72%;
+    height: 12px;
+  }
+  .ch-cl-sk-dcrh__grid > .ch-cl-sk-dcrh__stack {
+    align-content: start;
+    gap: var(--ch-space-3);
+  }
+  .ch-cl-sk-dcrh .ch-crh-skcard:first-child {
+    min-height: 312px;
+  }
+  .ch-cl-sk-dcrh .ch-crh-skcard:last-child {
+    min-height: 124px;
+  }
+}
+/* Today and Overlaps land with a green head (ui.css), so they wait with it. */
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3),
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4),
+.ch-cl-sk-dcrh .ch-crh-skcard:first-child {
+  align-content: start;
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(3) > b,
+.ch-cl-sk-crh .ch-crh-skcard:nth-child(4) > b,
+.ch-cl-sk-dcrh .ch-crh-skcard:first-child > b {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+  background-color: var(--ch-feature-bg);
+  background-image: var(--ch-band-bg); /* the loaded head's own ground */
+  color: var(--ch-band-ink);
+}
+@media (forced-colors: active) {
+  .ch-cl-sk-dcrh__deck > .ch-skel {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

@@ -12,11 +12,11 @@ const tokens = readFileSync(join(ROOT, 'styles/tokens.css'), 'utf8').replace(/\/
 const ROLES: Record<string, string> = {
   'press-in': 'var(--ch-dur-press) var(--ch-ease-out)',
   'press-out': 'var(--ch-dur-release) var(--ch-ease-ios)',
-  'popup-in': 'var(--ch-dur-quick) var(--ch-ease-ios)',
-  'popup-out': 'var(--ch-dur-press) var(--ch-ease-out)',
-  'sheet-in': 'var(--ch-dur-reveal) var(--ch-ease-ios)',
-  'sheet-out': 'var(--ch-dur-release) var(--ch-ease-out)',
-  page: 'var(--ch-dur-reveal) var(--ch-ease-ios)',
+  'popup-in': 'var(--ch-dur-sheet) var(--ch-ease-ios)',
+  'popup-out': 'var(--ch-dur-quick) var(--ch-ease-out)',
+  'sheet-in': 'var(--ch-dur-sheet) var(--ch-ease-ios)',
+  'sheet-out': 'var(--ch-dur-quick) var(--ch-ease-out)',
+  page: 'var(--ch-dur-standard) var(--ch-ease-ios)',
 };
 const FADE = 'var(--ch-dur-quick) var(--ch-ease-out)';
 
@@ -25,7 +25,7 @@ describe('motion roles (dsx-07)', () => {
     expect(tokens).toContain(`--ch-motion-${role}: ${value};`);
   });
   it('Reduce Motion turns every travelling role into the quick fade and leaves the press alone', () => {
-    const at = tokens.indexOf('@media (prefers-reduced-motion: reduce) {\n  [data-ui=\'clubhouse\'] {\n    --ch-motion-');
+    const at = tokens.indexOf('@media (prefers-reduced-motion: reduce) {\n  [data-ui=\'clubhouse\'] {\n    --ch-dur-press');
     expect(at).toBeGreaterThan(-1);
     const block = tokens.slice(at, tokens.indexOf('\n}\n', at));
     for (const role of ['popup-in', 'popup-out', 'sheet-in', 'sheet-out', 'page']) expect(block).toContain(`--ch-motion-${role}: ${FADE};`);

@@ -1,8 +1,8 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 
 /** Messages: every numbered state in docs/clubhouse/catalog/messages.md, found by its number. */
 
@@ -81,6 +81,7 @@ const a = vi.hoisted(() => ({
   getGolfMessageAttachments: vi.fn(),
   leaveGolfGroup: vi.fn(),
   searchGolfMessages: vi.fn(),
+  getGolfMessageSafety: vi.fn(),
   getGolfConversationMute: vi.fn(),
   setGolfConversationMute: vi.fn(),
   completeAnnouncementTask: vi.fn(),
@@ -91,6 +92,13 @@ const a = vi.hoisted(() => ({
   addGolfGroupMember: vi.fn(),
   getGolfGroupAddCandidates: vi.fn(),
   getGolfConversationFiles: vi.fn(),
+  getGolfMessageEdits: vi.fn(),
+  getGolfMarkedUnread: vi.fn(),
+  canManageGolfGroups: vi.fn(),
+  getGolfDepartedMembers: vi.fn(),
+  renameGolfGroup: vi.fn(),
+  handOverGolfGroup: vi.fn(),
+  setGolfMarkedUnread: vi.fn(),
   canHideGolfConversations: vi.fn(),
   hideGolfConversation: vi.fn(),
 }));
@@ -105,7 +113,15 @@ vi.mock('@/app/golf/actions/messages', () => ({
   addGolfGroupMember: a.addGolfGroupMember,
   getGolfGroupAddCandidates: a.getGolfGroupAddCandidates,
 }));
+vi.mock('@/app/golf/actions/message-safety', () => ({
+  // Nobody blocked, nothing reported: the block list has to answer before a thread draws (safety.ts).
+  getGolfMessageSafety: a.getGolfMessageSafety,
+  blockGolfUser: vi.fn(), unblockGolfUser: vi.fn(), reportGolfMessage: vi.fn(), moderateDeleteGolfMessage: vi.fn(),
+}));
 vi.mock('@/app/golf/actions/conversation-hide', () => ({ canHideGolfConversations: a.canHideGolfConversations, hideGolfConversation: a.hideGolfConversation }));
+vi.mock('@/app/golf/actions/message-edits', () => ({ getGolfMessageEdits: a.getGolfMessageEdits }));
+vi.mock('@/app/golf/actions/group-admin', () => ({ canManageGolfGroups: a.canManageGolfGroups, renameGolfGroup: a.renameGolfGroup, handOverGolfGroup: a.handOverGolfGroup, getGolfDepartedMembers: a.getGolfDepartedMembers }));
+vi.mock('@/app/golf/actions/message-marks', () => ({ getGolfMarkedUnread: a.getGolfMarkedUnread, setGolfMarkedUnread: a.setGolfMarkedUnread }));
 vi.mock('@/app/golf/actions/message-attachments', () => ({ getGolfConversationFiles: a.getGolfConversationFiles }));
 vi.mock('@/app/golf/actions/message-mute', () => ({ getGolfConversationMute: a.getGolfConversationMute, setGolfConversationMute: a.setGolfConversationMute }));
 vi.mock('@/app/golf/actions/announcements', () => ({
@@ -215,9 +231,15 @@ beforeEach(() => {
   for (const f of Object.values(a)) f.mockReset();
   a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [] });
   a.canHideGolfConversations.mockResolvedValue(false);
+  a.canManageGolfGroups.mockResolvedValue(false);
+  a.getGolfDepartedMembers.mockResolvedValue([]);
+  // Before the migration: no column to keep Mark as unread in.
+  a.getGolfMarkedUnread.mockResolvedValue({ success: true, supported: false, ids: [] });
+  a.setGolfMarkedUnread.mockResolvedValue({ success: true, supported: false });
   a.getGolfConversationMute.mockResolvedValue({ success: true, data: { muted: false, until: null } });
   a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [] });
   a.searchGolfMessages.mockResolvedValue({ results: [] });
+  a.getGolfMessageSafety.mockResolvedValue({ success: true, available: false, blockedUserIds: [], reportedMessageIds: [] });
   live.convs.conversations = [team];
   live.convs.loading = false;
   live.convs.error = null;
@@ -387,8 +409,62 @@ describe('Messages · actions that fail', () => {
     await waitFor(() => expect(a.markGolfMessagesAsRead).toHaveBeenCalledTimes(2));
   });
 
+  describe('Mark as unread is saved on the account (item 33)', () => {
+    const rowOf = () => screen.findByRole('button', { name: /^(?!Actions for ).*Varsity team/ });
+    const pick = async (user: ReturnType<typeof userEvent.setup>, row: HTMLElement, item: string) => {
+      fireEvent.contextMenu(row, { clientX: 120, clientY: 120 });
+      await user.click(within(screen.getByRole('menu', { name: 'Actions for Varsity team' })).getByRole('menuitem', { name: item }));
+    };
+    beforeEach(() => {
+      localStorage.clear();
+      live.convs.conversations = [{ ...team, unread_count: 0 }];
+      a.getGolfMarkedUnread.mockResolvedValue({ success: true, supported: true, ids: [] });
+      a.setGolfMarkedUnread.mockResolvedValue({ success: true, supported: true });
+    });
+
+    it('shows a mark made on another device', async () => {
+      a.getGolfMarkedUnread.mockResolvedValue({ success: true, supported: true, ids: ['team'] });
+      show();
+      const row = await rowOf();
+      await waitFor(() => expect(row.className).toMatch(/\bis-unread\b/));
+    });
+
+    it('saves a new mark to the account, and takes it off when the chat is read', async () => {
+      const user = userEvent.setup();
+      show();
+      const row = await rowOf();
+      await waitFor(() => expect(a.getGolfMarkedUnread).toHaveBeenCalled());
+      await pick(user, row, 'Mark as unread');
+      await waitFor(() => expect(a.setGolfMarkedUnread).toHaveBeenCalledWith('team', true));
+      expect(row.className).toMatch(/\bis-unread\b/);
+      expect(localStorage.getItem('ch.msg.unread.me')).toBeNull();
+      await pick(user, row, 'Mark as read');
+      await waitFor(() => expect(a.setGolfMarkedUnread).toHaveBeenLastCalledWith('team', false));
+    });
+
+    it('moves a mark this browser already held up to the account', async () => {
+      localStorage.setItem('ch.msg.unread.me', JSON.stringify(['team']));
+      show();
+      await waitFor(() => expect(a.setGolfMarkedUnread).toHaveBeenCalledWith('team', true));
+      await waitFor(() => expect(localStorage.getItem('ch.msg.unread.me')).toBeNull());
+    });
+
+    it('CH-7026 a mark that will not save says so and the row stays read', async () => {
+      a.setGolfMarkedUnread.mockResolvedValue({ success: false });
+      const user = userEvent.setup();
+      show();
+      const row = await rowOf();
+      await waitFor(() => expect(a.getGolfMarkedUnread).toHaveBeenCalled());
+      await pick(user, row, 'Mark as unread');
+      await expectCode('CH-7026', /Couldn’t mark the conversation unread/);
+      expect(row.className).not.toMatch(/\bis-unread\b/);
+    });
+  });
+
   it('CH-1902 the Messages progress notice ends when mute settles and its failure stays visible', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Only the timeouts are faked. A clock left five seconds ahead of the real one made motion, which times its frames
+    // on it, crawl through every later exit in this file.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       let finish!: (result: { success: boolean; error: string }) => void;
@@ -586,7 +662,7 @@ describe('Messages · empty and loading', () => {
     </LazyMotion>
   );
 
-  it('3.5 late content: the rail waits 150 ms before its skeleton, and the conversations that replace it fade in over 180 ms, opacity only', async () => {
+  it('3.5 late content: the rail waits 150 ms before its skeleton, and the conversations that replace it fade in over 300 ms, opacity only', async () => {
     const runs = recordFades();
     live.convs.conversations = [];
     live.convs.loading = true;
@@ -602,10 +678,10 @@ describe('Messages · empty and loading', () => {
     const body = document.querySelector('.ch-ms-rail__body');
     const fade = runs.find((r) => r.el === body);
     expect(fade?.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(fade?.opts.duration).toBe(180);
+    expect(fade?.opts.duration).toBe(300);
   });
 
-  it('3.5 late content: messages that replace the thread skeleton fade in over 180 ms, opacity only', async () => {
+  it('3.5 late content: messages that replace the thread skeleton fade in over 300 ms, opacity only', async () => {
     const runs = recordFades();
     live.msgs.messages = [];
     live.msgs.loading = true;
@@ -616,7 +692,7 @@ describe('Messages · empty and loading', () => {
     view.rerender(tree());
     await waitFor(() => expect(code('CH-7403')).toBeNull());
     const fade = runs.find((r) => r.el.classList.contains('ch-ms-msgs') && JSON.stringify(r.frames) === JSON.stringify([{ opacity: 0 }, { opacity: 1 }]));
-    expect(fade?.opts.duration).toBe(180);
+    expect(fade?.opts.duration).toBe(300);
     expect(fade?.frames.some((f) => 'transform' in f)).toBe(false);
   });
 });
@@ -801,6 +877,8 @@ describe('Messages · more reads that fail', () => {
     a.getGolfMessageAttachments.mockImplementationOnce(never).mockResolvedValue({ error: 'boom' });
     const view = show();
     await expectCode('CH-7408');
+    // The tile is drawn before its read goes out: this visit has to be the one that never hears back.
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalledTimes(1));
     view.unmount();
     show();
     await expectCode('CH-7209', /Attachment didn’t load/);
@@ -828,6 +906,30 @@ describe('Messages · more reads that fail', () => {
     quiet.mockRestore();
   });
 
+});
+
+describe('messages-02: the list of blocked people can’t be read, and this device has none', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    a.getGolfMessageSafety.mockResolvedValue({ success: false, error: 'down' });
+  });
+
+  it('the inbox line shows nobody else’s words, and still shows your own', async () => {
+    live.convs.conversations = [{ ...team, last_message: { content: 'their words', created_at: '2026-10-14T18:00:00Z', sender_id: 'eli' } }, { ...team, id: 'team2', title: 'Travel five', last_message: { content: 'my own words', created_at: '2026-10-14T17:00:00Z', sender_id: 'me' } }];
+    show();
+    expect((await screen.findAllByText(/Message not shown yet/)).length).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain('my own words');
+    expect(document.body.textContent).not.toContain('their words');
+  });
+
+  it('CH-7203 message search says it didn’t load, and shows no hit', async () => {
+    const user = userEvent.setup();
+    a.searchGolfMessages.mockResolvedValue({ results: [{ messageId: 'h1', conversationId: 'team', conversationName: 'Varsity team', senderId: 'eli', senderName: 'Eli Brandt', content: 'their bus words', createdAt: '2026-10-14T18:00:00Z' }] });
+    show();
+    await user.type(screen.getByRole('searchbox', { name: /Search conversations and messages/ }), 'bus');
+    await expectCode('CH-7203', /blocked list hasn’t loaded/);
+    expect(document.body.textContent).not.toContain('their bus words');
+  });
 });
 
 describe('Messages · more loading', () => {
@@ -858,6 +960,109 @@ const deferred = <T,>() => {
 };
 
 describe('Messages · group members (D-45, D-47)', () => {
+  describe('rename and hand over (item 37)', () => {
+    const dan = { userId: 'dan', name: 'Dan Whitfield', role: 'coach' as const, subtitle: 'Assistant coach', playerId: null };
+    const members = [
+      { conversationId: 'team', userId: 'me', name: 'Maya Reyes', subtitle: 'Head coach', avatar: null, type: 'coach' },
+      { conversationId: 'team', userId: 'dan', name: 'Dan Whitfield', subtitle: 'Assistant coach', avatar: null, type: 'coach' },
+      { conversationId: 'team', userId: 'eli', name: 'Eli Brandt', subtitle: 'Junior', avatar: null, type: 'player' },
+    ];
+    const staff: ChMessagesData = { ...data, directory: [...data.directory, dan] };
+    beforeEach(() => {
+      a.canManageGolfGroups.mockResolvedValue(true);
+      a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: members });
+    });
+
+    it('CH-7038 a coach renames the group; a refusal keeps the sheet and says why', async () => {
+      const user = userEvent.setup();
+      a.renameGolfGroup.mockResolvedValueOnce({ error: 'Only a coach in this group can do that.' }).mockResolvedValueOnce({ success: true });
+      show(staff);
+      await openDetails(user);
+      await user.click(await screen.findByRole('button', { name: 'Rename group' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Rename group' });
+      // Not inside the profile header, which would hand the sheet its centred text and large avatar.
+      expect(sheet.closest('.ch-msd-hero, .ch-msp-prof')).toBeNull();
+      const box = within(sheet).getByLabelText('Group name') as HTMLInputElement;
+      expect(box.value).toBe('Varsity team');
+      await user.clear(box);
+      await user.type(box, 'Travel five');
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+      await expectCode('CH-7038', /Couldn’t rename the group/);
+      expect(screen.getByRole('dialog', { name: 'Rename group' })).toBeTruthy();
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('Group renamed')).toBeTruthy();
+      expect(a.renameGolfGroup).toHaveBeenLastCalledWith('team', 'Travel five');
+    });
+
+    it('CH-7039 the maker hands the group to a coach in it, after a confirm', async () => {
+      const user = userEvent.setup();
+      a.handOverGolfGroup.mockResolvedValueOnce({ error: 'nope' }).mockResolvedValueOnce({ success: true });
+      show(staff);
+      await openDetails(user);
+      await user.click(await screen.findByRole('button', { name: 'Hand over group' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Hand over Varsity team' });
+      // Coaches in the group only, never yourself or a player.
+      expect(within(sheet).queryByRole('button', { name: /Eli|Maya/ })).toBeNull();
+      await user.click(within(sheet).getByRole('button', { name: 'Choose Dan Whitfield' }));
+      expect(a.handOverGolfGroup).not.toHaveBeenCalled();
+      await user.click(within(sheet).getByRole('button', { name: 'Hand over to Dan' }));
+      await expectCode('CH-7039', /Couldn’t hand over the group/);
+      await user.click(within(sheet).getByRole('button', { name: 'Hand over to Dan' }));
+      expect(await screen.findByText('Dan now manages this group')).toBeTruthy();
+      expect(a.handOverGolfGroup).toHaveBeenLastCalledWith('team', 'dan');
+    });
+
+    it('a player is offered neither, and a coach who did not make it can only rename', async () => {
+      const user = userEvent.setup();
+      live.convs.conversations = [{ ...team, creator_id: 'dan' }];
+      show(staff);
+      await openDetails(user);
+      expect(await screen.findByRole('button', { name: 'Rename group' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Hand over group' })).toBeNull();
+      cleanup();
+      show({ ...staff, role: 'player', viewerPlayerId: 'p-me' });
+      await openDetails(user);
+      await screen.findByRole('region', { name: 'Members' });
+      expect(screen.queryByRole('button', { name: 'Rename group' })).toBeNull();
+    });
+
+    it('offers nothing until the database can do it', async () => {
+      a.canManageGolfGroups.mockResolvedValue(false);
+      const user = userEvent.setup();
+      show(staff);
+      await openDetails(user);
+      await screen.findByRole('region', { name: 'Members' });
+      await waitFor(() => expect(a.canManageGolfGroups).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: 'Rename group' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Hand over group' })).toBeNull();
+    });
+  });
+
+  describe('people who left the team and came back (item 39)', () => {
+    it('the maker is offered to add them back, and only those who are back', async () => {
+      const user = userEvent.setup();
+      a.getGolfDepartedMembers.mockResolvedValue(['nora', 'gone-for-good']);
+      a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora] });
+      a.addGolfGroupMember.mockResolvedValue({ success: true });
+      show();
+      await openDetails(user);
+      expect(await screen.findByText('Nora Castillo left the team and is back.')).toBeTruthy();
+      expect(a.getGolfDepartedMembers).toHaveBeenCalledWith('team');
+      await user.click(screen.getByRole('button', { name: 'Add Nora Castillo back' }));
+      await waitFor(() => expect(screen.queryByText('Nora Castillo left the team and is back.')).toBeNull());
+      expect(a.addGolfGroupMember).toHaveBeenCalledWith('team', 'nora', { shareLast: false });
+    });
+
+    it('asks nothing when the viewer did not make the group', async () => {
+      const user = userEvent.setup();
+      live.convs.conversations = [{ ...team, creator_id: 'eli' }];
+      show();
+      await openDetails(user);
+      await screen.findByRole('region', { name: 'Members' });
+      expect(a.getGolfDepartedMembers).not.toHaveBeenCalled();
+    });
+  });
+
   it('CH-7410 CH-7215 CH-7307 the Add sheet loads, fails with Try again, and says when everyone is in', async () => {
     const user = userEvent.setup();
     const first = deferred<{ error: string }>();
@@ -883,7 +1088,41 @@ describe('Messages · group members (D-45, D-47)', () => {
     await expectCode('CH-7018', /Couldn’t add Nora/);
     await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
     expect(await screen.findByText(/Added Nora to Varsity team/)).toBeTruthy();
-    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora');
+    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: false });
+  });
+
+  it('messages-11: a new person starts from now; the coach can share the last 25 messages', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: true });
+    a.addGolfGroupMember.mockResolvedValue({ success: true });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    const share = await screen.findByRole('checkbox', { name: /Share the last 25 messages/ });
+    expect(share).not.toBeChecked();
+    await user.click(share);
+    await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
+    await waitFor(() => expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: true }));
+  });
+
+  it('messages-11: no choice is offered before the database can keep it', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: false });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    await screen.findByRole('button', { name: 'Add Nora Castillo' });
+    expect(screen.queryByRole('checkbox', { name: /Share the last 25/ })).toBeNull();
+  });
+
+  it('messages-16: nobody is removed from the Team Channel by hand', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [{ ...team, is_team_channel: true }];
+    a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [{ conversationId: 'team', userId: 'eli', name: 'Eli Brandt', subtitle: 'Junior', avatar: null, type: 'player' }] });
+    show();
+    await openDetails(user);
+    expect((await screen.findAllByText('Eli Brandt')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
   });
 
 });
@@ -1334,6 +1573,12 @@ describe('Messages · no team', () => {
     // A player joins a team from Golf profile (CH-8302).
     render(<MessagesNoTeam coach={false} />);
     expect(screen.getByRole('link', { name: 'Open team settings' }).getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
+  });
+
+  it('a player a coach took off the team is told that, by name, where the chats were (MSG-C20)', () => {
+    render(<MessagesNoTeam coach={false} left={{ teamName: 'Varsity Golf' }} />);
+    expect(screen.getByText(/You’re no longer on Varsity Golf/)).toBeInTheDocument();
+    expect(screen.getByText('You aren’t on a team right now')).toBeInTheDocument();
   });
 });
 
@@ -1859,8 +2104,13 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await user.click(within(code('CH-7604') as HTMLElement).getByText(item));
   };
 
+  /** A clock a few minutes after `mine` was sent, inside the 15 minutes a message can be edited. */
+  const justAfterSending = () => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T18:05:00Z') });
+
   it('CH-7007 an edit that fails says so and keeps the words in the box', async () => {
     finishing();
+    justAfterSending();
+    onTestFinished(() => void vi.useRealTimers());
     const user = userEvent.setup();
     live.msgs.editMessage.mockRejectedValue(new Error('refused'));
     show();
@@ -1874,6 +2124,49 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     expect(box.value).toBe('Bus at 6:15 sharp');
     expect(screen.getByText('Editing message')).toBeTruthy();
     expect(live.msgs.sendMessage).not.toHaveBeenCalled();
+  });
+
+  // Item 38: a message could be edited at any time.
+  it('offers Edit for 15 minutes after sending, and not after', async () => {
+    finishing();
+    justAfterSending();
+    onTestFinished(() => void vi.useRealTimers());
+    const user = userEvent.setup();
+    const view = show();
+    const openMenu = async () => fireEvent.contextMenu(await screen.findByText('Bus at 6:15', { selector: '.ch-ms-bub' }), { clientX: 100, clientY: 100 });
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    view.unmount();
+    vi.setSystemTime(new Date('2026-10-14T18:16:00Z'));
+    show();
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
+  });
+
+  it('tapping Edited shows what the message said before', async () => {
+    const user = userEvent.setup();
+    live.msgs.messages = [{ ...mine, content: 'Bus at 6:30', edited_at: '2026-10-14T18:02:00Z' }];
+    a.getGolfMessageEdits.mockResolvedValue({ success: true, edits: [{ text: 'Bus at 6:15', replacedAt: '2026-10-14T18:02:00Z' }] });
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edited' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Earlier versions' });
+    await waitFor(() => expect(sheet.textContent).toContain('Bus at 6:15'));
+    expect(a.getGolfMessageEdits).toHaveBeenCalledWith('m1');
+  });
+
+  it('CH-7221 earlier versions that can’t be read say so, and Try again reads them', async () => {
+    const user = userEvent.setup();
+    live.msgs.messages = [{ ...mine, content: 'Bus at 6:30', edited_at: '2026-10-14T18:02:00Z' }];
+    a.getGolfMessageEdits
+      .mockResolvedValueOnce({ success: false, error: 'no' })
+      .mockResolvedValue({ success: true, edits: [{ text: 'Bus at 6:15', replacedAt: '2026-10-14T18:02:00Z' }] });
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edited' }));
+    await expectCode('CH-7221', /Earlier versions didn’t load/);
+    await user.click(within(code('CH-7221') as HTMLElement).getByRole('button', { name: /Try again/ }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Earlier versions' }).textContent).toContain('Bus at 6:15'));
   });
 
   it('CH-7501 CH-7008 deleting a message asks first with the message quoted; a failed delete says so and the message stays', async () => {
@@ -1933,7 +2226,7 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await user.type(await screen.findByRole('searchbox', { name: 'Search this conversation with Varsity team' }), 'van');
     await expectCode('CH-7303', /No results/);
     expect(code('CH-7303')!.textContent).toMatch(/Try another name or word/);
-    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1');
+    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1', { conversationId: 'team', offset: 0 });
   });
 
   it('CH-7104 CH-7105 a new group needs a name, then a person, then a player, before anything is created', async () => {
@@ -2153,6 +2446,7 @@ describe('Messages · a message’s menu holds only what it can do', () => {
     await screen.findByText('Got it', { selector: '.ch-ms-bub' });
     const theirs = document.querySelector<HTMLElement>('#ch-ms-message-p1 .ch-ms-msg__stack')!;
     expect(theirs).not.toBeNull();
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalled());
     fireEvent.contextMenu(theirs, { clientX: 100, clientY: 100 });
     await expectCode('CH-7604');
     const lift = code('CH-7604') as HTMLElement;

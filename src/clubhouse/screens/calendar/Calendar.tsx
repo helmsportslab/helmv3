@@ -827,7 +827,7 @@ function CalendarBody({
   }, [go, view, anchor, now.date]);
 
   const refresh = useCallback(() => start(() => router.refresh()), [router]);
-  // L6 (motion audit 2026-12-03): the day a save landed on is washed once it shows (the changed-wash, 520 ms, then it
+  // L6 (motion audit 2026-12-03): the day a save landed on is washed once it shows (the changed-wash, 525 ms, then it
   // fades on the reveal beat): information, not motion, so it holds under Reduce Motion too and only the fade goes.
   // MO-9 B (owner pick, motion options 2026-12-03): on the phone the wash falls on the saved event's own row, so it says
   // which event changed; the edited event's id, or for a new one the ids that were not on that day before the save.

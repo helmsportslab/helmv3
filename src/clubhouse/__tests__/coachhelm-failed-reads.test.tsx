@@ -1,6 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import './dialog-polyfill';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -259,6 +260,8 @@ describe('Ask, with a read failed', () => {
     expect(code('CH-13322')).toBeNull();
     expect(code('CH-13325')).toBeNull();
     expect(code('CH-13226')).toBeNull();
+    // The findings and what did not load are in the sheet the home’s one line opens (RD-010).
+    fireEvent.click(document.querySelector('button.ch-aka-line')!);
     expect(document.querySelector('.ch-aka-home__cover')).toBeNull();
     // The live home never says a team has nothing recorded when the read failed, and says what did not load.
     expect(document.querySelector('.ch-aka-setup')).toBeNull();

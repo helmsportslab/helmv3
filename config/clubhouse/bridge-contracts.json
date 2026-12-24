@@ -1115,7 +1115,7 @@
     "item": 13,
     "name": "ON_A_DESKTOP_A_HEAD_COACH_ON",
     "chCode": "CH-1813",
-    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team",
+    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team. Each other team shows its own unread messages beside its name (\"Women's Golf, 2 unread messages\"), read as the list opens; no number for 0 or a failed read. The account menu's teams show the same",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -1126,7 +1126,7 @@
     "item": 14,
     "name": "ON_THE_PHONE_THE_SAME_COACH_SEES",
     "chCode": "CH-1814",
-    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason",
+    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason. Each other team shows its own unread messages, as CH-1813",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -3992,7 +3992,7 @@
     "item": 10,
     "name": "NO_COUNTABLE_ROUND_ALL_SEASON",
     "chCode": "CH-4310",
-    "meaning": "No countable round all season, of either length (D-71)",
+    "meaning": "No counted round all season, of either length (D-71)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
@@ -8925,6 +8925,83 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70653,
+    "page": "P007",
+    "category": 6,
+    "item": 53,
+    "name": "A_JUMP_TO_A_MESSAGE_FINDS_NOTHING",
+    "chCode": "CH-7035",
+    "meaning": "A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70654,
+    "page": "P007",
+    "category": 6,
+    "item": 54,
+    "name": "A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD",
+    "chCode": "CH-7220",
+    "meaning": "A page of older messages doesn’t load as the reader scrolls up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70655,
+    "page": "P007",
+    "category": 6,
+    "item": 55,
+    "name": "SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE",
+    "chCode": "CH-7036",
+    "meaning": "Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70656,
+    "page": "P007",
+    "category": 6,
+    "item": 56,
+    "name": "A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE",
+    "chCode": "CH-7037",
+    "meaning": "A message waits for signal and the signal returns while the person is on any page, not only Messages",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70657,
+    "page": "P007",
+    "category": 6,
+    "item": 57,
+    "name": "EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD",
+    "chCode": "CH-7221",
+    "meaning": "Earlier versions of an edited message don’t load (\"Edited\" pressed)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70658,
+    "page": "P007",
+    "category": 6,
+    "item": 58,
+    "name": "RENAMING_A_GROUP_FAILS",
+    "chCode": "CH-7038",
+    "meaning": "Renaming a group fails (a coach's Rename group, Save)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70659,
+    "page": "P007",
+    "category": 6,
+    "item": 59,
+    "name": "HANDING_A_GROUP_OVER_FAILS",
+    "chCode": "CH-7039",
+    "meaning": "Handing a group to another coach fails (the maker's Hand over group)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -11816,8 +11893,8 @@
     "item": 4,
     "name": "THE_ENTRY_DEADLINE_IS_AFTER_THE_START",
     "chCode": "CH-09104",
-    "meaning": "The entry deadline is after the start",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
@@ -12386,6 +12463,39 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90640,
+    "page": "P009",
+    "category": 6,
+    "item": 40,
+    "name": "SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED",
+    "chCode": "CH-09015",
+    "meaning": "Selecting starts, but an exempt player has no pick (F-06)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90641,
+    "page": "P009",
+    "category": 6,
+    "item": 41,
+    "name": "COACH_THE_READ_OF_ROUNDS_NOT_SENT",
+    "chCode": "CH-09226",
+    "meaning": "Coach: the read of rounds not sent in fails (detail)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90642,
+    "page": "P009",
+    "category": 6,
+    "item": 42,
+    "name": "THE_ROUNDS_NOT_SENT_IN_CRASH",
+    "chCode": "CH-09227",
+    "meaning": "The rounds not sent in crash",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12538,6 +12648,28 @@
     "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
     "chCode": "CH-09911",
     "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90711,
+    "page": "P009",
+    "category": 7,
+    "item": 11,
+    "name": "COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE",
+    "chCode": "CH-09912",
+    "meaning": "Coach: a round number has a card from another course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90712,
+    "page": "P009",
+    "category": 7,
+    "item": 12,
+    "name": "COACH_A_PLAYER_STARTED_A_ROUND_FOR",
+    "chCode": "CH-09913",
+    "meaning": "Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -12836,6 +12968,17 @@
     "name": "REOPEN_THE_SQUAD",
     "chCode": "CH-09506",
     "meaning": "Reopen the squad",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 91106,
+    "page": "P009",
+    "category": 11,
+    "item": 6,
+    "name": "WHY_A_LEVEL_PLAYER_GOT_THE_PLACE",
+    "chCode": "CH-09507",
+    "meaning": "Add or change why a level player got the place (Q-114)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -13756,6 +13899,28 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100512,
+    "page": "P010",
+    "category": 5,
+    "item": 12,
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "chCode": "CH-10112",
+    "meaning": "A new folder for a file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10113",
+    "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -14049,6 +14214,17 @@
     "name": "RECENT_ROUNDS_DONT_LOAD",
     "chCode": "CH-10213",
     "meaning": "Recent rounds don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100628,
+    "page": "P010",
+    "category": 6,
+    "item": 28,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10015",
+    "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -15284,6 +15460,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110512,
+    "page": "P011",
+    "category": 5,
+    "item": 12,
+    "name": "QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE",
+    "chCode": "CH-11111",
+    "meaning": "New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110601,
     "page": "P011",
     "category": 6,
@@ -15793,6 +15980,28 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110647,
+    "page": "P011",
+    "category": 6,
+    "item": 47,
+    "name": "A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE",
+    "chCode": "CH-11021",
+    "meaning": "A coach's Same course or Different course didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110648,
+    "page": "P011",
+    "category": 6,
+    "item": 48,
+    "name": "A_COACHS_SEPARATE_OR_THE_UNDO_OF",
+    "chCode": "CH-11022",
+    "meaning": "A coach's Separate, or the Undo of a join, didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110680,
     "page": "P011",
     "category": 6,
@@ -16146,6 +16355,94 @@
     "name": "THE_LIVE_CARDS_FOOT",
     "chCode": "CH-11934",
     "meaning": "The live card's foot",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110730,
+    "page": "P011",
+    "category": 7,
+    "item": 30,
+    "name": "TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER",
+    "chCode": "CH-11935",
+    "meaning": "Team rounds: a player started a qualifier or tournament round and has not posted it",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110731,
+    "page": "P011",
+    "category": 7,
+    "item": 31,
+    "name": "THE_READ_OF_ROUNDS_NOT_SENT_IN",
+    "chCode": "CH-11936",
+    "meaning": "The read of rounds not sent in failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110732,
+    "page": "P011",
+    "category": 7,
+    "item": 32,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE",
+    "chCode": "CH-11937",
+    "meaning": "Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110733,
+    "page": "P011",
+    "category": 7,
+    "item": 33,
+    "name": "MAKE_THE_EVENT_FAILED",
+    "chCode": "CH-11938",
+    "meaning": "Make the event failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110734,
+    "page": "P011",
+    "category": 7,
+    "item": 34,
+    "name": "MAKE_THE_EVENT_WORKED",
+    "chCode": "CH-11939",
+    "meaning": "Make the event worked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110735,
+    "page": "P011",
+    "category": 7,
+    "item": 35,
+    "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
+    "chCode": "CH-11940",
+    "meaning": "A save is refused because the player is signed out mid-round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110736,
+    "page": "P011",
+    "category": 7,
+    "item": 36,
+    "name": "A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER",
+    "chCode": "CH-11941",
+    "meaning": "A coach answered about a course's other name, or took a joined one apart (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110737,
+    "page": "P011",
+    "category": 7,
+    "item": 37,
+    "name": "A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER",
+    "chCode": "CH-11942",
+    "meaning": "A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -16549,6 +16846,17 @@
     "name": "COMPARE_TWO_ROUNDS_AT_A_COURSE",
     "chCode": "CH-11530",
     "meaning": "Compare two rounds at a course (P-7)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 111125,
+    "page": "P011",
+    "category": 11,
+    "item": 25,
+    "name": "FINISH_AS_NINE_HOLES_FROM_EXIT",
+    "chCode": "CH-11524",
+    "meaning": "Finish as nine holes, from Exit",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -24850,6 +25158,17 @@
     "name": "THE_LINE_UNDER_THE_COURSE_ON_EITHER",
     "chCode": "CH-16688",
     "meaning": "The line under the course on either card (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161608,
+    "page": "P016",
+    "category": 16,
+    "item": 8,
+    "name": "A_ROUND_OPENED_FROM_SETUP_AND_THE",
+    "chCode": "CH-16689",
+    "meaning": "A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

@@ -58,22 +58,26 @@ function BoardSkel({ phone }: { phone: boolean }) {
   const titled = (coachs: string, players: string) => (role == null ? '' : player ? players : coachs);
   /** An older round's row: a coach's holds a name over its day and kind, a player's wraps on a phone. */
   const row = player ? (phone ? 69 : 38) : 47;
+  /* The card heights the loaded board draws (WebKit 390 and 1440, 2026-12-23). */
+  const h = phone
+    ? { planTop: player ? 68 : 72, plan: player ? 143 : 82, chart: 146, latest: player ? 114 : 140, queue: player ? 30 : 42 }
+    : { planTop: 46, plan: player ? 147 : 138, chart: player ? 146 : 176, latest: player ? 155 : 137, queue: 22 };
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
       {player && <UpNextSkel />}
       <HomeTile tile="plan" title="Today’s plan" mode="loading">
-        <Block w="100%" h={phone ? 68 : 46} />
+        <Block w="100%" h={h.planTop} />
         {!player && <Block w="60%" h={27} />}
-        <Block w="100%" h={phone ? 82 : player ? 104 : 138} />
+        <Block w="100%" h={h.plan} />
       </HomeTile>
       <HomeTile tile="scoring" title={titled('Team scoring', 'Scoring')} mode="loading">
         {phone && !player && <Block w={220} h={32} />}
         <Block w={120} h={phone ? 44 : 56} />
         <Block w="70%" h={22} />
-        <Block w="100%" h={146} />
+        <Block w="100%" h={h.chart} />
       </HomeTile>
       <HomeTile tile="rounds" title={titled('Recent rounds', 'Your rounds')} mode="loading">
-        <Block w="100%" h={phone ? 158 : 155} />
+        <Block w="100%" h={h.latest} />
         <Block w="100%" h={row} />
         <Block w="100%" h={row} />
       </HomeTile>
@@ -84,7 +88,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
       <HomeTile tile="queue" title={titled('Waiting on you', 'From your coach')} mode="loading">
         <Block w={48} h={phone ? 44 : 56} />
         <Block w="60%" h={10} round />
-        <Block w="80%" h={22} />
+        <Block w="80%" h={h.queue} />
       </HomeTile>
     </div>
   );

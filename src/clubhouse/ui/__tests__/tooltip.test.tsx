@@ -103,7 +103,7 @@ describe('Tooltip', () => {
     expect(esc.defaultPrevented).toBe(false);
     // It fades out over the press beat, then leaves the page (OVL-07).
     expect(document.querySelector('.ch-tip[data-leaving]')).not.toBeNull();
-    act(() => void vi.advanceTimersByTime(110));
+    act(() => void vi.advanceTimersByTime(180));
     expect(document.querySelector('.ch-tip')).toBeNull();
   });
 

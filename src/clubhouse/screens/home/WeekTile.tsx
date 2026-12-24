@@ -111,7 +111,7 @@ export function WeekTile({
               {d.events + (d.ring && d.events === 0 ? 1 : 0) === 0 ? (
                 <i className="ch-h-wk__dot is-muted" />
               ) : (
-                Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring' : '')} />)
+                Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring is-flag' : '')} />)
               )}
             </span>
             {desk && calendar ? (

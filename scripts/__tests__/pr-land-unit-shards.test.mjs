@@ -1,7 +1,7 @@
 // scripts/pr-land.mjs refuses to land unless one CI run of the head commit ran all five unit shards. A follow-up push runs only the
 // related tests (a separate step of each shard) and skips the full-suite step, so every required context can be green without the suite having run (#2269 / #2270).
 import { describe, expect, it } from 'vitest';
-import { checkUnitShards, evaluateUnitShards, newestAttempts, nextBuildVerdict, unitShardVerdict, workflowFile } from '../pr-land.mjs';
+import { baseProblem, checkCodeql, checkUnitShards, evaluateCodeql, evaluateUnitShards, newestAttempts, nextBuildVerdict, unitShardVerdict, workflowFile } from '../pr-land.mjs';
 
 const SHA = 'a'.repeat(40);
 
@@ -17,7 +17,9 @@ const job = (n, { scope = 'success', test } = {}) => ({
 });
 /** The production build's job. CI skips it on a follow-up push. */
 const build = (conclusion = 'success') => ({ name: 'Next build', status: 'completed', conclusion, steps: [{ name: 'Build', conclusion }] });
-const fullRun = (id) => ({ id, jobs: [...[1, 2, 3, 4, 5].map((n) => job(n, { test: 'success' })), build()] });
+/** The Supabase lint and RLS job. CI skips it on a follow-up push too. */
+const supa = (conclusion = 'success') => ({ name: 'Supabase lint + RLS tests', status: 'completed', conclusion, steps: [{ name: 'RLS', conclusion }] });
+const fullRun = (id) => ({ id, jobs: [...[1, 2, 3, 4, 5].map((n) => job(n, { test: 'success' })), build(), supa()] });
 /** The follow-up-push shape: every shard runs its related tests in a differently named step and skips the full-suite step. */
 const scopedRun = (id) => ({
   id,
@@ -80,7 +82,7 @@ describe('evaluateUnitShards', () => {
     const r = evaluateUnitShards([scopedRun(11)]);
     expect(r.ok).toBe(false);
     expect(r.runId).toBe(11);
-    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['shard 1/5', 'shard 2/5', 'shard 3/5', 'shard 4/5', 'shard 5/5', 'Next build']);
+    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['shard 1/5', 'shard 2/5', 'shard 3/5', 'shard 4/5', 'shard 5/5', 'Next build', 'Supabase lint + RLS tests']);
   });
   it('refuses one red shard in an otherwise full run', () => {
     const run = fullRun(12);
@@ -198,7 +200,7 @@ describe('checkUnitShards (gh faked)', () => {
   it('with no steps kept anywhere, a successful job whose log ran its full shard counts; one that ran only related tests does not', () => {
     const mk = (logFor) => (args) => {
       if (args[1].includes('/actions/runs?')) return { ok: true, stdout: JSON.stringify({ workflow_runs: [wr(12)] }) };
-      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })), build()] }) };
+      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })), build(), supa()] }) };
       const logs = args.find((a) => /actions\/jobs\/\d+\/logs$/.test(a));
       if (logs) return { ok: true, stdout: logFor(Number(logs.match(/jobs\/(\d+)/)[1]) - 1200) };
       if (/actions\/jobs\/\d+$/.test(args[1])) return { ok: true, stdout: JSON.stringify({ steps: [] }) };
@@ -221,6 +223,7 @@ describe('newestAttempts — a failed-jobs rerun keeps the shards that already p
       at(job(5, { test: 'failure' }), 1, 14),
       at(job(5, { test: 'success' }), 2, 20),
       at(build(), 1, 15),
+      at(supa(), 1, 16),
     ];
     expect(evaluateUnitShards([{ id: 7, jobs: newestAttempts(jobs) }])).toMatchObject({ ok: true, runId: 7 });
   });
@@ -232,7 +235,7 @@ describe('newestAttempts — a failed-jobs rerun keeps the shards that already p
   });
   it('checkUnitShards reads every attempt and pages past 100 jobs', () => {
     const first = Array.from({ length: 100 }, (_, i) => ({ name: `Other ${i}`, id: i, run_attempt: 1, steps: [] }));
-    const second = [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n })), { ...build(), run_attempt: 1, id: 206 }];
+    const second = [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n })), { ...build(), run_attempt: 1, id: 206 }, { ...supa(), run_attempt: 1, id: 207 }];
     const calls = [];
     const run = (args) => {
       calls.push(args[1]);
@@ -258,8 +261,52 @@ describe('workflowFile — the run path with or without a ref suffix', () => {
       if (args[1].includes('/actions/runs?')) {
         return { ok: true, stdout: JSON.stringify({ workflow_runs: [{ id: 3, path: '.github/workflows/ci.yml@refs/pull/9/merge', head_sha: SHA }] }) };
       }
-      return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })), { ...build(), run_attempt: 1, id: 6 }] }) };
+      return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })), { ...build(), run_attempt: 1, id: 6 }, { ...supa(), run_attempt: 1, id: 7 }] }) };
     };
     expect(checkUnitShards({ repo: 'o/r', sha: SHA, run })).toEqual({ ok: true, runId: 3, problems: [] });
+  });
+});
+
+describe('the Supabase and RLS job', () => {
+  it('refuses a run that skipped it', () => {
+    const run = fullRun(70);
+    run.jobs[6] = supa('skipped');
+    expect(evaluateUnitShards([run]).problems).toEqual(['Supabase lint + RLS tests: skipped (a follow-up push does not run it)']);
+  });
+});
+
+describe('CodeQL on the head being merged', () => {
+  const contexts = ['CI aggregate', 'Analyze (actions)', 'Analyze (python)'];
+  const leg = (language, ran) => ({
+    name: `Analyze (${language})`,
+    conclusion: 'success',
+    steps: [{ name: ran ?? 'Skip notice', conclusion: 'success' }, ...(ran ? [] : [{ name: 'Perform CodeQL Analysis', conclusion: 'skipped' }])],
+  });
+  it('refuses legs that went green without scanning', () => {
+    const r = evaluateCodeql([leg('actions'), leg('python')], contexts);
+    expect(r.ok).toBe(false);
+    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['Analyze (actions)', 'Analyze (python)']);
+  });
+  it('passes a scan, or a recorded "nothing of this language changed", from any run of the head', () => {
+    const jobs = [leg('actions'), leg('actions', 'Perform CodeQL Analysis'), leg('python', 'No paths of this language changed')];
+    expect(evaluateCodeql(jobs, contexts)).toEqual({ ok: true, problems: [] });
+  });
+  it('reads only the CodeQL runs of the head, and fails closed when it cannot', () => {
+    const run = (args) => {
+      if (args[1].includes('/actions/runs?')) {
+        return { ok: true, stdout: JSON.stringify({ workflow_runs: [{ id: 1, path: '.github/workflows/codeql.yml', head_sha: SHA }] }) };
+      }
+      return { ok: true, stdout: JSON.stringify({ jobs: [leg('actions', 'Perform CodeQL Analysis'), leg('python', 'Perform CodeQL Analysis')] }) };
+    };
+    expect(checkCodeql({ repo: 'o/r', sha: SHA, contexts, run }).ok).toBe(true);
+    expect(checkCodeql({ repo: 'o/r', sha: SHA, contexts, run: () => ({ ok: false, stdout: '' }) }).ok).toBe(false);
+  });
+});
+
+describe('the base branch', () => {
+  it('lands only into main', () => {
+    expect(baseProblem('main')).toBeNull();
+    expect(baseProblem('agent/parent')).toMatch(/not main/);
+    expect(baseProblem(undefined)).toMatch(/unknown/);
   });
 });

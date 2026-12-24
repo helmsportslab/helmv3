@@ -41,13 +41,13 @@ describe('Home, Classes and Roster lane', () => {
   });
 
   const classes = css('classes');
-  it('a binder has one definition: its tone fill, its tone ring and the cast, the same for every binder and while pressed (CRH-14, CRH-28)', () => {
+  it('a binder has one definition: the card paper and the card edge, the same for every binder and while pressed (CRH-14, CRH-28; RD-011)', () => {
     // One generation of rules: the binder is defined once, so no older rule can take its ring or its gap away again.
     expect(classes.match(/^\.ch-cl-card \{/gm)).toHaveLength(1);
     expect(classes.match(/^\.ch-cl-deck \{/gm)).toHaveLength(1);
     const binder = rule(classes, '\n.ch-cl-card');
-    expect(binder).toContain('background: var(--ch-cl-t)');
-    expect(binder).toContain('box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb), var(--ch-elevation-cast)');
+    expect(binder).toContain('background: var(--ch-card-bg)');
+    expect(binder).toContain('box-shadow: var(--ch-elevation-card)');
     expect(rule(classes, '\n.ch-cl-deck')).toContain('gap: 12px');
     // Pressed, it scales and keeps its fill: nothing repaints it.
     const pressed = rule(classes, '.ch-cl-card[data-ch-pressed]');

@@ -80,7 +80,7 @@ describe('Practice in waiting mirrors the loaded pages', () => {
   it('the player’s tab: their card, three stops and Open plan, then the week under its heading and their plans', () => {
     const { container } = render(<PlayerPracticeHomeSkeleton />);
     const main = container.querySelector('main.ch-page.ch-prc')!;
-    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-cpv ch-cpv-ply ch-prc-today', 'ch-prc-sec', 'ch-prc-sec']);
+    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-cpv ch-cpv-ply ch-prc-today', 'ch-prc-sec', 'ch-prc-ply__lists']);
     // No keys in a player's head, and no tabs.
     expect(main.querySelector('.ch-prc-h__a, .ch-prc-tabs')).toBeNull();
     expect(classes(main.querySelector('.ch-prc-today')!.children)).toEqual(['art', 'art', 'ch-skel']);
@@ -170,7 +170,9 @@ describe('Practice in waiting mirrors the loaded pages', () => {
   it('a plan’s page, the player’s: Practice and its day, their card, the switch for the width, then their stops', () => {
     const { container } = render(<PlayerPracticePlanSkeleton />);
     const main = container.querySelector('main.ch-page.ch-cpv.ch-cpv-ply')!;
-    expect(classes(main.children)).toEqual(['ch-large-title ch-large-title--skel ch-prc-sk-title', 'ch-large-title ch-prc-sk-desk', 'ctx', 'art', 'ch-prc-sk-desk', 'ch-prc-sk-phone', 'ch-cpv-ply__cols']);
+    // The title and its day share one card (never text without a card).
+    expect(classes(main.querySelector('.ch-cpv-h')!.children)).toEqual(['ch-large-title ch-large-title--skel ch-prc-sk-title', 'ch-large-title ch-prc-sk-desk', 'ctx']);
+    expect(classes(main.children)).toEqual(['ch-cpv-h', 'art', 'ch-prc-sk-desk', 'ch-prc-sk-phone', 'ch-cpv-ply__cols']);
     // On a computer the chosen stop is beside them (PRAC-C31).
     expect(classes(main.querySelector('.ch-cpv-ply__cols')!.children)).toEqual(['art', 'ch-cpv-ply__pane ch-prc-sk-desk']);
     expect(main.querySelectorAll('.ch-cpv-ply__cols > .art > .stop').length).toBeGreaterThan(3);

@@ -3,15 +3,18 @@ import { CH_REPLY_SWIPE_DRIFT_PX, CH_REPLY_SWIPE_PX, replySwipeArmed, replySwipe
 import { rubberBand } from '../sheet-drag';
 
 describe('swipe to reply: the pure rules', () => {
-  it('follows the finger 1:1 to the mark either way, then gives like a rubber band', () => {
+  it('follows the finger 1:1 to the mark, then gives like a rubber band', () => {
     expect(replySwipeOffset(0, rubberBand)).toBe(0);
     expect(replySwipeOffset(30, rubberBand)).toBe(30);
-    expect(replySwipeOffset(-30, rubberBand)).toBe(-30);
     expect(replySwipeOffset(CH_REPLY_SWIPE_PX, rubberBand)).toBe(CH_REPLY_SWIPE_PX);
     const past = replySwipeOffset(CH_REPLY_SWIPE_PX + 100, rubberBand);
     expect(past).toBeGreaterThan(CH_REPLY_SWIPE_PX);
     expect(past).toBeLessThan(CH_REPLY_SWIPE_PX + 100);
-    expect(replySwipeOffset(-(CH_REPLY_SWIPE_PX + 100), rubberBand)).toBe(-past);
+  });
+
+  it('stays in its row on a drag left, which moves the whole thread (MSG-C25)', () => {
+    expect(replySwipeOffset(-40, rubberBand)).toBe(0);
+    expect(replySwipeOffset(-(CH_REPLY_SWIPE_PX + 100), rubberBand)).toBe(0);
   });
 
   it('arms the reply to the right past the mark, the times to the left, and nothing short of it', () => {

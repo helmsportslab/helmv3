@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '../../lib/haptics';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
@@ -79,6 +80,10 @@ export function RunningLate({
   const close = () => {
     if (!busy) onClose();
   };
+  const failed = (t: Parameters<typeof toast>[0]) => {
+    haptic('error');
+    toast(t);
+  };
   const moveRest = async () => {
     const moved = lateBody(draft ? activeBody(draft, variant) : body, index, by, into);
     const next = draft ? withActiveLayout(draft, variant, moved) : moved;
@@ -86,12 +91,13 @@ export function RunningLate({
       chReport(err, { surface: 'practice.run', action: 'practice.moveBlocks', severity: 'high' });
       return { success: false as const, error: 'That didn’t move.' };
     });
-    if (!saved.success) return toast({ tone: 'error', title: saved.error ?? 'That didn’t move.' });
+    if (!saved.success) return failed({ tone: 'error', title: saved.error ?? 'That didn’t move.' });
     const published = await publishPracticePlan({ planId, expectedVersion: saved.version, notify: tell ? 'now' : 'none' }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.run', action: 'practice.republish', severity: 'high' });
       return { success: false as const, error: 'Saved, but players still see the old times.' };
     });
-    if (!published.success) return toast({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+    if (!published.success) return failed({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+    haptic('success');
     onClose();
     router.refresh();
   };
@@ -100,12 +106,14 @@ export function RunningLate({
       chReport(err, { surface: 'practice.run', action: 'practice.moveStart', severity: 'high' });
       return { success: false as const, error: 'Couldn’t move the start. Nothing changed.', code: 'CH-17021' };
     });
-    if (!r.success) return toast({ tone: 'error', code: 'CH-17021', title: r.error });
+    if (!r.success) return failed({ tone: 'error', code: 'CH-17021', title: r.error });
+    haptic('success');
     onClose();
     router.refresh();
   };
   const go = async () => {
     if (busy || preview.moved === 0) return;
+    haptic('press');
     setBusy(true);
     try {
       await (mode === 'start' ? moveStart() : moveRest());

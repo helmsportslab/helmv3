@@ -137,7 +137,7 @@ describe('New Round — hole_invalid on the checkpoint and autosave paths (B5)',
     const holeInvalidIdx = checkpoint.indexOf("result.error === 'hole_invalid'");
     const genericBreakIdx = checkpoint.indexOf("result.error !== 'busy' && result.error !== 'retry'");
     expect(holeInvalidIdx).toBeLessThan(genericBreakIdx);
-    expect(checkpoint.slice(holeInvalidIdx, genericBreakIdx)).toMatch(/return false/);
+    expect(checkpoint.slice(holeInvalidIdx, genericBreakIdx)).toMatch(/return 'refused'/);
   });
 
   it('handleAutoSave surfaces the specific message instead of throwing into the circuit breaker', () => {

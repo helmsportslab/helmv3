@@ -1,4 +1,5 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import '../../../../__tests__/dialog-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -12,6 +13,8 @@ afterEach(cleanup);
 const PLAYER: ChAskData = { ...PREVIEW_ASK_DATA, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' };
 const rows = (focus: NonNullable<ChAskData['focus']>, phone = false) => {
   const { container } = render(<AskHomeA data={{ ...PLAYER, focus }} heroComposer={phone ? undefined : <div />} onAsk={() => undefined} />);
+  // The focus rows are in the sheet the home's line opens (RD-010).
+  fireEvent.click(container.querySelector('.ch-aka-line')!);
   return [...container.querySelectorAll('.ch-aka-cards.is-focus li button')];
 };
 
@@ -30,20 +33,23 @@ describe('Your focus: a dot only where there is a trend', () => {
     }
   });
 
-  it('a line with a trend keeps its dot, in its tone', () => {
-    const [up, warn] = rows([
+  it('a line with a trend keeps its dot, in its tone; the first line leads without one (RD-010)', () => {
+    const [first, up, warn] = rows([
+      { text: 'Irons', ask: 'How are my irons?', trend: 'up' },
       { text: 'Putting', ask: 'How is my putting?', trend: 'up' },
       { text: 'Driving', ask: 'How is my driving?', trend: 'warn' },
     ]);
+    expect(first!.querySelector('i')).toBeNull();
     expect(up!.querySelector('i')!.dataset.tone).toBe('gain');
     expect(warn!.querySelector('i')!.dataset.tone).toBe('loss');
   });
 
   it('mixed lines: only the ones with a trend have a dot', () => {
     const r = rows([
+      { text: 'Irons', ask: 'How are my irons?', trend: 'up' },
       { text: 'Putting', ask: 'How is my putting?', trend: 'up' },
       { text: 'Wedges', ask: null },
     ]);
-    expect(r.map((x) => !!x.querySelector('i'))).toEqual([true, false]);
+    expect(r.map((x) => !!x.querySelector('i'))).toEqual([false, true, false]);
   });
 });
