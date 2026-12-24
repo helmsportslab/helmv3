@@ -25,10 +25,14 @@ function decls(file: string): Decl[] {
 }
 
 describe('no gradient-filled type (#2917)', () => {
-  it('no Clubhouse stylesheet clips a background to text', () => {
+  // One exception, the owner's pick (RD-010, 23 Dec 2026): the light passing over Ask's thinking words. The type is solid
+  // ink when it stands still.
+  const SHIMMER = 'coachhelm-ask-a.css: .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t';
+
+  it('no Clubhouse stylesheet clips a background to text, bar Ask’s thinking words', () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith('.css'));
     const hits = files.flatMap((f) => decls(f).filter((d) => /background-clip$/.test(d.prop) && d.value === 'text').map((d) => `${f}: ${d.sel}`));
-    expect(hits).toEqual([]);
+    expect(hits.filter((h) => h !== SHIMMER)).toEqual([]);
   });
 
   it('the big zone figure is solid ink', () => {
