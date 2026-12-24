@@ -114,7 +114,8 @@ export function HubDocs({ p }: { p: HubNextProps }) {
           e.preventDefault();
           setOver(false);
           const files = [...e.dataTransfer.files];
-          if (files.length) p.onUpload(files);
+          // A batch in flight takes no second one, as the Add files button does: the write gate would drop it without a word.
+          if (files.length && !p.uploading) p.onUpload(files);
         },
       }
     : {};

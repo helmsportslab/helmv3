@@ -522,6 +522,8 @@ describe('Team Hub · player', () => {
     expect(said('ann')).toContain('Nothing posted yet');
     expect(said('docs')).toContain('No files yet');
     expect(document.querySelector('.ch-sl-failed')).toBeNull();
+    // A player adds no events, so is not told to.
+    expect(said('week')).not.toContain('Events you add');
     // A coach's empty tiles say who fills them, and offer the create where there is one.
     cleanup();
     show(PREVIEW_HUB_COACH_EMPTY);

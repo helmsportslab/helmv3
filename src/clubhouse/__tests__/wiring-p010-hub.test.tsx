@@ -532,6 +532,20 @@ describe('Documents takes what Fairway’s Documents takes', () => {
     expect(screen.getByText('Film.mov is too large')).toBeTruthy();
   });
 
+  it('a drop while a batch is still uploading is not taken, so no file is dropped without a word', async () => {
+    let finish: () => void = () => {};
+    const w = writes();
+    (w.uploadDocument as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise((done) => (finish = () => done({ ok: true }))));
+    show(PREVIEW_HUB_COACH, w, 'docs');
+    const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' });
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [pdf('First.pdf')] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(w.uploadDocument).toHaveBeenCalledTimes(1));
+    fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [pdf('Second.pdf')] } });
+    expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
+    finish();
+  });
+
   it('nothing sendable sends nothing', async () => {
     const w = show(PREVIEW_HUB_COACH, writes(), 'docs');
     fireEvent.drop(screen.getByTestId('hub-docs'), { dataTransfer: { files: [new File(['x'], 'a.exe', { type: 'application/x-msdownload' })] } });

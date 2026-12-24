@@ -93,6 +93,7 @@ function FilesLeft({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
  * read returns, and who has is the rest of the roster only when the post went to all of it and the count agrees.
  */
 function Readers({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
+  if (a.recipients <= 0) return null;
   if (!a.needAck)
     return (
       <aside className="ch-ws-section" aria-label="Who it went to">
@@ -103,7 +104,6 @@ function Readers({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
         </div>
       </aside>
     );
-  if (a.recipients <= 0) return null;
   const waiting = a.notAcked ?? [];
   const out = new Set(waiting);
   const roster = p.data.players;

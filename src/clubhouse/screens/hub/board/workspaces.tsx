@@ -101,7 +101,7 @@ export function RoundsWorkspace({ data, covered }: { data: ChTeamHub; covered: b
       </div>
     );
   }
-  const more = roundsMore(rounds.total, rounds.rows.length);
+  const more = roundsMore(rounds.total, rounds.rows.length, coach);
   return (
     <div className="ch-hn-stack">
       <p className="ch-ws-lead">{roundsHead(rounds.total, coach)}</p>
@@ -112,10 +112,10 @@ export function RoundsWorkspace({ data, covered }: { data: ChTeamHub; covered: b
           </li>
         ))}
       </ul>
-      {coach && all ? (
+      {all ? (
         <p className="ch-ws-foot">
           <Link data-ctl="CTL-P010-117" href={all} className="ch-ws-more">
-            Open Team rounds
+            {coach ? 'Open Team rounds' : 'Open Rounds'}
           </Link>
           {more ? <span className="ch-num">{more}</span> : null}
         </p>
@@ -210,7 +210,7 @@ export function WeekWorkspace({ p }: { p: HubNextProps }) {
       ) : (
         <div className="ch-ws-empty">
           <b>{EMPTY_COPY.noEvents('this week')}</b>
-          <span>Events you add in Calendar show up here.</span>
+          {coach ? <span>Events you add in Calendar show up here.</span> : null}
         </div>
       )}
       {busy.length && free.length ? <p className="ch-ws-note">{`${free.map((d) => d.weekday).join(', ')}: ${EMPTY_COPY.noEvents().toLowerCase()}`}</p> : null}
