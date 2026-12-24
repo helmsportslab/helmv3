@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, ChevronDown, ChevronLeft, CircleCheck, FileText, Megaphone, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
@@ -33,15 +33,28 @@ function AnnouncementsWait({ slow }: { slow: boolean }) {
   );
 }
 
+/** Folded open, the newest three; each press of "earlier announcements" shows this many more in the same list (MSG-C18). */
+const FIRST = 3;
+const MORE = 20;
+
 /**
  * The team's announcements, folded under the conversations (owner, 2026-10-16: messages first, announcements folded).
  * One row says how many there are, the newest title and how many wait on your acknowledgement; it opens to the newest
- * three. Search, or an open announcement, unfolds it.
+ * three, and the earlier ones follow in the same list, newest first. Search, or an open announcement, unfolds it.
  */
 export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string }) {
   const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(FIRST);
+  const card = useRef<HTMLDivElement | null>(null);
+  // The first row a press of "earlier" added: focus lands there, since the button it was on moves down or leaves.
+  const landOn = useRef<number | null>(null);
+  useEffect(() => {
+    const at = landOn.current;
+    landOn.current = null;
+    if (at !== null) card.current?.querySelectorAll<HTMLElement>('.ch-ms-row')[at]?.focus();
+  }, [limit]);
   const s = q.trim().toLowerCase();
-  const list = api.announcements.filter((a) => !s || a.title.toLowerCase().includes(s) || a.body.toLowerCase().includes(s)).slice(0, s ? 20 : 3);
+  const list = api.announcements.filter((a) => !s || a.title.toLowerCase().includes(s) || a.body.toLowerCase().includes(s)).slice(0, s ? MORE : limit);
   if (api.annError) {
     return (
       <section className="ch-ms-sec is-ann" aria-label="Announcements">
@@ -64,6 +77,7 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
         onClick={() => {
           haptic('select');
           setOpen(!shown);
+          setLimit(FIRST);
         }}
       >
         {/* The section's own face: always the megaphone in the announcement coin, round like every face in the list.
@@ -88,7 +102,7 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
       </button>
       {shown && (
         <div className="ch-ms-fold__body">
-          <div className="ch-ms-sec__card">
+          <div ref={card} className="ch-ms-sec__card">
             {list.map((a) => {
               const mine = needsMyAck(a, api.viewer.role);
               return (
@@ -125,7 +139,16 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
             })}
           </div>
           {more > 0 && (
-            <button data-ctl="CTL-P007-020" type="button" className="ch-ms-more" onClick={() => api.selectAnn(api.announcements[list.length]!.id)}>
+            <button data-ctl="CTL-P007-020"
+              type="button"
+              className="ch-ms-more"
+              onClick={() => {
+                chTrail('messages earlier announcements');
+                landOn.current = list.length;
+                setOpen(true);
+                setLimit(limit + MORE);
+              }}
+            >
               {more} earlier {pluralWord(more, 'announcement')}
             </button>
           )}

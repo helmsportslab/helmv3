@@ -500,7 +500,8 @@ export interface ChSettingsWrites {
   savePhilosophy: (id: string | null, patch: Partial<CoachPhilosophy>) => Promise<ChResult<{ id: string }>>;
   /** Deletes the account, or answers `soleCoachOf` with nothing removed when a team would be left with no coach; `anyway` is the answer to that. */
   deleteAccount: (anyway?: boolean) => Promise<ChResult & { soleCoachOf?: SoleCoachTeam[] }>;
-  signOut: () => Promise<void>;
+  /** False: they stayed signed in to keep what has not sent. */
+  signOut: () => Promise<boolean | void>;
   /** After a successful delete: clear this device's session and caches, then leave. */
   cleanupAfterDelete: () => Promise<void>;
   /** After a save that changes what the server renders (names, team). */

@@ -536,22 +536,9 @@ export async function requestPushPermission(): Promise<'granted' | 'denied'> {
 
 
 /**
- * Clear delivered notifications from Notification Center.
- *
- * ⚠️ This does NOT clear the app icon badge, despite the name it shipped under.
- * Capacitor v8's push-notifications plugin exposes no way to write the badge
- * — `badge` is read-only on an incoming notification — and neither
- * local-notifications nor any installed plugin can set it either.
- * `removeAllDeliveredNotifications()` empties the notification list and leaves
- * the red number on the icon exactly where it was.
- *
- * The working path is server-side: APNs sets the badge, so send a push with an
- * accurate absolute `badge` (0 to clear). `send-apns-push` now forwards that
- * value through and omits the key entirely when unspecified, so a caller can
- * drive the badge from the real unread count in `notification-badge-context`
- * rather than the old hardcoded 1.
- *
- * To clear it locally instead, add `@capacitor/badge` and call it from here.
+ * Clear delivered notifications from Notification Center, and the number on the app icon with them: the plugin's iOS side
+ * sets it to 0 in the same call. The number itself comes with each push (`readAppIconNumber`); no installed plugin can set
+ * any other number from inside the app.
  */
 export async function clearDeliveredNotifications(): Promise<void> {
   if (!isNativeApp()) return;

@@ -14,9 +14,10 @@ import '../styles/hub.css';
  * from resolveClubhouseTeam; a player's reads are that player's own
  * (getPlayerHubSummaryData checks the pair), a coach's are the team's.
  * `task` (a notification's `?task=<id>`) scrolls that task's row into view once;
- * `trip` (Calendar's View itinerary, `?tab=travel&trip=<id>`) does the same for that trip.
+ * `trip` (Calendar's View itinerary, `?tab=travel&trip=<id>`) does the same for that trip, and `post` (a new
+ * announcement's notification, `?tab=ann&post=<id>`) for that post.
  */
-export async function ClubhouseHubRoute({ tab, task, trip }: { tab?: string; task?: string; trip?: string }) {
+export async function ClubhouseHubRoute({ tab, task, trip, post }: { tab?: string; task?: string; trip?: string; post?: string }) {
   const session = await getGolfSessionProfile();
   if (!session) return null;
   const team = await resolveClubhouseTeam(session);
@@ -27,7 +28,8 @@ export async function ClubhouseHubRoute({ tab, task, trip }: { tab?: string; tas
     ([session.player?.first_name, session.player?.last_name].filter(Boolean).join(' ') || 'You');
   const focusTask = task && /^[\w-]{1,64}$/.test(task) ? task : null;
   const focusTrip = trip && /^[\w-]{1,64}$/.test(trip) ? trip : null;
-  return <TeamHub data={data} initialTab={parseHubTab(tab, team.role)} viewerName={viewerName} focusTask={focusTask} focusTrip={focusTrip} />;
+  const focusPost = post && /^[\w-]{1,64}$/.test(post) ? post : null;
+  return <TeamHub data={data} initialTab={parseHubTab(tab, team.role)} viewerName={viewerName} focusTask={focusTask} focusTrip={focusTrip} focusPost={focusPost} />;
 }
 
 /** CH-10309: no team yet. Exported for the preview (GAP-S-29). */
