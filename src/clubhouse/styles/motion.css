@@ -32,6 +32,14 @@
   }
 }
 
+/* A drawer a tap opens from the leading edge (Ask's chat history), on `transform` like its exit (lib/dialog-lifetime.ts),
+   so closing it half open starts from half open (CH-C13). `translate` is the drag's own (lib/sheet-drag.ts). */
+@keyframes ch-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
 /* A countdown that is a real clock (Ask's Undo window): the ring drains over the time left. Its length is the ring's own
    dash length, `--ch-drain` (100 for a pathLength of 100). */
 @keyframes ch-drain {

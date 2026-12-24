@@ -50,6 +50,7 @@ export function NoticeTile({
   ackPending,
   onAck,
   onCompose,
+  onFocusPost,
 }: {
   anns: ChHubAnnouncement[];
   error: boolean;
@@ -62,6 +63,8 @@ export function NoticeTile({
   ackPending: (a: ChHubAnnouncement) => boolean;
   onAck: (a: ChHubAnnouncement) => Promise<ServerResult>;
   onCompose?: () => void;
+  /** Announcements opens on the post the tile shows, which can be an earlier one still waiting on this player. */
+  onFocusPost?: (id: string) => void;
 }) {
   const coach = role === 'coach';
   const { first } = useBoardArrival();
@@ -95,7 +98,7 @@ export function NoticeTile({
   const mine = !coach && acked && !a.acked ? 1 : 0;
   const title = noticeTitle(a);
   return (
-    <Tile index={4} tab="ann" title={title} open={open} className="ch-sl-notice" label={`${title}: ${a.title}`}>
+    <Tile index={4} tab="ann" title={title} open={(tab, el) => { onFocusPost?.(a.id); open(tab, el); }} className="ch-sl-notice" label={`${title}: ${a.title}`}>
       <p className="ch-sl-notice__title">{a.title}</p>
       <p className="ch-sl-notice__by">{[a.by, a.when].filter(Boolean).join(' · ')}</p>
       {/* The totals are a coach's (a player's read has none: both are zero), so a player's tile never says "0 of 0 acknowledged". */}

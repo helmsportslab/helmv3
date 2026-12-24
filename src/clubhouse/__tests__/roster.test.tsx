@@ -513,7 +513,7 @@ describe('Roster · availability (injured, away)', () => {
     wrap(PREVIEW_ROSTER_AVAILABILITY);
     await user.click(screen.getByRole('button', { name: 'Export' }));
     const lines = (await blob!.text()).split('\n');
-    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round,Handicap');
+    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round (last 10 rounds),Handicap');
     expect(lines.find((l) => l.startsWith('"Ava Lindqvist"'))).toMatch(/^"Ava Lindqvist","Junior","active","Injured","19"/);
     expect(lines.find((l) => l.startsWith('"Luca Ferraro"'))).toContain('"active","Away","2"');
     expect(lines.find((l) => l.startsWith('"Theo Marchetti"'))).toContain('"active","Available","24"');
@@ -614,9 +614,11 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: { id: 'c1' }, player: null } as never);
     vi.mocked(resolveClubhouseTeam).mockResolvedValue({ role: 'coach', teamId: 't1', coachId: 'c1' });
     tables.current = { golf_teams: { data: { name: 'Varsity', join_code: 'X', season: null } }, golf_team_members: { data: [] } };
-    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ data: ChRoster }>;
-    expect(el.type).toBe(Roster);
-    expect(el.props.data.teamName).toBe('Varsity');
+    // Beside it, the question about a new player's coming events (CH-3503).
+    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ children: [React.ReactElement<{ data: ChRoster }>, React.ReactElement] }>;
+    const [roster] = el.props.children;
+    expect(roster.type).toBe(Roster);
+    expect(roster.props.data.teamName).toBe('Varsity');
   });
 
   it("30802 the loader reads this team's members and this coach's notes only, and never asks for pending or removed members", async () => {
@@ -666,8 +668,9 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     const self = fileURLToPath(import.meta.url);
     const catalog = readFileSync(resolve(dirname(self), '../../../docs/clubhouse/catalog/roster.md'), 'utf8');
     // The player's roster (CH-3210, CH-3211, CH-3307, CH-3308) is tested in its own file, and so are inviting by email (CH-3080,
-    // CH-3180) and the roster limit (F-05: CH-3081, CH-3082, CH-3283).
-    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx')]
+    // CH-3180) and the roster limit (F-05: CH-3081, CH-3082, CH-3283)
+    // and a new player's coming events (CH-3012, CH-3503).
+    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx'), resolve(dirname(self), '../screens/roster/__tests__/new-player-events.test.tsx')]
       .flatMap((file) => readFileSync(file, 'utf8').split('\n'))
       .filter((line) => /^\s*(it|describe)\(/.test(line))
       .join('\n');
@@ -1094,7 +1097,7 @@ describe('Roster · data truth', () => {
     // 21:00 Eastern on 14 Oct is 01:00 UTC on the 15th: the last round was on the 7th, so 7 team-local days.
     const now = new Date('2026-10-15T01:00:00Z');
     const quiet = summary({ lastRoundDate: '2026-10-07' });
-    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No rounds in 7 days' });
+    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No scoring round in 7 days' });
     // Six days is not quiet.
     expect(attentionFor(summary({ lastRoundDate: '2026-10-08' }), now, 'available', NY)).toBeNull();
     // A day earlier it is 6 team-local days.

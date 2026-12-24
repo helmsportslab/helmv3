@@ -75,7 +75,7 @@ export function subjectOf(read: Pick<LifecycleReadRow, 'evidence' | 'title'>): s
  * 'worse' when the player is on the wrong side of the read's benchmark,
  * 'better' when on the right side, null when level or unknown. Tee strategy
  * carries its direction in the signature (laggy = driver costs, sharp =
- * driver performs); its headline value is not a benchmark gap.
+ * driver gains), the verdict the generator reached on like holes.
  */
 export function directionOf(read: Pick<LifecycleReadRow, 'insight_type' | 'signature' | 'evidence'>): 'worse' | 'better' | null {
   if (read.insight_type === 'tee_strategy') {
@@ -192,13 +192,15 @@ export function pairReads(reads: readonly LifecycleReadRow[], link: StrategyLink
     link.penalties_after_driver >= STRATEGY_LINK_MIN &&
     link.penalties_after_driver / link.penalties >= STRATEGY_LINK_MIN_SHARE;
   if (tee && penalty && linked && !conflicts.has(tee.id) && !conflicts.has(penalty.id)) {
-    // Driver's gain a round is not measured on main (the tee-strategy read
-    // compares fairway %); a later family may stamp it on the detail. The
-    // penalty cost is the read's own strokes estimate when it has one.
+    // Driver's gain a round comes off the tee-strategy read. Where that gain
+    // already has the penalties after the tee shot taken off it, it is the net;
+    // subtracting the penalty read's cost would charge them twice.
     const gain = strokesOf(tee.evidence?.detail?.driver_strokes_gained_per_round);
     const costRaw = strokesOf(penalty.evidence?.strokes_impact);
     const cost = costRaw !== null && costRaw !== 0 ? Math.abs(costRaw) : null;
-    const net = gain !== null && cost !== null ? Math.round((gain - cost) * 100) / 100 : null;
+    const alreadyNet = tee.evidence?.detail?.penalties_included === true;
+    const rawNet = gain === null ? null : alreadyNet ? gain : cost === null ? null : gain - cost;
+    const net = rawNet === null ? null : Math.round(rawNet * 100) / 100;
     const resolution: ConflictRecord['resolution'] =
       net === null ? 'net_unknown' : net >= 0 ? 'net_favours_driver' : 'net_favours_layback';
     const base = {

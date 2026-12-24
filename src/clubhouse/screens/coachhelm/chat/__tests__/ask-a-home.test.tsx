@@ -52,7 +52,8 @@ describe('the open screen: the helm, the greeting and one line', () => {
       fireEvent.click(rows[i]!);
       expect(onAsk).toHaveBeenLastCalledWith(finding.ask);
     }
-    expect(haptic).toHaveBeenCalledWith('select');
+    // Opening a sheet and picking its question are silent (RD-010, haptics).
+    expect(haptic).not.toHaveBeenCalled();
   });
 
   it('a line with no question of its own asks about its headline, so no line is dead', () => {
@@ -164,13 +165,17 @@ describe('option A home for a player: only their own data', () => {
   });
 
   it('leads with their focus; the sheet has each line as a question, the week’s word and who reads it', () => {
-    const { onAsk } = home(hostile);
+    const { onAsk, text } = home(hostile);
     expect(line().textContent).toBe('Your focus: Approach from 125 to 150');
     const open = sheet();
-    expect(open.textContent).toContain('Only you and your coaches see this.');
     expect(open.textContent).toContain('Plenty left');
+    // Read while it is open: the sheet empties once a question is picked.
+    const said = open.textContent ?? '';
     fireEvent.click(within(open).getByRole('button', { name: 'Approach from 125 to 150' }));
     expect(onAsk).toHaveBeenCalledWith('How is my approach from 125 to 150 doing?');
+    // CH-C22: a player's chat is kept nowhere and no coach can open it, so neither the page nor the sheet says either.
+    expect(said).toContain('This chat isn’t saved');
+    expect(`${text()} ${said}`).not.toMatch(/coaches see this|your program/);
   });
 
   it('out of the week’s Ask: the line says so, the sheet leads with the card, and no line offers a question', () => {

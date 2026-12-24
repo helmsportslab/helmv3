@@ -993,10 +993,12 @@ body.keyboard-open .ch-ask-hist.is-drawer {
     font-size: max(16px, calc(16 * var(--ch-type-k)));
   }
   /* On the phone the picker is a compact list docked above the composer, sized to what the keyboard leaves: about four
-     and a half rows, so the cut row says it scrolls, and never taller than two fifths of the space above the keyboard
-     (an iPhone SE keeps its thread and its top bar in view). */
+     and a half rows, so the cut row says it scrolls, and about two fifths of the space above the keyboard (an iPhone SE
+     keeps its thread and its top bar in view), but always the heading and three whole names (EAR-C19). Only the room
+     itself, measured to the edge that would cut the list off, may make it shorter. */
   .ch-ask-cmp.is-phone .ch-ask-pick__list {
-    max-height: min(212px, calc((100dvh - var(--keyboard-height, 0px)) * 0.4), var(--ch-ask-pick-room, 212px));
+    --ch-ask-pick-three: calc(3 * 44px + 20px + 18 * var(--ch-type-k));
+    max-height: min(212px, max(var(--ch-ask-pick-three), calc((100dvh - var(--keyboard-height, 0px)) * 0.4)), var(--ch-ask-pick-room, 212px));
     padding: 4px 6px;
   }
   .ch-ask-cmp.is-phone .ch-ask-pick__row {
@@ -1275,13 +1277,13 @@ html:not([data-fw-theme='dark']) .ch-ask {
 }
 /* S-ASKD.pane: the chat narrows beside the plan, so nothing sits under it. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-root:has(> .ch-cpv-full) .ch-ask-body {
+  .ch-root:has(> .ch-cpv-full[data-open]) .ch-ask-body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ch-root:has(> .ch-cpv-full) .ch-ask-body > :not(.ch-ask-main) {
+  .ch-root:has(> .ch-cpv-full[data-open]) .ch-ask-body > :not(.ch-ask-main) {
     display: none;
   }
-  .ch-root:has(> .ch-cpv-full) .ch-ask-main {
+  .ch-root:has(> .ch-cpv-full[data-open]) .ch-ask-main {
     margin-right: max(380px, min(452px, 45vw));
   }
 }

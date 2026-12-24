@@ -63,6 +63,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HelmHapticsPlugin())
         bridge?.registerPluginInstance(HelmAppearancePlugin())
+        bridge?.registerPluginInstance(HelmOpenRoundPlugin())
         bridge?.registerPluginInstance(HelmLaunchPlugin())
 
         // Native edge-swipe back/forward through the web history, like any
@@ -524,5 +525,55 @@ public class HelmAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             window.overrideUserInterfaceStyle = style
             call.resolve()
         }
+    }
+}
+
+/// APP-C04: which round and hole were open, so the bundled offline page (public/offline.html) can say the round is saved
+/// and go back to it. That page loads from the app's own local address and can't read the site's storage; this is the
+/// one place both can reach. Kept in UserDefaults on this phone only: a round id, a course name and a hole number, no
+/// scores. Read as nothing after a day. Web bridge: src/lib/native/open-round.ts.
+@objc(HelmOpenRoundPlugin)
+public class HelmOpenRoundPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HelmOpenRoundPlugin"
+    public let jsName = "HelmOpenRound"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "remember", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise)
+    ]
+
+    private static let key = "HelmOpenRound"
+    private static let keepFor: TimeInterval = 24 * 60 * 60
+
+    @objc func remember(_ call: CAPPluginCall) {
+        guard let hole = call.getInt("hole"), (1...18).contains(hole) else {
+            call.reject("hole must be 1 to 18")
+            return
+        }
+        var round: [String: Any] = ["hole": hole, "savedAt": Date().timeIntervalSince1970]
+        if let course = call.getString("course") { round["course"] = String(course.prefix(120)) }
+        if let roundId = call.getString("roundId") { round["roundId"] = roundId }
+        UserDefaults.standard.set(round, forKey: Self.key)
+        call.resolve()
+    }
+
+    @objc func read(_ call: CAPPluginCall) {
+        guard let round = UserDefaults.standard.dictionary(forKey: Self.key),
+              let hole = round["hole"] as? Int,
+              let savedAt = round["savedAt"] as? Double,
+              Date().timeIntervalSince1970 - savedAt < Self.keepFor else {
+            UserDefaults.standard.removeObject(forKey: Self.key)
+            call.resolve([:])
+            return
+        }
+        var result: [String: Any] = ["hole": hole]
+        if let course = round["course"] as? String { result["course"] = course }
+        if let roundId = round["roundId"] as? String { result["roundId"] = roundId }
+        call.resolve(result)
+    }
+
+    @objc func forget(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: Self.key)
+        call.resolve()
     }
 }

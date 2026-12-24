@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChPracticeUpNext } from '../../data/practice-home-shape';
-import { formatWith } from '../../lib/dates';
+import { formatClock } from '../../lib/dates';
+import { useChClock } from '../../lib/use-clock';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { currentBlockIndex, groupSentence, runLength, runPhase, runRows } from './PlanRun';
@@ -23,6 +24,7 @@ export function OnNowCard({ up, fallback }: { up: ChPracticeUpNext & { run: NonN
   const { body, zone, serverNow } = up.run;
   const start = new Date(up.run.start);
   const [now, setNow] = useState(serverNow);
+  const reads = useChClock();
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const seen = () => {
@@ -41,7 +43,7 @@ export function OnNowCard({ up, fallback }: { up: ChPracticeUpNext & { run: NonN
   const phase = runPhase(now, start, total);
   if (phase !== 'before' && phase !== 'live') return <>{fallback}</>;
 
-  const clock = (d: Date) => formatWith(d, { hour: 'numeric', minute: '2-digit', timeZone: zone });
+  const clock = (d: Date) => formatClock(d, zone, reads);
   const bare = (d: Date) => clock(d).replace(/\s?[AP]M$/, '');
   const end = new Date(start.getTime() + total * 60_000);
   const index = currentBlockIndex(body, start, now);

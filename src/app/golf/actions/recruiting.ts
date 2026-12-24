@@ -7,6 +7,7 @@
  * players can't see this table.
  */
 
+import { anyObjectionableLanguage, hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
@@ -98,6 +99,8 @@ const MIN_HS_CLASS = 2020;
 const MAX_HS_CLASS = 2040;
 
 function validateRecruitInput(input: Partial<RecruitInput>): string | null {
+  // Every coach on the staff reads a prospect's row. Notes are checked by each caller: an edit's hold the old ones too.
+  if (anyObjectionableLanguage([input.first_name, input.last_name, input.hometown, input.next_step_label])) return OBJECTIONABLE_LANGUAGE_MESSAGE;
   if (input.first_name !== undefined) {
     const trimmed = input.first_name.trim();
     if (!trimmed) return 'First name cannot be empty';
@@ -245,7 +248,7 @@ async function createRecruitImpl(
   if (!input.first_name?.trim()) {
     return { success: false, error: 'First name is required' };
   }
-  const validationError = validateRecruitInput(input);
+  const validationError = validateRecruitInput(input) ?? (hasObjectionableLanguage(input.notes) ? OBJECTIONABLE_LANGUAGE_MESSAGE : null);
   if (validationError) return { success: false, error: validationError };
   const requestId = opts?.requestId;
   if (requestId !== undefined && !UUID_RE.test(requestId)) {
@@ -390,6 +393,12 @@ function sameValue(key: string, a: unknown, b: unknown): boolean {
   return clean(a) === clean(b);
 }
 
+/** The lines a save adds to the notes: a new note goes on top of the old ones, and the whole text is sent. */
+function addedLines(notes: string, stored: string | null): string {
+  const kept = new Set((stored ?? '').split('\n').map((line) => line.trim()));
+  return notes.split('\n').filter((line) => !kept.has(line.trim())).join('\n');
+}
+
 /** Reads again this many times when the prospect keeps changing between the read and the write. */
 const CLASH_READS = 3;
 
@@ -458,7 +467,7 @@ async function updateRecruitFrom(
 
 /**
  * `opts.was` is what each field in `updates` held when the caller read the prospect. With it, a field somebody else has
- * changed since is reported in `data.clash` and nothing is written; without it (a stage picked, a CoachHelm change, each
+ * changed since is reported in `data.clash` and nothing is written; without it (a stage picked:
  * one field the coach just chose) the update writes as it always has.
  */
 async function updateRecruitImpl(
@@ -473,6 +482,27 @@ async function updateRecruitImpl(
   try {
     const ctx = await resolveCoachAndTeam();
     if (!ctx.ok) return { success: false, error: ctx.error };
+
+    // The language check reads only what this save adds to the notes, against the stored ones (never the caller's `was`),
+    // so an old line it doesn't accept can't stop every note after it. Read only when the whole text trips it.
+    if (updates.notes && hasObjectionableLanguage(updates.notes)) {
+      const { data: stored, error: storedError } = await ctx.supabase
+        .from('golf_recruits')
+        .select('notes')
+        .eq('id', id)
+        .eq('team_id', ctx.teamId)
+        .maybeSingle();
+      if (storedError) {
+        await logServerError(`updateRecruit notes read failed: ${storedError.message}`, {
+          action: 'recruiting.updateRecruit',
+          featureArea: 'recruiting',
+          extra: { code: storedError.code, id },
+        });
+        return { success: false, error: 'Failed to update recruit' };
+      }
+      if (!stored) return { success: false, error: 'Recruit not found' };
+      if (hasObjectionableLanguage(addedLines(updates.notes, stored.notes))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    }
 
     const patch = recruitPatch(updates);
     if (opts?.was) return await updateRecruitFrom(ctx.supabase, { id, teamId: ctx.teamId }, patch, opts.was);

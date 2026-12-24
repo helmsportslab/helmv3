@@ -114,6 +114,11 @@ export interface TurnDeps {
   clientTurnId: string;
   describeError: (error: unknown) => { message: string; action: ChatErrorAction; kind?: ChatErrorKind };
   checkGrounding?: GroundingCheck;
+  /**
+   * What was said before in a chat that is not stored (`earlier-words.ts`): the browser's own copy, so it stands in the person's
+   * message as text they sent, apart from the app's note, and backs no figure. Left out where the server has the thread.
+   */
+  earlier?: string | null;
   /** Parts to send before anything else (the player's allowance). Not stored. */
   preface?: WireDataPart[];
   /** Bookkeeping after the turn is stored: cost, logs. Its failure never costs the coach the answer. */
@@ -693,7 +698,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   // The turn being tried again is never replayed, so it is not something missing.
   const missing = loaded.rows.some((r) => r.client_turn_id !== deps.clientTurnId && !shown.rows.includes(r));
   const note = [deps.turnNote?.trim(), tapped?.line, missing ? LEFT_OUT_TURNS_NOTE : null].filter(Boolean).join('\n');
-  const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
+  const opening = [note ? appNote(note) : null, deps.earlier].flatMap((said) => (said ? [{ type: 'text' as const, text: said }] : []));
+  const userMessage: ModelMessage = opening.length > 0 ? { role: 'user', content: [...declined, ...opening, words] } : bareQuestion;
   const history = buildHistory(shown, { withoutTurn: deps.clientTurnId, who: deps.toolContext.who });
   // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.

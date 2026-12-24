@@ -9,6 +9,7 @@ import { AskCount } from './parts/AskCount';
 import { HomeSheet, SHEET_WIDTH } from './HomeSheet';
 import { homeLine, type ChAskHomeLine } from './home-a';
 import { zoneHour } from './zone-hour';
+import { useChClockText } from '../../../lib/use-clock';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 
 /**
@@ -20,6 +21,7 @@ import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
  * digest, the roster or the chats, so nothing about a teammate can be drawn here.
  */
 export function AskHomeA({ data, onAsk, heroComposer, offline = false, paused }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode; offline?: boolean; /** A player is out of this week's Ask: the card that says so, shown in the line's sheet. */ paused?: ReactNode }) {
+  const clockText = useChClockText();
   // On a desk the composer sits in the page.
   const desk = heroComposer !== undefined;
   const player = data.role === 'player';
@@ -58,7 +60,7 @@ export function AskHomeA({ data, onAsk, heroComposer, offline = false, paused }:
       )}
 
       {/* Opening a sheet is silent (RD-010, haptics): no tick on the line. */}
-      <HomeLine line={line} onOpen={() => setOpen(true)} />
+      <HomeLine line={line.id === 'quiet' ? { ...line, text: clockText(line.text) } : line} onOpen={() => setOpen(true)} />
       {line.opens && <HomeSheet open={open} onClose={() => setOpen(false)} data={data} opens={line.opens} onAsk={onAsk} outCard={paused} />}
     </div>
   );

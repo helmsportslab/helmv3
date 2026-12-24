@@ -248,8 +248,12 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
     private readonly idFactory?: () => string,
   ) {}
 
+  // A jsonb column is compared by its contents: PostgREST casts the text sent to jsonb.
   eq(col: string, value: unknown): this {
-    this.filters.push((row) => row[col] === value);
+    this.filters.push((row) => {
+      const held = row[col];
+      return held !== null && typeof held === 'object' && typeof value === 'string' ? JSON.stringify(held) === value : held === value;
+    });
     return this;
   }
   in(col: string, values: unknown[]): this {
@@ -263,6 +267,11 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
   // `.lt(col, v)` on an update or delete (the Ask digest cron's sweep and 30-day prune). Compared as the read builder compares.
   lt(col: string, value: unknown): this {
     this.filters.push((row) => (row[col] as never) < (value as never));
+    return this;
+  }
+  // `.lte(col, v)` on an update (the bell reads a chat's rows up to the line that was read).
+  lte(col: string, value: unknown): this {
+    this.filters.push((row) => (row[col] as never) <= (value as never));
     return this;
   }
   // `.not(col, 'in', '(1,2,3)')` — the shape savePartialRound's orphan trim

@@ -7,6 +7,7 @@ import { haptic } from '../../../lib/haptics';
 import { Icon } from '../../../ui/Icon';
 import { whenLabel } from './HistoryA';
 import { chatToResume, homeStarters } from './home-a';
+import { useChClock } from '../../../lib/use-clock';
 
 /** The rise's place in line: each row follows the one above it. */
 const at = (i: number) => ({ ['--ch-ak-i' as string]: i }) as CSSProperties;
@@ -18,6 +19,7 @@ const at = (i: number) => ({ ['--ch-ak-i' as string]: i }) as CSSProperties;
  */
 export function AskQuestions({ data, phone, scopeLine, onSettings, onAsk, recent, onOpenChat }: { data: ChAskData; phone: boolean; scopeLine: string; /** Opens Chat settings from the scope line; none: it is plain words. */ onSettings?: () => void; onAsk: (text: string) => void; recent?: readonly ChAskConversation[]; onOpenChat?: (id: string) => void }) {
   const starters = homeStarters(data);
+  const clock = useChClock();
   // "Finley University · this season": the name carries the weight, the season follows it.
   const [who, ...span] = scopeLine.split(' · ');
   const reading = (
@@ -60,7 +62,7 @@ export function AskQuestions({ data, phone, scopeLine, onSettings, onAsk, recent
               type="button"
               className="is-resume"
               data-ch-code="CH-13820"
-              aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone)}`}
+              aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone, clock)}`}
               onClick={() => {
                 haptic('select');
                 onOpenChat?.(resume.id);
@@ -68,7 +70,7 @@ export function AskQuestions({ data, phone, scopeLine, onSettings, onAsk, recent
             >
               <Icon icon={History} size={16} />
               <b>{resume.title}</b>
-              <small>{whenLabel(resume.updatedAt, data.nowIso, data.timezone)}</small>
+              <small>{whenLabel(resume.updatedAt, data.nowIso, data.timezone, clock)}</small>
             </button>
           </li>
         )}

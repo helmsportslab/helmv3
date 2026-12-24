@@ -20,8 +20,6 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
 const SELECTED_PAINTS: Record<string, number> = {
   'styles/calendar.css': 3,
   'styles/classes.css': 5,
-  // The picked drawing washes the chosen row of Ask's picker sheets (RD-010): a list choice, not a toggle.
-  'styles/coachhelm-ask-a.css': 1,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 2,

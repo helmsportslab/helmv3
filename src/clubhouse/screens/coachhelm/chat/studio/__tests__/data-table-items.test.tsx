@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AskTable } from '../../../../../data/coachhelm-chat-thread';
+import { ChClockProvider } from '../../../../../lib/use-clock';
 import { DataTable, itemsOf, rangeOf, stateTone } from '../table';
 
 /**
@@ -113,5 +114,18 @@ describe('a grid of figures, or a label and its value, stays a table', () => {
     render(<DataTable table={standings} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
+  });
+});
+
+describe('the times in an answer follow the clock the person chose (settings-33)', () => {
+  it('24 hours: the start and the end both read that way', () => {
+    render(
+      <ChClockProvider clock="24">
+        <DataTable table={events} />
+      </ChClockProvider>,
+    );
+    expect(document.body.textContent).toContain('15:00');
+    expect(document.body.textContent).toContain('17:00');
+    expect(document.body.textContent).not.toMatch(/\d [AP]M/);
   });
 });

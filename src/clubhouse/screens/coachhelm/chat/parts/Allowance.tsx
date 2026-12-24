@@ -45,7 +45,7 @@ export function OutCard({ live = false, sent = false, off = false, onRequest }: 
       </div>
       <div className="keep">
         <Icon icon={Check} size={16} />
-        <span>Your past answers and charts still open. Your stats and rounds are all still there.</span>
+        <span>Your stats and rounds are all still there.</span>
       </div>
       <div className={'ask' + (live ? ' is-late' : '') + (off ? ' is-off' : '')}>
         <span>{sent ? 'Request sent to Helm Sports Labs' : 'Need more before Monday?'}</span>

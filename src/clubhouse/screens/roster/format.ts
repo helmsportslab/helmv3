@@ -128,7 +128,8 @@ export function rowNote(p: ChRosterPlayer, statsError: boolean): { text: string;
   if (p.form !== 'early') return { text: FORM_WORD[p.form], tone: null };
   // DF-C-05: a nine-hole round is a round this season; the early read is of the eighteens the average and form read.
   const played = p.roundsAll ?? p.rounds;
-  if (played === 0) return { text: 'No rounds this season', tone: null };
+  // roster-02: said once for the team above the list, so never again on the row.
+  if (played === 0) return p.quietInTeamLine ? null : { text: 'No scoring round this season', tone: null };
   const nines = played - p.rounds;
   const what = nines <= 0 ? plural(p.rounds, 'round') : p.rounds === 0 ? plural(nines, 'nine-hole round') : `${plural(p.rounds, 'round')} and ${plural(nines, 'nine')}`;
   return { text: `Early read · ${what}`, tone: null };
@@ -145,6 +146,9 @@ export function earlyNeed(rounds: number): string | null {
   return rounds >= ROSTER_EARLY_FLOOR ? null : `Needs ${ROSTER_EARLY_FLOOR - rounds} more`;
 }
 
+/** A recent round's day, with a practice round said as one: it is no part of the average or the quiet count (roster-07). */
+export const roundDay = (r: ChRosterPlayer['recent'][number]): string => (r.type === 'practice' ? `${r.date} \u00b7 Practice` : r.date);
+
 /** The player peek (P003-C1) from what the roster already holds: no reads of its own. */
 export function rosterPeek(p: ChRosterPlayer): ChPlayerPeek {
   // A player row that came back without its rounds still peeks (the list's boundary contains the rest).
@@ -153,7 +157,7 @@ export function rosterPeek(p: ChRosterPlayer): ChPlayerPeek {
     id: p.id,
     name: p.name,
     sub: p.classYear,
-    lastRound: last ? { score: last.score, toPar: last.toPar, label: [last.course, last.date].filter(Boolean).join(' \u00b7 ') } : null,
+    lastRound: last ? { score: last.score, toPar: last.toPar, label: [last.course, roundDay(last)].filter(Boolean).join(' \u00b7 ') } : null,
     avg: p.avg,
     trend: p.trend,
     reason: p.attention?.tone === 'warning' ? p.attention.text : null,
@@ -265,7 +269,8 @@ export type RosterLeader = { kind: 'low' | 'heater' | 'look'; player: ChRosterPl
 /**
  * The leader cards, in order: Lowest average (season, three or more counting rounds), Best last 3 (the mean of the last
  * three), Needs a look. Only active players with three counting rounds count, the same floor the list ranks by (sort.ts).
- * Needs a look is the lowest strokes gained among players carrying a warning or loss note; missing strokes gained hides
+ * Needs a look is the lowest strokes gained among players whose scoring is worse (the loss note; a quiet spell alone is no
+ * verdict on their golf, so in a quiet month it named whoever was lowest, roster-02); missing strokes gained hides
  * that card, and nobody with the note hides it too. A player takes one card at most (prod audit 2026-11-15, ROSTER-01: all
  * three cards named the same player, so one coach read "lowest average" and "needs a look" about one name): each later card
  * skips whoever another card already named (Needs a look is chosen before Best last 3).
@@ -284,7 +289,7 @@ export function leaderPicks(players: ChRosterPlayer[], statsError = false): Rost
   // Needs a look is chosen before Best last 3, so a player who needs attention is never spent on the good-news card; the
   // cards still read in their fixed order.
   const look = pool
-    .filter((p) => free(p) && (p.attention?.tone === 'warning' || p.attention?.tone === 'loss') && p.sgPerRound != null)
+    .filter((p) => free(p) && p.attention?.tone === 'loss' && p.sgPerRound != null)
     .sort((a, b) => a.sgPerRound! - b.sgPerRound!)[0];
   if (look) taken.add(look.id);
   const lastThree = (p: ChRosterPlayer) => p.trend.slice(-3).reduce((a, b) => a + b, 0) / 3;

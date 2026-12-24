@@ -15,7 +15,7 @@ Held items:     none
 
 - `shell/section-menu-state.tsx`: `useSectionMenuBack(label, onBack)` registers a
   page's own way back for as long as the page is up.
-- `shell/SectionMenu.tsx`: that entry is the menu's first row (CTL-P001-100) and
+- `shell/SectionMenu.tsx`: that entry is the menu's first row (CTL-P001-102) and
   takes focus when the menu opens. Pages that register nothing are unchanged.
 
 ### Why

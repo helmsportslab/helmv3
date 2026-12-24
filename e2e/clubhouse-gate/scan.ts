@@ -200,14 +200,13 @@ export function scanPage(args: { phone: boolean }): GateFinding[] {
     root.appendChild(probe);
     const edge = probe.getBoundingClientRect().width;
     probe.remove();
-    // Ask's glass composer is a bar, not page content: the picked drawing floats it 12px from the sides (RD-010).
     // The page edge is where the page's own blocks start: direct content, not full-bleed bands, bars, or anything in a sideways scroller.
     let min = Infinity, at: Element | null = null;
     for (const el of scope) {
       const r = el.getBoundingClientRect();
       if (r.width >= innerWidth - 1 || r.left < -0.5 || el instanceof SVGElement) continue;
       if (!(ownText(el) || isCard(el))) continue;
-      if (el.closest('dialog, [role="dialog"], header, nav, .ch-phonebar, .ch-pbar, .ch-ask-a .ch-ask-dock, [data-ch-full-bleed]')) continue;
+      if (el.closest('dialog, [role="dialog"], header, nav, .ch-phonebar, .ch-pbar, [data-ch-full-bleed]')) continue;
       let bleed = false;
       for (let n: Element | null = el; n && n !== root; n = n.parentElement) {
         const s = getComputedStyle(n);

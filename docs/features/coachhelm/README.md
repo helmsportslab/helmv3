@@ -15,6 +15,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## Implementation pointers
 - Engine and reads: `src/lib/coachhelm/` (start at its `README.md`).
+- A player's own reads go through
+  `src/lib/coachhelm/delivery/own-reads-client.ts` (`readsClientFor`), never
+  the player's own session. Coaches keep their session.
 - UI: `src/clubhouse/screens/coachhelm/`, route
   `src/clubhouse/routes/coachhelm.tsx`, page
   `src/app/golf/(dashboard)/dashboard/coachhelm/`.
@@ -121,6 +124,11 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-23: a player who never opened Notifications gets the CoachHelm
+  updates the settings page says are on (`DEFAULT_CHANNELS`,
+  `src/lib/coachhelm/v3/notifications/router.ts`): the page, the send and the
+  database default read alike. The weekly digest stays in the app only. If the
+  saved choice can't be read, the update goes to the bell and nowhere else.
 - 2026-12-22: Stop, a dropped line and Back. Stop now reaches the server, which
   ends the answer and its cost there; a card still counting down is taken back.
   A coach who locks the phone, reloads, leaves the page or loses the line finds

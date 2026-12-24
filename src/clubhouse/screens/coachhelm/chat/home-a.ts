@@ -192,7 +192,7 @@ export function homeLine(data: ChAskData, { offline = false, out = false }: { of
     const first = data.focus?.[0];
     // A focus area with no outcome yet has no dot, so nothing on the line claims a direction.
     if (first) return { id: 'focus', text: `Your focus: ${first.text}`, mark: first.trend ? { kind: 'dot', tone: first.trend === 'up' ? 'gain' : 'loss' } : null, opens: 'focus' };
-    return { id: 'player', text: 'I read your rounds and shots. Only you and your coaches see this.', mark: null, opens: data.allowance ? 'focus' : null };
+    return { id: 'player', text: 'I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.', mark: null, opens: data.allowance ? 'focus' : null };
   }
   if (data.noRounds) {
     const rows = setupRows(data.setup);

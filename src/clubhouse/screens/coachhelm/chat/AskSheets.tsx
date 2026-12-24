@@ -28,7 +28,7 @@ export function focusBoxOnceClosed(): void {
   window.requestAnimationFrame(wait);
 }
 
-const STARTER_ICONS: Record<string, LucideIcon> = {
+export const STARTER_ICONS: Record<string, LucideIcon> = {
   'add-player': Users,
   compare: ChartColumn,
   'date-range': AskRange,
@@ -46,13 +46,14 @@ function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () 
   );
 }
 
-/** The phone's + sheet: the same seven starters as the desktop menu, in the same order. */
+/** The phone's + sheet: the same seven starters as the desktop menu, in the same order and groups. */
 export function AddSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (starter: (typeof ASK_STARTERS)[number]) => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Add to your question">
       <ul className="ch-ask-list__rows">
-        {ASK_STARTERS.map((s) => (
-          <li key={s.id}>
+        {ASK_STARTERS.map((s, i) => (
+          // The same two groups as the desktop menu: what to ask about, then what to ask CoachHelm for.
+          <li key={s.id} className={i > 0 && s.group !== ASK_STARTERS[i - 1]?.group ? 'is-group' : undefined}>
             <button data-ctl="CTL-P013-355" type="button" className="ch-ask-list__row" data-ch-press="" onClick={() => onPick(s)}>
               <span className="ch-ask-list__ic" aria-hidden="true">
                 <Icon icon={STARTER_ICONS[s.id] ?? Users} size={17} />

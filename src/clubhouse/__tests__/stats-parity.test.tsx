@@ -658,7 +658,7 @@ describe('Game detail · More detail', () => {
     expect(cells(rowOf(panel('Short, low and high misses by break'), 'Straight'))).toEqual(['40%', '40%', '20%']);
     const tour = panel('Against the Tour');
     expect(tour.querySelectorAll('tbody tr')).toHaveLength(5);
-    expect(cells(rowOf(tour, '3–5 ft'))).toEqual(['63%', '91%', '38', 'Below the Tour']);
+    expect(cells(rowOf(tour, '3–5 ft'))).toEqual(['63%', '88%', '38', 'Below the Tour']);
     expect(panel('Putts by round').querySelector('svg.ch-gx-line')).not.toBeNull();
   });
 

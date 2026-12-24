@@ -325,7 +325,7 @@ function Panel({
         <div className="ch-smenu__content">
           {back && (
             <div className="ch-smenu-list ch-smenu-back ch-smenu-step" style={step(0)}>
-              <button data-ctl="CTL-P001-100"
+              <button data-ctl="CTL-P001-102"
                 type="button"
                 className="ch-smenu-row"
                 onClick={() => {

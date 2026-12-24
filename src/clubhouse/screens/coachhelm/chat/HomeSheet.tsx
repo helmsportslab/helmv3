@@ -12,6 +12,7 @@ import { AskDigestCard, fillAsk } from './DigestCard';
 import { findingFigure, findingTone, setupRows, stepsLeft, worthLabel, type ChAskHomeLine } from './home-a';
 import { AllowanceMeter } from './parts/Allowance';
 import { AskCount } from './parts/AskCount';
+import { useChClockText } from '../../../lib/use-clock';
 
 /** The sheet's width on a desk; the home centres it under the box. */
 export const SHEET_WIDTH = 560;
@@ -29,6 +30,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
   const findings = player ? [] : (data.pulse?.findings ?? []).slice(0, 3);
   const focus = player ? (data.focus ?? []) : [];
   const rows = opens === 'setup' ? setupRows(data.setup) : [];
+  const clockText = useChClockText();
   const done = rows.filter((r) => r.done).length;
   const asOf = opens === 'findings' ? data.pulse?.asOfLabel : null;
   const title =
@@ -45,7 +47,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
             : 'Tournament digest';
 
   return (
-    <Modal open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {asOf}</small> : undefined}>
+    <Modal open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {clockText(asOf)}</small> : undefined}>
       {(opens === 'findings' || opens === 'digest') && (
         <>
           {data.digest && (
@@ -125,7 +127,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
           )}
           {/* Out, the card says it and when it comes back; the meter would say it twice. */}
           {data.allowance && !outCard && <AllowanceMeter bucket={data.allowance} />}
-          <p className="ch-aka-home__cover">I read your rounds and shots. Only you and your coaches see this.</p>
+          <p className="ch-aka-home__cover">I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.</p>
         </>
       )}
     </Modal>

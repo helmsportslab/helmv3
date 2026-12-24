@@ -419,6 +419,12 @@ describe('the evidence panel', () => {
     expect(tables).toHaveLength(2);
     expect(tables[0]!.className).toBe('ch-sr-only');
   });
+  it('CH-C14: while it slides out it keeps what it showed, also when a new chat has just emptied the messages', () => {
+    const { rerender } = panel();
+    rerender(wrap(<AskEvidencePanel focus={ASK_FOCUS_JONAH} messages={[]} phone={false} onClose={vi.fn()} open={false} />));
+    expect(screen.getByText('Jonah Okafor, downhill putts, 4 to 6 feet')).toBeTruthy();
+    expect(screen.getByText('Team 58%')).toBeTruthy();
+  });
   it('focus moves to the panel when it opens and back to the control that opened it when it closes; Esc and the close button close it', async () => {
     const opener = document.createElement('button');
     document.body.appendChild(opener);
