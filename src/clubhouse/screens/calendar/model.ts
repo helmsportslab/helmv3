@@ -1,3 +1,4 @@
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
 import { sunTimes, type LatLng } from '../../lib/sun';
 import { plural } from '../../lib/plural';
 import { zoneFormat } from '../../lib/zone-format';
@@ -7,6 +8,9 @@ import type { ChClock } from '../../lib/clock-cookie';
 import { clockFromHour, clockHourLabel } from '../../lib/clock-format';
 import type { ChAvailability } from '../../data/availability';
 import type { ChCalChange } from './change-view';
+import { addDays, weekStart } from '@/lib/calendar/span-dates';
+
+export { addDays, expandBusyDates, spanDaysInWindow, weekStart } from '@/lib/calendar/span-dates';
 
 /**
  * Calendar view model. The loader resolves every time into the team's
@@ -26,8 +30,11 @@ export interface ChCalPerson {
   availability?: ChAvailability;
 }
 
-/** A practice's plan (N-00 4.17). Left out with Practice off; `none` is a practice with no plan yet. */
-export type ChCalPlan = { state: 'none' } | { state: 'draft' | 'published' | 'edited'; id: string };
+/**
+ * A practice's plan (N-00 4.17). Left out with Practice off; `none` is a practice with no plan yet. `runs`: the plan's own time in
+ * words, only when it isn't the calendar's (PRAC-C9): the calendar keeps the event's time and says the plan's beside it.
+ */
+export type ChCalPlan = { state: 'none' } | { state: 'draft' | 'published' | 'edited'; id: string; runs?: string };
 
 export interface ChCalEvent {
   plan?: ChCalPlan;
@@ -41,6 +48,8 @@ export interface ChCalEvent {
   /** Decimal hours in the team timezone; null when all day. */
   start: number | null;
   end: number | null;
+  /** The stored event has no end: `end` is only the hour it is drawn as, never printed or counted (CAL-C56). */
+  noEnd?: true;
   allDay: boolean;
   location: string | null;
   notes: string | null;
@@ -61,6 +70,8 @@ export interface ChCalEvent {
    * may reply (as production allows, golf_event_attendance_insert_self). Their reply puts them on it.
    */
   openReply?: boolean;
+  /** A player's data only: the coach invited a list and they are not on it. Still shown, but it isn't theirs to get ready for. */
+  notInvited?: true;
   /** Class blocks: the player whose schedule this is. */
   owner: string | null;
   /** Classes a viewer may only see as Busy carry no title or room. */
@@ -100,9 +111,15 @@ export interface ChCalEvent {
   roundRefFailed?: boolean;
   /**
    * A team trip with no calendar event (golf_travel_itineraries, N13P-24): read-only here, planned in Team Hub's Travel. `leaves` and
-   * `returns` are the saved wall times on its first and last day, in decimal hours; null when none was saved.
+   * `returns` are the saved wall times on its first and last day, in decimal hours; null when none was saved. `dates` is the whole
+   * trip's first and last day when this entry is only the part of it outside its event (CAL-C14). `fits` is the one tournament on its
+   * days, for a coach whose trip has no event: the page asks whether they belong together (CAL-C15).
    */
-  trip?: { id: string; leaves: number | null; returns: number | null };
+  trip?: { id: string; leaves: number | null; returns: number | null; dates?: { from: string; to: string }; fits?: { id: string; title: string } };
+  /** A coach's data only: a prospect's dated next step (REC-C3), read from Recruiting. Read-only here, and it blocks nobody's time. */
+  prospect?: { id: string; name: string; step: string };
+  /** The coach's own busy time as it is stored, for editing it: its first and last day, and its repeat rule (CAL-C52). `date` is the repeat drawn. */
+  busy?: { from: string; to: string; rule: string | null };
 }
 
 /** P-5 8.10: what the calendar knows of a round's tournament. `roundNo` and `lockedAt` are P-4's field names. */
@@ -182,18 +199,21 @@ export function focusHour(dates: string[], events: Array<{ date: string; allDay?
 
 /**
  * Why a player can no longer reply, or null: the server's locks (lib/calendar/rsvp.ts, as Fairway's drawer reads them).
- * A timed event locks at its stored start, an all-day one 24 hours after its stored UTC midnight, every day of a run
- * with the run, and any event past its reply deadline. Without the browser's clock (`ms`: the server's first render, a
+ * A timed event locks at its stored start, an all-day one once its last day is over in the team's zone (`repliesCloseAt`),
+ * every day of a run with the run, and any event past its reply deadline. Without the browser's clock (`ms`: the server's first render, a
  * frozen preview) it reads the team's day and hour instead.
  */
 export function replyLock(
   e: Pick<ChCalEvent, 'startIso' | 'allDay' | 'date' | 'start' | 'span' | 'rsvpDeadline'>,
   now: { date: string; hour: number; ms?: number },
 ): 'started' | 'deadline' | null {
-  const lockAt = Date.parse(e.startIso) + (e.allDay ? 86_400_000 : 0);
+  const lockAt = Date.parse(e.startIso);
   const first = e.span?.from ?? e.date;
-  const started =
-    now.ms != null && Number.isFinite(lockAt) ? lockAt <= now.ms : first < now.date || (first === now.date && !e.allDay && (e.span?.start ?? e.start ?? 0) <= now.hour);
+  const started = e.allDay
+    ? (e.span?.to ?? e.date) < now.date
+    : now.ms != null && Number.isFinite(lockAt)
+      ? lockAt <= now.ms
+      : first < now.date || (first === now.date && (e.span?.start ?? e.start ?? 0) <= now.hour);
   if (started) return 'started';
   const deadline = e.rsvpDeadline ? Date.parse(e.rsvpDeadline) : NaN;
   return now.ms != null && Number.isFinite(deadline) && deadline < now.ms ? 'deadline' : null;
@@ -224,15 +244,16 @@ export function playerMine(reply: ChRsvp | undefined, closed: boolean, openToTea
 /**
  * A stored event row takes no reply now: the rules updateRSVP enforces (lib/calendar/rsvp.ts), as Team Hub's
  * `replyIsClosed` reads them: it doesn't ask for replies (null reads as off), it is cancelled, it has started (an all-day
- * event a day after its stored start), or it is past its RSVP deadline.
+ * event once its last day ends in the team's zone), or it is past its RSVP deadline.
  */
 export function replyClosedAt(
-  e: { requires_rsvp?: boolean | null; status?: string | null; cancelled_at?: string | null; all_day: boolean | null; start_time: string; rsvp_deadline?: string | null },
+  e: { requires_rsvp?: boolean | null; status?: string | null; cancelled_at?: string | null; all_day: boolean | null; start_time: string; end_time?: string | null; rsvp_deadline?: string | null },
   nowMs: number,
+  timeZone?: string,
 ): boolean {
   if (e.requires_rsvp !== true || e.status === 'cancelled' || e.cancelled_at) return true;
-  const start = Date.parse(e.start_time);
-  if (Number.isFinite(start) && (e.all_day ? start + 86_400_000 : start) <= nowMs) return true;
+  const closes = repliesCloseAt(e, timeZone);
+  if (closes != null && closes <= nowMs) return true;
   return !!e.rsvp_deadline && Date.parse(e.rsvp_deadline) < nowMs;
 }
 
@@ -273,23 +294,6 @@ function utc(date: string): Date {
 }
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-export function addDays(date: string, n: number): string {
-  const d = utc(date);
-  d.setUTCDate(d.getUTCDate() + n);
-  return iso(d);
-}
-/**
- * The days of a span that fall inside the loaded window, first to last. The span's own ends may lie outside it (a season
- * block that began in the autumn), so it starts at the window's first day and stops at the window's last. It had a cap of
- * 62 days counted from the clamped start; the window is now the month grid and 42 days either side (up to 126 days), so a
- * long block was cut 62 days in and left the current month empty (6 Dec 2026). The window is the bound, as the loop's
- * own `d > to` break already said; a day-count guard only stops a malformed row.
- */
-export function spanDaysInWindow(first: string, last: string, win: { from: string; to: string }): string[] {
-  const out: string[] = [];
-  for (let d = first < win.from ? win.from : first, n = 0; d <= last && d <= win.to && n < 400; d = addDays(d, 1), n++) out.push(d);
-  return out;
-}
 export function addMonths(date: string, n: number): string {
   const [y, m] = parts(date);
   return iso(new Date(Date.UTC(y, m - 1 + n, 1, 12)));
@@ -300,10 +304,6 @@ export const monthName = (date: string) => MONTHS[parts(date)[1] - 1]!;
 export const yearOf = (date: string) => parts(date)[0];
 export const monthKey = (date: string) => date.slice(0, 7);
 
-/** Sunday that starts the week containing `date`. */
-export function weekStart(date: string): string {
-  return addDays(date, -utc(date).getUTCDay());
-}
 export function weekDates(date: string): string[] {
   const s = weekStart(date);
   return Array.from({ length: 7 }, (_, i) => addDays(s, i));
@@ -330,7 +330,7 @@ export function fmtHour(h: number, meridiem = true, clock: ChClock = '12'): stri
   return clockFromHour(h, clock, meridiem || h >= 24);
 }
 
-export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end'> & { date?: string; span?: ChCalEvent['span'] }, clock: ChClock = '12'): string {
+export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'noEnd'> & { date?: string; span?: ChCalEvent['span'] }, clock: ChClock = '12'): string {
   // One day of a timed run over several days says which part of it this day holds.
   const s = e.span;
   if (!e.allDay && s?.start != null && s.end != null && e.date) {
@@ -338,7 +338,8 @@ export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end'> & { d
     if (e.date === s.to) return `Until ${fmtHour(s.end, true, clock)}`;
     return 'All day';
   }
-  if (e.allDay || e.start == null || e.end == null) return 'All day';
+  if (e.allDay || e.start == null) return 'All day';
+  if (e.noEnd || e.end == null) return fmtHour(e.start, true, clock);
   // An end at midnight (24) is the next day's 12 AM, so it never shares a half with the start: both are said.
   const sameHalf = e.end < 24 && e.start < 12 === e.end < 12;
   return `${fmtHour(e.start, !sameHalf, clock)} – ${fmtHour(e.end, true, clock)}`;
@@ -357,8 +358,8 @@ export function startLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'dat
  * ends at midnight, "12:00 AM", or "12 AM" among the phone's bare times (Calendar tab scout, 2026-12-03: it read "12:00 PM"
  * or "12:00", and a later day repeated its end).
  */
-export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span'>, meridiem = true, clock: ChClock = '12'): string | null {
-  if (e.allDay || e.end == null) return null;
+export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span' | 'noEnd'>, meridiem = true, clock: ChClock = '12'): string | null {
+  if (e.allDay || e.end == null || e.noEnd) return null;
   if (e.span?.start != null && e.date !== e.span.from) return null;
   // The phone's bare times: midnight still says its half, kept short for the row's time column ("12 AM").
   if (!meridiem && e.end >= 24) return clockHourLabel(e.end, clock);
@@ -372,7 +373,7 @@ export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date'
  * "2:00 AM", and a middle day "All day" on one line. All-day events read "All day". In the team's zone and the device's clock.
  */
 export function rowTimes(
-  e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span'>,
+  e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span' | 'noEnd'>,
   meridiem = true,
   clock: ChClock = '12',
 ): { top: string; end: string | null; through: boolean } {
@@ -383,7 +384,9 @@ export function rowTimes(
     if (e.date === s.to) return { top: 'Until', end: fmtHour(s.end, true, clock), through: false };
     return { top: 'All day', end: null, through: false };
   }
-  return { top: fmtHour(e.start, meridiem, clock), end: e.end == null ? null : fmtHour(e.end, true, clock), through: false };
+  // With no end under it to say the half, the start says its own.
+  if (e.noEnd || e.end == null) return { top: fmtHour(e.start, true, clock), end: null, through: false };
+  return { top: fmtHour(e.start, meridiem, clock), end: fmtHour(e.end, true, clock), through: false };
 }
 
 /** Minutes `timeZone` is ahead of UTC at the instant `at` (DST included). */
@@ -700,17 +703,26 @@ export function rsvpCounts(e: Pick<ChCalEvent, 'people' | 'rsvp'>): Record<ChRsv
   return c;
 }
 
-/** A player's timed commitments on a date: their classes and the events they haven't declined. A cancelled event holds no time. */
+/**
+ * A player's commitments on a date: their classes and the events they haven't declined. A cancelled event holds no time.
+ * An all-day one (a tournament, a trip) holds the whole day, so its hours read as 0 to 24: it used to be skipped, and a
+ * player away at a tournament counted as free (CAL-C07).
+ */
 export function busyFor(events: ChCalEvent[], playerId: string, date: string, ignoreId?: string): ChCalEvent[] {
-  return events.filter(
-    (e) =>
-      e.date === date &&
-      !e.allDay &&
-      !e.cancelled &&
-      e.id !== ignoreId &&
-      ((e.type === 'class' && e.owner === playerId) || (e.type !== 'class' && e.people.includes(playerId) && e.rsvp[playerId] !== 'declined')),
-  );
+  return events
+    .filter(
+      (e) =>
+        e.date === date &&
+        !e.cancelled &&
+        e.id !== ignoreId &&
+        (e.allDay || (e.start != null && e.end != null)) &&
+        ((e.type === 'class' && e.owner === playerId) || (e.type !== 'class' && e.people.includes(playerId) && e.rsvp[playerId] !== 'declined')),
+    )
+    .map((e) => (e.allDay ? { ...e, start: 0, end: 24 } : e));
 }
+
+/** The timed ones only, for a check whose answer an all-day event can't change: a time on its own day, or two events that clash. */
+const timedFor = (...a: Parameters<typeof busyFor>) => busyFor(...a).filter((e) => !e.allDay);
 
 export const overlaps = (a: [number, number], b: [number, number]) => a[0] < b[1] && a[1] > b[0];
 
@@ -726,7 +738,7 @@ export const COACH_WHO = 'coach';
  */
 export function coachBlocksOn(events: ChCalEvent[], date: string, ignoreId?: string): ChCalEvent[] {
   return events
-    .filter((e) => e.type === 'busy' && e.date === date && !e.cancelled && e.id !== ignoreId && (e.allDay || (e.start != null && e.end != null)))
+    .filter((e) => e.type === 'busy' && !e.prospect && e.date === date && !e.cancelled && e.id !== ignoreId && (e.allDay || (e.start != null && e.end != null)))
     .map((e) => (e.allDay ? { ...e, start: 0, end: 24 } : e));
 }
 
@@ -749,7 +761,7 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
     }
     for (const pid of e.people) {
       if (e.rsvp[pid] === 'declined') continue;
-      for (const b of busyFor(events, pid, e.date, e.id)) {
+      for (const b of timedFor(events, pid, e.date, e.id)) {
         if (b.start == null || b.end == null || !overlaps([e.start, e.end], [b.start, b.end])) continue;
         // Report each pair once, on the later-starting event (the one to move); a class doesn't move, so a clash with a
         // class that starts later is reported on the team event (a 3:30 practice over a 4:00 class was missed).
@@ -765,6 +777,30 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
   return out;
 }
 
+/** An event the team is invited to: not a class or blocked time, which say nothing of their own overlaps. */
+const isTeamEvent = (e: ChCalEvent) => e.type !== 'class' && e.type !== 'busy';
+
+/** The events that carry the overlap mark: both sides of a pair of team events, and the event a class or blocked time falls in (EAR-C32). */
+export function flaggedEvents(overlaps: ChCalOverlap[], events: ChCalEvent[]): Set<string> {
+  const team = new Set(events.filter(isTeamEvent).map((e) => e.id));
+  return new Set(overlaps.flatMap((o) => (team.has(o.withId) ? [o.eventId, o.withId] : [o.eventId])));
+}
+
+/** An event that has ended: on a day before today, or today with its end at or before now. */
+export function isPastEvent(e: Pick<ChCalEvent, 'date' | 'allDay' | 'end'>, now: { date: string; hour: number }): boolean {
+  if (e.date < now.date) return true;
+  return e.date === now.date && !e.allDay && e.end != null && e.end <= now.hour;
+}
+
+/**
+ * Attendance is taken from 30 minutes before the start, as the phone's card offers it (`onDeck`), and stays open after
+ * (CAL-C46). An all-day event opens with its day, and a run over several days once it has begun.
+ */
+export function attendanceOpen(e: Pick<ChCalEvent, 'date' | 'allDay' | 'start' | 'span'>, now: { date: string; hour: number }): boolean {
+  if (e.date !== now.date) return (e.span?.from ?? e.date) < now.date;
+  return e.allDay || e.start == null || e.start - now.hour <= 0.5;
+}
+
 /**
  * What each flagged event overlaps, in words, for the line under its row on the phone's day ("Overlaps Short-game
  * block"): the other event by the name the page gives it (`nameOf`; a coach sees whose class it is), each name once,
@@ -774,26 +810,47 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
 export function overlapLines(overlaps: ChCalOverlap[], events: ChCalEvent[], nameOf: (e: ChCalEvent) => string): Map<string, string> {
   const byId = new Map(events.map((e) => [e.id, e]));
   const names = new Map<string, string[]>();
+  const add = (id: string, other: ChCalEvent | undefined) => {
+    const name = other ? nameOf(other) : 'another event';
+    const list = names.get(id) ?? [];
+    if (!list.includes(name)) list.push(name);
+    names.set(id, list);
+  };
   for (const o of overlaps) {
     const other = byId.get(o.withId);
-    const name = other ? nameOf(other) : 'another event';
-    const list = names.get(o.eventId) ?? [];
-    if (!list.includes(name)) list.push(name);
-    names.set(o.eventId, list);
+    add(o.eventId, other);
+    // Both events are told of it, not only the one to move (EAR-C32).
+    if (other && isTeamEvent(other)) add(o.withId, byId.get(o.eventId));
   }
   return new Map([...names].map(([id, n]) => [id, `Overlaps ${n.length <= 2 ? n.join(' and ') : `${n[0]} and ${n.length - 1} more`}`]));
 }
 
 /**
- * Open windows of `len` hours on a date where none of `people` is busy,
- * between 7 AM and 8 PM on the quarter hour, closest to `near` first (the
+ * The hours a time is looked for in: 6 AM to 9 PM, or as wide as the team's own events run (CAL-C51). A class, busy time
+ * and an event over several days or past midnight say nothing about when the team meets.
+ */
+export function dayWindow(events: ChCalEvent[]): [number, number] {
+  let from = 6;
+  let to = 21;
+  for (const e of events) {
+    if (e.type === 'class' || e.type === 'busy' || e.cancelled || e.allDay || e.span || e.start == null || e.end == null || e.end >= 24) continue;
+    from = Math.min(from, Math.floor(e.start));
+    to = Math.max(to, Math.ceil(e.end));
+  }
+  return [from, to];
+}
+
+/**
+ * Open windows of `len` hours on a date where none of `people` has something timed,
+ * within the team's day (`dayWindow`) on the quarter hour, closest to `near` first (the
  * event's current start), so a suggestion moves the event as little as possible.
  */
 export function openTimes(events: ChCalEvent[], people: string[], date: string, len: number, ignoreId?: string, near = 15, max = 3): Array<[number, number]> {
   // The coach's own blocked time is not an open time either (audit F13).
-  const busy = [...people.flatMap((p) => busyFor(events, p, date, ignoreId)), ...coachBlocksOn(events, date, ignoreId)].map((b) => [b.start!, b.end!] as [number, number]);
+  const busy = [...people.flatMap((p) => timedFor(events, p, date, ignoreId)), ...coachBlocksOn(events, date, ignoreId)].map((b) => [b.start!, b.end!] as [number, number]);
   const free: Array<[number, number]> = [];
-  for (let s = 7; s + len <= 20; s += 0.25) {
+  const [from, to] = dayWindow(events);
+  for (let s = from; s + len <= to; s += 0.25) {
     const w: [number, number] = [s, s + len];
     if (!busy.some((b) => overlaps(w, b))) free.push(w);
   }
@@ -814,7 +871,7 @@ export function openTimes(events: ChCalEvent[], people: string[], date: string, 
  */
 export function seedWindow(events: ChCalEvent[], people: string[], date: string, now: { date: string; hour: number }): [number, number] {
   const len = 2;
-  const busy = [...people.flatMap((p) => busyFor(events, p, date)), ...coachBlocksOn(events, date)].map((b) => [b.start!, b.end!] as [number, number]);
+  const busy = [...people.flatMap((p) => timedFor(events, p, date)), ...coachBlocksOn(events, date)].map((b) => [b.start!, b.end!] as [number, number]);
   const firstFree = (from: number): [number, number] | null => {
     for (let s = Math.max(7, Math.ceil(from * 4) / 4); s + len <= 20; s += 0.25) {
       if (!busy.some((b) => overlaps([s, s + len], b))) return [s, s + len];
@@ -825,37 +882,19 @@ export function seedWindow(events: ChCalEvent[], people: string[], date: string,
 }
 
 /**
- * Dates a blocked-time row covers inside [from, to]: one-off spans day by day,
- * and daily or weekly (by weekday) rules expanded, bounded by UNTIL, COUNT and
- * a hard cap. Monthly rules fall back to the first occurrence.
+ * The times a new practice opens on: the team's last practice before `date` that had them, when everyone invited is free
+ * then and the time hasn't passed (CAL-C18). Null when there is none, so the first free window stands.
  */
-export function expandBusyDates(
-  row: { start_date: string; end_date: string },
-  rule: { frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly'; weekdays?: number[]; until?: string; count?: number; interval?: number } | null,
-  from: string,
-  to: string,
-): string[] {
-  if (!rule) {
-    return spanDaysInWindow(row.start_date, row.end_date, { from, to });
-  }
-  const out: string[] = [];
-  // parseRecurrenceRule already returns UNTIL as an inclusive YYYY-MM-DD.
-  const last = rule.until ?? null;
-  const startDow = new Date(`${row.start_date}T12:00:00Z`).getUTCDay();
-  const days = rule.frequency === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : rule.weekdays?.length ? rule.weekdays : [startDow];
-  const step = rule.frequency === 'biweekly' ? 2 : rule.frequency === 'weekly' ? (rule.interval ?? 1) : 1;
-  if (rule.frequency === 'monthly') return row.start_date >= from && row.start_date <= to ? [row.start_date] : [];
-  let seen = 0;
-  for (let d = row.start_date, n = 0; n < 740; d = addDays(d, 1), n++) {
-    if (last && d > last) break;
-    if (d > to) break;
-    const weeks = Math.floor((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${weekStart(row.start_date)}T12:00:00Z`)) / (7 * 86400000));
-    if (!days.includes(new Date(`${d}T12:00:00Z`).getUTCDay()) || weeks % step !== 0) continue;
-    seen++;
-    if (rule.count && seen > rule.count) break;
-    if (d >= from) out.push(d);
-  }
-  return out;
+export function lastPracticeWindow(events: ChCalEvent[], people: string[], date: string, now: { date: string; hour: number }): [number, number] | null {
+  const last = events
+    .filter((e) => e.type === 'practice' && !e.cancelled && !e.allDay && !e.span && e.date < date && e.start != null && e.end != null && e.end > e.start)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start! - b.start!)
+    .at(-1);
+  if (!last) return null;
+  const win: [number, number] = [last.start!, last.end!];
+  if (date === now.date && win[0] < now.hour) return null;
+  const busy = [...people.flatMap((p) => timedFor(events, p, date)), ...coachBlocksOn(events, date)];
+  return busy.some((b) => overlaps(win, [b.start!, b.end!])) ? null : win;
 }
 
 export const hhmmToHour = (t: string | null): number | null => {

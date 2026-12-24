@@ -217,8 +217,9 @@ export function SwipeRow({
       }}
       onPointerUp={(e) => {
         const d = drag.current;
-        drag.current = null;
+        // Another finger lifting is not this drag's end: it goes on under the finger that holds the row (ALL-C4).
         if (!d || d.id !== e.pointerId) return;
+        drag.current = null;
         if (d.axis !== 'x') {
           // A tap on an open row shuts it rather than opening what is under it.
           if (open && d.axis == null) {
@@ -239,9 +240,9 @@ export function SwipeRow({
           settle(0, speed);
         }
       }}
-      onPointerCancel={() => {
-        // iOS took the pan (a scroll won): the row springs shut.
-        if (!drag.current) return;
+      onPointerCancel={(e) => {
+        // iOS took the pan (a scroll won): the row springs shut. Only when it took the finger that holds the row.
+        if (drag.current?.id !== e.pointerId) return;
         drag.current = null;
         shut();
       }}

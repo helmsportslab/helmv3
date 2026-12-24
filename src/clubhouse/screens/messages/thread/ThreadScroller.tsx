@@ -14,7 +14,7 @@ type MsgItem = Extract<ChThreadItem, { kind: 'msg' }>;
 
 /**
  * The scrolling column both threads share (desktop `Thread`, phone `PhoneThread`): the stale and error notices, the
- * loading skeleton, the empty line, the day markers and bubbles, and the typing dots. A thread passes what
+ * loading skeleton, the empty line, the day markers, the "New" line and bubbles, and the typing dots. A thread passes what
  * differs: the scroller's class, how a bubble is wired, and how the typers draw.
  */
 export function ThreadScroller({
@@ -104,6 +104,11 @@ export function ThreadScroller({
                       </PresenceRow>,
                     ]
                   : [
+                      it.startsNew && (
+                        <PresenceRow as="div" key={`new:${it.key}`} className="ch-ms-new" role="separator" aria-label="New messages" data-ch-new="">
+                          <span aria-hidden="true">New</span>
+                        </PresenceRow>
+                      ),
                       renderBubble(it),
                     ],
               )}

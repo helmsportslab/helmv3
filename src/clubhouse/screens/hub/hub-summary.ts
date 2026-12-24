@@ -101,8 +101,9 @@ export interface TaskFigures {
 /** The board's line about late work, in tasks; null when nothing overdue is untouched. */
 export function untouchedLine(f: Pick<TaskFigures, 'overdue' | 'untouched'>): string | null {
   if (f.untouched === 0) return null;
-  if (f.overdue === 1) return 'No player has finished the overdue task.';
-  return f.untouched === f.overdue ? `No player has finished any of the ${f.overdue} overdue tasks.` : `No player has finished ${f.untouched} of the ${f.overdue} overdue tasks.`;
+  if (f.overdue === 1) return 'The overdue task hasn’t been done by anyone.';
+  if (f.untouched === f.overdue) return `None of the ${f.overdue} overdue tasks have been done by anyone.`;
+  return `${f.untouched} of ${f.overdue} overdue tasks ${f.untouched === 1 ? 'hasn’t' : 'haven’t'} been done by anyone.`;
 }
 
 /** Everyone the task was given to has left the team. */

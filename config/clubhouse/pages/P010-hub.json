@@ -250,7 +250,9 @@
       "useAction": "hub.planTrip",
       "service": "src/app/golf/actions/travel.ts#createGolfTravelItinerary",
       "data": [
-        "golf_travel_itineraries"
+        "golf_travel_itineraries",
+        "golf_trip_travelers",
+        "golf_event_attendance"
       ],
       "bridge": {
         "validation": 100503,
@@ -262,6 +264,27 @@
       },
       "tests": [
         "src/clubhouse/__tests__/hub.test.tsx"
+      ]
+    },
+    {
+      "id": "ACT-P010-EDIT-TRAVELERS",
+      "label": "Choose who is on a trip (coach)",
+      "component": "src/clubhouse/screens/hub/trip-travelers.tsx#TripTravelersSheet",
+      "handler": "submit",
+      "useAction": "hub.tripTravelers",
+      "service": "src/app/golf/actions/travel.ts#setGolfTripTravelers",
+      "data": [
+        "golf_travel_itineraries",
+        "golf_trip_travelers"
+      ],
+      "bridge": {
+        "success": 100901,
+        "recovery": 101401,
+        "offline": 10703
+      },
+      "tests": [
+        "src/clubhouse/__tests__/hub.test.tsx",
+        "src/clubhouse/__tests__/trip-travelers.test.tsx"
       ]
     },
     {

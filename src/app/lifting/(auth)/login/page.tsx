@@ -10,6 +10,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { liftingLoginAction } from '@/app/lifting/actions/auth';
+import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 
 const LOGIN_MESSAGES: Record<string, string> = {
   session_expired: 'Session expired. Please sign in again.',
@@ -27,7 +28,9 @@ function LoginContent() {
 
   const messageKey = searchParams.get('message');
   const successMessage = messageKey ? (LOGIN_MESSAGES[messageKey] ?? null) : null;
-  const returnTo = searchParams.get('returnTo');
+  // The link's page to open next, only when it is one of ours: a crafted link must not lead to another site.
+  const requested = searchParams.get('returnTo');
+  const returnTo = isSafeInternalPath(requested) ? requested : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

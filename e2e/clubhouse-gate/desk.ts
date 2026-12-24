@@ -1,8 +1,7 @@
 // Pure rules for the motion gate's desktop interaction checks (e2e/clubhouse-motion-gate.spec.ts; motion audit
 // 2026-12-03, Lane 1), kept apart so they are unit tested without a browser (src/clubhouse/__tests__/motion-desk.test.ts).
-//   - The command palette (decision 1, `.claude/rules/clubhouse.md`): its panel opens in at most 100 ms
-//     (`--ch-dur-palette`) and closes in 110 ms (the press beat); no result row animates, as it opens, as you type or as
-//     it closes.
+//   - The search (the glass panel, docs/clubhouse/top-bar/MOTION.md): it opens in at most 320 ms (`--ch-gl-in`) and closes
+//     in 110 ms (the press beat); no result row animates, as it opens, as you type or as it closes.
 //   - A desktop history Back (E-8, F4): the page crossfade never runs on an ease-in. Two curves exist, the iOS curve and
 //     ease-out, and both start fast.
 
@@ -22,8 +21,12 @@ export type DeskRow = {
 /** A tag for the sampler: `self` when the animated element matches the selector, `inside` when it or an ancestor does. */
 export type DeskTag = [tag: string, selector: string, how: 'self' | 'inside'];
 
-/** The palette's own beats, pinned against lib/motion.ts (CH_PALETTE_MS, CH_DUR_MS.press) by the unit test. */
-export const PALETTE_OPEN_MS = 100;
+/**
+ * The search's own beats, pinned by the unit test. Since 13 Dec 2026 the search is the glass panel, which opens over 320 ms
+ * (docs/clubhouse/top-bar/MOTION.md, `--ch-gl-in` in tokens.css) in place of the older palette's 100; it still closes in
+ * the press beat (CH_DUR_MS.press).
+ */
+export const PALETTE_OPEN_MS = 320;
 export const PALETTE_CLOSE_MS = 110;
 
 /** A palette result row: cmdk's items and the palette's own rows. */

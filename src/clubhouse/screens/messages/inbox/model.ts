@@ -2,6 +2,7 @@ import type { ChClock } from '../../../lib/clock-cookie';
 import { dayDiff, parts, clock, monthDay, weekdayShort } from '../model-time';
 import type { ChConv } from '../model';
 import { firstName } from '../../../lib/names';
+import { plural } from '../../../lib/plural';
 import { PIN_LIMIT } from '../pin-limit';
 import type { ChPins } from '../pinned';
 
@@ -132,13 +133,26 @@ export function nothingHere(filter: ChConvFilter, q: string): string {
 }
 
 /**
- * MSG-9: how many new messages a busy group shows on its row ("4 new"), or null. A group or the team channel with more
- * than one unread that is not muted says how many; a direct thread, one unread, a muted group (MSG-6: it asks for no
- * attention) or a conversation only marked unread (no number to give) says nothing.
+ * MSG-9, messages-34: how many new messages a row shows ("4 new"), or null. Every kind of conversation says its number,
+ * so the rows add up to the line above the list (`inboxContextDesktop`) and to the menu's badge; only groups with two or
+ * more said it before. A muted one (MSG-6: it asks for no attention) and one only marked unread (no number to give) say
+ * nothing.
  */
-export function newCountLabel(c: Pick<ChConv, 'group' | 'channel' | 'unread' | 'muted'>): string | null {
-  if (!(c.group || c.channel) || c.muted || c.unread < 2) return null;
+export function newCountLabel(c: Pick<ChConv, 'unread' | 'muted'>): string | null {
+  if (c.muted || c.unread < 1) return null;
   return `${c.unread > 99 ? '99+' : c.unread} new`;
+}
+
+/**
+ * The line above the desktop list: "5 new in 2 chats", the same messages the rows and the menu's badge count
+ * (messages-34; it counted chats beside a badge that counted messages, F-0021). With nothing new it says how many chats
+ * only marked unread or muted ones hold, else how many conversations there are.
+ */
+export function inboxContextDesktop(convs: readonly Pick<ChConv, 'unread' | 'markedUnread' | 'muted'>[]): string {
+  const fresh = convs.filter((c) => !c.muted && c.unread > 0);
+  if (fresh.length) return `${fresh.reduce((n, c) => n + c.unread, 0)} new in ${plural(fresh.length, 'chat')}`;
+  const unread = convs.filter(isUnread).length;
+  return unread > 0 ? plural(unread, 'unread conversation') : plural(convs.length, 'conversation');
 }
 
 /** MSG-C12: the number a pinned tile draws on its coin; empty when the conversation was only marked unread (a dot). */

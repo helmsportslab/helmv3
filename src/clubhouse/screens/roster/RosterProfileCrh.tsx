@@ -94,7 +94,7 @@ export function RosterProfileCrh({
         )}
         {/* REC-C37: the CoachHelm card is the last on this page; a coach about to sit down with the player starts here. */}
         {prepHref && (
-          <Button data-ctl="CTL-P003-068" variant="ghost" leftIcon={Sparkles} href={prepHref}>
+          <Button data-ctl="CTL-P003-070" variant="ghost" leftIcon={Sparkles} href={prepHref}>
             Prep a one-on-one
           </Button>
         )}
@@ -207,7 +207,7 @@ export function RecentRounds({ rounds }: { rounds: ChRosterPlayer['recent'] }) {
           <span className="ch-rsx-row__b">
             <b>
               {hrefOf(r.id) ? (
-                <Link data-ctl="CTL-P003-066" href={hrefOf(r.id)!} className="ch-rsx-rnd">
+                <Link data-ctl="CTL-P003-068" href={hrefOf(r.id)!} className="ch-rsx-rnd">
                   {r.course}
                 </Link>
               ) : (

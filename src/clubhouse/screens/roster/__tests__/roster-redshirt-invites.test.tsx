@@ -80,7 +80,7 @@ describe('roster-23 the invites still waiting', () => {
     expect(screen.queryByText('Invite sent')).toBeNull();
   });
 
-  it('CH-3012: a remove that fails says so and the row stays', async () => {
+  it('CH-3013: a remove that fails says so and the row stays', async () => {
     actions.removePlayerInvite.mockResolvedValue({ success: false, error: 'Please try again.' });
     render(wrap(<InvitesWaiting invites={INVITES} emailOn />));
     fireEvent.click(screen.getByRole('button', { name: 'Remove the invite to eli@x.edu' }));

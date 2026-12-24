@@ -76,7 +76,7 @@ describe('P-5 desk: the tournament menu', () => {
     const dlg = await screen.findByRole('dialog', { name: 'Cancel Pinehurst Invitational?' });
     expect(code('CH-16551')).not.toBeNull();
     expect(dlg.textContent).toMatch(/All 3 rounds are struck through for players\. Nothing is deleted, so you can restore it\./);
-    fireEvent.change(within(dlg).getByLabelText('Reason · optional'), { target: { value: 'Frost' } });
+    fireEvent.change(within(dlg).getByLabelText('Reason (optional)'), { target: { value: 'Frost' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel tournament' }));
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     const toast = await waitFor(() => code('CH-16051') as HTMLElement);
@@ -161,10 +161,10 @@ describe('P-5 season home', () => {
       { id: 'c', title: 'Fall Classic · R3', date: '2026-10-04' },
       { id: 'd', title: 'Wolfpack Classic', date: '2026-11-01' },
       { id: 'e', title: 'Fall Classic · R1', date: '2026-12-10' },
-    ]);
+    ], '2026-10-20');
     expect(g.map((x) => [x.title, x.eventIds])).toEqual([
-      ['Fall Classic · R1', ['e']],
       ['Wolfpack Classic', ['d']],
+      ['Fall Classic · R1', ['e']],
       ['Fall Classic', ['a', 'b', 'c']],
     ]);
   });

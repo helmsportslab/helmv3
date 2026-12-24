@@ -6,6 +6,7 @@ import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unifi
 import { haptic } from '../lib/haptics';
 import { CH_DUR_MS } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
+import { chLiveX, chLiveY } from '../lib/sheet-drag';
 import { Icon } from '../ui/Icon';
 import { BellAvatar, BellModule } from './BellCards';
 import { BellViewSwitch } from './BellViewSwitch';
@@ -387,6 +388,8 @@ function FocusCard({
     const x0 = e.clientX;
     const y0 = e.clientY;
     let lock: 'x' | 'y' | null = null;
+    // Where the card stood as the finger took it: on its way home from the last drag, it is held there, not put back at 0.
+    let base = 0;
     let dx = 0;
     let v = 0;
     let last = x0;
@@ -404,13 +407,14 @@ function FocusCard({
       v = 0.8 * ((ev.clientX - last) / Math.max(1, now - lastT)) + 0.2 * v;
       last = ev.clientX;
       lastT = now;
-      dx = ev.clientX - x0;
+      const mx = ev.clientX - x0;
       if (!lock) {
         const dy = ev.clientY - y0;
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-        lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (Math.abs(mx) < 6 && Math.abs(dy) < 6) return;
+        lock = Math.abs(mx) > Math.abs(dy) ? 'x' : 'y';
         if (lock === 'y') return stop();
         moved.current = true;
+        base = chLiveX(el);
         el.dataset.drag = '';
         try {
           el.setPointerCapture(id);
@@ -418,6 +422,7 @@ function FocusCard({
           // A pointer already gone.
         }
       }
+      dx = base + mx;
       const tilt = mode === 'full' ? (Math.max(-TILT_AT_PX, Math.min(TILT_AT_PX, dx)) / TILT_AT_PX) * TILT_DEG : 0;
       el.style.transform = `translateX(${dx}px) rotate(${tilt}deg)`;
       const dir: Leave = dx < 0 ? 'read' : 'keep';
@@ -602,6 +607,8 @@ function FullView({
     const id = e.pointerId;
     const y0 = e.clientY;
     const x0 = e.clientX;
+    // Where the view stood as the finger took it (sliding back up from the last drag), so the drag goes on from there.
+    let base = 0;
     let dy = 0;
     let v = 0;
     let lastY = y0;
@@ -618,11 +625,11 @@ function FullView({
       v = 0.8 * ((ev.clientY - lastY) / Math.max(1, now - lastT)) + 0.2 * v;
       lastY = ev.clientY;
       lastT = now;
-      dy = Math.max(0, ev.clientY - y0);
       if (!lock) {
         if (Math.abs(ev.clientY - y0) < 6 && Math.abs(ev.clientX - x0) < 6) return;
         lock = ev.clientY - y0 > Math.abs(ev.clientX - x0) ? 'y' : 'no';
         if (lock === 'no') return stop();
+        base = chLiveY(el);
         el.dataset.drag = '';
         try {
           el.setPointerCapture(id);
@@ -631,6 +638,7 @@ function FullView({
         }
       }
       if (ev.cancelable) ev.preventDefault();
+      dy = Math.max(0, base + ev.clientY - y0);
       el.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2400})`;
       el.parentElement?.style.setProperty('--ch-bf-x-scrim', String(Math.max(0, 1 - dy / 300)));
     };

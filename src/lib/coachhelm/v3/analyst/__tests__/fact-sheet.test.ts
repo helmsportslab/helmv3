@@ -236,12 +236,12 @@ describe('approach bands', () => {
     expect(prox.label).toBe('Average distance from the hole after an approach from 125 to 175 yards');
   });
 
-  it('counts the same shots for the green-hit rate, with an approximate Tour anchor for a men\'s team', () => {
+  it('counts the same shots for the green-hit rate, with no Tour figure: none is published by distance', () => {
     const hit = measure(s, 'approach_green_hit_125_175');
     // 8 of 12 = 66.7%.
     expect(hit.current.stat).toEqual({ kind: 'proportion', successes: 8, attempts: 12 });
     expect(hit.current.value).toBeCloseTo(66.6667, 4);
-    expect(hit.tour).toMatchObject({ value: 65, tour: 'pga', provenance: 'approximate' });
+    expect(hit.tour).toBeNull();
   });
 });
 
@@ -260,7 +260,7 @@ describe('a women\'s team', () => {
     expect(measure(s, 'approach_proximity_125_175').tour).toMatchObject({ value: 38, tour: 'lpga' });
   });
 
-  it('has no approach green-hit anchor, and never borrows the men\'s', () => {
+  it('has no Tour figure where the LPGA publishes none, and never borrows the men\'s', () => {
     for (const band of ['50_125', '125_175', '175_plus']) expect(measure(s, `approach_green_hit_${band}`).tour).toBeNull();
     // The measure itself is still there.
     expect(measure(s, 'approach_green_hit_125_175').current.value).toBe(50);

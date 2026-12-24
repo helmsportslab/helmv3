@@ -838,3 +838,8 @@ REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "anon";
 REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "authenticated";
 GRANT SELECT,DELETE ON TABLE "public"."golf_user_blocks" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_user_blocks" TO "service_role";
+
+-- Trip travelers (HELD 20261223080100).
+REVOKE ALL ON TABLE "public"."golf_trip_travelers" FROM "anon", "authenticated";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_trip_travelers" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_trip_travelers" TO "service_role";

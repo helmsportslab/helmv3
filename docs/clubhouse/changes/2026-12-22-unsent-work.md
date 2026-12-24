@@ -14,7 +14,8 @@ sent. `lib/sign-out.ts` uses it.
   sign out they chose. Nobody who signs in next on the device finds them.
 - `chSignOut()` now answers false when the person chose to stay. A button that
   calls it has to become usable again.
-- `clearOutboxes(userId)` replaces `clearAllOutboxes()`, so one person's sign out
+- `clearOutboxes(userId)` replaces `clearAllOutboxes()`, so one person's sign
+  out
   no longer empties another's.
 - A kept message or score sends only while its writer is the signed-in person.
   `lib/golf/signed-in-as.ts` asks the device before each one, and the server

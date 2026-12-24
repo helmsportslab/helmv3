@@ -23,7 +23,7 @@ export function LeaveGroupModal({ api, conv, open, onClose, onLeft }: { api: ChM
       onClose={onClose}
       icon={LogOut}
       title={`Leave ${conv.title}?`}
-      description="You stop getting its messages. Someone in the group can add you back."
+      description="You stop getting its messages. Only the coach who made this group can add you back."
       footer={
         <>
           <Button data-ctl="CTL-P007-058" variant="ghost" onClick={onClose}>

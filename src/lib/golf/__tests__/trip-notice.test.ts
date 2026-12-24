@@ -21,6 +21,7 @@ const sb = (tables: Record<string, { data?: unknown[]; error?: unknown }>) =>
       const q: Record<string, unknown> = {};
       for (const k of ['select', 'eq']) q[k] = () => q;
       q.limit = async () => ({ data: tables[t]?.data ?? null, error: tables[t]?.error ?? null });
+      q.maybeSingle = async () => ({ data: tables[t]?.data?.[0] ?? null, error: tables[t]?.error ?? null });
       return q;
     },
   }) as never;
@@ -68,6 +69,31 @@ describe('who a trip notice reaches', () => {
     await notifyTrip(sb({ golf_team_members: ROSTER, golf_event_attendance: { error: { message: 'down' } } }), { id: 't', teamId: 'team', eventId: 'e' }, NOTICE);
     expect(m.bell).not.toHaveBeenCalled();
     expect(m.push).not.toHaveBeenCalled();
+    expect(m.log).toHaveBeenCalledTimes(1);
+  });
+
+  // A trip keeps its own list of travelers (20261223080100): its notices go by that list, not the event's invitees.
+  const own = (whole_team: boolean, players: string[] = []) => ({
+    golf_travel_itineraries: { data: [{ whole_team }] },
+    golf_trip_travelers: { data: players.map((player_id) => ({ player_id })) },
+  });
+  const replies = { golf_event_attendance: { data: [{ player_id: 'p1', status: 'accepted' }, { player_id: 'p2', status: 'declined' }] } };
+
+  it('a trip with its own list tells that list, less whoever said no to its event', async () => {
+    await notifyTrip(sb({ golf_team_members: ROSTER, ...own(false, ['p2', 'p3']), ...replies }), { id: 't', teamId: 'team', eventId: 'e' }, NOTICE);
+    expect(told()).toEqual(['u3']);
+  });
+  it('a whole-team trip tells the team, less whoever said no', async () => {
+    await notifyTrip(sb({ golf_team_members: ROSTER, ...own(true), ...replies }), { id: 't', teamId: 'team', eventId: 'e' }, NOTICE);
+    expect(told()).toEqual(['u1', 'u3']);
+  });
+  it('before the list is in the database, the invitees are told', async () => {
+    await notifyTrip(sb({ golf_team_members: ROSTER, golf_travel_itineraries: { error: { code: '42703' } }, ...replies }), { id: 't', teamId: 'team', eventId: 'e' }, NOTICE);
+    expect(told()).toEqual(['u1']);
+  });
+  it('nobody when the list did not load, and it is recorded', async () => {
+    await notifyTrip(sb({ golf_team_members: ROSTER, golf_travel_itineraries: { error: { code: '57014' } }, ...replies }), { id: 't', teamId: 'team', eventId: 'e' }, NOTICE);
+    expect(m.bell).not.toHaveBeenCalled();
     expect(m.log).toHaveBeenCalledTimes(1);
   });
 });

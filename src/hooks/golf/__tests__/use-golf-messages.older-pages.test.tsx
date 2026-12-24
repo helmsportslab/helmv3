@@ -61,6 +61,7 @@ vi.mock('@/app/golf/actions/messages', () => ({
 vi.mock('@/lib/observability/supabase/realtime', () => ({ observeRealtimeChannel: (channel: unknown) => channel }));
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 
+import { logError } from '@/lib/error-logging';
 import { messagesCacheKey, useGolfMessages } from '../use-golf-messages';
 import { __resetCachedResourcesForTests, readCachedResource } from '@/lib/golf/client-resource-cache';
 
@@ -137,6 +138,18 @@ describe('useGolfMessages · older messages (messages-01)', () => {
     let found = true;
     await act(async () => { found = await result.current.older.loadTo('m-gone'); });
     expect(found).toBe(false);
+    expect(ids(result)).toHaveLength(200);
+  });
+
+  it('a hit whose place could not be read is reported, not taken for one that is gone', async () => {
+    mock.rows = thread(300);
+    const { result } = await open();
+    vi.mocked(logError).mockClear();
+    mock.fail = true;
+    let found = true;
+    await act(async () => { found = await result.current.older.loadTo(idOf(20)); });
+    expect(found).toBe(false);
+    expect(logError).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'load-older' }), 'low');
     expect(ids(result)).toHaveLength(200);
   });
 

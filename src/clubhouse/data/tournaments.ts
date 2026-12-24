@@ -9,15 +9,20 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { logServerEvent } from '@/lib/server-error-logger';
 import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
 import { holeScramble } from '@/lib/golf/stat-formulas';
+import { addDays } from '@/lib/calendar/span-dates';
 import { isoDay } from '../lib/dates';
 import { isScoreCountable } from './round-scope';
+import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import { loadTeamZone } from './season';
+import { TRIP_DAYS_KEPT, tripChoices, tripFor } from './tournament-trips';
 import { chLogServer } from '../lib/track-server';
 import { loadRedshirts } from './redshirts';
 import { suggestLinks, type LinkCandidateRound, type LinkEventRound } from '../screens/tournaments/links';
 import {
   courseOf,
   eventRoundPar,
+  ratingFor,
+  vsRatingOf,
   playerOf,
   seasonIdOf,
   seasonsFor,
@@ -41,6 +46,7 @@ import {
   type TourLinkCandidateRow,
   type TourLinkDismissalRow,
   type TourPlayerNoteRow,
+  type TourScoreNoteRow,
   type TourPlayerRoundRow,
   type TourReflectionRow,
   type TourReviewRow,
@@ -49,10 +55,15 @@ import {
   type TourRow,
   type TourTeamSeasonRow,
 } from '@/lib/golf/tournaments-tables';
+import { loadQualifyingWorkspace } from '@/lib/coachhelm/v3/qualifying/loader';
 import { candidateStats } from '../screens/tournaments/lineup-model';
+import { parseSelectionState } from '../screens/qualifiers/model';
 import { cardOf, revealOf, type FinalScore, type MyLineupRow } from '../screens/tournaments/reveal-model';
+import { roundToStart } from '../screens/tournaments/format';
+import { scoreCounts } from '../screens/tournaments/scoring';
 import { buildLive, type LiveHoleRow } from '../screens/tournaments/live-model';
-import { calendarEntryOf, setupGroups } from '../screens/tournaments/setup-groups';
+import { openEvents } from '../screens/tournaments/event-order';
+import { calendarEntryOf, setupGroups, type ChTourSetupGroup } from '../screens/tournaments/setup-groups';
 import type {
   ChTourCompareData,
   ChTourCompareRound,
@@ -69,6 +80,7 @@ import type {
   ChTourLineupData,
   ChTourLinksData,
   ChTourLiveSnapshot,
+  ChTourScoreSheet,
   ChTourNextUp,
   ChTourPlayer,
   ChTourPlayerData,
@@ -244,6 +256,13 @@ async function readCourses(ctx: TourCtx, courseIds: readonly string[], teeIds: r
         ctx.supabase.from('golf_courses').select('id, name, par, course_rating').in('id', chunk).order('id', { ascending: true }).range(from, to),
       )
     : [];
+  // Totals still work without the holes, so a failed read of them never takes the page down.
+  const holeRows = await section('courses', 'courseHoles', () =>
+    allIn<{ course_id: string; hole_number: number; par: number; yardage: number | null; handicap_index: number | null }>('courseHoles', ids, (chunk, from, to) =>
+      ctx.supabase.from('golf_course_holes').select('course_id, hole_number, par, yardage, handicap_index').in('course_id', chunk).order('course_id', { ascending: true }).order('hole_number', { ascending: true }).range(from, to),
+    ),
+  );
+  const holesOf = (id: string) => (holeRows.ok ? holeRows.value : []).filter((h) => h.course_id === id).map((h) => ({ n: h.hole_number, par: h.par, handicap: h.handicap_index, yards: h.yardage }));
   const teeRows = teeIds.length
     ? await allIn<{ id: string; course_id: string; tee_name: string; total_par: number | null; course_rating: number | null }>('tees', teeIds, (chunk, from, to) =>
         ctx.supabase.from('golf_course_tees').select('id, course_id, tee_name, total_par, course_rating').in('id', chunk).order('id', { ascending: true }).range(from, to),
@@ -253,7 +272,7 @@ async function readCourses(ctx: TourCtx, courseIds: readonly string[], teeIds: r
   const courses: Record<string, ChTourCourse> = {};
   for (const c of rows) {
     const tee = teeRows.find((t) => t.course_id === c.id);
-    const input: TourCourseInput = { id: c.id, name: c.name, par: tee?.total_par ?? c.par, rating: tee?.course_rating ?? c.course_rating, tees: tee?.tee_name ?? null };
+    const input: TourCourseInput = { id: c.id, name: c.name, par: tee?.total_par ?? c.par, rating: tee?.course_rating ?? c.course_rating, tees: tee?.tee_name ?? null, holes: holesOf(c.id) };
     courses[c.id] = courseOf(input);
   }
   return { courses, tees };
@@ -334,7 +353,10 @@ async function readEvents(ctx: TourCtx, tz: string, opts: { ids?: string[]; own?
     scored.set(h.round_id, { n: c.n + 1, sum: c.sum + (h.score ?? 0) });
   }
   const linked: Record<string, TourLinkedRound> = {};
-  for (const r of linkedRows) linked[r.id] = linkedRoundOf(r, scored.get(r.id), withHoles.has(r.id));
+  const tourHoles = new Map(ts.map((t) => [t.id, t.holes_per_round]));
+  const eventHoles = new Map(rounds.map((r) => [r.round_event_id, tourHoles.get(r.tournament_id)]));
+  const holesOf = new Map(playerRounds.map((p) => [p.round_id, eventHoles.get(p.round_event_id)]));
+  for (const r of linkedRows) linked[r.id] = linkedRoundOf(r, scored.get(r.id), withHoles.has(r.id), holesOf.get(r.id));
 
   const courseIds = [...new Set([...ts.map((t) => t.course_id), ...rounds.map((r) => r.course_id)].filter((x): x is string => !!x))];
   const teeIds = [...new Set(rounds.map((r) => r.tee_id).filter((x): x is string => !!x))];
@@ -354,9 +376,10 @@ async function readEvents(ctx: TourCtx, tz: string, opts: { ids?: string[]; own?
       rounds: mine.map((r): TourRawRound => {
         const start = startById.get(r.round_event_id);
         const courseId = r.course_id ?? t.course_id;
-        const par18 = (r.tee_id ? tees.get(r.tee_id)?.par : null) ?? (courseId ? (courses[courseId]?.par ?? null) : null);
+        const tee = r.tee_id ? tees.get(r.tee_id) : undefined;
+        const par18 = tee?.par ?? (courseId ? (courses[courseId]?.par ?? null) : null);
         const date = start ? (allDayById.get(r.round_event_id) ? start.slice(0, 10) : isoDay(start, tz)) : t.start_date;
-        return { ...r, date, cancelled: cancelledById.get(r.round_event_id) === true, par: eventRoundPar(par18, t.holes_per_round) };
+        return { ...r, date, allDay: allDayById.get(r.round_event_id) === true, cancelled: cancelledById.get(r.round_event_id) === true, par: eventRoundPar(par18, t.holes_per_round), rating: tee?.rating ?? null, teeName: tee?.name ?? null };
       }),
       entries: entries.filter((e) => e.tournament_id === t.id),
       roundLineups: lineups.filter((l) => ids.has(l.round_event_id)),
@@ -388,7 +411,7 @@ function nextUp(e: ChTourEvent, courses: Record<string, ChTourCourse>): ChTourNe
   ].sort((a, b) => a.at.localeCompare(b.at));
   // On the team's day (coach audit, 13 Nov 2026): a round left live after its day is closed, not followed.
   const action: ChTourNextUp['action'] =
-    e.show === 'needs_closing' ? 'close' : e.show === 'live' ? 'follow' : e.lineup.status === 'none' || e.lineup.status === 'draft' ? 'build' : 'open';
+    e.show === 'needs_closing' ? 'close' : e.show === 'live' ? 'follow' : roundToStart(e) ? 'start' : e.lineup.status === 'none' || e.lineup.status === 'draft' ? 'build' : 'open';
   return { eventId: e.id, readiness: r1 ? readiness : readiness.slice(1), ticks, alsoThisWeek: [], action };
 }
 
@@ -397,7 +420,7 @@ async function linkTeaser(ctx: TourCtx, events: ChTourEvent[]): Promise<{ candid
   const { data, error } = await ctx.supabase.rpc('golf_tournament_link_candidates' as never, { p_team_id: ctx.teamId } as never);
   if (error) throw isTourSchemaMissing(error) ? new NotSetUp('linkCandidates') : new ReadFailed('linkCandidates', error);
   const rows = (data ?? []) as TourLinkCandidateRow[];
-  const suggestions = suggestLinks(rows.map(candidateOf), eventRoundsOf(events));
+  const suggestions = suggestLinks(rows.map((r) => candidateOf(r)), eventRoundsOf(events));
   return {
     candidates: rows.length,
     high: suggestions.filter((s) => s.match?.confidence === 'high' && !s.ambiguous).length,
@@ -406,10 +429,36 @@ async function linkTeaser(ctx: TourCtx, events: ChTourEvent[]): Promise<{ candid
   };
 }
 
-const candidateOf = (r: TourLinkCandidateRow): LinkCandidateRound => ({ id: r.round_id, playerId: r.player_id, date: r.round_date, courseId: r.course_id, courseName: r.course_name, score: r.total_score, roundType: r.round_type });
+const candidateOf = (r: TourLinkCandidateRow, startedAt: string | null = null): LinkCandidateRound => ({ id: r.round_id, playerId: r.player_id, date: r.round_date, courseId: r.course_id, courseName: r.course_name, score: r.total_score, roundType: r.round_type, holes: r.holes_played, startedAt });
 
 function eventRoundsOf(events: readonly ChTourEvent[]): LinkEventRound[] {
-  return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null })));
+  return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null, holes: e.format.holes })));
+}
+
+/**
+ * P-5 4.11.3: this season's tournament events on the calendar with no tournament row yet: the coach's Set up from
+ * calendar, and the player's On the calendar (TRN-C35). Series and cancelled events can't become tournaments, so they
+ * aren't offered.
+ */
+async function readUntracked(ctx: TourCtx, info: { today: string; team: ChTourTeam }, events: readonly ChTourEvent[]): Promise<ChTourSetupGroup[]> {
+  const tracked = new Set(events.flatMap((e) => e.rounds.map((r) => r.roundEventId)));
+  const from = `${seasonIdOf(info.today).slice(0, 4)}-08-01T00:00:00Z`;
+  const rows = await all<{ id: string; title: string; start_time: string; end_time: string | null; all_day: boolean | null }>('untracked', (a, b) =>
+    ctx.supabase
+      .from('golf_events')
+      .select('id, title, start_time, end_time, all_day')
+      .eq('team_id', ctx.teamId)
+      .eq('event_type', 'tournament')
+      .neq('status', 'cancelled')
+      .is('recurrence_rule', null)
+      .is('parent_event_id', null)
+      .gte('start_time', from)
+      .order('start_time', { ascending: true })
+      .order('id', { ascending: true })
+      .range(a, b),
+  );
+  // F-0025: each entry with its own last day, so one entry for a three-day event reads its three days (calendarEntryOf).
+  return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)), info.today);
 }
 
 export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTourHomeData>> {
@@ -421,32 +470,12 @@ export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTour
     const events = read.ok ? read.value.events : [];
     const seasons = seasonsFor(events.map((e) => e.startDate), info.today, info.gender, profiles);
     const season = seasons.find((s) => s.id === seasonIdOf(info.today)) ?? seasons[0]!;
-    const upcoming = events.filter((e) => e.status !== 'complete' && !e.cancelled).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    // The one on now or next to come leads; with nothing to come, the latest one nobody closed (TRN-C36).
+    const { coming, toClose } = openEvents(events.filter((e) => !e.cancelled), info.today);
+    const lead = coming[0] ?? toClose[0];
     const links = await section('home', 'links', () => linkTeaser(ctx, events));
-    // P-5 4.11.3: tournament events on the calendar this season with no tournament row yet (a coach's Set up from
-    // calendar). Series and cancelled events can't become tournaments, so they aren't offered.
-    const tracked = new Set(events.flatMap((e) => e.rounds.map((r) => r.roundEventId)));
-    const untracked = ctx.role === 'coach'
-      ? await section('home', 'untracked', async () => {
-          const from = `${seasonIdOf(info.today).slice(0, 4)}-08-01T00:00:00Z`;
-          const rows = await all<{ id: string; title: string; start_time: string; end_time: string | null; all_day: boolean | null }>('untracked', (a, b) =>
-            ctx.supabase
-              .from('golf_events')
-              .select('id, title, start_time, end_time, all_day')
-              .eq('team_id', ctx.teamId)
-              .eq('event_type', 'tournament')
-              .neq('status', 'cancelled')
-              .is('recurrence_rule', null)
-              .is('parent_event_id', null)
-              .gte('start_time', from)
-              .order('start_time', { ascending: true })
-              .order('id', { ascending: true })
-              .range(a, b),
-          );
-          // F-0025: each entry with its own last day, so one entry for a three-day event reads its three days (calendarEntryOf).
-          return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)));
-        })
-      : null;
+    // P-5 4.11.3: a coach's Set up from calendar.
+    const untracked = ctx.role === 'coach' ? await section('home', 'untracked', () => readUntracked(ctx, info, events)) : null;
     return {
       kind: 'ready',
       data: {
@@ -457,7 +486,7 @@ export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTour
         players,
         courses: read.ok ? read.value.courses : {},
         events,
-        next: upcoming[0] ? nextUp(upcoming[0], read.ok ? read.value.courses : {}) : null,
+        next: lead ? nextUp(lead, read.ok ? read.value.courses : {}) : null,
         // The season path needs the division's rules verified (D-91), the ladder and heat map their own engines' loaders:
         // not built in this pass, so their sections stay empty rather than invented.
         path: null,
@@ -516,15 +545,36 @@ async function staffNames(ctx: TourCtx): Promise<Array<{ id: string; name: strin
   return coaches.map((c) => ({ id: c.id, userId: c.user_id, name: c.full_name?.trim() || 'Coach' }));
 }
 
+/** The team's trips Team Hub still lists, so a row here never opens a page without its trip. RLS lets a coach and the team's players read them. */
+async function readTrips(ctx: TourCtx, today: string): Promise<ChHomeTripRow[]> {
+  return all<ChHomeTripRow>('trips', (from, to) =>
+    ctx.supabase.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', ctx.teamId).eq('is_test', false).gte('departure_date', addDays(today, -TRIP_DAYS_KEPT)).order('departure_date').order('id').range(from, to),
+  );
+}
+
+/** The team's last event before this one on one of its courses. Names, days and courses only: no other event's scores. */
+async function readPrevious(ctx: TourCtx, event: ChTourEvent): Promise<ChTourDeskData['previous']> {
+  if (!event.courseIds.length) return null;
+  const earlier = await all<{ id: string; name: string; course_id: string | null }>('previousEvents', (from, to) =>
+    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
+  );
+  const rounds = await allIn<{ tournament_id: string; course_id: string | null }>('previousRounds', earlier.map((t) => t.id), (chunk, from, to) =>
+    tourTable(ctx.supabase, 'golf_tournament_rounds').select('tournament_id, course_id').in('tournament_id', chunk).order('round_event_id', { ascending: true }).range(from, to),
+  );
+  // A round with no course of its own is on the event's (`shapeEvent`).
+  const found = earlier.find((t) => rounds.some((r) => r.tournament_id === t.id && event.courseIds.includes(r.course_id ?? t.course_id ?? '')));
+  return found ? { eventId: found.id, name: found.name } : null;
+}
+
 export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourDeskData>> {
   return guard<ChTourDeskData>('desk', async () => {
     const info = await readTeam(ctx);
     const seasonEnd = Number(seasonIdOf(info.today).slice(0, 4)) + 1;
-    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone), readPlayers(ctx, seasonEnd)]);
+    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { ids: [eventId] }), readPlayers(ctx, seasonEnd)]);
     const event = read.events.find((e) => e.id === eventId);
     if (!event) return { kind: 'missing' };
     const linked = event.playerRounds.filter((p) => p.roundId && p.holesKnown).map((p) => p.roundId!);
-    const [holes, review, givers] = await Promise.all([
+    const [holes, review, givers, trips] = await Promise.all([
       section('desk', 'holes', async () =>
         shapeHoles(
           event,
@@ -541,6 +591,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         const staff = await staffNames(ctx);
         return rows.map((r) => staff.find((s) => s.userId === r.user_id)?.name ?? 'Coach');
       }),
+      section('desk', 'travel', () => readTrips(ctx, info.today)),
     ]);
     // P-5 4.11.5: the desk's tournament menu (cancel, restore, stop tracking) needs the version, whether it is cancelled,
     // official or scored. The cancel state is the rounds' calendar entries'.
@@ -555,13 +606,12 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
       return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
-    const previous = read.events
-      .filter((e) => e.id !== event.id && e.startDate < event.startDate && e.courseIds.some((c) => event.courseIds.includes(c)))
-      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+    const previous = await section('desk', 'previous', () => readPrevious(ctx, event));
     return {
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         teamName: info.team.name,
         event,
         players,
@@ -572,11 +622,10 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         findings: [],
         story: null,
         review: review.ok ? review.value : null,
-        // Travel is the itinerary link (form's itineraryId), not stored by the held tables yet.
-        travel: null,
+        travel: trips.ok ? tripFor(trips.value, event.rounds.map((r) => r.roundEventId)) : null,
         adviceGivers: givers.ok ? givers.value : [],
-        previous: previous ? { eventId: previous.id, name: previous.name } : null,
-        errors: { ...(holes.ok ? {} : { holes: true as const }), ...(review.ok ? {} : { review: true as const }) },
+        previous: previous.ok ? previous.value : null,
+        errors: { ...(holes.ok ? {} : { holes: true as const }), ...(review.ok ? {} : { review: true as const }), ...(trips.ok ? {} : { travel: true as const }) },
         track: track.ok ? track.value : null,
         // A coach's "Link rounds (n)" for this event; a player has no inbox.
         ...(ctx.role === 'coach' ? { links: links.ok && links.value ? links.value.matched : null } : {}),
@@ -590,40 +639,50 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const round1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10 + 0);
 
+/** The event's round a player's row is for. */
+const roundOf = (e: ChTourEvent, p: { roundEventId: string }) => e.rounds.find((r) => r.roundEventId === p.roundEventId);
+
 /** Lineup players who played an event both this season and last (returning players, the matched sample). */
 function matchedPlayersOf(events: readonly ChTourEvent[], season: string): string[] {
   const prev = `${Number(season.slice(0, 4)) - 1}-${season.slice(2, 4)}`;
-  const inSeason = (id: string) => new Set(events.filter((e) => e.seasonId === id).flatMap((e) => e.playerRounds.filter((p) => p.role === 'lineup' && p.total != null).map((p) => p.playerId)));
+  const inSeason = (id: string) => new Set(events.filter((e) => e.seasonId === id).flatMap((e) => e.playerRounds.filter((p) => p.role === 'lineup' && scoreCounts(p, roundOf(e, p))).map((p) => p.playerId)));
   const a = inSeason(season);
   const b = inSeason(prev);
   return [...a].filter((x) => b.has(x)).sort();
 }
 
-export function historyTrend(events: readonly ChTourEvent[], courses: Record<string, ChTourCourse>, matched: readonly string[]): ChTourHistoryPoint[] {
+export function historyTrend(events: readonly ChTourEvent[], matched: readonly string[]): ChTourHistoryPoint[] {
   return events
     .filter((e) => e.status === 'complete')
     .map((e) => {
-      // A withdrawn or disqualified card is not a played score (Compare leaves it out too).
-      const team = e.playerRounds.filter((p) => p.role !== 'individual' && p.total != null && p.status === 'ok');
-      // Against the course rating; a course without one is read against its par (the same stand-in the comparison uses).
-      // The rating is an 18-hole figure: a 9-hole round reads against half of it, as readPool does.
-      const vs = (p: (typeof team)[number]) => {
-        const round = e.rounds.find((r) => r.roundEventId === p.roundEventId);
-        const rated = round ? courses[round.courseId]?.rating : null;
-        const rating = rated != null ? (e.format.holes === 9 ? rated / 2 : rated) : round ? round.par : 72;
-        return p.total! - rating;
-      };
+      // A withdrawn or disqualified card, or a cancelled round's, is not a played score (Compare leaves it out too).
+      const team = e.playerRounds.filter((p) => p.role !== 'individual' && scoreCounts(p, roundOf(e, p)));
+      // Against the rating of the tee the round was set up with. A round with no rated tee has no figure: par, or another
+      // tee's rating, would be off by several shots.
+      const vs = (ps: typeof team) =>
+        ps.flatMap((p) => {
+          const rated = roundOf(e, p)?.rating;
+          return rated == null ? [] : [p.total! - ratingFor(rated, e.format.holes)];
+        });
       const m = team.filter((p) => matched.includes(p.playerId));
+      // The rounds those averages rest on: a round with no rated tee is in neither.
+      const rated = team.filter((p) => roundOf(e, p)?.rating != null);
+      const ratedM = rated.filter((p) => matched.includes(p.playerId));
+      const playersOf = (ps: typeof team) => new Set(ps.map((p) => p.playerId)).size;
       const others = e.field?.teams.filter((t) => !t.us && t.total != null) ?? [];
-      const perFieldRound = others.length ? mean(others.map((t) => t.total! / (e.rounds.length * e.format.counting))) : null;
-      const ours = e.team.result?.total != null ? e.team.result.total / (e.rounds.length * e.format.counting) : null;
+      // A cancelled round is in nobody's total, so it is not a round to share the total over.
+      const counted = e.rounds.filter((r) => !r.cancelled).length;
+      const perFieldRound = others.length ? mean(others.map((t) => t.total! / (counted * e.format.counting))) : null;
+      const ours = e.team.result?.total != null ? e.team.result.total / (counted * e.format.counting) : null;
       return {
         eventId: e.id,
-        actual: round1(mean(team.map(vs))),
-        matched: m.length ? round1(mean(m.map(vs))) : null,
+        actual: round1(mean(vs(team))),
+        matched: round1(mean(vs(m))),
         vsField: perFieldRound != null && ours != null ? round1(ours - perFieldRound) : null,
         rounds: team.length,
-        players: new Set(team.map((p) => p.playerId)).size,
+        players: playersOf(team),
+        rated: { rounds: rated.length, players: playersOf(rated) },
+        ratedMatched: { rounds: ratedM.length, players: playersOf(ratedM) },
         scorecardsOnly: e.coverage.withShots === 0,
       };
     });
@@ -665,7 +724,7 @@ export async function loadTournamentHistory(ctx: TourCtx): Promise<TourLoad<ChTo
     const complete = read.events.filter((e) => e.status === 'complete');
     const figures = await section('history', 'trend', async () => {
       const matched = matchedPlayersOf(read.events, season);
-      const trend = historyTrend(complete, read.courses, matched);
+      const trend = historyTrend(complete, matched);
       const vals = trend.filter((t) => complete.find((e) => e.id === t.eventId)?.seasonId === season && t.actual != null).map((t) => t.actual!).sort((a, b) => a - b);
       const q = (p: number) => vals[Math.min(vals.length - 1, Math.max(0, Math.round(p * (vals.length - 1))))]!;
       // The middle half of this season's results; under four events there is no band to draw.
@@ -701,6 +760,8 @@ interface PoolRound {
   round_date: string;
   round_type: string | null;
   course_id: string | null;
+  tee_id: string | null;
+  course_rating: number | null;
   total_score: number | null;
   holes_played: number | null;
   front_nine: number | null;
@@ -767,6 +828,12 @@ export function poolRoundCounts(r: Pick<PoolRound, 'total_score' | 'holes_played
 const outStatus = (status: ChTourEvent['playerRounds'][number]['status']): Pick<ChTourCompareRound, 'status'> =>
   status === 'wd' ? { status: 'wd' } : status === 'dq' || status === 'dq_pending' ? { status: 'dq' } : {};
 
+/** The best score a round's team left out, what every counting score beat ("Gap to the drop"); null when none was left out. */
+export function bestLeftOut(rows: readonly Pick<ChTourEvent['playerRounds'][number], 'roundNumber' | 'playerId' | 'status' | 'total'>[], roundNumber: number, dropped: readonly string[]): number | null {
+  const left = rows.flatMap((x) => (x.roundNumber === roundNumber && x.status === 'ok' && x.total != null && dropped.includes(x.playerId) ? [x.total] : []));
+  return left.length ? Math.min(...left) : null;
+}
+
 /**
  * A pool round's par. The holes' own pars are exact, also for a nine whose halves differ (a 35/37 layout); without a full
  * card, half the course par for a nine, then the par the round saved, then a standard 36 or 72.
@@ -783,7 +850,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
   const rounds = await allIn<PoolRound>('poolRounds', playerIds, (chunk, from, to) =>
     ctx.supabase
       .from('golf_rounds')
-      .select('id, player_id, round_date, round_type, course_id, total_score, holes_played, front_nine, back_nine, score_to_par, total_putts, total_penalties, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting')
+      .select('id, player_id, round_date, round_type, course_id, tee_id, course_rating, total_score, holes_played, front_nine, back_nine, score_to_par, total_putts, total_penalties, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting')
       .in('player_id', chunk)
       .eq('status', 'completed')
       .eq('is_test', false)
@@ -797,7 +864,9 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
   const byRound = new Map<string, PoolHole[]>();
   for (const h of holes) byRound.set(h.round_id, [...(byRound.get(h.round_id) ?? []), h]);
   const extraCourses = rounds.map((r) => r.course_id).filter((c): c is string => !!c && !read.courses[c]);
-  if (extraCourses.length) Object.assign(read.courses, (await readCourses(ctx, [...new Set(extraCourses)], [])).courses);
+  // A round reads against the tee it was played from: the rating saved with it, else its tee's.
+  const { courses: moreCourses, tees } = await readCourses(ctx, [...new Set(extraCourses)], [...new Set(rounds.map((r) => (r.course_rating == null ? r.tee_id : null)).filter((x): x is string => !!x))]);
+  for (const id of extraCourses) if (moreCourses[id]) read.courses[id] = moreCourses[id];
 
   const linkedTo = new Map<string, { e: ChTourEvent; pr: ChTourEvent['playerRounds'][number] }>();
   for (const e of read.events) for (const pr of e.playerRounds) if (pr.roundId) linkedTo.set(pr.roundId, { e, pr });
@@ -810,7 +879,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
     if (pr.role !== 'lineup') return null;
     const tr = e.team.rounds.find((r) => r.roundNumber === pr.roundNumber);
     if (!tr || tr.kind !== 'complete') return null;
-    return { counted: pr.count === 'counted', tie: pr.count === 'tie', drop: null, lineupSize: tr.counting.length + tr.dropped.length };
+    return { counted: pr.count === 'counted', tie: pr.count === 'tie', drop: bestLeftOut(e.playerRounds, pr.roundNumber, tr.dropped), lineupSize: tr.counting.length + tr.dropped.length };
   };
   const out: ChTourCompareRound[] = [];
   for (const r of rounds) {
@@ -820,7 +889,8 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
     const holesPlayed: 9 | 18 = (r.holes_played ?? 18) <= 9 ? 9 : 18;
     const course = r.course_id ? read.courses[r.course_id] : undefined;
     const par = poolRoundPar(own, holesPlayed, course?.par ?? null, r.score_to_par != null ? r.total_score - r.score_to_par : null);
-    const rating = course?.rating != null ? (holesPlayed === 9 ? course.rating / 2 : course.rating) : null;
+    const eventRound = link ? roundOf(link.e, link.pr) : undefined;
+    const rating = r.course_rating ?? (r.tee_id ? tees.get(r.tee_id)?.rating : null) ?? eventRound?.rating;
     const sg = r.strokes_gained_tee != null && r.strokes_gained_approach != null && r.strokes_gained_around_green != null && r.strokes_gained_putting != null ? { ott: r.strokes_gained_tee, app: r.strokes_gained_approach, arg: r.strokes_gained_around_green, putt: r.strokes_gained_putting } : null;
     const fpr = link ? fieldPerRound(link.e, link.pr.roundNumber) : null;
     out.push({
@@ -837,7 +907,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
       score: r.total_score,
       par,
       toPar: r.total_score - par,
-      vsRating: rating != null ? Math.round(((r.total_score - rating) / holesPlayed) * 18 * 10) / 10 : null,
+      vsRating: vsRatingOf(r.total_score, rating, holesPlayed),
       vsField: fpr != null ? Math.round((r.total_score - fpr) * 10) / 10 : null,
       counting: link ? counting(link.e, link.pr) : null,
       individual: link?.pr.role === 'individual',
@@ -864,7 +934,6 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
     const round = e.rounds.find((x) => x.roundEventId === pr.roundEventId)!;
     if (round.date < since) continue;
     const own = cardHoles.filter((h) => h.round_id === pr.roundId);
-    const course = read.courses[round.courseId];
     const par = own.length === e.format.holes ? own.reduce((sum, h) => sum + h.par, 0) : round.par;
     const fpr = fieldPerRound(e, pr.roundNumber);
     out.push({
@@ -881,7 +950,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
       score: pr.total!,
       par,
       toPar: pr.total! - par,
-      vsRating: course?.rating != null ? Math.round(((pr.total! - (e.format.holes === 9 ? course.rating / 2 : course.rating)) / e.format.holes) * 18 * 10) / 10 : null,
+      vsRating: vsRatingOf(pr.total!, round.rating, e.format.holes),
       vsField: fpr != null ? Math.round((pr.total! - fpr) * 10) / 10 : null,
       counting: counting(e, pr),
       individual: pr.role === 'individual',
@@ -897,7 +966,6 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
       if (pr.roundId || pr.total == null || pr.source !== 'coach') continue;
       const round = e.rounds.find((x) => x.roundEventId === pr.roundEventId)!;
       if (round.cancelled === 'washed_out') continue;
-      const course = read.courses[round.courseId];
       const fpr = fieldPerRound(e, pr.roundNumber);
       out.push({
         id: `entered:${pr.roundEventId}:${pr.playerId}`,
@@ -913,7 +981,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
         score: pr.total,
         par: round.par,
         toPar: pr.total - round.par,
-        vsRating: course?.rating != null ? Math.round(((pr.total - course.rating) / e.format.holes) * 18 * 10) / 10 : null,
+        vsRating: vsRatingOf(pr.total, round.rating, e.format.holes),
         vsField: fpr != null ? Math.round((pr.total - fpr) * 10) / 10 : null,
         counting: counting(e, pr),
         individual: pr.role === 'individual',
@@ -968,7 +1036,17 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
     );
     const rows = cands.ok ? cands.value : [];
     const taken = read.events.flatMap((e) => e.playerRounds.filter((p) => p.total != null || p.roundId).map((p) => ({ playerId: p.playerId, roundEventId: p.roundEventId })));
-    const suggestions = suggestLinks(rows.map(candidateOf), eventRoundsOf(read.events), { taken });
+    // When each round was started, to put the two rounds of a 36-hole day in order. A round typed in on a later day has no
+    // start of its own, so it has none here, and the coach is asked for the order.
+    const starts = await section('links', 'starts', () =>
+      allIn<{ id: string; created_at: string | null }>('linkStarts', rows.map((r) => r.round_id), (chunk, from, to) => ctx.supabase.from('golf_rounds').select('id, created_at').in('id', chunk).order('id').range(from, to)),
+    );
+    const startOf = new Map((starts.ok ? starts.value : []).map((r) => [r.id, r.created_at]));
+    const startedAt = (r: TourLinkCandidateRow) => {
+      const at = startOf.get(r.round_id);
+      return at && isoDay(at, info.team.timezone) === r.round_date ? at : null;
+    };
+    const suggestions = suggestLinks(rows.map((r) => candidateOf(r, startedAt(r))), eventRoundsOf(read.events), { taken });
     const eventOf = new Map(read.events.flatMap((e) => e.rounds.map((r) => [r.roundEventId, e.id] as const)));
     const courseName = (id: string) => read.courses[id]?.name ?? '';
     return {
@@ -985,7 +1063,8 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
             courseName: row.course_name,
             score: row.total_score ?? 0,
             toPar: row.score_to_par,
-            suggestion: s.match ? { eventId: eventOf.get(s.match.eventRound.roundEventId) ?? s.match.eventRound.tournamentId, roundEventId: s.match.eventRound.roundEventId, roundNumber: s.match.eventRound.roundNumber, confidence: s.match.confidence } : null,
+            ...(row.holes_played != null && row.holes_played !== 18 ? { holes: row.holes_played } : {}),
+            suggestion: s.match ? { eventId: eventOf.get(s.match.eventRound.roundEventId) ?? s.match.eventRound.tournamentId, roundEventId: s.match.eventRound.roundEventId, roundNumber: s.match.eventRound.roundNumber, confidence: s.match.confidence, ...(s.ambiguous ? { ambiguous: true } : {}) } : null,
           };
         }),
         events: read.events.map((e) => ({ id: e.id, name: e.name, rounds: e.rounds.map((r) => ({ number: r.number, roundEventId: r.roundEventId, date: r.date, courseName: courseName(r.courseId) })) })),
@@ -1008,7 +1087,7 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
 
 // ── Event form, lineup, live (the placeholder views keep their final props) ─────────────────────────────────────
 
-function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[]): ChTourEventDraft {
+function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[], saved: ReadonlyMap<string, { id: string | null; name: string | null; allDay: boolean }> = new Map()): ChTourEventDraft {
   return {
     name: e?.name ?? '',
     host: t?.host ?? '',
@@ -1020,7 +1099,7 @@ function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[]): Ch
     kind: e?.kind ?? 'regular',
     tiebreak: e?.tiebreak ?? 'ties_stand',
     lockMinutes: t?.lock_minutes ?? 10,
-    rounds: e ? e.rounds.map((r) => ({ date: r.date, courseId: r.courseId || null, startType: r.startType, firstTee: r.firstTeeAt })) : [{ date: '', courseId: null, startType: 'tee_times', firstTee: null }],
+    rounds: e ? e.rounds.map((r) => ({ eventId: r.roundEventId, date: r.date, courseId: r.courseId || null, teeId: saved.get(r.roundEventId)?.id ?? null, teeName: saved.get(r.roundEventId)?.name ?? null, allDay: saved.get(r.roundEventId)?.allDay === true, startType: r.startType, firstTee: r.firstTeeAt })) : [{ date: '', courseId: null, startType: 'tee_times', firstTee: null }],
     fieldSize: t?.field_size ?? null,
     fieldTeams: e?.field?.teams.filter((x) => !x.us).map((x) => x.name) ?? [],
     line: t?.line_kind && t.line_value ? { kind: t.line_kind, places: t.line_value } : null,
@@ -1044,7 +1123,7 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
           )
         ).map((g) => g.user_id)
       : [];
-    const [staff, quals, from] = await Promise.all([
+    const [staff, quals, from, trips] = await Promise.all([
       section('form', 'staff', () => staffNames(ctx)),
       section('form', 'qualifiers', () =>
         all<{ id: string; name: string; status: string | null }>('qualifiers', (f, t) => ctx.supabase.from('golf_qualifiers').select('id, name, status').eq('team_id', ctx.teamId).eq('is_test', false).order('start_date', { ascending: false }).range(f, t)),
@@ -1056,7 +1135,9 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
             return data ? { eventId: data.id, title: data.title } : null;
           })
         : Promise.resolve({ ok: true as const, value: null }),
+      section('form', 'itineraries', () => readTrips(ctx, info.today)),
     ]);
+    const roundIds = idx >= 0 ? read.events[idx]!.rounds.map((r) => r.roundEventId) : [];
     const courses = Object.values(read.courses).map((c) => ({ id: c.id, name: c.name, tees: c.tees ? [c.tees] : [] }));
     return {
       kind: 'ready',
@@ -1067,14 +1148,13 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
         today: info.today,
         mode: eventId ? 'edit' : 'new',
         eventId,
-        initial: draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers),
+        initial: { ...draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers, new Map(idx >= 0 ? read.raws[idx]!.rounds.map((r) => [r.round_event_id, { id: r.tee_id, name: r.teeName ?? null, allDay: r.allDay === true }]) : [])), itineraryId: trips.ok ? (tripFor(trips.value, roundIds)?.id ?? null) : null },
         courses,
         qualifiers: quals.ok ? quals.value.map((q) => ({ id: q.id, name: q.name, status: q.status === 'completed' || q.status === 'closed' ? ('closed' as const) : ('open' as const) })) : [],
         staff: staff.ok ? staff.value.map((s) => ({ id: s.userId, name: s.name })) : [],
-        // Itineraries are linked by the form once a column holds the link (not in the held tables).
-        itineraries: [],
+        itineraries: trips.ok ? tripChoices(trips.value, roundIds, idx >= 0 && read.events[idx]!.startDate < info.today ? read.events[idx]!.startDate : info.today) : [],
         fromCalendar: from.ok ? from.value : null,
-        errors: { ...(staff.ok ? {} : { staff: true as const }), ...(quals.ok ? {} : { qualifiers: true as const }) },
+        errors: { ...(staff.ok ? {} : { staff: true as const }), ...(quals.ok ? {} : { qualifiers: true as const }), ...(trips.ok ? {} : { itineraries: true as const }) },
       },
     };
   });
@@ -1104,6 +1184,40 @@ async function readBTeam(ctx: TourCtx, eventId: string): Promise<NonNullable<ChT
   };
 }
 
+/**
+ * The confirmed qualifier that picks for one of this event's rounds, with its team: the places on score by finish, then the
+ * coach's picks. A tournament links its qualifier by round (`target_tournament_id` is a `golf_events` id). One still
+ * open, being played, or reopened gives nothing, and neither does a player's own load.
+ */
+async function readQualifierTeam(ctx: TourCtx, roundEventIds: readonly string[]): Promise<ChTourLineupData['qualifier']> {
+  if (ctx.role !== 'coach' || !roundEventIds.length) return null;
+  const linked = check(
+    'qualifier',
+    await ctx.supabase
+      .from('golf_qualifiers')
+      .select('id, name, selection_state')
+      .eq('team_id', ctx.teamId)
+      .eq('is_test', false)
+      .in('target_tournament_id', [...roundEventIds])
+      .order('start_date', { ascending: false }),
+  );
+  const q = linked.find((x) => parseSelectionState(x.selection_state) === 'selected');
+  if (!q) return null;
+  const rows = check('qualifierTeam', await ctx.supabase.from('golf_qualifier_selections').select('player_id, selection_type, selected_at').eq('qualifier_id', q.id));
+  const onScore = rows.filter((r) => r.selection_type !== 'coach_pick').map((r) => r.player_id);
+  const chosen = rows.filter((r) => r.selection_type === 'coach_pick').sort((a, b) => a.selected_at.localeCompare(b.selected_at)).map((r) => r.player_id);
+  if (onScore.length > 1) {
+    // Confirming stamps every place on score at once, and a place chosen at a tied cut before that, so the order comes from the
+    // qualifier's own standings. It decides who takes spot 1 and who is the alternate, so an unread one is an error, not a guess.
+    const ws = await loadQualifyingWorkspace(ctx.supabase, q.id);
+    if (!ws) throw new Error('Clubhouse: the qualifier’s order didn’t load');
+    const place = new Map(ws.candidates.map((c, i) => [c.player_id, i]));
+    onScore.sort((a, b) => (place.get(a) ?? Infinity) - (place.get(b) ?? Infinity) || 0);
+  }
+  const picks = [...onScore, ...chosen];
+  return picks.length ? { id: q.id, name: q.name, picks } : null;
+}
+
 export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourLineupData>> {
   return guard<ChTourLineupData>('lineup', async () => {
     const info = await readTeam(ctx);
@@ -1120,6 +1234,7 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
     const event = read.events.find((e) => e.id === eventId);
     if (!event) return { kind: 'missing' };
     const raw = read.raws.find((r) => r.t.id === eventId);
+    const fed = await section('lineup', 'qualifier', () => readQualifierTeam(ctx, event.rounds.map((r) => r.roundEventId)));
     const lineup = event.entries.filter((x) => x.role === 'lineup');
     // The shared event shape reads every entry as the A squad, so a B player shows there as an individual or an
     // alternate: the A side here leaves them out.
@@ -1134,6 +1249,7 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         event,
         players,
         // Form, count rate and the count-chance band come from the finished events (D-93: no band under six rounds).
@@ -1147,8 +1263,8 @@ export async function loadTournamentLineup(ctx: TourCtx, eventId: string): Promi
         projectionShort: [],
         lineup: event.lineup,
         version: raw?.t.version ?? null,
-        qualifier: null,
-        errors: {},
+        qualifier: fed.ok ? fed.value : null,
+        errors: fed.ok ? {} : { qualifier: true },
         ...(chip ? { rosterLimit: { chip: rosterCount.over > 0 ? `${chip}, ${rosterCount.over} over` : chip, over: rosterCount.over, text: rosterCount.over > 0 ? rosterOverText(rosterCount) : null } } : {}),
       },
     };
@@ -1185,10 +1301,33 @@ export async function loadTournamentLive(ctx: TourCtx, eventId: string, roundNum
     const byRound = new Map<string, LiveHoleRow[]>();
     for (const h of holes.ok ? holes.value : []) byRound.set(h.round_id, [...(byRound.get(h.round_id) ?? []), { roundId: h.round_id, hole: h.hole_number, par: h.par, score: h.score }]);
     const built = buildLive(event, round, byRound);
+    // What each player's row holds now, so the score sheet opens on all of it and saves only what the coach changes.
+    const notes = await section('live', 'notes', () =>
+      all<Pick<TourScoreNoteRow, 'player_id' | 'note'>>('scoreNotes', (from, to) =>
+        tourTable(ctx.supabase, 'golf_tournament_score_notes').select(TOUR_COLUMNS.golf_tournament_score_notes).eq('round_event_id', round.roundEventId).order('player_id').range(from, to),
+      ),
+    );
+    const noteOf = new Map((notes.ok ? notes.value : []).map((n) => [n.player_id, n.note]));
+    const raw = read.raws.find((r) => r.t.id === event.id);
+    const scoreSheets: Record<string, ChTourScoreSheet> = {};
+    for (const p of raw?.playerRounds ?? []) {
+      if (p.round_event_id !== round.roundEventId) continue;
+      const card = p.round_id ? raw?.linked[p.round_id] : undefined;
+      scoreSheets[p.player_id] = {
+        total: p.entered_total ?? (card?.completed ? card.total : null),
+        front: p.entered_front,
+        back: p.entered_back,
+        status: p.status,
+        wdAfterHole: p.wd_after_hole,
+        note: noteOf.get(p.player_id) ?? null,
+        roundId: p.round_id,
+      };
+    }
     return {
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         seq: 0,
         event,
         round,
@@ -1201,7 +1340,8 @@ export async function loadTournamentLive(ctx: TourCtx, eventId: string, roundNum
         appScoring: 'off',
         moments: [],
         projection: null,
-        errors: holes.ok ? {} : { holes: true },
+        scoreSheets,
+        errors: { ...(holes.ok ? {} : { holes: true as const }), ...(notes.ok ? {} : { notes: true as const }) },
       },
     };
   });
@@ -1218,7 +1358,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     if (!ctx.playerId) return { kind: 'missing' };
     const info = await readTeam(ctx);
     const seasonEnd = Number(seasonIdOf(info.today).slice(0, 4)) + 1;
-    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { own: ctx.playerId }), readPlayers(ctx, seasonEnd)]);
+    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { own: ctx.playerId, ...(eventId ? { ids: [eventId] } : {}) }), readPlayers(ctx, seasonEnd)]);
     const me = players.find((p) => p.id === ctx.playerId);
     if (!me) return { kind: 'missing' };
     const season = seasonIdOf(info.today);
@@ -1232,28 +1372,31 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         if (!r) return [];
         const linked = row.round_id ? raw.linked[row.round_id] : undefined;
         const total = row.entered_total ?? (linked?.completed ? linked.total : null);
-        return [{ eventId: e.id, roundEventId: r.roundEventId, roundNumber: r.number, playerId: ctx.playerId!, role: 'lineup', slot: null, squad: 'A', total, toPar: total != null ? total - r.par : null, status: row.status, source: row.entered_total != null ? 'coach' : 'card', trust: e.trust, roundId: row.round_id, holesKnown: false, shotData: false, officialTotal: null, count: 'none' }];
+        return [{ eventId: e.id, roundEventId: r.roundEventId, roundNumber: r.number, playerId: ctx.playerId!, role: 'lineup', slot: null, squad: 'A', total, toPar: total != null ? total - r.par : null, status: row.status, source: row.entered_total != null ? 'coach' : 'card', trust: e.trust, roundId: row.round_id, holesKnown: false, shotData: false, count: 'none' }];
       });
     };
     const mineOf = (e: ChTourEvent) => {
       const own = ownRounds(e);
-      const scored = own.filter((p) => p.total != null);
+      const scored = own.filter((p) => scoreCounts(p, roundOf(e, p)));
       if (!scored.length) return null;
-      // Round by round for the list's table, from the same own rows: a round with no score of theirs stays null.
+      // Round by round for the list's table, from the same rows the total adds up: a round that doesn't count stays null.
       const scores = e.rounds.map((r) => {
-        const p = own.find((x) => x.roundEventId === r.roundEventId);
+        const p = scored.find((x) => x.roundEventId === r.roundEventId);
         return { number: r.number, total: p?.total ?? null, toPar: p?.toPar ?? null };
       });
       return { place: null, total: scored.reduce((s, p) => s + (p.total ?? 0), 0), toPar: scored.reduce((s, p) => s + (p.toPar ?? 0), 0), rounds: scored.length, scores };
     };
+    // Every season so far: the page shows one at a time under Played. On an event's own page this is that event alone.
     const list = read.events
-      .filter((e) => e.seasonId === season && !e.cancelled)
+      .filter((e) => e.seasonId <= season && !e.cancelled)
       .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-      .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
+      .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
+    // The calendar's tournaments their coach has not set up here yet (TRN-C35): on the list only.
+    const calendar = eventId ? null : await section('player', 'calendar', () => readUntracked(ctx, info, read.events));
     const open = eventId ? read.events.find((e) => e.id === eventId) : null;
     if (eventId && !open) return { kind: 'missing' };
     // Their reflection and the notes their coach shared with them (the policies return only those).
-    const [reflection, notes] = open
+    const [reflection, notes, trips] = open
       ? await Promise.all([
           section('player', 'reflection', async () => {
             const rows = await all<TourReflectionRow>('reflection', (from, to) =>
@@ -1266,8 +1409,9 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
               tourTable(ctx.supabase, 'golf_tournament_player_notes').select(TOUR_COLUMNS.golf_tournament_player_notes).eq('tournament_id', open.id).eq('player_id', ctx.playerId!).order('player_id').range(from, to),
             ),
           ),
+          section('player', 'trip', () => readTrips(ctx, info.today)),
         ])
-      : [null, null];
+      : [null, null, null];
     // The reveal: the player's own role and spot once the coach has published (held migration 20261024100300). Without it
     // (not published, or the function not applied yet) there is none, which is the same "not shown" answer.
     const myLineup = open
@@ -1282,6 +1426,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       : null;
     // Whether a score counted needs the round's lineup scores, which a teammate may read once the round is final (D-85).
     const scoresByRound = new Map<string, Map<string, FinalScore>>();
+    let scoresUnread = false;
     // Judged on the per-round role (a substitution makes the published role stale), never the tournament-level one.
     if (open && myLineup?.ok && myLineup.value?.rounds.some((x) => x.my_role === 'lineup')) {
       const finalIds = open.rounds.filter((r) => r.status === 'final' || r.status === 'official').map((r) => r.roundEventId);
@@ -1300,6 +1445,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         }
         return { rows, linked };
       });
+      scoresUnread = !scored.ok;
       if (scored.ok) {
         for (const r of scored.value.rows) {
           const l = scored.value.linked.find((x) => x.id === r.round_id);
@@ -1310,7 +1456,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         }
       }
     }
-    const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound }) : null;
+    const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound, scoresUnread }) : null;
     // Their own card for the round in play (hole-by-hole scoring): the course's holes and what their linked round has.
     let card: ChTourPlayerEvent['card'] = null;
     const playing = open?.rounds.find((r) => r.status === 'live');
@@ -1339,13 +1485,15 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         me,
         team: info.team,
         list,
+        calendar: calendar?.ok ? calendar.value : [],
         event: open
           ? {
               // The player's copy of the event carries no lineup, no receipt and no teammates' scores (D-85).
               event: { ...open, entries: [], playerRounds: ownRounds(open), team: { rounds: [], result: null }, field: null, lineup: { ...open.lineup, seen: null } },
+              courseNames: open.courseIds.flatMap((id) => read.courses[id]?.name ?? []),
               // Whether this player is in the lineup is the reveal (golf_tournament_my_lineup, held 20261024100300).
               reveal,
-              trip: null,
+              trip: trips?.ok ? tripFor(trips.value, open.rounds.map((r) => r.roundEventId)) : null,
               // No team result: it needs the round lineups and the field's scores, which RLS keeps the coach's (20261024100100;
               // held file 4 would widen them), so the page draws only the player's own line and names no team section.
               sharedNotes: shared,
@@ -1358,7 +1506,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
       },
     };
   });

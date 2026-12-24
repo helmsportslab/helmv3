@@ -614,9 +614,11 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: { id: 'c1' }, player: null } as never);
     vi.mocked(resolveClubhouseTeam).mockResolvedValue({ role: 'coach', teamId: 't1', coachId: 'c1' });
     tables.current = { golf_teams: { data: { name: 'Varsity', join_code: 'X', season: null } }, golf_team_members: { data: [] } };
-    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ data: ChRoster }>;
-    expect(el.type).toBe(Roster);
-    expect(el.props.data.teamName).toBe('Varsity');
+    // Beside it, the question about a new player's coming events (CH-3503).
+    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ children: [React.ReactElement<{ data: ChRoster }>, React.ReactElement] }>;
+    const [roster] = el.props.children;
+    expect(roster.type).toBe(Roster);
+    expect(roster.props.data.teamName).toBe('Varsity');
   });
 
   it("30802 the loader reads this team's members and this coach's notes only, and never asks for pending or removed members", async () => {
@@ -675,8 +677,9 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     const self = fileURLToPath(import.meta.url);
     const catalog = readFileSync(resolve(dirname(self), '../../../docs/clubhouse/catalog/roster.md'), 'utf8');
     // The player's roster (CH-3210, CH-3211, CH-3307, CH-3308) is tested in its own file, and so are inviting by email (CH-3080,
-    // CH-3180), the roster limit (F-05: CH-3081, CH-3082, CH-3283) and the invites still waiting (CH-3012).
-    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx'), resolve(dirname(self), '../screens/roster/__tests__/roster-redshirt-invites.test.tsx')]
+    // CH-3180) and the roster limit (F-05: CH-3081, CH-3082, CH-3283),
+    // a new player's coming events (CH-3012, CH-3503) and the invites still waiting (CH-3013).
+    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx'), resolve(dirname(self), '../screens/roster/__tests__/new-player-events.test.tsx'), resolve(dirname(self), '../screens/roster/__tests__/roster-redshirt-invites.test.tsx')]
       .flatMap((file) => readFileSync(file, 'utf8').split('\n'))
       .filter((line) => /^\s*(it|describe)\(/.test(line))
       .join('\n');

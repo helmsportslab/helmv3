@@ -198,7 +198,7 @@ function TeammateRowCrh({ p, clock }: { p: ChTeammate; clock: RosterClock }) {
               <span>{TERMS.handicap.short}</span>
             </>
           ) : p.isYou && ADD_HANDICAP ? (
-            <Button data-ctl="CTL-P003-065" size="sm" variant="ghost" href={ADD_HANDICAP}>
+            <Button data-ctl="CTL-P003-067" size="sm" variant="ghost" href={ADD_HANDICAP}>
               Add your handicap
             </Button>
           ) : (

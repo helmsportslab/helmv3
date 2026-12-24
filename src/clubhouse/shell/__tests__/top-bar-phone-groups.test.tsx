@@ -87,3 +87,30 @@ describe('Top bar part B: iPhone Two groups', () => {
     expect(part).not.toMatch(/gradient|backdrop-filter|blur\(/);
   });
 });
+
+describe('the desk’s trail on a Team page', () => {
+  function crumbsFor(teamName: string | null) {
+    const item = { id: 'hub', section: 'Team', label: 'Team Hub' } as unknown as Parameters<typeof TopBar>[0]['item'];
+    const { container } = render(
+      <LazyMotion features={domAnimation}>
+        <SectionSwitchProvider pathname="/golf/dashboard/team-hub" role={COACH} shell={PREVIEW_SHELL}>
+          <SectionMenuProvider pathname="/golf/dashboard/team-hub" role={COACH} shell={PREVIEW_SHELL}>
+            <TopBar item={item} pathname="/golf/dashboard/team-hub" teamName={teamName} rail={{ folded: false, onFold: vi.fn() }} />
+          </SectionMenuProvider>
+        </SectionSwitchProvider>
+      </LazyMotion>,
+    );
+    return Array.from(container.querySelectorAll('.ch-topbar__crumb'));
+  }
+
+  it('marks the crumb that names the team, which the bar keeps at its full width', () => {
+    const [team, page] = crumbsFor('Varsity');
+    expect(team!.textContent).toBe('Varsity');
+    expect(team!.classList.contains('is-team')).toBe(true);
+    expect(page!.classList.contains('is-team')).toBe(false);
+  });
+
+  it('marks nothing without a team name', () => {
+    expect(crumbsFor(null).some((c) => c.classList.contains('is-team'))).toBe(false);
+  });
+});

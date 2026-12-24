@@ -2,7 +2,7 @@
 
 import type { ChHubTrip } from '../../data/hub';
 import { Input, Textarea } from '../../ui/Input';
-import { Field } from './sheets';
+import { Field } from './field';
 import type { ChTripDetails } from './writes';
 
 /*

@@ -551,6 +551,9 @@ ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_calendar_notifications"
+    ADD CONSTRAINT "golf_calendar_notifications_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."golf_messages"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_causal_relationships"
@@ -1639,3 +1642,12 @@ ALTER TABLE ONLY "public"."golf_user_blocks"
 
 ALTER TABLE ONLY "public"."golf_user_blocks"
     ADD CONSTRAINT "golf_user_blocks_blocked_id_fkey" FOREIGN KEY ("blocked_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_pkey" PRIMARY KEY ("trip_id", "player_id");
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_trip_id_fkey" FOREIGN KEY ("trip_id") REFERENCES "public"."golf_travel_itineraries"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;

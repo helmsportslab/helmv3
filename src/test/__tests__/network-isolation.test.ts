@@ -155,9 +155,9 @@ describe('the browser Supabase client every test gets', () => {
     await expect(Promise.resolve(client)).resolves.toBe(client);
   });
 
-  it('lets the share ports fail the way a failed read does: no value, one report, nothing sent', async () => {
+  it('lets the share ports fail the way a failed read does: the page hears it (the choice) or gets no value (a round), one report each, nothing sent', async () => {
     reports.length = 0;
-    await expect(browserSharePorts.loadPrefs()).resolves.toBeNull();
+    await expect(browserSharePorts.loadPrefs()).rejects.toBeInstanceOf(NetworkCallInTestError);
     await expect(browserSharePorts.loadRoundShare('round-1', 'practice')).resolves.toBeNull();
     expect(reports).toHaveLength(2);
     for (const error of reports) expect(error).toBeInstanceOf(NetworkCallInTestError);

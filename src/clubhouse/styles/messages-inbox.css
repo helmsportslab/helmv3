@@ -319,7 +319,7 @@
   padding: 0 var(--ch-space-1_5);
   border-radius: var(--ch-radius-full);
   background: var(--ch-accent-ink);
-  box-shadow: 0 0 0 2px var(--ch-card-bg);
+  outline: 2px solid var(--ch-card-bg);
   /* Rides a fixed-size face, so it keeps the XXL cap as the line above it does; VoiceOver reads the count at any size. */
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
@@ -336,7 +336,7 @@
 [data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__n.is-muted {
   background: var(--ch-card-bg);
   color: var(--ch-inb-ink-2);
-  box-shadow: 0 0 0 2px var(--ch-card-bg), var(--ch-ring-accent-inset);
+  box-shadow: var(--ch-ring-accent-inset);
 }
 [data-ch-ms-v2] .ch-inb--phone .ch-msv-pin__l {
   max-width: 100%;
@@ -598,7 +598,8 @@
   padding: 0 0 var(--ch-space-6);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__notice {
-  margin-inline: 0;
+  /* On the title's and the search's edge (messages-51); it touched the list's sides. */
+  margin-inline: var(--ch-space-4);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-sec__l {
   margin: var(--ch-inb-14) 0 var(--ch-space-1);

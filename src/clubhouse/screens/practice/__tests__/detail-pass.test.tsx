@@ -37,7 +37,7 @@ describe('the plan sheet’s figures', () => {
   it('the Time cell is in tabular numerals', () => {
     const time = all('.pp-meta div').find((d) => d.querySelector('dt')?.textContent === 'Time')!;
     expect(time.querySelector('dd')!.classList.contains('ch-num')).toBe(true);
-    expect(time.querySelector('dd')!.textContent).toBe('2:00 to 5:00 PM');
+    expect(time.querySelector('dd')!.textContent).toBe('2:00 to 5:00 PM, be there at 1:45');
   });
 });
 

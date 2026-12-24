@@ -38,6 +38,8 @@
 }
 .ch-tfx__track {
   margin-left: auto;
+}
+.ch-tfx__track .ch-switch {
   font: var(--ch-type-footnote);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);

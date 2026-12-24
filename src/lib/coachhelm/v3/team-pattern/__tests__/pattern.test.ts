@@ -12,11 +12,11 @@ import {
 const ev = (over: Record<string, unknown> = {}) => ({
   metric: 'approach_proximity_50_125ft',
   metric_label: 'Wedges 50–125 yd',
-  unit: 'percent',
-  your_value: 60,
+  unit: 'feet',
+  your_value: 34,
   ladder: 'likely',
   strokes_shrunk: 0.3,
-  support: { family: 'approach_green_hit', direction: 'weakness' },
+  support: { family: 'approach_leave', direction: 'weakness' },
   detail: { worse_side: 'short' },
   diagnosis: { recommended_action: 'Carry-distance block.' },
   ...over,
@@ -40,7 +40,7 @@ describe('computeTeamPatterns', () => {
     );
     expect(res.patterns).toHaveLength(1);
     const p = res.patterns[0]!;
-    expect(p).toMatchObject({ family: 'approach_green_hit|approach_proximity_50_125ft|short', members: ['p0', 'p1', 'p2', 'p3', 'p4'], roster_with_reads: 6, roster_total: 9, strokes_sum: 1.1, common_next: 'Carry-distance block.', window_end: '2026-10-20' });
+    expect(p).toMatchObject({ family: 'approach_leave|approach_proximity_50_125ft|short', members: ['p0', 'p1', 'p2', 'p3', 'p4'], roster_with_reads: 6, roster_total: 9, strokes_sum: 1.1, common_next: 'Carry-distance block.', window_end: '2026-10-20' });
     expect(p.label).toBe('Wedges 50–125 yd · finishing short');
     expect(teamPatternMembersLine(p)).toBe('5 of 6 players with enough rounds');
     expect(teamPatternStrokesLine(p)).toBe('about 1.1 strokes a round across the team');
@@ -63,7 +63,7 @@ describe('computeTeamPatterns', () => {
         read('p0'),
         read('p1'),
         read('p2', { ladder: 'working_hypothesis' }),
-        read('p3', { support: { family: 'approach_green_hit', direction: 'strength' } }),
+        read('p3', { support: { family: 'approach_leave', direction: 'strength' } }),
         read('p4', { ladder: undefined }),
         read('p5'),
         read('p6', { support: { family: 'composite' } }),
@@ -91,7 +91,7 @@ describe('computeTeamPatterns', () => {
   });
 
   it('falls back to familyFor when the read has no support family', () => {
-    expect(patternKeyOf(read('p0', { support: undefined, detail: {} }))?.base).toBe('approach_green_hit');
+    expect(patternKeyOf(read('p0', { support: undefined, detail: {} }))?.base).toBe('approach_leave');
   });
 });
 

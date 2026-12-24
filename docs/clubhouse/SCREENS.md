@@ -249,6 +249,8 @@ Each has a label too, because some are reached by one role only:
 - **Player sign-up** `/golf/player` · **player**
 - **Reset password** `/golf/reset-password` · **signed-out** (phone
   `phone/reset-password.md`)
+- **Confirm a new email** `/golf/confirm-email` · **signed-out** (where the
+  link lands, on any device)
 - **New coach** `/golf/coach` · **coach** (phone `phone/coach-onboarding.md`)
 - **Waiting for approval** `/golf/coach/pending` · **coach** (phone
   `phone/coach-pending.md`)
@@ -262,6 +264,7 @@ Each has a label too, because some are reached by one role only:
   or player gets Clubhouse's reset form in the same room (`SignedInReset`). A
   signed-out visitor is sent to `/golf/login?view=forgot`
 
-Every error page and the 404 outside the dashboard are drawn in the same room
-too (`GateError`, `GateNotFound`), so no GolfHelm address outside admin draws
+Every front door error page and the 404 outside the dashboard are drawn in the
+same room too (`GateErrorRoom`, `GateNotFound`), and a crash of the shell itself
+on the one small error screen (`PlainRouteError`), so no GolfHelm address outside admin draws
 anything but Clubhouse. `clubhouse:check` holds that.

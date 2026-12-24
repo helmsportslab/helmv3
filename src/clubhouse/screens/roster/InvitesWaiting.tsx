@@ -26,7 +26,7 @@ export function InvitesWaiting({ invites, emailOn }: { invites: readonly ChWaiti
   const remove = useAction('roster.removePlayerInvite', (email: string) => removePlayerInvite(email), {
     done: 'Invite removed',
     failed: 'Couldn’t remove the invite',
-    code: 'CH-3012',
+    code: 'CH-3013',
   });
   if (!invites.length) return null;
   return (
@@ -41,11 +41,11 @@ export function InvitesWaiting({ invites, emailOn }: { invites: readonly ChWaiti
                 <span className="ch-num">{i.sent}</span>
               </span>
               {emailOn && i.resend && (
-                <Button data-ctl="CTL-P003-069" size="sm" variant="ghost" disabled={resend.pending || remove.pending} onClick={() => void resend.run(i.email)} aria={{ label: `Resend the invite to ${i.email}` }}>
+                <Button data-ctl="CTL-P003-071" size="sm" variant="ghost" disabled={resend.pending || remove.pending} onClick={() => void resend.run(i.email)} aria={{ label: `Resend the invite to ${i.email}` }}>
                   Resend
                 </Button>
               )}
-              <Button data-ctl="CTL-P003-070" size="sm" variant="ghost" disabled={resend.pending || remove.pending} onClick={() => void remove.run(i.email)} aria={{ label: `Remove the invite to ${i.email}` }}>
+              <Button data-ctl="CTL-P003-072" size="sm" variant="ghost" disabled={resend.pending || remove.pending} onClick={() => void remove.run(i.email)} aria={{ label: `Remove the invite to ${i.email}` }}>
                 Remove
               </Button>
             </GroupRow>

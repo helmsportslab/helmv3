@@ -69,9 +69,12 @@ to 0.05 prod / 0 dev) or setting it back to a lower value.
 
 ## Session Replay privacy
 
-`Sentry.replayIntegration({...})`, gated `!isDev` (skipped in development —
-DOM-mutation recording overhead) exactly like `browserTracingIntegration`'s
-sibling pattern.
+The recorder lives alone in `src/lib/observability/replay-recorder.ts` and is
+fetched after the page is up (`record-once-page-is-up.ts`), so no page waits
+for its code. It is skipped in development and never fetched in the iOS app.
+A crash in the first moments of a visit, before the recorder arrives, has no
+replay. Do not name `replayIntegration` or `getReplay` in a file that loads
+with the page: either one brings the whole recorder back into the first files.
 
 - `maskAllText: true` (unchanged) — every text node is masked by default.
 - `maskAllInputs: true` — now **explicit** (it was the SDK's own default
@@ -95,6 +98,15 @@ profiling above). Default **0.1 production, 0 development**.
 `replaysOnErrorSampleRate` stays pinned at `1.0` — **not** env-configurable,
 by design (every session with an error should always be captured).
 
+**Needs the person's yes:** visits, page and tap timings, and profiles reach
+Sentry only while "Share how I use the app" is on (Settings, Account,
+Privacy). `src/lib/observability/sentry-usage-gate.ts` leaves them out of
+everything the browser sends; errors, logs, metrics and feedback pass as they
+are. The SDK therefore starts with a session rate of 0, and the gate draws the
+rate above once the person has said yes. A crash keeps its masked last minute
+either way. So browser traces, web vitals and session replays now describe
+only the people who said yes; the server's own traces are unchanged.
+
 **Raise replay for a reproduction window:**
 `NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE=1`. Revert the same way as
 profiling.
@@ -113,8 +125,8 @@ skipped entirely in development (`next.config.mjs`'s `isDev` branch). If
 this integration were active in dev, no frame would ever carry the
 first-party marker, every frame would read as third-party, and
 `drop-error-if-contains-third-party-frames` would silently drop **every**
-client error in local development. It is gated the same way `replayIntegration`
-is, immediately above it.
+client error in local development. It is gated the same way the replay recorder
+is.
 
 The `'helm-web'` string must match between the two files exactly — pinned by
 `src/lib/security/__tests__/sentry-application-key.test.ts`.

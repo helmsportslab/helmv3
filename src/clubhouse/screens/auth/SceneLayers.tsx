@@ -107,7 +107,7 @@ export const StarsLayer = memo(function StarsLayer({ hour, crop }: LayerProps) {
     <svg {...svgProps(crop, 'ch-au-layer--stars')}>
       <g opacity={k.stars}>
         {stars.map(([x, y, r0, t], i) => (
-          <circle key={i} cx={x} cy={y} r={r0} fill="#F4F1E4" opacity={0.35 + t * 0.65} className={t > 0.72 ? 'ch-au-tw' : undefined} style={t > 0.72 ? { animationDelay: `${(-t * 4).toFixed(2)}s` } : undefined} />
+          <circle key={i} cx={x} cy={y} r={r0} fill="#F4F1E4" opacity={0.35 + t * 0.65} className={t > 0.72 ? 'ch-au-tw' : undefined} style={t > 0.72 ? { animationDelay: `${((t - 0.72) * 12).toFixed(2)}s` } : undefined} />
         ))}
       </g>
     </svg>

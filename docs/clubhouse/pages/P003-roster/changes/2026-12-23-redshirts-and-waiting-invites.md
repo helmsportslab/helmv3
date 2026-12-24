@@ -5,7 +5,7 @@
 ```text
 Design package: docs/clubhouse/pages/P003-roster/DESIGN.md
 PR/commit:      agent/people-database
-Actions:        CTL-P003-069 (Resend an invite), CTL-P003-070 (Remove an invite)
+Actions:        CTL-P003-071 (Resend an invite), CTL-P003-072 (Remove an invite)
 Data impact:    a held file, 20261223210000: golf_team_members.redshirt and golf_player_invites
 Held items:     both, until that file is applied; the page works without it
 ```

@@ -4,6 +4,8 @@
  * What is derived is display arithmetic on figures the desk already shows: a player's own total across the rounds, how
  * many of their rounds counted, the nine sums on a scorecard, and the average of the team's holes against par.
  */
+import { pluralWord } from '../../lib/plural';
+import { scoreCounts } from './scoring';
 import type { ChTourEntry, ChTourEvent, ChTourHoleCard, ChTourHoleLedger, ChTourPlayer, ChTourPlayerRound } from './types';
 
 /** One player's line on Who counted: their entry, their score in each round (null where none was entered), the totals. */
@@ -12,43 +14,54 @@ export interface DeskRow {
   player: ChTourPlayer | undefined;
   /** In round order, one per round of the event. */
   cells: Array<ChTourPlayerRound | null>;
-  /** The player's own total across the rounds entered; null with no score. */
+  /** The player's own total across the rounds that count for them (`scoreCounts`); null with none. */
   total: number | null;
-  /** Rounds that counted in the team score, of the rounds played. Individuals have neither. */
+  /** How many rounds that total is over. */
+  scored: number;
+  /** Rounds that counted in the team score, of the rounds played (a cancelled one is not). Individuals have neither. */
   counted: number;
   played: number;
   individual: boolean;
+  /** An alternate who played no round in the lineup. */
   alternate: boolean;
+  /** "Round 2 sub": who came into the lineup after it was set, and when. Null for everyone else. */
+  sub: string | null;
 }
 
 /**
- * A round played for the player's own total and for ranking: a stroke total under an ok status. A WD, DQ or pending DQ
- * may still carry the strokes entered before it, but they are not a finished card.
+ * Lineup players in slot order, then anyone who came in for one of them, then alternates, then individuals (who are never
+ * in the team score). A substitute can be missing from the entries, so whoever played a round has a row too: without it,
+ * a counted score shows nowhere and the rows don't add up to the team total.
  */
-const isScored = (c: ChTourPlayerRound | null): c is ChTourPlayerRound => c != null && c.status === 'ok' && c.total != null;
-
-/** Lineup players in slot order, then alternates, then individuals (who are never in the team score). */
 export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): DeskRow[] {
-  const order = (e: ChTourEntry) => (e.role === 'lineup' ? 0 : e.role === 'alternate' ? 1 : 2);
-  const sorted = [...event.entries].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
+  const known = new Set(event.entries.map((e) => e.playerId));
+  const added = new Map<string, ChTourEntry>();
+  for (const p of event.playerRounds) {
+    if (known.has(p.playerId) || p.role === 'alternate') continue;
+    if (p.role === 'lineup' || !added.has(p.playerId)) added.set(p.playerId, { playerId: p.playerId, role: p.role, slot: null, squad: p.squad });
+  }
+  const subRounds = (e: ChTourEntry) =>
+    e.role === 'lineup' && !added.has(e.playerId) ? [] : event.playerRounds.filter((p) => p.playerId === e.playerId && p.role === 'lineup').map((p) => p.roundNumber);
+  const order = (e: ChTourEntry) => (subRounds(e).length ? 1 : e.role === 'lineup' ? 0 : e.role === 'alternate' ? 2 : 3);
+  const sorted = [...event.entries, ...added.values()].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
   return sorted.map((entry) => {
     const cells = event.rounds.map((r) => event.playerRounds.find((p) => p.playerId === entry.playerId && p.roundNumber === r.number) ?? null);
-    const scored = cells.filter(isScored);
+    const subbed = subRounds(entry);
+    const scored = cells.filter((c, i) => scoreCounts(c, event.rounds[i]));
     return {
       entry,
       player: players.find((p) => p.id === entry.playerId),
       cells,
-      total: scored.length ? scored.reduce((s, c) => s + (c.total ?? 0), 0) : null,
+      total: scored.length ? scored.reduce((s, c) => s + (c?.total ?? 0), 0) : null,
+      scored: scored.length,
       counted: cells.filter((c) => c?.count === 'counted').length,
-      played: cells.filter((c) => c != null).length,
-      individual: entry.role === 'individual',
-      alternate: entry.role === 'alternate',
+      played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled && (!subbed.length || c.role === 'lineup')).length,
+      individual: entry.role === 'individual' && !subbed.length,
+      alternate: entry.role === 'alternate' && !subbed.length,
+      sub: subbed.length ? `${pluralWord(subbed.length, 'Round')} ${subbed.join(' and ')} sub` : null,
     };
   });
 }
-
-/** Rounds with a stroke total under an ok status: a WD, a DQ or a blank cell is not a round played for ranking. */
-const roundsScored = (row: DeskRow) => row.cells.filter(isScored).length;
 
 /**
  * Flat, the Players view of Who counted: more rounds scored first, then the player's own total, lowest first (owner
@@ -58,7 +71,7 @@ const roundsScored = (row: DeskRow) => row.cells.filter(isScored).length;
 export function byTotal(rows: readonly DeskRow[]): DeskRow[] {
   return [...rows].sort(
     (a, b) =>
-      roundsScored(b) - roundsScored(a) ||
+      b.scored - a.scored ||
       (a.total ?? Number.POSITIVE_INFINITY) - (b.total ?? Number.POSITIVE_INFINITY),
   );
 }
@@ -72,8 +85,8 @@ export function scoreWords(pr: ChTourPlayerRound | null): string {
   return pr.total == null ? '—' : String(pr.total);
 }
 
-/** A score that did not count in the team round (dropped, or tied at the line and dropped): "NC". */
-export const notCounted = (pr: ChTourPlayerRound | null) => pr != null && (pr.count === 'dropped' || pr.count === 'tie');
+/** A score that did not count in the team round: "NC". One tied for the last counting score isn't: its number is in the total. */
+export const notCounted = (pr: ChTourPlayerRound | null) => pr?.count === 'dropped';
 
 /** The players a round's team score counted and left out, each with the score. Read from the round's own sets. */
 export function roundSets(event: ChTourEvent, roundNumber: number): { counted: Array<{ id: string; total: number | null }>; dropped: Array<{ id: string; total: number | null }>; tied: string[] } {

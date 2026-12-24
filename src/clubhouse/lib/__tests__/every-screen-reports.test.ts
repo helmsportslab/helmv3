@@ -67,9 +67,9 @@ const files = pageFiles();
 const keys = [...new Set(screens.map((s) => routeKey(s.route, s.view)))];
 
 describe('every screen reports to the Bridge', () => {
-  it('counts 67 screens: the denominator the Pages view shows', () => {
-    // 67th: Practice's Insights and hours (2026-12-01).
-    expect(keys).toHaveLength(67);
+  it('counts 68 screens: the denominator the Pages view shows', () => {
+    // 67th: Practice's Insights and hours (2026-12-01). 68th: confirming a new email (2026-12-22).
+    expect(keys).toHaveLength(68);
   });
 
   it('the emitters are mounted where the screens are drawn', () => {

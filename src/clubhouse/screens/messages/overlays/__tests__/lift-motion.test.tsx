@@ -243,11 +243,11 @@ describe('MOT-ATT-2 / MC-06 the attach menu', () => {
   const show = () => render(<ComposerPlusV2 api={api} conv={conv} onPick={() => {}} />);
   const key = () => screen.getByRole('button', { name: /Add a photo|Close/ });
 
-  it('grows 0.4 to 1 on settle (3.12: lift retired) from the +; exactly Photos and File in a DM', () => {
+  it('opens from .96 on the curve every menu uses (messages-47) from the +; exactly Photos and File in a DM', () => {
     show();
     fireEvent.click(key());
-    expect(ATTACH_IN[0]).toEqual({ transform: 'scale(.4)', opacity: 0 });
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
+    expect(ATTACH_IN[0]).toEqual({ transform: 'scale(.96)', opacity: 0 });
+    expect(calls()[0]).toMatchObject({ spring: null, opts: { timing: menuOpenCurve } });
     expect(calls()[0]!.keyframes).toEqual([...ATTACH_IN]);
     expect(screen.getAllByRole('menuitem').map((r) => r.textContent)).toEqual(['Photos', 'File']);
   });
@@ -271,7 +271,7 @@ describe('MOT-ATT-2 / MC-06 the attach menu', () => {
     const out = calls()[calls().length - 1]!;
     played.calls.length = 0;
     fireEvent.click(screen.getByRole('button', { name: /Add a photo|Close/ }));
-    expect(calls()[0]).toMatchObject({ spring: 'settle' });
+    expect(calls()[0]).toMatchObject({ spring: null, opts: { timing: menuOpenCurve } });
     expect(calls()[0]!.opts).toMatchObject({ live: true });
     expect(out.anim.cancel).toHaveBeenCalled();
     expect(screen.getAllByRole('menu')).toHaveLength(1);

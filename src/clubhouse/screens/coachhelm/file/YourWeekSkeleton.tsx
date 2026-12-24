@@ -94,6 +94,9 @@ export function YourWeekSkeleton({ chained = false }: { chained?: boolean }) {
           </header>
         )}
         <div className="ch-hf-flow">
+          <div className="ch-hf-ai">
+            <Skeleton width={260} height={13} />
+          </div>
           {phone ? (
             YOUR_WEEK_PHONE_ORDER.map((k) => CARDS[k]!())
           ) : (

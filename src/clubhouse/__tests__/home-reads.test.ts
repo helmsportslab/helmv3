@@ -59,14 +59,25 @@ afterEach(() => {
 });
 
 describe('Home reads: how deep', () => {
-  it('coach: the timezone, roster, team, team chat, events (with the trips and the events past the week, F-0001, F-0006) and what’s waiting (join requests, this week’s replies, tasks) go together; the rounds, the Tour’s marks and the replies follow; only the newest rounds’ cards and the four parts’ cache wait for the rounds (three round trips, not five)', async () => {
+  it('HOME-C16: the class line comes with the page, asks no deeper than the rest, and a failed one leaves the page whole', async () => {
+    const load = () => loadCoachHome({ teamId: 't1', coachName: 'Grace Gonzalez', coachId: 'c1', userId: 'u1' });
+    const payload = { on: '2026-10-01', team_time_zone: 'America/New_York', class_time_zone: 'America/New_York', term: null, next_term: null, players: [] };
+    tables.current = { ...base(), 'rpc:golf_team_class_day': { data: payload } };
+    expect((await load()).classLine).toMatchObject({ day: { on: '2026-10-01' }, coverage: { players: 0 } });
+    tables.current = { ...base(), 'rpc:golf_team_class_day': { error: { code: '57014', message: 'timeout' } } };
+    const without = await load();
+    expect(without.classLine).toBeNull();
+    expect(without.latestRounds.rounds.length).toBeGreaterThan(0);
+  });
+
+  it('coach: the timezone, roster, team, team chat, events (with the trips and the events past the week, F-0001, F-0006) and what’s waiting (join requests, this week’s replies, tasks, ended qualifiers) go together; the rounds, the Tour’s marks and the replies follow; only the newest rounds’ cards and the four parts’ cache wait for the rounds (three round trips, not five)', async () => {
     const waves = readWaves();
     tables.gate = waves.gate;
     tables.current = base();
     const { result, waves: depth } = await waves.run(loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' }));
     expect(depth).toEqual([
       // golf_team_members twice: the roster, and who is a redshirt (data/redshirts.ts), read side by side.
-      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_qualifiers', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_event_attendance', 'golf_event_attendance', 'golf_pga_standards', 'golf_rounds'],
       ['golf_holes', 'golf_round_stats_cache', 'golf_shots'],
     ]);
@@ -81,7 +92,7 @@ describe('Home reads: how deep', () => {
     tables.current = { ...base(), golf_team_members: { data: [] } };
     const { result, waves: depth } = await waves.run(loadCoachHome({ teamId: 't1', coachName: 'Dana' }));
     expect(depth).toEqual([
-      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_conversations', 'golf_events', 'golf_events', 'golf_events', 'golf_events', 'golf_qualifiers', 'golf_tasks', 'golf_team_join_requests', 'golf_team_members', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_event_attendance', 'golf_event_attendance', 'golf_pga_standards'],
     ]);
     expect(result.leaderboard.rosterSize).toBe(0);
@@ -98,7 +109,7 @@ describe('Home reads: how deep', () => {
     // start with them too: they were the hub's function (an RPC, not counted here) until 13 Dec 2026. The second rounds read is
     // the open round's (home-02), beside the posted ones, and its holes go with the cards': no third round trip.
     expect(depth).toEqual([
-      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_coaches', 'golf_event_attendance', 'golf_holes', 'golf_holes', 'golf_pga_standards', 'golf_round_stats_cache', 'golf_shots'],
     ]);
     expect(result.coachUserId).toBe('u1');
