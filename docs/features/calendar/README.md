@@ -14,6 +14,11 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 ## Implementation pointers
 - UI: `src/clubhouse/screens/calendar/`, route `src/clubhouse/routes/calendar.tsx`; logic `src/lib/calendar/`.
 
+## Accepting from a notification (iPhone, 2026-12-23)
+An RSVP reminder push that names its event carries an Accept button (`src/lib/native/push-answers.ts`,
+`src/clubhouse/shell/PushAnswers.tsx`); it writes through `respondToEvent`, so locks, invitations and membership are
+checked as on Calendar. Needs an app build that registers the button.
+
 ## Shared references
 - `docs/clubhouse/pages/P006-calendar/`; `docs/features/CALENDAR_COMPREHENSIVE_IMPLEMENTATION_PLAN.md` (history).
 

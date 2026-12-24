@@ -17,6 +17,13 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Routes: `round-new`, `round-continue`, `round-review`, `round-recover`, `rounds`, `team-rounds` in `src/clubhouse/routes/`.
 - Rules: `src/lib/golf/shot-entry-rules.ts`, `round-entry-validation.ts`, `round-countable.ts`, `shot-tracking-classification.ts`.
 
+## From the iPhone (2026-12-23)
+- "Continue my round" (Siri, Shortcuts) opens `/golf/dashboard/rounds/continue`, which redirects to the player's own
+  unfinished round, or the library with none.
+- A Lock Screen card for the round being scored is driven from `entry/use-live-round.ts` and
+  `src/lib/native/live-round.ts`. It does nothing until an app build announces `liveActivityV1`; the widget target it
+  needs does not exist yet (`ios/App/HelmWidgets/README.md`).
+
 ## Shared references
 - `docs/features/SHOT_TRACKING_DATA_FLOW.md`, `docs/features/SHOT_TRACKING_VERIFICATION.md`, `docs/clubhouse/pages/P011-rounds/`.
 

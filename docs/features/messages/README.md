@@ -103,6 +103,11 @@ One rule for messages and kept Practice scores (`src/clubhouse/lib/unsent-work.t
 Other people's words stay covered in the thread, and the inbox line reads
 "Message not shown yet" until the block list loads. Search waits for it too.
 
+## Replying from a notification (iPhone, 2026-12-23)
+A message push to the app carries a Reply button (`src/lib/native/push-answers.ts`). The app opens and the page sends
+the text through the outbox, so the rules of a typed message apply; nothing is sent when the push was meant for another
+account. Needs an app build that registers the button.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 
