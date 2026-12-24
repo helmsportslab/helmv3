@@ -905,3 +905,40 @@ describe('a server-rejected start names what rejected it', () => {
     });
   });
 });
+
+describe('beforeTracking: what a renderer settles on the round before it opens', () => {
+  it('runs once with the saved round, and tracking waits for it', async () => {
+    let settle: () => void = () => {};
+    const beforeTracking = vi.fn(() => new Promise<void>((r) => (settle = r)));
+    const { result } = render({ beforeTracking });
+    let started: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      started = result.current.start(form());
+    });
+    expect(beforeTracking).toHaveBeenCalledExactlyOnceWith('round-1');
+    expect(result.current.step).toBe('setup');
+    await act(async () => {
+      settle();
+      await started;
+    });
+    expect(result.current.step).toBe('tracking');
+  });
+
+  it('never undoes a started round: one that throws still opens tracking', async () => {
+    const { result } = render({ beforeTracking: () => Promise.reject(new Error('lost')) });
+    await act(async () => {
+      await expect(result.current.start(form())).resolves.toMatchObject({ ok: true, roundId: 'round-1' });
+    });
+    expect(result.current.step).toBe('tracking');
+  });
+
+  it('does not run for a start that made no round', async () => {
+    mocks.savePartialRound.mockResolvedValueOnce({ success: false, error: 'busy' });
+    const beforeTracking = vi.fn(async () => {});
+    const { result } = render({ beforeTracking });
+    await act(async () => {
+      await result.current.start(form());
+    });
+    expect(beforeTracking).not.toHaveBeenCalled();
+  });
+});
