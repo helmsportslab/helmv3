@@ -1,8 +1,8 @@
 'use client';
 
 import { Command, useCommandState } from 'cmdk';
-import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { AtSign, CalendarDays, ChartColumn, Plus } from 'lucide-react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import {
   ASK_RANGES,
   insertMention,
@@ -20,6 +20,7 @@ import { isOffline } from '../../../lib/use-action';
 import { AskOfflineQueue } from './offline-queue';
 import { AskPlusMenu } from './PlusMenu';
 import { Avatar } from '../../../ui/Avatar';
+import { AddSheet, focusBoxOnceClosed, MentionSheet, RangeSheet } from './AskSheets';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { NativeGlass } from '../../../ui/NativeGlass';
@@ -27,6 +28,7 @@ import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { useAskDraft } from './drafts';
 import { Textarea } from '../../../ui/Input';
+import { AskSend, AskStop } from './ask-icons';
 
 /** The text box grows with its text and stops here; past it the box scrolls (a taller one hides the answer it is about). */
 const MAX_HEIGHT = 168;
@@ -116,6 +118,8 @@ export interface AskComposerProps {
    * stats alone, never a "No active players" that is not true of the team.
    */
   roster?: boolean;
+  /** The home's questions (AskQuestions): shown while the box is tapped and empty. A phone draws them over the bar, a desk inside the box. */
+  ideas?: ReactNode;
 }
 
 /** Space kept between the picker and the edge that would cut it off. */
@@ -190,7 +194,7 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  *  - Offline, Send is refused before anything is sent: an error toast (CH-1903) and the text stays.
  *  - A send that failed puts its text back (once, into an empty box); a card awaiting a decision disables Send.
  */
-export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
+export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [], ideas }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
   // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
   const hold = useContext(AskOfflineQueue);
@@ -204,6 +208,8 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
   const [range, setRange] = useState<ChAskRange | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [pickIds, setPickIds] = useState<PickerIds>({});
+  // A phone's +, date and @ keys open sheets; a desk keeps its menus and the picker over the box (RD-010).
+  const [sheet, setSheet] = useState<'add' | 'dates' | 'mention' | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   // S-ASK.toolcard.ask-about: a chart mark fills the field; it never sends.
   useEffect(() => {
@@ -266,6 +272,13 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
     if (autoFocus && finePointer) box.current?.focus();
     // Mount only: an empty page exists to be typed into, but the phone keyboard must not open by itself.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The box was tapped (or tabbed to), not merely focused for the person on arrival: the page opens quiet (RD-010). Armed after the
+  // effect above, so its focus is not counted.
+  const [asking, setAsking] = useState(false);
+  const armed = useRef(false);
+  useEffect(() => {
+    armed.current = true;
+  }, []);
 
   // CH-13921: the text a send just failed on comes back, only on the transition into a failure and only into an empty box.
   const wasFailed = useRef(false);
@@ -377,6 +390,10 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
       opened.current = null;
       return;
     }
+    if (e.key === 'Escape' && asking) {
+      setAsking(false);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       submit();
@@ -395,23 +412,70 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
   const first = hero || fresh;
   const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : followHint;
 
-  const plus = (
+  const addSeed = (seed: string) => setValue((v) => (v ? `${v.trimEnd()} ${seed}` : seed));
+  const plusKey = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <Tooltip>
+      <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label={roster ? 'Add to your question' : 'Choose dates'} data-ch-press="" {...props}>
+        <Icon icon={Plus} size={phone ? 20 : 18} />
+      </button>
+    </Tooltip>
+  );
+  // A player's Ask has the dates alone, on either size: the starters are a coach's.
+  const phonePicker = roster ? 'add' : 'dates';
+  const plus = phone ? (
+    plusKey({ 'aria-haspopup': 'dialog', 'aria-expanded': sheet === phonePicker, onClick: () => setSheet(phonePicker) })
+  ) : (
     <AskPlusMenu
       datesOnly={!roster}
       onPlayer={() => openPlayers()}
       onSeed={(seed) => {
-        setValue((v) => (v ? `${v.trimEnd()} ${seed}` : seed));
+        addSeed(seed);
         focusEnd();
       }}
-      trigger={(t) => (
-        <Tooltip>
-          <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label={roster ? 'Add to your question' : 'Choose dates'} data-ch-press="" {...t}>
-            <Icon icon={Plus} size={18} />
-          </button>
-        </Tooltip>
-      )}
+      trigger={plusKey}
     />
   );
+
+  const sheets = phone && (
+    <>
+      <AddSheet
+        open={sheet === 'add'}
+        onClose={() => setSheet(null)}
+        onPick={(s) => {
+          if (s.id === 'add-player') return setSheet('mention');
+          if (s.id === 'date-range') return setSheet('dates');
+          setSheet(null);
+          addSeed(s.seed);
+          setDismissed(true);
+          focusBoxOnceClosed();
+        }}
+      />
+      <RangeSheet
+        open={sheet === 'dates'}
+        onClose={() => setSheet(null)}
+        range={range}
+        onPick={(r) => {
+          haptic('select');
+          setRange(r);
+          setSheet(null);
+        }}
+      />
+      <MentionSheet
+        open={sheet === 'mention'}
+        onClose={() => setSheet(null)}
+        roster={roster}
+        players={matchPlayers(players, '', value, players.length)}
+        stats={matchStats(ASK_STATS, '', value)}
+        onPick={(name) => {
+          haptic('select');
+          setSheet(null);
+          setValue((v) => insertMention(v, name));
+          focusBoxOnceClosed();
+        }}
+      />
+    </>
+  );
+  const rangeLabel = phone && range ? ASK_RANGES.find((r) => r.id === range)?.label : undefined;
 
   // One key, in one place, whose meaning changes in the frame of the tap (MOTION MO-3-3, MO-3-6): the arrow leaves upward, the
   // ink disc and the stop square come up under it; when the turn ends the square goes and the arrow comes back from below.
@@ -427,10 +491,10 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
       >
         <span className="ink" aria-hidden="true" />
         <span className="g g-send" aria-hidden="true">
-          <Icon icon={ArrowUp} size={18} />
+          <Icon icon={AskSend} size={18} />
         </span>
         <span className="g g-stop" aria-hidden="true">
-          <Icon icon={Square} size={14} />
+          <Icon icon={AskStop} size={18} />
         </span>
       </button>
     </Tooltip>
@@ -442,21 +506,38 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
   const noPlayers = players.length === 0 ? 'No active players' : query && stats.length === 0 ? 'No player or stat by that name' : 'No match on your roster';
   const pickLabel = roster ? 'Mention a player or stat' : 'Mention a stat';
 
+  const showIdeas = !!ideas && asking && !value && !paused;
+
+  // The outer div only hears focus leave the box and the questions together; it is nothing to a screen reader.
   return (
-    <div className={'ch-ask-cmp is-' + variant + (phone ? ' is-phone' : '')}>
+    <>
+    {sheets}
+    <div
+      role="presentation"
+      className={'ch-ask-cmp is-' + variant + (phone ? ' is-phone' : '') + (showIdeas ? ' is-asking' : '')}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsking(false);
+      }}
+    >
+      {phone && showIdeas && ideas}
       <div className="ch-ask-cmp__box" ref={frame}>
         {phone && <NativeGlass />}
-        {scopeChips.length > 0 && (
+        {(scopeChips.length > 0 || rangeLabel) && (
           <div className="ch-ak-cscope" role="group" aria-label="What the next answer reads">
             {scopeChips.map((c) => (
               <span key={c}>{c}</span>
             ))}
+            {rangeLabel && (
+              <button data-ctl="CTL-P013-358" type="button" className="ch-ak-cscope__range" aria-haspopup="dialog" onClick={() => setSheet('dates')}>
+                {rangeLabel}
+              </button>
+            )}
           </div>
         )}
         <label className="ch-ask-cmp__label" htmlFor={`${listId}-ta`}>
           {first ? 'Ask CoachHelm' : 'Reply to CoachHelm'}
         </label>
-        <Textarea
+        <Textarea data-ctl="CTL-P013-360"
           kind="message"
           id={`${listId}-ta`}
           ref={box}
@@ -475,6 +556,8 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
             opened.current = null;
           }}
           onKeyDown={onKeyDown}
+          onClick={() => setAsking(true)}
+          onFocus={() => armed.current && setAsking(true)}
         />
         <div className="ch-ask-cmp__bar" data-ch-code="CH-13821">
           {plus}
@@ -488,6 +571,8 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
           {hero && !phone && (
             <Menu
               label="Date range"
+              className="ch-ask-menu is-compose"
+      width={300}
               align="start"
               items={[
                 { label: 'Any dates', checked: range === null, onSelect: () => setRange(null) },
@@ -511,7 +596,7 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
                 data-ch-press=""
                 // The text box keeps the focus, so a phone keyboard that is up stays up.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => openPlayers(true)}
+                onClick={() => (phone ? setSheet('mention') : openPlayers(true))}
               >
                 <Icon icon={AtSign} size={18} />
               </button>
@@ -519,6 +604,7 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
           )}
           {send}
         </div>
+        {!phone && showIdeas && ideas}
         {slashes.length > 0 && (
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control; it only keeps the focus in the text box
           <div className="ch-ask-pick" data-ch-code="CH-13821" onMouseDown={(e) => e.preventDefault()}>
@@ -599,5 +685,6 @@ export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, b
         </p>
       )}
     </div>
+    </>
   );
 }

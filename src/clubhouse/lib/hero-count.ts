@@ -111,3 +111,42 @@ export function useHeroCount(text: string, screen: string | undefined): string |
   }, []);
   return frame != null && counting.current === text ? frame : null;
 }
+
+const ASK_COUNT_MS = 600;
+
+/**
+ * Ask's counts (RD-010): the "3" in its home line and each finding's count run from 1 to the value over 600ms, cubic ease-out,
+ * once per screen per session. The same first-view rule as the hero figures, so a server-drawn or motionless view spends it.
+ * Returns the number to show this frame, or null when the final one stands.
+ */
+export function useAskCount(value: number | null, screen: string): number | null {
+  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
+  const atMount = useRef(hydrating);
+  const [frame, setFrame] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (value === null) return;
+    const counts = firstView(`count:${screen}`, performance.now());
+    if (!counts || atMount.current || chMotionModeNow() !== 'full' || value <= 1) return;
+    let raf = 0;
+    let t0 = 0;
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      const p = Math.min(1, (now - t0) / ASK_COUNT_MS);
+      if (p >= 1) {
+        setFrame(null);
+        return;
+      }
+      setFrame(Math.max(1, Math.round(value * (1 - (1 - p) ** 3))));
+      raf = requestAnimationFrame(tick);
+    };
+    setFrame(1);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      setFrame(null);
+    };
+    // Decided once, at mount: a later value shows at once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return frame;
+}

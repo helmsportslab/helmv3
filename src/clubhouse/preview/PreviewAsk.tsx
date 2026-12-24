@@ -261,7 +261,7 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
 }
 
 /**
- * Ask CoachHelm in the dev preview. `?state=`: new (default) | digest | digestqualifier (the post-event card) | norounds | noroster | failed | unavailable | loading |
+ * Ask CoachHelm in the dev preview. `?state=`: new (default) | digest | digestqualifier (the post-event card) | digestonly (a digest, no findings) | homegapsnone (part missing, no findings) | norounds | noroster | failed | unavailable | loading |
  * pulsefailed | homepulse (the pulse's own sentences) | homequiet (nothing found) | homegaps (part of it did not load) | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
@@ -330,6 +330,8 @@ function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string
     const init: ChAskInitial = {};
     if (state === 'digest') data = { ...base, digest: PREVIEW_ASK_DIGEST };
     else if (state === 'digestqualifier') data = { ...base, digest: PREVIEW_ASK_DIGEST_QUALIFIER };
+    else if (state === 'digestonly') data = { ...base, digest: PREVIEW_ASK_DIGEST, pulse: { ...base.pulse!, findings: [] } };
+    else if (state === 'homegapsnone') data = { ...base, pulse: { ...base.pulse!, findings: [], missing: ['schedule', 'tasks'] } };
     else if (state === 'pulsefailed') data = { ...base, pulse: null };
     else if (state === 'homepulse') data = { ...base, pulse: { ...base.pulse!, findings: ASK_PULSE_FINDINGS } };
     else if (state === 'homequiet') data = { ...base, pulse: { ...base.pulse!, findings: [] } };
