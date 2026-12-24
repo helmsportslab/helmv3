@@ -1,6 +1,7 @@
 import type { Measurement, MeasurementSeries } from '@/lib/coachhelm/v3/chat/provenance';
 import type { ChartBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { fmtDay, formatValue, isToPar, type AskTable } from '../../../../data/coachhelm-chat-thread';
+import { statInWords } from './ask-words';
 import type { StudioTone } from './types';
 import { fewCount, fewOf, type Few } from '../../../../lib/few-sample';
 import { changeTone } from '../../../../lib/format';
@@ -26,6 +27,8 @@ export interface ChartValue {
   /** The series this value belongs to when a row holds several (a player, a measure); the row's own key otherwise. */
   key: string;
   label: string;
+  /** The label as a question says it, where it names a stat (ask-words.ts). */
+  said?: string;
   value: number;
   display: string;
   sample: string | null;
@@ -36,6 +39,7 @@ export interface ChartValue {
 export interface ChartRow {
   key: string;
   label: string;
+  said?: string;
   /** Where a tap on the row's arrow goes, without asking the model again: a player's Stats. Null for a row that is a measure. */
   href: string | null;
   values: ChartValue[];
@@ -68,6 +72,7 @@ export interface ChartRefLine {
 export interface ChartPanel {
   key: string;
   title: string | null;
+  said?: string;
   /** A panel that is one player's (small multiples split by player) opens that player's Stats. */
   href: string | null;
   note: string | null;
@@ -197,8 +202,9 @@ function figurePanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
       return {
         key: rid,
         label: block.by === 'player' ? head.entity.label : metricLabel(head),
+        said: block.by === 'player' ? head.entity.label : statInWords(head.metric_label),
         href: block.by === 'player' && head.entity.kind === 'player' ? playerStatsHref(head.entity.id) : null,
-        values: cells.map((m) => ({ key: several ? groupKey(m) : rid, label: block.by === 'player' ? metricLabel(m) : m.entity.label, value: m.value, display: formatValue(m.value, m.unit, m), sample: sampleOf(m), few: fewOf(m.sample_size, m.sample_unit), tone: toneOf(m.unit, m.value) })),
+        values: cells.map((m) => ({ key: several ? groupKey(m) : rid, label: block.by === 'player' ? metricLabel(m) : m.entity.label, said: block.by === 'player' ? statInWords(m.metric_label) : m.entity.label, value: m.value, display: formatValue(m.value, m.unit, m), sample: sampleOf(m), few: fewOf(m.sample_size, m.sample_unit), tone: toneOf(m.unit, m.value) })),
         on: on.has(rid),
         note: pins.take(rid),
       };
@@ -209,6 +215,8 @@ function figurePanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
     return {
       key: pid,
       title,
+      // A chart of one measure the model left untitled still names it in a row's question.
+      said: block.split === 'metric' || (block.by === 'player' && block.split === 'none' && metrics.length === 1 && !block.title) ? statInWords(first.metric_label) : undefined,
       href: block.split === 'player' && first.entity.kind === 'player' ? playerStatsHref(first.entity.id) : null,
       note: pid === 'all' ? null : pins.take(pid),
       unit: first.unit,
@@ -251,6 +259,7 @@ function seriesPanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
     const base = {
       key: pid,
       title: block.split === 'player' ? first.entity.label : block.split === 'metric' ? metricLabel(first) : null,
+      said: block.split === 'metric' ? statInWords(first.metric_label) : undefined,
       href: block.split === 'player' && first.entity.kind === 'player' ? playerStatsHref(first.entity.id) : null,
       note: pid === 'all' ? null : pins.take(pid),
       unit: first.unit,
@@ -287,7 +296,7 @@ function seriesPanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
       key: k,
       label: labels.get(k)!,
       href: null,
-      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, (s.sample_unit ?? 'attempts').replace(/s$/, '')) : null, few: s.unit === 'percent' ? fewOf(p.sample_size, 'attempts') : null, tone: toneOf(s.unit, p.value) }))),
+      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), said: entities.size > 1 ? s.entity.label : statInWords(s.metric_label), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, (s.sample_unit ?? 'attempts').replace(/s$/, '')) : null, few: s.unit === 'percent' ? fewOf(p.sample_size, 'attempts') : null, tone: toneOf(s.unit, p.value) }))),
       on: on.has(k),
       note: pins.take(k),
     }));

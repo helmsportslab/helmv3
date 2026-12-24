@@ -3989,10 +3989,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
     font-size: 22px;
   }
-  /* The band's words are in the note under the picture; at this size they would run over Out and In (EAR-C22). */
-  .ch-rv :is(.ch-rzsvg__hint, .ch-rzband__label) {
-    display: none;
-  }
 }
 /* A phone: the pictures are about 290px wide, so their words are set at 31 units (about 12px on screen) and the stages
    give the drawing more of the width. Every other hole number and score tick gives way where they would touch

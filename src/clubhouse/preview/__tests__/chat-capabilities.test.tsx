@@ -95,7 +95,7 @@ describe('the capabilities gallery · the plates', () => {
     render(<PreviewChatCapabilities task="studio:qualifier_board" density="compact" />);
     expect(document.querySelector('[data-studio="qualifier_board"]')).toBeTruthy();
     fireEvent.click(document.querySelector<HTMLButtonElement>('button[data-ask-ref]')!);
-    expect(screen.getByRole('status').textContent).toContain('Ask about this: Eli Brandt in Fall qualifier');
+    expect(screen.getByRole('status').textContent).toContain('Ask about Eli Brandt in Fall qualifier');
   });
 
   it('edit mode: Confirm is held while the form is open, and the re-planned card closes it', () => {
