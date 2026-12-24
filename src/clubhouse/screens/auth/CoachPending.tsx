@@ -28,7 +28,7 @@ export const PENDING_MIN_GAP_MS = 15_000;
  * again (the same read), and never the waiting copy: a coach who has been approved is not told to wait, and nobody is
  * told a request was sent that could not be read. It still looks again by itself, as the waiting page does.
  */
-export function CoachPending({ programName, failed = false, signOut = chSignOut, refresh, initial }: { programName: string | null; failed?: boolean; signOut?: () => Promise<void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
+export function CoachPending({ programName, failed = false, signOut = chSignOut, refresh, initial }: { programName: string | null; failed?: boolean; signOut?: () => Promise<boolean | void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
   const router = useRouter();
   const { view, dir, stageRef } = useGateView('waiting');
   const [pending, start] = useTransition();

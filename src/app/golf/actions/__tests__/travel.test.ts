@@ -77,6 +77,12 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }));
 
+// What a trip save sends its travelers runs after the answer; here it runs at once.
+const { mockNotifyTrip } = vi.hoisted(() => ({ mockNotifyTrip: vi.fn(async () => {}) }));
+vi.mock('next/server', () => ({ after: (cb: () => unknown) => cb() }));
+vi.mock('@/lib/golf/trip-notice', () => ({ notifyTrip: mockNotifyTrip, tripOwnList: async () => null }));
+vi.mock('@/lib/golf/practice-publish-core', () => ({ practiceTeamZone: async () => 'America/New_York' }));
+
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
@@ -402,6 +408,47 @@ describe('travel server actions', () => {
       const result = await deleteGolfTravelItinerary('not-a-uuid');
       expect(result.success).toBe(false);
       expect(result.error).toContain('Invalid itinerary ID');
+    });
+  });
+
+  // ========================================================================
+  // Telling the travelers (HUB-C10)
+  // ========================================================================
+  describe('telling the travelers', () => {
+    const id = '550e8400-e29b-41d4-a716-446655440000';
+    const trip = { id, team_id: 'team-1', event_id: 'event-1', event_name: 'Fall Invitational', destination: 'Pinehurst', transportation_type: 'bus', departure_date: '2099-11-03', departure_time: '07:00:00', departure_location: null, return_date: '2099-11-05', return_time: null, hotel_name: null, hotel_address: null };
+    /** The trip as it was, and as the save returns it. */
+    const saving = (now: Record<string, unknown>) => {
+      mockFromResult = createChainableMock({ data: trip, error: null }, { update: { data: { ...trip, ...now }, error: null } });
+    };
+    beforeEach(() => mockNotifyTrip.mockClear());
+
+    it('a new leave time tells them once, with the old and the new time', async () => {
+      saving({ departure_time: '06:15:00' });
+      expect((await updateGolfTravelItinerary({ id, departure_time: '06:15', tell_travelers: true })).success).toBe(true);
+      await vi.waitFor(() => expect(mockNotifyTrip).toHaveBeenCalledTimes(1));
+      expect(mockNotifyTrip).toHaveBeenCalledWith(expect.anything(), { id, teamId: 'team-1', eventId: 'event-1' }, expect.objectContaining({ action: 'changed', body: 'Leaves at 6:15 AM, was 7:00 AM.' }));
+    });
+
+    it('new notes alone tell nobody, and neither does a save that did not ask to', async () => {
+      saving({ notes: 'Bring rain gear' });
+      await updateGolfTravelItinerary({ id, notes: 'Bring rain gear', tell_travelers: true });
+      saving({ departure_time: '06:15:00' });
+      await updateGolfTravelItinerary({ id, departure_time: '06:15' });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockNotifyTrip).not.toHaveBeenCalled();
+    });
+
+    it('a removed trip tells them only when asked, and a trip already over tells nobody', async () => {
+      mockFromResult = createChainableMock({ data: trip, error: null });
+      await deleteGolfTravelItinerary(id);
+      mockFromResult = createChainableMock({ data: { ...trip, departure_date: '2020-01-01', return_date: null }, error: null });
+      await deleteGolfTravelItinerary(id, true);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockNotifyTrip).not.toHaveBeenCalled();
+      mockFromResult = createChainableMock({ data: trip, error: null });
+      await deleteGolfTravelItinerary(id, true);
+      await vi.waitFor(() => expect(mockNotifyTrip).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id }), expect.objectContaining({ action: 'removed' })));
     });
   });
 

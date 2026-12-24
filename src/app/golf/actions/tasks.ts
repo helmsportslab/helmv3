@@ -9,6 +9,7 @@
  * - Task assignment status
  */
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
@@ -306,6 +307,7 @@ async function createTaskImpl(
    */
   category?: string
 ): Promise<ActionResult<{ taskId: string }>> {
+  if (anyObjectionableLanguage([title, description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -578,6 +580,7 @@ export interface CreateRecurringTaskInput {
 async function createRecurringTaskImpl(
   input: CreateRecurringTaskInput
 ): Promise<ActionResult<{ rootTaskId: string; occurrenceCount: number }>> {
+  if (anyObjectionableLanguage([input.title, input.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1186,6 +1189,7 @@ async function createTaskTemplateImpl(
   defaultPriority?: string,
   defaultDueDays?: number
 ): Promise<ActionResult<{ templateId: string }>> {
+  if (anyObjectionableLanguage([title, description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1289,6 +1293,7 @@ async function updateTaskTemplateImpl(
     defaultDueDays?: number | null;
   }
 ): Promise<ActionResult> {
+  if (anyObjectionableLanguage([updates.title, updates.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1461,6 +1466,7 @@ async function createTaskFromTemplateImpl(
   customTitle?: string,
   customDueDate?: string
 ): Promise<ActionResult<{ taskId: string }>> {
+  if (anyObjectionableLanguage([customTitle])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
