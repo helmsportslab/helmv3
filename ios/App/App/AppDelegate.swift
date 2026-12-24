@@ -103,24 +103,18 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
 /// unlocked, and the page does the write with the signed-in session: nothing is written from here.
 enum HelmNotificationAnswers {
     static let categories: Set<UNNotificationCategory> = [
-        UNNotificationCategory(
-            identifier: "HELM_EVENT",
-            actions: [
-                UNNotificationAction(
-                    identifier: "HELM_ACCEPT", title: "Accept", options: [.authenticationRequired, .foreground],
-                    icon: UNNotificationActionIcon(systemImageName: "checkmark"))
-            ],
-            intentIdentifiers: []),
-        UNNotificationCategory(
-            identifier: "HELM_MESSAGE",
-            actions: [
-                UNTextInputNotificationAction(
-                    identifier: "HELM_REPLY", title: "Reply", options: [.authenticationRequired, .foreground],
-                    icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"),
-                    textInputButtonTitle: "Send", textInputPlaceholder: "Message")
-            ],
-            intentIdentifiers: []),
+        UNNotificationCategory(identifier: "HELM_EVENT", actions: [accept], intentIdentifiers: []),
+        UNNotificationCategory(identifier: "HELM_MESSAGE", actions: [reply], intentIdentifiers: []),
     ]
+
+    private static let accept = UNNotificationAction(
+        identifier: "HELM_ACCEPT", title: "Accept", options: [.authenticationRequired, .foreground],
+        icon: UNNotificationActionIcon(systemImageName: "checkmark"))
+
+    private static let reply = UNTextInputNotificationAction(
+        identifier: "HELM_REPLY", title: "Reply", options: [.authenticationRequired, .foreground],
+        icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"),
+        textInputButtonTitle: "Send", textInputPlaceholder: "Message")
 
     /// A response the app delegate received, waiting for the push plugin (GolfBridgeViewController.capacitorDidLoad).
     static var held: UNNotificationResponse?

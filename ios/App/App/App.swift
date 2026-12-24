@@ -71,8 +71,8 @@ extension HelmOpenScreenIntent {
     }
 }
 
-/// The round in progress: the page picks it, from the signed-in player's own rounds, and goes to the rounds library when
-/// there is none (dashboard/rounds/continue).
+/// The round in progress: the page picks it from the signed-in player's own rounds, else opens the rounds library
+/// (dashboard/rounds/continue).
 @available(iOS 16.0, *)
 struct ContinueRoundIntent: HelmOpenScreenIntent {
     static let title: LocalizedStringResource = "Continue My Round"
