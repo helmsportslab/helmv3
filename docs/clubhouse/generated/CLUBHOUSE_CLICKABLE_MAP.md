@@ -1955,9 +1955,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/rounds/track/parts.tsx`
 
 - CTL-P011-145 40 `button` "{label}{{note}|}" (button, onClick)
-- CTL-P011-146 176 `button` "{name}" (button, onClick)
-- CTL-P011-147 430 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
-- CTL-P011-148 476 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
+- CTL-P011-146 187 `button` "{name}" (button, onClick)
+- CTL-P011-147 441 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
+- CTL-P011-148 487 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/track/round-sheets.tsx`
 
@@ -3062,22 +3062,22 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/PlayerEvent.tsx`
 
-- CTL-P016-090 133 `NextCard` "(no label)" (href)
-- CTL-P016-091 135 `LaterRows` "(no label)" (href)
-- CTL-P016-157 169 `Button` "Open the calendar" (button, href) CH-16390
-- CTL-P016-092 210 `PlayedRows` "(no label)" (href)
-- CTL-P016-093 210 `PlayedTable` "(no label)" (href)
-- CTL-P016-094 229 `FeatureCard` "{Up next: {name}|undefined}" (href)
-- CTL-P016-095 238 `Link` "{name}" (link, href)
-- CTL-P016-096 251 `Link` "Also coming up: {name}" (link, href)
-- CTL-P016-097 288 `LedgerRow` "{name}" (href)
-- CTL-P016-163 313 `LedgerRow` "{title}" (href)
-- CTL-P016-098 347 `Link` "{name} {{plural}|}" (link, href)
-- CTL-P016-099 395 `Link` "{name}" (link, href)
-- CTL-P016-100 514 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-173 522 `OfficialResults` "Official results (ledger)" (href)
-- CTL-P016-101 567 `Button` "{Score your round|{Check your c…" (button, onClick)
-- CTL-P016-102 677 `Button` "Save reflection" (button)
+- CTL-P016-090 139 `NextCard` "(no label)" (href)
+- CTL-P016-091 141 `LaterRows` "(no label)" (href)
+- CTL-P016-157 175 `Button` "Open the calendar" (button, href) CH-16390
+- CTL-P016-092 216 `PlayedRows` "(no label)" (href)
+- CTL-P016-093 216 `PlayedTable` "(no label)" (href)
+- CTL-P016-094 235 `FeatureCard` "{Up next: {name}|undefined}" (href)
+- CTL-P016-095 244 `Link` "{name}" (link, href)
+- CTL-P016-096 257 `Link` "Also coming up: {name}" (link, href)
+- CTL-P016-097 294 `LedgerRow` "{name}" (href)
+- CTL-P016-163 319 `LedgerRow` "{title}" (href)
+- CTL-P016-098 353 `Link` "{name} {{plural}|}" (link, href)
+- CTL-P016-099 401 `Link` "{name}" (link, href)
+- CTL-P016-100 520 `TourCrumb` "Tournaments (ledger)" (href)
+- CTL-P016-173 528 `OfficialResults` "Official results (ledger)" (href)
+- CTL-P016-101 573 `Button` "{Score your round|{Check your c…" (button, onClick)
+- CTL-P016-102 683 `Button` "Save reflection" (button)
 
 ### `src/clubhouse/screens/tournaments/Review.tsx`
 
