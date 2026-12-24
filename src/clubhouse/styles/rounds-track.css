@@ -2663,7 +2663,13 @@ path.ch-rt-map__shot {
   /* The scorecard's mark at the strip's size, in the strip's inks (ui.css draws it for an ivory card): a plain figure
      for par, a solid gain disc under par (ringed for an eagle), an outlined square over par, a filled one for a
      double or worse. */
+  /* The saved score's digit rolls up inside its mark (TrackStrip), so the mark clips it. */
+  .ch-rt-strip .ch-rt-strip__n {
+    display: block;
+    font-style: normal;
+  }
   .ch-rt-strip .ch-rt-strip__h .ch-score {
+    overflow: hidden;
     width: 20px;
     height: 20px;
     font: var(--ch-type-13-strong);
