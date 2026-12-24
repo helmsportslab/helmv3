@@ -35,8 +35,8 @@ export const CH_HAPTICS = {
   select: { native: 'selection', legacy: 'selection', for: 'a picker, segment, switch, choice or checkbox changing' },
   /** Light impact: a primary button that commits with no outcome after it (opt in with `feel="press"`). */
   press: { native: 'light', legacy: 'light', for: 'a committing primary button with no later outcome' },
-  /** Medium impact: a dragged item dropped, a shot logged on the round's shot screen. */
-  commit: { native: 'medium', legacy: 'medium', for: 'a drag-drop commit or a shot logged' },
+  /** Medium impact: a row picked up to reorder, a dragged item dropped, a shot logged on the round's shot screen. */
+  commit: { native: 'medium', legacy: 'medium', for: 'a row picked up, a drag-drop commit or a shot logged' },
   /** Rigid 0.75: a threshold crossed mid-gesture (a pull passing its trigger, a swipe arming its action). */
   threshold: { native: 'rigid 0.75', legacy: 'light', for: 'a threshold crossed mid-gesture' },
   /** Heavy 0.6: a long press lifting a thing (a menu, a peek) and a drag picked up. */

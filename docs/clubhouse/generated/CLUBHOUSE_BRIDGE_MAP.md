@@ -164,7 +164,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 15 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 186 |
-| P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
+| P007 | 4 | 12 | 1 | 11 | 6 | 59 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 150 |
 | P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 45 | 12 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 169 |
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
@@ -173,8 +173,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P013 | 6 | 13 | — | 34 | 3 | 50 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 239 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
-| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 150 |
-| P017 | — | — | — | — | 14 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 36 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 8 | — | 4 | — | — | — | — | — | — | 3 | 151 |
+| P017 | — | — | — | — | 18 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 40 |
 
 ## P001 Shell
 
@@ -995,6 +995,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 70654 | CH-7220 | 06 Server / system error | `A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD` | implemented | A page of older messages doesn’t load as the reader scrolls up |
 | 70655 | CH-7036 | 06 Server / system error | `SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE` | implemented | Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all |
 | 70656 | CH-7037 | 06 Server / system error | `A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE` | implemented | A message waits for signal and the signal returns while the person is on any page, not only Messages |
+| 70657 | CH-7221 | 06 Server / system error | `EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD` | implemented | Earlier versions of an edited message don’t load ("Edited" pressed) |
+| 70658 | CH-7038 | 06 Server / system error | `RENAMING_A_GROUP_FAILS` | implemented | Renaming a group fails (a coach's Rename group, Save) |
+| 70659 | CH-7039 | 06 Server / system error | `HANDING_A_GROUP_OVER_FAILS` | implemented | Handing a group to another coach fails (the maker's Hand over group) |
 | 70701 | CH-7005 | 07 Network / offline | `THE_NETWORK_DROPS_MID_SEND` | implemented | The network drops mid-send (Safari's "Load failed", Chrome's "Failed to fetch", Firefox's "NetworkError…": the same test the bubble's CH-7017 uses, so the toast and the bubble agree; the browser's text is never shown) |
 | 70702 | — | 07 Network / offline | `A_MESSAGE_WAITS_FOR_SIGNAL` | implemented | MSG-1 (owner pick, 3 Dec 2026; changes 10703 for message text): a text written with no signal waits on the device, drawn in the thread as "Waiting for signal · sends when you’re back", and sends itself when the signal returns, oldest first and before any new send, each under the id it was written with (so never twice). Kept per signed-in user and conversation in this device’s storage, so a reload keeps it; every sign-out empties it. A send that fails on the wire stays waiting (resending its id is safe: the server answers a duplicate as the success it is, before any push), nothing overtakes it, and the drain tries again after a backoff (2, 5, 15, 30 s) and on every reconnect; only a refusal is kept as Not delivered. Send now and Delete message from its menu. If storage refuses, it is Not delivered as before (CH-1903). Attachments, edits and reactions are still refused offline. |
 | 70801 | CH-7001 | 08 Permission / authorization | `A_LINK_OPENS_A_PLAYER_WHO_ISNT` | implemented | A link opens a player (`?player=`) or a person (`?user=`, a player's Message coach) who isn't on the team |
@@ -2461,6 +2464,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
 | 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
+| 161608 | CH-16689 | 16 Micro animation | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | implemented | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |
@@ -2487,6 +2491,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170512 | CH-17117 | 05 Validation | `A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED` | implemented | A cancelled practice's plan is published |
 | 170513 | CH-17118 | 05 Validation | `A_PLAYER_AT_THE_PRACTICE_IS_IN` | implemented | A player at the practice is in no pairing of a Course block |
 | 170514 | CH-17119 | 05 Validation | `A_PLAN_CANT_TURN_OVER_TO_ITS` | implemented | A plan can't turn over to its other layout |
+| 170515 | CH-17120 | 05 Validation | `A_PLAYER_IS_IN_TWO_OF_A` | implemented | A player is in two of a plan's groups |
+| 170516 | CH-17121 | 05 Validation | `A_ROTATION_HAS_FEWER_TURNS_THAN_STATIONS` | implemented | A rotation has fewer turns than stations |
+| 170517 | CH-17122 | 05 Validation | `A_PLAYERS_SCORES_OR_OWN_WORK_DONT` | implemented | A player's scores or own work don't load on their plan |
+| 170518 | CH-17123 | 05 Validation | `THE_COACH_PUBLISHES_A_CHANGE_WHILE_A` | implemented | The coach publishes a change while a player has the plan open during practice |
 | 170601 | CH-17001 | 06 Server / system error | `A_PLAN_SAVE_FAILS` | implemented | A plan save fails |
 | 170602 | CH-17002 | 06 Server / system error | `PUBLISHING_A_PLAN_FAILS` | implemented | Publishing a plan fails |
 | 170603 | CH-17003 | 06 Server / system error | `REPUBLISHING_A_PLAN_FAILS` | implemented | Republishing a plan fails |
@@ -2498,9 +2506,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170609 | CH-17201 | 06 Server / system error | `A_PLAN_CANNOT_BE_READ` | implemented | A plan cannot be read |
 | 170610 | CH-17020 | 06 Server / system error | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | implemented | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | 06 Server / system error | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | implemented | A scheduled publish didn't go out (RULES F6) |
-| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work or a make-up done fails |
-| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | implemented | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) |
-| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | implemented | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) |
+| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work done fails |
+| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A player's make-ups don't load on Practice home |
+| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A plan's make-ups don't load on the coach's plan page |
 | 170615 | CH-17021 | 06 Server / system error | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | implemented | Moving a practice's start from Run fails (PRAC-2) |
 | 171001 | CH-17105 | 10 Warning | `A_PLAYER_IS_IN_NO_GROUP` | implemented | A player is in no group |
 | 171002 | CH-17106 | 10 Warning | `THE_PLAN_RUNS_PAST_THE_END_OF` | implemented | The plan runs past the end of practice |

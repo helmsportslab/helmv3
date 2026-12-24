@@ -1140,6 +1140,7 @@ features:
         - src/app/golf/actions/message-safety.ts
         - src/app/admin/reports/**
         - src/app/admin/actions/content-reports.ts
+        - src/app/admin/actions/__tests__/content-reports-suspend.test.ts
         - src/clubhouse/screens/settings/BlockedPeople.tsx
       db:
         - supabase/migrations/*messag*.sql
@@ -1165,6 +1166,11 @@ features:
         - supabase/migrations/20261212150000_golf_bell_card_data_and_keep.sql
         # App Store 1.2: reports, blocks and a coach's remove (HOLD, see HELD.md).
         - supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql
+        # Messages fixes (held, HELD.md): no "messag" or "conversation" in these names.
+        - supabase/migrations/20261223090000_golf_account_suspensions.sql
+        - supabase/migrations/20261223090200_golf_mark_unread_on_seat.sql
+        - supabase/migrations/20261223090300_golf_group_rename_and_hand_over.sql
+        - supabase/migrations/20261223090500_golf_group_departures.sql
         - supabase/migrations/20261105090000_golf_player_hub_events_class_rows.sql
         - supabase/migrations/20261105100000_golf_players_coach_reads_inactive_members.sql
         # Its narrowed body again, for databases that ran the first version (HELD.md).

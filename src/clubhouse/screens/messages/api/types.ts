@@ -72,6 +72,8 @@ export interface ChMessagesApi {
   /** The thread's refresh failed while an earlier copy is shown (CH-7216). */
   msgsStale?: boolean;
   refetchMsgs: () => void;
+  /** What a message said before each edit (item 38), newest first; null when it couldn't be read. */
+  editHistory?: (messageId: string) => Promise<Array<{ text: string; at: string }> | null>;
   /** What is above the messages loaded (messages-01): pages of older ones as the reader scrolls up. */
   older?: OlderMessages;
   /** Go to a message of the open conversation, reading back to it when it isn't loaded. */
@@ -114,6 +116,11 @@ export interface ChMessagesApi {
    * preview.
    */
   removeMember?: (userId: string, name: string) => Promise<boolean>;
+  /** The open group (item 37): any coach in it renames it; its maker hands it to another coach. Absent until the database can. */
+  renameGroup?: (title: string) => Promise<boolean>;
+  handOverGroup?: (userId: string, name: string) => Promise<boolean>;
+  /** The open group's maker only (item 39): who left it by leaving the team. Absent in the preview. */
+  departed?: (conversationId: string) => Promise<string[]>;
   /** The open conversation's shared files, newest first (D-48). */
   files: (conversationId: string) => Promise<ChFile[] | null>;
 
@@ -152,7 +159,7 @@ export interface ChMessagesApi {
   muteConversation: (conversationId: string, muted: boolean, hours: number | null) => Promise<boolean>;
   /**
    * A row's Mark as read / Mark as unread (owner decision 14). Read clears the server's count (markGolfMessagesAsRead);
-   * unread is this device's own mark (marked-unread.ts), cleared when the conversation opens.
+   * unread is saved on the account (use-marked-unread.ts), cleared when the conversation is read.
    */
   setRead: (conversationId: string, read: boolean) => Promise<boolean>;
 

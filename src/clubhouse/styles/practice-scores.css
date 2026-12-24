@@ -15,6 +15,13 @@
 .ch-prc-score.is-stop .ch-prc-score__row {
   padding-block: 0;
 }
+/* The card on its own (scores with no stop to sit on): the space the other cards bring with their headers. */
+.ch-prc-score.is-player {
+  padding: var(--ch-space-3) var(--ch-space-4);
+}
+.ch-prc-score.is-player.art > .ch-prc-score__note {
+  padding: 0;
+}
 .ch-prc-score__what {
   margin: 0;
   font: var(--ch-type-callout);

@@ -356,7 +356,7 @@ function FocusCard({
       if (!el || mode === 'off') return onLeave(item, how);
       if (mode === 'fade') {
         el.dataset.leave = 'fade';
-        timers.current.push(window.setTimeout(() => onLeave(item, how), CH_DUR_MS.quick));
+        timers.current.push(window.setTimeout(() => onLeave(item, how), CH_DUR_MS.fade));
         return;
       }
       const dir = how === 'read' ? -1 : 1;
@@ -580,7 +580,7 @@ function FullView({
         after.current?.();
       };
       if (mode === 'off') finish();
-      else window.setTimeout(finish, mode === 'fade' ? CH_DUR_MS.quick : CH_DUR_MS.release);
+      else window.setTimeout(finish, mode === 'fade' ? CH_DUR_MS.fade : CH_DUR_MS.release);
     },
     [mode, onClosed],
   );

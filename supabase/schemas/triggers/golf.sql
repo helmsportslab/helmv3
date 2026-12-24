@@ -323,6 +323,25 @@ CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER UPDATE OF "selection
 -- Reports follow the seat (HELD 20261223220000).
 CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();
 
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE TRIGGER golf_messages_edit_window
+BEFORE UPDATE OF content ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_edit_window();
+
+CREATE TRIGGER golf_messages_keep_history
+AFTER UPDATE OF content, is_deleted ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_keep_history();
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+CREATE TRIGGER golf_participants_clear_departure
+AFTER INSERT ON public.golf_conversation_participants
+FOR EACH ROW EXECUTE FUNCTION public.golf_participants_clear_departure();
+
+-- From 20261223090700_golf_message_rules.sql (HELD)
+CREATE TRIGGER golf_messages_rules
+BEFORE INSERT OR UPDATE OF content ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_rules();
+
 -- Round corrections (HELD 20261223170000).
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_round_corrections" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 

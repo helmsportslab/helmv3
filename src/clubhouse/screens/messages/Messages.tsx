@@ -18,6 +18,7 @@ import { addGolfGroupMember, createGolfConversation, createGolfTeamBroadcast, ge
 import type { MessageSearchResult } from '@/app/actions/messages';
 import { getGolfConversationFiles } from '@/app/golf/actions/message-attachments';
 import { canHideGolfConversations } from '@/app/golf/actions/conversation-hide';
+import { canManageGolfGroups, getGolfDepartedMembers } from '@/app/golf/actions/group-admin';
 import { getGolfConversationMute, setGolfConversationMute } from '@/app/golf/actions/message-mute';
 import { getAnnouncementDetail, getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { useChClock } from '../../lib/use-clock';
@@ -41,7 +42,7 @@ import { useSafetyApi } from './api/use-safety-api';
 import { COVERED_TEXT, hiddenForViewer, useMessageSafety, visibilityFor } from './safety';
 import { hasNoMessages, withoutEmptyThreads } from './inbox/model';
 import { DraftStore } from './drafts';
-import { readMarkedUnread, withMark, writeMarkedUnread } from './marked-unread';
+import { useMarkedUnread } from './use-marked-unread';
 import { FOUND_FOR_MS } from './use-focus-message';
 import { onRoster, seedThreadFiles, takePrefill } from './prefill';
 import { seedPollDraft } from './polls';
@@ -103,17 +104,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
   /** Covered messages the viewer chose to read, for this visit. */
   const [uncovered, setUncovered] = useState<ReadonlySet<string>>(() => new Set());
   const showCovered = useCallback((id: string) => setUncovered((ids) => (ids.has(id) ? ids : new Set(ids).add(id))), []);
-  /** Conversations the viewer marked unread on this device (marked-unread.ts, owner decision 14). */
-  const [marked, setMarked] = useState<ReadonlySet<string>>(() => readMarkedUnread(data.viewerUserId));
-  const mark = useCallback(
-    (id: string, unread: boolean) =>
-      setMarked((ids) => {
-        const next = withMark(ids, id, unread);
-        if (next !== ids) writeMarkedUnread(data.viewerUserId, next);
-        return next;
-      }),
-    [data.viewerUserId],
-  );
+  /** Conversations the viewer marked unread (use-marked-unread.ts, owner decision 14). */
+  const { marked, mark, saveUnread } = useMarkedUnread(data.viewerUserId);
 
   // Two-person chats with someone the team's list doesn't have: ask whether they left (messages-40).
   const strangers = useMemo(
@@ -207,6 +199,22 @@ export function Messages({ data }: { data: ChMessagesData }) {
       cancel();
     };
   }, [data.canHide]);
+  // Rename and hand over are offered to a coach only once the database can do them (item 37, a held migration).
+  const [canManageGroups, setCanManageGroups] = useState(false);
+  useEffect(() => {
+    if (data.role !== 'coach') return;
+    let live = true;
+    const cancel = chAfterArrival(() => {
+      void canManageGolfGroups().then(
+        (ok) => live && setCanManageGroups(ok === true),
+        () => undefined,
+      );
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [data.role]);
 
   // Desktop opens the newest thread beside the rail without marking it read (the coach hasn't read it yet).
   useEffect(() => {
@@ -729,6 +737,15 @@ export function Messages({ data }: { data: ChMessagesData }) {
       })),
     };
   }, [selectedId, people]);
+  // Stable, so the details' read runs once per group. An offer that can't be read is simply not made.
+  const loadDeparted = useCallback(
+    (conversationId: string) =>
+      getGolfDepartedMembers(conversationId).catch((err: unknown) => {
+        chReport(err, { surface: 'messages.members', action: 'departed', severity: 'low' });
+        return [] as string[];
+      }),
+    [],
+  );
   const loadFiles = useCallback(async (conversationId: string): Promise<ChFile[] | null> => {
     const res = await getGolfConversationFiles(conversationId);
     if (res.error || !res.files) {
@@ -773,6 +790,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
     autoOpened,
     badges,
     canHide,
+    canManageGroups,
+    loadDeparted,
     chMsgs,
     classOn,
     convTeamId,
@@ -792,6 +811,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     loadFiles,
     loading,
     mark,
+    saveUnread,
     members,
     membersError,
     msgs,

@@ -15,7 +15,7 @@ type Answer<T> = { data: T[] | null; error: { code?: string; message: string } |
  */
 const OPENS_CHUNK = 20;
 const LINES_CHUNK = 5;
-/** Past plans whose own work and make-ups Home reads: the newest, as the list shows them. */
+/** Past plans whose own work Home reads: the newest, as the list shows them. */
 export const FOLLOW_PAST_CAP = 20;
 
 const chunked = <T,>(list: T[], size: number): T[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
@@ -41,7 +41,7 @@ export async function readAll<T>(ids: string[], size: number, read: (part: strin
 
 /**
  * PRAC-8 (owner pick A, 3 Dec 2026), the pure half: one quiet line a coach row. Seen by on a published plan still to come (the
- * plan bar's count: the roster's players who opened it); own work done and open make-ups on a plan that is over. A count that
+ * plan bar's count: the roster's players who opened it); own work done on a plan that is over. A count that
  * didn't read is left off (undefined), never a zero.
  */
 export function rollFollow(input: {
@@ -51,7 +51,6 @@ export function rollFollow(input: {
   opens: Array<{ plan_id: string; player_id: string }> | null;
   lines: Array<{ plan_id: string; player_id: string; block_id: string; version: number }> | null;
   marks: Array<{ plan_id: string; player_id: string; block_id: string }> | null;
-  makeups: Array<{ source_plan_id: string; completed_at: string | null }> | null;
   liveVersion: ReadonlyMap<string, number>;
 }): Map<string, ChPracticeFollow> {
   const out = new Map<string, ChPracticeFollow>();
@@ -71,18 +70,12 @@ export function rollFollow(input: {
       put(id, { ownWork: { done: r.done, of: r.of } });
     }
   }
-  if (input.makeups) {
-    for (const id of input.pastIds) {
-      const open = input.makeups.filter((m) => m.source_plan_id === id && !m.completed_at).length;
-      if (open) put(id, { makeups: open });
-    }
-  }
   return out;
 }
 
 /**
  * The reads behind it, batched for the team, never a read a row: who opened the coming published plans, and the own-work lines,
- * marks and make-ups of the newest past ones. Any read that fails leaves its line off; Home never fails for it.
+ * marks of the newest past ones. Any read that fails leaves its line off; Home never fails for it.
  */
 export async function loadRowFollow(sb: Sb, input: { seen: Array<{ id: string }>; past: Array<{ id: string; liveVersion: number | null }>; roster: ReadonlySet<string> }): Promise<Map<string, ChPracticeFollow>> {
   try {
@@ -90,13 +83,12 @@ export async function loadRowFollow(sb: Sb, input: { seen: Array<{ id: string }>
     const seenIds = input.seen.map((p) => p.id);
     const past = input.past.filter((p) => p.liveVersion != null).slice(0, FOLLOW_PAST_CAP);
     const pastIds = past.map((p) => p.id);
-    const [opens, lines, marks, makeups] = await Promise.all([
+    const [opens, lines, marks] = await Promise.all([
       readAll<{ plan_id: string; player_id: string }>(seenIds, OPENS_CHUNK, (part) => db.from('golf_practice_plan_opens').select('plan_id, player_id', { count: 'exact' }).in('plan_id', part) as unknown as PromiseLike<Answer<{ plan_id: string; player_id: string }>>, 'seen by'),
       readAll<{ plan_id: string; player_id: string; block_id: string; version: number }>(pastIds, LINES_CHUNK, (part) => db.from('golf_practice_plan_lines').select('plan_id, player_id, block_id, version', { count: 'exact' }).in('plan_id', part) as unknown as PromiseLike<Answer<{ plan_id: string; player_id: string; block_id: string; version: number }>>, 'own work'),
       readAll<{ plan_id: string; player_id: string; block_id: string }>(pastIds, LINES_CHUNK, (part) => db.from('golf_practice_plan_line_done').select('plan_id, player_id, block_id', { count: 'exact' }).in('plan_id', part) as unknown as PromiseLike<Answer<{ plan_id: string; player_id: string; block_id: string }>>, 'own work done'),
-      readAll<{ source_plan_id: string; completed_at: string | null }>(pastIds, OPENS_CHUNK, (part) => db.from('golf_practice_plans').select('source_plan_id, completed_at', { count: 'exact' }).in('source_plan_id', part).eq('kind', 'makeup').eq('status', 'published') as unknown as PromiseLike<Answer<{ source_plan_id: string; completed_at: string | null }>>, 'make-ups'),
     ]);
-    return rollFollow({ seenIds, pastIds, roster: input.roster, opens, lines, marks, makeups, liveVersion: new Map(past.map((p) => [p.id, p.liveVersion!])) });
+    return rollFollow({ seenIds, pastIds, roster: input.roster, opens, lines, marks, liveVersion: new Map(past.map((p) => [p.id, p.liveVersion!])) });
   } catch (err: unknown) {
     chLogServer('practice.home', 'follow-up', err, 'practice_plans');
     return new Map();

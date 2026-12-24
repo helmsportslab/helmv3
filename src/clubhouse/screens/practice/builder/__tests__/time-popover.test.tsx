@@ -10,7 +10,8 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => false, CH_PHONE_QUERY: '(max-width: 820px)' }));
 
-import { TimePopover, TIME_POPOVER_HOST, type TimePopoverProps } from '../TimePopover';
+import { ToastProvider } from '../../../../ui/Toast';
+import { TIME_NOT_SAVED, TimePopover, TIME_POPOVER_HOST, type TimePopoverProps } from '../TimePopover';
 import type { ArriveMin, SaveEvent } from '../TimeSheet';
 
 function Harness({ mode, saveEvent, onArrive, onClose, ...over }: { mode: TimePopoverProps['mode']; saveEvent: SaveEvent; onArrive?: (n: ArriveMin) => void; onClose?: () => void } & Partial<TimePopoverProps>) {
@@ -92,8 +93,8 @@ describe('the Day and time popover', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('Cancel, Esc and a press outside throw the draft away, and focus goes back to the field', async () => {
-    for (const how of ['cancel', 'escape', 'outside'] as const) {
+  it('Cancel and Esc throw the draft away, and focus goes back to the field', async () => {
+    for (const how of ['cancel', 'escape'] as const) {
       const saveEvent = vi.fn<SaveEvent>(ok);
       const onArrive = vi.fn();
       const onClose = vi.fn();
@@ -101,14 +102,67 @@ describe('the Day and time popover', () => {
       const box = pop()!;
       fireEvent.click(within(box).getByRole('button', { name: /^5\s+min$/ }));
       if (how === 'cancel') fireEvent.click(within(box).getByRole('button', { name: 'Cancel' }));
-      else if (how === 'escape') fireEvent.keyDown(box, { key: 'Escape' });
-      else fireEvent.mouseDown(screen.getByText('outside'));
+      else fireEvent.keyDown(box, { key: 'Escape' });
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(saveEvent).not.toHaveBeenCalled();
       expect(onArrive).not.toHaveBeenCalled();
-      if (how !== 'outside') expect(document.activeElement).toBe(screen.getByRole('button', { name: '2:00–5:00 PM' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: '2:00–5:00 PM' }));
       unmount();
     }
+  });
+
+  it('a press outside with nothing changed closes, and one with a new arrival time puts it in the plan, with an Undo (PRAC-C41)', () => {
+    const onArrive = vi.fn();
+    const onClose = vi.fn();
+    const first = render(<Harness mode="time" saveEvent={ok} onArrive={onArrive} onClose={onClose} />);
+    fireEvent.mouseDown(screen.getByText('outside'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onArrive).not.toHaveBeenCalled();
+    first.unmount();
+    render(
+      <ToastProvider>
+        <Harness mode="time" saveEvent={ok} onArrive={onArrive} onClose={onClose} />
+      </ToastProvider>,
+    );
+    fireEvent.click(within(pop()!).getByRole('button', { name: /^5\s+min$/ }));
+    fireEvent.mouseDown(screen.getByText('outside'));
+    expect(onArrive).toHaveBeenLastCalledWith(5);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onArrive).toHaveBeenLastCalledWith(15);
+  });
+
+  it('a press outside a time still being typed keeps the box open and the time in it, and presses nothing else; Save then writes it once (PRAC-C41)', async () => {
+    const saveEvent = vi.fn<SaveEvent>(ok);
+    const onClose = vi.fn();
+    const under = vi.fn();
+    render(
+      <>
+        <button type="button" onClick={under}>
+          A block
+        </button>
+        <Harness mode="time" saveEvent={saveEvent} onClose={onClose} />
+      </>,
+    );
+    const box = pop()!;
+    const ends = within(box).getByRole('combobox', { name: 'Ends' }) as HTMLInputElement;
+    ends.focus();
+    fireEvent.change(ends, { target: { value: '6:00 pm' } });
+    const block = screen.getByRole('button', { name: 'A block' });
+    fireEvent.mouseDown(block);
+    fireEvent.mouseUp(block);
+    fireEvent.click(block);
+    expect(under).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(saveEvent).not.toHaveBeenCalled();
+    expect(within(box).getByText(TIME_NOT_SAVED).getAttribute('role')).toBe('status');
+    expect(ends.value).toBe('6:00 PM');
+    await act(async () => {
+      fireEvent.click(within(box).getByRole('button', { name: 'Save' }));
+    });
+    expect(saveEvent).toHaveBeenCalledTimes(1);
+    expect(saveEvent).toHaveBeenCalledWith('event-1', expect.objectContaining({ endTime: '18:00' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('a press on its own field is not a press outside', () => {

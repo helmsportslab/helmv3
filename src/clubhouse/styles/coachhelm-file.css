@@ -111,7 +111,7 @@
 .ch-hf .ch-hf-cx { padding: 12px; }
 .ch-hf .hs__s .fill { transition: transform var(--ch-dur-base) var(--ch-ease-out); }
 /* The app's global .card draws a border; the shared card recipe's ring is this card's only edge. */
-.ch-hf .card { position: relative; border: 0; border-radius: var(--ch-radius-lg); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-1); overflow: hidden; }
+.ch-hf .card { position: relative; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-1); overflow: hidden; }
 .ch-hf .card__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; }
 .ch-hf .card__h h4 { margin: 0; font: var(--ch-type-headline); letter-spacing: 0; display: flex; align-items: center; gap: 6px; }
 .ch-hf .card__h h4 svg { width: 16px; height: 16px; color: var(--ch-hf-a-ink-2); }
@@ -124,9 +124,9 @@
 .ch-hf .card__n { margin: 0; padding: 12px 16px 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .card.tap { cursor: pointer; transition: box-shadow 0s; }
 .ch-hf .card.tap[data-ch-pressed] { box-shadow: var(--ch-file-shadow-2); }
-.ch-hf .wrap-collapse { display: grid; grid-template-rows: 1fr; overflow: hidden; }
+.ch-hf .wrap-collapse { display: grid; grid-template-rows: 1fr; }
 .ch-hf .wrap-collapse > * { min-height: 0; }
-.ch-hf .feat { border-radius: var(--ch-radius-lg); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-file-shadow-3); display: flex; flex-direction: column; gap: 12px; }
+.ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-card-feature); display: flex; flex-direction: column; gap: 12px; }
 .ch-hf .feat__who { display: flex; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .feat__who b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__k { font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }

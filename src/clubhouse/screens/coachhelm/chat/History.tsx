@@ -1,13 +1,15 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Ellipsis, MessagesSquare, PanelLeftClose, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { AskChats, AskCompose, AskSide } from './ask-icons';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CHAT_TITLE_MAX } from '../../../data/coachhelm-chat-manage';
 import { filterConversations, groupConversations, type ChAskConversation } from '../../../data/coachhelm-chat-shape';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { useSheetDrag } from '../../../lib/sheet-drag';
+import { useSheetBack } from '../../../lib/sheet-back';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
@@ -125,7 +127,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
     return (
       <div ref={scroll} className="ch-ask-hist__empty" data-ch-code="CH-13323">
         <span className="ch-ask-hist__emptyic" aria-hidden="true">
-          <Icon icon={MessagesSquare} size={22} />
+          <Icon icon={AskChats} size={22} />
         </span>
         <b>No chats yet</b>
         <span>Ask your first question and it will be kept here.</span>
@@ -194,6 +196,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
                       {(onRename || onDelete) && (
                         <Menu
                           label={`${c.title}: options`}
+                          className="ch-ask-menu"
                           width={200}
                           items={[
                             ...(onRename ? [{ label: 'Rename', icon: Pencil, onSelect: () => setRenaming(c.id) }] : []),
@@ -244,12 +247,12 @@ export function HistoryPanel(props: AskHistoryProps & { open: boolean; onHide: (
         <b>{heading}</b>
         <Tooltip>
           <button data-ctl="CTL-P013-027" type="button" className="ch-ask-hist__iconbtn" aria-label="Hide chats" onClick={onHide}>
-            <Icon icon={PanelLeftClose} size={19} />
+            <Icon icon={AskSide} size={18} />
           </button>
         </Tooltip>
       </div>
       <button data-ctl="CTL-P013-028" type="button" className="ch-ask-hist__new" data-ch-newchat aria-disabled={newWaits || undefined} onClick={onNew}>
-        <Icon icon={SquarePen} size={17} />
+        <Icon icon={AskCompose} size={17} />
         New chat
       </button>
       <HistoryList {...props} />
@@ -259,17 +262,18 @@ export function HistoryPanel(props: AskHistoryProps & { open: boolean; onHide: (
 }
 
 /**
- * The phone's History: a left drawer on the native dialog (focus trap, Esc, and the backdrop for free). It closes on the
- * scrim, on Esc, on a drag or flick to the left (back to rest when let go sooner), and on choosing a chat (CH-13621, CH-13822).
+ * The phone's History: a tall bottom sheet on the native dialog (focus trap, Esc, and the backdrop for free; RD-010). It
+ * closes on the scrim, on Esc or Back, on a drag or flick down (back to rest when let go sooner), and on choosing a chat (CH-13621, CH-13822).
  * Reduced motion draws it without the slide and without the drag.
  */
 export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose: () => void }) {
   const { open, onClose, onNew, newWaits } = props;
   // The title takes focus as it opens, as a Modal's does: on the first focusable (New chat) WebKit drew a focus ring and its
   // tooltip on a tap-opened drawer, the tip pinned over the search field mid-slide (iPhone WebKit, 12 Nov).
-  const { ref, reduced, retainContent } = useDialogLifetime(open, { direction: 'left', surfaceSelector: '.ch-ask-hist', focusSelector: '.ch-ask-hist__title' });
+  const { ref, reduced, retainContent } = useDialogLifetime(open, { direction: 'bottom', surfaceSelector: '.ch-ask-hist', focusSelector: '.ch-ask-hist__title' });
   const aside = useRef<HTMLElement>(null);
-  const drag = useSheetDrag(aside, onClose, { direction: 'left', reduced });
+  const drag = useSheetDrag(aside, onClose, { reduced });
+  useSheetBack(open, onClose);
 
   return (
     // The click is the scrim's dismiss; the keyboard path is Esc, which <dialog> reports through onCancel.
@@ -292,7 +296,10 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
     >
       {retainContent(open && (
         // The dialog is named by its title; a second "Chats" on the panel inside it was said twice (review of #2723, item 5).
-        <aside data-ctl="CTL-P013-030" ref={aside} className="ch-ask-hist is-drawer" onPointerDown={drag.onPointerDown}>
+        <aside ref={aside} className="ch-ask-hist is-drawer">
+          {/* Dragged by its grabber and head; the list under them scrolls. */}
+          <div data-ctl="CTL-P013-030" className="ch-ask-hist__drag" onPointerDown={drag.onPointerDown}>
+          <div className="ch-grab" aria-hidden="true" />
           <div className="ch-ask-hist__head">
             <h2 id="ch-ask-drawer-title" className="ch-ask-hist__title" tabIndex={-1}>
               Chats
@@ -310,9 +317,10 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
                   onClose();
                 }}
               >
-                <Icon icon={SquarePen} size={20} />
+                <Icon icon={AskCompose} size={21} />
               </button>
             </Tooltip>
+          </div>
           </div>
           <HistoryList {...props} onNavigate={onClose} />
         </aside>

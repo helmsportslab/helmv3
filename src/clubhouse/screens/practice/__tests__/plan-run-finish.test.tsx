@@ -64,7 +64,7 @@ describe('W11: Run says practice is done once', () => {
     expect(haptics.haptic).toHaveBeenCalledWith('success');
     expect(calls).toHaveLength(1);
     expect(calls[0]!.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(calls[0]!.options.duration).toBe(180);
+    expect(calls[0]!.options.duration).toBe(300);
     // The next tick is still "after": nothing again.
     act(() => vi.advanceTimersByTime(30_000));
     expect(haptics.haptic).toHaveBeenCalledTimes(1);

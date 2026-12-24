@@ -211,14 +211,14 @@ SELECT ok(
 );
 
 SELECT ok(
-  EXISTS (
+  NOT EXISTS (
     SELECT 1 FROM pg_policy p
     JOIN pg_class c ON c.oid = p.polrelid
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relname = 'baseball_coaches'
       AND p.polname = 'baseball_coaches_insert_own'
   ),
-  'baseball_coaches_insert_own survives'
+  'baseball_coaches_insert_own is gone: only the server adds a coach (20261223050300)'
 );
 
 SELECT * FROM finish();

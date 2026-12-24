@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A8.1: Ask's trend draws better as up. For a lower-is-better metric the newer, lower value sits higher on screen (a
@@ -10,6 +10,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AskEvidence } from '../../../../data/coachhelm-chat-thread';
 import { Studio } from '../studio';
 import { RuledTrend, roundAt } from '../studio/drawings';
+
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock('../../../../lib/haptics', () => ({ haptic }));
 
 afterEach(cleanup);
 
@@ -119,5 +122,27 @@ describe('the Ask trend draws better as up (A8.1)', () => {
     expect(roundAt(105, 40, 300, 5)).toBe(1);
     expect(roundAt(-50, 40, 300, 5)).toBe(0);
     expect(roundAt(999, 40, 300, 5)).toBe(4);
+  });
+});
+
+describe('scrubbing the trend with a finger (RD-010, haptics)', () => {
+  it('ticks once at each new point for a finger, and never for a mouse', () => {
+    render(<RuledTrend block={block('up', [50, 55, 60])} />);
+    const slider = document.querySelector('[role="slider"]')!;
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect);
+    const at = (type: string, clientX: number, pointerType: string) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX, buttons: 1 });
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      fireEvent(slider, event);
+    };
+    haptic.mockClear();
+    at('pointerdown', 0, 'touch');
+    at('pointermove', 1, 'touch');
+    expect(haptic).toHaveBeenCalledTimes(1);
+    at('pointermove', 300, 'touch');
+    expect(haptic).toHaveBeenCalledTimes(2);
+    expect(haptic).toHaveBeenLastCalledWith('select');
+    at('pointermove', 0, 'mouse');
+    expect(haptic).toHaveBeenCalledTimes(2);
   });
 });

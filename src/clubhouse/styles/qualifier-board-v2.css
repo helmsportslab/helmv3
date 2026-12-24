@@ -262,7 +262,7 @@
   color: var(--ch-text-secondary);
 }
 
-/* The sheet: ivory, riding up over the band by 12px, 22px top radius, edge to edge. Its first child is Manage selections. */
+/* The sheet: the page's own light, riding up over the band by 12px, 22px top radius, edge to edge. Its first child is Manage selections. */
 .ch-qv2-sheet {
   position: relative;
   display: flex;
@@ -271,7 +271,7 @@
   margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-gap-section-phone-snug)) calc(-1 * var(--ch-page-x-phone)) 0;
   padding: var(--ch-space-4) var(--ch-page-x-phone) 0;
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
-  background: linear-gradient(180deg, var(--ch-qb-sheet-a), var(--ch-qb-sheet-b) 520px, var(--ch-qb-sheet-b));
+  background: var(--ch-page-paint);
 }
 
 /* The section head under Manage selections (design .sec): no ledger rule above it, "Leaderboard" at 22/700, the feed state at the right. */
@@ -336,7 +336,7 @@
 .ch-qv2-list {
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -349,7 +349,7 @@
   box-sizing: border-box;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
@@ -373,7 +373,7 @@
 }
 .ch-qv2-card.is-lead {
   background: linear-gradient(180deg, color-mix(in oklab, var(--ch-brass-glyph) 16%, var(--ch-card-bg)), color-mix(in oklab, var(--ch-brass-glyph) 6%, var(--ch-card-bg)));
-  box-shadow: var(--ch-elevation-raised);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-qv2-badge {
   box-shadow: var(--ch-elevation-cast);
@@ -705,7 +705,7 @@
 }
 .ch-qv2-ins-card {
   margin-top: var(--ch-space-3);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
   overflow: hidden;
@@ -802,7 +802,7 @@ button.ch-qv2-ins-card__h:focus-visible {
 .ch-qv2-race {
   margin-top: var(--ch-space-3);
   padding: var(--ch-space-3);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }

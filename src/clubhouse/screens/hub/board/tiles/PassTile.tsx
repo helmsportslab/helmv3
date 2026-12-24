@@ -5,15 +5,14 @@
  * the event name as the tile's title, Leaves, Plays, days to go, faces and "5 traveling", and where the team stays. A player on
  * the trip reads "You’re traveling" in place of the faces. No trip planned: the bus in a dashed square, and a coach's one button.
  */
-import { Bus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ChHubTrip, ChTeamHub } from '../../../../data/hub';
-import { countdownWords, initials } from '../../../../lib/hub-tab-logic';
+import { countdownWords } from '../../../../lib/hub-tab-logic';
 import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
-import { keepTokens } from '../../next/cards';
 import { HubFigure } from '../../next/HubFigure';
-import { tripStay } from '../../hub-summary';
+import { PassFace } from '../PassFace';
 import { useBoardArrival } from '../arrival';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
@@ -93,54 +92,18 @@ export function PassTile({
     ) : null;
   return (
     <Tile index={1} tab="travel" title={t.name} aside={pager} asideEnd chevron={false} open={(tab, el) => { onFocusTrip?.(t.id); open(tab, el); }} className="ch-sl-pass" label={`${t.name}, open Travel`}>
-      <dl className="ch-sl-pass__rail">
-        <div>
-          <dt>Leaves</dt>
-          <dd>
-            <b>{t.from ?? 'Not set'}</b>
-            <em>{t.depart ? keepTokens(t.depart) : 'Not set'}</em>
-          </dd>
-        </div>
-        <span className="ch-sl-pass__way" aria-hidden="true">
-          <Icon icon={Bus} size={18} />
-        </span>
-        <div className="is-end">
-          <dt>Plays</dt>
-          <dd>
-            <b>{t.destination ?? 'Not set'}</b>
-            <em>{t.dates ? keepTokens(t.dates) : 'Not set'}</em>
-          </dd>
-        </div>
-      </dl>
-      <div className="ch-sl-pass__perf" aria-hidden="true" />
-      <div className="ch-sl-pass__foot">
-        <span className="ch-sl-pass__left">
-          {cd ? (
+      <PassFace
+        t={t}
+        coach={coach}
+        count={
+          cd ? (
             <span className="ch-sl-count">
               {cd.figure != null ? <HubFigure value={cd.figure} slips={{ tile: 1, first }} className="ch-sl-count__n" /> : <b className="ch-sl-count__w">{cd.word}</b>}
               {cd.figure != null ? <small>{cd.word}</small> : null}
             </span>
-          ) : null}
-          {coach && t.travelers && t.travelers.length ? (
-            <span className="ch-sl-faces is-forest" aria-hidden="true">
-              {t.travelers.slice(0, 3).map((n, k) => (
-                <i key={`${n}-${k}`}>{initials(n)}</i>
-              ))}
-            </span>
-          ) : null}
-        </span>
-        <span className="ch-sl-pass__right">
-          {coach ? (
-            t.travelers && t.travelers.length ? <b>{`${t.travelerCount ?? t.travelers.length} traveling`}</b> : null
-          ) : t.mine ? (
-            <b className="ch-sl-pass__you">
-              <Icon icon={Check} size={15} />
-              You’re traveling
-            </b>
-          ) : null}
-          <span>{t.hotel ? `Stays at ${t.hotel}` : tripStay(t)}</span>
-        </span>
-      </div>
+          ) : null
+        }
+      />
     </Tile>
   );
 }

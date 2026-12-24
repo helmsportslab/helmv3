@@ -35,12 +35,11 @@ import { loadPracticeInsights } from '../data/practice-insights';
 import { InsightsPage, type InsightsView } from '../screens/practice/InsightsPage';
 import { loadDrillScoring, loadPlanScores } from '../data/practice-scores';
 import { DrillScoring } from '../screens/practice/ScoreFormatField';
-import { loadMyMakeups, loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
+import { loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
 import { WaitingScores } from '../screens/practice/WaitingScores';
 import { KeptSender } from '../screens/practice/KeptSender';
-import { MakeupCards } from '../screens/practice/MakeupCard';
 import '../styles/coachhelm-plan.css';
 import '../styles/practice.css';
 import '../styles/practice-insights.css';
@@ -62,6 +61,15 @@ const failed = (what: string, className?: string) => <PracticeFailed what={what}
 
 /** The team's sheet format didn't read (GAP-S-03): the plan shows in the standard format, and says so. */
 const FORMAT_UNREAD = <RefreshNotice code="CH-13286" title="Your plan format didn’t load" body="This plan is shown in the standard format for now. Nothing you saved is lost. Try again." />;
+
+/** What a practice page could not read, said once with Try again (PRAC-C48): a part that failed is never the same as a part that isn't there. */
+function PartsUnread({ parts }: { parts: Array<string | false | null> }) {
+  const failed = parts.filter((p): p is string => !!p);
+  if (!failed.length) return null;
+  const said = `${failed.join(' and ')} didn’t load`;
+  return <RefreshNotice code="CH-17122" title={said.charAt(0).toUpperCase() + said.slice(1)} body="The rest of this page is up to date. Try again." />;
+}
+const loaded = <T,>(part: T | 'failed'): T | null => (part === 'failed' ? null : part);
 
 /** A malformed id is a wrong link, not an outage (GAP-S-21, GAP-R-15): the Practice not-found page, with its way back. */
 function idOrNotFound(id: string): string {
@@ -88,16 +96,18 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     const load = await loadPlayerPracticeHome(team.teamId, team.playerId);
     if (load.status === 'unavailable') return OFF;
     if (load.status === 'failed') return failed('Practice');
-    // PRAC-6: the next practice's own work sits on the card, checked off there (F3). Unread or none, the card has none.
+    // PRAC-6: the next practice's own work sits on the card, checked off there (F3). None, the card has none; unread, the page says so.
     const nextPlan = load.data.next?.planId ?? null;
-    const [makeups, ownWork, scores] = await Promise.all([loadMyMakeups(team.teamId, team.playerId), nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
+    const [ownRead, scoreRead] = await Promise.all([nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
+    const ownWork = loaded(ownRead);
+    const scores = loaded(scoreRead);
     // PRAC-C15: the stop on now takes its score here. Unread, or nothing scored, the card has no field.
     const played = planScores(scores?.results ?? [], { planId: nextPlan ?? '', startsAt: load.data.next?.startsAt ?? null });
     const scoring = nextPlan && scores?.drills.length ? { planId: nextPlan, playerId: team.playerId, drills: scores.drills, results: [...played.today, ...played.earlier], userId: session.userId } : null;
     return (
       <>
         <KeptSender userId={session.userId} />
-        <PlayerPracticeHome data={load.data} scoring={scoring} makeups={<><WaitingScores userId={session.userId} /><MakeupCards items={makeups} userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+        <PlayerPracticeHome data={load.data} scoring={scoring} below={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} /><WaitingScores userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
       </>
     );
   }
@@ -306,11 +316,13 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
   // Another team's plan, by its address, is not found: a coach works in their active team (audit 1 Dec 2026, P1).
   if (!player && load.coach?.teamId !== team.teamId) notFound();
   if (player) {
-    const [practice, scores, ownWork] = await Promise.all([loadPlayerPractice(planId, player.id), loadPlanScores(planId, { role: 'player', playerId: player.id }), loadOwnWork(planId, player.id)]);
+    const [practice, scoreRead, ownRead] = await Promise.all([loadPlayerPractice(planId, player.id), loadPlanScores(planId, { role: 'player', playerId: player.id }), loadOwnWork(planId, player.id)]);
+    const scores = loaded(scoreRead);
+    const ownWork = loaded(ownRead);
     // This practice's scores and the few before it, so the page never carries a season of them.
     const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
     const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
-    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={<WaitingScores userId={session.userId} planId={planId} />} scoring={scores?.drills.length ? { planId, playerId: player.id, drills: scores.drills, results: [...picked.today, ...picked.earlier], opens: starts ? { ...starts, now: Date.now() } : null, userId: session.userId } : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
+    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} />{ownWork && <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} />}</>} scores={<WaitingScores userId={session.userId} planId={planId} />} scoring={scores?.drills.length ? { planId, playerId: player.id, drills: scores.drills, results: [...picked.today, ...picked.earlier], opens: starts ? { ...starts, now: Date.now() } : null, userId: session.userId } : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.
@@ -318,13 +330,14 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
   // Practice F5: the plan's scored drills for Run, read only when Run can show (published, with a start).
   // A called-off practice's plan has nothing to run, chase or warn about: the bar says it is off (PRAC-C10).
   const out = coach?.status.status === 'published' && !coach.status.cancelled;
-  const runScores = coach?.start && out ? await loadPlanScores(planId, { role: 'coach' }) : null;
-  // RULES F3/F4: own work done and make-ups, beside Seen by on a published plan. Unread, it is left off.
-  const followUp = out ? await loadPlanFollowUp(planId) : null;
+  const scoreRead = coach?.start && out ? await loadPlanScores(planId, { role: 'coach' }) : null;
+  // RULES F3: own work done, beside Seen by on a published plan. Unread, the page says so.
+  const followRead = out ? await loadPlanFollowUp(planId) : null;
+  const followUp = loaded(followRead);
   if (coach) {
     // The coach's page (RULES R12, R15, R18): the state line with its one primary action and who published it, Run on the day, the
     // banners, then the groups and stops. On a desk the sheet (the timeline) and this pane sit side by side.
-    const run = coach.start && out ? { planId, title: coach.status.title, version: coach.status.version, body: coach.liveBody ?? activeBody(coach.body, coach.variant), draft: coach.body, variant: coach.variant, edited: coach.status.edited, start: coach.start, zone: coach.zone, serverNow: Date.now(), drills: coach.liveDrills, scores: runScores, eventEnd: coach.end ?? null, userId: session.userId } : null;
+    const run = coach.start && out ? { planId, title: coach.status.title, version: coach.status.version, body: coach.liveBody ?? activeBody(coach.body, coach.variant), draft: coach.body, variant: coach.variant, edited: coach.status.edited, start: coach.start, zone: coach.zone, serverNow: Date.now(), drills: coach.liveDrills, scores: loaded(scoreRead), eventEnd: coach.end ?? null, userId: session.userId } : null;
     return (
       <CoachPlanPage
         plan={load.plan}
@@ -332,7 +345,12 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
         run={run}
         beside={followUp ? <PlanFollowUp data={followUp} /> : null}
         printHref={`/golf/dashboard/practice/print/${planId}`}
-        notice={load.formatFailed ? FORMAT_UNREAD : null}
+        notice={
+          <>
+            {load.formatFailed && FORMAT_UNREAD}
+            <PartsUnread parts={[scoreRead === 'failed' && 'the scores', followRead === 'failed' ? 'own work' : !!followUp?.ownWorkError && 'own work']} />
+          </>
+        }
         alerts={coach.status.cancelled ? null : { planId, title: coach.status.title, version: coach.status.version, published: coach.status.status === 'published', draft: coach.body, variant: coach.variant, eventId: coach.eventId, start: coach.start ?? new Date(), end: coach.end, zone: coach.zone, drift: coach.drift, overrun: coach.overrun, draftOver: coach.draftOver, roster: coach.roster }}
       />
     );

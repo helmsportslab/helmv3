@@ -1,5 +1,6 @@
 'use server';
 
+import { MESSAGE_MAX, TOO_LONG_MESSAGE } from '@/lib/golf/message-rules';
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateGolfReplyTarget } from '@/lib/golf/message-replies';
@@ -137,6 +138,9 @@ async function sendGolfMessageWithAttachmentsImpl(
 
     // App Store 1.2: the text with the files goes through the same filter as a plain message, before anything is written.
     if (hasObjectionableLanguage(content)) return { success: false, sendOutcome: 'refused', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    // Item 45: kept trimmed, as a plain message is (and as the database keeps it, so a resend compares equal).
+    const words = (content ?? '').trim();
+    if (words.length > MESSAGE_MAX) return { success: false, sendOutcome: 'refused', error: TOO_LONG_MESSAGE };
 
     // Determine if message has attachments
     const hasAttachments = attachments && attachments.length > 0;
@@ -153,7 +157,7 @@ async function sendGolfMessageWithAttachmentsImpl(
         ...(clientMessageId ? { id: clientMessageId } : {}),
         conversation_id: conversationId,
         sender_id: user.id,
-        content: content || '', // Allow empty content if there are attachments
+        content: words, // Allow empty content if there are attachments
         read: false,
         has_attachments: hasAttachments,
         ...(reply.replyToId ? { reply_to_id: reply.replyToId } : {}),
@@ -173,7 +177,7 @@ async function sendGolfMessageWithAttachmentsImpl(
       if (lookupError) return unknownSend(clientMessageId);
       if (existing) {
         if (existing.sender_id !== user.id || existing.conversation_id !== conversationId ||
-          existing.content !== (content || '') || (existing.reply_to_id ?? null) !== reply.replyToId) {
+          existing.content !== words || (existing.reply_to_id ?? null) !== reply.replyToId) {
           return { success: false, sendOutcome: 'refused', error: 'This send identity belongs to another message' };
         }
         if (hasAttachments && !existing.has_attachments) {

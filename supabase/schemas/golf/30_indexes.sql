@@ -880,6 +880,10 @@ CREATE INDEX "golf_user_blocks_blocked_idx" ON "public"."golf_user_blocks" USING
 
 CREATE INDEX "idx_golf_trip_travelers_player_id" ON "public"."golf_trip_travelers" USING "btree" ("player_id");
 
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE INDEX IF NOT EXISTS golf_message_edits_message_idx
+ON public.golf_message_edits (message_id, replaced_at);
+
 CREATE UNIQUE INDEX "golf_course_same_names_one_course_idx" ON "public"."golf_course_same_names" USING "btree" ("team_id", "from_key") WHERE "same_course";
 
 CREATE INDEX "golf_course_same_names_created_by_idx" ON "public"."golf_course_same_names" USING "btree" ("created_by");

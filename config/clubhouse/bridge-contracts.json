@@ -8969,6 +8969,39 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70657,
+    "page": "P007",
+    "category": 6,
+    "item": 57,
+    "name": "EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD",
+    "chCode": "CH-7221",
+    "meaning": "Earlier versions of an edited message don’t load (\"Edited\" pressed)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70658,
+    "page": "P007",
+    "category": 6,
+    "item": 58,
+    "name": "RENAMING_A_GROUP_FAILS",
+    "chCode": "CH-7038",
+    "meaning": "Renaming a group fails (a coach's Rename group, Save)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70659,
+    "page": "P007",
+    "category": 6,
+    "item": 59,
+    "name": "HANDING_A_GROUP_OVER_FAILS",
+    "chCode": "CH-7039",
+    "meaning": "Handing a group to another coach fails (the maker's Hand over group)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -25250,6 +25283,17 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 161608,
+    "page": "P016",
+    "category": 16,
+    "item": 8,
+    "name": "A_ROUND_OPENED_FROM_SETUP_AND_THE",
+    "chCode": "CH-16689",
+    "meaning": "A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 161801,
     "page": "P016",
     "category": 18,
@@ -25484,6 +25528,50 @@
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
+    "id": 170515,
+    "page": "P017",
+    "category": 5,
+    "item": 15,
+    "name": "A_PLAYER_IS_IN_TWO_OF_A",
+    "chCode": "CH-17120",
+    "meaning": "A player is in two of a plan's groups",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170516,
+    "page": "P017",
+    "category": 5,
+    "item": 16,
+    "name": "A_ROTATION_HAS_FEWER_TURNS_THAN_STATIONS",
+    "chCode": "CH-17121",
+    "meaning": "A rotation has fewer turns than stations",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170517,
+    "page": "P017",
+    "category": 5,
+    "item": 17,
+    "name": "A_PLAYERS_SCORES_OR_OWN_WORK_DONT",
+    "chCode": "CH-17122",
+    "meaning": "A player's scores or own work don't load on their plan",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170518,
+    "page": "P017",
+    "category": 5,
+    "item": 18,
+    "name": "THE_COACH_PUBLISHES_A_CHANGE_WHILE_A",
+    "chCode": "CH-17123",
+    "meaning": "The coach publishes a change while a player has the plan open during practice",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
     "id": 170601,
     "page": "P017",
     "category": 6,
@@ -25611,7 +25699,7 @@
     "item": 12,
     "name": "MARKING_OWN_WORK_OR_A_MAKE_UP",
     "chCode": "CH-17010",
-    "meaning": "Marking own work or a make-up done fails",
+    "meaning": "Marking own work done fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
@@ -25622,8 +25710,8 @@
     "item": 13,
     "name": "A_PLAYERS_MAKE_UPS_DONT_LOAD_ON",
     "chCode": "CH-17215",
-    "meaning": "A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this)",
-    "status": "implemented",
+    "meaning": "A player's make-ups don't load on Practice home",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
@@ -25633,8 +25721,8 @@
     "item": 14,
     "name": "A_PLANS_MAKE_UPS_DONT_LOAD_ON",
     "chCode": "CH-17216",
-    "meaning": "A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this)",
-    "status": "implemented",
+    "meaning": "A plan's make-ups don't load on the coach's plan page",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {

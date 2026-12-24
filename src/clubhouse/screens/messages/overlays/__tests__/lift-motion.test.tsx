@@ -124,7 +124,7 @@ describe('MSG-402 / 403 the lift', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Like' }));
   });
 
-  it('MOT-HOLD-6: dismiss shrinks bar .6 and menu .85 over 160 ms live, scrim 280 ms, copy settles home; the row returns and takes focus', () => {
+  it('MOT-HOLD-6: dismiss shrinks bar .6 and menu .85 over 160 ms live, scrim 300 ms, copy settles home; the row returns and takes focus', () => {
     const onClosed = vi.fn();
     const { row } = mount({ onClosed });
     played.calls.length = 0;
@@ -133,7 +133,7 @@ describe('MSG-402 / 403 the lift', () => {
     expect(by('ch-mso-rbar').keyframes[1]).toEqual({ opacity: 0, transform: 'scale(.6)' });
     expect(by('ch-mso-rbar').opts).toMatchObject({ live: true, fill: 'forwards', timing: { ms: 160 } });
     expect(by('ch-mso-menu').keyframes[1]).toEqual({ opacity: 0, transform: 'scale(.85)' });
-    expect(by('ch-mso-lift__scrim').opts).toMatchObject({ live: true, timing: { ms: 280 } });
+    expect(by('ch-mso-lift__scrim').opts).toMatchObject({ live: true, timing: { ms: 300 } });
     expect(by('ch-mso-lift__copy').spring).toBe('settle');
     expect(onClosed).not.toHaveBeenCalled();
     act(() => calls().forEach((c) => c.anim.onfinish?.()));

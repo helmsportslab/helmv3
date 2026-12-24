@@ -2,10 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { getGolfSessionProfile } from '@/lib/auth/session';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
-import { parsePlanBody, toSaveBody, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { parsePlanBody, playersInTwoGroups, toSaveBody, twoGroupsWords, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
+import { readPlayerLive } from '@/lib/golf/practice-player-read';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
@@ -40,7 +42,9 @@ async function savePracticePlanImpl(input: { eventId?: string | null; planId?: s
   const { data, error } = await practiceRpc(sb, 'golf_practice_plan_save', { p_event_id: input.eventId ?? null, p_plan_id: input.planId ?? null, p_expected_version: input.expectedVersion, p_title: input.title ?? null, p_step: input.step ?? 'blocks', p_body: toSaveBody(body) });
   if (error) {
     await logServerError(`savePracticePlan: ${error.message}`, { action: 'practice.save', errorCode: 'CH-17001' }, 'warning');
-    const failed = fail(error);
+    // The database answers one word for "in two groups" and "not in this plan"; the coach reads which one it is (PRAC-C36).
+    const twice = error.message.includes('practice_plan_group_player') ? playersInTwoGroups(body)[0] : undefined;
+    const failed = twice ? { ...fail(error), error: twoGroupsWords('A player', twice.groups), code: 'CH-17120' } : fail(error);
     // RULES R14: a stale save says who saved first, so the builder can name them.
     return failed.stale && input.planId ? { ...failed, staleBy: await lastSavedBy(sb, input.planId) } : failed;
   }
@@ -78,6 +82,19 @@ async function recordPracticePlanOpenImpl(input: { planId: string }): Promise<vo
   await practiceRpc(sb, 'golf_practice_plan_record_open', { p_plan_id: input.planId });
 }
 
+/**
+ * practice-56: the version of a plan its players have now, for a player's page left open during practice. Null when there is no longer
+ * one to follow. It is the same read their page makes, so it answers only for a player on the plan's team.
+ */
+async function livePlanVersionImpl(input: { planId: string }): Promise<{ ok: true; version: number | null } | { ok: false }> {
+  const session = await getGolfSessionProfile();
+  if (!session?.player) return { ok: false };
+  const { data, error } = await readPlayerLive(await createClient(), { planId: input.planId }, session.player.id);
+  if (error) return { ok: false };
+  const row = (Array.isArray(data) ? data[0] : null) as { version?: number } | null | undefined;
+  return { ok: true, version: row?.version ?? null };
+}
+
 /** New plan's Copy a past practice: a plan the coach can read, for the sheet to copy. RLS answers coaches of its team only. Saves nothing. */
 async function copyPlanBodyImpl(input: { planId: string }): Promise<PracticeResult<{ body: PlanBodyV2 }>> {
 
@@ -91,6 +108,7 @@ async function copyPlanBodyImpl(input: { planId: string }): Promise<PracticeResu
 const observedSave = withAdminObserved('savePracticePlan', { sport: 'golf', feature: 'practice_plans', demoSafe: true }, savePracticePlanImpl);
 const observedDelete = withAdminObserved('deletePracticePlan', { sport: 'golf', feature: 'practice_plans', demoSafe: true }, deletePracticePlanImpl);
 const observedOpen = withAdminObserved('recordPracticePlanOpen', { sport: 'golf', feature: 'practice_plans' }, recordPracticePlanOpenImpl);
+const observedLive = withAdminObserved('livePlanVersion', { sport: 'golf', feature: 'practice_plans' }, livePlanVersionImpl);
 
 const observedCopy = withAdminObserved('copyPlanBody', { sport: 'golf', feature: 'practice_plans' }, copyPlanBodyImpl);
 export async function copyPlanBody(input: { planId: string }) {
@@ -104,4 +122,7 @@ export async function deletePracticePlan(input: { planId: string }) {
 }
 export async function recordPracticePlanOpen(input: { planId: string }) {
   return observedOpen(input);
+}
+export async function livePlanVersion(input: { planId: string }) {
+  return observedLive(input);
 }

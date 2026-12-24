@@ -18,10 +18,10 @@ import { HubFigure } from './HubFigure';
 import type { HubNextProps } from './types';
 
 /** The rail's three words for where the trip stands: what is still to come, and what has already happened. */
-const RAIL_WORDS = { before: ['Leaves', 'Stays', 'Home'], away: ['Left', 'Stays', 'Home'], past: ['Left', 'Stayed', 'Back'] } as const;
+export const RAIL_WORDS = { before: ['Leaves', 'Stays', 'Home'], away: ['Left', 'Stays', 'Home'], past: ['Left', 'Stayed', 'Back'] } as const;
 
 /** The focal card's name for the trip: the next one, the one the team is on, or one that is over. */
-function tripKicker(t: ChHubTrip, notMine: boolean): string {
+export function tripKicker(t: ChHubTrip, notMine: boolean): string {
   if (t.phase === 'past') return 'Past trip';
   if (notMine) return 'Team trip';
   if (t.phase !== 'away') return 'Next trip';

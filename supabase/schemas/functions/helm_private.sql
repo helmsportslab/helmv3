@@ -1842,10 +1842,12 @@ END $$;
 ALTER FUNCTION "helm_private"."golf_ensure_team_channel"("p_team_id" "uuid") OWNER TO "postgres";
 
 -- Leaving a team (HELD 20261110090400): a person with no live link to the team leaves its channel and team chats
-CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS integer
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
+CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"(p_team_id uuid, p_user_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
 DECLARE
   v_removed integer := 0;
 BEGIN
@@ -1877,6 +1879,23 @@ BEGIN
     RETURN 0;
   END IF;
 
+  -- Remember the groups (not the Team Channel, which follows the roster by
+  -- itself). Its own block: a failure here must never keep someone's seat.
+  BEGIN
+    INSERT INTO public.golf_conversation_departures (conversation_id, user_id, left_at)
+    SELECT cp.conversation_id, cp.user_id, now()
+    FROM public.golf_conversation_participants AS cp
+    INNER JOIN public.golf_conversations AS c ON c.id = cp.conversation_id
+    WHERE cp.user_id = p_user_id
+      AND c.team_id = p_team_id
+      AND c.is_team_chat IS TRUE
+      AND c.is_team_channel IS NOT TRUE
+    ON CONFLICT (conversation_id, user_id) DO UPDATE SET left_at = excluded.left_at;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'golf group departure not recorded for team % user %: % (%)',
+      p_team_id, p_user_id, SQLERRM, SQLSTATE;
+  END;
+
   DELETE FROM public.golf_conversation_participants AS cp
   USING public.golf_conversations AS c
   WHERE cp.conversation_id = c.id
@@ -1885,7 +1904,7 @@ BEGIN
     AND (c.is_team_channel OR c.is_team_chat);
   GET DIAGNOSTICS v_removed = ROW_COUNT;
   RETURN v_removed;
-END $$;
+END $function$;
 
 ALTER FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") OWNER TO "postgres";
 

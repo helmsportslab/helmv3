@@ -838,6 +838,30 @@ REVOKE ALL ON TABLE "public"."golf_trip_travelers" FROM "anon", "authenticated";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_trip_travelers" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_trip_travelers" TO "service_role";
 
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+REVOKE ALL ON public.golf_account_suspensions FROM public, anon, authenticated;
+
+GRANT SELECT ON public.golf_account_suspensions TO authenticated;
+
+GRANT ALL ON public.golf_account_suspensions TO service_role;
+
+-- From 20261223090200_golf_mark_unread_on_seat.sql (HELD)
+GRANT UPDATE (marked_unread_at) ON public.golf_conversation_participants TO authenticated;
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+REVOKE ALL ON public.golf_message_edits FROM public, anon, authenticated;
+
+GRANT SELECT ON public.golf_message_edits TO authenticated;
+
+GRANT ALL ON public.golf_message_edits TO service_role;
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+REVOKE ALL ON public.golf_conversation_departures FROM public, anon, authenticated;
+
+GRANT SELECT ON public.golf_conversation_departures TO authenticated;
+
+GRANT ALL ON public.golf_conversation_departures TO service_role;
+
 -- Course names (HELD 20261223160000).
 REVOKE ALL ON TABLE "public"."golf_course_same_names" FROM "anon", "authenticated";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_course_same_names" TO "authenticated";
