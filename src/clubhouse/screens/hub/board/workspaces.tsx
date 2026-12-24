@@ -8,7 +8,7 @@ import { Flag } from 'lucide-react';
 import Link from 'next/link';
 import type { ChHubRsvp, ChHubWeekEvent, ChRsvp, ChTeamHub } from '../../../data/hub';
 import type { ChHubRound } from '../../../data/hub-rounds-shape';
-import { formatToPar } from '../../../lib/format';
+import { changeTone, formatToPar } from '../../../lib/format';
 import { EMPTY_COPY } from '../../../ui/empty-copy';
 import { Icon } from '../../../ui/Icon';
 import { rebuiltHref } from '../../../shell/nav';
@@ -56,7 +56,7 @@ function RoundCard({ r, coach, review }: { r: ChHubRound; coach: boolean; review
           {r.sg != null ? (
             <span className="ch-ws-sg">
               <span className="ch-ws-sg__bar" aria-hidden="true">
-                <i className={share < 0 ? 'is-loss' : undefined} style={{ insetInlineStart: `${share < 0 ? 50 + share * 50 : 50}%`, inlineSize: `${Math.abs(share) * 50}%` }} />
+                <i className={changeTone(r.sg, false) === 'is-loss' ? 'is-loss' : undefined} style={{ insetInlineStart: `${share < 0 ? 50 + share * 50 : 50}%`, inlineSize: `${Math.abs(share) * 50}%` }} />
               </span>
               <span className="ch-num">{`${v.sg} strokes gained`}</span>
             </span>

@@ -69,6 +69,8 @@ function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p
           <em>{d.type}</em>
           <b>{d.title}</b>
           <i aria-hidden="true" />
+          <i aria-hidden="true" />
+          <i aria-hidden="true" />
         </span>
         <span className={'ch-ws-doc__line ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
       </button>

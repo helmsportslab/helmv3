@@ -2951,10 +2951,12 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
 }
+/* The page's ruled lines: real rules, not a tiled texture (#2926 keeps repeating gradients for meaning). */
 .ch-ws-doc__page i {
-  flex: 1;
+  flex: none;
   align-self: stretch;
-  background: repeating-linear-gradient(transparent 0 9px, var(--ch-hn-line) 9px 10px);
+  height: 1px;
+  background: var(--ch-hn-line);
 }
 .ch-ws-doc__line {
   color: var(--ch-hn-ink-3);

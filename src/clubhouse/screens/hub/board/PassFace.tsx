@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The face of the boarding pass (RD-003): Leaves and Plays, the perforation, then days to go, who travels and where the team
  * stays. The board's tile and the Travel workspace draw this one face, so the trip reads the same in both.
