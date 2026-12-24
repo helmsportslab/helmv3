@@ -144,7 +144,7 @@ describe('useFirstViewGrow (MOTION-AND-VISUAL 3.7)', () => {
     );
   }
 
-  it('the first view grows each bar from its own origin over 360ms on the iOS curve, and nothing else', () => {
+  it('the first view grows each bar from its own origin over the standard beat, 60ms after its card, and nothing else', () => {
     render(<Bars />);
     expect(runs.map((r) => (r.el as HTMLElement).className)).toEqual(['bar', 'bar']);
     expect(runs[0]!.frames).toEqual([
@@ -152,7 +152,7 @@ describe('useFirstViewGrow (MOTION-AND-VISUAL 3.7)', () => {
       { transform: 'none', transformOrigin: 'left' },
     ]);
     expect(runs[1]!.frames[0]).toEqual({ transform: 'scaleX(0)', transformOrigin: 'right' });
-    expect(runs[0]!.opts).toEqual({ duration: 360, easing: CH_EASE_IOS_CSS });
+    expect(runs[0]!.opts).toEqual({ delay: 60, duration: 525, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
     expect(sessionStorage.getItem(firstViewKey('stats-overview'))).toBe('1');
   });
 

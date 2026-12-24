@@ -3720,7 +3720,7 @@
     color: var(--ch-text-primary);
   }
   .ch-stm .ch-stm-chart__t {
-    stroke: var(--ch-workspace);
+    stroke: var(--ch-chart-knockout);
   }
   .ch-stm .ch-stm-leg.is-total {
     border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
@@ -4244,7 +4244,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   }
   .ch-stm.is-team .ch-stm-line .ch-line__dot {
     r: 4px;
-    stroke: var(--ch-workspace);
+    stroke: var(--ch-chart-knockout);
     stroke-width: 2;
   }
   /* The hold (one round day, and the skeleton) is the plot's own box: the same bleed past the trend's inset. */
@@ -6914,7 +6914,7 @@ html[data-fw-theme='dark'] .ch-st .ch-sgt {
 html[data-fw-theme='dark'] .ch-sv-mix .is-birdie,
 html[data-fw-theme='dark'] .ch-sv-mix .is-bogey,
 html[data-fw-theme='dark'] .ch-sv-mix .is-double {
-  --ch-sv-mix-ink: var(--ch-bg-page);
+  --ch-sv-mix-ink: var(--ch-chart-knockout);
 }
 .ch-sv-mix-bar {
   display: flex;

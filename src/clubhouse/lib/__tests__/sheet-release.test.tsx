@@ -65,12 +65,12 @@ describe('a sheet let go short of closing', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('on WebKit before 27.3 (the cubic settle) the release and the dim ride the iOS cubic, not linear()', () => {
+  it('on WebKit before 27.3 (the cubic settle) the release and the dim ride the one cubic, not linear()', () => {
     localStorage.setItem(CH_SETTLE_KEY, 'cubic');
     chResetSettleMode();
     const { sheet, dialog } = dragAndLetGo();
-    expect(sheet.style.transition).toMatch(/^translate \d+ms cubic-bezier\(0\.32, 0\.72, 0, 1\)$/);
-    expect(dialog.style.getPropertyValue('--ch-scrim-ease')).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(sheet.style.transition).toMatch(/^translate \d+ms cubic-bezier\(0\.29, 0\.51, 0\.03, 1\)$/);
+    expect(dialog.style.getPropertyValue('--ch-scrim-ease')).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
   });
 });
 

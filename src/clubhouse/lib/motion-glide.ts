@@ -2,7 +2,7 @@
 
 import { cubicBezier } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_IOS_CSS, CH_LINE_DRAW } from './motion';
+import { CH_DRAW_ID, CH_DUR_MS, CH_EASE_IOS, CH_EASE_IOS_CSS, CH_LINE_DRAW } from './motion';
 import { chMotionModeNow, useChReducedMotion } from './reduced-motion';
 
 /** What a chart draws, as numbers in its own units (a bar's width in %, a point's y in the viewBox); null is a mark that isn't drawn. */
@@ -102,6 +102,29 @@ export function resetFirstViews(): void {
 
 const noSubscribe = () => () => {};
 
+/** Play now, or for a chart below the screen, once a quarter of it is on screen (RD-011). */
+function whenSeen(root: Element, play: () => Animation[]): () => void {
+  const below = typeof IntersectionObserver === 'function' && root.getBoundingClientRect().top >= window.innerHeight;
+  if (!below) {
+    const runs = play();
+    return () => runs.forEach((a) => a.cancel());
+  }
+  let runs: Animation[] = [];
+  const watch = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      watch.disconnect();
+      runs = play();
+    },
+    { threshold: 0.25 },
+  );
+  watch.observe(root);
+  return () => {
+    watch.disconnect();
+    runs.forEach((a) => a.cancel());
+  };
+}
+
 /**
  * A bar chart's first view in a session (MOTION-AND-VISUAL 3.7): its bars grow from the origin the chart gives them (the par
  * line, a zero) over the marks beat (360ms) on the iOS curve, once per screen per session. Never on a revisit, never for a
@@ -123,13 +146,15 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
     const root = node.current;
     if (!grows || atMount.current || !root || chMotionModeNow() !== 'full') return;
     const from = axis === 'x' ? 'scaleX(0)' : 'scaleY(0)';
+    return whenSeen(root, () => {
     const runs: Animation[] = [];
     for (const bar of root.querySelectorAll<HTMLElement | SVGElement>('[data-ch-grow]')) {
       if (typeof bar.animate !== 'function') continue;
       const origin = bar.getAttribute('data-ch-grow') || (axis === 'x' ? 'left' : 'bottom');
-      runs.push(bar.animate([{ transform: from, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { duration: CH_DUR_MS.marks, easing: CH_EASE_IOS_CSS }));
+      runs.push(Object.assign(bar.animate([{ transform: from, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { delay: CH_LINE_DRAW.startMs, duration: CH_DUR_MS.standard, easing: CH_EASE_IOS_CSS, fill: 'backwards' }), { id: CH_DRAW_ID }));
     }
-    return () => runs.forEach((a) => a.cancel());
+    return runs;
+    });
     // Decided once, at mount: a later change of window glides (useGlide), it never grows again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -163,10 +188,11 @@ export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string
     const draws = firstView(`draw:${screen}`, performance.now());
     const root = node.current;
     if (!draws || atMount.current || !root || chMotionModeNow() !== 'full') return;
+    return whenSeen(root, () => {
     const runs: Animation[] = [];
     const run = (el: Element, keyframes: Keyframe[], delay: number, duration: number) => {
       if (typeof (el as HTMLElement).animate !== 'function') return;
-      runs.push((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }));
+      runs.push(Object.assign((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }), { id: CH_DRAW_ID }));
     };
     const { startMs, ms, dotMs } = CH_LINE_DRAW;
     root.querySelectorAll('[data-ch-draw-wipe]').forEach((el) =>
@@ -182,7 +208,8 @@ export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string
       const at = Math.min(1, Math.max(0, Number(el.getAttribute('data-ch-draw-at')) || 0));
       run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs + at * (ms - dotMs), dotMs);
     });
-    return () => runs.forEach((a) => a.cancel());
+    return runs;
+    });
     // Decided once, at mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

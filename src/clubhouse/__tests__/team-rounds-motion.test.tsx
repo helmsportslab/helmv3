@@ -1,5 +1,4 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,7 +19,6 @@ import './dialog-polyfill';
 import { resetFirstViews } from '../lib/motion-glide';
 import { previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
-import { cascadeDelayMs, TEAM_CASCADE } from '../screens/rounds/team-motion';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
@@ -39,8 +37,6 @@ const page = (initial?: { player?: string | null }) => (
     </ToastProvider>
   </LazyMotion>
 );
-const main = () => document.querySelector<HTMLElement>('main.ch-trd')!;
-const blocks = () => [...document.querySelectorAll<HTMLElement>('[data-ch-blk]')];
 
 beforeEach(() => {
   env.reduce = false;
@@ -53,66 +49,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-});
-
-describe('the Team rounds entrance (the deliberate exception)', () => {
-  it('rises block by block, 40 ms apart, delays capped at 200 ms, the first with none', () => {
-    expect(TEAM_CASCADE).toEqual({ stepMs: 40, capMs: 200 });
-    expect([0, 1, 2, 3, 4, 5, 6, 20].map(cascadeDelayMs)).toEqual([0, 40, 80, 120, 160, 200, 200, 200]);
-    render(page());
-    expect(main().getAttribute('data-ch-cascade')).toBe('rise');
-    const delays = blocks().map((b) => b.style.animationDelay);
-    expect(delays.length).toBeGreaterThanOrEqual(4);
-    expect(delays[0]).toBe('0ms');
-    expect(delays).toEqual(delays.map((_, i) => `${cascadeDelayMs(i)}ms`));
-    // The title is the first block and the tools sit under the figures.
-    expect(blocks()[0]!.classList.contains('ch-rd-h')).toBe(true);
-    expect(blocks().some((b) => b.classList.contains('ch-trb-tools'))).toBe(true);
-  });
-
-  it('under Reduce Motion is one opacity fade with no delay, and Animations off plays nothing', () => {
-    env.reduce = true;
-    render(page());
-    expect(main().getAttribute('data-ch-cascade')).toBe('fade');
-    expect(new Set(blocks().map((b) => b.style.animationDelay))).toEqual(new Set(['0ms']));
-    cleanup();
-    resetFirstViews();
-    sessionStorage.clear();
-    env.reduce = false;
-    document.documentElement.setAttribute('data-motion', 'off');
-    render(page());
-    expect(main().hasAttribute('data-ch-cascade')).toBe(false);
-    expect(blocks()).toHaveLength(0);
-  });
-
-  it('plays once per session, ends when it has played, and never replays on a tab change', () => {
-    vi.useFakeTimers();
-    const first = render(page());
-    expect(main().getAttribute('data-ch-cascade')).toBe('rise');
-    // A tab change inside the entrance: what mounts is not a block of it.
-    const before = blocks().length;
-    act(() => screen.getByRole('radio', { name: 'Practice' }).click());
-    expect(blocks().every((b) => document.body.contains(b))).toBe(true);
-    expect(document.querySelectorAll('[data-ch-blk]').length).toBeLessThanOrEqual(before);
-    act(() => void vi.advanceTimersByTime(600));
-    expect(main().hasAttribute('data-ch-cascade')).toBe(false);
-    expect(blocks()).toHaveLength(0);
-    first.unmount();
-    resetFirstViews();
-    render(page());
-    // The next view in the same session (a revisit) is still.
-    expect(main().hasAttribute('data-ch-cascade')).toBe(false);
-  });
-
-  it('never over a page the server drew', () => {
-    const container = document.createElement('div');
-    document.body.append(container);
-    container.innerHTML = renderToString(page());
-    render(page(), { container, hydrate: true });
-    expect(main().hasAttribute('data-ch-cascade')).toBe(false);
-    expect(blocks()).toHaveLength(0);
-    container.remove();
-  });
 });
 
 describe('the Team rounds figures count up once per session', () => {

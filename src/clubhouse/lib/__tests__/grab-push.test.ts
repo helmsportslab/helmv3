@@ -67,9 +67,9 @@ describe('the grabbable push (C1)', () => {
     expect(anims.every((a) => a.pause.mock.calls.length === 1 && a.play.mock.calls.length === 0)).toBe(true);
     await new Promise((r) => requestAnimationFrame(r));
     expect(anims.every((a) => a.play.mock.calls.length === 1)).toBe(true);
-    // 520ms on the one curve; the page beneath draws back a third.
+    // 525ms on the one curve; the page beneath draws back a third.
     const opts = vi.mocked(HTMLElement.prototype.animate).mock.calls.map((c) => c[1] as KeyframeAnimationOptions);
-    expect(opts.every((o) => o.duration === 520 && o.easing === 'cubic-bezier(0.32, 0.72, 0, 1)')).toBe(true);
+    expect(opts.every((o) => o.duration === 525 && o.easing === 'cubic-bezier(0.29, 0.51, 0.03, 1)')).toBe(true);
     const under = nav.underFor('/golf/dashboard/roster/p1');
     expect(under).toMatchObject({ over: '/golf/dashboard/roster/p1', under: '/golf/dashboard/roster' });
     expect(under!.layer.isConnected).toBe(true);

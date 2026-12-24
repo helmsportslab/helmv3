@@ -19,7 +19,7 @@
   display: none;
 }
 .ch-prb-ed__page {
-  background: var(--ch-bg-page);
+  background: var(--ch-page-paint);
 }
 .ch-prb-ed__main {
   display: grid;
@@ -422,6 +422,11 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-btn.ch-prb-ed-danger {
   color: var(--ch-danger-600);
+  /* A secondary key that takes something away: its ring is the red of its words, not the action green's. */
+  --ch-btn-secondary-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
+  --ch-btn-secondary-hover-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
+  --ch-btn-secondary-shadow-press: inset 0 0 0 1.5px var(--ch-danger-600), var(--ch-press-sink);
+  --ch-btn-secondary-shadow-sunk: inset 0 0 0 1.5px var(--ch-danger-600);
 }
 .ch-prb-ed-quiet {
   display: inline-flex;

@@ -13,7 +13,7 @@ import { CH_SHEET_FLICK_MIN_PX, CH_SHEET_FLICK_PX_PER_MS, CH_SHEET_MEDIUM_DIM, C
  * the landing keeps one owner.
  */
 export function sheetSettleHaptic(): void {
-  haptic('settle');
+  haptic('press');
 }
 
 // The close rule and its numbers live with every other gesture's (lib/gesture-rules.ts): 25% of the height or 0.4 px/ms.
@@ -512,9 +512,9 @@ export function useSheetDrag(
         }
         if (d && lands) {
           const rest = lands === 'medium' ? d.medium : 0;
-          // A drag that lands the sheet on the other detent snaps into it (`snap`); one that returns to its detent, or a
-          // programmatic present, plays nothing.
-          if (rest !== d.rest) haptic('snap');
+          // A drag that lands the sheet on the other detent taps as it reaches the stop (light, RD-011); one that returns
+          // to its detent, or a programmatic present, plays nothing.
+          if (rest !== d.rest) haptic('press');
           d.rest = rest;
         }
         springBack(speed);

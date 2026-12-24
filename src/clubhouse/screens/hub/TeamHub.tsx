@@ -655,7 +655,6 @@ export function TeamHub({
       });
 
   const next: Omit<HubNextProps, 'tab'> = {
-    rise: false,
     data,
     phone,
     covered,

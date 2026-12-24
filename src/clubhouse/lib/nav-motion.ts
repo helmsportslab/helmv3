@@ -22,7 +22,8 @@ const strip = (p: string) => {
   const [path = p, search = ''] = (p.split('#')[0] ?? p).split('?');
   return chNavPath(path, search);
 };
-const within = (child: string, parent: string) => parent !== '/' && child.startsWith(parent + '/');
+// `?` too: a page of its own on its parent's route (a player's stats, CoachHelm's read) returns to it as a pop (I-1).
+const within = (child: string, parent: string) => parent !== '/' && (child.startsWith(parent + '/') || child.startsWith(parent + '?'));
 
 /**
  * `from` and `to` are paths; `tabRoots` the phone's section roots (lib/section-links.ts). A tap on a section in the
@@ -62,6 +63,10 @@ let navTab = false;
 let navSideways = false;
 /** The push under way replaces the history entry (chPushTo `replaced`): nothing is kept beneath it for a swipe back. */
 let replacing = false;
+/** A tap or a helper below has said how the navigation of this same task moves, so chNavigate leaves it alone. */
+let marked = false;
+/** Where the tapped link goes, for a link whose own handler navigates later. */
+let markedTo = '';
 
 function tabRoots(): string[] {
   return chSectionRoots();
@@ -72,6 +77,7 @@ function clear() {
   navTab = false;
   navSideways = false;
   replacing = false;
+  markedTo = '';
   dropHeld();
   forgetShare();
 }
@@ -80,6 +86,11 @@ function mark(kind: ChNavKind, tab = false) {
   window.clearTimeout(lapse);
   navTab = tab;
   navSideways = false;
+  marked = true;
+  markedTo = '';
+  window.setTimeout(() => {
+    marked = false;
+  }, 0);
   // A push and a pop slide only on a phone with motion on: under Reduce Motion they crossfade (owner decision 2, OQ-15).
   navKind = kind !== 'fade' && phoneNow() && chMotionModeNow() === 'full' ? kind : 'fade';
   lapse = window.setTimeout(clear, LAPSE_MS);
@@ -165,6 +176,7 @@ function onClick(e: MouseEvent) {
   const tab = isSectionLink(a) && url.pathname.replace(/\/$/, '') !== from.replace(/\/$/, '');
   const kind = classifyNav({ from, to: url.pathname + url.search, tabRoots: tabRoots(), tabBar });
   mark(kind, tab);
+  markedTo = strip(url.pathname + url.search);
   // The row's shared figure (E-6), read before the copy of this page is taken, so the copy carries its mark.
   if (navKind === 'push') captureShare(a);
   else forgetShare();
@@ -198,6 +210,31 @@ export function chSwitchTo(go: () => void): void {
   mark('fade');
   navSideways = true;
   go();
+}
+
+/** A view switch in place that draws its own change (CoachHelm's views, lib use-view-switch): it swaps, never slides. */
+export function chStayTo<R>(go: () => R): R {
+  mark('fade');
+  return go();
+}
+
+/**
+ * The one navigate helper (motion audit I-1): a navigation the code makes (the frame's router, shell/offline-nav.tsx)
+ * moves as a tap on a link would, so every drill-in pushes and every return pops. A tap or one of the helpers above has
+ * already spoken for its own; a change of query or hash on the page showing is no navigation.
+ */
+export function chNavigate(href: string, { replaced = false }: { replaced?: boolean } = {}): void {
+  if (typeof window === 'undefined' || marked || !shownPath) return;
+  const url = new URL(href, location.href);
+  if (url.origin !== location.origin) return;
+  const to = strip(url.pathname + url.search);
+  const from = shownPath;
+  if (to === strip(from) || to === markedTo) return;
+  mark(classifyNav({ from, to, tabRoots: tabRoots() }));
+  replacing = replaced && navKind === 'push';
+  forgetShare();
+  if (navKind === 'push') holdForPush(from);
+  else holdForPop(from);
 }
 
 /**
