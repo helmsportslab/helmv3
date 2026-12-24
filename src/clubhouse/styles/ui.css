@@ -3063,6 +3063,9 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   background: var(--ch-band-bg);
   color: var(--ch-band-ink);
   border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+}
+/* A band inside a card draws no card edge of its own: the card around it does. */
+:is([data-ui='clubhouse'], #ch-look) .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section {
   box-shadow: none;
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
