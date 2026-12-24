@@ -5710,6 +5710,12 @@
         "schedule": "*/1 * * * *"
       },
       {
+        "id": "vercel_cron:/api/cron/push-health",
+        "kind": "vercel_cron",
+        "path": "/api/cron/push-health",
+        "schedule": "50 7 * * *"
+      },
+      {
         "id": "vercel_cron:/api/cron/refresh-coach-pages",
         "kind": "vercel_cron",
         "path": "/api/cron/refresh-coach-pages",
@@ -10602,6 +10608,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/auth/grant-coach-role.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/supabase/__tests__/expect-rows.test.ts",
           "anchor": "src/lib/admin/emit-throttle"
         },
@@ -10683,6 +10694,11 @@
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/lib/auth/__tests__/open-coach-sign-up.test.ts",
+          "anchor": "src/app/baseball/actions/auth"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/supabase/middleware.ts",
           "anchor": "src/lib/baseball/active-context-shared"
         },
@@ -10695,6 +10711,18 @@
           "kind": "import_graph",
           "path": "src/lib/supabase/middleware.ts",
           "anchor": "src/lib/baseball/product-modules"
+        }
+      ]
+    },
+    {
+      "source": "auth_onboarding_join",
+      "target": "calendar_events",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/onboarding.ts",
+          "anchor": "src/lib/calendar/timezone"
         }
       ]
     },
@@ -10809,6 +10837,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/onboarding.ts",
+          "anchor": "src/lib/golf/coachless-teams"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/onboarding.ts",
           "anchor": "src/lib/golf/coach-entry-path"
         },
         {
@@ -10866,6 +10899,18 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "auth_onboarding_join",
+      "target": "lift_lab",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/auth/__tests__/open-coach-sign-up.test.ts",
+          "anchor": "src/app/lifting/actions/auth"
         }
       ]
     },
@@ -11398,6 +11443,11 @@
           "kind": "import_graph",
           "path": "src/app/baseball/actions/auth.ts",
           "anchor": "src/lib/auth/password-validation"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/baseball/actions/auth.ts",
+          "anchor": "src/lib/auth/grant-coach-role"
         },
         {
           "kind": "import_graph",
@@ -14630,6 +14680,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/calendar/rsvp.ts",
+          "anchor": "src/lib/golf/coachless-teams"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/calendar/rsvp.ts",
           "anchor": "src/lib/golf/player-profiles"
         }
       ]
@@ -15124,6 +15179,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments.ts",
+          "anchor": "src/lib/golf/lineup-audience"
         },
         {
           "kind": "import_graph",
@@ -18710,6 +18770,18 @@
     },
     {
       "source": "email_outbound",
+      "target": "player_coachhelm_development",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/notifications/email.ts",
+          "anchor": "src/lib/coachhelm/v3/notifications/types"
+        }
+      ]
+    },
+    {
+      "source": "email_outbound",
       "target": "routes:src/app/api/cron/v3/weekly-coach-email/**",
       "kind": "feature_route",
       "evidence": [
@@ -19756,6 +19828,21 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/coach-notices.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/coachless-teams.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/own-inactive-team.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/player-signal-settings.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -20032,6 +20119,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/new-player-events.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/new-player-events.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/old-addresses.ts",
           "anchor": "src/lib/auth/golf-dashboard-role"
         },
@@ -20120,6 +20217,26 @@
         {
           "kind": "import_graph",
           "path": "src/lib/golf/demo/refresh.ts",
+          "anchor": "src/lib/calendar/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/new-player-events.ts",
+          "anchor": "src/lib/calendar/class-events"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/new-player-events.ts",
+          "anchor": "src/lib/calendar/copy-week"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/team-timezone.ts",
+          "anchor": "src/lib/calendar/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/team-zone-options.ts",
           "anchor": "src/lib/calendar/timezone"
         }
       ]
@@ -20592,6 +20709,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/core/post-round-trigger.ts",
           "anchor": "src/lib/coachhelm/v3/engine/analysis-outcome"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/__tests__/putt-ranges-agree.test.ts",
+          "anchor": "src/lib/coachhelm/v3/generators/insight-angles/three-putt-chain"
         },
         {
           "kind": "import_graph",
@@ -21328,6 +21450,11 @@
           "kind": "import_graph",
           "path": "src/app/lifting/actions/auth.ts",
           "anchor": "src/lib/auth/password-validation"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/lifting/actions/auth.ts",
+          "anchor": "src/lib/auth/grant-coach-role"
         },
         {
           "kind": "import_graph",
@@ -23180,6 +23307,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/program-pulse.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         },
@@ -23468,6 +23600,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/analyst/supabase-sources.ts",
+          "anchor": "src/lib/calendar/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/ask-digest/run.ts",
           "anchor": "src/lib/calendar/timezone"
         },
         {
@@ -23856,12 +23993,22 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/engine/weakness-gate.ts",
+          "anchor": "src/lib/coachhelm/core/insights/types"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
           "anchor": "src/lib/coachhelm/core/insights/types"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/angle-data.ts",
+          "anchor": "src/lib/coachhelm/core/insights/types"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/insights/attach-drills.ts",
           "anchor": "src/lib/coachhelm/core/insights/types"
         },
         {
@@ -24004,6 +24151,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
+          "anchor": "src/app/golf/actions/insight-delivery"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
           "anchor": "src/lib/coachhelm/delivery/own-reads-client"
         },
         {
@@ -24088,6 +24240,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/__tests__/unread-receipt.test.ts",
+          "anchor": "src/app/api/cron/v3/goal-suggestions-write/route"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/ranking/score.ts",
           "anchor": "src/lib/coachhelm/insight-types"
         },
@@ -24154,6 +24311,11 @@
       "target": "email_outbound",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/__tests__/notice-rows.test.ts",
+          "anchor": "src/lib/notifications/email"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/notifications/dispatch.ts",
@@ -24303,6 +24465,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/context.ts",
+          "anchor": "src/lib/golf/team-timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/context.ts",
           "anchor": "src/lib/golf/resolve-team-server"
         },
         {
@@ -24349,6 +24516,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/message-reads.ts",
           "anchor": "src/lib/golf/message-polls"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/player-context.ts",
+          "anchor": "src/lib/golf/team-timezone"
         },
         {
           "kind": "import_graph",
@@ -24428,6 +24600,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/lineup-tasks.ts",
+          "anchor": "src/lib/golf/lineup-audience"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/lineup-tasks.ts",
           "anchor": "src/lib/golf/tournament-fanout"
         },
         {
@@ -24502,6 +24679,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/engine/root-cause.ts",
+          "anchor": "src/lib/golf/putt-make"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/field-day/loader.ts",
           "anchor": "src/lib/golf/round-countable"
         },
@@ -24512,8 +24694,18 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
+          "anchor": "src/lib/golf/leak-map-buckets"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/load-angle-data.ts",
           "anchor": "src/lib/golf/round-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/insight-angles/three-putt-chain.ts",
+          "anchor": "src/lib/golf/putt-make"
         },
         {
           "kind": "import_graph",
@@ -24587,6 +24779,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/notifications/goal-name.ts",
+          "anchor": "src/lib/golf/metrics/display-registry"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/notifications/notify.ts",
           "anchor": "src/lib/golf/surface-registry"
         },
@@ -24609,6 +24806,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/team-board/course-shape.ts",
           "anchor": "src/lib/golf/round-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/team-pool/loader.ts",
+          "anchor": "src/lib/golf/leak-map-buckets"
         },
         {
           "kind": "import_graph",
@@ -24875,6 +25077,11 @@
         },
         {
           "kind": "rpc_call",
+          "path": "src/lib/coachhelm/v3/engine/shot-source.ts",
+          "anchor": "sg_scale_for_player"
+        },
+        {
+          "kind": "rpc_call",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/load-angle-data.ts",
           "anchor": "sg_scale_for_player"
         }
@@ -24902,12 +25109,37 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/__tests__/putt-distance-copy.test.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/course-mgmt.ts",
           "anchor": "src/lib/golf/benchmarks/tour"
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/par-type.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/pressure-gap.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/putt-distance.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/scrambling.ts",
           "anchor": "src/lib/golf/benchmarks/tour"
         }
       ]
@@ -25316,6 +25548,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/player-hub-data.ts",
           "anchor": "src/lib/golf/task-overdue"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/player-hub-data.ts",
+          "anchor": "src/lib/golf/team-timezone"
         },
         {
           "kind": "import_graph",
@@ -26935,6 +27172,41 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/coachless-teams"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/coach-notices"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/new-player-events"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/team-timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/inactive-team-words"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/own-inactive-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
+          "anchor": "src/lib/golf/leave-team-words"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/teams.ts",
           "anchor": "src/lib/golf/staff-invite"
         }
       ]
@@ -27746,6 +28018,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20261114090100_round_totals_follow_holes.sql"
+        }
+      ]
+    },
+    {
+      "source": "shot_tracking",
+      "target": "ios_native_shell",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/offline/private-caches.ts",
+          "anchor": "src/lib/native/open-round"
         }
       ]
     },
@@ -30493,6 +30777,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/practice-publish.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/lifecycle"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/task-reminders.ts",
+          "anchor": "src/lib/coachhelm/v3/notifications/types"
         },
         {
           "kind": "import_graph",

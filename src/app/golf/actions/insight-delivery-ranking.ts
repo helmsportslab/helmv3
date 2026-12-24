@@ -251,8 +251,8 @@ function readFamily(insight: RankableEvidenceInsight): string {
  * The key deliberately ignores `coach_id`, `team_id` and the signature
  * suffix. In production the duplicates are the same issue written twice:
  * - once coach-scoped and once as a coach_id-NULL orphan, or
- * - under two signatures for one metric (tee_strategy sharp vs
- *   inconclusive, for example).
+ * - under two signatures for one metric (an older tee_strategy sharp
+ *   beside a newer laggy, for example).
  *
  * Newest wins (PR #2073; CoachHelm Slice 0): among the rows that the group's
  * highest-ranked row's own generator wrote, the one with the NEWEST evidence

@@ -726,9 +726,9 @@ export const ANGLE_FAMILIES: Readonly<Record<AngleFamilyId, AngleFamily>> = {
     gap_kind: 'proportion',
     // The tags count the side of the miss, not what it cost.
     impact: 'unsized',
-    // Low vs high on the player's own breaking-putt misses, against an even
-    // split (02 §7 #6: binomial vs 50% for high/low).
-    benchmark: 'self_other',
+    // The low share of the player's side-tagged misses against the teammates'
+    // pooled share: more low than high is common, so it says nothing alone.
+    benchmark: 'team_pool',
     cap: 'observed',
     kappa: { value: 30, unit: 'putts' },
     citations: [`${RESEARCH_DOC} §Green Characteristics (slope and break)`],

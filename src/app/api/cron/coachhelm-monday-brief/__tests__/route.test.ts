@@ -33,7 +33,7 @@ function client(rows: Record<string, unknown>) {
 const brief = (items: number): MondayBrief => ({
   team_id: 't1',
   week_start: '2026-10-12',
-  week_end: '2026-10-19',
+  week_end: '2026-10-18',
   roster_total: 8,
   with_enough_rounds: 6,
   rounds_last_week: 10,
@@ -70,6 +70,18 @@ describe('GET /api/cron/coachhelm-monday-brief', () => {
     }
     expect(load).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('asks for the Monday it is sent for, not the team’s own date, which is still Sunday in the west (CH-C24)', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-19T05:00:00Z'), toFake: ['Date'] });
+    try {
+      load.mockResolvedValue(brief(2));
+      admin.mockReturnValue(client(teamRows(true)) as never);
+      await GET(req());
+      expect(load).toHaveBeenCalledWith(expect.anything(), 't1', expect.any(Date), '2026-10-19');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('an empty brief is not sent; a brief that did not read is an error, never sent', async () => {

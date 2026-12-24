@@ -14,6 +14,7 @@ import {
   formatLockoutMessage,
 } from '@/lib/auth/account-lockout';
 import { validatePassword } from '@/lib/auth/password-validation';
+import { grantCoachRole } from '@/lib/auth/grant-coach-role';
 import { logServerError } from '@/lib/server-error-logger';
 import { resetSessionIdleMarker } from '@/lib/auth/session-idle-server';
 import { signInWithPasswordResilient } from '@/lib/auth/resilient-get-user';
@@ -122,7 +123,7 @@ export async function liftingSignupAction(
       process.env.VERCEL_URL ??
       'http://localhost:3000';
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
       password,
       options: {
@@ -149,6 +150,9 @@ export async function liftingSignupAction(
       });
       return { success: false, error: error.message };
     }
+
+    // Lift Lab sign-up makes coaches only and is open. The server makes the coach, not the browser's own words.
+    if (data.user) await grantCoachRole(data.user.id, 'lifting.signupAction');
 
     return { success: true };
   } catch (err) {

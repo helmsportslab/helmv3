@@ -249,6 +249,8 @@ Each has a label too, because some are reached by one role only:
 - **Player sign-up** `/golf/player` · **player**
 - **Reset password** `/golf/reset-password` · **signed-out** (phone
   `phone/reset-password.md`)
+- **Confirm a new email** `/golf/confirm-email` · **signed-out** (where the
+  link lands, on any device)
 - **New coach** `/golf/coach` · **coach** (phone `phone/coach-onboarding.md`)
 - **Waiting for approval** `/golf/coach/pending` · **coach** (phone
   `phone/coach-pending.md`)

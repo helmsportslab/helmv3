@@ -54,6 +54,7 @@ import {
   type ChatSuggestion,
   type ChatUIMessage,
 } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { earlierWords } from '@/lib/coachhelm/v3/chat/earlier-words';
 import { CHAT_ERROR_CONSENT, chatErrorKind, type ChatFailureKind } from '@/lib/coachhelm/v3/chat/error-message';
 import { withProspectNames } from '@/lib/coachhelm/v3/chat/prospect-names';
 import type { RestoredQuestion } from '@/lib/coachhelm/v3/chat/restore';
@@ -96,7 +97,7 @@ export interface UseCoachHelmChatOptions {
   screen?: Record<string, unknown> | null;
   /**
    * False where the server keeps no thread (a player's Ask): an answer whose line drops has no copy to go back to, so it fails at once
-   * and Try again asks again. Left out, answers are kept.
+   * and Try again asks again, and each question takes the last few messages with it. Left out, answers are kept.
    */
   kept?: boolean;
   /** Messages restored from durable history, already in UI part form. */
@@ -540,6 +541,8 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
       };
       /** The request itself, on one line. `alive` is called for everything that comes down it. */
       const converse = async (signal: AbortSignal, alive: () => void) => {
+        // The server has no copy of this thread to read: the last few things said go with the question, from this page alone.
+        const before = kept || outgoing.kind !== 'message' ? [] : earlierWords(thread.current);
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -549,7 +552,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
             client_turn_id: flight.turn,
             ...(surface ? { surface } : {}),
             ...(outgoing.kind === 'message'
-              ? { message: outgoing.text, ...(screen.current ? { screen: screen.current } : {}), ...(outgoing.about ? { about: outgoing.about } : {}), ...(outgoing.chip === undefined ? {} : { chip: outgoing.chip }) }
+              ? { message: outgoing.text, ...(screen.current ? { screen: screen.current } : {}), ...(outgoing.about ? { about: outgoing.about } : {}), ...(outgoing.chip === undefined ? {} : { chip: outgoing.chip }), ...(before.length > 0 ? { earlier: before } : {}) }
               : // The revision of the card as this browser holds it goes with every answer or edit, so the server never confirms or
                 // edits a card other than the one on screen.
                 outgoing.kind === 'approve_all'

@@ -10,7 +10,15 @@ import { revalidatePath } from 'next/cache';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
+import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
+import { tellOtherCoaches } from '@/lib/golf/coach-notices';
+import { sendTeamApproval } from '@/lib/notifications/team-approval';
+import { comingEventsWithoutPlayer } from '@/lib/golf/new-player-events';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
+import { readTeamTimezone } from '@/lib/golf/team-timezone';
+import { inactiveRefusal } from '@/lib/golf/inactive-team-words';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
+import { FINISH_ROUND_FIRST, isSavedRoundRefusal } from '@/lib/golf/leave-team-words';
 import {
   signStaffInvite,
   verifyStaffInvite,
@@ -275,10 +283,40 @@ async function validateGolfPlayerCanJoinTeamImpl(
     };
   }
 
+  const inactive = await inactiveJoinRefusal(supabase, playerId, teamId);
+  if (inactive) return { canJoin: false, reason: inactive };
+
   // Validation passed
   return {
     canJoin: true,
   };
+}
+
+/**
+ * Why an inactive player can't join, or null. Their session can't see an inactive place, so without this the join ran,
+ * the database refused it as "already on another team", and every page said they had no team (login-04). Only for the
+ * caller's own player: these actions take the id from the browser. A read that failed says nothing here, because the
+ * database still holds the one-team rule.
+ */
+async function inactiveJoinRefusal(supabase: Awaited<ReturnType<typeof createClient>>, playerId: string, teamId: string): Promise<string | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: own, error: ownError } = await supabase
+    .from('golf_players')
+    .select('id')
+    .eq('id', playerId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (ownError || !own) return null;
+  const { data, error } = await ownInactiveTeam(playerId);
+  if (error) {
+    await logServerError(
+      `inactive-team read failed before a join: ${describeError(error)}`,
+      { action: 'teams.inactiveJoinRefusal', featureArea: 'teams' },
+      'warning'
+    );
+  }
+  return data ? inactiveRefusal(data.name, data.teamId === teamId) : null;
 }
 
 const observedValidateGolfPlayerCanJoinTeam = withAdminObserved(
@@ -463,13 +501,12 @@ async function joinGolfTeamImpl(
   }
 
   // Notify coaches about the new team member
-  if (player && team?.organization_id) {
+  if (player && team) {
     try {
-      // Find all coaches for this organization
-      const { data: coaches, error: coachesError } = await supabase
-        .from('golf_coaches')
-        .select('id, user_id')
-        .eq('organization_id', team.organization_id);
+      // This team's own staff, read by the server: the player may not be allowed to see any coach yet, and the
+      // school's other team has coaches of its own.
+      const admin = createAdminClient();
+      const { data: coaches, error: coachesError } = await coachUserIdsOf(admin, teamId);
 
       if (coachesError) {
         await logServerError(
@@ -482,13 +519,26 @@ async function joinGolfTeamImpl(
       if (coaches && coaches.length > 0) {
         const playerName = `${player.first_name} ${player.last_name}`.trim();
 
+        // The one notice also asks about the coming events this player isn't on (calendar-11). It only counts: the
+        // coach's tap adds them. A count that can't be read leaves the plain notice.
+        const events = await comingEventsWithoutPlayer(admin, { teamId, playerId });
+        if (events.error) {
+          await logServerError(
+            `coming events unread after join; the coaches were told without them: ${describeError(events.error)}`,
+            { action: 'teams.joinGolfTeam', featureArea: 'teams' },
+            'warning'
+          );
+        }
+        const missing = events.data?.length ?? 0;
+        const joined = `${playerName} has joined ${team.name}`;
+
         // Create notifications for each coach
-        const notifications = coaches.map((coach) => ({
-          user_id: coach.user_id,
+        const notifications = coaches.map((userId) => ({
+          user_id: userId,
           type: 'team_join' as const,
           title: 'New Player Joined',
-          body: `${playerName} has joined ${team.name}`,
-          action_url: '/golf/dashboard/roster',
+          body: missing > 0 ? `${joined}. Add them to ${missing} coming ${missing === 1 ? 'event' : 'events'}?` : joined,
+          action_url: missing > 0 ? `/golf/dashboard/roster?newPlayer=${playerId}` : '/golf/dashboard/roster',
           data: {
             player_id: playerId,
             player_name: playerName,
@@ -508,10 +558,9 @@ async function joinGolfTeamImpl(
         //
         // Elevating is safe here: the join itself was already authorized by
         // golf_join_team_with_code above, the recipients are exactly the
-        // coaches of the org that owns the joined team, and the payload is
+        // coaches on the joined team's staff, and the payload is
         // server-derived. Same pattern as the CoachHelm dispatcher's in-app
         // receipt (lib/coachhelm/v3/notifications/dispatch.ts).
-        const admin = createAdminClient();
         const { error: notifyError } = await fromUntyped(admin, 'notifications').insert(notifications);
         if (notifyError) {
           await logServerError(
@@ -613,6 +662,21 @@ export async function processGolfTeamInvitation(joinCode: string, playerId: stri
 // TEAM CRUD OPERATIONS
 // ============================================================================
 
+/** What someone who isn't the head coach is told when the database refuses their change to the team. */
+const HEAD_COACH_ONLY = 'Only the head coach can change this.';
+
+/**
+ * Remove the team a create step has just made, when its next step failed.
+ *
+ * As the service role: until the staff row exists the read rule hides the new team from its own coach, so a delete as the
+ * coach matched no row and gave no error. The half-made team stayed, and the next try was told the program already has
+ * that team. Only ever pass the id the same call has just created.
+ */
+async function undoNewTeam(teamId: string, action: string) {
+  const { error } = await createAdminClient().from('golf_teams').delete().eq('id', teamId);
+  if (error) await logServerError(`[${action}] could not remove the half-made team ${teamId}: ${describeError(error)}`, { action: `teams.${action}` });
+}
+
 /**
  * Create a new team and link it to the current coach's organization
  */
@@ -703,7 +767,7 @@ async function createTeamImpl(
 
   if (staffError) {
     // Clean up the team we just created since the coach can't manage it without staff record
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'createTeam');
     return { success: false, error: 'Failed to create team. Please try again.' };
   }
 
@@ -792,15 +856,17 @@ async function updateTeamImpl(
   if (updates.season !== undefined) updateData.season = updates.season;
 
   // Update team
+  // An update the rules filter to no row is not an error, so no row back is the refusal.
   const { data: updatedTeam, error: updateError } = await fromUntyped(supabase, 'golf_teams')
     .update(updateData)
     .eq('id', teamId)
     .select('id, name, season, join_code, created_at')
-    .single();
+    .maybeSingle();
 
   if (updateError) {
     return { success: false, error: 'Failed to update team. Please try again.' };
   }
+  if (!updatedTeam) return { success: false, error: HEAD_COACH_ONLY };
 
   // Revalidate relevant paths
   revalidatePath('/golf/dashboard');
@@ -1029,6 +1095,9 @@ async function createTeamJoinRequestImpl(
     return { success: false, error: 'You are already on a team. Leave your current team before requesting to join another.' };
   }
 
+  const inactive = await inactiveJoinRefusal(supabase, playerId, team.id);
+  if (inactive) return { success: false, error: inactive };
+
   // Check for existing pending request to this team.
   //
   // This is the only thing standing between a player and a second pending row
@@ -1085,62 +1154,66 @@ async function createTeamJoinRequestImpl(
   }
 
   // Notify coaches about the join request
-  if (team.organization_id) {
-    try {
-      const { data: coaches, error: coachesError } = await supabase
-        .from('golf_coaches')
-        .select('id, user_id')
-        .eq('organization_id', team.organization_id);
+  try {
+    // This team's own staff, read by the server, as joinGolfTeam does: someone with no team can't see any coach.
+    const admin = createAdminClient();
+    const { data: coaches, error: coachesError } = await coachUserIdsOf(admin, team.id);
 
-      // Best-effort notification: a failed read means we can't know who to
-      // notify — skip explicitly rather than treating it as "no coaches".
-      if (!coachesError && coaches && coaches.length > 0) {
-        const playerName = `${player.first_name} ${player.last_name}`.trim();
-
-        const notifications = coaches.map((coach) => ({
-          user_id: coach.user_id,
-          type: 'team_join_request' as const,
-          title: 'New Join Request',
-          body: `${playerName} has requested to join ${team.name}`,
-          action_url: '/golf/dashboard/roster?tab=requests',
-          data: {
-            request_id: request.id,
-            player_id: playerId,
-            player_name: playerName,
-            team_id: team.id,
-            team_name: team.name,
-          },
-          read: false,
-        }));
-
-        // ADMIN client, and the error is READ.
-        //
-        // `notifications_insert_own` is WITH CHECK (user_id = auth.uid()), so
-        // writing a row addressed to the COACH with the PLAYER's own client is
-        // refused every single time — and this call discarded the result, so
-        // the refusal was invisible. The player filed a request and was told it
-        // was sent; the coach was never told anything. Notifying another user is
-        // by definition a cross-user write and belongs on the service client.
-        const { error: notifyError } = await fromUntyped(createAdminClient(), 'notifications')
-          .insert(notifications);
-
-        if (notifyError) {
-          // A request nobody is told about is functionally a request that was
-          // never made — worth an incident, not silence.
-          await logServerError(
-            `[createTeamJoinRequest] coach notification insert failed: ${describeError(notifyError)}`,
-            { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
-          );
-        }
-      }
-    } catch (error) {
-      // Don't fail the request if notification fails
+    // The request itself stands; a failed read means we can't know who to tell.
+    if (coachesError) {
       await logServerError(
-        `Unexpected error: ${describeError(error)}`,
+        `coach lookup failed after a join request; nobody was notified: ${describeError(coachesError)}`,
         { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
         'warning'
       );
     }
+
+    if (coaches && coaches.length > 0) {
+      const playerName = `${player.first_name} ${player.last_name}`.trim();
+
+      const notifications = coaches.map((userId) => ({
+        user_id: userId,
+        type: 'team_join_request' as const,
+        title: 'New Join Request',
+        body: `${playerName} has requested to join ${team.name}`,
+        action_url: '/golf/dashboard/roster?tab=requests',
+        data: {
+          request_id: request.id,
+          player_id: playerId,
+          player_name: playerName,
+          team_id: team.id,
+          team_name: team.name,
+        },
+        read: false,
+      }));
+
+      // ADMIN client, and the error is READ.
+      //
+      // `notifications_insert_own` is WITH CHECK (user_id = auth.uid()), so
+      // writing a row addressed to the COACH with the PLAYER's own client is
+      // refused every single time — and this call discarded the result, so
+      // the refusal was invisible. The player filed a request and was told it
+      // was sent; the coach was never told anything. Notifying another user is
+      // by definition a cross-user write and belongs on the service client.
+      const { error: notifyError } = await fromUntyped(admin, 'notifications')
+        .insert(notifications);
+
+      if (notifyError) {
+        // A request nobody is told about is functionally a request that was
+        // never made — worth an incident, not silence.
+        await logServerError(
+          `[createTeamJoinRequest] coach notification insert failed: ${describeError(notifyError)}`,
+          { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
+        );
+      }
+    }
+  } catch (error) {
+    // Don't fail the request if notification fails
+    await logServerError(
+      `Unexpected error: ${describeError(error)}`,
+      { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
+      'warning'
+    );
   }
 
   revalidatePath('/golf/dashboard');
@@ -1165,6 +1238,115 @@ export async function createTeamJoinRequest(
   message?: string
 ): Promise<TeamActionResult<JoinRequestData>> {
   return observedCreateTeamJoinRequest(joinCode, playerId, message);
+}
+
+/** Whether a player's place on a team is gone, however it stands. Read past the player's own rules, which hide an inactive place; a read that failed is a no. */
+async function hasLeft(playerId: string, teamId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().from('golf_team_members').select('id').eq('player_id', playerId).eq('team_id', teamId).limit(1);
+  if (error) await logServerError(`place unread after nothing was removed: ${describeError(error)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  return !error && data?.length === 0;
+}
+
+/**
+ * A player leaves their team. The place comes off with the player's own access ("Players can leave teams"), and each
+ * coach on that team's staff gets one line in the bell. A round still open keeps the player on the team: the answer
+ * carries its id (none when only the database saw it), so the screen can open it.
+ */
+async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ roundId: string | null }>> {
+  const supabase = await createClient();
+  const { user } = await getUserResilient(supabase);
+  if (!user) return { success: false, error: 'Not authenticated' };
+
+  const { data: player, error: playerError } = await supabase
+    .from('golf_players')
+    .select('id, first_name, last_name')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (playerError) return { success: false, error: 'Couldn’t check your team. Try again.' };
+  if (!player) return { success: false, error: 'You are not on that team.' };
+
+  const { data: open, error: openError } = await supabase
+    .from('golf_rounds')
+    .select('id')
+    .eq('player_id', player.id)
+    .eq('team_id', teamId)
+    .eq('status', 'in_progress')
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  // A failed look is not a refusal: the database checks the same thing below.
+  if (openError) {
+    await logServerError(`open round unread before leaving: ${describeError(openError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  }
+  if (open?.[0]) return { success: false, error: FINISH_ROUND_FIRST, data: { roundId: open[0].id } };
+
+  // The team's name, while the player can still read it.
+  const { data: team, error: teamError } = await supabase.from('golf_teams').select('name').eq('id', teamId).maybeSingle();
+  // Unread, the coaches' line says "your team": no reason to keep the player on it.
+  if (teamError) await logServerError(`team name unread before leaving: ${describeError(teamError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+
+  const { error, count } = await supabase.from('golf_team_members').delete({ count: 'exact' }).eq('player_id', player.id).eq('team_id', teamId);
+  if (error) {
+    if (isSavedRoundRefusal(error)) return { success: false, error: FINISH_ROUND_FIRST, data: { roundId: null } };
+    maybeCaptureRlsDenial(error, { table: 'golf_team_members', verb: 'delete', action: 'leaveGolfTeam', feature: 'join_team_flow', sport: 'golf' });
+    return { success: false, error: 'You’re still on the team. Try again.' };
+  }
+  // Nothing to take off: they left earlier (a second tap, or a first one whose answer never arrived), and the coaches were
+  // told then. A place that is still there is one the database kept, so that is a failure.
+  if (count === 0) return (await hasLeft(player.id, teamId)) ? { success: true } : { success: false, error: 'You’re still on the team. Try again.' };
+
+  // The player has left whatever happens here: a notice that can't be sent is written down, never a failed leave.
+  try {
+    const admin = createAdminClient();
+    const coaches = await coachUserIdsOf(admin, teamId);
+    if (coaches.error) {
+      await logServerError(`coach lookup failed after a player left; nobody was notified: ${describeError(coaches.error)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+    } else if (coaches.data.length > 0) {
+      const playerName = `${player.first_name} ${player.last_name}`.trim();
+      // Written with the service role: a player can't address a row to a coach (as in the join above).
+      const { error: notifyError } = await fromUntyped(admin, 'notifications').insert(
+        coaches.data.map((userId) => ({
+          user_id: userId,
+          type: 'team_join' as const,
+          title: 'Player left the team',
+          // Clubhouse shows a coach the rounds of players on the team now, so this never says they can still open them.
+          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds no longer show in that team’s Rounds.`,
+          action_url: '/golf/dashboard/roster',
+          data: { player_id: player.id, player_name: playerName, team_id: teamId, team_name: team?.name ?? null, left: true },
+          read: false,
+        })),
+      );
+      if (notifyError) await logServerError(`leave notification insert failed: ${describeError(notifyError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' });
+    }
+  } catch (err) {
+    await logServerError(`Unexpected error: ${describeError(err)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  }
+
+  revalidatePath('/golf/dashboard');
+  revalidatePath('/golf/dashboard/roster');
+  revalidatePath('/golf/dashboard/settings');
+  return { success: true };
+}
+
+const observedLeaveGolfTeam = withAdminObserved('leaveGolfTeam', { sport: 'golf', feature: 'join_team_flow' }, leaveGolfTeamImpl);
+
+export async function leaveGolfTeam(teamId: string): Promise<TeamActionResult<{ roundId: string | null }>> {
+  return observedLeaveGolfTeam(teamId);
+}
+
+/** After a leave whose answer never arrived: whether the signed-in player's own place is gone. No session, or a failed read, is a no. */
+async function haveILeftGolfTeamImpl(teamId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { user } = await getUserResilient(supabase);
+  if (!user) return false;
+  const { data: player, error } = await supabase.from('golf_players').select('id').eq('user_id', user.id).maybeSingle();
+  if (error) await logServerError(`player unread after a leave with no answer: ${describeError(error)}`, { action: 'teams.haveILeftGolfTeam', featureArea: 'teams' }, 'warning');
+  return !error && !!player && hasLeft(player.id, teamId);
+}
+
+const observedHaveILeftGolfTeam = withAdminObserved('haveILeftGolfTeam', { sport: 'golf', feature: 'join_team_flow' }, haveILeftGolfTeamImpl);
+
+export async function haveILeftGolfTeam(teamId: string): Promise<boolean> {
+  return observedHaveILeftGolfTeam(teamId);
 }
 
 /**
@@ -1244,7 +1426,7 @@ export async function getTeamJoinRequests(): Promise<TeamActionResult<JoinReques
  */
 async function acceptJoinRequestImpl(
   requestId: string
-): Promise<TeamActionResult> {
+): Promise<TeamActionResult<{ playerId: string }>> {
   const supabase = await createClient();
 
   // Verify user is authenticated
@@ -1316,24 +1498,24 @@ async function acceptJoinRequestImpl(
   // never from the caller). Under the coach's session RLS only shows the
   // coach their OWN team's golf_team_members rows, so a player rostered on
   // ANOTHER team read as "not on any team" and was approved onto a second
-  // one (P003). `.limit(1)` rather than `.maybeSingle()`: one row is enough to
-  // refuse, and a player with two rows elsewhere must get the same refusal,
-  // not a multiple-rows error.
-  let existingMemberships: Array<{ team_id: string }> | null = null;
+  // one (P003). Every row is read: a place that was taken away no longer
+  // counts, and a player with two rows elsewhere gets the same refusal.
+  let existingMemberships: Array<{ team_id: string; status: string | null }> | null = null;
   let existingMembershipError: unknown;
   try {
     const res = await createAdminClient()
       .from('golf_team_members')
-      .select('team_id')
-      .eq('player_id', request.player_id)
-      .limit(1);
+      .select('team_id, status')
+      .eq('player_id', request.player_id);
     existingMemberships = res.data;
     existingMembershipError = res.error;
   } catch (err) {
     // No service-role client (missing key) is a guard that cannot run.
     existingMembershipError = err;
   }
-  const existingMembership = existingMemberships?.[0] ?? null;
+  const places = (existingMemberships ?? []).filter((m) => m.status !== 'removed');
+  const elsewhere = places.find((m) => m.team_id !== request.team_id) ?? null;
+  const here = places.find((m) => m.team_id === request.team_id) ?? null;
 
   if (existingMembershipError) {
     await logServerError(
@@ -1343,37 +1525,31 @@ async function acceptJoinRequestImpl(
     return { success: false, error: "Couldn't confirm this player isn't already on a team. Nothing was changed — please try again." };
   }
 
-  if (existingMembership) {
-    // Update request to rejected since they're already on a team
-    const { error: autoRejectError } = await fromUntyped(supabase, 'golf_team_join_requests')
-      .update({
-        status: 'rejected',
-        rejection_reason: 'Player is already on another team',
-        reviewed_by: coach.id,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq('id', requestId);
-    if (autoRejectError) {
-      // The coach still gets the refusal below; the request would otherwise sit
-      // pending with nothing to say why.
-      await logServerError(
-        `[acceptJoinRequest] could not close request ${requestId} for a player already on a team: ${describeError(autoRejectError)}`,
-        { action: 'teams.acceptJoinRequest', featureArea: 'teams' },
-        'warning',
-      );
-    }
-
-    return { success: false, error: 'Player has already joined another team' };
+  // A tap on Accept never declines: the request stays waiting, and the coach is told what has to happen first
+  // (roster-12). It used to be marked rejected here, so it vanished from the list with nothing said to the player.
+  if (elsewhere) {
+    return {
+      success: false,
+      error:
+        elsewhere.status === 'inactive'
+          ? 'This player is still on another team, marked inactive. That team’s coach has to remove them first. The request stays here.'
+          : 'This player is on another team. They need to leave it, or that coach has to remove them, first. The request stays here.',
+    };
+  }
+  if (here?.status === 'inactive') {
+    return { success: false, error: 'This player is already on your roster, marked inactive. Make them active there. The request stays here.' };
   }
 
-  // Add player to team
-  const { error: memberError } = await supabase
-    .from('golf_team_members')
-    .insert({
-      player_id: request.player_id,
-      team_id: request.team_id,
-      status: 'active',
-    });
+  // Add player to team, unless they already got here another way (the code, or the coach adding them)
+  const { error: memberError } = here
+    ? { error: null }
+    : await supabase
+        .from('golf_team_members')
+        .insert({
+          player_id: request.player_id,
+          team_id: request.team_id,
+          status: 'active',
+        });
 
   if (memberError) {
     return { success: false, error: 'Failed to add player to team' };
@@ -1435,6 +1611,7 @@ async function acceptJoinRequestImpl(
           { action: 'teams.acceptJoinRequest', featureArea: 'teams' },
         );
       }
+      await sendTeamApproval(createAdminClient(), { userId: player.user_id, teamName: team.name, as: 'player', action: 'teams.acceptJoinRequest' });
     } catch (error) {
       // Don't fail the approval if notification fails
       await logServerError(
@@ -1448,7 +1625,8 @@ async function acceptJoinRequestImpl(
   revalidatePath('/golf/dashboard');
   revalidatePath('/golf/dashboard/roster');
 
-  return { success: true };
+  // The roster asks about this player's coming events next (screens/roster/NewPlayerEvents).
+  return { success: true, data: { playerId: request.player_id } };
 }
 
 const observedAcceptJoinRequest = withAdminObserved(
@@ -1459,7 +1637,7 @@ const observedAcceptJoinRequest = withAdminObserved(
 
 export async function acceptJoinRequest(
   requestId: string
-): Promise<TeamActionResult> {
+): Promise<TeamActionResult<{ playerId: string }>> {
   return observedAcceptJoinRequest(requestId);
 }
 
@@ -1899,11 +2077,12 @@ async function addSecondTeamImpl(
     return { success: false, error: "Couldn't check your existing teams. Please try again." };
   }
 
+  let siblingTeamId: string | null = null;
   if (existingStaffTeams && existingStaffTeams.length > 0) {
     const staffTeamIds = existingStaffTeams.map((s) => s.team_id);
     const { data: existingTeams, error: existingTeamsError } = await supabase
       .from('golf_teams')
-      .select('gender')
+      .select('id, gender')
       .in('id', staffTeamIds)
       .eq('organization_id', coach.organization_id);
 
@@ -1916,6 +2095,7 @@ async function addSecondTeamImpl(
       return { success: false, error: "Couldn't check your existing teams. Please try again." };
     }
 
+    siblingTeamId = existingTeams?.[0]?.id ?? null;
     const genderConflict = (existingTeams ?? []).some((t) => t.gender === gender);
     if (genderConflict) {
       const label = gender === 'mens' ? "Men's" : "Women's";
@@ -1924,6 +2104,21 @@ async function addSecondTeamImpl(
         error: `You already have a ${label} team in this program. Each program can have one Men's and one Women's team.`,
       };
     }
+  }
+
+  // One school, one clock: the new team starts in the zone the program's other team keeps.
+  let programZone: string | null = null;
+  if (siblingTeamId) {
+    const { data: siblingZone, error: siblingZoneError } = await readTeamTimezone(supabase, siblingTeamId);
+    if (siblingZoneError) {
+      await logServerError(
+        `addSecondTeam: timezone read failed for team ${siblingTeamId}: ${describeError(siblingZoneError)}`,
+        { action: 'teams.addSecondTeam', featureArea: 'teams' },
+        'warning',
+      );
+      return { success: false, error: "Couldn't check your existing teams. Please try again." };
+    }
+    programZone = siblingZone?.timezone ?? null;
   }
 
   const joinCode = generateJoinCode();
@@ -1995,7 +2190,7 @@ async function addSecondTeamImpl(
   // so assert the team we are about to grant head-coach on really belongs to the
   // caller's own organization before crossing the RLS-bypass boundary.
   if (newTeam.organization_id !== coach.organization_id) {
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'addSecondTeam');
     await logServerError(
       `[addSecondTeam] org mismatch: team ${newTeam.organization_id} vs coach ${coach.organization_id}`,
       { action: 'teams.addSecondTeam' }
@@ -2022,8 +2217,19 @@ async function addSecondTeamImpl(
       { action: 'teams.addSecondTeam' }
     );
     // Rollback the team we just created
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'addSecondTeam');
     return { success: false, error: 'Failed to add team. Please try again.' };
+  }
+
+  if (programZone) {
+    const { error: zoneError } = await admin
+      .from('golf_team_settings')
+      .upsert({ team_id: newTeam.id, timezone: programZone }, { onConflict: 'team_id' });
+    if (zoneError) {
+      await logServerError(`[addSecondTeam] Team timezone save failed: ${describeError(zoneError)}`, { action: 'teams.addSecondTeam' });
+      await undoNewTeam(newTeam.id, 'addSecondTeam');
+      return { success: false, error: 'Failed to add team. Please try again.' };
+    }
   }
 
   revalidatePath('/golf/dashboard');
@@ -2312,7 +2518,7 @@ async function redeemStaffInviteImpl(
   // who already had one — a duplicate identity row, not a wrong message.
   const { data: existingCoach, error: existingCoachError } = await admin
     .from('golf_coaches')
-    .select('id, organization_id')
+    .select('id, organization_id, full_name')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -2333,6 +2539,8 @@ async function redeemStaffInviteImpl(
         user_id: user.id,
         organization_id: organizationId,
         full_name: fullName?.trim() || user.email || 'Coach',
+        // The address they signed in with, so their Settings and the program's lists have one from the start (login-13).
+        email: user.email ?? null,
         onboarding_completed: true,
       })
       .select('id')
@@ -2412,6 +2620,18 @@ async function redeemStaffInviteImpl(
         { action: 'teams.redeemStaffInvite' },
       );
       return fail('Could not add you to the team. Please try again.');
+    }
+    // Everyone already coaching those teams hears about it, once per team (login-12).
+    const joiner = existingCoach?.full_name?.trim() || fullName?.trim() || 'A new coach';
+    const added = new Set(rows.map((row) => row.team_id));
+    for (const team of targetTeams.filter((t) => added.has(t.id))) {
+      await tellOtherCoaches(admin, {
+        team,
+        except: [user.id],
+        title: 'New coach on staff',
+        body: `${joiner} joined ${team.name} as ${role === 'admin' ? 'a head coach' : 'an assistant coach'}.`,
+        action: 'teams.redeemStaffInvite',
+      });
     }
   }
 
@@ -2665,7 +2885,7 @@ export interface PendingAssistantCoach {
  */
 async function requireHeadCoachOfTeam(
   teamId: string,
-): Promise<{ ok: true; coachId: string; organizationId: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; userId: string; coachId: string; organizationId: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { ok: false, error: 'Not authenticated' };
@@ -2698,7 +2918,7 @@ async function requireHeadCoachOfTeam(
   }
   if (!staffRow) return { ok: false, error: 'Only a head coach of this team can do that.' };
 
-  return { ok: true, coachId: coach.id, organizationId: coach.organization_id };
+  return { ok: true, userId: user.id, coachId: coach.id, organizationId: coach.organization_id };
 }
 
 async function listPendingAssistantCoachesImpl(
@@ -2893,7 +3113,7 @@ async function approvePendingAssistantCoachImpl(
   try {
     const { data: approved, error: approvedError } = await admin
       .from('golf_coaches')
-      .select('user_id')
+      .select('user_id, full_name')
       .eq('id', coachId)
       .maybeSingle();
     const { data: team, error: teamReadError } = await admin
@@ -2922,6 +3142,15 @@ async function approvePendingAssistantCoachImpl(
           'warning',
         );
       }
+      const teamName = team?.name ?? 'your team';
+      await sendTeamApproval(admin, { userId: approved.user_id, teamName, as: 'coach', action: 'teams.approvePendingAssistantCoach' });
+      await tellOtherCoaches(admin, {
+        team: { id: teamId, name: teamName },
+        except: [approved.user_id, gate.userId],
+        title: 'New coach on staff',
+        body: `${approved.full_name?.trim() || 'A new coach'} joined ${teamName} as an assistant coach.`,
+        action: 'teams.approvePendingAssistantCoach',
+      });
     }
   } catch (error) {
     await logServerError(

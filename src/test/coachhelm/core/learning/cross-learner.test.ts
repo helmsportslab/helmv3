@@ -36,8 +36,9 @@ describe('CrossLearner.saveGlobalPatterns', () => {
     expect(payload.signature).toBe('sig-1');
     expect(payload).not.toHaveProperty('outcome');
     expect(payload).toHaveProperty('outcomes');
-    expect(payload).toHaveProperty('contributing_players');
-    expect((payload as { contributing_players: string[] }).contributing_players).toEqual(['p1', 'p2']);
+    // Which players a pattern came from is not kept: only how many.
+    expect(payload.contributing_players).toEqual([]);
+    expect(payload).toHaveProperty('player_count');
   });
 
   it('uses bulk upsert (single call) instead of per-row loop', async () => {

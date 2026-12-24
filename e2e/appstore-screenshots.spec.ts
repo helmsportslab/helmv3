@@ -1,155 +1,79 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect } from '@playwright/test';
-import { golfPlayerTest as test, hasGolfPlayerAuth, requireGolfAuthOrSkip } from './fixtures/golf-auth';
+import { expect, type Page } from '@playwright/test';
+import { golfCoachTest, golfPlayerTest } from './fixtures/golf-auth';
+import { APP_STORE_SHOTS, REVIEW_ACCOUNTS, type AppStoreShot, type ShotRole } from './appstore/shots';
 
 /**
- * e2e/appstore-screenshots.spec.ts — App Store screenshot capture for the
- * v2.0 (build 9) submission (plan §68 "APP STORE SCREENSHOTS" story; see
- * docs/plans/IOS_PREMIUM_NATIVE_UPDATE_2026-08-25.md and
- * docs/audits/IOS_PREMIUM_NATIVE_AUDIT_2026-08-25.md). Existing package:
- * ios/appstore/SUBMISSION.md §10 — that doc's screenshots predate this
- * rebuild and its 5-shot recommendation; this spec captures the current
- * 6-shot story instead: dashboard, rounds (active-round surface), stats,
- * qualifiers, CoachHelm, calendar.
+ * The App Store picture set (ios/appstore/SUBMISSION.md §10). The list itself, its order and what each screen must show live in
+ * ./appstore/shots.ts, which a unit test holds to the app.
  *
- * STRICTLY READ-ONLY. Every test only navigates and screenshots — nothing
- * here clicks a submit/send/start/resume control or otherwise mutates state.
- * This runs against PLAYWRIGHT_BASE_URL, which for tonight's capture run is
- * production, so that boundary is load-bearing, not decorative:
- *   - The "active round" shot (#2) deliberately does NOT resume an
- *     in-progress round even if a resume/continue affordance is present on
- *     /golf/dashboard/rounds — it screenshots that library page itself
- *     (stats cards included), per the task's explicit instruction.
- *   - No form is filled or submitted, no qualifier/round/message is created.
+ *   GOLFHELM_PLAYER_EMAIL / _PASSWORD    the review player   (passwords are never in the repo: SUBMISSION.md §8)
+ *   GOLFHELM_COACH_EMAIL / _PASSWORD     the review coach
+ *   APPSTORE_ROUND_PATH                  the address of a round the review player has open, for picture 1
+ *   APPSTORE_CHAT_PATH                   the address of a chat the review coach has had with CoachHelm, for picture 5
+ *   PLAYWRIGHT_BASE_URL=https://helmsportslabs.com npx playwright test e2e/appstore-screenshots.spec.ts --project=chromium
  *
- * STANDALONE: this file is not wired into any playwright.config.ts project.
- * It reuses the existing golfPlayerTest worker fixture (e2e/fixtures/
- * golf-auth.ts) for auth and self-skips via hasGolfPlayerAuth exactly like
- * e2e/golf-dashboard.spec.ts, so it runs fine under the default `chromium`
- * project (no testMatch/testIgnore entry references it, and none was added —
- * chromium's testIgnore only excludes specs that must NOT also run there).
+ * REVIEW TEAM ONLY: with any other account the picture is skipped before anyone signs in, because the store would show a real
+ * person's name or score.
  *
- * SIZING: Apple's iPhone 6.9" screenshot spec is exactly 1320x2868px. Rather
- * than emulate a named device (whose CSS viewport doesn't multiply out to
- * that exact pixel size at a whole deviceScaleFactor), this sets an explicit
- * viewport of 440x956 at deviceScaleFactor 3 — 440*3=1320, 956*3=2868 exactly
- * — plus isMobile/hasTouch so the app renders its mobile (not desktop) layout.
+ * READ ONLY: each picture goes to an address and waits. Nothing is pressed, filled in or sent. The two screens that only exist after
+ * someone starts something (a round, a question) are made by hand first and handed over by address.
  *
- * STABILITY: Playwright's `networkidle` is unreliable against this app (long-
- * poll/streaming connections never quiesce), so each test instead waits for a
- * page-specific, visually-real content landmark (never the page's bare <h1>
- * alone where a more specific loaded-content signal exists) plus a fixed
- * settle delay, before capturing — the "network-idle-ish" proxy the task
- * asked for. Nothing is hidden/masked; each shot is the real, current UI.
+ * STOPS ON THE WRONG SCREEN: a picture is taken only once the finished screen's own parts are on it, no part is still loading
+ * and nothing is open on top. A missing one fails with the name of the part.
+ *
+ * SIZE: Apple's 6.9 inch picture is 1320 x 2868: 440 x 956 at three to one.
  */
-
-const OUTPUT_DIR = path.join(process.cwd(), 'ios', 'appstore', 'screenshots-2.0');
-const SETTLE_MS = 800;
+const OUTPUT_DIR = path.join(process.cwd(), 'ios', 'appstore', 'screenshots');
 const CONTENT_TIMEOUT_MS = 30_000;
+/** Figures count in and photos fade in after the screen is there. */
+const SETTLE_MS = 1_500;
 
-/** Ensures the output directory exists (idempotent) and returns the full
- * path for one screenshot file. Called from inside each test body only, so
- * a skipped test (missing auth env) never touches the filesystem. */
-function shotPath(filename: string): string {
-  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  return path.join(OUTPUT_DIR, filename);
+const signedInAs = (role: ShotRole) =>
+  role === 'coach' ? process.env.GOLFHELM_COACH_EMAIL : (process.env.GOLFHELM_PLAYER_EMAIL ?? process.env.E2E_GOLF_EMAIL);
+
+/** Why this picture can't be taken now, or null. Read before the sign-in, so a wrong account is never used. */
+function whyNot(shot: AppStoreShot): string | null {
+  if (signedInAs(shot.role)?.trim().toLowerCase() !== REVIEW_ACCOUNTS[shot.role]) return `Set the sign-in of ${REVIEW_ACCOUNTS[shot.role]}: the pictures show the review team only.`;
+  const hand = shot.pathFromEnv;
+  if (hand && !process.env[hand.name]?.startsWith(hand.startsWith)) return `Set ${hand.name} (${hand.startsWith}…). ${hand.make}`;
+  return null;
 }
 
-test.describe('App Store screenshots — v2.0 (build 9)', () => {
-  requireGolfAuthOrSkip(test, hasGolfPlayerAuth, 'GOLFHELM_PLAYER_* or E2E_GOLF_*');
+async function open(page: Page, shot: AppStoreShot): Promise<void> {
+  if (shot.dark) await page.emulateMedia({ colorScheme: 'dark' });
+  if (shot.list) {
+    await page.goto(shot.list.path);
+    const first = page.locator(shot.list.link).first();
+    await expect(first, `${shot.title}: nothing to open on ${shot.list.path}`).toBeVisible({ timeout: CONTENT_TIMEOUT_MS });
+    const href = await first.getAttribute('href');
+    expect(href, `${shot.title}: the first row has no address`).toMatch(/^\/golf\/dashboard\//);
+    await page.goto(href!);
+    return;
+  }
+  await page.goto(shot.path ?? process.env[shot.pathFromEnv!.name]!);
+}
 
-  test.describe.configure({ timeout: 90_000 });
+async function take(page: Page, shot: AppStoreShot): Promise<void> {
+  await open(page, shot);
+  for (const marker of shot.markers) await expect(page.locator(marker.selector).first(), `${shot.title}: this is not the screen it should be`).toBeVisible({ timeout: CONTENT_TIMEOUT_MS });
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.locator('main[aria-busy="true"]'), `${shot.title}: still loading`).toHaveCount(0);
+  await expect(page.locator('dialog[open], [role="dialog"]:visible'), `${shot.title}: something is open on top`).toHaveCount(0);
+  expect(await page.locator('html.dark').count(), `${shot.title}: ${shot.dark ? 'not dark' : 'dark'}`).toBe(shot.dark ? 1 : 0);
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  await page.screenshot({ path: path.join(OUTPUT_DIR, shot.file), fullPage: false });
+}
 
-  test.use({
-    viewport: { width: 440, height: 956 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
+for (const [role, test] of [['player', golfPlayerTest], ['coach', golfCoachTest]] as const) {
+  test.describe(`App Store pictures, ${role}`, () => {
+    test.describe.configure({ timeout: 90_000 });
+    test.use({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'light' });
+    for (const shot of APP_STORE_SHOTS.filter((s) => s.role === role)) {
+      const reason = whyNot(shot);
+      if (reason) test.skip(`${shot.file}: ${shot.title} (${reason})`, () => {});
+      else test(`${shot.file}: ${shot.title}`, async ({ page }) => take(page, shot));
+    }
   });
-
-  test('01 — player dashboard', async ({ page }) => {
-    await page.goto('/golf/dashboard');
-
-    // FairwayPlayerDashboard's ViewHeader greeting — the one real h1 on this
-    // page (server-rendered from the team's own timezone, so it settles
-    // without waiting on a client fetch).
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('01-dashboard.png'), fullPage: false });
-  });
-
-  test('02 — rounds (active-round surface)', async ({ page }) => {
-    // Deliberately the rounds LIBRARY page, not a specific in-progress round
-    // — this must never resume/continue a round, only display the page and
-    // its stats cards. See file header.
-    await page.goto('/golf/dashboard/rounds');
-
-    // FairwayRoundsLibrary's ViewHeader title ("Your rounds." for a player).
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('02-round.png'), fullPage: false });
-  });
-
-  test('03 — stats', async ({ page }) => {
-    await page.goto('/golf/dashboard/stats');
-
-    // Wait on a drill card, not just the h1 — this is the actual "stats"
-    // content the shot exists to sell, and it's a more specific loaded-content
-    // signal than the static ViewHeader title.
-    await expect(page.getByRole('button', { name: /^Open Scoring/ })).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('03-stats.png'), fullPage: false });
-  });
-
-  test('04 — qualifiers', async ({ page }) => {
-    await page.goto('/golf/dashboard/qualifiers');
-
-    // FairwayQualifiers' ViewHeader title ("Lineup decisions.") — this route
-    // serves both roles (see the page's session-role branch), so it renders
-    // for the player fixture without a redirect.
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('04-qualifiers.png'), fullPage: false });
-  });
-
-  test('05 — CoachHelm overview', async ({ page }) => {
-    await page.goto('/golf/dashboard/coachhelm');
-
-    // PlayerCoachHelmHome's own <h1> is visually-hidden (sr-only) by design
-    // (audit P-21) — waiting on it risks a false-positive "visible" on a
-    // clipped 1px box, so wait on the visible section nav landmark instead.
-    await expect(page.getByRole('navigation', { name: 'CoachHelm sections' })).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('05-coachhelm.png'), fullPage: false });
-  });
-
-  test('06 — calendar', async ({ page }) => {
-    await page.goto('/golf/dashboard/calendar');
-
-    // FairwayCalendar has no page <h1>; wait on the view-mode segmented
-    // control (Radix ToggleGroup type="single" → role="radiogroup"), which
-    // only renders once the calendar shell (not its skeleton) is mounted.
-    await expect(page.getByRole('radiogroup', { name: 'Calendar view' })).toBeVisible({
-      timeout: CONTENT_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(SETTLE_MS);
-
-    await page.screenshot({ path: shotPath('06-calendar.png'), fullPage: false });
-  });
-});
+}
