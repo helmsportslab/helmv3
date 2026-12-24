@@ -3048,10 +3048,12 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-h-tile__title {
   font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
   color: var(--ch-text-primary);
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-h-tile__meta, .ch-h-tile__chip) {
   font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
 }
 /* The same band on every other card's title row. The pull is the card's own padding, so the band reaches its edges. */
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) {
@@ -3070,9 +3072,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
   font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
   color: var(--ch-band-ink);
 }
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not(.ch-seg *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not([class*='ch-seg'] *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
   color: var(--ch-band-accent);
 }
 :is([data-ui='clubhouse'], #ch-look) .art > .art-h {
@@ -3089,6 +3092,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 :is([data-ui='clubhouse'], #ch-look) .art > .art-h .t {
   font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
 }
 :is([data-ui='clubhouse'], #ch-look) .art > .art-h .tile {
   background: none;
@@ -3099,6 +3103,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-setm-gh, .ch-msv-card__h, .ch-lv-panel__title) {
   font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
   color: var(--ch-band-ink);
 }
 @media (min-width: 821px) and (min-height: 501px), (min-width: 821px) and (pointer: fine) {
@@ -3114,9 +3119,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-prb-pd__head) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
     font: var(--ch-type-20-strong);
+    letter-spacing: var(--ch-track-20);
     color: var(--ch-band-ink);
   }
-  :is([data-ui='clubhouse'], #ch-look) :is(.ch-prb-pd__head) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not(.ch-seg *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-prb-pd__head) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not([class*='ch-seg'] *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
     color: var(--ch-band-accent);
   }
   :is([data-ui='clubhouse'], #ch-look) .ch-sl-tile > .ch-sl-h {
@@ -3216,9 +3222,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-hero > .ch-rd-season > .ch-rd-season__h, .ch-calm-dayv .ch-calm-page .ch-calm-dayk) :is(h2, h3, .ch-sl-title, .ch-sec__title, .ch-surface__title, .ch-rd-season__h .ch-rd-k) {
     font: var(--ch-type-20-strong);
+    letter-spacing: var(--ch-track-20);
     color: var(--ch-band-ink);
   }
-  :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-hero > .ch-rd-season > .ch-rd-season__h, .ch-calm-dayv .ch-calm-page .ch-calm-dayk) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not(.ch-seg *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-rd-hero > .ch-rd-season > .ch-rd-season__h, .ch-calm-dayv .ch-calm-page .ch-calm-dayk) :is(p, span, small, time, svg, a:not([class*='ch-btn']), .ch-btn--ghost, .ch-link):not([class*='ch-seg'] *, .ch-btn:not(.ch-btn--ghost) *, .ch-rd-k) {
     color: var(--ch-band-accent);
   }
   :is([data-ui='clubhouse'], #ch-look) .ch-sl-tile > .ch-sl-h {
@@ -3355,14 +3362,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
     outline-offset: -1px;
   }
 }
-/* On a band the selected tab is brass. */
-:is([data-ui='clubhouse'], #ch-look) :is(.ch-h-tile__head, .ch-sl-tile > .ch-sl-h, .ch-rd-grp > .ch-rd-grp__h, .ch-sec:is(.ch-trb-prac, .ch-trb-ev) > .ch-head--section, .ch-rcard > .ch-rcard-h, .ch-shs-card > .ch-shs-ah, .ch-st-card > .ch-st-card__head, .ch-surface > .ch-surface__head, .ch-qf-grid:not(.is-ledger) > .ch-qf-card > .ch-qf-card__h, .ch-qf-panel > .ch-qf-panel__head, .ch-qf-side > .ch-qf-panel__head, .ch-qv2-race > .ch-qv2-race__h, .ch-qv2-ins-card > .ch-qv2-ins-card__h, .ch-prc-dpane > .ch-prc-dpane__h, .ch-prb-card-bar > .ch-prb-card-bar__head, .ch-prb-pd__head, .ch-ch-sec > .ch-ch-sec__h, .ch-hd-grp > .ch-hd-grp__h, .ch-rsu-card > .ch-rsu-card__h, .ch-rsu-card.ch-rsu-hc > .ch-rsu-card__h, .ch-lv-panel > .ch-lv-panel__title, .ch-msv-card > .ch-msv-card__h, .ch-setm-group > .ch-setm-gh, .ch-rd-hero > .ch-rd-season > .ch-rd-season__h, .ch-calm-dayv .ch-calm-page .ch-calm-dayk) .ch-seg {
-  --ch-seg-on-bg: var(--ch-band-accent);
-  --ch-seg-on-ink: var(--ch-on-brass-ink);
-  --ch-text-primary: var(--ch-ink-950);
-  --ch-text-secondary: var(--ch-ink-700);
-  --ch-text-tertiary: var(--ch-ink-700);
-}
 /* Small lines are 14px at least, and never faded. */
 :is([data-ui='clubhouse'], #ch-look) main {
   --ch-type-11: 400 calc(14 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
@@ -3380,7 +3379,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 /* Big numbers: semibold green. */
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-h-plan__time, .ch-h-total, .ch-h-tile .ch-display) {
   color: var(--ch-figure-ink);
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
 }
 /* Home accents, one a card: brass for Up next, today and the latest point; red for what needs attention. */
 :is([data-ui='clubhouse'], #ch-look) .ch-h-up :is(.ch-h-up__k, .ch-h-cd, .ch-h-cd b, .ch-h-cd__sep, .ch-h-cd em) {

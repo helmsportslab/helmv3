@@ -110,7 +110,6 @@
   color: var(--ch-band-ink);
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-wn .ch-sec > .ch-head--section .ch-sec__title {
-  font: var(--ch-type-20-strong);
   color: var(--ch-band-ink);
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-wn .ch-sec > .ch-head--section :is(p, span) {
