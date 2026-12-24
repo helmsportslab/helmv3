@@ -65,6 +65,9 @@ function plan(out) {
   }
   // HEAD is the merge ref: HEAD^1..HEAD is exactly the PR's own diff.
   files ??= lines(sh('git', ['diff', '--name-only', 'HEAD^1', 'HEAD']));
+  // Generated files are built in the job, not committed (scripts/generated/main-owned.mjs): the ones this branch
+  // changed show only in the working tree, and the tests that read them must run too.
+  files.push(...lines(sh('git', ['diff', '--name-only', 'HEAD'])));
   const present = [...new Set(files)].filter((f) => existsSync(f)).sort();
   writeFileSync(out, present.map((f) => `${f}\n`).join(''));
   console.log(`${present.length} file(s) to find related tests for`);
