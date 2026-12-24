@@ -135,9 +135,9 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
     shownCur.current = current;
   }, [current]);
   useSlidePlate(stripRef, '.ch-rt-strip__plate', String(current), { reduced: reduced || !ahead, tween: 'thumb' });
-  // MO-2: a hole's score settles into its cell when it lands (no score, then one, after first paint): its mark scales
-  // 0.8 to 1 and fades in over the release beat on the iOS curve. A birdie or better pops instead, on the celebrate
-  // spring, the one motion that overshoots (RD-011). Under Reduce Motion it fades in over the quick beat;
+  // MO-2: a hole's score lands in its cell (no score, then one, after first paint): the digit rolls up into place over the
+  // standard beat, then its ring or square fades in over the quick one (RD-011). A birdie or better pops the whole mark
+  // instead, on the celebrate spring, the one motion that overshoots. Under Reduce Motion it fades in over the fade beat;
   // with Animations off it is simply there. A round resumed with its scores in place moves nothing.
   const motion = useChMotionMode();
   const shownScores = useRef<ReadonlyArray<number | null> | null>(null);
@@ -154,7 +154,18 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
       if (typeof mark?.animate !== 'function') return;
       if (motion === 'fade') mark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: CH_EASE_IOS_CSS });
       else if (score < holes[i]!.par) animate(mark, { opacity: [0, 1], scale: [0.8, 1] }, { type: 'spring', duration: CH_MOTION.celebrate.spring, bounce: CH_MOTION.celebrate.bounce });
-      else mark.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: CH_DUR_MS.release, easing: CH_EASE_IOS_CSS });
+      else {
+        mark.querySelector<HTMLElement>('.ch-rt-strip__n')?.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: CH_DUR_MS.standard, easing: CH_EASE_IOS_CSS });
+        // A double's figure is dark on its filled square: while the square is away it takes the panel's own ink (the
+        // current chip stands on the ivory plate, where its own ink already reads).
+        const onPanel = score - holes[i]!.par >= 2 && !strip.children[i]!.classList.contains('is-cur');
+        mark.animate([{ offset: 0, backgroundColor: 'transparent', boxShadow: 'none', ...(onPanel && { color: 'var(--ch-on-green-ink)' }) }], {
+          delay: CH_DUR_MS.standard,
+          duration: CH_DUR_MS.quick,
+          easing: CH_EASE_IOS_CSS,
+          fill: 'backwards',
+        });
+      }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when a score changes; `scores` is that render's
   }, [scoresKey, motion]);
@@ -167,7 +178,7 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
         const inner = (
           <>
             <em>{h.number}</em>{' '}
-            {score != null ? <ScoreMark score={score} par={h.par} size="sm" /> : <b aria-hidden="true">{i === current ? '•' : ''}</b>}
+            {score != null ? <ScoreMark score={score} par={h.par} size="sm" figure={<i className="ch-rt-strip__n">{score}</i>} /> : <b aria-hidden="true">{i === current ? '•' : ''}</b>}
             {i === current && <i className="ch-rt-strip__plate" aria-hidden="true" />}
           </>
         );

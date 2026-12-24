@@ -18,15 +18,14 @@ const darkBlock = () => {
 const hexOf = (block: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(block)?.[1];
 
 describe('elevation tokens (B4)', () => {
-  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. #2c322d over the #212722 card at night, and by day
-  // #fffefb over the #fefdf9 card (Nick, 17 Dec 2026: the light ivory page and a slightly whiter cream card), the one
-  // step that floats, carried by --ch-elevation-raised. The unused second step
+  // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. The card's own values are RD-011's (2026-12-23):
+  // #3b433c over the #333a34 card at night, and by day #fffefb over the #fcfaf5 card, the one step that floats, carried by --ch-elevation-raised. The unused second step
   // (--ch-bg-elevated-2) is gone.
   it('in dark, the raised step is lighter than the card', () => {
     const dark = darkBlock();
     const [surface, raised] = ['ch-bg-surface', 'ch-bg-elevated'].map((n) => hexOf(dark, n));
-    expect(surface).toBe('#212722');
-    expect(raised).toBe('#2c322d');
+    expect(surface).toBe('#2f3530');
+    expect(raised).toBe('#39413a');
     expect(css('tokens.css')).not.toContain('--ch-bg-elevated-2');
   });
 
@@ -127,7 +126,7 @@ describe('elevation tokens (B4)', () => {
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
   'styles/auth.css': 4,
-  'styles/calendar.css': 26,
+  'styles/calendar.css': 25,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
   'styles/home.css': 5,

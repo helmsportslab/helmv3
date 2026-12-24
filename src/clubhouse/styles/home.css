@@ -194,7 +194,7 @@
 .ch-h-day--today {
   border-radius: var(--ch-radius-md);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-h-day--today .ch-h-day__n {
   color: var(--ch-forest-800);
@@ -1430,6 +1430,11 @@
 .ch-ph-acts:has(> :only-child) {
   grid-template-columns: 1fr;
 }
+/* In the greeting card the two actions share one row, down to a 375px phone. */
+.ch-h-bhead > .ch-ph-acts > .ch-btn {
+  flex: 1 1 auto;
+  padding-inline: var(--ch-space-3);
+}
 .ch-ph-pg {
   display: flex;
   align-items: center;
@@ -1460,7 +1465,7 @@
   inset: 6px;
   border-radius: 50%;
   background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-ph-pg button svg {
   position: relative;
@@ -2116,7 +2121,7 @@
   }
   .ch-hm-next {
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-feature);
+    box-shadow: var(--ch-elevation-card-feature);
     border-radius: var(--ch-radius-lg);
     color:#F4F1E8;
     padding: 16px;
@@ -2856,7 +2861,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   border-radius: var(--ch-radius-xl);
   background:
     var(--ch-stage-bg);
-  box-shadow: var(--ch-elevation-feature);
+  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-stage-ink);
   /* The gain and loss pair on the green stage (CONS-20): the stage's mint and gold, which hold on it. */
   --ch-chart-gain: var(--ch-stage-line);
@@ -4244,7 +4249,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ui='clubhouse'] main.ch-h-main[data-canopy] > .ch-h-head.ch-h-head--card[data-canopy-head] {
     padding: var(--ch-space-5) var(--ch-space-6);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -4283,9 +4288,9 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   flex-direction: column;
   min-width: 0;
   padding: var(--ch-space-5);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-h-tile-edge);
+  box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
 }
 .ch-h-tile__head {
@@ -4346,7 +4351,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 }
 @media (hover: hover) {
   .ch-h-tile.is-pressable:hover {
-    box-shadow: var(--ch-elevation-field-hover);
+    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card);
   }
 }
 .ch-h-tile.is-pressable[data-ch-pressed] {
@@ -4434,10 +4439,11 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   flex-direction: column;
   gap: var(--ch-space-3);
   padding: var(--ch-space-3) var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-subtle);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-inset-well);
   outline: var(--ch-hairline-w) solid var(--ch-border-hairline);
   outline-offset: calc(var(--ch-hairline-w) * -1);
+  box-shadow: var(--ch-inset-edge);
 }
 .ch-h-strip__row {
   display: grid;
@@ -4774,10 +4780,11 @@ button.ch-h-tile__go {
   flex-direction: column;
   gap: var(--ch-space-2);
   padding: var(--ch-space-5);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
   color: var(--ch-on-green-ink);
   text-decoration: none;
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-h-up__k {
   margin: 0;

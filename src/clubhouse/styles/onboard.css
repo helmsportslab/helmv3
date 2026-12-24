@@ -911,7 +911,7 @@
 }
 .ch-ox-tile[aria-checked='true'] {
   background: linear-gradient(162deg, #165c3b, var(--ch-ox-felt));
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-ox-tile[aria-checked='true'] b {
   color: #f7f3e8;
@@ -1495,7 +1495,7 @@
   color: var(--ch-ox-felt);
   background: radial-gradient(120% 90% at 30% 20%, #fbf7ec, #f2ebd8 70%, #eae1ca);
   /* A card lifted off the green: the Frame's gilt edge and contact shadow, over the overlay's soft fall. */
-  box-shadow: var(--ch-elevation-card), var(--ch-elevation-overlay);
+  box-shadow: var(--ch-elevation-soft), var(--ch-elevation-overlay);
 }
 .ch-ox-mc::before {
   content: '';

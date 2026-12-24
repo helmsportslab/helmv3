@@ -76,18 +76,18 @@ describe('holing out on the strip', () => {
     expect(plate[0]!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('the holed cell’s score mark settles in: 0.8 to 1 with a fade, over the release beat on the iOS curve', async () => {
+  it('a saved score rolls its digit up over the standard beat, then its ring or square fades in (RD-011)', async () => {
     const { rerender } = render(<TrackStrip holes={holes(10)} current={10} onJump={() => {}} />);
     await settle();
     rerender(<TrackStrip holes={holes(11)} current={11} onJump={() => {}} />);
+    const figure = played.find((p) => p.el.classList.contains('ch-rt-strip__n'))!;
+    expect(figure.el.textContent).toBe('4');
+    expect(figure.keyframes).toEqual([{ transform: 'translateY(100%)' }, { transform: 'none' }]);
+    expect(figure.options).toMatchObject({ duration: 525, easing: IOS });
     const marks = markMoves();
     expect(marks).toHaveLength(1);
-    expect(marks[0]!.el.textContent).toBe('4');
-    expect(marks[0]!.keyframes).toEqual([
-      { opacity: 0, transform: 'scale(0.8)' },
-      { opacity: 1, transform: 'none' },
-    ]);
-    expect(marks[0]!.options).toMatchObject({ duration: 300, easing: IOS });
+    expect(marks[0]!.keyframes).toEqual([{ offset: 0, backgroundColor: 'transparent', boxShadow: 'none' }]);
+    expect(marks[0]!.options).toMatchObject({ delay: 525, duration: 300, easing: IOS, fill: 'backwards' });
   });
 
   it('a birdie pops on the celebrate spring, the one mark that overshoots (RD-011)', async () => {

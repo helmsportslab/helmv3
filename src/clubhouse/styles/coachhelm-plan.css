@@ -136,7 +136,7 @@ html[data-fw-theme='dark'] .ch-cpv-full {
   --ch-pl-cpv-gon: #0e120f;
 }
 .ch-cpv .art {
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
   overflow: hidden;
