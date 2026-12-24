@@ -5342,6 +5342,17 @@ $$;
 
 ALTER FUNCTION "public"."get_users_with_auth"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."golf_ai_consent_of"("p_user_ids" "uuid"[]) RETURNS TABLE("user_id" "uuid", "consent" "jsonb")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT u.id, u.raw_user_meta_data -> 'coachhelm_ai_consent'
+  FROM auth.users AS u
+  WHERE u.id = ANY (p_user_ids) AND u.deleted_at IS NULL
+$$;
+
+ALTER FUNCTION "public"."golf_ai_consent_of"("p_user_ids" "uuid"[]) OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."golf_announcement_addressed_to_me"("p_announcement_id" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
