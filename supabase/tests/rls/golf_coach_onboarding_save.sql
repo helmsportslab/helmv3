@@ -1,16 +1,16 @@
--- Contract for the coach row that completeCoachOnboarding (src/app/golf/actions/onboarding.ts) saves as the signed-in
--- coach, with e-mail and phone, under the column grants of 20261112090000_golf_players_coaches_contact_columns.sql.
+-- Contract for the coach row that completeCoachOnboarding (src/app/golf/actions/onboarding.ts) saves, with e-mail and
+-- phone, under the column grants of 20261112090000_golf_players_coaches_contact_columns.sql.
 --
 -- That migration took SELECT on email and phone away from `authenticated`. An upsert reads each column back through
--- EXCLUDED, which needs SELECT on it, so the upsert sign-up used to run stopped at 42501 for every new head coach. A
--- plain INSERT for a new coach and a plain UPDATE for a coach whose row already exists both work.
+-- EXCLUDED, which needs SELECT on it, so the upsert sign-up used to run stopped at 42501 for every new head coach. Since
+-- 20261223050300 the server adds a new coach's row, never the coach. A plain INSERT for a new coach and a plain UPDATE for a coach whose row already exists both work.
 --
--- Plan: 4 grants + 5 as a new coach + 5 as a coach with a row + 1 as someone else = 15.
+-- Plan: 4 grants + 6 for a new coach + 5 as a coach with a row + 1 as someone else = 16.
 
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(15);
+SELECT plan(16);
 
 DO $$
 DECLARE
@@ -67,13 +67,20 @@ SELECT throws_ok(
     RETURNING id$$,
   '42501', NULL, 'an upsert that carries e-mail and phone is refused, so sign-up must not use one');
 
+SELECT throws_ok(
+  $$INSERT INTO public.golf_coaches (user_id, organization_id)
+    VALUES ('00000000-0000-0000-0000-000000c5a001', '00000000-0000-0000-0000-000000c5b001')$$,
+  '42501', NULL, 'a signed-in account cannot add its own coach row (20261223050300)');
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
 SELECT lives_ok(
   $$INSERT INTO public.golf_coaches (user_id, organization_id, full_name, title, email, phone, avatar_url,
       onboarding_completed, updated_at)
     VALUES ('00000000-0000-0000-0000-000000c5a001', '00000000-0000-0000-0000-000000c5b001', 'New Coach', 'Head Coach',
             'new@coachsave.test', '555-0101', NULL, true, now())
     RETURNING id$$,
-  'the insert sign-up runs for a new coach works, and returns the id');
+  'the insert the server runs for a new coach works, and returns the id');
 
 SELECT throws_ok(
   $$INSERT INTO public.golf_coaches (user_id, organization_id)

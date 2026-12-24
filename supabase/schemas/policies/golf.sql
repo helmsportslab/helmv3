@@ -565,8 +565,6 @@ CREATE POLICY "golf_coach_philosophy_update_coach" ON "public"."golf_coach_philo
 
 CREATE POLICY "golf_coaches_delete_own" ON "public"."golf_coaches" FOR DELETE USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 
-CREATE POLICY "golf_coaches_insert_own" ON "public"."golf_coaches" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
-
 CREATE POLICY "golf_coaches_select" ON "public"."golf_coaches" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."shares_my_golf_organization"("organization_id")));
 
 CREATE POLICY "golf_coaches_select_current_members" ON "public"."golf_coaches" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."golf_organization_is_current"("organization_id")));
