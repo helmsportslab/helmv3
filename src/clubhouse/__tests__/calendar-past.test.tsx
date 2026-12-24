@@ -39,7 +39,7 @@ vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: () => Promis
 
 import type { ChCalendarData } from '../data/calendar';
 import { Calendar } from '../screens/calendar/Calendar';
-import { isPastEvent } from '../screens/calendar/views';
+import { isPastEvent } from '../screens/calendar/model';
 import { ToastProvider } from '../ui/Toast';
 import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../preview/fixtures-calendar';
 import './dialog-polyfill';

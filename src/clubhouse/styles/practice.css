@@ -182,8 +182,8 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
   margin: calc(-4 * var(--ch-type-k)) -4px;
   padding-inline: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-prc-tile__d {
   display: flex;
@@ -202,6 +202,9 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
   font: var(--ch-type-12);
   letter-spacing: var(--ch-track-12);
   color: var(--ch-text-tertiary);
+}
+.ch-prc-tile__none.is-away {
+  color: var(--ch-text-secondary);
 }
 .ch-prc-tile__it {
   display: grid;
@@ -241,9 +244,15 @@ span.ch-prc-tile__it {
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-22);
 }
-.ch-prc-next .ch-prc-next__w {
+.ch-prc-next .ch-prc-next__w,
+.ch-prc-next .ch-prc-next__c {
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
+}
+.ch-prc-next .ch-prc-next__edits {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
 .ch-prc-next .ch-prc-day {
   margin-top: 16px;
@@ -411,8 +420,8 @@ span.ch-prc-tile__it {
   white-space: nowrap;
 }
 .ch-prc-row__w,
+.ch-prc-row__c,
 .ch-prc-row__l,
-.ch-prc-row__e,
 .ch-prc-row__f {
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
@@ -421,19 +430,6 @@ span.ch-prc-tile__it {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* A state, not a loss: secondary text with a dot (05, build rule 7). */
-.ch-prc-row__e {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ch-prc-row__e::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
 }
 .ch-prc-open {
   display: flex;
@@ -565,8 +561,8 @@ span.ch-prc-tile__it {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-prc-opt.is-on .ch-prc-opt__r {
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   box-shadow: none;
 }
 
@@ -754,7 +750,7 @@ span.ch-prc-tile__it {
   top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
   z-index: var(--ch-z-panel);
   padding: 8px 0;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-mid);
 }
 .ch-prb-col {
   display: grid;
@@ -1443,6 +1439,35 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
   color: var(--ch-text-primary);
 }
 
+/* PRAC-C4: the drill a player opens from their stop. The set-up is the printed plan's drawing in the page's own ink, so it reads in dark. */
+.ch-prc-dsheet {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-prc-dsheet .ch-prt-dia {
+  padding-block: 0;
+  border: 0;
+  stroke: var(--ch-text-primary);
+}
+.ch-prc-dsheet .ch-prt-dia .s {
+  fill: var(--ch-well-bg-flat);
+  fill-opacity: 1;
+}
+.ch-prc-dsheet .ch-prt-dia .f {
+  fill: var(--ch-text-primary);
+}
+.ch-prc-dsheet__video {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: var(--ch-type-callout);
+  color: var(--ch-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* The bank. */
 .ch-prc-bank {
   display: grid;
@@ -1910,10 +1935,10 @@ html[data-fw-theme='dark'] .ch-prb.is-desk {
     background: var(--ch-on-green-bright);
   }
 }
-.ch-prb.is-desk .ch-prb-head > .ch-btn--primary:disabled:not([aria-busy='true']) {
-  background: rgb(244 241 232 / 0.2);
-  box-shadow: none;
-  color: var(--ch-feature-ink-3);
+.ch-prb.is-desk .ch-prb-head > .ch-btn.ch-btn.ch-btn--primary:disabled:not([aria-busy='true']) {
+  background: rgb(244 238 221 / 0.16);
+  box-shadow: var(--ch-btn-off-green-ring);
+  color: var(--ch-on-green-ink-muted);
 }
 /* The side panels, full height whatever their content: drawn on the body, with their hairlines. */
 .ch-prb.is-desk .ch-prb-body.has-rail {
@@ -1932,9 +1957,9 @@ html[data-fw-theme='dark'] .ch-prb.is-desk {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
 }
 .ch-prb.is-desk .ch-prb-rail .ch-pill[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
+  background: var(--ch-action);
   box-shadow: none;
-  color: var(--ch-feature-ink);
+  color: var(--ch-action-ink);
 }
 /* Tee-time stubs. The time and the length leave the card's grid for a stub at its start; the title takes the first line. */
 .ch-prb.is-desk .ch-prc-block {
@@ -2493,7 +2518,22 @@ main.ch-prc-planpage > .ch-backlink {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* Finding a drill: the search, then the areas. */
+/* A press inside a line of words ("You already have a group with that name. Open it"): the line's own ink, with a full finger's height around it. */
+.ch-prc-inlinelink {
+  margin: 0;
+  margin-block: calc(-1 * var(--ch-space-3));
+  padding: var(--ch-space-3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Finding a drill: the search, then the areas, then how long it runs and whether it takes a score. */
 .ch-prc-find {
   display: grid;
   gap: 12px;
@@ -2503,10 +2543,15 @@ main.ch-prc-planpage > .ch-backlink {
   gap: 8px;
   min-width: 0;
 }
+.ch-prc-find__more {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* One line on a Mac: the search at a field's width, the areas beside it. */
+  /* One line on a Mac: the search at a field's width, the areas beside it, the length and Scored at the end. */
   .ch-prc-find {
-    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) auto;
     align-items: center;
   }
   /* The drills as a shelf, each its own card, three across at the page's width; every card in a row is as tall as its tallest. */
@@ -2960,6 +3005,20 @@ main.ch-prc-planpage > .ch-backlink {
   flex-wrap: wrap;
   column-gap: 6px;
 }
+/* Up next's lines that wrap or stack on the loaded card are held at that height (WebKit 390 and 1440, 2026-12-23). */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  main[aria-busy='true'] .ch-prc-sk-facts {
+    min-height: 40px;
+  }
+  main[aria-busy='true'] .ch-prc-next__more {
+    min-height: 44px;
+  }
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  main[aria-busy='true'] .ch-prc-next__a {
+    min-height: 80px;
+  }
+}
 /* Seen by, at the status line's end as the loaded key is (`.ch-prc-planbar__s > .ch-btn`), its words inside the key's 12px. */
 .ch-prc-sk-end {
   margin-inline-start: auto;
@@ -3274,6 +3333,9 @@ button.ch-prc-row {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
+}
+.ch-prc-plynow__drill {
+  justify-self: start;
 }
 .ch-prc-plynow__big {
   font: var(--ch-type-title);

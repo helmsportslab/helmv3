@@ -20,6 +20,19 @@ const UNANSWERED = [
 ];
 const UNANSWERED_KEYS = new Set(['busy', 'retry']);
 
+/**
+ * How long the timer leaves a round alone after a try that got no answer. Those tries aren't counted, so without a wait a
+ * server that is down is sent the same round every 30 seconds and each one is reported. Only the timer waits: signal
+ * coming back, the app coming into view and a tap all send at once.
+ */
+const FIRST_UNANSWERED_WAIT_MS = 30_000;
+const LONGEST_UNANSWERED_WAIT_MS = 10 * 60_000;
+
+export function unansweredWaitOver(tries: number, lastTry: number | undefined, now = Date.now()): boolean {
+  if (tries <= 0 || lastTry == null) return true;
+  return now >= lastTry + Math.min(FIRST_UNANSWERED_WAIT_MS * 2 ** (tries - 1), LONGEST_UNANSWERED_WAIT_MS);
+}
+
 export function isUnansweredSyncError(error: string | null | undefined): boolean {
   const text = (error ?? '').trim().toLowerCase();
   return UNANSWERED_KEYS.has(text) || UNANSWERED.some((part) => text.includes(part));

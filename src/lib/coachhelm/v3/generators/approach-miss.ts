@@ -11,33 +11,30 @@
  *   approach_proximity_125_175ft
  *   approach_proximity_175_plus_ft
  *
- * WHAT THIS INSIGHT ANSWERS (the coach's real question — is it reach or dial-in?):
- *   1. GREEN-HIT % (primary): of the approaches from this band, how many found the
- *      green. A low rate is a REACH problem (club/contact/commitment).
- *   2. PROXIMITY WHEN THE GREEN IS HIT (feet, secondary): how close the ball finishes
- *      WHEN it reaches the green. Poor here with a healthy green-hit% is a DIAL-IN
- *      problem (distance control), not a reach problem.
+ * WHAT THIS INSIGHT ANSWERS: how far from the hole do approaches from this band finish, beside the Tour's own figure
+ * from the same distance, and is it reach or dial-in?
+ *   1. DISTANCE LEFT (primary, feet): the average over every approach that counts, misses included. This is what the
+ *      Tour's proximity figure measures, so the two are like for like (CH-C52).
+ *   2. GREENS HIT (percent, secondary): a low rate is a REACH problem. No Tour figure is printed beside it: none is
+ *      published by distance band, and the round 80 / 65 / 50 this read used to print had no source.
+ *   3. DISTANCE LEFT WHEN THE GREEN IS HIT (feet, secondary): poor here with a healthy rate is a DIAL-IN problem.
  *
- * UNIT INTEGRITY (the bug this fixes): proximity is a green-surface distance (feet).
- * A MISSED approach finishes off-green (stored in YARDS); the old generator ran that
- * yards value through ×3 and averaged it as "feet", inflating proximity ~2× (the
- * "175+ → 63 ft" artifact). Proximity is now computed ONLY over green-finding shots,
- * whose finish is genuinely on the green (feet). Missed approaches are counted by the
- * green-hit rate, never as a fabricated proximity.
- *
- * V1 ships with requiresStanding=false (diagnostic). Standing-row population for these
- * metrics is a follow-up RPC; the PGA green-hit anchors below are APPROXIMATE.
+ * WHICH SHOTS COUNT: `readApproach` (src/lib/golf/leak-map-buckets.ts), the rule the Stats page and Ask use. It leaves out
+ * lay-ups on par 5s and entries that cannot be right, and it reads each finish in its own unit (a miss is logged in yards,
+ * a ball on the green in feet). The cost is worked out over the same shots. Tee shots on par 3s are their own family
+ * (`insight-angles/approach-sg.ts`) and are not in here, though the standing's own average includes them.
  */
 
 import { staleDataSuffix, ATTEMPT_FLOOR } from '@/lib/coachhelm/v3/engine/window-honesty';
 import { wilsonInterval, rateIntervalText, type RateInterval } from '@/lib/coachhelm/v3/stats/interval';
-import { missedGreenCost, rateGapStrokes } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
+import { approachStrokesLost, type PricedApproach } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
 import { loadLastRoundDate } from '@/lib/coachhelm/v3/engine/hole-diagnosis';
 import { BaseGenerator } from '@/lib/coachhelm/v3/engine/generator-base';
 import { inBothVoices, PLAYER_VOICE, type Voice } from '@/lib/coachhelm/v3/engine/coach-voice';
 import { round } from '@/lib/golf/stat-formulas';
+import { readApproach } from '@/lib/golf/leak-map-buckets';
+import { tourValuesByMetric } from '@/lib/golf/benchmarks/tour';
 import {
-  greenHitAnchor,
   cohortAnchorSource,
   type CohortGender,
 } from '@/lib/coachhelm/v3/counterfactual/cohort-baselines';
@@ -83,45 +80,15 @@ export const BUCKET_LABEL: Record<ApproachBucket, string> = {
 };
 
 /*
- * REMOVED 2026-08-16: `TOUR_PROXIMITY_FEET` = { 50_125ft: 18, 125_175ft: 30,
- * 175_plus_ft: 45 }, described here as "Proximity-WHEN-ON-GREEN Tour anchors".
- *
- * That description was wrong and the numbers are not comparable to ours. The
- * research doc §2 figures ("100-125 yds: ~20 ft", "200+ yds: ~45+ ft") are PGA
- * Tour *Proximity to Hole* — measured over ALL approaches from the range,
- * misses included; the same section quotes a 75.4% GIR alongside them, which is
- * only coherent if misses are in the average. Our `proximity_when_hit_feet` is
- * averaged over GREEN-FINDING SHOTS ONLY, so conditioning strips out every long
- * miss and the two quantities differ by construction.
- *
- * Printing them side by side told coaches their players out-dial the Tour from
- * 175+ yd (production mean 26 ft vs "Tour 45 ft"). It also made
- * `long_approach_3putt_cascade` unfireable: its gate was Tour-45-plus-5, and
- * ZERO of 29 production insights exceeded 50 ft (observed max 36.3).
- *
- * Do not reintroduce these as a dial-in benchmark. They become usable only if
- * an UNCONDITIONAL proximity is computed — which needs the off-green misses,
- * recorded in YARDS and previously ×3'd into a fake proximity (see aggregate()).
- */
-
-/*
- * The APPROXIMATE green-hit % anchors by band (men's 80 / 65 / 50, Research doc
- * §2 ranges 75-85 / 60-70 / 45-55%; women's discounted) live in
- * `counterfactual/cohort-baselines.ts` as `greenHitAnchor(bucket, gender)` —
- * keyed by BUCKET, not by the approach_proximity_* metric id, because that id
- * is registered as on-green proximity in feet and a percent parked under it
- * was being read as feet by every registry-trusting consumer.
+ * The Tour's proximity figure covers EVERY approach from the range, misses included. It belongs beside this read's
+ * all-shot distance left, and never beside `proximity_when_hit_feet`, which is averaged over balls on the green only:
+ * that pairing once told coaches their players out-dial the Tour from 175+ yd (26 ft against "Tour 45 ft", 2026-08-16).
  */
 
 /** Need at least this many GREENS HIT in the band before reporting a proximity —
  *  an average over one or two greens is noise. */
 const MIN_GREENS_FOR_PROXIMITY = 3;
 
-/** Did the approach find the green? Result is the canonical signal; lie_after is a
- *  corroborating fallback for older rows where only the lie was recorded.
- *  Exported (additive — same behavior, just visible) so
- *  `context/adapters/shot-source-adapter.test.ts` can reuse the exact
- *  predicate instead of forking a copy that could drift from this one. */
 /**
  * Slice 5b (`01` row 3): approach bands leave out every approach from the tee
  * (par-3 tee shots, recorded as `shot_type='approach'` with
@@ -132,19 +99,42 @@ export function bandApproachShots(shots: readonly ApproachShot[]): ApproachShot[
   return shots.filter((s) => (s.lie_before ?? '').toLowerCase() !== 'tee');
 }
 
+/** Did the approach find the green? Result is the canonical signal; lie_after is a
+ *  corroborating fallback for older rows where only the lie was recorded.
+ *  Exported (additive — same behavior, just visible) so
+ *  `context/adapters/shot-source-adapter.test.ts` can reuse the exact
+ *  predicate instead of forking a copy that could drift from this one. */
 export function reachedGreen(s: ApproachShot): boolean {
   return approachFoundGreen(s);
 }
 
-/** On-green finish → feet. On-green rows are stored in feet; the ×3 only converts the
- *  rare legacy on-green-in-yards row (off-green misses are excluded upstream, so this
- *  never ×3's a real yards "miss" into the proximity). A null/unknown unit is treated
- *  as ALREADY feet (the on-green default) — only an explicit 'yards' row is scaled, so
- *  a unit-less 20 ft proximity is no longer inflated to 60 ft. */
-function onGreenFinishFeet(s: ApproachShot): number {
-  return s.distance_unit_after === 'yards'
-    ? Number(s.distance_to_hole_after) * 3
-    : Number(s.distance_to_hole_after);
+/** One approach that counts, with its finish in feet. */
+export interface CountedApproach {
+  shot: ApproachShot;
+  fromYards: number;
+  leftFeet: number;
+  onGreen: boolean;
+}
+
+/** The approaches of a band that count (lay-ups and impossible entries out), and how many lay-ups were left out. */
+export function countedApproaches(shots: readonly ApproachShot[]): { counted: CountedApproach[]; layups: number } {
+  const counted: CountedApproach[] = [];
+  let layups = 0;
+  for (const shot of shots) {
+    const reading = readApproach({
+      distance_to_hole_before: Number(shot.distance_to_hole_before),
+      distance_unit_before: shot.distance_unit_before,
+      distance_to_hole_after: Number(shot.distance_to_hole_after),
+      distance_unit_after: shot.distance_unit_after,
+      result: shot.result,
+      lie_after: shot.lie_after,
+      par: shot.par,
+    });
+    if (reading.kind === 'layup') layups += 1;
+    if (reading.kind !== 'counts') continue;
+    counted.push({ shot, fromYards: reading.fromYards, leftFeet: reading.leftFeet, onGreen: reading.onGreen });
+  }
+  return { counted, layups };
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -169,9 +159,9 @@ export interface ParSplit {
  *
  * Measured 2026-08-18 over every 175+ yd approach from fairway or rough:
  * par 4 → 341 shots at 27.9% greens; par 5 → 1,094 shots at 15.8%. Par 5s are
- * 76% of the band and convert twelve points worse, because at 241 yards the
- * play is often a deliberate lay-up to a wedge number — and a lay-up finishing
- * in the fairway records here as an approach that missed the green.
+ * 76% of the band and convert twelve points worse. The read hands this only the
+ * shots that count, so clear lay-ups are already out; what is left on par 5s is
+ * still a longer shot than a par 4's, which is why the split is worth saying.
  *
  * Par 3 counts as UNKNOWN, not as a side: an "approach" from 175+ on a par 3
  * is the tee shot, a different shot again.
@@ -214,9 +204,8 @@ export function parMixSentence(split: ParSplit, v: Voice = PLAYER_VOICE): string
 
   if (par5Share >= PAR_MIX_DOMINANT_SHARE) {
     return (
-      ` ${(par5Share * 100).toFixed(0)}% of these (${split.par5.attempts} of ${known}) were second shots on par 5s,` +
-      ` where laying up to a preferred yardage is often the right play and a lay-up records as a missed green.` +
-      ` On par 4s, where ${v.you} have to go at it, ${v.you} found the green ${split.par4.greenHitPct?.toFixed(0)}%` +
+      ` ${(par5Share * 100).toFixed(0)}% of these (${split.par5.attempts} of ${known}) were second shots on par 5s.` +
+      ` On par 4s ${v.you} found the green ${split.par4.greenHitPct?.toFixed(0)}%` +
       ` of the time over ${split.par4.attempts} approaches.`
     );
   }
@@ -232,7 +221,14 @@ interface ApproachMissAggregate extends GeneratorAggregate {
   /** Newest cache round date — feeds the staleness disclosure. */
   last_round_date: string | null;
   bucket: ApproachBucket;
+  /** Approaches that count (lay-ups and impossible entries out). */
   attempts: number;
+  /** Par-5 lay-ups left out of every number here. */
+  layups_left_out: number;
+  /** Average distance left in feet over every counted approach, misses included. */
+  distance_left_feet: number;
+  /** Standard error of `distance_left_feet`; null under two approaches. */
+  distance_left_se: number | null;
   green_hit_n: number;
   green_hit_pct: number;
   /** Avg proximity in FEET over green-finding shots only; null when too few greens hit. */
@@ -250,85 +246,72 @@ interface ApproachMissAggregate extends GeneratorAggregate {
   par_split: ParSplit;
   /** 95% Wilson interval on green_hit_pct (percent points). */
   green_hit_ci: RateInterval;
-  /** Measured strokes/round lost to the green-hit gap (see impactFor()). */
+  /** Measured strokes/round lost from this band (see impactFor()). */
   strokes_impact: number;
   /** Inputs behind strokes_impact, published in evidence.detail. */
   impact: ApproachImpact;
 }
 
-/** How an approach band's strokes impact was sized — every input is published. */
+/** How an approach band's strokes impact was sized: every input is published. */
 export interface ApproachImpact {
   /** Rounds in the window with any recorded approach (the per-round denominator). */
   rounds_in_window: number;
-  /** Band attempts counted toward the impact (par-5 second shots excluded on 175+). */
+  /** The approaches priced: the same ones the printed distance is averaged over. */
   attempts_counted: number;
   attempts_per_round: number;
-  green_hit_pct_counted: number;
-  target_green_hit_pct: number | null;
-  /** Strokes a missed green costs vs a hit from this band. */
-  strokes_per_missed_green: number;
-  strokes_per_missed_green_source: 'player_finishes' | 'reference';
+  /** Mean strokes lost per approach against the Tour's expected strokes; negative means gained. */
+  strokes_lost_per_approach: number;
+  distance_left_feet: number;
+  tour_distance_left_feet: number;
 }
 
 /**
- * Measured per-round strokes impact of a band's green-hit gap (audit defect 1:
- * approach_miss wrote 0 on 215 of 215 rows):
+ * Measured per-round strokes a band costs:
  *
- *   attempts per round × (target − player green-hit %) / 100 × strokes per missed green
+ *   attempts per round × mean strokes lost per approach
  *
- * - attempts per round: band attempts over EVERY round in the window with a
- *   recorded approach, not only the rounds that happened to include this band.
- * - strokes per missed green: the player's own finishes, priced by the
- *   canonical expected-strokes table (`missedGreenCost`).
- * - 175+ yd: par-5 second shots are left out of the impact. Laying up is
- *   often the right play there and records as a missed green (see parSplit),
- *   so counting them would price good decisions as lost strokes.
- * - target: the green-hit anchor the card prints (no team/level green-hit
- *   cohort exists yet; the anchor is the approximate Tour band for men and a
- *   derived women's-college target).
+ * - attempts per round: counted approaches over EVERY round in the window with a recorded approach, not only the rounds
+ *   that happened to include this band.
+ * - strokes lost: expected strokes from where the ball was, against where it finished (`approachStrokesLost`), over the
+ *   same approaches the printed distance covers.
+ * - nothing is claimed under the attempt floor, or when the printed distance is no longer than the Tour's: a player who
+ *   finishes as close as the Tour has no gap here to price.
  */
-export function impactFor(
-  bucket: ApproachBucket,
-  inBucket: readonly ApproachShot[],
-  roundsInWindow: number,
-  /** The Tour green-hit % for the band; null when the team's tour has none. */
-  targetPct: number | null,
-  metricId: MetricId,
-): ApproachImpact & { strokes_impact: number } {
-  const counted = bucket === '175_plus_ft' ? inBucket.filter((s) => s.par !== 5) : [...inBucket];
-  const greens = counted.filter(reachedGreen).length;
-  const pct = counted.length > 0 ? (100 * greens) / counted.length : 0;
+export function impactFor(args: {
+  counted: readonly CountedApproach[];
+  roundsInWindow: number;
+  distanceLeftFeet: number;
+  tourFeet: number;
+  metricId: MetricId;
+}): ApproachImpact & { strokes_impact: number } {
+  const { counted, roundsInWindow, distanceLeftFeet, tourFeet, metricId } = args;
   const perRound = roundsInWindow > 0 ? counted.length / roundsInWindow : 0;
-  const cost = missedGreenCost(
-    counted.map((s) => ({
-      lie_after: s.lie_after,
-      distance_to_hole_after: Number(s.distance_to_hole_after),
-      distance_unit_after: s.distance_unit_after,
-      is_penalty: !!s.is_penalty,
-      on_green: reachedGreen(s),
-    })),
-  );
-  // No Tour value (a women's team: the LPGA has no green-hit-by-band figure)
-  // means no gap to measure, so no strokes are claimed.
-  const strokes = counted.length >= ATTEMPT_FLOOR && targetPct != null
-    ? rateGapStrokes({
-        metricId,
-        attemptsPerRound: perRound,
-        playerPct: pct,
-        targetPct,
-        strokesPerEvent: cost.strokes,
-      })
-    : 0;
+  const priced: PricedApproach[] = counted.map((c) => ({
+    lieBefore: c.shot.lie_before,
+    fromYards: c.fromYards,
+    lieAfter: c.shot.lie_after,
+    leftFeet: c.leftFeet,
+    onGreen: c.onGreen,
+    isPenalty: !!c.shot.is_penalty,
+  }));
+  const cost = approachStrokesLost({ metricId, approaches: priced, attemptsPerRound: perRound });
+  const behindTour = counted.length >= ATTEMPT_FLOOR && Math.round(distanceLeftFeet) > tourFeet;
   return {
-    strokes_impact: round(strokes, 3),
+    strokes_impact: behindTour ? round(cost.perRound, 3) : 0,
     rounds_in_window: roundsInWindow,
     attempts_counted: counted.length,
     attempts_per_round: round(perRound, 2),
-    green_hit_pct_counted: round(pct, 1),
-    target_green_hit_pct: targetPct,
-    strokes_per_missed_green: round(cost.strokes, 3),
-    strokes_per_missed_green_source: cost.source,
+    strokes_lost_per_approach: round(cost.perApproach, 3),
+    distance_left_feet: round(distanceLeftFeet, 1),
+    tour_distance_left_feet: tourFeet,
   };
+}
+
+/** The Tour's own average distance left for the band, every approach counted. */
+function tourFeetFor(metricId: MetricId, gender: CohortGender): number {
+  const feet = tourValuesByMetric(gender === 'womens' ? 'lpga' : 'pga')[metricId];
+  if (feet == null) throw new Error(`no Tour distance for ${metricId}`);
+  return feet;
 }
 
 export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> {
@@ -347,13 +330,9 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
   /**
    * ...but DO attach standing when the table has it.
    *
-   * `requiresStanding: false` is right — no sourced PGA on-green-proximity
-   * benchmark exists for these buckets, and inventing one is what made
-   * `long_approach_3putt_cascade` unfireable. It used to also mean "never
-   * load", which threw away a cohort position that already existed: measured
-   * 2026-08-18, 0 of 123 active approach_miss insights carried standing while
-   * `golf_player_standing` held 106 approach-proximity rows across 38 players,
-   * refreshed that day.
+   * `requiresStanding: false` is right: the read prints the Tour's distance from the one copy of the Tour's numbers and
+   * needs no standing row for it. It used to also mean "never load", which threw away a cohort position that already
+   * existed (2026-08-18: 0 of 123 active reads carried one while 106 rows were on file).
    *
    * Attaching it also lights up the `if (standing)` branch in run(), which is
    * where the counterfactual and its `strokes_impact` are computed — the value
@@ -362,30 +341,11 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
   protected override readonly attachStandingWhenAvailable = true;
 
   /**
-   * No counterfactual (repair plan Package 2, "separate proximity/green-hit
-   * metric identities") — but the standing block's Tour tick is no longer
-   * forced off (Package 7B / addendum A2, 2026-09-22):
-   *
-   *   - `agg.playerValue` is THIS GENERATOR's own on-green-only proximity
-   *     (over GREEN-FINDING shots only), computed straight from the round's
-   *     shots for the insight card's headline/counterfactual math. It stays
-   *     on-green-only — the green-hit % headline still has no
-   *     strokes-per-green-hit model (a "strokes saved" projection for it
-   *     would be invented, addendum A2) — so it remains a different quantity
-   *     from `standing.pga_value`, and the counterfactual stays suppressed.
-   *   - `standing.player_value` / `standing.pga_value` (injected into
-   *     `evidence.standing` below, NOT `agg.playerValue`) both come from
-   *     `golf_player_standing`, refreshed by
-   *     `refresh_player_standing_shot_metrics`. Since that RPC moved to an
-   *     all-shot basis (Package 7B), the two now share a basis, so there is
-   *     no separate reason for THIS generator to force-omit the marker on
-   *     top of the loader's own `applyTourBasis` (which already omits
-   *     correctly per-row via `standing.basis`, including for a row not yet
-   *     refreshed onto the new basis). Leave `standingTourComparable` at the
-   *     base class default (trust `standing.pga_omitted` as computed).
-   *
-   * The standing's TEAM tick was always like-for-like (teammates measured on
-   * the same basis as each other) and is unaffected either way.
+   * No counterfactual projection. The strokes on this read are measured over the player's own shots (`impactFor`), and a
+   * per-foot projection on top would be a second, looser number for the same thing. `standing.player_value` and
+   * `standing.pga_value` are both all-shot feet; they differ from this read's own feet only by season window and by the
+   * par-3 tee shots the standing includes, so the standing block keeps its own Tour tick
+   * (`standingTourComparable` stays at the base default).
    */
   protected override readonly counterfactualComparable = false;
 
@@ -404,30 +364,33 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
 
   async aggregate(): Promise<ApproachMissAggregate | null> {
     const shots = bandApproachShots(await loadApproachShots(this.playerId));
-    const inBucket = shots.filter(
+    const inBand = shots.filter(
       (s) => bucketApproachDistance(s.distance_to_hole_before, s.distance_unit_before) === this.bucket,
     );
-    if (inBucket.length === 0) return null;
+    // Every number below, the printed distance and the cost alike, is over these.
+    const { counted, layups } = countedApproaches(inBand);
+    if (counted.length === 0) return null;
+    const inBucket = counted.map((c) => c.shot);
 
     const cohort = await loadPlayerCohort(this.playerId);
-    // Q-88: the card is built around a Tour green-hit % for the band, and the
-    // LPGA publishes none. A women's team gets no card rather than a men's or
-    // college number (open owner question: an LPGA proximity card instead?).
-    if (greenHitAnchor(this.bucket, cohort.gender) == null) return null;
+    // Women's teams get no approach read yet: whether to open one on the LPGA's distances is an owner question
+    // (docs/clubhouse/PROGRESS.md, Q-88). Until it is answered, today's behavior stands.
+    if (cohort.gender === 'womens') return null;
     const distinctRounds = new Set(inBucket.map((s) => s.round_id)).size;
 
-    const greenShots = inBucket.filter(reachedGreen);
-    const greenHitN = greenShots.length;
-    // 1 dp to match the canonical pct() display contract (inBucket.length > 0
-    // guaranteed by the early return above).
-    const greenHitPct = round((100 * greenHitN) / inBucket.length, 1);
-
-    // Proximity is ON-GREEN ONLY (feet), averaged over green-finding shots — never the
-    // off-green (yards) misses, which used to be ×3'd into a fake proximity.
-    const proximityWhenHit =
-      greenHitN >= MIN_GREENS_FOR_PROXIMITY
-        ? greenShots.reduce((a, s) => a + onGreenFinishFeet(s), 0) / greenHitN
+    const n = counted.length;
+    const distanceLeft = counted.reduce((a, c) => a + c.leftFeet, 0) / n;
+    const distanceLeftSe =
+      n > 1
+        ? Math.sqrt(counted.reduce((a, c) => a + (c.leftFeet - distanceLeft) ** 2, 0) / (n - 1) / n)
         : null;
+
+    const greens = counted.filter((c) => c.onGreen);
+    const greenHitN = greens.length;
+    // 1 dp to match the canonical pct() display contract (n > 0 by the early return above).
+    const greenHitPct = round((100 * greenHitN) / n, 1);
+    const proximityWhenHit =
+      greenHitN >= MIN_GREENS_FOR_PROXIMITY ? greens.reduce((a, c) => a + c.leftFeet, 0) / greenHitN : null;
 
     const penaltyCount = inBucket.filter((s) => s.is_penalty).length;
 
@@ -441,33 +404,27 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
     }
 
     const lastRoundDate = await loadLastRoundDate(this.playerId);
-    const impact = impactFor(
-      this.bucket,
-      inBucket,
-      new Set(shots.map((s) => s.round_id)).size,
-      greenHitAnchor(this.bucket, cohort.gender),
-      this.metricId,
-    );
+    const { strokes_impact, ...impact } = impactFor({
+      counted,
+      roundsInWindow: new Set(shots.map((s) => s.round_id)).size,
+      distanceLeftFeet: distanceLeft,
+      tourFeet: tourFeetFor(this.metricId, cohort.gender),
+      metricId: this.metricId,
+    });
 
     return {
       sampleN: inBucket.length,
       // Slice 0b: the rounds behind this band's attempts stamp its window.
       windowRoundIds: [...new Set(inBucket.map((s) => s.round_id))],
       last_round_date: lastRoundDate,
-      // am-3 (armed-landmine guard): `playerValue` is contractually "the unit of
-      // the v3 metric" — and `approach_proximity_*ft` is registered as FEET
-      // (lower_better) in the metric registry + counterfactual lookup. The
-      // counterfactual reads `agg.playerValue` directly. So playerValue MUST be
-      // the on-green proximity in FEET, NEVER the green-hit PERCENT. If it carried
-      // the percent (e.g. 70), the day `requiresStanding` flips to true the base
-      // would feed "70 feet" into computeCounterfactual vs an ~18 ft Tour target
-      // → a fabricated multi-stroke gap. The green-hit % (the display headline)
-      // lives in `green_hit_pct` / evidence.your_value, not here.
-      // Null proximity (too few greens) → NaN, which the base's Number.isFinite
-      // guards on backfill + the priority floor safely ignore (no counterfactual).
-      playerValue: proximityWhenHit ?? NaN,
+      // `playerValue` is in the unit of the registered metric: `approach_proximity_*ft` is feet, lower better. The
+      // green-hit percent never goes here (am-3): it would be read as feet by the counterfactual and the standing.
+      playerValue: distanceLeft,
       bucket: this.bucket,
-      attempts: inBucket.length,
+      attempts: n,
+      layups_left_out: layups,
+      distance_left_feet: distanceLeft,
+      distance_left_se: distanceLeftSe,
       green_hit_n: greenHitN,
       green_hit_pct: greenHitPct,
       proximity_when_hit_feet: proximityWhenHit,
@@ -479,57 +436,35 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
       attempts_per_round: inBucket.length / Math.max(1, distinctRounds),
       par_split: parSplit(inBucket),
       green_hit_ci: wilsonInterval(greenHitN, inBucket.length),
-      strokes_impact: impact.strokes_impact,
-      impact: {
-        rounds_in_window: impact.rounds_in_window,
-        attempts_counted: impact.attempts_counted,
-        attempts_per_round: impact.attempts_per_round,
-        green_hit_pct_counted: impact.green_hit_pct_counted,
-        target_green_hit_pct: impact.target_green_hit_pct,
-        strokes_per_missed_green: impact.strokes_per_missed_green,
-        strokes_per_missed_green_source: impact.strokes_per_missed_green_source,
-      },
+      strokes_impact,
+      impact,
     };
   }
 
   composeContent(agg: ApproachMissAggregate): ComposedContent {
     const label = BUCKET_LABEL[agg.bucket];
-    const tourGreenHit = greenHitAnchor(agg.bucket, agg.cohort_gender);
-    // Men's anchors are approximate PGA Tour band figures, and the prose and
-    // the label say so. A women's team has no LPGA green-hit-by-band value, so
-    // no comparison is drawn (Q-88: never a college number, never a guess).
-    const anchorClause = tourGreenHit == null ? null : `PGA Tour ~${tourGreenHit}%, approximate`;
+    const tourFeet = tourFeetFor(this.metricId, agg.cohort_gender);
+    const tourName = agg.cohort_gender === 'womens' ? 'LPGA Tour' : 'PGA Tour';
+    const leftDisp = `${agg.distance_left_feet.toFixed(0)} ft`;
     const ghDisp = `${agg.green_hit_pct.toFixed(0)}%`;
     const prox = agg.proximity_when_hit_feet;
 
-    // Title leads with reach (green-hit %); proximity-when-hit rides along when reliable. One plain sentence whose subject is the
-    // approaches, so it reads the same in either voice and after the board's "Dylan: " prefix. The label form ("50–125 yd
-    // approach: 67% greens hit · 20 ft when Dylan does") read as a template on the preview (W12, 12 Nov).
-    const title = (_v: Voice) =>
-      prox != null
-        ? `${label} approaches find ${ghDisp} of greens and finish ${prox.toFixed(0)} ft away when they do`
-        : `${label} approaches find ${ghDisp} of greens`;
+    // One plain sentence whose subject is the approaches, so it reads the same in either voice and after the board's
+    // "Dylan: " prefix (W12, 12 Nov).
+    const title = (_v: Voice) => `${label} approaches finish ${leftDisp} from the hole on average`;
 
-    // Reach sentence + (when enough greens) the dial-in sentence — this is what tells the
-    // coach whether the leak is finding greens or controlling distance once there.
+    const layupNote = agg.layups_left_out > 0 ? ' (lay-ups on par 5s left out)' : '';
+    const leftSentence = (v: Voice) =>
+      `Across ${v.players} last ${agg.attempts} approaches from ${label}${layupNote} ${v.you} left the ball ${leftDisp} ` +
+      `from the hole on average (${tourName} ${tourFeet} ft).`;
+    // Reach, then dial-in: whether the leak is finding greens or controlling distance once there. No Tour figure sits
+    // beside either: the Tour publishes no greens-hit rate by band, and its proximity is over all shots, not greens hit.
     const reachSentence = (v: Voice) =>
-      `Across ${v.players} last ${agg.attempts} approaches from ${label} ${v.you} found the green ` +
-      `${ghDisp} of the time${rateIntervalText(agg.green_hit_ci)}${anchorClause ? ` (${anchorClause})` : ''}.`;
-    // NO TOUR COMPARISON HERE, deliberately. `prox` is averaged over
-    // GREEN-FINDING SHOTS ONLY (see aggregate()), while the Tour proximity
-    // figure (research doc §2, "200+ yds: ~45+ ft") is Proximity to Hole over
-    // ALL approaches from the range, misses included. Conditioning on hitting
-    // the green strips out every long miss, so the two are not the same
-    // quantity. Printing "you 26 ft (Tour ~45 ft)" told a coach their player
-    // out-dials the Tour from 175+ yards — flattering and false. The reach
-    // sentence above still carries a like-for-like comparison (green-hit % vs
-    // Tour green-hit %), which is where the honest benchmark lives.
+      ` ${v.You} found the green ${ghDisp} of the time${rateIntervalText(agg.green_hit_ci)}.`;
     const dialInSentence = (v: Voice) =>
       prox != null
-        ? ` When ${v.you} do reach it ${v.you} finish ${prox.toFixed(0)} ft from the hole ` +
-          `(over ${agg.green_hit_n} greens), that's the dial-in once ${v.youre} on.`
-        : ` Too few greens hit from here (${agg.green_hit_n}) to read a reliable proximity yet. The gap is ` +
-          `finding the green, not distance control on it.`;
+        ? ` When ${v.you} do reach it ${v.you} finish ${prox.toFixed(0)} ft from the hole (over ${agg.green_hit_n} greens).`
+        : ` Too few greens hit from here (${agg.green_hit_n}) to say how close ${v.you} finish once on it.`;
     const penaltySentence =
       agg.penalty_rate_pct > 5
         ? ` Note: ${agg.penalty_rate_pct.toFixed(0)}% of these approaches incurred a penalty, worth flagging in practice.`
@@ -557,19 +492,19 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
       const text = ` ${axisReadingToText(reading)}`;
       axisSentence = () => text;
     }
-    const metricLabel = `Greens hit from ${label}`;
+    const metricLabel = `Distance left from ${label}`;
     const diagnosis: Diagnosis | undefined =
       reading && axisMeta
         ? {
-            symptom: `${metricLabel}: ${ghDisp} over ${agg.attempts} approaches. ${reading.observation}`,
+            symptom: `${metricLabel}: ${leftDisp} over ${agg.attempts} approaches. ${reading.observation}`,
             root_cause: reading.check,
             causality_level: 'inferred_hypothesis',
             drivers: [
               {
                 metric: this.metricId,
                 label: metricLabel,
-                value: agg.green_hit_pct,
-                unit: 'percent',
+                value: round(agg.distance_left_feet, 1),
+                unit: 'feet',
                 sample_n: agg.attempts,
                 source: 'golf_shots · approach finishes in band',
               },
@@ -588,44 +523,37 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
           }
         : undefined;
 
-    // The 175+ band is the one that pools a green-hunting shot with a par-5
-    // lay-up; the shorter bands are green-hunting either way, so the split is
-    // only worth the words where it changes the reading.
+    // The 175+ band pools par-4 approaches with much longer second shots on
+    // par 5s; the shorter bands don't, so the split is only worth the words here.
     const parMix = (v: Voice) => (agg.bucket === '175_plus_ft' ? (parMixSentence(agg.par_split, v) ?? '') : '');
 
     return {
       ...inBothVoices((v) => ({
         title: title(v),
         content:
-          reachSentence(v) + dialInSentence(v) + parMix(v) + penaltySentence + axisSentence(v) +
+          leftSentence(v) + reachSentence(v) + dialInSentence(v) + parMix(v) + penaltySentence + axisSentence(v) +
           staleDataSuffix(agg.last_round_date),
       })),
       // Descriptive diagnostic — severity is read off the StandingBar, not the verdict.
       priority: 'low',
       signature: `approach_miss:${agg.bucket}`,
       evidence: {
-        // Registry id kept for standing / signature continuity; `your_value` is
-        // the green-hit PERCENT, so the polarity is declared here and every
-        // consumer that would otherwise read the id's feet/lower_better config
-        // (tone, movement pill, diagnosis driver label) uses these fields.
+        // The registered metric, in its registered unit and direction.
         metric: this.metricId,
         metric_label: metricLabel,
-        unit: 'percent',
-        polarity: 'higher_better',
-        your_value: agg.green_hit_pct,
-        your_value_display: ghDisp,
-        // aggregate() returns null when the team's tour has no value, so this
-        // is always the approximate PGA Tour band figure.
-        comparison_value: tourGreenHit ?? 0,
-        comparison_label: 'PGA Tour (approx)',
+        unit: 'feet',
+        polarity: 'lower_better',
+        your_value: round(agg.distance_left_feet, 1),
+        your_value_display: leftDisp,
+        comparison_value: tourFeet,
+        comparison_label: tourName,
         comparison_source: cohortAnchorSource(agg.cohort_gender),
         sample_n: agg.attempts,
         window_days: 90,
         window_start: '',
         window_end: '',
-        // Measured, not a counterfactual projection (counterfactualComparable
-        // stays false, so the base keeps this value): green-hit gap × the
-        // player's own attempts per round × expected-strokes cost of a miss.
+        // Measured, not a counterfactual projection (counterfactualComparable stays false, so the base keeps this value):
+        // strokes lost per approach × the player's own approaches per round.
         strokes_impact: agg.strokes_impact,
         strokes_impact_method: 'sg_baseline',
         confidence: 0,
@@ -634,15 +562,15 @@ export class ApproachMissGenerator extends BaseGenerator<ApproachMissAggregate> 
           recency: 1.0,
           variance: 0.5,
         },
-        // Structured dial-in signal (feet, on-green only) for downstream
-        // composites. `your_value` above is the green-hit PERCENT (reach); the
-        // proximity-when-hit lives ONLY here so a rule never mistakes the
-        // percent for feet. Null when too few greens hit to read a proximity.
+        // On-green-only feet for downstream composites, apart from `your_value`, which is over all shots. Null when too few
+        // greens were hit to read one.
         detail: {
           proximity_when_hit_feet: agg.proximity_when_hit_feet,
           green_hit_pct: agg.green_hit_pct,
           green_hit_n: agg.green_hit_n,
           attempts: agg.attempts,
+          layups_left_out: agg.layups_left_out,
+          distance_left_se: agg.distance_left_se == null ? null : round(agg.distance_left_se, 3),
           green_hit_ci_low: round(agg.green_hit_ci.low, 1),
           green_hit_ci_high: round(agg.green_hit_ci.high, 1),
           strokes_impact_inputs: agg.impact,

@@ -377,10 +377,9 @@
     },
     {
       "id": "ACT-P008-SAVE-SCORING",
-      "label": "Save scoring and format (coach)",
+      "label": "Save team defaults (coach)",
       "component": "src/clubhouse/screens/settings/Team.tsx#ScoringCard",
-      "handler": "save.run (useSaveAction settings.saveScoring)",
-      "useAction": "settings.saveScoring",
+      "handler": "scoring.pick (useInstantSave settings.scoring)",
       "service": "src/clubhouse/screens/settings/writes.ts#saveScoring",
       "data": [
         "golf_team_settings"
@@ -448,7 +447,10 @@
       "useAction": "settings.leaveTeam",
       "service": "src/clubhouse/screens/settings/writes.ts#leaveTeam",
       "data": [
-        "golf_team_members"
+        "golf_team_members",
+        "golf_rounds",
+        "golf_team_coach_staff",
+        "notifications"
       ],
       "bridge": {
         "confirm": 81102,

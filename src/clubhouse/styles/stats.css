@@ -3720,7 +3720,7 @@
     color: var(--ch-text-primary);
   }
   .ch-stm .ch-stm-chart__t {
-    stroke: var(--ch-workspace);
+    stroke: var(--ch-chart-knockout);
   }
   .ch-stm .ch-stm-leg.is-total {
     border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
@@ -4244,7 +4244,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   }
   .ch-stm.is-team .ch-stm-line .ch-line__dot {
     r: 4px;
-    stroke: var(--ch-workspace);
+    stroke: var(--ch-chart-knockout);
     stroke-width: 2;
   }
   /* The hold (one round day, and the skeleton) is the plot's own box: the same bleed past the trend's inset. */
@@ -6469,8 +6469,9 @@ html[data-fw-theme='dark'] .ch-st .ch-sgt {
 }
 
 /* Micro motion on the stats zones: lengths glide to their new value when the window, the filter or a focus area changes, on
-   transform or translate (the mix and the fairway strip on flex-grow), and a row lifts a little under the pointer. Tokens only,
-   so Animations off and reduced motion make them instant. The strokes-gained leg bars are sized inline and do not glide. */
+   transform or translate, and a row lifts a little under the pointer. Tokens only, so Animations off and reduced motion make
+   them instant. The mix and the fairway strip are sized by flex-grow, which would re-lay the row out on every frame, so they
+   take their new shares at once (ALL-C21), as the strokes-gained leg bars do. */
 .ch-st[data-canopy] .ch-ztrack__fill,
 .ch-st[data-canopy] .ch-zfn .r > div i,
 .ch-st[data-canopy] .ch-dv__done {
@@ -6479,11 +6480,6 @@ html[data-fw-theme='dark'] .ch-st .ch-sgt {
 .ch-st[data-canopy] .ch-ztrack__tick,
 .ch-st[data-canopy] .ch-dv__dot {
   transition: translate var(--ch-dur-base) var(--ch-ease);
-}
-.ch-st[data-canopy] .ch-zfw > div {
-  transition:
-    flex-grow var(--ch-dur-base) var(--ch-ease),
-    filter var(--ch-dur-quick) var(--ch-ease);
 }
 .ch-st[data-canopy] .ch-lb__r,
 .ch-st[data-canopy] .ch-zrow {
@@ -6918,7 +6914,7 @@ html[data-fw-theme='dark'] .ch-st .ch-sgt {
 html[data-fw-theme='dark'] .ch-sv-mix .is-birdie,
 html[data-fw-theme='dark'] .ch-sv-mix .is-bogey,
 html[data-fw-theme='dark'] .ch-sv-mix .is-double {
-  --ch-sv-mix-ink: var(--ch-bg-page);
+  --ch-sv-mix-ink: var(--ch-chart-knockout);
 }
 .ch-sv-mix-bar {
   display: flex;

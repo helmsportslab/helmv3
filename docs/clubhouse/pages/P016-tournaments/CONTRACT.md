@@ -111,6 +111,9 @@ no rounds to link, and so on) are its lane's rows.
 | 160423 | CH-16390 | `PLAYER_NO_TOURNAMENTS_IN_THE_SEASON` | Player: no tournaments in the season (the read worked) |
 | 160424 | CH-16391 | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | Player event: the event has no rounds yet |
 | 160425 | CH-16392 | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | Player event: the coach has shared nothing |
+| 160427 | CH-16383 | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | Lineup builder: a save was refused because the event changed since the page was read |
+| 160428 | CH-16384 | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
+| 160429 | CH-16385 | `LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS` | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) |
 | 160480 | CH-16380 | `IMPORT_RESULTS_NONE_OF_OUR_PLAYERS_ARE` | Import results: none of our players are in the file, or the file has team scores only |
 | 160481 | CH-16381 | `ENTER_HOLES_NO_GRID_FOR_THE_ROUND` | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) |
 | 160482 | CH-16382 | `LINEUP_BUILDER_THE_LINEUPS_LOCK_TIME_HAS` | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) |
@@ -158,7 +161,7 @@ flags and its lane's rows.
 | 160614 | CH-16051 | `CANCEL_TOURNAMENT_CONFIRMED_ON_THE_DESK` | Cancel tournament confirmed on the desk (CH-16551) |
 | 160615 | CH-16052 | `RESTORE_TOURNAMENT_ON_THE_DESK` | Restore tournament on the desk |
 | 160616 | CH-16053 | `STOP_TRACKING_REFUSED_THE_RESULTS_ARE_OFFICIAL` | Stop tracking refused: the results are official |
-| 160617 | CH-16253 | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5) |
+| 160617 | CH-16253 | `HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED` | The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`) |
 | 160618 | CH-16038 | `LINK_ROUNDS_LINKING_A_GOLFHELM_ROUND_TO` | Link rounds: linking a GolfHelm round to an event round fails or is refused |
 | 160619 | CH-16039 | `LINK_ROUNDS_NOT_A_TOURNAMENT_ROUND_FAILS` | Link rounds: "Not a tournament round" fails |
 | 160620 | CH-16060 | `EDIT_EVENT_THE_SAVE_IS_REFUSED` | Edit event: the save is refused (stale, a round with scores, an out-of-order round, not a coach) |
@@ -180,6 +183,7 @@ flags and its lane's rows.
 | 160636 | CH-16024 | `EVENT_DESK_SAVING_THE_FIELD_TYPED_BY` | Event desk: saving the field typed by hand fails or is refused (the results are official, more round totals than rounds, a team row that isn’t the event’s) |
 | 160637 | CH-16073 | `LIVE_ROUND_SWAPPING_A_PLAYER_AFTER_THE` | Live round: swapping a player after the lineup locked fails or is refused (the round has started, the player isn’t in its lineup or already is, substitutions off) |
 | 160638 | CH-16074 | `EVENT_DESK_MARKING_THE_RESULTS_OFFICIAL_OR` | Event desk: marking the results official, or reopening them, fails or is refused (a round that counts isn’t final, no reason given) |
+| 160639 | CH-16040 | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
 | 160680 | CH-16080 | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |
 | 160681 | CH-16081 | `ENTER_HOLES_SAVING_THE_GRID_FAILS_OR` | Enter holes: saving the grid fails or is refused |
 | 160682 | CH-16082 | `EXPORT_RESULTS_FAILS_THE_BROWSER_REFUSED_THE` | Export results fails: the browser refused the file (launch readiness F-02) |
@@ -201,7 +205,7 @@ whole of it today; the live round's outbox (5L.8.5) adds its own.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -235,12 +239,12 @@ the hole grid, the lineup); they are catalogued with their codes.
 
 Status: DEFINED
 
-The event desk tells the coach when the host's published number differs from our
-scorecard (CH-16920): shown with both numbers, never silently picked (D-82).
+The desk's note that the host's number differs from our scorecard (CH-16920) was
+retired on 2026-12-23: the app holds no host numbers. The desk, Home and the
+player's event link to the official results instead.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 161001 | CH-16920 | `EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS` | Event desk: the host's published number differs from our scorecard (`officialTotal` set and unequal) |
 | 161002 | CH-16665 | `A_ROUNDS_SHARING_WAS_CHANGED_30_TIMES` | A round's sharing was changed 30 times (slice 2) |
 
 ## 11 — Destructive
@@ -336,6 +340,7 @@ lanes whose Counting chip flipped and the team line's "n of m counting in", and 
 | 161605 | CH-16686 | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
 | 161606 | CH-16687 | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | The line under the course on either card (home-02) |
+| 161608 | CH-16689 | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
 11604 CH-1604, 11605 CH-1605, 11606 CH-1606, 11607 CH-1607, 11608 CH-1608,

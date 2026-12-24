@@ -171,6 +171,13 @@ describe('formatting', () => {
     expect(whenFigure('2026-10-14T19:30:00Z', NOW, TZ)).toEqual({ figure: '3:30', unit: 'PM' });
     expect(whenFigure('2026-10-16T12:42:00Z', NOW, TZ)).toEqual({ figure: 'Fri' });
   });
+  it('on a 24-hour clock every time in the menu is in 24 hours (settings-33)', () => {
+    expect(whenFigure('2026-10-14T19:30:00Z', NOW, TZ, '24')).toEqual({ figure: '15:30' });
+    expect(menuUpNext('coach', { nextEvent: PRACTICE }, NOW, TZ, '24').when).toBe('15:30 – 17:00');
+    expect(tileOf(menuTiles('coach', coachItems, SHELL, NO_BADGES, { nextEvent: PRACTICE }, NOW, '24'), 'calendar').figure).toBe('15:30');
+    const e = { ...PRACTICE, teeTime: 'Fri · 8:42 AM tee time', tripFirstLeg: 'Bus leaves 6:15 AM' };
+    expect(menuUpNext('player', { nextEvent: e }, NOW, TZ, '24')).toMatchObject({ when: 'Fri · 08:42 tee time', where: 'Bus leaves 06:15' });
+  });
   it('the button dot', () => {
     expect(menuWaiting([], { visible: [], folded: [] })).toBe(false);
     expect(menuWaiting([], { visible: [{ id: 'm', label: 'M', href: '/', name: 'M', trail: { kind: 'when', text: 'Today' } }], folded: [] })).toBe(false);
@@ -184,9 +191,11 @@ describe('the menu reads (PLACEMENT.md step 4)', () => {
     expect(menuUpNext('coach', { loading: true, nextEvent: PRACTICE }, NOW, TZ).title).toBe('Short-game block');
   });
 
-  it('an average of older rounds says when the last one was, never this month', () => {
-    const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 74.1, toPar: 2.1, lastOn: '2026-10-05' } }, NOW);
-    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '74.1', line: 'Last round Oct 5' });
+  it('an average of older rounds says which rounds and up to when, never this month and never one round’s score (RND-C37)', () => {
+    const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 74.1, toPar: 2.1, lastOn: '2026-10-05', rounds: 10 } }, NOW);
+    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '74.1', line: 'Last 10 rounds, to Oct 5' });
+    const one = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 74, toPar: 2, lastOn: '2026-10-05', rounds: 1 } }, NOW);
+    expect(tileOf(one, 'stats')).toMatchObject({ line: 'Last round Oct 5' });
   });
 
   it('an average with no par read says the average alone', () => {

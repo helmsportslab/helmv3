@@ -2187,7 +2187,7 @@
     font-weight:600;
   }
   .ch-hm-tl__rail i {
-    box-shadow:0 0 0 3px var(--ch-workspace);
+    box-shadow:0 0 0 3px var(--ch-chart-knockout);
   }
   .ch-hm-score b {
     font-size: calc(20 * var(--ch-type-k));
@@ -2451,7 +2451,7 @@
     box-shadow: none;
   }
   :is(.ch-hm--player, .ch-hm--coach) .ch-ph-chart__dot {
-    fill: var(--ch-workspace);
+    fill: var(--ch-chart-knockout);
   }
   :is(.ch-hm--player, .ch-hm--coach) .ch-ph-chart__dot.is-under {
     fill: var(--ch-score-under);
@@ -2489,7 +2489,7 @@
     font-variation-settings: normal;
   }
   :is(.ch-hm--player, .ch-hm--coach) .ch-ph-viz--avg i.is-now {
-    box-shadow: 0 0 0 2px var(--ch-workspace);
+    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
   }
   /* The reading follows the figure row's hairline, so it drops its own dashed rule. */
   :is(.ch-hm--player, .ch-hm--coach) .ch-ph-game.is-phone .ch-ph-note {
@@ -2564,7 +2564,7 @@ html[data-fw-theme='dark'] .ch-cd b {
   color: var(--ch-on-green-ink);
 }
 html[data-fw-theme='dark'] .ch-ph-chart__dot {
-  fill: var(--ch-workspace);
+  fill: var(--ch-chart-knockout);
 }
 html[data-fw-theme='dark'] .ch-ph-chart__dot.is-under {
   fill: var(--ch-score-under);
@@ -2588,7 +2588,7 @@ html[data-fw-theme='dark'] .ch-ph-legs-sec.is-phone .ch-ph-leg + .ch-ph-leg {
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   html[data-fw-theme='dark'] .ch-hm-tl__rail i {
-    box-shadow: 0 0 0 3px var(--ch-workspace);
+    box-shadow: 0 0 0 3px var(--ch-chart-knockout);
   }
   html[data-fw-theme='dark'] .ch-hm-tl__rail i.is-qualifier,
   html[data-fw-theme='dark'] .ch-hm-tl__rail i.is-tournament {
@@ -2625,7 +2625,7 @@ html[data-fw-theme='dark'] .ch-ph-legs-sec.is-phone .ch-ph-leg + .ch-ph-leg {
   }
   html[data-fw-theme='dark'] .ch-hm-form__svg circle {
     fill: var(--ch-green-500);
-    stroke: var(--ch-workspace);
+    stroke: var(--ch-chart-knockout);
   }
   html[data-fw-theme='dark'] .ch-hm-delta em,
 html[data-fw-theme='dark'] .ch-hm-form__figs em,
@@ -3995,7 +3995,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   min-height: 44px;
   padding: 0 var(--ch-space-5);
   border: 0;
-  border-radius: var(--ch-radius-md);
+  border-radius: var(--ch-radius-full);
   background: var(--ch-on-dark-control-bg);
   box-shadow: var(--ch-on-dark-control-shadow);
   font: var(--ch-type-callout);
@@ -4191,9 +4191,12 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 }
 .ch-ph-ask__accept .ch-hm-accept {
   padding: 0 var(--ch-space-4);
-  background: var(--ch-green-fill-700);
-  box-shadow: var(--ch-drop-green-1);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  box-shadow: none;
+  color: var(--ch-action-ink);
+}
+.ch-ph-ask__accept .ch-hm-accept[data-ch-pressed] {
+  background: var(--ch-action-press);
 }
 .ch-ph-ask__accept .ch-hm-accept.is-done {
   padding: 0;
@@ -4553,6 +4556,11 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
 }
+.ch-h-plan__names {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-h-plan__strip {
   display: flex;
   flex: 1;
@@ -4650,7 +4658,7 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 
 /* The phone head: date over greeting, the brief as a line under it. No card, no hero. */
 .ch-hm--board {
-  background: var(--ch-bg-page);
+  background: transparent;
 }
 .ch-h-bhead {
   display: flex;
@@ -4838,6 +4846,13 @@ button.ch-h-tile__go {
   opacity: 1;
   outline: var(--ch-hairline-w) dashed var(--ch-on-green-3);
   outline-offset: calc(var(--ch-hairline-w) * -1);
+}
+/* How many more are invited than the faces show. */
+.ch-h-up__more {
+  align-self: center;
+  margin-inline-start: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink);
 }
 .ch-h-up__going {
   font: var(--ch-type-17);
@@ -5124,6 +5139,16 @@ button.ch-h-tile__go {
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
 }
+/* A day's own link covers its letter and dots, over the card's. */
+.ch-h-wk > li {
+  position: relative;
+}
+.ch-h-tile.is-pressable .ch-h-wk a.ch-h-wk__go:not(.ch-h-tile__go) {
+  position: absolute;
+  inset: calc(var(--ch-space-1) * -1) 0;
+  z-index: 1;
+  border-radius: var(--ch-radius-sm);
+}
 .ch-h-wk > li > span:first-child {
   display: grid;
   place-items: center;
@@ -5308,21 +5333,17 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
 }
 .ch-h-sk.is-count {
   inline-size: calc(150 * var(--ch-type-k));
-  block-size: calc(56 * var(--ch-type-k));
+  block-size: calc(64 * var(--ch-type-k));
 }
 .ch-h-bskel .ch-h-sk.is-count {
-  block-size: calc(64 * var(--ch-type-k));
+  block-size: calc(53 * var(--ch-type-k));
 }
 .ch-h-sk.is-title {
   inline-size: calc(220 * var(--ch-type-k));
-  block-size: calc(26 * var(--ch-type-k));
+  block-size: calc(28 * var(--ch-type-k));
 }
 .ch-h-sk.is-when {
   inline-size: calc(130 * var(--ch-type-k));
-  block-size: calc(22 * var(--ch-type-k));
-}
-.ch-h-sk.is-chip {
-  inline-size: calc(90 * var(--ch-type-k));
   block-size: calc(22 * var(--ch-type-k));
 }
 .ch-h-sk.is-foot {
@@ -5334,6 +5355,38 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   block-size: calc(44 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
 }
-.ch-h-bskel .ch-h-bhead {
-  gap: var(--ch-space-2);
+/* On a phone the foot is two lines, who is going over the key, as loaded. */
+.ch-h-bskel .ch-h-up.is-skeleton .ch-h-up__f {
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* The phone head in waiting: each bar centred in a box as tall as its loaded line, so the words land where the bars were. */
+.ch-h-skl {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-1);
+}
+.ch-h-skl.is-date {
+  block-size: calc(20 * var(--ch-type-k));
+}
+.ch-h-skl.is-greet {
+  block-size: calc(41 * var(--ch-type-k));
+}
+.ch-h-skl.is-brief {
+  block-size: calc(44 * var(--ch-type-k));
+  margin-block-start: var(--ch-space-1);
+}
+.ch-h-skl.is-keys {
+  margin-block-start: var(--ch-space-4);
+}
+/* The Live card keeps its place in the page with nobody live; empty, it takes no gap and no margin above Up next. */
+.ch-h-live:empty {
+  display: none;
+}
+
+/* RD-011: the named figures (averages, plan times) take the number ink. An outline plan keeps its quieter ink. */
+.ch-h-avg .ch-num,
+.ch-h-plan__head:not(.is-outline) .ch-h-plan__time {
+  color: var(--ch-number-ink);
 }

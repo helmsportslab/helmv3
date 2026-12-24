@@ -31,7 +31,7 @@ export function useSafetySheets(api: ChMessagesApi) {
   const s = api.safety;
   const nameOf = (userId: string) => personOf(api, userId)?.name ?? FORMER_MEMBER;
   /** Whether a message offers Report, Block or Remove: someone else's, sent, not removed, and the database is ready. */
-  const offers = (m: ChMsg) => !!s?.available && !m.mine && !m.deleted && !m.failed && !m.pending;
+  const offers = (m: ChMsg) => !!s?.available && !m.mine && !m.deleted && !m.failed && !m.pending && !m.covered;
   return {
     offers,
     canRemove: !!s?.canRemove,
@@ -135,6 +135,8 @@ export function ReportSheet({ api, message, onClose, onSent }: { api: ChMessages
 export function BlockSheet({ api, who, onClose }: { api: ChMessagesApi; who: Who | null; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const first = who ? firstName(who.name) : '';
+  // A coach's Team Channel post can hold a tee time, so it is covered rather than hidden (safety.ts).
+  const coach = !!who && personOf(api, who.userId)?.role === 'coach';
   return (
     <ActionSheet
       open={who != null}
@@ -142,7 +144,7 @@ export function BlockSheet({ api, who, onClose }: { api: ChMessagesApi; who: Who
       busy={busy}
       code="CH-7507"
       title={`Block ${first}?`}
-      message={`You won’t see ${first}’s messages in any conversation, and ${first} can’t start a new conversation with you. ${first} isn’t told. Unblock anytime in Settings › Account.`}
+      message={`You won’t see ${first}’s messages in any conversation${coach ? ', except Team Channel posts: those stay, covered until you tap them' : ''}. ${first} can’t start a new conversation with you. ${first} isn’t told. Unblock anytime in Settings › Account.`}
       actions={[
         {
           label: `Block ${first}`,

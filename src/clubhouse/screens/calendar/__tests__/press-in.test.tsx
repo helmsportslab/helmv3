@@ -64,7 +64,7 @@ function phone(role: 'coach' | 'player' = 'coach') {
     <LazyMotion features={domAnimation}>
       <CalendarPhone
         data={data(role, events)} events={events} people={new Map()} now={{ date: '2026-10-14', hour: 8 }} anchor="2026-10-14" view="day"
-        flagged={new Set()} selId={null} notices={null} onView={() => {}} onStep={() => {}} onOpen={() => {}} onNew={() => {}} onSubscribe={() => {}}
+        flagged={new Set()} selId={null} notices={null} onView={() => {}} onStep={() => false} onOpen={() => {}} onNew={() => {}} onSubscribe={() => {}}
         onMove={role === 'coach' ? vi.fn() : undefined}
       />
     </LazyMotion>,

@@ -34,6 +34,11 @@ export function progressOf(rows: readonly LiveHoleRow[]): { holes: Array<ChTourH
   };
 }
 
+/** Players with no total for the round yet: finishing it closes their cards. A withdrawal or DQ is already settled. */
+export function stillOut(lanes: readonly ChTourLivePlayer[], event: Pick<ChTourEvent, 'playerRounds'>, roundNumber: number): ChTourLivePlayer[] {
+  return lanes.filter((l) => l.status === 'ok' && event.playerRounds.find((p) => p.roundNumber === roundNumber && p.playerId === l.playerId)?.total == null);
+}
+
 /** Maps the engine's round onto the snapshot's team shape, with how many counting scores are still to come while live. */
 function teamOf(r: ChTourTeamRound, counting: number): TeamRoundResult {
   return {
@@ -64,20 +69,24 @@ function countOf(role: ChTourLivePlayer['role'], playerId: string, team: ChTourT
 export function buildLive(event: ChTourEvent, round: ChTourRound, holes: ReadonlyMap<string, readonly LiveHoleRow[]> = new Map()): LiveBuild {
   const format = formatOf(event.format.kind, event.format.players, event.format.counting, event.format.holes);
   const rows = event.playerRounds.filter((p) => p.roundNumber === round.number && p.role !== 'alternate');
+  // An individual event has no team: a spot an older save filled is one more player, for themselves.
+  const solo = event.format.kind === 'individual';
+  const roleOf = (role: string) => (solo ? 'individual' : (role as 'lineup' | 'individual'));
   const field = rows.length
-    ? rows.map((p) => ({ playerId: p.playerId, role: p.role as 'lineup' | 'individual', slot: p.slot, row: p }))
-    : event.entries.filter((e) => e.role !== 'alternate').map((e) => ({ playerId: e.playerId, role: e.role as 'lineup' | 'individual', slot: e.slot, row: null }));
+    ? rows.map((p) => ({ playerId: p.playerId, role: roleOf(p.role), slot: p.slot, row: p }))
+    : event.entries.filter((e) => e.role !== 'alternate').map((e) => ({ playerId: e.playerId, role: roleOf(e.role), slot: e.slot, row: null }));
 
   const progress = field.map((f) => {
     const p = f.row;
-    // A linked round's holes are drawn whether or not it is finished; it is "live" only while it has no total.
+    // A linked round's holes are drawn whether or not it is finished; it is "live" only while it has no total. A round of
+    // another length (`wrongHoles`) has no total either, but it is over and can't count here (the player still owes this round a score).
     const prog = p?.roundId ? progressOf(holes.get(p.roundId) ?? []) : null;
-    const live = prog && p?.total == null && prog.thru > 0 && prog.toPar != null ? { thru: prog.thru, toPar: prog.toPar } : null;
+    const live = prog && p?.total == null && p?.wrongHoles == null && prog.thru > 0 && prog.toPar != null ? { thru: prog.thru, toPar: prog.toPar } : null;
     return { f, prog, live };
   });
 
   const scores: ChTourPlayerScore[] = progress.map(({ f, live }) => ({ playerId: f.playerId, role: f.role, slot: f.slot, total: f.row?.total ?? null, status: f.row?.status ?? 'ok', live }));
-  const result = scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par) : null;
+  const result = scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par, round.status !== 'final' && round.status !== 'official') : null;
 
   const lanes: ChTourLivePlayer[] = progress.map(({ f, prog, live }) => {
     const p = f.row;
@@ -89,13 +98,14 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
       teeAt: round.firstTeeAt,
       startHole: 1,
       holes: prog?.holes ?? [],
-      thru: finished ? format.holes : (live?.thru ?? null),
+      thru: finished ? format.holes : (prog && prog.thru > 0 && p?.wrongHoles == null ? prog.thru : null),
       toPar: finished ? (p?.toPar ?? null) : (live?.toPar ?? null),
       status: p?.status ?? 'ok',
       card: 'none',
       count: countOf(f.role, f.playerId, result),
       lastPostAt: null,
       projection: null,
+      ...(p?.wrongHoles != null ? { wrongHoles: p.wrongHoles } : {}),
     };
   });
   // The lineup in spot order, then individuals by name order of arrival.

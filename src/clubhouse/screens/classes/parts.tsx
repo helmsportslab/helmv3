@@ -33,11 +33,11 @@ import { Spinner } from '../../ui/Spinner';
 import { PresenceRow } from '../../ui/ListPresence';
 import { plural } from '../../lib/plural';
 
-/** "3 credits · 5 classes". */
+/** "3 credits · 5 classes". The credits are a total only when every class has them: a sum of some reads as the player's load. */
 export function termFigures(classes: readonly ChClass[]): { credits: number; count: number; text: string } {
   const credits = classes.reduce((s, c) => s + (c.credits ?? 0), 0);
   const count = classes.length;
-  const text = [credits ? `${plural(credits, 'credit')}` : null, `${plural(count, 'class', 'classes')}`].filter(Boolean).join(' · ');
+  const text = [classes.every((c) => !!c.credits) && credits ? `${plural(credits, 'credit')}` : null, `${plural(count, 'class', 'classes')}`].filter(Boolean).join(' · ');
   return { credits, count, text };
 }
 
@@ -162,29 +162,25 @@ export function ClassCard({
   );
 }
 
+/** Who sees a class: its player and the coaches (golf_events_select_team since 20261031142000). One sentence, wherever it is said. */
+export const WHO_SEES_CLASSES = 'Your coaches can see your classes, when they meet and where. Your teammates can’t.';
+
 /** What the coach can and can't see. The board says "busy time only"; the read policy lets an active coach read the class row itself. */
-export function CoachNote({ aware = false }: { aware?: boolean }) {
+export function CoachNote() {
   return (
     <section className="ch-cl-card2 ch-cl-note">
       <Icon icon={Eye} size={16} />
       <div>
         <b>What your coach sees</b>
-        {/* With class status on the panel above says what coaches see; this says where your classes also show. Your classes, with their times
-            and rooms, are on the team calendar, which your coaches and teammates can read (calendar-sync.ts, golf_events_select_team). */}
-        <span>
-          {aware
-            ? 'Your coach can see your classes, when they meet and where, so practice and travel are planned around them. They are on the team calendar, which your teammates can see too.'
-            : 'Your coach can see your classes, when they meet and where, so practice and travel are planned around them. Your teammates don’t see them.'}
-        </span>
+        <span>{WHO_SEES_CLASSES} Practice and travel are planned around them.</span>
       </div>
     </section>
   );
 }
 
 /**
- * The calendar sync's state, only when there is something to say. A failed sync
- * is remembered for this visit only (no column holds it), so there is no
- * "synced 2 minutes ago". CH-12403: while a sync runs the header says so.
+ * The calendar sync's state, only when there is something to say. No column holds
+ * when a sync last ran, so there is no "synced 2 minutes ago". CH-12403: while a sync runs the header says so.
  */
 export function SyncStatus({ failed, syncing, onRetry }: { failed: number; syncing: boolean; onRetry: () => void }) {
   if (syncing) {

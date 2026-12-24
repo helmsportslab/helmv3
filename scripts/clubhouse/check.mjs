@@ -70,8 +70,8 @@ export function offToneDeclarations(selector, body) {
   return out;
 }
 const RED_ALLOWED_CONTEXT = /flag|pin|danger|error|invalid|penalty|destructive|fail/i;
-/** v2 motion (D-64): press, quick, base, release, reveal, in seconds. */
-const ALLOWED_DURATIONS_S = new Set(['0', '0.11', '.11', '0.18', '.18', '0.26', '.26', '0.28', '.28', '0.52', '.52']);
+/** Motion (D-64): the five values, marks and the fade, in seconds. */
+const ALLOWED_DURATIONS_S = new Set(['0', '0.18', '.18', '0.3', '.3', '0.36', '.36', '0.525', '.525', '0.6', '.6', '0.75', '.75']);
 const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
 /**
  * CONS-35: a z-index is a ladder step (tokens.css --ch-z-*), a step plus or minus 1 to 5, or a local -1 to 5 inside
@@ -168,6 +168,9 @@ export function checkSource(file, raw) {
   // rise to their value as it opens. That file alone; every other surface keeps the ban.
   // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
   // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
+  // A named exception (Nick's pick of 17 Dec 2026, docs/clubhouse/team-hub/MOTION.md; lib/motion.ts CH_HUB_SLIPS): the Team Hub
+  // board's figures count on the hub's first view in a session, through useHubCountUp's slips argument, drawn by
+  // HubFigure. That file alone, as for CH_HUB_NEXT; every other surface keeps the ban.
   // A named exception (owner's choice 2026-12-13, signed off 2026-12-14, docs/clubhouse/team-stats-ledger/MOTION.md;
   // lib/motion.ts CH_STATS_LEDGER): the team Strokes ledger's figures count on its first view. LedgerHero and PillarWidget alone.
   if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');

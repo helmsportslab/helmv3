@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChCoachQueue, ChHomeDay, ChLatestRound } from '../../../data/home';
 import type { ChScoringPoint } from '../../../data/player-home';
-import { DOT_MAX, coachQueueTile, commonPar, playerScoring, queueDots, roundsTile, weekDots, weekIsEmpty, weekLine } from '../board-model';
+import { DOT_MAX, coachQueueTile, commonPar, playerScoring, queueDots, roundsTile, scoreNote, weekDots, weekIsEmpty, weekLine } from '../board-model';
 
 /** RD-002: the Tile board's derived copy, pure, so it is tested without a render. */
 
@@ -110,6 +110,18 @@ describe('board-model: Waiting on you', () => {
     const none = coachQueueTile({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null });
     expect(none).toMatchObject({ total: 0, partial: false, failed: true });
   });
+
+  it('QUAL-C13: an ended qualifier is an item of its own, "Close Fall Qualifier", opening its page', () => {
+    const m = coachQueueTile({ ...QUEUE, endedQualifiers: [{ id: '4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a01', name: 'Fall Qualifier' }, { id: '4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a02', name: 'Pinehurst No. 2' }] });
+    expect(m.total).toBe(9);
+    expect(m.kinds.filter((k) => k.text.startsWith('Close ')).map((k) => [k.text, k.count, k.href])).toEqual([
+      ['Close Fall Qualifier', 1, '/golf/dashboard/qualifiers/4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a01'],
+      ['Close Pinehurst No. 2', 1, '/golf/dashboard/qualifiers/4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a02'],
+    ]);
+    expect(new Set(m.kinds.map((k) => k.key)).size).toBe(m.kinds.length);
+    expect(coachQueueTile({ ...QUEUE, endedQualifiers: null })).toMatchObject({ total: 7, partial: true, failed: false });
+    expect(coachQueueTile({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null, endedQualifiers: null })).toMatchObject({ failed: true });
+  });
 });
 
 describe('board-model: Recent rounds', () => {
@@ -120,22 +132,30 @@ describe('board-model: Recent rounds', () => {
     const m = roundsTile(rounds(5));
     expect(m.newest!.id).toBe('r1');
     expect(m.compact.map((r) => r.id)).toEqual(['r2', 'r3']);
-    expect(m.more).toBe(2);
+    expect(m.dayTotal).toBeNull();
   });
 
   it('roundsTile with fewer rounds draws what there is, and says nothing more', () => {
-    expect(roundsTile(rounds(2))).toMatchObject({ compact: [{ id: 'r2' }], more: 0 });
-    expect(roundsTile(rounds(1))).toMatchObject({ compact: [], more: 0 });
-    expect(roundsTile([])).toEqual({ newest: null, compact: [], more: 0 });
+    expect(roundsTile(rounds(2))).toMatchObject({ compact: [{ id: 'r2' }], dayTotal: null });
+    expect(roundsTile(rounds(1))).toMatchObject({ compact: [], dayTotal: null });
+    expect(roundsTile([])).toEqual({ newest: null, compact: [], dayTotal: null });
   });
 
-  it('roundsTile says "more" from the week’s own count when the page holds fewer rounds than the week has', () => {
-    // 14 this week, 3 drawn: 11 more, though the page holds only 5.
-    expect(roundsTile(rounds(5), 14).more).toBe(11);
-    // Holding more than the week says: the held rounds are what is left.
-    expect(roundsTile(rounds(9), 4).more).toBe(6);
-    expect(roundsTile(rounds(2), 3).more).toBe(0);
-    expect(roundsTile(rounds(2), null).more).toBe(0);
+  it('roundsTile counts the newest day’s rounds only when the rows leave some of them out', () => {
+    const on = (n: number, date: string) => ({ ...round(n), date });
+    const day = '2026-12-01';
+    expect(roundsTile([on(1, day), on(2, day), on(3, day)], { date: day, count: 14 }).dayTotal).toBe('14 on Tue, Dec 1');
+    // All three of the day's rounds are drawn: nothing more to say.
+    expect(roundsTile([on(1, day), on(2, day), on(3, day)], { date: day, count: 3 }).dayTotal).toBeNull();
+    // Two that day and one from the day before: every round of the newest day is on the card.
+    expect(roundsTile([on(1, day), on(2, day), on(3, '2026-11-30')], { date: day, count: 2 }).dayTotal).toBeNull();
+  });
+
+  it('scoreNote says how many holes a nine rests on, and nothing about par where there is none', () => {
+    expect(scoreNote({ toPar: 8, holesPlayed: 9 })).toBe('9 holes, 8 over');
+    expect(scoreNote({ toPar: null, holesPlayed: 9 })).toBe('9 holes');
+    expect(scoreNote({ toPar: 2 })).toBe('2 over');
+    expect(scoreNote({ toPar: null })).toBeNull();
   });
 });
 

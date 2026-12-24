@@ -5,6 +5,7 @@ import { getGolfSessionProfile } from '@/lib/auth/session';
 import { isUuid } from '@/lib/utils/uuid';
 import { loadQualifierDetail, loadQualifierForm, loadQualifierList, loadQualifierSelection } from '../data/qualifiers';
 import { loadLiveRounds } from '../data/live-rounds';
+import { loadQualifierUnsent } from '../data/qualifier-unsent';
 import { isOwnRoundOn, qualifierLiveLines } from '../screens/qualifiers/on-course';
 import { seenCookie } from '../screens/qualifiers/board-v2/seen-hint';
 import type { QualifiersList } from '../screens/qualifiers/QualifiersList';
@@ -88,20 +89,25 @@ export async function ClubhouseQualifiersRoute({ view, id, screens }: { view: Ch
     return form ? <Form data={form} /> : <NotFound />;
   }
   // Who is on the course for this qualifier (4.7) is read beside the standings and never holds them up; it catches its own failure.
-  const [detail, liveNow] = await Promise.all([
+  // A coach also reads the rounds started for it and never sent in (RND-C19); that read catches its own failure too.
+  const [detail, liveNow, unsentRead] = await Promise.all([
     loadQualifierDetail({ role: team.role, teamId: team.teamId, playerId, qualifierId: id }),
     loadLiveRounds({ teamId: team.teamId, viewer: { role: team.role, playerId }, scope: { qualifierId: id } }),
+    team.role === 'coach' ? loadQualifierUnsent({ teamId: team.teamId, qualifierId: id }) : undefined,
   ]);
   if (!detail) return <NotFound id={id} />;
   // The standings, facts and squad are sent now; the courses and the scorecards follow as a promise the sections read in place (owner rule 6).
   const { secondary, ...core } = detail;
   const onCourse = { snapshot: liveNow, teamId: team.teamId, heldBack: team.role === 'player' && isOwnRoundOn(liveNow.lanes, playerId, id) };
+  // A player who withdrew is out of the standings, so a round they left open isn't one the coach waits for.
+  const out = new Set((core.board?.out ?? []).map((r) => r.playerId));
+  const unsent = unsentRead && unsentRead.filter((r) => !out.has(r.playerId));
   const Detail = screen(screens, 'detail');
   // Zones + Race (docs/clubhouse/qualifier-leaderboard) is the coach's phone board. A player's page is still today's (the design is the coach's).
   const boardV2 = team.role === 'coach';
   // What this device last saw of it (last-seen.ts): a returning coach's reload holds the replay's parts back until hydration.
   const seenHint = boardV2 ? ((await cookies()).get(seenCookie(id))?.value ?? null) : null;
-  return <Detail data={core} secondary={secondary} onCourse={onCourse} boardV2={boardV2} seenHint={seenHint} />;
+  return <Detail data={core} secondary={secondary} onCourse={onCourse} unsent={unsent} boardV2={boardV2} seenHint={seenHint} />;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

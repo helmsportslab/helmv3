@@ -1,16 +1,17 @@
 'use client';
 
+import { useChartWidth } from '../../../ui/charts/use-chart-width';
 import { Button } from '../../../ui/Button';
 
 import { Avatar } from '../../../ui/Avatar';
 import { Badge, type BadgeTone } from '../../../ui/Badge';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
+import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
 import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { stanceOf, type ChInsight } from '../../../data/coachhelm-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
@@ -150,11 +151,27 @@ export function FeatureCard({
   );
 }
 
-export function EarlyFeature({ lens, first, rounds, toGo }: { lens: FileLens; first: string; rounds: number | null; toGo: number | null }) {
-  const floor = 4;
-  const done = toGo == null ? 0 : Math.max(0, floor - toGo);
+/**
+ * The feature slot with no read to lead it (CH-C34). It says which of these is true: the rounds aren't in yet, they were but too few are
+ * recent, everything is read and nothing is open, or what there is isn't firm. The floor and the window are the engine's own.
+ */
+export function EarlyFeature({ lens, first, rounds, progress, held = false }: { lens: FileLens; first: string; rounds: number | null; progress: ChFileProgress | null; /** There are open reads, and none is firm. */ held?: boolean }) {
+  const state = held ? 'held' : noReadsState(progress, rounds);
+  const title = {
+    held: 'Nothing firm yet',
+    clear: 'No open reads',
+    resting: 'No new reads right now',
+    unknown: 'No open reads',
+    new: lens === 'coach' || !progress ? 'No reads yet' : `Your reads start after ${plural(progress.floor, 'full round')}`,
+  }[state];
+  const counting = progress && (state === 'new' || state === 'resting') ? progress : null;
+  const facts = [
+    rounds != null ? plural(rounds, 'round') : null,
+    !progress ? null : counting ? `Last ${progress.days} days` : `${progress.counted} in the last ${progress.days} days`,
+    state !== 'new' && progress?.lastRound ? `Last round ${progress.lastRound}` : null,
+  ].filter((f): f is string => !!f);
   return (
-    <section className="feat" data-ch="file-feature">
+    <section className="feat" data-ch="file-feature" data-ch-noreads={state}>
       {lens === 'coach' ? (
         <div className="feat__who">
           <span>
@@ -164,19 +181,24 @@ export function EarlyFeature({ lens, first, rounds, toGo }: { lens: FileLens; fi
       ) : (
         <div className="feat__k">CoachHelm</div>
       )}
-      <h3 className="feat__t">{lens === 'coach' ? 'No reads yet' : 'Your reads start after 4 full rounds'}</h3>
-      <div className="prog" role="img" aria-label={`${done} of ${floor} rounds that count`}>
-        {Array.from({ length: floor }, (_, i) => (
-          <i key={i} className={i < done ? 'on' : ''} />
-        ))}
-        <span>
-          {done} of {floor} rounds that count
-        </span>
-      </div>
-      <div className="feat__ev">
-        {rounds != null && <span>{rounds} rounds</span>}
-        <span>Last 90 days</span>
-      </div>
+      <h3 className="feat__t">{title}</h3>
+      {counting && (
+        <div className="prog" role="img" aria-label={`${counting.counted} of ${counting.floor} rounds that count`}>
+          {Array.from({ length: counting.floor }, (_, i) => (
+            <i key={i} className={i < counting.counted ? 'on' : ''} />
+          ))}
+          <span>
+            {counting.counted} of {counting.floor} rounds that count
+          </span>
+        </div>
+      )}
+      {facts.length > 0 && (
+        <div className="feat__ev">
+          {facts.map((f) => (
+            <span key={f}>{f}</span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -293,19 +315,23 @@ function Step({ on, label, date, next = false, tone }: { on: boolean; label: str
  * CH-07): a lower-is-better goal (three-putts) draws a falling figure as a rising line, as every other trend in the app does. The
  * word is the check-ins' mean against the baseline past its noise (`goalWord`), never one good round.
  */
+const GOAL_W = 320;
+const GOAL_H = 112;
+
 function GoalBlock({ goal }: { goal: NonNullable<ChFilePlan['goal']> }) {
-  const W = 320;
-  const H = 72;
+  // Drawn at the card's own width in real pixels, with every word outside the drawing (CH-C49): a fixed 320 by 72 stretched its
+  // labels and left them on the line.
+  const [box, W] = useChartWidth(GOAL_W, { min: 200, max: 720 });
+  const H = GOAL_H;
   const vals = [...goal.points.map((p) => p.value), ...(goal.target != null ? [goal.target] : [])];
   const lo = vals.length ? Math.min(...vals) : 0;
   const hi = vals.length ? Math.max(...vals) : 1;
   const pad = (hi - lo || 1) * 0.1;
   const x = (i: number) => (goal.points.length < 2 ? W / 2 : 6 + (i * (W - 12)) / (goal.points.length - 1));
-  const y = lineY([lo - pad, hi + pad], 8, H - 26, goal.lowerBetter);
+  const y = lineY([lo - pad, hi + pad], 8, H - 8, goal.lowerBetter);
   const chip = goal.word === 'Improved' ? 'gain' : goal.word === 'Worse' ? 'loss' : 'plain';
   const firstPoint = goal.points[0];
   const lastPoint = goal.points[goal.points.length - 1];
-  const goalAtStart = goal.target != null && firstPoint != null && lastPoint != null && Math.abs(y(firstPoint.value) - y(goal.target)) > Math.abs(y(lastPoint.value) - y(goal.target));
   return (
     <div className="goal">
       <div className="goal__t">
@@ -314,27 +340,31 @@ function GoalBlock({ goal }: { goal: NonNullable<ChFilePlan['goal']> }) {
       </div>
       {goal.word && <Badge tone={CHIP_TONE[chip] ?? 'neutral'}>{goal.word}</Badge>}
       {goal.points.length > 0 && (
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${goal.title}: ${goal.points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
+        <div className="goal__c" ref={box}>
           {goal.target != null && (
-            <>
-              <line x1="0" x2={W} y1={y(goal.target)} y2={y(goal.target)} className="gl" />
-              {/* The label takes the end of the goal line the trend is farther from, so it never sits on a round's dot. */}
-              <text x={goalAtStart ? 0 : W} y={y(goal.target) - 8} textAnchor={goalAtStart ? 'start' : 'end'} className="gt" data-ch-file-goal={goalAtStart ? 'start' : 'end'}>
-                Goal {goal.target}
-              </text>
-            </>
+            <span className="goal__k ch-num">
+              <i aria-hidden="true" />
+              Goal {goal.target}
+            </span>
           )}
-          <polyline points={goal.points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} className="pl" />
-          {goal.points.map((p, i) => (
-            <circle key={i} cx={x(i)} cy={y(p.value)} r={i === goal.points.length - 1 && goal.worse ? 4.5 : 3} className={i === goal.points.length - 1 && goal.worse ? 'pt hi' : 'pt'} />
-          ))}
-          <text x="0" y={H - 2} className="gd">
-            {goal.points[0]?.label}
-          </text>
-          <text x={W} y={H - 2} textAnchor="end" className="gd">
-            {goal.points[goal.points.length - 1]?.label}
-          </text>
-        </svg>
+          <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={`${goal.title}: ${goal.points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
+            {goal.target != null && <line x1="0" x2={W} y1={y(goal.target)} y2={y(goal.target)} className="gl" />}
+            <polyline points={goal.points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} className="pl" />
+            {goal.points.map((p, i) => (
+              <circle key={i} cx={x(i)} cy={y(p.value)} r={i === goal.points.length - 1 && goal.worse ? 4.5 : 3} className={i === goal.points.length - 1 && goal.worse ? 'pt hi' : 'pt'} />
+            ))}
+          </svg>
+          <div className="goal__d ch-num" aria-hidden="true">
+            <span>
+              {firstPoint?.label} · {firstPoint?.value}
+            </span>
+            {goal.points.length > 1 && (
+              <span>
+                {lastPoint?.label} · {lastPoint?.value}
+              </span>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -507,7 +537,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
   const gone = fa?.dismissed ?? {};
   const open = cards.reads.filter((d) => !gone[d.base.id]);
   const justGone = cards.reads.filter((d) => gone[d.base.id]);
-  const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
+  const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base, by: null as string | null | undefined })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
   const learning = mine ? open.filter((d) => d.base.learning) : (cards.learning ?? []);
   const firm = open.filter((d) => !d.base.learning);
   if (!mine && firm.length === 0)
@@ -530,9 +560,10 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
         }
       />
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
-        <p className="card__n ch-hf-none">No reads yet</p>
+        <p className="card__n ch-hf-none">No open reads</p>
       ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <div className="rows">
+          {cards.from && firm.length > 0 && <h5 className="ch-hf-from ch-num">{cards.from}</h5>}
           {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
           {mine &&
             dismissed.map((x) => (
@@ -542,6 +573,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
                 </span>
                 <span className="r__t">
                   <b className="ch-num">Dismissed: {x.title}</b>
+                  {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
                 </span>
                 <button data-ctl="CTL-P013-164"
                   type="button"
@@ -644,10 +676,10 @@ export function TrackCard({ track, first }: { track: ChFileTrack; first: string 
   const measured = track.rows.length > 0;
   return (
     <section className="card" aria-labelledby="ch-hf-track" data-ch-anchor="track">
-      <CardHead id="ch-hf-track" lock title={`Track record with ${first}`} meta="This season" />
+      <CardHead id="ch-hf-track" title={`${first}’s track record`} meta="This season" />
       {track.assigned === 0 ? (
         <div className="card__b">
-          <p className="cb-p">No focus assigned to {first} yet this season. Each one you assign lands here with how it went.</p>
+          <p className="cb-p">No focus assigned to {first} yet this season. Each one a coach assigns lands here with how it went.</p>
         </div>
       ) : (
         <div className="card__b">
@@ -663,6 +695,10 @@ export function TrackCard({ track, first }: { track: ChFileTrack; first: string 
             <div>
               <b>{measured ? track.noChange : '—'}</b>
               <span>No change</span>
+            </div>
+            <div>
+              <b>{measured ? track.worse : '—'}</b>
+              <span>Got worse</span>
             </div>
           </div>
           {!measured && <p className="cb-p">Not measured yet. {track.open} open.</p>}

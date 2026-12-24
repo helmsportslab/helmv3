@@ -501,6 +501,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10711,
+    "page": "P001",
+    "category": 7,
+    "item": 11,
+    "name": "A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR",
+    "chCode": "CH-1916",
+    "meaning": "A page's loading screen has stood for 4 seconds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -929,7 +940,7 @@
     "name": "THE_CONNECTION_DROPS",
     "chCode": "CH-1706",
     "meaning": "The connection drops",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1104,7 +1115,7 @@
     "item": 13,
     "name": "ON_A_DESKTOP_A_HEAD_COACH_ON",
     "chCode": "CH-1813",
-    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team",
+    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team. Each other team shows its own unread messages beside its name (\"Women's Golf, 2 unread messages\"), read as the list opens; no number for 0 or a failed read. The account menu's teams show the same",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -1115,7 +1126,7 @@
     "item": 14,
     "name": "ON_THE_PHONE_THE_SAME_COACH_SEES",
     "chCode": "CH-1814",
-    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason",
+    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason. Each other team shows its own unread messages, as CH-1813",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -1457,7 +1468,7 @@
     "category": 1,
     "item": 3,
     "name": "LINKS_OPEN_WHAT_THEY_NAME",
-    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
+    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day on the desk Calendar's day view (?view=day&date=; the phone's card is one link to Calendar), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
     "status": "implemented",
     "where": "src/clubhouse/screens/home/HomeActions.tsx#HomeActions; src/clubhouse/screens/home/HomeBoard.tsx#emptyActions, NewEventButton, InvitePlayersButton; src/clubhouse/screens/home/UpNext.tsx#UpNext; src/clubhouse/screens/home/UpNextSlot.tsx#UpNextSlot; src/clubhouse/screens/home/WeekTile.tsx#WeekTile; src/clubhouse/screens/home/RoundsTile.tsx#RoundsTile; src/clubhouse/screens/home/RoundSheet.tsx#RoundSheet; src/clubhouse/screens/home/QueueTile.tsx#QueueTile; src/clubhouse/screens/home/ScoringTile.tsx#TeamScoringTile; src/clubhouse/screens/home/Leaderboard.tsx#Row; src/clubhouse/screens/home/player-links.ts; src/clubhouse/screens/home/CoachQueue.tsx#queueParts; src/clubhouse/screens/home/Week.tsx#nextReplies; src/clubhouse/ui/PlayerPeek.tsx#coachHelmPlayerHref",
     "tests": [
@@ -1473,7 +1484,7 @@
     "category": 1,
     "item": 4,
     "name": "COACH_QUEUE_COUNTS_AS_ITS_SCREEN",
-    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
+    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
     "status": "implemented",
     "where": "src/clubhouse/data/home-queue.ts#loadCoachQueue; src/clubhouse/data/hub.ts#rsvpQueue, overdueTaskCount, unackedPostCount; src/clubhouse/screens/home/CoachQueue.tsx#CoachQueue, queueParts",
     "tests": [
@@ -2160,6 +2171,17 @@
     "name": "THE_PLAYERS_LIVE_READ_FAILS_AND_THIS",
     "chCode": "CH-2226",
     "meaning": "The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/home.md"
+  },
+  {
+    "id": 20632,
+    "page": "P002",
+    "category": 6,
+    "item": 32,
+    "name": "THE_TERM_DATES_OR_A_BREAK_SAVED",
+    "chCode": "CH-2073",
+    "meaning": "The term dates or a break saved, but the classes on the calendar could not be brought in line",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
@@ -3148,6 +3170,17 @@
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
   {
+    "id": 30624,
+    "page": "P003",
+    "category": 6,
+    "item": 24,
+    "name": "ADDING_A_NEW_PLAYER_TO_THE_COMING",
+    "chCode": "CH-3012",
+    "meaning": "Adding a new player to the coming events fails (Add all)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
     "id": 30680,
     "page": "P003",
     "category": 6,
@@ -3376,6 +3409,17 @@
     "name": "MARK_INACTIVE_MARK_ACTIVE",
     "chCode": "CH-3502",
     "meaning": "Mark inactive / Mark active (coach only: row menu; on the phone, the profile's ⋯ sheet)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
+    "id": 31103,
+    "page": "P003",
+    "category": 11,
+    "item": 3,
+    "name": "A_PLAYER_JOINED_AFTER_COMING_EVENTS_WERE",
+    "chCode": "CH-3503",
+    "meaning": "A player joined after coming events were made: the coach opens the New Player Joined notice, or has just approved them",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3948,7 +3992,7 @@
     "item": 10,
     "name": "NO_COUNTABLE_ROUND_ALL_SEASON",
     "chCode": "CH-4310",
-    "meaning": "No countable round all season, of either length (D-71)",
+    "meaning": "No counted round all season, of either length (D-71)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
@@ -6137,6 +6181,28 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60411,
+    "page": "P006",
+    "category": 4,
+    "item": 11,
+    "name": "PRACTICE_HOURS_A_DIVISION_III_TEAM_IN",
+    "chCode": "CH-6383",
+    "meaning": "Practice hours: a Division III team in season with no one day off for everyone (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60412,
+    "page": "P006",
+    "category": 4,
+    "item": 12,
+    "name": "PRACTICE_HOURS_A_DIVISION_I_OR_II",
+    "chCode": "CH-6384",
+    "meaning": "Practice hours: a Division I or II team with no season dates (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60480,
     "page": "P006",
     "category": 4,
@@ -7006,6 +7072,39 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60661,
+    "page": "P006",
+    "category": 6,
+    "item": 61,
+    "name": "AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE",
+    "chCode": "CH-6026",
+    "meaning": "An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60662,
+    "page": "P006",
+    "category": 6,
+    "item": 62,
+    "name": "LINKING_A_TRIP_TO_THE_TOURNAMENT_ON",
+    "chCode": "CH-6062",
+    "meaning": "Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60663,
+    "page": "P006",
+    "category": 6,
+    "item": 63,
+    "name": "A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES",
+    "chCode": "CH-6063",
+    "meaning": "A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60680,
     "page": "P006",
     "category": 6,
@@ -7220,7 +7319,7 @@
     "category": 8,
     "item": 7,
     "name": "REPLY_IS_FOR_INVITED_PLAYERS",
-    "meaning": "A player is offered one action, Accept (owner, 2026-12-03: \"RSVP for an event isn't important, just put accept or acknowledge\"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told \"Open to the whole team\"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event 24 hours after its stored UTC midnight, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads \"Accepted\" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads \"Not accepted\". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed).",
+    "meaning": "A player is offered one action, Accept (owner, 2026-12-03: \"RSVP for an event isn't important, just put accept or acknowledge\"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told \"Open to the whole team\"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event at midnight in the team's time zone after its last day, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads \"Accepted\" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads \"Not accepted\". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed).",
     "status": "implemented",
     "where": "src/clubhouse/screens/calendar/inspector.tsx#EventDetail, PlayerReply",
     "tests": [
@@ -7763,7 +7862,7 @@
     "item": 81,
     "name": "THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE",
     "chCode": "CH-6881",
-    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week”",
+    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381), “Can’t check this week until your season dates are set” (a player: “until your coach sets the season dates”, CH-6384) or “No warnings this week”",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -8826,6 +8925,83 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70653,
+    "page": "P007",
+    "category": 6,
+    "item": 53,
+    "name": "A_JUMP_TO_A_MESSAGE_FINDS_NOTHING",
+    "chCode": "CH-7035",
+    "meaning": "A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70654,
+    "page": "P007",
+    "category": 6,
+    "item": 54,
+    "name": "A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD",
+    "chCode": "CH-7220",
+    "meaning": "A page of older messages doesn’t load as the reader scrolls up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70655,
+    "page": "P007",
+    "category": 6,
+    "item": 55,
+    "name": "SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE",
+    "chCode": "CH-7036",
+    "meaning": "Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70656,
+    "page": "P007",
+    "category": 6,
+    "item": 56,
+    "name": "A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE",
+    "chCode": "CH-7037",
+    "meaning": "A message waits for signal and the signal returns while the person is on any page, not only Messages",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70657,
+    "page": "P007",
+    "category": 6,
+    "item": 57,
+    "name": "EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD",
+    "chCode": "CH-7221",
+    "meaning": "Earlier versions of an edited message don’t load (\"Edited\" pressed)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70658,
+    "page": "P007",
+    "category": 6,
+    "item": 58,
+    "name": "RENAMING_A_GROUP_FAILS",
+    "chCode": "CH-7038",
+    "meaning": "Renaming a group fails (a coach's Rename group, Save)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70659,
+    "page": "P007",
+    "category": 6,
+    "item": 59,
+    "name": "HANDING_A_GROUP_OVER_FAILS",
+    "chCode": "CH-7039",
+    "meaning": "Handing a group to another coach fails (the maker's Hand over group)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -9652,6 +9828,17 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 80408,
+    "page": "P008",
+    "category": 4,
+    "item": 8,
+    "name": "THE_TEAMS_SCHOOL_CALENDAR",
+    "chCode": "CH-8321",
+    "meaning": "The team's term dates and no-class days (Team, coach), at any hour and with no classes saved",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 80501,
     "page": "P008",
     "category": 5,
@@ -10054,7 +10241,7 @@
     "item": 22,
     "name": "A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY",
     "chCode": "CH-8022",
-    "meaning": "A CoachHelm priority, threshold, alert or display change doesn't save",
+    "meaning": "A CoachHelm confidence, window or display change doesn't save",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10330,6 +10517,50 @@
     "name": "THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD",
     "chCode": "CH-8218",
     "meaning": "The Blocked people list doesn't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80648,
+    "page": "P008",
+    "category": 6,
+    "item": 48,
+    "name": "SHARE_HOW_I_USE_THE_APP_DOESNT",
+    "chCode": "CH-8032",
+    "meaning": "\"Share how I use the app\" doesn't save (Account, Privacy)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80649,
+    "page": "P008",
+    "category": 6,
+    "item": 49,
+    "name": "THE_SCHOOL_CALENDAR_DOESNT_LOAD",
+    "chCode": "CH-8219",
+    "meaning": "The school calendar doesn't load (Team, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80650,
+    "page": "P008",
+    "category": 6,
+    "item": 50,
+    "name": "THE_COACHING_STAFF_LIST_DOESNT_LOAD",
+    "chCode": "CH-8215",
+    "meaning": "The coaching staff list doesn't load (Team, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80651,
+    "page": "P008",
+    "category": 6,
+    "item": 51,
+    "name": "LIVE_ROUNDS_DOESNT_LOAD",
+    "chCode": "CH-8220",
+    "meaning": "Live rounds doesn't load (player)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10663,6 +10894,50 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 81109,
+    "page": "P008",
+    "category": 11,
+    "item": 9,
+    "name": "DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE",
+    "chCode": "CH-8512",
+    "meaning": "Delete account, when the person is the only coach of a team with players",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81110,
+    "page": "P008",
+    "category": 11,
+    "item": 10,
+    "name": "SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS",
+    "chCode": "CH-8513",
+    "meaning": "Save a new team timezone while events are coming (Team, head coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81111,
+    "page": "P008",
+    "category": 11,
+    "item": 11,
+    "name": "LEAVE_TEAM_WHILE_A_ROUND_IS_STILL",
+    "chCode": "CH-8514",
+    "meaning": "Leave team while a round is still open (player)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81112,
+    "page": "P008",
+    "category": 11,
+    "item": 12,
+    "name": "WITHDRAW_PERMISSION_FOR_COACHHELM",
+    "chCode": "CH-8515",
+    "meaning": "Withdraw permission for CoachHelm (Account)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 81201,
     "page": "P008",
     "category": 12,
@@ -10859,8 +11134,8 @@
     "item": 6,
     "name": "MOVING_A_COACHHELM_PRIORITY",
     "chCode": "CH-8606",
-    "meaning": "Moving a CoachHelm priority",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-23: moving a CoachHelm priority",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
@@ -11618,8 +11893,8 @@
     "item": 4,
     "name": "THE_ENTRY_DEADLINE_IS_AFTER_THE_START",
     "chCode": "CH-09104",
-    "meaning": "The entry deadline is after the start",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
@@ -12188,6 +12463,39 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90640,
+    "page": "P009",
+    "category": 6,
+    "item": 40,
+    "name": "SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED",
+    "chCode": "CH-09015",
+    "meaning": "Selecting starts, but an exempt player has no pick (F-06)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90641,
+    "page": "P009",
+    "category": 6,
+    "item": 41,
+    "name": "COACH_THE_READ_OF_ROUNDS_NOT_SENT",
+    "chCode": "CH-09226",
+    "meaning": "Coach: the read of rounds not sent in fails (detail)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90642,
+    "page": "P009",
+    "category": 6,
+    "item": 42,
+    "name": "THE_ROUNDS_NOT_SENT_IN_CRASH",
+    "chCode": "CH-09227",
+    "meaning": "The rounds not sent in crash",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12340,6 +12648,28 @@
     "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
     "chCode": "CH-09911",
     "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90711,
+    "page": "P009",
+    "category": 7,
+    "item": 11,
+    "name": "COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE",
+    "chCode": "CH-09912",
+    "meaning": "Coach: a round number has a card from another course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90712,
+    "page": "P009",
+    "category": 7,
+    "item": 12,
+    "name": "COACH_A_PLAYER_STARTED_A_ROUND_FOR",
+    "chCode": "CH-09913",
+    "meaning": "Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -12638,6 +12968,17 @@
     "name": "REOPEN_THE_SQUAD",
     "chCode": "CH-09506",
     "meaning": "Reopen the squad",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 91106,
+    "page": "P009",
+    "category": 11,
+    "item": 6,
+    "name": "WHY_A_LEVEL_PLAYER_GOT_THE_PLACE",
+    "chCode": "CH-09507",
+    "meaning": "Add or change why a level player got the place (Q-114)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -13243,8 +13584,8 @@
     "item": 1,
     "name": "NO_EVENTS_NEED_A_REPLY",
     "chCode": "CH-10301",
-    "meaning": "No events in the next 7 days",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) No events in the next 7 days",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13287,8 +13628,8 @@
     "item": 5,
     "name": "A_COACH_WITH_NOTHING_POSTED",
     "chCode": "CH-10305",
-    "meaning": "A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13298,8 +13639,8 @@
     "item": 6,
     "name": "A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES",
     "chCode": "CH-10306",
-    "meaning": "A player with nothing from their coaches (EMPTY.hub.player)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13558,6 +13899,28 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100512,
+    "page": "P010",
+    "category": 5,
+    "item": 12,
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "chCode": "CH-10112",
+    "meaning": "A new folder for a file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10113",
+    "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13674,8 +14037,8 @@
     "item": 11,
     "name": "UPDATES_DONT_LOAD",
     "chCode": "CH-10202",
-    "meaning": "Updates don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home's Updates list) Updates don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13840,6 +14203,28 @@
     "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
     "chCode": "CH-10014",
     "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "RECENT_ROUNDS_DONT_LOAD",
+    "chCode": "CH-10213",
+    "meaning": "Recent rounds don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100628,
+    "page": "P010",
+    "category": 6,
+    "item": 28,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10015",
+    "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -14035,7 +14420,7 @@
     "name": "CHANGING_TABS",
     "chCode": "CH-10602",
     "meaning": "Changing tabs",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14046,7 +14431,7 @@
     "name": "THE_TABS_PANEL_SWAPS",
     "chCode": "CH-10603",
     "meaning": "The tab's panel swaps",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14057,7 +14442,7 @@
     "name": "A_TAB_AN_RSVP_REPLY_AN_AUDIENCE",
     "chCode": "CH-10701",
     "meaning": "A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14079,7 +14464,7 @@
     "name": "THE_SECTIONS_ARE_REAL_TABS_AN_RSVP",
     "chCode": "CH-10801",
     "meaning": "The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event (\"Accept Team dinner\"); a task's box names the task and says when it's done",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -15075,6 +15460,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110512,
+    "page": "P011",
+    "category": 5,
+    "item": 12,
+    "name": "QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE",
+    "chCode": "CH-11111",
+    "meaning": "New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110601,
     "page": "P011",
     "category": 6,
@@ -15584,6 +15980,28 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110647,
+    "page": "P011",
+    "category": 6,
+    "item": 47,
+    "name": "A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE",
+    "chCode": "CH-11021",
+    "meaning": "A coach's Same course or Different course didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110648,
+    "page": "P011",
+    "category": 6,
+    "item": 48,
+    "name": "A_COACHS_SEPARATE_OR_THE_UNDO_OF",
+    "chCode": "CH-11022",
+    "meaning": "A coach's Separate, or the Undo of a join, didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110680,
     "page": "P011",
     "category": 6,
@@ -15937,6 +16355,94 @@
     "name": "THE_LIVE_CARDS_FOOT",
     "chCode": "CH-11934",
     "meaning": "The live card's foot",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110730,
+    "page": "P011",
+    "category": 7,
+    "item": 30,
+    "name": "TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER",
+    "chCode": "CH-11935",
+    "meaning": "Team rounds: a player started a qualifier or tournament round and has not posted it",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110731,
+    "page": "P011",
+    "category": 7,
+    "item": 31,
+    "name": "THE_READ_OF_ROUNDS_NOT_SENT_IN",
+    "chCode": "CH-11936",
+    "meaning": "The read of rounds not sent in failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110732,
+    "page": "P011",
+    "category": 7,
+    "item": 32,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE",
+    "chCode": "CH-11937",
+    "meaning": "Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110733,
+    "page": "P011",
+    "category": 7,
+    "item": 33,
+    "name": "MAKE_THE_EVENT_FAILED",
+    "chCode": "CH-11938",
+    "meaning": "Make the event failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110734,
+    "page": "P011",
+    "category": 7,
+    "item": 34,
+    "name": "MAKE_THE_EVENT_WORKED",
+    "chCode": "CH-11939",
+    "meaning": "Make the event worked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110735,
+    "page": "P011",
+    "category": 7,
+    "item": 35,
+    "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
+    "chCode": "CH-11940",
+    "meaning": "A save is refused because the player is signed out mid-round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110736,
+    "page": "P011",
+    "category": 7,
+    "item": 36,
+    "name": "A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER",
+    "chCode": "CH-11941",
+    "meaning": "A coach answered about a course's other name, or took a joined one apart (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110737,
+    "page": "P011",
+    "category": 7,
+    "item": 37,
+    "name": "A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER",
+    "chCode": "CH-11942",
+    "meaning": "A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -16340,6 +16846,17 @@
     "name": "COMPARE_TWO_ROUNDS_AT_A_COURSE",
     "chCode": "CH-11530",
     "meaning": "Compare two rounds at a course (P-7)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 111125,
+    "page": "P011",
+    "category": 11,
+    "item": 25,
+    "name": "FINISH_AS_NINE_HOLES_FROM_EXIT",
+    "chCode": "CH-11524",
+    "meaning": "Finish as nine holes, from Exit",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -17106,6 +17623,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120409,
+    "page": "P012",
+    "category": 4,
+    "item": 9,
+    "name": "THE_TERM_ON_SCREEN_HAS_NO_CLASSES",
+    "chCode": "CH-12309",
+    "meaning": "The term on screen has no classes, and an earlier one does",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120501,
     "page": "P012",
     "category": 5,
@@ -17315,6 +17843,28 @@
     "name": "AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED",
     "chCode": "CH-12172",
     "meaning": "An exam's date is outside the confirmed term (classes start to exams end)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120520,
+    "page": "P012",
+    "category": 5,
+    "item": 20,
+    "name": "A_CLASS_IN_THE_IMPORT_REVIEW_CANT",
+    "chCode": "CH-12115",
+    "meaning": "A class in the import review can't be saved as it is: no days, no time, or an end before its start",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120521,
+    "page": "P012",
+    "category": 5,
+    "item": 21,
+    "name": "THE_IMPORTS_TERM_HAS_ALREADY_ENDED",
+    "chCode": "CH-12116",
+    "meaning": "The import's term has already ended",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -17701,7 +18251,7 @@
     "item": 3,
     "name": "DELETE_ALL_CLASSES_NOT_DRAWN_WITH_NO",
     "chCode": "CH-12503",
-    "meaning": "Delete all classes (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
+    "meaning": "Delete all classes, this term’s only (the destructive row, with a bin icon, in the More menu on the Your classes heading, on the phone and on desktop). Not drawn with no classes (CH-12301) or when they didn't load (CH-12201); the More key is off while a save, an import, a remove, a calendar sync or a delete-all is running, because a write beside it would put back what was just taken off",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -17994,6 +18544,17 @@
     "name": "THE_CLASS_STATUS_PANEL",
     "chCode": "CH-12870",
     "meaning": "The Class status panel",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 121808,
+    "page": "P012",
+    "category": 18,
+    "item": 8,
+    "name": "CLASS_STATUS_BEFORE_THE_COACH_HAS_SET",
+    "chCode": "CH-12873",
+    "meaning": "Class status before the coach has set the term",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -19244,6 +19805,17 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130656,
+    "page": "P013",
+    "category": 6,
+    "item": 56,
+    "name": "PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED",
+    "chCode": "CH-13287",
+    "meaning": "Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130690,
     "page": "P013",
     "category": 6,
@@ -19924,6 +20496,17 @@
     "name": "ONE_READ_THE_TREND_CACHE_OR_THE",
     "chCode": "CH-13949",
     "meaning": "One read: the trend cache or the hole scores did not load (S8)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
+    "id": 130770,
+    "page": "P013",
+    "category": 7,
+    "item": 70,
+    "name": "ASK_A_FACT_IS_REMOVED_FROM_COACHHELM",
+    "chCode": "CH-13954",
+    "meaning": "Ask: A fact is removed from CoachHelm knows",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
@@ -21197,6 +21780,17 @@
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },
   {
+    "id": 140705,
+    "page": "P014",
+    "category": 7,
+    "item": 5,
+    "name": "ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE",
+    "chCode": "CH-14918",
+    "meaning": "Another coach changed the same field while this coach had the edit form open",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/recruiting.md"
+  },
+  {
     "id": 140801,
     "page": "P014",
     "category": 8,
@@ -21629,6 +22223,17 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150209,
+    "page": "P015",
+    "category": 2,
+    "item": 9,
+    "name": "THE_EMAIL_CHANGE_LINK_HAS_LANDED_AND",
+    "chCode": "CH-15437",
+    "meaning": "The email-change link has landed and this browser’s session is being read",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150301,
     "page": "P015",
     "category": 3,
@@ -21812,6 +22417,28 @@
     "name": "DEMO_ENTRY_AND_THE_NEW_COACHS_QUESTIONS",
     "chCode": "CH-15143",
     "meaning": "Demo entry and the new coach's questions: an answer is missing",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150513,
+    "page": "P015",
+    "category": 5,
+    "item": 13,
+    "name": "SIGN_UP_LAST_STEP_IN_THE_IPHONE",
+    "chCode": "CH-15122",
+    "meaning": "Sign up, last step, in the iPhone app: the request to join a team was sent",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150514,
+    "page": "P015",
+    "category": 5,
+    "item": 14,
+    "name": "THE_SAME_REQUEST_WAS_REFUSED_OR_DID",
+    "chCode": "CH-15123",
+    "meaning": "The same request was refused or did not send",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -22388,6 +23015,61 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150732,
+    "page": "P015",
+    "category": 7,
+    "item": 32,
+    "name": "GOLF_CONFIRM_EMAIL_THE_LINK_WAS_GOOD",
+    "chCode": "CH-15980",
+    "meaning": "`/golf/confirm-email`: the link was good and the change is made, on any device",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150733,
+    "page": "P015",
+    "category": 7,
+    "item": 33,
+    "name": "THE_FIRST_OF_THE_TWO_LINKS_WAS",
+    "chCode": "CH-15981",
+    "meaning": "The first of the two links was opened (both addresses must agree)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150734,
+    "page": "P015",
+    "category": 7,
+    "item": 34,
+    "name": "THE_LINK_WAS_USED_IS_OVER_AN",
+    "chCode": "CH-15982",
+    "meaning": "The link was used, is over an hour old, or brought no answer",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150735,
+    "page": "P015",
+    "category": 7,
+    "item": 35,
+    "name": "THE_EMAIL_DOESNT_COME",
+    "chCode": "CH-15923",
+    "meaning": "The email doesn't come",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150736,
+    "page": "P015",
+    "category": 7,
+    "item": 36,
+    "name": "A_PLAYER_ALREADY_ON_ANOTHER_TEAM_OPENS",
+    "chCode": "CH-15983",
+    "meaning": "A player already on another team opens an invite",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150801,
     "page": "P015",
     "category": 8,
@@ -22416,7 +23098,7 @@
     "item": 1,
     "name": "GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE",
     "chCode": "CH-15904",
-    "meaning": "`/golf/login?message=` names a notice",
+    "meaning": "`/golf/login?message=` names a notice, or `?error=` says a link could not finish",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -23585,6 +24267,39 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160427,
+    "page": "P016",
+    "category": 4,
+    "item": 27,
+    "name": "LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE",
+    "chCode": "CH-16383",
+    "meaning": "Lineup builder: a save was refused because the event changed since the page was read",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160428,
+    "page": "P016",
+    "category": 4,
+    "item": 28,
+    "name": "LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR",
+    "chCode": "CH-16384",
+    "meaning": "Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160429,
+    "page": "P016",
+    "category": 4,
+    "item": 29,
+    "name": "LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS",
+    "chCode": "CH-16385",
+    "meaning": "Lineup builder: the linked qualifier’s read fails (`errors.qualifier`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160480,
     "page": "P016",
     "category": 4,
@@ -23844,7 +24559,7 @@
     "item": 17,
     "name": "HOME_THE_READ_OF_THE_CALENDARS_UNTRACKED",
     "chCode": "CH-16253",
-    "meaning": "Home (coach): the read of the calendar's untracked tournaments fails (`errors.untracked`, P-5)",
+    "meaning": "The read of the calendar's tournaments fails: home (coach, `errors.untracked`, P-5) and a player's list (`errors.calendar`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
@@ -24080,6 +24795,17 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160639,
+    "page": "P016",
+    "category": 6,
+    "item": 39,
+    "name": "LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS",
+    "chCode": "CH-16040",
+    "meaning": "Link rounds: \"Link 8 sure matches\" links none of them, or its Undo leaves some linked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160680,
     "page": "P016",
     "category": 6,
@@ -24211,8 +24937,8 @@
     "item": 1,
     "name": "EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS",
     "chCode": "CH-16920",
-    "meaning": "Event desk: the host's published number differs from our scorecard (`officialTotal` set and unequal)",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-23: replaced by the Official results link. The app never holds the host's own numbers, so no event could show the note that the two differ",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
@@ -24436,6 +25162,17 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 161608,
+    "page": "P016",
+    "category": 16,
+    "item": 8,
+    "name": "A_ROUND_OPENED_FROM_SETUP_AND_THE",
+    "chCode": "CH-16689",
+    "meaning": "A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 161801,
     "page": "P016",
     "category": 18,
@@ -24644,6 +25381,28 @@
     "name": "A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED",
     "chCode": "CH-17117",
     "meaning": "A cancelled practice's plan is published",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170513,
+    "page": "P017",
+    "category": 5,
+    "item": 13,
+    "name": "A_PLAYER_AT_THE_PRACTICE_IS_IN",
+    "chCode": "CH-17118",
+    "meaning": "A player at the practice is in no pairing of a Course block",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170514,
+    "page": "P017",
+    "category": 5,
+    "item": 14,
+    "name": "A_PLAN_CANT_TURN_OVER_TO_ITS",
+    "chCode": "CH-17119",
+    "meaning": "A plan can't turn over to its other layout",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },

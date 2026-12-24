@@ -1,5 +1,7 @@
 'use server';
 
+import { after } from 'next/server';
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -8,6 +10,10 @@ import { logServerError } from '@/lib/server-error-logger';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { todayIsoInZone } from '@/lib/golf/timezone';
+import { practiceTeamZone } from '@/lib/golf/practice-publish-core';
+import { notifyTrip, tripOwnList, type NoticeTrip } from '@/lib/golf/trip-notice';
+import { TRIP_FACT_COLUMNS, tripChangedNotice, tripIsOver, tripPlannedNotice, tripRemovedNotice, type TripFacts, type TripNotice } from '@/lib/golf/trip-notice-words';
 
 // ============================================================================
 // VALIDATION SCHEMAS (Zod)
@@ -24,6 +30,11 @@ const dateStringSchema = z
   .string()
   .min(1, 'Departure date is required')
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format — expected YYYY-MM-DD');
+
+/** A trip can't be home before it leaves. Said the same way when it is planned and when it is changed. */
+const RETURN_BEFORE_DEPARTURE = 'The return can’t be before the departure.';
+const returnsBeforeItLeaves = (departs: unknown, returns: unknown): boolean =>
+  typeof departs === 'string' && typeof returns === 'string' && departs.trim() !== '' && returns.trim() !== '' && returns < departs;
 
 const createTravelItinerarySchema = z.object({
   team_id: z.string().uuid(),
@@ -49,6 +60,8 @@ const createTravelItinerarySchema = z.object({
   notes: z.string().max(5000).optional(),
   created_by: z.string().uuid().optional(),
   requestId: z.string().uuid().optional(),
+  tell_travelers: z.boolean().optional(),
+  traveler_player_ids: z.array(z.string().uuid()).max(200).optional(),
 });
 
 const updateTravelItinerarySchema = z.object({
@@ -73,6 +86,7 @@ const updateTravelItinerarySchema = z.object({
   uniform_requirements: z.string().max(1000).optional(),
   gear_list: z.string().max(2000).optional(),
   notes: z.string().max(5000).optional(),
+  tell_travelers: z.boolean().optional(),
 });
 
 // ============================================================================
@@ -107,6 +121,10 @@ export interface CreateTravelItineraryInput {
    * answers with the first trip and never makes a second. Left out, nothing changes.
    */
   requestId?: string;
+  /** Sends each traveler a notice (bell and push, never email). Left out, nobody is told: a caller says so on its own screen first. */
+  tell_travelers?: boolean;
+  /** Who the notice goes to, when the travelers are saved after the trip. Kept to the team's active roster. */
+  traveler_player_ids?: string[];
 }
 
 export interface UpdateTravelItineraryInput {
@@ -132,9 +150,16 @@ export interface UpdateTravelItineraryInput {
   uniform_requirements?: string;
   gear_list?: string;
   notes?: string;
+  /** Tells the travelers when a day, a time, a place, the ride or the hotel changed. Any other edit tells nobody. */
+  tell_travelers?: boolean;
 }
 
 // Travel update data is same as UpdateTravelItineraryInput without id
+
+/** The words a trip shows the team, checked like every other text players read. */
+const tripWords = (t: CreateTravelItineraryInput | UpdateTravelItineraryInput) => [
+  t.event_name, t.destination, t.departure_location, t.flight_info, t.hotel_name, t.room_assignments, t.uniform_requirements, t.gear_list, t.notes,
+];
 
 type EventTeamCheck = 'ok' | 'mismatch' | 'unavailable';
 
@@ -171,6 +196,20 @@ async function eventTeamCheck(
   return event && event.team_id === teamId ? 'ok' : 'mismatch';
 }
 
+/** Sends a trip's notice once the answer has gone back to the coach. Nobody is told about a trip that is already over. */
+function tellTravelers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  trip: NoticeTrip,
+  facts: TripFacts,
+  notice: TripNotice | null,
+) {
+  if (!notice) return;
+  after(async () => {
+    if (tripIsOver(facts, todayIsoInZone(await practiceTeamZone(supabase, trip.teamId)))) return;
+    await notifyTrip(supabase, trip, notice);
+  });
+}
+
 /**
  * Create a new golf travel itinerary
  */
@@ -178,6 +217,7 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
   try {
     // Validate input
     const validatedData = createTravelItinerarySchema.parse(input);
+    if (anyObjectionableLanguage(tripWords(input))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     const supabase = await createClient();
 
@@ -219,6 +259,9 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
     // asks validateCoachTeamAccess; create did not. Staff-strict, before any write.
     if (!(await validateCoachTeamAccess(supabase, coach.id, validatedData.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
+    }
+    if (returnsBeforeItLeaves(validatedData.departure_date, validatedData.return_date)) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
     }
     if (validatedData.event_id) {
       const eventTeam = await eventTeamCheck(supabase, validatedData.event_id, validatedData.team_id);
@@ -285,6 +328,11 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
       };
     }
 
+    if (validatedData.tell_travelers && data) {
+      const saved = data as TripFacts & { id: string };
+      tellTravelers(supabase, { id: saved.id, teamId: validatedData.team_id, eventId: validatedData.event_id ?? null, playerIds: validatedData.traveler_player_ids ?? null }, saved, tripPlannedNotice(saved));
+    }
+
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
     revalidatePath('/golf/dashboard/team-hub');
 
@@ -330,6 +378,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
   try {
     // Validate input
     const validatedData = updateTravelItinerarySchema.parse(input);
+    if (anyObjectionableLanguage(tripWords(input))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     const supabase = await createClient();
 
@@ -366,7 +415,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // Verify itinerary belongs to coach's team
     const { data: itineraryRecord, error: itineraryRecordError } = await supabase
       .from('golf_travel_itineraries')
-      .select('team_id')
+      .select(`team_id, event_id, ${TRIP_FACT_COLUMNS}`)
       .eq('id', validatedData.id)
       .maybeSingle();
 
@@ -387,6 +436,13 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     if (!(await validateCoachTeamAccess(supabase, coach.id, itineraryRecord.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
     }
+    // The days as they will stand: a date this save leaves out keeps the trip's own.
+    if (
+      ('departure_date' in validatedData || 'return_date' in validatedData) &&
+      returnsBeforeItLeaves(validatedData.departure_date ?? itineraryRecord.departure_date, validatedData.return_date ?? itineraryRecord.return_date)
+    ) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
+    }
     // The same link rule as create: only one of this itinerary's own team's events.
     if (typeof validatedData.event_id === 'string' && validatedData.event_id) {
       const eventTeam = await eventTeamCheck(supabase, validatedData.event_id, itineraryRecord.team_id);
@@ -394,7 +450,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     }
 
     // Extract update data (omit id and fields that don't exist in the database)
-    const { id, check_in_date: _checkIn, check_out_date: _checkOut, ...rawUpdateData } = validatedData;
+    const { id, check_in_date: _checkIn, check_out_date: _checkOut, tell_travelers: tell, ...rawUpdateData } = validatedData;
 
     // Convert types to match DB schema: flight_info=jsonb, room_assignments=jsonb, gear_list=text[]
     // Convert empty strings to null for time/date columns (Postgres rejects "" for time type).
@@ -449,6 +505,12 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
       };
     }
 
+    // Told from the trip as it was and as it is now, so only a real change to what players act on sends anything.
+    if (tell && data) {
+      const now = data as TripFacts & { event_id: string | null };
+      tellTravelers(supabase, { id, teamId: itineraryRecord.team_id, eventId: now.event_id }, now, tripChangedNotice(itineraryRecord, now));
+    }
+
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
     revalidatePath('/golf/dashboard/team-hub');
 
@@ -484,7 +546,7 @@ export async function updateGolfTravelItinerary(input: UpdateTravelItineraryInpu
 /**
  * Delete a golf travel itinerary
  */
-async function deleteGolfTravelItineraryImpl(itineraryId: string) {
+async function deleteGolfTravelItineraryImpl(itineraryId: string, tell = false) {
   const parsed = uuidSchema.safeParse(itineraryId);
   if (!parsed.success) {
     return { success: false, error: 'Invalid itinerary ID.' };
@@ -525,7 +587,7 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
   // Verify itinerary belongs to coach's team
   const { data: itineraryRecord, error: itineraryRecordError } = await supabase
     .from('golf_travel_itineraries')
-    .select('team_id')
+    .select(`team_id, event_id, ${TRIP_FACT_COLUMNS}`)
     .eq('id', parsed.data)
     .maybeSingle();
 
@@ -546,6 +608,9 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
     return { success: false, error: 'Not authorized for this team' };
   }
 
+  // The trip's own list goes with it, so who to tell is read first.
+  const list = tell ? await tripOwnList(supabase, parsed.data) : null;
+
   const { error } = await supabase
     .from('golf_travel_itineraries')
     .delete()
@@ -557,6 +622,8 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
       error: 'Failed to delete travel itinerary. Please try again.',
     };
   }
+
+  if (tell && list !== 'failed') tellTravelers(supabase, { id: parsed.data, teamId: itineraryRecord.team_id, eventId: itineraryRecord.event_id, list }, itineraryRecord, tripRemovedNotice(itineraryRecord));
 
   // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
   revalidatePath('/golf/dashboard/team-hub');
@@ -572,8 +639,9 @@ const observedDeleteGolfTravelItinerary = withAdminObserved(
   deleteGolfTravelItineraryImpl,
 );
 
-export async function deleteGolfTravelItinerary(itineraryId: string) {
-  return observedDeleteGolfTravelItinerary(itineraryId);
+/** `tellTravelers`: sends each traveler a notice that the trip was removed. */
+export async function deleteGolfTravelItinerary(itineraryId: string, tellTravelers = false) {
+  return observedDeleteGolfTravelItinerary(itineraryId, tellTravelers);
 }
 
 // ============================================================================
@@ -1491,13 +1559,22 @@ export async function getBudgetsForItinerary(itineraryId: string): Promise<{ suc
  * The travel itinerary linked to a calendar event (calendar→travel cross-link).
  * The join already exists on the itinerary side (`event_id`); this is the reverse
  * lookup so the event-detail drawer can offer a "View itinerary" affordance.
- * Returns the minimal shape the link needs — id + display name — or `null` when
- * the event has no linked trip (honest: the caller hides the link entirely).
- * RLS on golf_travel_itineraries already scopes the read to the team.
+ * Returns what the event shows of it, or `null` when the event has no linked trip
+ * (honest: the caller hides the link entirely). RLS on golf_travel_itineraries
+ * already scopes the read to the team; `details` (when it leaves, when it is back,
+ * the hotel) is for a coach and the players on the event's list only, as Team Hub's
+ * Travel gives them (CAL-C14). A check that fails gives no details.
  */
+export type EventItinerary = {
+  id: string;
+  event_name: string;
+  destination: string;
+  details: { leaves: { date: string; time: string | null } | null; returns: { date: string; time: string | null } | null; hotel: string | null } | null;
+};
+
 async function getItineraryForEventImpl(
   eventId: string,
-): Promise<{ success: boolean; data?: { id: string; event_name: string; destination: string } | null; error?: string }> {
+): Promise<{ success: boolean; data?: EventItinerary | null; error?: string }> {
   const parsed = uuidSchema.safeParse(eventId);
   if (!parsed.success) {
     return { success: false, error: 'Invalid event ID.' };
@@ -1513,7 +1590,7 @@ async function getItineraryForEventImpl(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
     .from('golf_travel_itineraries')
-    .select('id, event_name, destination')
+    .select('id, event_name, destination, departure_date, departure_time, return_date, return_time, hotel_name')
     .eq('event_id', parsed.data)
     .order('created_at', { ascending: true })
     .limit(1)
@@ -1522,8 +1599,35 @@ async function getItineraryForEventImpl(
   if (error) {
     return { success: false, error: 'Failed to look up linked itinerary.' };
   }
+  if (!data) return { success: true, data: null };
 
-  return { success: true, data: data ?? null };
+  const day = (date: string | null, time: string | null) => (date ? { date, time: time ? time.slice(0, 5) : null } : null);
+  const { id, event_name, destination } = data;
+  const details = (await isOnEventTrip(supabase, user.id, parsed.data))
+    ? { leaves: day(data.departure_date, data.departure_time), returns: day(data.return_date, data.return_time), hotel: data.hotel_name?.trim() || null }
+    : null;
+  return { success: true, data: { id, event_name, destination, details } };
+}
+
+/**
+ * A coach, or a player on the event's list (an attendance row is what lists them, as in Calendar and Team Hub).
+ * A check that doesn't read is reported and answers no: the trip then shows its name and place only.
+ */
+async function isOnEventTrip(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, eventId: string): Promise<boolean> {
+  const [coach, player] = await Promise.all([
+    supabase.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle(),
+    supabase.from('golf_players').select('id').eq('user_id', userId).maybeSingle(),
+  ]);
+  if (coach.data) return true;
+  const failed = async (error: unknown) => {
+    await logServerError(`event trip check didn't read: ${describeError(error)}`, { action: 'getItineraryForEvent', featureArea: 'travel' }, 'warning');
+    return false;
+  };
+  if (player.error) return failed(player.error);
+  if (!player.data) return coach.error ? failed(coach.error) : false;
+  const { data: listed, error } = await supabase.from('golf_event_attendance').select('id').eq('event_id', eventId).eq('player_id', player.data.id).limit(1).maybeSingle();
+  if (error) return failed(error);
+  return !!listed;
 }
 
 const observedGetItineraryForEvent = withAdminObserved(
@@ -1534,7 +1638,7 @@ const observedGetItineraryForEvent = withAdminObserved(
 
 export async function getItineraryForEvent(
   eventId: string,
-): Promise<{ success: boolean; data?: { id: string; event_name: string; destination: string } | null; error?: string }> {
+): Promise<{ success: boolean; data?: EventItinerary | null; error?: string }> {
   return observedGetItineraryForEvent(eventId);
 }
 

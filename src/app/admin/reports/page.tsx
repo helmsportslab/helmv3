@@ -8,6 +8,8 @@ import { TabHeader } from '../_components/TabHeader';
 import { PanelAllClear, PanelNoData } from '../_components/PanelStates';
 import { LocalTime } from '../_components/LocalTime';
 import { ReportActions } from './ReportActions';
+import { LiftSuspension } from './LiftSuspension';
+import { recordReportsReading } from './record-reading';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Reported messages' };
@@ -17,7 +19,8 @@ export const dynamic = 'force-dynamic';
 /**
  * Reported messages (App Store Guideline 1.2): every open report, oldest first, so the 24-hour promise in the Terms
  * is kept from the top of the list. Each row shows the message as it was when reported (the server's snapshot), who
- * reported it, who sent it, the team, the reason and how long it has waited; Remove message or Dismiss.
+ * reported it, who sent it, the team, the reason and how long it has waited; Remove message, Suspend account or
+ * Dismiss. Suspended accounts are listed under the queue with Lift.
  */
 
 const REASON_LABEL: Record<string, string> = {
@@ -50,7 +53,7 @@ function age(createdAt: string): string {
 }
 
 export default async function ReportsPage() {
-  await requireSuperAdmin();
+  const admin = await requireSuperAdmin();
   const supabase = loose(await createClient());
   const { data, error } = await supabase
     .from(REPORTS_TABLE)
@@ -72,11 +75,30 @@ export default async function ReportsPage() {
   }
 
   const rows = (data ?? []) as ReportRow[];
-  const userIds = [...new Set(rows.flatMap((r) => [r.reporter_id, r.reported_user_id].filter((x): x is string => !!x)))];
+  // Before anything is shown, and before the names and files are fetched.
+  if (rows.length > 0 && !(await recordReportsReading(admin.userId, rows.map((r) => r.id)))) {
+    return (
+      <div className="space-y-6">
+        <TabHeader title="Reported messages" />
+        <PanelNoData label="The reports didn’t load" description="Opening them couldn’t be recorded, so they aren’t shown. Reload to try again." />
+      </div>
+    );
+  }
+  const { data: held, error: heldError } = await supabase
+    .from('golf_account_suspensions')
+    .select('user_id, suspended_at')
+    .order('suspended_at', { ascending: false })
+    .limit(200);
+  // Until the migration is applied there is no table, and no Suspend is offered.
+  const canSuspend = !heldError;
+  if (heldError && !isSafetySchemaMissing(heldError)) await logServerError(`[admin/reports] suspension read failed: ${heldError.message}`, { action: 'admin.reports.suspensions' });
+  const suspended = (held ?? []) as { user_id: string; suspended_at: string }[];
+  const suspendedIds = new Set(suspended.map((s) => s.user_id));
+  const userIds = [...new Set([...rows.flatMap((r) => [r.reporter_id, r.reported_user_id].filter((x): x is string => !!x)), ...suspendedIds])];
   const teamIds = [...new Set(rows.map((r) => r.team_id))];
   const names = new Map<string, string>();
   const teams = new Map<string, string>();
-  if (rows.length > 0) {
+  if (rows.length > 0 || suspended.length > 0) {
     const service = createAdminClient();
     const [coaches, players, teamRows] = await Promise.all([
       service.from('golf_coaches').select('user_id, full_name').in('user_id', userIds),
@@ -116,6 +138,11 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-6">
       <TabHeader title="Reported messages" description="Open reports, oldest first. The Terms promise a review within 24 hours." />
+      {!canSuspend && (
+        <p className="text-sm text-text-tertiary">
+          {isSafetySchemaMissing(heldError) ? 'Suspending accounts isn’t set up yet: the migration 20261223090000 has not been applied to this database.' : 'The suspensions didn’t load, so no account can be suspended from here right now.'}
+        </p>
+      )}
       {rows.length === 0 ? (
         <PanelAllClear label="No open reports" checkedAt={new Date().toISOString()} />
       ) : (
@@ -163,11 +190,32 @@ export default async function ReportsPage() {
                   <dt className="text-text-tertiary">Team</dt>
                   <dd className="text-text-primary">{teams.get(r.team_id) ?? r.team_id}</dd>
                 </dl>
-                <ReportActions reportId={r.id} hasMessage={!!r.message_id} />
+                <ReportActions
+                  reportId={r.id}
+                  hasMessage={!!r.message_id}
+                  suspend={!canSuspend || !r.reported_user_id ? 'none' : suspendedIds.has(r.reported_user_id) ? 'done' : 'offer'}
+                />
               </Surface>
             </li>
           ))}
         </ul>
+      )}
+      {suspended.length > 0 && (
+        <section aria-label="Suspended accounts" className="space-y-3">
+          <h2 className="text-sm font-semibold text-text-primary">Suspended accounts</h2>
+          <ul className="space-y-3">
+            {suspended.map((s) => (
+              <li key={s.user_id}>
+                <Surface className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <p className="text-sm text-text-primary">
+                    {nameOf(s.user_id)} · since <LocalTime iso={s.suspended_at} />
+                  </p>
+                  <LiftSuspension userId={s.user_id} />
+                </Surface>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

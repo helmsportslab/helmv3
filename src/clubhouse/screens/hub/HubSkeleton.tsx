@@ -9,107 +9,72 @@ import { HubSkeletonChip, HubSkeletonTop } from './HubSkeletonTop';
 import '../../styles/hub.css';
 import '../../styles/team-hub.css';
 
-/** The route's loading.tsx: `?tab=` (tasks, travel, docs, ann) decides the panel the skeleton draws, never Home first (GAP-S-17). */
+/** The route's loading.tsx. A workspace in the address (`?tab=`) is a panel over the board, so the board is what waits (GAP-S-17). */
 export function HubRouteSkeleton() {
   const role = useClubhouseRole() === 'player' ? 'player' : 'coach';
   return <HubSkeleton tab={parseHubTab(useSearchParams().get('tab') ?? undefined, role)} />;
 }
 
-/** The forest focal card in waiting (SPEC 8): its eyebrow, the name and dates, and the rail's three stops. */
-function SkelFocal() {
+/** One tile in waiting: its title bar, then the shape of what the loaded tile holds, on the loaded tile's own seams. */
+function SkelTile({ tab, children, forest = false, head = 96 }: { tab: string; children: ReactNode; forest?: boolean; head?: number }) {
   return (
-    <div className="ch-hn-focal is-skel" aria-hidden="true">
-      <Skeleton shape="feature" width={72} height={12} />
-      <span className="ch-hn-skel__name">
-        <Skeleton shape="feature" width="62%" height={24} />
-        <Skeleton shape="feature" width="40%" height={14} />
-      </span>
-      <span className="ch-hn-skel__rail">
-        {[0, 1, 2].map((i) => (
-          <span key={i}>
-            <Skeleton shape="feature" width={48} height={11} />
-            <Skeleton shape="feature" width="80%" height={14} />
-          </span>
-        ))}
-      </span>
-    </div>
-  );
-}
-
-/** A card in waiting (SPEC 8): its heading, then list rows with a 32px square and two bars, on the loaded card's seams. */
-function SkelCard({ rows, head = 96 }: { rows: number; head?: number }) {
-  return (
-    <section className="ch-hn-card" aria-hidden="true">
-      <div className="ch-hn-card__h">
-        <Skeleton width={head} height={16} />
+    <section className={'ch-sl-tile is-skel' + (forest ? ' ch-sl-pass' : '')} data-slips-tab={tab} aria-hidden="true">
+      <div className="ch-sl-h">
+        <Skeleton shape={forest ? 'feature' : undefined} width={head} height={18} />
       </div>
-      <div className="ch-hn-skel__rows">
-        {Array.from({ length: rows }, (_, i) => (
-          <span key={i} className="ch-hn-skel__row">
-            <span className="ch-hn-sq is-soft" />
-            <span>
-              <Skeleton width={`${64 - (i % 2) * 18}%`} height={14} />
-              <Skeleton width={`${38 - (i % 2) * 10}%`} height={12} />
-            </span>
-          </span>
-        ))}
-      </div>
+      {children}
     </section>
   );
 }
 
-/** The open tab's body in waiting, in the loaded tab's own layout ("Next up", SPEC 3 to 7): two columns on a desk, one on a phone. */
-function Panel({ tab, phone }: { tab: ChHubTab; phone: boolean }) {
-  const [main, side]: [ReactNode, ReactNode] =
-    tab === 'home'
-      ? [
-          <>
-            <SkelFocal />
-            <SkelCard rows={4} head={104} />
-          </>,
-          <>
-            <SkelCard rows={3} head={88} />
-            <SkelCard rows={2} head={96} />
-          </>,
-        ]
-      : tab === 'travel'
-        ? [
-            <>
-              <SkelFocal />
-              <SkelCard rows={3} head={88} />
-            </>,
-            <SkelCard rows={2} head={96} />,
-          ]
-        : tab === 'tasks'
-          ? [<SkelCard key="b" rows={1} head={150} />, <SkelCard key="l" rows={4} head={64} />]
-          : tab === 'ann'
-            ? [<SkelCard key="l" rows={2} head={120} />, <SkelCard key="o" rows={3} head={104} />]
-            : [<SkelCard key="a" rows={3} head={72} />, <SkelCard key="b" rows={2} head={88} />];
+/** The six tiles of the board in waiting (RD-003): a slip, a pass, the week, tasks, a notice and documents, in the loaded grid. */
+function Board() {
   return (
-    <div className={'ch-hn' + (phone ? ' is-phone' : '')} data-ch-skel-tab={tab}>
-      {phone || tab === 'tasks' || tab === 'docs' ? (
-        <div className="ch-hn-stack">
-          {main}
-          {side}
+    <div className="ch-sl-board" data-ch-skel="board">
+      <SkelTile tab="rounds" head={120}>
+        <div className="ch-sl-slip is-skel">
+          <div className="ch-sl-slip__main">
+            <Skeleton width="55%" height={18} />
+            <Skeleton width={64} height={44} />
+            <Skeleton width="100%" height={10} />
+          </div>
         </div>
-      ) : (
-        <div className="ch-hn-cols">
-          <div className="ch-hn-stack">{main}</div>
-          <div className="ch-hn-stack">{side}</div>
-        </div>
-      )}
+      </SkelTile>
+      <SkelTile tab="travel" forest head={160}>
+        <Skeleton shape="feature" width="70%" height={22} />
+        <Skeleton shape="feature" width="100%" height={40} />
+        <Skeleton shape="feature" width={96} height={40} />
+      </SkelTile>
+      <SkelTile tab="week" head={88}>
+        <Skeleton width="60%" height={28} />
+        <Skeleton width="100%" height={56} radius={14} />
+      </SkelTile>
+      <SkelTile tab="tasks" head={64}>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} width={`${86 - i * 12}%`} height={14} />
+        ))}
+      </SkelTile>
+      <SkelTile tab="ann" head={104}>
+        <Skeleton width="90%" height={22} />
+        <Skeleton width="60%" height={22} />
+      </SkelTile>
+      <SkelTile tab="docs" head={96}>
+        <Skeleton width="70%" height={72} radius={10} />
+      </SkelTile>
     </div>
   );
 }
 
 /**
- * Route loading for Team Hub (CH-10405; SPEC 8): the header, the tab bar and the open tab's cards (Home by default), in
- * the loaded page's places. No badges and no main button. On a phone the opening and the tabs take the phone's shape
- * (HubSkeletonTop); hub.css switches the two in CSS, since this renders on the server.
+ * Route loading for Team Hub (CH-10405; SPEC 8): the header and the six tiles of the board, in the loaded page's places. No
+ * badges and no main button. On a phone the opening takes the phone's shape (HubSkeletonTop); hub.css switches the two in
+ * CSS, since this renders on the server.
  */
 export function HubSkeleton({ tab = 'home' }: { tab?: ChHubTab } = {}) {
+  // The pass card and the pinned pair differ in height by role (team-hub.css).
+  const role = useClubhouseRole() === 'player' ? 'player' : 'coach';
   return (
-    <main className="ch-hb ch-hb--skel is-next" data-canopy="" aria-busy="true" aria-label="Loading Team Hub" data-ch-code="CH-10405" data-tab={tab}>
+    <main className="ch-hb ch-hb--skel ch-hn-skel is-next" data-role={role} data-canopy="" aria-busy="true" aria-label="Loading Team Hub" data-ch-code="CH-10405" data-tab={tab}>
       <header className="ch-hb-h" data-canopy-head="tight">
         <div>
           <HubSkeletonChip />
@@ -118,13 +83,11 @@ export function HubSkeleton({ tab = 'home' }: { tab?: ChHubTab } = {}) {
           <Skeleton width={150} height={13} />
         </div>
       </header>
-      <div className="ch-hb-seg" aria-hidden="true">
-        <Skeleton width={440} height={36} radius={10} />
-      </div>
-      <Panel tab={tab} phone={false} />
       <div className="ch-hb-skelm">
         <HubSkeletonTop />
-        <Panel tab={tab} phone />
+      </div>
+      <div className="ch-sl-page">
+        <Board />
       </div>
     </main>
   );

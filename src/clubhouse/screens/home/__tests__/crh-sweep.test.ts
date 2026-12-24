@@ -59,8 +59,9 @@ describe('Home, Classes and Roster lane', () => {
   });
   it('the ribbon labels sit at their hours and an out-of-hours class still shows (CRH-15, CRH-27)', () => {
     const view = src('screens/classes/ClassesCrh.tsx');
-    expect(view).toContain("style={{ left: '30%' }}");
-    expect(view).toContain("style={{ left: '60%' }}");
+    // Placed from the bar's own hours since it can run past 5 PM (CAL-C73).
+    expect(view).toContain('const marks = [0.3, 0.6]');
+    expect(view).toContain('left: `${((m - range.from) / (range.to - range.from)) * 100}%`');
     expect(view).toContain('is-out');
     expect(rule(classes, "[data-ch-crh='on'] .ch-cl-ribbon i.is-out")).toContain('min-width');
   });

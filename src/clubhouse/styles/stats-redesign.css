@@ -49,7 +49,7 @@
   background: transparent;
 }
 .ch-app:has(.ch-topbar[data-scrolled]) .ch-shs .ch-shs-ctl {
-  background: var(--ch-light-paper), var(--ch-workspace);
+  background: var(--ch-page-top);
 }
 /* The switch as the page's first line (Team stats, whose title is for screen readers; the skeleton the same): at rest it
    stands clear of the sheet's top edge as every page's first line does. A sticky box's margin is not kept once it sticks,
@@ -2203,7 +2203,7 @@ p.ch-shs-mini-cap {
 /* Stuck, the switch is a real surface: the canvas under it, opaque, so no figure shows through before the top bar has
    taken its own paper (L-006). A soft edge below it says content has gone under. */
 .ch-shs .ch-shs-ctl.is-stuck {
-  background: var(--ch-light-paper), var(--ch-workspace);
+  background: var(--ch-page-top);
 }
 .ch-shs-ctl.is-stuck::after {
   content: '';
@@ -2212,7 +2212,7 @@ p.ch-shs-mini-cap {
   right: 0;
   top: 100%;
   height: 10px;
-  background: linear-gradient(var(--ch-workspace), transparent);
+  background: linear-gradient(var(--ch-page-top), transparent);
   pointer-events: none;
 }
 
@@ -2229,6 +2229,10 @@ p.ch-shs-mini-cap {
 
 .ch-shs-skel-sec {
   display: contents;
+}
+/* A section after the first sits 4px closer in the loaded page than the loading sheet's gap. */
+.ch-shs-skel-sec + .ch-shs-skel-sec > .ch-shs-sech {
+  margin-top: calc(-1 * var(--ch-space-1));
 }
 .ch-shs-skel-f {
   display: block;
@@ -2270,7 +2274,7 @@ p.ch-shs-mini-cap {
   bottom: 0;
   height: 20px;
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
-  background: var(--ch-grouped-bg);
+  background: var(--ch-page-top);
 }
 /* S-HOMEGAME (06): the top is one row, the player's coin and the greeting over what is next. */
 .ch-shs-who {
@@ -3091,4 +3095,9 @@ p.ch-shs-mini-cap {
 .ch-shs-feature a:not(.ch-btn),
 .ch-shs-feature .ch-howc-link.ch-howc-link {
   color: var(--ch-feature-ink);
+}
+
+/* RD-011: the headline figure takes the number ink (the feature card keeps its ivory). */
+.ch-shs-figline > :first-child:not(.ch-shs-feature *) {
+  color: var(--ch-number-ink);
 }

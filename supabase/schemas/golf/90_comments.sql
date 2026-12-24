@@ -58,6 +58,10 @@ COMMENT ON COLUMN "public"."golf_coachhelm_settings"."llm_narrative_enabled" IS 
 
 COMMENT ON COLUMN "public"."golf_coachhelm_settings"."llm_budget_usd_per_day" IS 'v3 LLM spend cap (USD/day) for this coach''s players combined. NULL = use platform default. Enforced in v3/llm/budget.ts before every compose() call. Exhaustion triggers priority fallback: round_review > coach_chat > hero_narrative -> template.';
 
+COMMENT ON COLUMN "public"."golf_calendar_notifications"."message_id" IS 'The golf message a bell row is about. Null for other kinds of row and for message rows written before 20261223036000.';
+
+COMMENT ON COLUMN "public"."golf_conversation_participants"."sees_from" IS 'This person reads the conversation from here on. NULL reads all of it. Set when the seat is made (golf_participants_seat_start), never by a member afterwards.';
+
 COMMENT ON COLUMN "public"."golf_conversation_participants"."notification_level" IS 'YOUR delivery preference for this conversation: all | mentions | muted. Per-participant, never per-conversation. With muted_until set, the level lapses back to all once that timestamp passes — evaluated on read, so a stalled job can never leave somebody permanently silent.';
 
 COMMENT ON TABLE "public"."golf_conversation_read_marks" IS 'One row per time a participant''s last_read_at advanced past at least one new message from someone else (golf_record_read_mark), plus one baseline row per participant from when the log started. The first mark at or after a message''s created_at is when that person first saw it (Clubhouse Seen by, P-1). Kept 120 days. Written only by triggers; members read through RLS.';
@@ -370,3 +374,5 @@ COMMENT ON COLUMN "public"."golf_announcements"."edited_at" IS 'When the title o
 COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the whole team travels. False: the players in golf_trip_travelers. Null: never chosen.';
 
 COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';
+
+COMMENT ON TABLE "public"."golf_course_same_names" IS 'A team''s list of course names: rounds logged under from_* read as to_* (same_course true), or the two are known to be different courses (false). Written by a coach on a player''s course page.';

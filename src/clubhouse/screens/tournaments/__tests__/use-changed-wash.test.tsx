@@ -11,11 +11,11 @@ describe('useChangedWash', () => {
     expect(result.current).toBe(false);
   });
 
-  it('washes for 520 ms after the value changes, then clears', () => {
+  it('washes for 525 ms after the value changes, then clears', () => {
     const { result, rerender } = renderHook(({ v }) => useChangedWash(v), { initialProps: { v: -6 } });
     rerender({ v: -7 });
     expect(result.current).toBe(true);
-    act(() => vi.advanceTimersByTime(519));
+    act(() => vi.advanceTimersByTime(524));
     expect(result.current).toBe(true);
     act(() => vi.advanceTimersByTime(1));
     expect(result.current).toBe(false);
@@ -28,7 +28,7 @@ describe('useChangedWash', () => {
     rerender({ v: 3 });
     act(() => vi.advanceTimersByTime(400));
     expect(result.current).toBe(true);
-    act(() => vi.advanceTimersByTime(120));
+    act(() => vi.advanceTimersByTime(125));
     expect(result.current).toBe(false);
     rerender({ v: 3 });
     expect(result.current).toBe(false);

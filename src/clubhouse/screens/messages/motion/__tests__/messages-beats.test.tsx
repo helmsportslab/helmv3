@@ -15,10 +15,11 @@ const calls = (el: HTMLElement) => (el.animate as unknown as ReturnType<typeof v
 /** MOTION.md, one assertion group per MOT id the package builds. */
 describe('MOT-SPR: the springs Messages still rides, through the app curve', () => {
   it.each([
-    ['smooth', 0.26, 0, 462],
+    // RD-011: the springs are the motion values (sheet 0.4, quick 0.2), read as framer reads them (/ 1.2).
+    ['smooth', 0.4 / 1.2, 0, 592],
     // Production audit 2026-11-15 (S3.1, MOT-08): bounce 0 on every tap-opened surface, so settle is the smooth spring.
-    ['settle', 0.26, 0, 462],
-    ['reveal', 0.52, 0, 921],
+    ['settle', 0.2 / 1.2, 0, 296],
+    ['reveal', 0.4 / 1.2, 0, 592],
   ] as const)('%s is %s visual / %s bounce, %s ms by chSpringCurve', (kind, visual, bounce, ms) => {
     expect(CH_SPRINGS[kind]).toEqual({ visualDuration: visual, bounce });
     expect(chSpringCurve(kind).ms).toBe(ms);
@@ -79,7 +80,7 @@ describe('MOT-SEND-6 / -8: the send key and Delivered', () => {
     const [frames, opts] = calls(arrow)[0]!;
     expect(frames).toEqual([{ translate: '0 0', opacity: 1 }, { translate: '0 -14px', opacity: 0 }]);
     expect(opts).toMatchObject({ duration: CH_DUR_MS.quick, easing: HOUSE_EASE });
-    expect(HOUSE_EASE).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(HOUSE_EASE).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
   });
 
   it('SEND-8: Delivered is late content: it crossfades in over the quick beat, in place, once the bubble has risen', () => {

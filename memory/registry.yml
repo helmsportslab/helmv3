@@ -475,6 +475,7 @@ features:
         - src/app/golf/actions/shot-analytics.ts
         - src/app/golf/actions/player-feedback.ts
         - src/app/golf/actions/course-library.ts
+        - src/app/golf/actions/course-names.ts
       services:
         - src/lib/golf/**
         - src/lib/coachhelm/core/post-round-trigger.ts
@@ -497,6 +498,8 @@ features:
         # P-7's course history index (held).
         - supabase/migrations/*course_history*.sql
         - supabase/migrations/*course_image*.sql
+        # RND-C23's list of names that mean one course (held).
+        - supabase/migrations/*course_same_names*.sql
         - supabase/migrations/*course_geometry*.sql
         - supabase/migrations/*round_atomic*.sql
         - supabase/migrations/*atomic_round*.sql
@@ -637,11 +640,13 @@ features:
         - src/lib/golf/qualifier-exemptions.ts
       db:
         - supabase/migrations/*qualifier*.sql
+        - supabase/migrations/20261223200000_golf_confirmed_squad_lock.sql
       tests:
         - e2e/golf-qualifier.spec.ts
         - src/test/coachhelm/v3/qualifying.test.ts
         - src/app/golf/actions/__tests__/qualifier-setup.test.ts
         - src/clubhouse/__tests__/qualifiers.test.tsx
+        - supabase/tests/rls/golf_confirmed_squad_lock.sql
         - supabase/tests/rls/golf_qualifier_db_hardening.sql
         - src/clubhouse/__tests__/qualifier-f06.test.tsx
         - src/app/golf/actions/__tests__/qualifier-exemptions.test.ts
@@ -898,6 +903,7 @@ features:
         # exactly the non-baseball files the old glob matched — verified by
         # diffing the matched-file sets before and after the change.
         - supabase/migrations/*event_attendance*.sql
+        - supabase/migrations/*all_day_replies*.sql
         - supabase/migrations/*notification_type_event*.sql
         - supabase/migrations/*insight_event*.sql
         - supabase/migrations/*admin_event*.sql
@@ -1132,6 +1138,7 @@ features:
         - src/app/golf/actions/message-safety.ts
         - src/app/admin/reports/**
         - src/app/admin/actions/content-reports.ts
+        - src/app/admin/actions/__tests__/content-reports-suspend.test.ts
         - src/clubhouse/screens/settings/BlockedPeople.tsx
       db:
         - supabase/migrations/*messag*.sql
@@ -1157,6 +1164,11 @@ features:
         - supabase/migrations/20261212150000_golf_bell_card_data_and_keep.sql
         # App Store 1.2: reports, blocks and a coach's remove (HOLD, see HELD.md).
         - supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql
+        # Messages fixes (held, HELD.md): no "messag" or "conversation" in these names.
+        - supabase/migrations/20261223090000_golf_account_suspensions.sql
+        - supabase/migrations/20261223090200_golf_mark_unread_on_seat.sql
+        - supabase/migrations/20261223090300_golf_group_rename_and_hand_over.sql
+        - supabase/migrations/20261223090500_golf_group_departures.sql
         - supabase/migrations/20261105090000_golf_player_hub_events_class_rows.sql
         - supabase/migrations/20261105100000_golf_players_coach_reads_inactive_members.sql
         # Its narrowed body again, for databases that ran the first version (HELD.md).
@@ -1501,10 +1513,13 @@ features:
         - supabase/migrations/*settings*.sql
         - supabase/migrations/*notification*.sql
         - supabase/migrations/*coach_philosophy*.sql
+        - supabase/migrations/*deleted_player_leaves_only_rounds*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
         - supabase/migrations/*avatars*.sql
+        - supabase/migrations/*account_delete_clears_logs*.sql
+        - supabase/migrations/*account_delete_logs_in_two_steps*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx
@@ -2409,6 +2424,11 @@ systems:
       # 2026-12-09: citext and pg_trgm move to the extensions schema
       # (security advisor extension_in_public).
       - supabase/migrations/*extensions_out_of_public*.sql
+      # 2026-12-23: the default access of new public tables.
+      - supabase/migrations/*new_tables_ask_for_access*.sql
+      # 2026-12-23: one check each for golf messages, golf players and
+      # baseball staff invitations.
+      - supabase/migrations/*three_missing_checks*.sql
     criticality: high
   review_gate:
     docs: .github/branch-protection.md

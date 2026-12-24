@@ -48,10 +48,10 @@ import {
 // docstring). A static import here (unlike the actions dynamically imported
 // below to avoid a lib/ → app/ circular dependency) is safe: this module has
 // no such dependency.
-import { describeRoundWriteFailure } from '@/lib/golf/round-missing-recovery';
+import { describeRoundWriteFailure, isRoundAlreadyInError } from '@/lib/golf/round-missing-recovery';
 import { wasRoundDiscarded } from '@/lib/utils/emergency-save';
 import { getSyncSessionPlayer } from './session-player';
-import { isUnansweredSyncError } from './sync-failure';
+import { isUnansweredSyncError, unansweredWaitOver } from './sync-failure';
 
 // Dynamic import to avoid lib/ → app/ circular dependency
 type RoundDraftData = import('@/app/golf/actions/round-drafts').RoundDraftData;
@@ -226,7 +226,7 @@ class SyncEngine {
 
     this.syncIntervalId = setInterval(() => {
       if (this.state.isOnline && !this.isSyncingFlag) {
-        this.syncPendingData();
+        this.syncPendingData({ byTimer: true });
       }
     }, this.config.autoSyncInterval);
 
@@ -438,7 +438,7 @@ class SyncEngine {
   /**
    * Main sync function - syncs all pending data
    */
-  async syncPendingData(): Promise<SyncResult> {
+  async syncPendingData({ byTimer = false }: { byTimer?: boolean } = {}): Promise<SyncResult> {
     if (this.isSyncingFlag) {
       // Declined, not failed. The in-flight run is already doing this work, so
       // there is nothing for the caller to report, retry, or worry about.
@@ -501,7 +501,7 @@ class SyncEngine {
 
       // Drain rounds stranded in the legacy v1 DB by saveOfflineRound
       // (failed-submit recovery). These would otherwise never auto-sync.
-      const legacyRoundsResult = await this.syncV1Rounds();
+      const legacyRoundsResult = await this.syncV1Rounds(byTimer);
       result.syncedRounds += legacyRoundsResult.synced;
       result.failedItems += legacyRoundsResult.failed;
       result.errors.push(...legacyRoundsResult.errors);
@@ -631,7 +631,7 @@ class SyncEngine {
    * NON-DESTRUCTIVELY (status flip + dequeue only, the row is retained and
    * later swept by normal cleanup) so a transient failure can never lose data.
    */
-  private async syncV1Rounds(): Promise<{ synced: number; failed: number; errors: string[] }> {
+  private async syncV1Rounds(byTimer: boolean): Promise<{ synced: number; failed: number; errors: string[] }> {
     let synced = 0;
     let failed = 0;
     const errors: string[] = [];
@@ -718,6 +718,7 @@ class SyncEngine {
         }
         continue;
       }
+      if (byTimer && !unansweredWaitOver(round.unansweredTries ?? 0, round.lastSyncAttempt)) continue;
 
       try {
         const draftData = {
@@ -770,6 +771,11 @@ class SyncEngine {
           await legacy.markOfflineRoundSynced(round.id, result.data.roundId);
           synced++;
           this.notifyCallbacks('onItemSynced', 'round', round.id, result.data.roundId);
+        } else if (isRoundAlreadyInError(result.error) && round.serverRoundId) {
+          // An earlier try got through and only its answer was lost: the round is in, not unsaved.
+          await legacy.markOfflineRoundSynced(round.id, round.serverRoundId);
+          synced++;
+          this.notifyCallbacks('onItemSynced', 'round', round.id, round.serverRoundId);
         } else {
           // Record the failed attempt non-destructively: bump the counter for
           // backoff, keep it pending for retry (or mark failed once exhausted).

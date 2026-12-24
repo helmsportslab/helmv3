@@ -65,11 +65,12 @@ describe('radii and hairlines (B3)', () => {
     expect(contrast).toMatch(/--ch-hairline-w: 1px;/);
   });
 
-  it('button sizes keep their 8 and 12 corners (owner, 2026-10-24, decision 7; OQ-59) and the phone cards are cards (CONS-32)', () => {
-    // The owner kept 8 / 12; the four-step scale (row 35) names them sm and md.
-    expect(radii('ui.css', '.ch-btn--sm')).toEqual(['var(--ch-radius-sm)']);
-    expect(radii('ui.css', '.ch-btn--lg')).toEqual(['var(--ch-radius-md)']);
-    expect(radii('ui.css', '.ch-btn')).toEqual(['var(--ch-radius-md)']);
+  it('every text button is a pill, an icon key keeps 8 and 12 (RD-011) and the phone cards are cards (CONS-32)', () => {
+    expect(radii('ui.css', '.ch-btn')).toEqual(['var(--ch-radius-full)']);
+    expect(radii('ui.css', '.ch-btn--sm')).toEqual([]);
+    expect(radii('ui.css', '.ch-btn--lg')).toEqual([]);
+    expect(radii('ui.css', '.ch-iconbtn')).toEqual(['var(--ch-radius-md)']);
+    expect(radii('ui.css', '.ch-iconbtn.ch-btn--sm')).toEqual(['var(--ch-radius-sm)']);
     for (const [file, sel] of [['rounds-track.css', '.ch-rt-card'], ['stats.css', '.ch-stm-panel'], ['shell.css', '.ch-bst-card']] as const) {
       expect(radii(file, sel), `${file} ${sel}`).toContain('var(--ch-radius-lg)');
     }

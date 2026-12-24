@@ -73,15 +73,16 @@ jobs:
         continue-on-error: true
         run: |
           rc=0
-          for check in docs:inventory-check enforcement:check tool-authority:check \
-                       knowledge:feature-map:check knowledge:world-model:check knowledge:doc-inventory:check; do
+          # The files only main writes (scripts/generated/main-owned.mjs): build them and see whether any moved.
+          echo "::group::files only main writes"
+          node scripts/generated/main-owned.mjs build || rc=1
+          if [ -n "$(git status --porcelain)" ]; then rc=1; git --no-pager diff --stat; echo "::warning::generated files are stale on main"; fi
+          echo "::endgroup::"
+          for check in docs:inventory-check enforcement:check tool-authority:check knowledge:feature-map:check; do
             echo "::group::$check"
             npm run "$check" || { rc=1; echo "::warning::$check is stale on main"; }
             echo "::endgroup::"
           done
-          echo "::group::clubhouse component catalog"
-          node scripts/clubhouse/component-catalog.mjs --check || { rc=1; echo "::warning::src/clubhouse/preview/component-catalog.json is stale on main"; }
-          echo "::endgroup::"
           exit "$rc"
 
       # Order matters: the document inventory counts the other generated
@@ -94,9 +95,7 @@ jobs:
           npm run enforcement:regen
           npm run tool-authority:regen
           npm run knowledge:feature-map
-          npm run knowledge:world-model
-          node scripts/clubhouse/component-catalog.mjs
-          npm run knowledge:doc-inventory
+          npm run generated:build
           # Converged? A generator that disagrees with its own --check is a
           # bug, and a PR carrying its output would fail the same gate.
           for check in docs:inventory-check enforcement:check tool-authority:check \
@@ -121,7 +120,7 @@ jobs:
       - name: Open or update the regeneration PR
         id: cpr
         if: steps.verify.outcome == 'failure'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03  # v8.1.4
         with:
           # Same token rule as types-regen.yml: GITHUB_TOKEN-created PRs get
           # no `pull_request` CI; the App token or REGEN_PR_PAT does.
@@ -146,6 +145,7 @@ jobs:
             docs/generated/WORLD_MODEL.json
             docs/generated/WORLD_MODEL.md
             docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md
+            docs/clubhouse/generated
             src/clubhouse/preview/component-catalog.json
 
       - name: Summary

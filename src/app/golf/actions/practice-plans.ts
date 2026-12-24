@@ -7,9 +7,10 @@ import { logServerError } from '@/lib/server-error-logger';
 import { parsePlanBody, toSaveBody, validatePlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
+import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
 
-export type PracticeResult<T> = ({ success: true } & T) | { success: false; error: string; code?: string; stale?: boolean; unavailable?: boolean; staleBy?: string | null };
+export type PracticeResult<T> = ({ success: true } & T) | { success: false; error: string; code?: string; stale?: boolean; unavailable?: boolean; staleBy?: string | null; /** The item that already has the name, so the message can offer Open (PRAC-C37). */ existingId?: string };
 
 const fail = (error: { code?: string; message: string }): { success: false; error: string; code: string; stale: boolean; unavailable: boolean } => {
   const mapped = practiceErrorOf(error.message);
@@ -50,7 +51,8 @@ async function savePracticePlanImpl(input: { eventId?: string | null; planId?: s
 
 /**
  * Delete a draft. A published plan is refused: players have it, so the coach takes it down first (audit 1 Dec 2026, P2), as the
- * builder only ever offered Delete on a draft. A delete that removed nothing (no such plan, or not this coach's under RLS) is a
+ * builder only ever offered Delete on a draft. A draft with drill scores (one taken down after practice) is refused too, because the
+ * scores would go with it. A delete that removed nothing (no such plan, or not this coach's under RLS) is a
  * failure, never a quiet success.
  */
 async function deletePracticePlanImpl(input: { planId: string }): Promise<PracticeResult<object>> {
@@ -60,6 +62,8 @@ async function deletePracticePlanImpl(input: { planId: string }): Promise<Practi
   if (readError) return { success: false, error: 'Couldn’t delete the plan.', code: 'CH-17008', unavailable: isPracticeMissing(readError.code) };
   if (!plan) return { success: false, error: 'That plan is gone, or it isn’t yours to delete.', code: 'CH-17008' };
   if ((plan as { status: string }).status === 'published') return { success: false, error: 'This plan is published. Take it down first, then delete it.', code: 'CH-17008' };
+  const scored = await refuseScoredPlanDelete(sb, input.planId);
+  if (scored) return { success: false, error: scored, code: 'CH-17008' };
   const { data, error } = await db.from('golf_practice_plans').delete().eq('id', input.planId).eq('status', 'draft').select('id');
   if (error) return { success: false, error: 'Couldn’t delete the plan.', code: 'CH-17008', unavailable: isPracticeMissing(error.code) };
   if (!data?.length) return { success: false, error: 'Couldn’t delete the plan. It may have just been published.', code: 'CH-17008' };

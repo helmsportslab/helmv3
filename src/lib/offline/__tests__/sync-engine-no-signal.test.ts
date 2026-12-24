@@ -84,6 +84,36 @@ describe('a round waiting for signal is never given up on', () => {
   });
 });
 
+describe('the timer, while the server gives no answer', () => {
+  /** What the 30 second timer does, without waiting for it. */
+  async function tick(ms = 30_000) {
+    now += ms;
+    const { getSyncEngine } = await import('../sync-engine');
+    return getSyncEngine().syncPendingData({ byTimer: true });
+  }
+
+  it('waits longer after each try, up to ten minutes, and never gives up', async () => {
+    await queueV1('steady');
+    saveRoundDraft.mockRejectedValue(new Error('Internal error'));
+    for (let i = 0; i < 40; i++) await tick();
+    // Twenty minutes of ticks: tries at 0.5, 1, 2, 4, 8 and 16 minutes, not forty of them.
+    expect(saveRoundDraft).toHaveBeenCalledTimes(6);
+    expect(v1Row('steady')).toMatchObject({ syncStatus: 'pending', syncAttempts: 0, unansweredTries: 6 });
+    await tick(10 * 60_000);
+    expect(saveRoundDraft).toHaveBeenCalledTimes(7);
+  });
+
+  it('is not waited for when the player or the phone asks', async () => {
+    await queueV1('asked', { unansweredTries: 9, lastSyncAttempt: now });
+    saveRoundDraft.mockResolvedValue(sent);
+    await tick();
+    expect(saveRoundDraft).not.toHaveBeenCalled();
+    const { getSyncEngine } = await import('../sync-engine');
+    await getSyncEngine().syncAll();
+    expect(v1Row('asked').syncStatus).toBe('synced');
+  });
+});
+
 describe('a round the server refuses', () => {
   it('still stops after ten tries, with the reason kept', async () => {
     await queueV1('refused');

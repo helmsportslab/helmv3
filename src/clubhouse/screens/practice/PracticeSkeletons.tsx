@@ -22,19 +22,20 @@ import { PLAN_STARTERS } from './starters';
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** The head: the title's one line, the line under it, and on a Mac the page's keys at their loaded sizes. */
-function Head({ title, line, keys }: { title: { phone: number; desk: number }; line?: number; keys?: number[] }) {
+function Head({ title, line, keys, under }: { title: { phone: number; desk: number }; line?: number; keys?: number[]; /** The small key the loaded head holds under its line. */ under?: boolean }) {
   return (
     <header className="ch-prc-h" aria-hidden="true">
       <div>
         <LargeTitleSkeleton width={title.phone} className="ch-prc-sk-title" />
         <span className="ch-prc-sk-desk">
-          <SkelLine line={47.5} bar={36} width={title.desk} />
+          <SkelLine line={under ? 46 : 47.5} bar={36} width={title.desk} />
         </span>
         {line != null && (
           <p className="ch-prc-h__line">
             <SkelLine line={20} bar={12} width={line} />
           </p>
         )}
+        {under && <SkelLine line={30} bar={14} width={120} />}
       </div>
       {keys && (
         <div className="ch-prc-h__a ch-prc-sk-desk">
@@ -141,7 +142,7 @@ function Plans({ rows }: { rows: number }) {
 export function PracticeHomeSkeleton() {
   return (
     <main className="ch-page ch-prc" data-ch="practice" aria-busy="true" aria-label="Loading practice">
-      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[108, 115]} />
+      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[108, 115]} under />
       {/* The tabs under the head, as on every tab's page and as the loaded Plans tab draws them. */}
       <Tabs active="plans" />
       <section aria-hidden="true">
@@ -552,16 +553,29 @@ export function PlayerPracticePlanSkeleton() {
       </p>
       <PlayerCard />
       <span className="ch-prc-sk-desk" aria-hidden="true">
-        <Skeleton width="100%" height={38} radius={16} />
+        <Skeleton width={360} height={38} radius={16} />
       </span>
       <span className="ch-prc-sk-phone" aria-hidden="true">
         <Skeleton width="100%" height={44} radius={16} />
       </span>
-      <section className="art" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Stop key={i} i={i} />
-        ))}
-      </section>
+      {/* On a computer the chosen stop fills the side beside them (PRAC-C31). */}
+      <div className="ch-cpv-ply__cols" aria-hidden="true">
+        <section className="art">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Stop key={i} i={i} />
+          ))}
+        </section>
+        <div className="ch-cpv-ply__pane ch-prc-sk-desk">
+          <div className="ch-prc-dpane">
+            <div className="ch-prc-dpane__h">
+              <SkelLine line={20} bar={12} width={40} />
+              <SkelLine line={28} bar={20} width="46%" />
+              <SkelLine line={20} bar={12} width="62%" />
+            </div>
+            <Skeleton width="100%" height={180} radius={16} />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
@@ -595,21 +609,6 @@ export function PlanFormatSkeleton() {
           </div>
           <div className="fhint">
             <SkelLine line={18} bar={11} width="64%" />
-          </div>
-        </section>
-        <section className="art">
-          <header className="art-h">
-            <div className="hd">
-              <SkelLine line={20} bar={13} width={150} />
-            </div>
-          </header>
-          <div className="lrn">
-            {[236, 206, 186].map((w) => (
-              <div className="r" key={w}>
-                <Skeleton width={20} height={20} radius={6} />
-                <SkelLine line={20} bar={12} width={w} />
-              </div>
-            ))}
           </div>
         </section>
       </div>

@@ -273,6 +273,10 @@ CREATE INDEX "idx_golf_calendar_feeds_user" ON "public"."golf_calendar_feeds" US
 
 CREATE INDEX "idx_golf_calendar_notifications_event" ON "public"."golf_calendar_notifications" USING "btree" ("event_id");
 
+CREATE UNIQUE INDEX "golf_calendar_notifications_user_message_key" ON "public"."golf_calendar_notifications" USING "btree" ("user_id", "message_id");
+
+CREATE INDEX "idx_golf_calendar_notifications_message" ON "public"."golf_calendar_notifications" USING "btree" ("message_id") WHERE ("message_id" IS NOT NULL);
+
 CREATE INDEX "idx_golf_calendar_notifications_user" ON "public"."golf_calendar_notifications" USING "btree" ("user_id");
 
 CREATE INDEX "idx_golf_calendar_notifications_user_unread_type" ON "public"."golf_calendar_notifications" USING "btree" ("user_id", "notification_type") WHERE ("read_at" IS NULL);
@@ -427,6 +431,8 @@ CREATE INDEX "idx_golf_message_attachments_created" ON "public"."golf_message_at
 CREATE INDEX "idx_golf_message_attachments_file_type" ON "public"."golf_message_attachments" USING "btree" ("file_type");
 
 CREATE INDEX "idx_golf_message_attachments_message" ON "public"."golf_message_attachments" USING "btree" ("message_id");
+
+CREATE INDEX "idx_golf_message_attachments_storage_path" ON "public"."golf_message_attachments" USING "btree" ("storage_path");
 
 CREATE INDEX "idx_golf_messages_conv_id" ON "public"."golf_messages" USING "btree" ("conversation_id");
 
@@ -873,3 +879,11 @@ CREATE INDEX "golf_content_reports_resolved_by_idx" ON "public"."golf_content_re
 CREATE INDEX "golf_user_blocks_blocked_idx" ON "public"."golf_user_blocks" USING "btree" ("blocked_id");
 
 CREATE INDEX "idx_golf_trip_travelers_player_id" ON "public"."golf_trip_travelers" USING "btree" ("player_id");
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE INDEX IF NOT EXISTS golf_message_edits_message_idx
+ON public.golf_message_edits (message_id, replaced_at);
+
+CREATE UNIQUE INDEX "golf_course_same_names_one_course_idx" ON "public"."golf_course_same_names" USING "btree" ("team_id", "from_key") WHERE "same_course";
+
+CREATE INDEX "golf_course_same_names_created_by_idx" ON "public"."golf_course_same_names" USING "btree" ("created_by");

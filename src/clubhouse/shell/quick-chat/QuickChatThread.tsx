@@ -5,7 +5,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
-import { ASK_STARTERS } from '../../data/coachhelm-chat-shape';
 import { answerNeverCame, buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
 import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
@@ -15,11 +14,11 @@ import { isUnclear } from '../../screens/coachhelm/chat/cards/truth';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
 import { growField } from './composer-grow';
+import { AskPlusMenu } from '../../screens/coachhelm/chat/PlusMenu';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
 import { Icon, iconStroke } from '../../ui/Icon';
-import { Menu } from '../../ui/Menu';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useOnline } from '../../lib/use-online';
 import { saveLanding } from './landing';
@@ -318,7 +317,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
       <div className="qc__body" ref={setBody} onClickCapture={openLink}>
         <p className="ch-sr-only" role="status">
-          {landedLine}
+          {mic.failed ?? landedLine}
         </p>
         <div className="qc__inner" data-late={restored && late ? '' : undefined}>
           {fresh ? (
@@ -437,18 +436,15 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
             </div>
           )}
+          {mic.failed && (
+            <p className="qc-offline">{mic.failed}</p>
+          )}
           <div className="cmp">
-            <Menu
-              label="Add to your question"
-              align="start"
-              keepFocus
-              items={ASK_STARTERS.filter((s) => s.id !== 'add-player').map((s) => ({
-                label: s.label,
-                onSelect: () => {
-                  setText((t) => (t.trim() ? `${t.trimEnd()} ${s.seed}` : s.seed));
-                  field.current?.focus();
-                },
-              }))}
+            <AskPlusMenu
+              onSeed={(seed) => {
+                setText((t) => (t.trim() ? `${t.trimEnd()} ${seed}` : seed));
+                field.current?.focus();
+              }}
               trigger={(t) => (
                 <button data-ctl="CTL-P001-051" {...t} type="button" className="cmp__plus" aria-label="Add to your question" data-ch-press="">
                   <Ico d="M12 5v14M5 12h14" size={18} />

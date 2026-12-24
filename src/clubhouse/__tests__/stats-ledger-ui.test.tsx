@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
  * The Strokes ledger (docs/clubhouse/team-stats-ledger), behind clubhouse_team_stats_ledger. Readiness (BUILD-BRIEF): flag off is
- * today's page exactly; flag on, every figure it shares with today's page matches; an LPGA team reads "LPGA Tour"; and every
+ * today's page exactly; flag on, every figure it shares with today's page matches; a women's team reads its own Tour baseline; and every
  * state of SCREENS.md that the ledger owns.
  */
 
@@ -13,8 +13,9 @@ vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSes
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
+// Both readers, or today's page still counts its hero figure up, and a slow run compares one page mid-count with one that has ended.
 const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
-vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode }));
+vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode, chMotionModeNow: () => motion.mode }));
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
@@ -80,6 +81,42 @@ describe('flag on: the ledger', () => {
     expect(text()).toContain('Five pillars');
   });
 
+  it('the phone shows Where the strokes go, and the weakest leg keeps its key figure beside its tag', () => {
+    asPhone();
+    show(LEDGER, true);
+    expect(document.querySelector('[data-ch-ledger="phone"] .ch-stl-legs')!.textContent).toContain('Where the strokes go');
+    const weakest = document.querySelector('.ch-stl-prow.is-weakest .ch-stl-prow__id')!;
+    expect(weakest.querySelector('.ch-stl-badge')!.textContent).toBe('Biggest gap');
+    // The name, the tag and the key figure: the tag never takes the figure's place.
+    expect(weakest.children).toHaveLength(3);
+    expect(weakest.lastElementChild!.textContent).toMatch(/\d/);
+  });
+
+  it.each([['desk', asDesktop], ['phone', asPhone]] as const)('Best round opens the round itself: %s', (_kind, as) => {
+    as();
+    show(LEDGER, true);
+    const tile = document.querySelector('[data-ctl="CTL-P004-035"]')!;
+    expect(tile.getAttribute('href')).toBe('/golf/dashboard/rounds/round-low');
+    expect(tile.getAttribute('aria-label')).toMatch(/Open the round$/);
+  });
+
+  it('Up next opens the tournament, or the calendar entry when it is only on the calendar', () => {
+    show(LEDGER, true);
+    const next = () => document.querySelector('[data-ctl="CTL-P004-036"]')!.getAttribute('href');
+    expect(next()).toBe('/golf/dashboard/tournaments/ev-3');
+    cleanup();
+    show({ ...LEDGER, nextEvent: { ...LEDGER.nextEvent!, source: 'calendar' } }, true);
+    expect(next()).toBe('/golf/dashboard/calendar?date=2027-02-09&event=ev-3');
+  });
+
+  it('the phone keeps Season bests, inside Team scoring', async () => {
+    asPhone();
+    show(LEDGER, true);
+    fireEvent.click(screen.getByRole('button', { name: /^Scoring:/ }));
+    await waitFor(() => expect(text()).toContain('Season bests'));
+    expect(text()).toContain('Longest putt made');
+  });
+
   it('every figure it shares with today’s page matches', async () => {
     show(TEAM);
     await painted('tgame');
@@ -97,13 +134,13 @@ describe('flag on: the ledger', () => {
     for (const g of TEAM.grid.filter((r) => r.total != null)) expect(text()).toContain(formatSigned(g.total));
   });
 
-  it('a men’s team reads PGA Tour; an LPGA team reads LPGA Tour, never PGA, never college', () => {
+  it('a men’s team reads vs Tour; a women’s team reads its own baseline and never claims LPGA figures, PGA or college', () => {
     show(LEDGER, true);
-    expect(ledgerText()).toContain('vs PGA Tour');
+    expect(ledgerText()).toContain('vs Tour');
     cleanup();
     show({ ...LEDGER, tour: 'lpga' }, true);
-    expect(ledgerText()).toContain('vs LPGA Tour');
-    expect(ledgerText()).not.toMatch(/vs PGA Tour|\bD1\b|college/i);
+    expect(ledgerText()).toContain("vs the women's Tour baseline");
+    expect(ledgerText()).not.toMatch(/\bL?PGA\b|\bD1\b|college/i);
   });
 
   it('a pillar opens the team game at its leg (OPEN-DECISIONS 6)', async () => {
@@ -223,6 +260,13 @@ describe('the ledger’s states (SCREENS.md)', () => {
 });
 
 describe('loading: the ledger’s own shape, only with the flag on', () => {
+  it('the skeleton brings its own styles, so it is never drawn bare before the page arrives', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(process.cwd(), 'src/clubhouse/screens/stats/ledger/LedgerSkeleton.tsx'), 'utf8');
+    expect(src).toContain("import '../../../styles/stats-ledger.css'");
+  });
+
   it.each([
     ['desk', () => <StatsTeamBentoSkeleton ledger />],
     ['phone', () => <ShsTeamSkeleton ledger />],
@@ -296,14 +340,14 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
-  it('full motion: cards rise, the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
+  it('full motion: the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
     motion.mode = 'full';
     show(LEDGER, true);
     const of = (attr: string) => calls.filter((c) => c.el.hasAttribute(attr));
-    expect(of('data-ch-ledger-card').map((c) => c.opts.delay)).toEqual(of('data-ch-ledger-card').map((_, i) => CH_STATS_LEDGER.cardStartMs + i * CH_STATS_LEDGER.cardStepMs));
-    expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 180, duration: 520 });
+    // The cards' rise is the page's shared cascade (lib/cascade.ts, RD-011).
+    expect(of('data-ch-ledger-card')).toEqual([]);
+    expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 60, duration: 525 });
     expect(of('data-ch-ledger-bar').length).toBe(5);
-    expect(of('data-ch-ledger-heat-row')[0]!.opts).toMatchObject({ delay: 380, duration: 180 });
     expect(calls.every((c) => c.opts.fill === 'backwards')).toBe(true);
     // The figure counts from 0 and names its final value throughout.
     expect(hero().getAttribute('aria-label')).toBe(formatSigned(LEDGER.team.sgMean));

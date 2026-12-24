@@ -17,7 +17,7 @@ describe('placeholder text', () => {
     // One ink for placeholders and tertiary words (#55524b by day, #c4bdad at night), defined once on the ink step
     // so it follows the theme; contrast-tokens.test.ts holds it at 4.5:1 on a field.
     expect(tokens.match(/--ch-text-placeholder:\s*([^;]+);/g)).toEqual(['--ch-text-placeholder: var(--ch-ink-500);']);
-    expect(tokens).toMatch(/--ch-ink-500:\s*#55524b;/);
+    expect(tokens).toMatch(/--ch-ink-500:\s*#514e47;/);
     expect(tokens).toMatch(/--ch-ink-500:\s*#c4bdad;/);
   });
 
@@ -234,7 +234,7 @@ const RAW_FONT: Record<string, number> = {
   'styles/rounds-track.css': 20,
   'styles/rounds.css': 23,
   'styles/settings.css': 2,
-  'styles/shell.css': 9,
+  'styles/shell.css': 8,
   'styles/stats.css': 23,
   'styles/ui.css': 4,
 };

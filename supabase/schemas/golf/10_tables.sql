@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_calendar_notifications" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "title" "text",
     "action_url" "text",
+    "message_id" "uuid",
     CONSTRAINT "golf_calendar_notifications_notification_type_check" CHECK ((("notification_type" = ANY (ARRAY['event_invitation'::"text", 'event_updated'::"text", 'event_cancelled'::"text", 'rsvp_response'::"text", 'rsvp_reminder'::"text", 'event_reminder'::"text", 'event_reminder_24h'::"text", 'event_reminder_1h'::"text", 'event_reminder_manual'::"text", 'message'::"text", 'announcement'::"text", 'task_assigned'::"text", 'qualifier_created'::"text", 'reminder'::"text", 'update'::"text", 'cancellation'::"text", 'rsvp_request'::"text"])) OR ("notification_type" ~~ 'rsvp_response:%'::"text") OR ("notification_type" ~~ 'event_updated:%'::"text")))
 );
 
@@ -537,6 +538,8 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_participants" (
     "notification_level" "text" DEFAULT 'all'::"text" NOT NULL,
     "muted_until" timestamp with time zone,
     "hidden_at" timestamp with time zone,
+    "sees_from" timestamp with time zone,
+    "marked_unread_at" timestamp with time zone,
     CONSTRAINT "golf_participants_notification_level_check" CHECK (("notification_level" = ANY (ARRAY['all'::"text", 'mentions'::"text", 'muted'::"text"])))
 );
 
@@ -2219,7 +2222,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_team_members" (
     "player_id" "uuid" NOT NULL,
     "status" "public"."team_member_status" DEFAULT 'pending'::"public"."team_member_status",
     "jersey_number" integer,
-    "joined_at" timestamp with time zone,
+    "joined_at" timestamp with time zone DEFAULT "now"(),
     "approved_by" "uuid",
     "approved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
@@ -2918,3 +2921,46 @@ CREATE TABLE "public"."golf_trip_travelers" (
 );
 
 ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_account_suspensions" (
+    user_id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+    suspended_at timestamptz NOT NULL DEFAULT now(),
+    suspended_by uuid REFERENCES auth.users (id) ON DELETE SET NULL,
+    report_id uuid
+);
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_message_edits" (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    message_id uuid NOT NULL REFERENCES public.golf_messages (id) ON DELETE CASCADE,
+    content text NOT NULL,
+    replaced_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_conversation_departures" (
+    conversation_id uuid NOT NULL REFERENCES public.golf_conversations (id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    left_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE "public"."golf_course_same_names" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "team_id" "uuid" NOT NULL,
+    "from_key" "text" NOT NULL,
+    "from_name" "text" NOT NULL,
+    "to_key" "text" NOT NULL,
+    "to_name" "text" NOT NULL,
+    "same_course" boolean DEFAULT true NOT NULL,
+    "created_by" "uuid" DEFAULT "auth"."uid"(),
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_course_same_names_from_key_check" CHECK ((("from_key" ~~ 'n-_%'::"text") AND ("char_length"("from_key") <= 1200))),
+    CONSTRAINT "golf_course_same_names_from_name_check" CHECK ((("char_length"("from_name") >= 1) AND ("char_length"("from_name") <= 200))),
+    CONSTRAINT "golf_course_same_names_to_key_check" CHECK ((("char_length"("to_key") >= 3) AND ("char_length"("to_key") <= 1200))),
+    CONSTRAINT "golf_course_same_names_to_name_check" CHECK ((("char_length"("to_name") >= 1) AND ("char_length"("to_name") <= 200))),
+    CONSTRAINT "golf_course_same_names_two_courses" CHECK (("from_key" <> "to_key"))
+);
+
+ALTER TABLE "public"."golf_course_same_names" OWNER TO "postgres";

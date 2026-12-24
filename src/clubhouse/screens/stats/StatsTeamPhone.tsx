@@ -99,7 +99,7 @@ export function StatsTeamPhone({ data }: { data: ChTeamStats }) {
       <div className="ch-stm is-team">
         <header className="ch-stm-head">
           <span className="ch-num">
-            {data.teamName} · {data.roundsError ? '' : `${data.activeCount} active ${pluralWord(data.activeCount, 'player')} · `}countable rounds only
+            {data.teamName} · {data.roundsError ? '' : `${data.activeCount} active ${pluralWord(data.activeCount, 'player')} · `}counted rounds only
           </span>
           <LargeTitle>Team stats</LargeTitle>
         </header>
@@ -135,7 +135,7 @@ export function StatsTeamPhone({ data }: { data: ChTeamStats }) {
             code={data.window === 'qualifiers' ? 'CH-4302' : 'CH-4301'}
             icon={data.window === 'qualifiers' ? Medal : ChartColumn}
             title={data.window === 'qualifiers' ? 'No qualifier rounds this season yet' : 'No 18-hole rounds in this window yet'}
-            body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post countable rounds.'}
+            body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post counted rounds.'}
             action={data.window !== 'season' ? <ShowSeason /> : undefined}
           />
         ) : (
@@ -480,7 +480,7 @@ export function Players({ data, leg, sort, onSort }: { data: ChTeamStats; leg: C
         />
       </div>
       {!rows.length ? (
-        <EmptyState compact code="CH-4305" icon={Users} title="No player rounds in this window." body="Players appear here as they post countable rounds." />
+        <EmptyState compact code="CH-4305" icon={Users} title="No player rounds in this window." body="Players appear here as they post counted rounds." />
       ) : (
         <ul ref={list} className="ch-stm-list ch-stm-group">
           {rows.map((p) => {

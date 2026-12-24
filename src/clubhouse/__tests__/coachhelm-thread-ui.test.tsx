@@ -138,20 +138,19 @@ describe('CH-13850 what CoachHelm is doing', () => {
     }
   });
 
-  it('the island sits in the flow under the question: the steps while it works, one line once the answer begins, the steps again on a tap', () => {
+  it('the island sits in the flow under the question: one line while it works, and a tap opens the steps once the answer is there', () => {
     const working = (parts: unknown[]) => [msg('u1', 'user', [{ type: 'text', text: 'How is Jonah doing?' }]), msg('a1', 'assistant', parts)];
     const r1 = { type: 'data-progress', id: 'r1', data: { label: 'Reading Jonah’s strokes gained', tool: 'get_player_metrics', state: 'done', done: 'Reading Jonah’s strokes gained' } };
     const r2 = { type: 'data-progress', id: 'r2', data: { label: 'Reading his last 7 rounds', tool: 'get_player_trend' } };
     const { update } = show({ messages: working([r1, r2]), busy: true });
     const island = () => document.querySelector('.ch-ak-page.is-last .ch-ak-isl')!;
-    // It comes after the question, inside the turn, and is open while nothing is under it.
+    // It comes after the question, inside the turn: one line naming the running step, with nothing under it (RD-010).
     expect(document.querySelector('.ch-th-user')!.compareDocumentPosition(island()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(island().classList.contains('is-open')).toBe(true);
-    // The line names the step that is running; the rows are the ones that are finished, never the same step twice.
+    expect(island().classList.contains('is-open')).toBe(false);
     expect(island().querySelector('.hd .t')?.textContent).toBe('Reading his last 7 rounds');
-    expect([...island().querySelectorAll('.st')].map((li) => li.className.match(/is-(done|active|waiting)/)?.[1])).toEqual(['done']);
+    expect(island().querySelector('.steps, button')).toBeNull();
     expect(island().querySelector('.ch-th-mark, [class*="sparkle"]')).toBeNull();
-    // The first words of the answer: it folds to one line, and the words are under it.
+    // The first words of the answer: still one line, and the words are under it.
     update({ messages: working([r1, { ...r2, data: { ...r2.data, state: 'done' } }, { type: 'text', text: 'Jonah is trending the right way.' }]), busy: true });
     expect(island().classList.contains('is-open')).toBe(false);
     expect(island().querySelector('.steps')).toBeNull();
@@ -419,6 +418,12 @@ describe('the evidence panel', () => {
     const tables = within(aside).getAllByRole('table');
     expect(tables).toHaveLength(2);
     expect(tables[0]!.className).toBe('ch-sr-only');
+  });
+  it('CH-C14: while it slides out it keeps what it showed, also when a new chat has just emptied the messages', () => {
+    const { rerender } = panel();
+    rerender(wrap(<AskEvidencePanel focus={ASK_FOCUS_JONAH} messages={[]} phone={false} onClose={vi.fn()} open={false} />));
+    expect(screen.getByText('Jonah Okafor, downhill putts, 4 to 6 feet')).toBeTruthy();
+    expect(screen.getByText('Team 58%')).toBeTruthy();
   });
   it('focus moves to the panel when it opens and back to the control that opened it when it closes; Esc and the close button close it', async () => {
     const opener = document.createElement('button');

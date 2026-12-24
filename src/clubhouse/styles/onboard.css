@@ -48,7 +48,7 @@
   inset: 8px;
   border-radius: var(--ch-radius-lg);
   overflow: hidden;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-paint);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(0 0 0 / 0.12);
   clip-path: inset(0 0 0 0 round 14px);
 }
@@ -205,10 +205,9 @@
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-14-strong);
   line-height: var(--ch-lead-tight);
-  color: #fff;
+  color: var(--ch-action-ink);
   text-decoration: none;
-  background: var(--ch-green-raised-bg);
-  box-shadow: var(--ch-green-raised-shadow);
+  background: var(--ch-action);
 }
 .ch-ox-signin a:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -239,7 +238,7 @@
 /* Hover steps the pill down to the primary key's hover face (ui.css). */
 @media (hover: hover) {
   .ch-ox .ch-ox-signin a:hover {
-    background: linear-gradient(180deg, #124b2e 0%, #0d3f28 100%);
+    background: var(--ch-action-hover);
   }
 }
 .ch-ox-seal {
@@ -455,7 +454,6 @@
 .ch-ox-act .ch-btn--lg {
   min-height: 50px;
   padding: 0 20px 0 24px;
-  border-radius: var(--ch-radius-md);
   font-size: calc(15 * var(--ch-type-k));
 }
 .ch-ox-act .ch-btn--primary {
@@ -1147,7 +1145,7 @@
 .ch-ox-range::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-green-600) 0 var(--ch-ox-p), transparent var(--ch-ox-p)), var(--ch-well-bg);
+  background: linear-gradient(90deg, var(--ch-action) 0 var(--ch-ox-p), transparent var(--ch-ox-p)), var(--ch-well-bg);
   box-shadow: var(--ch-well-shadow);
 }
 .ch-ox-range::-moz-range-track {
@@ -1158,7 +1156,7 @@
 .ch-ox-range::-moz-range-progress {
   height: 8px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
+  background: var(--ch-action);
 }
 .ch-ox-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1279,9 +1277,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--ch-green-raised-bg);
-  box-shadow: var(--ch-green-raised-shadow), 0 0 0 3px var(--ch-bg-page);
-  color: var(--ch-ox-ivory);
+  background: var(--ch-action);
+  box-shadow: 0 0 0 3px var(--ch-bg-page);
+  color: var(--ch-action-ink);
 }
 .ch-ox-drop__busy {
   position: absolute;
@@ -1425,6 +1423,29 @@
 .ch-ox-nextstep:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
+}
+/* The store link is a row like the others, so its words keep the rows' ink and take no underline. */
+.ch-ox .ch-ox-list a.ch-ox-nextstep {
+  color: var(--ch-text-tertiary);
+  text-decoration: none;
+}
+/* The app's code beside its words. It is ink on white paper in light and dark, with the quiet edge a camera needs. */
+.ch-ox-getapp {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ch-space-3);
+  padding: var(--ch-space-3);
+}
+.ch-ox-getapp__code {
+  box-sizing: border-box;
+  width: 112px;
+  height: 112px;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-print-paper);
+  fill: var(--ch-print-ink);
+  forced-color-adjust: none;
 }
 .ch-ox-sum {
   margin-top: 24px;
@@ -1759,7 +1780,7 @@
   z-index: calc(var(--ch-z-raised) - 2);
   pointer-events: none;
   opacity: 0;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-paint);
 }
 .ch-ox[data-phase] .ch-ox-stage {
   pointer-events: none;
@@ -2176,6 +2197,28 @@
   .ch-ox-code[data-focus] .ch-ox-slot[data-cur]::after {
     animation: none;
   }
+  /* What arrives only fades, over the app's 180ms (base.css's opt-in): the step, its pane, a line, a card. The opt-in is
+     inherited, so what is inside each goes back to the floor first: a key's press or a shake never gets the longer time. */
+  .ch-ox-stage > *,
+  .ch-ox-side > *,
+  .ch-ox-q > *,
+  .ch-ox-team > *,
+  .ch-ox-seal > * {
+    --ch-rm-animation: initial;
+  }
+  .ch-ox-stage,
+  .ch-ox-q,
+  .ch-ox-q[data-dir='back'],
+  .ch-ox-hello > span,
+  .ch-ox-side__cap span,
+  .ch-ox-error,
+  .ch-ox-seal,
+  .ch-ox-team,
+  .ch-ox-drop__in img,
+  .ch-ox[data-moved].ch-ox--full .ch-ox-side:not([data-issued]) {
+    --ch-rm-animation: var(--ch-dur-quick);
+    animation-name: chOxFade;
+  }
 }
 
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
@@ -2237,9 +2280,6 @@ html[data-fw-theme='dark'] .ch-ox-signin {
   background: rgb(27 32 28 / 0.96);
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-raised);
   color: var(--ch-ink-700);
-}
-html[data-fw-theme='dark'] .ch-ox .ch-ox-signin a {
-  color: var(--ch-on-green-ink);
 }
 html[data-fw-theme='dark'] .ch-ox-stage {
   background: var(--ch-ox-grain), linear-gradient(170deg, rgb(27 32 28), rgb(24 29 25) 55%, rgb(21 26 22));

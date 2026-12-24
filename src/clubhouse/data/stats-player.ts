@@ -1,8 +1,11 @@
 import 'server-only';
+import { readTeamForRequest, readTeamStaffForRequest } from '@/lib/golf/dashboard-request-cache';
 import { createClient } from '@/lib/supabase/server';
 import { getDetailedStats } from '@/app/golf/actions/stats-data';
 import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
 import type { MetricId } from '@/lib/coachhelm/v3/metrics/registry';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { filterUnderSameCourse, underSameCourse } from './same-course';
 import { chLogServer } from '../lib/track-server';
 import { loadFocusLoops } from './focus-loop';
 import type { ChFocusLoop } from './focus-loop-shape';
@@ -27,7 +30,6 @@ import {
   seasonOnly,
   sgChange,
   teamTour,
-  TEAM_TOUR_COLUMNS,
   type ChPuttBand,
   type ChRoundCache,
   type ChSgChange,
@@ -351,11 +353,14 @@ export async function loadPlayerProfile(input: {
   /** Teammates to leave out of the team's averages: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
 }): Promise<ChPlayerProfile | null> {
-  const f = input.filter ?? filterFor(input.window);
+  const asked = input.filter ?? filterFor(input.window);
   // With the redesign on, the figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
   // All time (span.ts) is Fairway's basis: practice in, and no round posted as a total only (Fairway's isCountableRound reads none).
-  const counted = (rounds: ChRound[]) => (practiceCut(f) ? rounds.filter(countsForScoring) : f.span === 'all' ? holeRounds(rounds) : rounds);
+  const counted = (rounds: ChRound[]) => (practiceCut(asked) ? rounds.filter(countsForScoring) : asked.span === 'all' ? holeRounds(rounds) : rounds);
   const supabase = await createClient();
+  // The spellings the team has said are one course (same-course.ts), for the rounds as they load and for a filter by course.
+  const namesRead = loadCourseNames(supabase, input.teamId, (err) => chLogServer('stats', 'course-names', err));
+  const filterRead = namesRead.then(({ lines }) => filterUnderSameCourse(asked, lines));
   const now = new Date();
   const coach = input.viewer === 'coach';
 
@@ -365,7 +370,7 @@ export async function loadPlayerProfile(input: {
   //     (focus areas, goals), and the viewer's identity and access for the shot-level actions;
   //   at once after the player's own rounds: the shot-level reads and the player's own round cache (nothing else is needed for them);
   //   as the team list answers (a coach): the teammates' rounds, then their cache, which only the comparisons read.
-  const teamRead = Promise.resolve(supabase.from('golf_teams').select(TEAM_TOUR_COLUMNS).eq('id', input.teamId).maybeSingle());
+  const teamRead = readTeamForRequest(supabase, input.teamId);
   const playerRead = Promise.resolve(
     supabase.from('golf_players').select('id, first_name, last_name, graduation_year, hometown, state, handicap, handicap_index').eq('id', input.playerId).maybeSingle(),
   );
@@ -385,10 +390,10 @@ export async function loadPlayerProfile(input: {
   // so every figure below follows it. Under today's policy this reads nothing and changes nothing.
   const withSgPolicy = <T extends { rounds: ChRound[] }>(read: PromiseLike<T>) =>
     Promise.resolve(read).then(async (res) => {
-      const policy = await sgPolicyAtSource(supabase, res.rounds, 'stats');
-      return { ...res, rounds: policy.rounds, sgEarly: policy.early };
+      const [policy, names] = await Promise.all([sgPolicyAtSource(supabase, res.rounds, 'stats'), namesRead]);
+      return { ...res, rounds: underSameCourse(policy.rounds, names.lines), sgEarly: policy.early };
     });
-  const ownRoundsRead = withSgPolicy(loadSeasonRounds(supabase, [input.playerId], { surface: 'stats', since: loadSince(f, wide) }));
+  const ownRoundsRead = withSgPolicy(loadSeasonRounds(supabase, [input.playerId], { surface: 'stats', since: loadSince(asked, wide) }));
   // The personal-best card's attesting coach (P005-C2): the team's primary coach on staff. A failed read only drops the line.
   const coachRead = attestingCoachName(supabase, input.teamId);
   const focusRead = Promise.resolve(
@@ -435,11 +440,11 @@ export async function loadPlayerProfile(input: {
   const othersRoundsRead = withSgPolicy(
     teamIdsRead.then(({ ids }) => {
       const others = ids.filter((id) => id !== input.playerId);
-      return others.length ? loadSeasonRounds(supabase, others, { surface: 'stats', since: loadSince(f, wide) }) : { rounds: [] as ChRound[], error: false };
+      return others.length ? loadSeasonRounds(supabase, others, { surface: 'stats', since: loadSince(asked, wide) }) : { rounds: [] as ChRound[], error: false };
     }),
   );
   // The teammates' cache rows: the window's rounds of every other player on the team (the comparisons' team column).
-  const othersCacheRead = Promise.all([teamIdsRead, othersRoundsRead, tzRead]).then(([{ ids }, others, tz]) => {
+  const othersCacheRead = Promise.all([teamIdsRead, othersRoundsRead, tzRead, filterRead]).then(([{ ids }, others, tz, f]) => {
     if (!coach || others.error) return { byRound: new Map<string, ChRoundCache>(), error: false };
     const grouped = groupByPlayer(others.rounds);
     const teamHole = holeRounds(ids.filter((id) => id !== input.playerId).flatMap((id) => roundsInFilter(grouped.get(id) ?? [], f, seasonStartDate(now, tz))));
@@ -450,7 +455,7 @@ export async function loadPlayerProfile(input: {
   for (const pending of [tzRead, ownRoundsRead, othersRoundsRead, othersCacheRead, benchRead, focusRead, goalsRead, sharedContext]) pending.catch(() => undefined);
   suggestionsRead?.catch(() => undefined);
 
-  const [teamRes, playerRes, memberRes, tz] = await Promise.all([teamRead, playerRead, memberRead, tzRead]);
+  const [teamRes, playerRes, memberRes, tz, f] = await Promise.all([teamRead, playerRead, memberRead, tzRead, filterRead]);
   const start = seasonStartDate(now, tz);
   // What a read from the team's own start would have returned: the wide read less the days before it.
   const since = loadSince(f, start, tz);
@@ -870,7 +875,7 @@ export async function loadPlayerProfile(input: {
 /** The team's primary coach's name (else any coach on its staff), or null; never throws. */
 async function attestingCoachName(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<string | null> {
   try {
-    const staff = await supabase.from('golf_team_coach_staff').select('coach_id, is_primary').eq('team_id', teamId).limit(10);
+    const staff = await readTeamStaffForRequest(supabase, teamId);
     // A failed read draws no attesting coach's name: reported, then the same null as "no coach".
     if (staff.error) chLogServer('stats', 'attestingCoach', staff.error, 'teams');
     if (staff.error || !staff.data?.length) return null;

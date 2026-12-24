@@ -60,7 +60,7 @@ describe('New Round — discard racing an in-flight save cannot resurrect the ro
   it('the completed-hole checkpoint refuses to recreate a discarded round', () => {
     const checkpoint = slice('const persistCompletedHole = useCallback(async (', 'const handleHoleComplete = async (');
     // Entry guard: a new invocation after discard no-ops immediately.
-    expect(checkpoint).toMatch(/if \(roundDiscardedRef\.current\) return false;/);
+    expect(checkpoint).toMatch(/if \(roundDiscardedRef\.current\) return 'refused';/);
     // The round_missing branch itself: discarded must win before the id is
     // dropped and the loop retries as a CREATE.
     const missingBranch = checkpoint.slice(
