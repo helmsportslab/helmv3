@@ -149,9 +149,11 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "reason=${{ matrix.language }} paths changed" >> "$GITHUB_OUTPUT"
           else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "unchanged=true" >> "$GITHUB_OUTPUT"
-            echo "reason=no ${{ matrix.language }} paths changed in this PR" >> "$GITHUB_OUTPUT"
+            {
+              echo "run=false"
+              echo "unchanged=true"
+              echo "reason=no ${{ matrix.language }} paths changed in this PR"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Skip notice
