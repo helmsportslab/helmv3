@@ -16,6 +16,7 @@ import {
   type AskEvidence,
   type AskTable,
 } from '../../../../data/coachhelm-chat-thread';
+import { statInWords } from './ask-words';
 import { chartLayout } from './chart-layout';
 import { formatClock, isoDay } from '../../../../lib/dates';
 import { fewOf } from '../../../../lib/few-sample';
@@ -63,6 +64,7 @@ function figureOf(m: Measurement, label?: string | null): StudioFigure {
   return {
     key: `${m.metric_id}:${m.entity.id}`,
     label: label ?? m.metric_label,
+    said: label ?? statInWords(m.metric_label),
     value: formatValue(m.value, m.unit, m),
     sub: sampleSaid(m),
     tone: toneOf(m),
@@ -78,7 +80,8 @@ function figureOf(m: Measurement, label?: string | null): StudioFigure {
 function headlineOf(m: Measurement, label: string | null): StudioFigure {
   const made = m.denominator !== null && m.unit === 'percent' && m.value !== null ? `${Math.round((m.value / 100) * m.denominator)} of ${m.denominator}` : null;
   const verdict = verdictOf(m);
-  return { ...figureOf(m, label), sub: [label ? m.metric_label : null, made ?? sampleSaid(m)].filter(Boolean).join(', ') || null, tone: verdict?.tone ?? 'plain', verdict: verdict?.words ?? null };
+  const rest = made ?? sampleSaid(m);
+  return { ...figureOf(m, label), sub: [label ? m.metric_label : null, rest].filter(Boolean).join(', ') || null, saidSub: label ? [statInWords(m.metric_label), rest].filter(Boolean).join(', ') : undefined, tone: verdict?.tone ?? 'plain', verdict: verdict?.words ?? null };
 }
 
 const sgPart = (label: string): string => {
@@ -172,7 +175,7 @@ export function fromEvidence(ev: AskEvidence): StudioPart | null {
     case 'legs':
       return { kind: 'strokes_gained', data: { title: ev.title, legs: ev.rows.map((r) => ({ key: r.label, label: sgPart(r.label), value: r.value, display: r.display, sample: r.sample, few: r.few })), /* The drawing already marks and names the largest loss: the line under it only repeated it. */ takeaway: null } };
     case 'tiles':
-      return { kind: 'figure', data: { title: ev.title, figures: ev.tiles.map((t) => ({ key: t.label, label: t.label, value: t.value, sub: t.sub, tone: t.tone })) } };
+      return { kind: 'figure', data: { title: ev.title, figures: ev.tiles.map((t) => ({ key: t.label, label: t.label, said: t.said, value: t.value, sub: t.sub, tone: t.tone })) } };
     case 'reads':
     case 'table':
       return { kind: 'table', data: { table: ev.table, title: ev.title } };

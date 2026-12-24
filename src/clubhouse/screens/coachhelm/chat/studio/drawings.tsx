@@ -10,6 +10,7 @@ import { ChartTable } from '../../../../ui/charts/ChartTable';
 import { linePath, lineY } from '../../../../ui/charts/Line';
 import { sampleSd } from '../../../../lib/stats-signal';
 import { AskKey, type AskTarget } from './ask';
+import { askAboutWords } from './ask-words';
 import type { StudioLeg } from './types';
 
 /**
@@ -71,7 +72,7 @@ export function onTheHole(legs: readonly StudioLeg[]): Array<{ at: Station; leg:
 export function legQuestion(leg: Pick<StudioLeg, 'key' | 'label' | 'display'>): string {
   const at = stationOf(leg);
   const part = at ? STATION_NAME[at].join(' ') : leg.label.replace(/^\s*(?:strokes gained|sg)\b[\s:·,-]*/i, '');
-  return `Ask about strokes gained${part ? ` ${part.toLowerCase()}` : ''}, ${leg.display}`;
+  return askAboutWords(`strokes gained${part ? ` ${part.toLowerCase()}` : ''}, ${leg.display}`);
 }
 
 /** The names end here; the soundings start under it. */

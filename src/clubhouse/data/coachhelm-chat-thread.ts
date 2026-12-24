@@ -17,6 +17,7 @@ import { plural } from '../lib/plural';
 import { zoneFormat } from '../lib/zone-format';
 import { METRIC_RENDER_CONFIG } from '@/lib/coachhelm/v3/standing/metric-config';
 import type { MetricId } from '@/lib/coachhelm/v3/metrics/registry';
+import { statInWords } from '../screens/coachhelm/chat/studio/ask-words';
 
 /**
  * Ask CoachHelm, the conversation (Clubhouse P013): what a thread of AI SDK message parts means on
@@ -1270,7 +1271,7 @@ interface EvBase {
 export type AskEvidence =
   | { kind: 'unavailable'; note: string }
   | { kind: 'empty'; note: string }
-  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number; /** It rests on too few to read (lib/few-sample.ts): drawn hollow, with its count. */ few?: Few }>; reference: { label: string; value: number } | null; summary: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
+  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number; /** It rests on too few to read (lib/few-sample.ts): drawn hollow, with its count. */ few?: Few }>; reference: { label: string; value: number } | null; summary: string; /** The summary as a question says it (ask-words.ts). */ said?: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
   | (EvBase & { kind: 'bars'; rows: Array<{ label: string; pct: number; /** Where zero sits on the track (percent from the left); a fill runs from it to `pct`. Absent: the fill starts at the left edge. */ zero?: number; display: string; of: string | null; tone: 'good' | 'loss' | 'neutral'; few?: Few; highlight?: boolean; /** Marks on the track: the level's average, and the Tour where it was asked for. */ ticks?: Array<{ at: number; kind: 'level' | 'team' | 'tour'; text: string; /** The tag and value printed under the track: "D1 50%", "Team 33%", "Tour 66%". */ short?: string }> }> })
   | (EvBase & { kind: 'ranking'; rows: AskRankRow[]; signed: boolean; /** Every value is a share (unit percent, with its denominator, 0 to 100): the bar axis may start at zero and end at 100. */ rate: boolean })
   | (EvBase & { kind: 'compare'; team: AskTeamTable })
@@ -1325,10 +1326,19 @@ export interface AskRead {
 
 export interface EvidenceTile {
   label: string;
+  /** The label as a question says it (ask-words.ts). */
+  said?: string;
   value: string;
   sub: string | null;
   /** A loss against what the read compared it to: drawn amber, never red. A strokes gained gain is green. */
   tone: 'loss' | 'gain' | 'plain';
+}
+
+/** A tile's name for a question: the player's name kept as written, ahead of the stat said the coach's way. */
+function tileSaid(m: Measurement, many: boolean): string {
+  const named = m.metric_label.startsWith(m.entity.label);
+  const stat = statInWords(named ? m.metric_label.slice(m.entity.label.length).replace(/^[\s:,\-–—]+/, '') || m.metric_label : m.metric_label);
+  return many ? `${m.entity.label}, ${stat}` : stat;
 }
 
 /** Fewer points than this is a change, not a trend: drawn as a table. */
@@ -1641,6 +1651,10 @@ export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<
   const bench = drawnBenchmark(s.benchmark);
   const first = values[0] as number;
   const last = values[values.length - 1] as number;
+  const summary =
+    values.length === 1
+      ? `${s.metric_label} for ${s.entity.label}: ${formatValue(first, s.unit, s)} in one round.`
+      : `${s.metric_label} for ${s.entity.label}: ${formatValue(first, s.unit, s)} to ${formatValue(last, s.unit, s)} across ${s.points.length} rounds.`;
   return {
     kind: 'trend',
     // Whose numbers they are, as the strokes-gained chart names its player.
@@ -1650,10 +1664,8 @@ export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<
     // A real benchmark beats the series' own average: "vs the Tour" is a standard, "vs your own average" is a tautology.
     // One round's average is the round itself: a reference only where there is a line to read against it.
     reference: bench ? { label: 'Benchmark', value: bench.value } : values.length > 1 ? { label: 'Average', value: mean } : null,
-    summary:
-      values.length === 1
-        ? `${s.metric_label} for ${s.entity.label}: ${formatValue(first, s.unit, s)} in one round.`
-        : `${s.metric_label} for ${s.entity.label}: ${formatValue(first, s.unit, s)} to ${formatValue(last, s.unit, s)} across ${s.points.length} rounds.`,
+    summary,
+    said: `${statInWords(s.metric_label)}${summary.slice(s.metric_label.length).replace(/\.$/, '')}`,
     goodDirection: s.direction === 'higher_better' ? 'up' : s.direction === 'lower_better' ? 'down' : null,
     toPar: isToPar(s),
     source: sourceLine({ sample_size: s.points.length, sample_unit: 'rounds', window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
@@ -2166,6 +2178,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
           const t = m.unit === 'strokes' ? changeTone(m.value, false, 1) : '';
           return {
             label: many && !m.metric_label.startsWith(m.entity.label) ? `${m.entity.label}, ${m.metric_label}` : m.metric_label,
+            said: tileSaid(m, many),
             value: formatValue(m.value, m.unit, m),
             sub: restates(m) ? null : madeOf(m),
             tone: t === 'is-loss' ? 'loss' : t === 'is-gain' ? 'gain' : 'plain',
@@ -2268,11 +2281,11 @@ export function buildEvidencePanel(messages: UIMessage[], focus: EvidenceFocus):
   // Two of the player's figures, with the team's beside the first: the player, the team, the player again (the board's three tiles).
   const playerMs = [...mine.values()].slice(0, 2);
   const teamM = playerMs[0] ? team.get(playerMs[0].metric_id) : undefined;
-  const tileOf = (m: Measurement, label: string): EvidenceTile => ({ label, value: formatValue(m.value, m.unit), sub: madeOf(m), tone: 'plain' });
+  const tileOf = (m: Measurement, label: string, said = statInWords(m.metric_label)): EvidenceTile => ({ label, said, value: formatValue(m.value, m.unit), sub: madeOf(m), tone: 'plain' });
   const tiles: EvidenceTile[] = [];
   playerMs.forEach((m, i) => {
     tiles.push(tileOf(m, m.metric_label));
-    if (i === 0 && teamM) tiles.push(tileOf(teamM, `Team, ${teamM.metric_label}`));
+    if (i === 0 && teamM) tiles.push(tileOf(teamM, `Team, ${teamM.metric_label}`, `Team, ${statInWords(teamM.metric_label)}`));
   });
 
   const trendBlockOrNull = series && series.points.length >= MIN_TREND_POINTS ? (trendBlock(series) as Extract<AskEvidence, { kind: 'trend' }>) : null;

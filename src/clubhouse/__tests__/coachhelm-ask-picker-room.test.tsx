@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -145,5 +145,52 @@ describe('CH-13821 the picker never runs past the edge that would clip it', () =
     const rule = css.match(/\.ch-ask-cmp\.is-phone \.ch-ask-pick__list \{([^}]*)\}/)![1]!;
     expect(rule).toMatch(/--ch-ask-pick-three: calc\(3 \* 44px \+/);
     expect(rule).toMatch(/max-height: min\(212px, max\(var\(--ch-ask-pick-three\), .*\), var\(--ch-ask-pick-room, 212px\)\);/);
+  });
+});
+
+describe('CH-13821 the picker on the phone, with the app’s keyboard (RD-007 fix 1)', () => {
+  const root = () => document.documentElement;
+  afterEach(() => {
+    root().style.removeProperty('--keyboard-height');
+    document.body.classList.remove('keyboard-open');
+    document.querySelector('.ch-topbar')?.remove();
+  });
+  const room = () => pickPanel().style.getPropertyValue('--ch-ask-pick-room');
+
+  it('measures again when the app publishes a new keyboard height', async () => {
+    const rects = { '.ch-ask-cmp__box': { top: 500, bottom: 560 } };
+    layout(rects);
+    show({ players: ASK_PLAYERS });
+    await userEvent.type(box(), '@');
+    expect(room()).toBe('484px');
+    // The app keeps the web view's height: only the property and the class say the keyboard came.
+    rects['.ch-ask-cmp__box'] = { top: 300, bottom: 360 };
+    root().style.setProperty('--keyboard-height', '336px');
+    document.body.classList.add('keyboard-open');
+    await waitFor(() => expect(room()).toBe('284px'));
+  });
+
+  it('stops at the title bar on a phone, not the top of the screen', async () => {
+    const bar = document.createElement('div');
+    bar.className = 'ch-topbar';
+    document.body.append(bar);
+    layout({ '.ch-topbar': { top: 0, bottom: 100 }, '.ch-ask-cmp__box': { top: 500, bottom: 560 } });
+    show({ players: ASK_PLAYERS, phone: true });
+    await userEvent.type(box(), '@');
+    // 500 - 100, less the gap and the edge.
+    expect(room()).toBe('384px');
+  });
+
+  it('the list waits while the box rides, and marks itself for its own cap', async () => {
+    const view = show({ players: ASK_PLAYERS, phone: true, riding: true });
+    await userEvent.type(box(), '@');
+    expect(pickPanel()).toBeNull();
+    expect(box()).not.toHaveAttribute('aria-controls');
+    view.rerender(
+      <ToastProvider>
+        <AskComposer variant="dock" phone players={ASK_PLAYERS} busy={false} failed={false} blocked={false} onSend={vi.fn()} onStop={vi.fn()} />
+      </ToastProvider>,
+    );
+    expect(pickPanel()).toHaveClass('ch-ask-pick--at');
   });
 });

@@ -509,6 +509,22 @@
   html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn {
     color: var(--ch-on-green-ink);
   }
+  /* A pushed page's bar is the same dark green, so its lines are the same cream on a soft disc (RD-007 fix 3, I-2: dark grey lines
+     there read 1.19 to 1). The dot, the place, the 44px size and the X are unchanged. */
+  .ch-topbar[data-phone='page'] .ch-menubtn {
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-topbar-group-fill);
+    box-shadow: var(--ch-topbar-group-edge);
+    color: var(--ch-on-green-ink);
+    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+  }
+  .ch-topbar[data-phone='page'] .ch-menubtn[data-ch-pressed] {
+    background: var(--ch-topbar-group-press);
+  }
+  .ch-topbar[data-phone='page'] .ch-menubtn:focus-visible {
+    outline: 2px solid var(--ch-border-focus-on-dark);
+    outline-offset: 2px;
+  }
 
   /* The section bar's keys (the prototype's .glassb): the page's own icon action, CoachHelm's wheel and the bell are one
      family of 40px glass discs on the green, each a 44px key through a clear 2px border, as the bell and the menu are. */

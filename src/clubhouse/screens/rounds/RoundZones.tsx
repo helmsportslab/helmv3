@@ -103,7 +103,7 @@ export function ScoreFlow({
   selected?: number | null;
   turning?: FlowTurning;
   /** P-7: another round drawn under this one: its running score to par by hole number (1..18) and what it is. */
-  ghost?: { cum: readonly number[]; label: string; spoken: string } | null;
+  ghost?: { cum: readonly number[]; spoken: string } | null;
   /** `via` is 'key' when the pick came from the keyboard, so the caller can keep focus where it is. */
   onPick?: (n: number, via: 'pointer' | 'key') => void;
 }) {
@@ -123,22 +123,27 @@ export function ScoreFlow({
   const ghostVals = ghost ? ghost.cum.slice(0, n) : [];
   const lo = Math.floor(Math.min(0, ...pts.map((p) => p.cum), ...ghostVals)) - 1;
   const hi = Math.ceil(Math.max(0, ...pts.map((p) => p.cum), ...ghostVals)) + 1;
-  // A stretch that turned the round names itself above its band, on a row of its own under Out and In (EAR-C22).
-  const banded = !!turning && turning.to >= turning.from;
-  const TOP = banded ? 58 : 44;
   const H = 150;
+  // RD-007 fix 4: every row of words is placed from the size they are drawn at (`fs`), so none sits on another.
+  const rows = flowRows(fs, n);
+  const TOP = rows.top;
   const stepBy = hi - lo > 8 ? 2 : 1;
   const ticks: number[] = [];
   for (let v = Math.ceil(lo / stepBy) * stepBy; v <= hi; v += stepBy) ticks.push(v);
   const label = (v: number) => (v === 0 ? 'E' : v > 0 ? `+${v}` : `−${Math.abs(v)}`);
-  const { x0: X0, tickGap, alt: tickAlt } = flowAxis({ fs, ticks, label, spacing: (H / (hi - lo)) * stepBy, stepBy });
+  const { x0: X0, tickGap, show: tickShows } = flowAxis({ fs, ticks, label, spacing: (H / (hi - lo)) * stepBy, stepBy });
   const { x, y, split } = flowGeometry({ x0: X0, x1: X1, top: TOP, height: H, holes: n, lo, hi });
   const Y0 = y(0);
   const line = pts.map((p) => `${x(p.n)},${y(p.cum)}`).join(' ');
   const area = `${x(pts[0]!.n)},${Y0} ${line} ${x(pts[pts.length - 1]!.n)},${Y0}`;
   const worst = costliest(holes, 1)[0];
   const colBase = TOP + H + 44;
-  const height = colBase + 52;
+  const worstOver = Math.max(0, ...pts.map((p) => p.delta));
+  const bestUnder = Math.max(0, ...pts.map((p) => -p.delta));
+  const unitOver = Math.min(11, 44 / Math.max(1, worstOver));
+  const unitUnder = Math.min(11, 22 / Math.max(1, bestUnder));
+  const numY = colBase + Math.max(36, Math.ceil(worstOver * unitOver + 10 + INK * fs));
+  const height = numY + Math.max(16, Math.ceil(DROP * fs) + 6);
   const active = hover ?? (focused ? selected : null);
   const cur = active == null ? null : (pts.find((p) => p.n === active) ?? null);
   const shown = pts.find((p) => p.n === (active ?? last)) ?? null;
@@ -148,13 +153,41 @@ export function ScoreFlow({
   const lastN = pts[pts.length - 1]!.n;
   // The turning band covers its holes' columns; a run that wraps past the last hole is told in words only.
   const half = (X1 - X0) / Math.max(1, n - 1) / 2;
-  const band = turning && banded ? { x0: x(turning.from) - half, x1: x(turning.to) + half, loss: turning.sum > 0 } : null;
-  const bandMid = band ? (band.x0 + band.x1) / 2 : 0;
-  const bandAnchor = !band ? 'middle' : bandMid < X0 + 90 ? 'start' : bandMid > X1 - 90 ? 'end' : 'middle';
-  const bandLx = !band ? 0 : bandAnchor === 'start' ? Math.max(X0 - 8, band.x0 + 4) : bandAnchor === 'end' ? Math.min(X1 + 10, band.x1 - 4) : bandMid;
-  // The band's label sits on the hint row; the right-hand hint gives way when the label reaches it.
-  const hintClear = !band || (bandAnchor === 'end' ? false : bandAnchor === 'middle' ? bandMid + 80 < X1 - 100 : true);
-  const worstInBand = !!(band && worst && worst.n >= turning!.from && worst.n <= turning!.to);
+  const stretch = turning && turning.to >= turning.from ? turning : null;
+  const band = stretch ? { x0: Math.max(X0 - 8, x(stretch.from) - half), x1: Math.min(X1 + 10, x(stretch.to) + half), loss: stretch.sum > 0 } : null;
+  // Both hints stand on the side away from the band, and only where the words are small enough to spare the rows.
+  const hintsLeft = !!band && (band.x0 + band.x1) / 2 > (X0 + X1) / 2;
+  const hintX = hintsLeft ? X0 - 8 : X1 + 10;
+  const hintAnchor = hintsLeft ? 'start' : 'end';
+  const worstY = TOP + H + Math.ceil(INK * fs) + 4;
+  const hintBoxes = rows.hints ? [wordBox(hintX, rows.hintY, 'Better than par', fs, hintAnchor), wordBox(hintX, worstY, 'Worse than par', fs, hintAnchor)] : [];
+  // The costliest hole is named unless the stretch's band already holds it; placed as though no hole were being pointed at.
+  const worstInBand = !!(stretch && worst && worst.n >= stretch.from && worst.n <= stretch.to);
+  const named = worst && !worstInBand ? worst : null;
+  const worstText = named ? `Hole ${named.n}: ${formatSigned(named.delta, 0)}` : '';
+  const worstAt = named
+    ? worstPlace({
+        at: x(named.n),
+        dotY: y(named.cum),
+        text: worstText,
+        fs,
+        pts: pts.map((p) => ({ x: x(p.n), y: y(p.cum) })),
+        x0: X0,
+        x1: X1,
+        top: TOP,
+        par: Y0,
+        blocks: [...hintBoxes, ...(band ? [{ left: band.x0, right: band.x1, top: TOP - 6, bottom: colBase }] : [])],
+      })
+    : null;
+  // Which hole numbers a small phone keeps (`ch-rzsvg__alt` is hidden there): the odd ones, except that the ends of a
+  // stretch of three or more, and an unnamed costliest hole with room beside them, always show, and their neighbours give way.
+  const must = new Set<number>(stretch && stretch.to - stretch.from >= 2 ? [stretch.from, stretch.to] : []);
+  if (named && !worstAt && [...must].every((m) => Math.abs(named.n - m) >= 2)) must.add(named.n);
+  const altHole = (h: number) => n > 9 && !must.has(h) && (h % 2 === 0 || must.has(h - 1) || must.has(h + 1));
+  // The nines' scores stay over their nines, but neither ends past the right edge.
+  const nineX = (from: number, to: number, words: string) => Math.min((x(from) + x(to)) / 2, X1 + 14 - (words.length * WIDE * fs) / 2);
+  const outWords = `Out ${outScore ?? NO_DATA} · ${formatToPar(outToPar)}`;
+  const inWords = `In ${inScore ?? NO_DATA} · ${formatToPar(inToPar)}`;
   const spoken = [
     split != null && outScore != null && outToPar != null ? `Out in ${outScore}, ${spokenToPar(outToPar)}.` : null,
     split != null && inScore != null && inToPar != null ? `In in ${inScore}, ${spokenToPar(inToPar)}.` : null,
@@ -230,30 +263,31 @@ export function ScoreFlow({
         {ticks.map((v) => (
           <g key={v}>
             <line x1={X0 - 8} y1={y(v)} x2={X1 + 10} y2={y(v)} stroke={v === 0 ? 'var(--ch-stage-ink-soft)' : 'var(--ch-stage-rule)'} strokeWidth={v === 0 ? 1.5 : 1} />
-            <text data-ch-label={v === 0 ? '' : undefined} className={tickAlt(v) ? 'ch-rzsvg__alt ch-num' : 'ch-num'} x={X0 - tickGap} y={y(v) + 4} textAnchor="end" fontSize={12} fontWeight={v === 0 ? 700 : 500} fill="var(--ch-stage-ink-soft)">
-              {label(v)}
-            </text>
+            {tickShows(v) && (
+              <text data-ch-label={v === 0 ? '' : undefined} className="ch-num" x={X0 - tickGap} y={y(v) + Math.round(0.35 * fs)} textAnchor="end" fontSize={12} fontWeight={v === 0 ? 700 : 500} fill="var(--ch-stage-ink-soft)">
+                {label(v)}
+              </text>
+            )}
           </g>
         ))}
-        {hintClear && (
-          <text className="ch-rzsvg__hint" x={X1 + 10} y={TOP - 14} textAnchor="end" fontSize={11} fill="var(--ch-stage-ink-soft)">
-            Better than par
-          </text>
+        {rows.hints && (
+          <>
+            <text className="ch-rzsvg__hint" x={hintX} y={rows.hintY} textAnchor={hintAnchor} fontSize={11} fill="var(--ch-stage-ink-soft)">
+              Better than par
+            </text>
+            <text className="ch-rzsvg__hint" x={hintX} y={worstY} textAnchor={hintAnchor} fontSize={11} fill="var(--ch-stage-ink-soft)">
+              Worse than par
+            </text>
+          </>
         )}
-        {band && (
-          <text className="ch-rzband__label" x={bandLx} y={TOP - 14} textAnchor={bandAnchor} fontSize={13} fontWeight={600} fill="var(--ch-stage-ink)">
-            {turning!.words}
-          </text>
-        )}
-        <text className="ch-rzsvg__hint" x={X1 + 10} y={TOP + H + 22} textAnchor="end" fontSize={11} fill="var(--ch-stage-ink-soft)">Worse than par</text>
         {split != null && (
           <g>
-            <line x1={split} y1={banded ? TOP - 6 : 28} x2={split} y2={colBase + 28} stroke="var(--ch-stage-rule)" strokeDasharray="4 5" />
-            <text x={(x(1) + x(9)) / 2} y={18} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--ch-stage-ink-soft)">
-              Out {outScore ?? NO_DATA} · {formatToPar(outToPar)}
+            <line x1={split} y1={TOP - 6} x2={split} y2={numY - Math.ceil(INK * fs) - 5} stroke="var(--ch-stage-rule)" strokeDasharray="4 5" />
+            <text x={nineX(1, 9, outWords)} y={rows.outY} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--ch-stage-ink-soft)">
+              {outWords}
             </text>
-            <text x={(x(10) + x(n)) / 2} y={18} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--ch-stage-ink-soft)">
-              In {inScore ?? NO_DATA} · {formatToPar(inToPar)}
+            <text x={nineX(10, n, inWords)} y={rows.outY} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--ch-stage-ink-soft)">
+              {inWords}
             </text>
           </g>
         )}
@@ -264,15 +298,12 @@ export function ScoreFlow({
         {ghost && ghostVals.length > 1 && (
           <g className="ch-rzghost">
             <polyline points={ghostVals.map((v, i) => `${x(i + 1)},${y(v)}`).join(' ')} fill="none" stroke="var(--ch-stage-ink)" strokeOpacity={0.55} strokeWidth={1.5} strokeDasharray="4 3" />
-            <text x={X1 + 10} y={y(ghostVals[ghostVals.length - 1]!) - 8} textAnchor="end" fontSize={11} fill="var(--ch-stage-ink-soft)" className="ch-num">
-              {ghost.label}
-            </text>
           </g>
         )}
         <polyline className="ch-rzline" pathLength={1} points={line} fill="none" stroke="var(--ch-stage-line)" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" filter={`url(#${id}-glow)`} />
         {cur && (
           <g>
-            <line x1={x(cur.n)} y1={banded ? TOP - 6 : 30} x2={x(cur.n)} y2={colBase + 20} stroke="var(--ch-stage-ink-soft)" strokeWidth={1.5} />
+            <line x1={x(cur.n)} y1={TOP - 6} x2={x(cur.n)} y2={colBase + 20} stroke="var(--ch-stage-ink-soft)" strokeWidth={1.5} />
           </g>
         )}
         <g className="ch-rzdots">
@@ -283,28 +314,33 @@ export function ScoreFlow({
             </g>
           ))}
         </g>
-        {worst && !cur && !worstInBand && (
-          <WorstLabel at={x(worst.n)} dotY={y(worst.cum)} n={worst.n} delta={worst.delta} x0={X0} x1={X1} foot={TOP + H + 10} fs={fs} pts={pts.map((p) => ({ x: x(p.n), y: y(p.cum) }))} />
+        {worstAt && !cur && (
+          <text x={worstAt.x} y={worstAt.y} textAnchor={worstAt.anchor} fontSize={12} fontWeight={700} fill="var(--ch-stage-gold)">
+            {worstText}
+          </text>
         )}
         <line x1={X0 - 8} y1={colBase} x2={X1 + 10} y2={colBase} stroke="var(--ch-stage-rule)" />
         {pts.map((p) => (
           <rect
             key={p.n}
             x={x(p.n) - 9}
-            y={p.delta > 0 ? colBase : colBase + p.delta * 11}
+            y={p.delta > 0 ? colBase : colBase + p.delta * unitUnder}
             width={18}
-            height={Math.max(2, Math.abs(p.delta) * 11)}
+            height={Math.max(2, Math.abs(p.delta) * (p.delta > 0 ? unitOver : unitUnder))}
             rx={3}
             fill={COLOR[p.result]}
             opacity={p.delta === 0 ? 0.4 : cur && cur.n !== p.n ? 0.55 : 1}
           />
         ))}
         <g fontSize={12} textAnchor="middle">
-          {pts.map((p) => (
-            <text key={p.n} className={n > 9 && p.n % 2 === 0 ? 'ch-rzsvg__alt' : undefined} x={x(p.n)} y={colBase + 36} fontWeight={cur?.n === p.n || worst?.n === p.n ? 700 : 500} fill={cur?.n === p.n ? 'var(--ch-stage-ink)' : 'var(--ch-stage-ink-soft)'}>
-              {p.n}
-            </text>
-          ))}
+          {pts.map((p) => {
+            const end = !!stretch && (p.n === stretch.from || p.n === stretch.to);
+            return (
+              <text key={p.n} className={altHole(p.n) ? 'ch-rzsvg__alt' : undefined} x={x(p.n)} y={numY} fontWeight={cur?.n === p.n || worst?.n === p.n || end ? 700 : 500} fill={cur?.n === p.n || end ? 'var(--ch-stage-ink)' : 'var(--ch-stage-ink-soft)'}>
+                {p.n}
+              </text>
+            );
+          })}
         </g>
       </svg>
       {shown && (
@@ -328,60 +364,100 @@ export function ScoreFlow({
   );
 }
 
+/** The parts of a letter above and below its baseline, and a character's width, each as a share of the size it is drawn at. */
+const INK = 0.72;
+const DROP = 0.22;
+const WIDE = 0.6;
+
+/**
+ * The running score's rows from the size its words are drawn at: the nines' scores at `outY`, "Better than par" at
+ * `hintY` (its own row on 10 holes or more), and the top of the plot under them. Hints give way once the words are 20 or more.
+ */
+function flowRows(fs: number, holes: number) {
+  const outY = Math.max(18, Math.ceil(INK * fs) + 6);
+  const hintY = holes >= 10 ? outY + Math.ceil(1.35 * fs) : outY;
+  const hints = fs < 20;
+  const top = hints ? hintY + 14 : holes >= 10 ? outY + Math.ceil(DROP * fs) + 14 : 20;
+  return { outY, hintY, hints, top };
+}
+
 /**
  * The running score's left axis at the size its words are drawn (`fs`, in the picture's units: 12 on a desk, 34 on a phone's
  * narrow stage, rounds.css `chrz`). The score labels end `tickGap` short of hole 1 and the plot starts far enough in to hold
- * the widest of them; where the rows would touch, every other tick gives way (`alt`, hidden by rounds.css on the phone).
- * A desk's 12 keeps the old 52, 14 and 36. Phone premium sweep (12 Nov 2026): at 34 the labels ended 4px from hole 1's dot
- * and their rows overlapped by a pixel.
+ * the widest of them; every k-th figure is written, counted from E, with k the smallest that keeps them 1.25 sizes apart.
+ * A desk's 12 keeps the old 52 and 14.
  */
 export function flowAxis({ fs, ticks, label, spacing, stepBy }: { fs: number; ticks: readonly number[]; label: (v: number) => string; spacing: number; stepBy: number }) {
   const tickGap = Math.max(14, Math.ceil(fs * 0.75));
   const widest = Math.max(1, ...ticks.map((v) => label(v).length)) * fs * 0.62;
   const x0 = Math.max(52, Math.ceil(6 + widest + tickGap));
-  const crowded = spacing < Math.max(36, fs * 1.25);
-  return { x0, tickGap, alt: (v: number) => crowded && (v / stepBy) % 2 !== 0 };
+  const every = Math.max(1, Math.ceil((1.25 * fs) / spacing));
+  return { x0, tickGap, show: (v: number) => (v / stepBy) % every === 0 };
+}
+
+type Anchor = 'start' | 'middle' | 'end';
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** The box a run of words covers, set at `(x, y)` with its anchor. */
+function wordBox(x: number, y: number, text: string, fs: number, anchor: Anchor): Box {
+  const w = text.length * WIDE * fs;
+  const left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+  return { left, right: left + w, top: y - INK * fs - 2, bottom: y + DROP * fs + 2 };
+}
+
+/** Whether the straight run from `a` to `b` enters `box` (Liang–Barsky). */
+function crosses(a: { x: number; y: number }, b: { x: number; y: number }, box: Box): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  for (const [p, q] of [
+    [-dx, a.x - box.left],
+    [dx, box.right - a.x],
+    [-dy, a.y - box.top],
+    [dy, box.bottom - a.y],
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
 }
 
 /**
- * Where the costliest hole's label goes, sized to its words: under its dot, else over it, whichever covers no dot and no
- * stretch of the line (under when neither is clear and it fits above the foot); centred on the dot, or set from it inward
- * near either end so it never runs into the score labels on the left or off the stage on the right. At a desk's 12 an
- * unobstructed label sits where it always did (30 under, 16 over). Phone premium sweep (12 Nov 2026): at 34 "Hole 2: +1"
- * ran through the dots of holes 3 and 4.
+ * Where the costliest hole's label goes (RD-007 fix 4): under its dot, over it, further under, further over, and at each
+ * of those centred or set to one side. The first place inside the plot that covers no dot, no stretch of the line, not the
+ * par line, and keeps 4 units from the band and the hints wins; null when none is clear, and the hole's number says it.
  */
-export function worstPlace({ at, dotY, text, fs, pts, x0, x1, foot }: { at: number; dotY: number; text: string; fs: number; pts: readonly { x: number; y: number }[]; x0: number; x1: number; foot: number }): { x: number; y: number; anchor: 'start' | 'middle' | 'end' } {
-  const w = text.length * fs * 0.55;
-  const anchor = at < x0 + 60 ? 'start' : at > x1 - 60 ? 'end' : 'middle';
-  const lx = anchor === 'start' ? Math.max(x0 + 6, at - 10) : anchor === 'end' ? Math.min(x1 + 6, at + 10) : at;
-  const left = anchor === 'start' ? lx : anchor === 'end' ? lx - w : lx - w / 2;
-  const below = dotY + Math.max(30, Math.ceil(17 + 0.72 * fs));
-  const above = dotY - Math.max(16, Math.ceil(16 + 0.22 * fs) - 3);
-  const hits = (base: number) => {
-    const top = base - 0.72 * fs - 2;
-    const bottom = base + 0.22 * fs + 2;
-    const inBox = (px: number, py: number, r: number) => px + r > left && px - r < left + w && py + r > top && py - r < bottom;
-    if (pts.some((p) => inBox(p.x, p.y, 9))) return true;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]!;
-      const b = pts[i]!;
-      for (let s = 1; s < 8; s++) if (inBox(a.x + ((b.x - a.x) * s) / 8, a.y + ((b.y - a.y) * s) / 8, 2)) return true;
-    }
-    return false;
+export function worstPlace({ at, dotY, text, fs, pts, x0, x1, top, par, blocks }: { at: number; dotY: number; text: string; fs: number; pts: readonly { x: number; y: number }[]; x0: number; x1: number; top: number; par: number; blocks: readonly Box[] }): { x: number; y: number; anchor: Anchor } | null {
+  const heights = [
+    dotY + Math.max(30, Math.ceil(17 + INK * fs)),
+    dotY - Math.max(16, Math.ceil(14 + DROP * fs)),
+    dotY + Math.ceil(26 + INK * fs),
+    dotY - Math.ceil(28 + DROP * fs),
+  ];
+  const sides: [number, Anchor][] = [
+    [at, 'middle'],
+    [at - 10, 'start'],
+    [at + 10, 'end'],
+    [at + 16, 'start'],
+    [at - 16, 'end'],
+  ];
+  const clear = (box: Box) => {
+    if (box.left < x0 + 2 || box.right > x1 + 14 || box.top < top - 6 || box.bottom > top + 172) return false;
+    if (blocks.some((b) => box.left - 4 < b.right && box.right + 4 > b.left && box.top - 4 < b.bottom && box.bottom + 4 > b.top)) return false;
+    if (box.top < par + 2 && box.bottom > par - 2) return false;
+    if (pts.some((p) => p.x + 9 > box.left && p.x - 9 < box.right && p.y + 9 > box.top && p.y - 9 < box.bottom)) return false;
+    const near = { left: box.left - 2, right: box.right + 2, top: box.top - 2, bottom: box.bottom + 2 };
+    return pts.every((p, i) => i === 0 || !crosses(pts[i - 1]!, p, near));
   };
-  const fitsBelow = below <= foot;
-  const y = fitsBelow && !hits(below) ? below : !hits(above) ? above : fitsBelow ? below : above;
-  return { x: lx, y, anchor };
-}
-
-function WorstLabel({ at, dotY, n, delta, x0, x1, foot, fs, pts }: { at: number; dotY: number; n: number; delta: number; x0: number; x1: number; foot: number; fs: number; pts: readonly { x: number; y: number }[] }) {
-  const text = `Hole ${n}: ${formatSigned(delta, 0)}`;
-  const at2 = worstPlace({ at, dotY, text, fs, pts, x0, x1, foot });
-  return (
-    <text x={at2.x} y={at2.y} textAnchor={at2.anchor} fontSize={12} fontWeight={700} fill="var(--ch-stage-gold)">
-      {text}
-    </text>
-  );
+  for (const y of heights) for (const [x, anchor] of sides) if (clear(wordBox(x, y, text, fs, anchor))) return { x, y, anchor };
+  return null;
 }
 
 /** A row of one mark per hole: hit, missed or not applicable, the hole's number under it. */
