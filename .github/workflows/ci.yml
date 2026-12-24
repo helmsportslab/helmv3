@@ -879,7 +879,7 @@ jobs:
         id: related
         if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'scoped'
         run: |
-          echo "::notice::follow-up push: running this shard's slice of the tests related to what changed and what failed last (the full suite runs when the PR is opened or ready, on main, and on the run pr:land starts)"
+          echo "::notice::follow-up push: only tests related to what changed or failed last (full suite: open, ready, main, pr:land)"
           mapfile -t FILES < unit-related.txt
           if [ "${#FILES[@]}" -eq 0 ]; then echo "nothing to test"; echo '{"testResults":[]}' > unit-report.json; exit 0; fi
           node scripts/serialize.mjs -- npx --no-install vitest related --run --project unit --project unit-dom --shard=${{ matrix.shard }}/5 --passWithNoTests \
