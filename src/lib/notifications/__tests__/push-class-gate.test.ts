@@ -88,7 +88,9 @@ describe('the class gate', () => {
     expect(invoked.bodies[0]).toMatchObject({ title: 'While you were in class', body: '2 updates', interruptionLevel: 'active', threadId: 'class-summary', collapseId: 'class-2026-10-26-1550', relevanceScore: 0.6 });
     expect((invoked.bodies[0]!.data as { url: string }).url).toBe('https://helmsportslabs.com/golf/dashboard/messages');
     await sendPushNotificationDirect('class_summary', 'u1', { title: 't', body: 'b', interruptionLevel: 'loud', threadId: '', relevanceScore: 'high' });
-    expect(Object.keys(invoked.bodies[1]!).sort()).toEqual(['body', 'data', 'deviceToken', 'platform', 'title']);
+    // The malformed fields are dropped; the thread falls back to the kind's own stack, never the empty value it was given.
+    expect(Object.keys(invoked.bodies[1]!).sort()).toEqual(['body', 'data', 'deviceToken', 'platform', 'threadId', 'title']);
+    expect(invoked.bodies[1]!.threadId).toBe('class_summary');
   });
 
   it('a bulk send runs a pool of 8 and still counts every recipient', async () => {

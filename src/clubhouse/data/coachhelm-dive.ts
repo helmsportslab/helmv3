@@ -7,7 +7,7 @@ import type { AssembledThemes } from '@/lib/coachhelm/v3/themes/types';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
 import { dayInZone } from '../live/live-queries';
-import { assignedByInsight, countCountableRounds, drillTextByInsight, earliestStaleFloor, handled, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
+import { assignedByInsight, countCountableRounds, drillTextByInsight, newestRoundSince, handled, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
 import { kindOf } from './coachhelm-classify';
 import { boardMissing } from './coachhelm-shape';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, roundWindowOf, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepDive, type ChDeepInsight, type DiveFocusRow, type DiveRoundRow } from './coachhelm-dive-shape';
@@ -222,7 +222,7 @@ async function playerDiveLoad(input: { playerId: string }, opts: { drawn?: (list
         supabase,
         drawn.map((i) => i.id),
       ),
-      newestRounds(supabase, [playerId], earliestStaleFloor(drawn)),
+      newestRounds(supabase, [playerId], newestRoundSince(drawn)),
       // The rounds the reads name, and the rounds their example holes are on (chs-38), in one read.
       readRounds(supabase, playerId, drawn.flatMap((i) => [...roundIdsToRead(i.evidence), ...exampleRoundIds(i.evidence)])),
       plansRead,

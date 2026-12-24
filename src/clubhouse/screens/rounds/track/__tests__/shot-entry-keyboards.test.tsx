@@ -104,7 +104,7 @@ describe('Change shot · distance before and after', () => {
     const dispatch = (a: ShotAction) => {
       if (a.type === 'SET_EDIT_FORM_DATA') setForm(a.payload);
     };
-    return <EditShotSheet open shot={shot} form={form} hole={{ holeNumber: 1, par: 4, yardage: 380 }} shots={[shot]} showDeleteConfirm={false} saving={false} error={null} dispatch={dispatch} onClose={vi.fn()} onSave={onSave} onDelete={vi.fn()} />;
+    return <EditShotSheet open shot={shot} form={form} hole={{ holeNumber: 1, par: 4, yardage: 380 }} shots={[shot]} showDeleteConfirm={false} saving={false} error={null} dispatch={dispatch} onClose={vi.fn()} onSave={onSave} inserting={false} onInsertBefore={vi.fn()} onDelete={vi.fn()} />;
   }
 
   it('both boxes open the digit pad; Next goes before → after, and Done on after puts the keyboard away without saving', async () => {

@@ -1,5 +1,5 @@
 import type { NotificationCategoryId, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
-import { isUnread } from '@/app/golf/actions/unified-notifications-model';
+import { isUnread, unreadIn } from '@/app/golf/actions/unified-notifications-model';
 import { DELIVERY_NOTIFICATION_GROUPS } from '@/lib/coachhelm/v3/notifications/types';
 import { plural } from '../lib/plural';
 import { notificationKey } from './notification-stacks';
@@ -56,9 +56,9 @@ export function buttonWordFor(item: Pick<UnifiedNotificationItem, 'category' | '
 }
 
 /** Counts per kind in the briefing's order, for the line and its icons. */
-export function kindCounts(unread: readonly Pick<UnifiedNotificationItem, 'category'>[]): Array<{ kind: NotificationCategoryId; n: number; words: string }> {
+export function kindCounts(unread: readonly Pick<UnifiedNotificationItem, 'category' | 'joined'>[]): Array<{ kind: NotificationCategoryId; n: number; words: string }> {
   const counts = new Map<NotificationCategoryId, number>();
-  for (const i of unread) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
+  for (const i of unread) counts.set(i.category, (counts.get(i.category) ?? 0) + unreadIn(i));
   return BRIEFING_KIND_ORDER.filter((k) => counts.has(k)).map((kind) => {
     const n = counts.get(kind) ?? 0;
     return { kind, n, words: `${n} ${n === 1 ? KIND_WORDS[kind].one : KIND_WORDS[kind].many}` };

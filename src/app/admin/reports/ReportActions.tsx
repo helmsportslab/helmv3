@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { dismissContentReport, removeReportedMessage } from '../actions/content-reports';
+import { dismissContentReport, removeReportedMessage, suspendReportedAccount } from '../actions/content-reports';
 
-/** Remove the message (closes every open report on it) or dismiss this report. */
-export function ReportActions({ reportId, hasMessage }: { reportId: string; hasMessage: boolean }) {
+/** Remove the message (closes every open report on it), suspend its sender, or dismiss this report. */
+export function ReportActions({ reportId, hasMessage, suspend }: { reportId: string; hasMessage: boolean; suspend: 'offer' | 'done' | 'none' }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const run = (fn: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>) =>
@@ -31,6 +31,20 @@ export function ReportActions({ reportId, hasMessage }: { reportId: string; hasM
       >
         {pending ? 'Working…' : hasMessage ? 'Remove message' : 'Close report'}
       </Button>
+      {suspend === 'offer' && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm('Suspend the sender’s account? They are signed out and can’t sign in or send until you lift it.')) run(suspendReportedAccount);
+          }}
+        >
+          Suspend account
+        </Button>
+      )}
+      {suspend === 'done' && <p className="text-sm text-text-tertiary">Sender’s account is suspended.</p>}
       <Button variant="outline" size="sm" className="min-h-11" disabled={pending} onClick={() => run(dismissContentReport)}>
         Dismiss
       </Button>

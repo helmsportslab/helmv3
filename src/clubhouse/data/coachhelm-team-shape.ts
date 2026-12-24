@@ -31,6 +31,8 @@ export interface ChTeamPlayer {
   first: string;
   classYear: string | null;
   rounds: number;
+  /** The day the first of those rounds was played, in print ("Sep 21", with its year when it isn't the newest round's): a last ten can reach into last season (CH-C46). */
+  since?: string | null;
   early: boolean;
   legs: Record<ChStation, ChTeamLeg>;
   total: number | null;

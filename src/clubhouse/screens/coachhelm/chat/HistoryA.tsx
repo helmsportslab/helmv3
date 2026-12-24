@@ -4,7 +4,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { localDay } from '../../../data/coachhelm-chat-shape';
 import { Icon } from '../../../ui/Icon';
-import { formatWith } from '../../../lib/dates';
+import type { ChClock } from '../../../lib/clock-cookie';
+import { formatClock, formatWith } from '../../../lib/dates';
 
 /**
  * Option A's chats list (BUILD step 7): the pieces the list adds on top of today's rows, all drawn only when the look is A.
@@ -37,12 +38,12 @@ export function MarkedTitle({ title, query }: { title: string; query: string }):
   );
 }
 
-/** "2:14 PM" for today, the weekday for the six days before, "Dec 4" after that: in the team's zone, like the groups. */
-export function whenLabel(iso: string, nowIso: string, timezone: string): string {
+/** "2:14 PM" for today ("14:14" in 24 hours), the weekday for the six days before, "Dec 4" after that: in the team's zone, like the groups. */
+export function whenLabel(iso: string, nowIso: string, timezone: string, clock: ChClock): string {
   const day = localDay(iso, timezone);
   const today = localDay(nowIso, timezone);
   const at = new Date(iso);
-  if (day === today) return formatWith(at, { timeZone: timezone, hour: 'numeric', minute: '2-digit' });
+  if (day === today) return formatClock(at, timezone, clock);
   const gap = Math.round((Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))) / 86_400_000);
   if (gap < 7) return formatWith(at, { timeZone: timezone, weekday: 'short' });
   return formatWith(at, { timeZone: timezone, month: 'short', day: 'numeric' });

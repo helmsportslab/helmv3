@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, BellOff, Check, Clock } from 'lucide-react';
-import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { isUnread, unreadIn, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { EmptyState } from '../ui/States';
@@ -55,6 +55,8 @@ export function BellBriefing({
   const waiting = allUnread.filter((i) => !kept.has(notificationKey(i)));
   const keptItems = allUnread.filter((i) => kept.has(notificationKey(i)));
   const read = all.filter((i) => !isUnread(i));
+  // A chat's line stands for each of its unread messages, so the count here agrees with the words under it.
+  const unreadTotal = waiting.reduce((n, i) => n + unreadIn(i), 0);
   const faces = waiting.map((i) => ({ i, s: senderFor(i, KIND_WORDS[i.category].label) })).filter((f) => f.s.kind === 'person');
   const seen = new Set<string>();
   const people = faces.filter((f) => !seen.has(f.s.name) && !!seen.add(f.s.name)).slice(0, 3);
@@ -95,7 +97,7 @@ export function BellBriefing({
                 <span className="ch-bb__kick">{briefingKicker(waiting)}</span>
               </span>
               <span className="ch-bb__t2">
-                <b className="ch-num">{waiting.length}</b>
+                <b className="ch-num">{unreadTotal}</b>
                 <span>unread</span>
                 {people.length > 0 && (
                   <span className="ch-bb__faces" aria-hidden="true">

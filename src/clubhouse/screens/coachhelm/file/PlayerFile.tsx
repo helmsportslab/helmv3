@@ -10,10 +10,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import type { ChFileCards, ChFileIntent, ChFilePlan, ChFileRosterRow, ChPlayerFile } from '../../../data/coachhelm-file-shape';
+import { readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
 import { FILE_BYPASS, PLAYER_HELM_HREF, coachPlayerHref, playerFileHref, type ChViewLoad, type PlayerFileCard } from '../../../data/coachhelm-views-shape';
-import { CH_DUR, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
-import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { useChPhone } from '../../../lib/use-phone';
 import { usePageCrumbs } from '../../../shell/crumbs';
 import { rebuiltHref } from '../../../shell/nav';
@@ -26,7 +24,7 @@ import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
 import { Swap } from '../../../ui/Swap';
 import { GonePanel, ReadPanel } from '../team/panels';
-import { useFocusActions } from '../parts';
+import { Head, useFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import {  CoachActions, EarlyFeature, FeatureCard, FieldCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
 import { Avatar } from '../../../ui/Avatar';
@@ -44,9 +42,8 @@ const FILE_PART: Record<string, string> = {
   track: 'The track record',
 };
 import { IntentSheet, LIVE_SAVE_INTENT } from './IntentSheet';
+import { backInPlace, leaveFrom, useCardGlide, type CardGlide } from './use-card-glide';
 
-/** Leaving rides the out curve (P3-305 / GAP-H-23: from lib/motion, not a hard-coded copy). */
-const LEAVE = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
 const WIDE = '(min-width: 1180px)';
 const useWide = () =>
   useSyncExternalStore(
@@ -59,44 +56,39 @@ const useWide = () =>
     () => false,
   );
 
-/** A lens-only card: it takes its height at once and rises 8px into it with opacity over the base beat (260) on the iOS curve, and leaves over the quick beat (180) on the out curve, from where it is. Gone from the DOM once folded (M-LNS-04). Reduce: no fold; the whole file fades. */
-function Fold({ show, children }: { show: boolean; children: ReactNode }) {
-  const [mounted, setMounted] = useState(show);
+/**
+ * A card only one view holds. It takes its place at once and rises into it (use-card-glide.ts moves it and the cards below
+ * it together); leaving, it is lifted out of the layout and fades where it stood. Gone from the DOM once it has left (M-LNS-04).
+ */
+function Fold({ show, glide, children }: { show: boolean; glide: CardGlide; children: ReactNode }) {
+  const [was, setWas] = useState(show);
+  const [leaving, setLeaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useChReducedMotion();
-  const first = useRef(true);
-  useEffect(() => {
-    if (show) setMounted(true);
-  }, [show]);
+  if (was !== show) {
+    setWas(show);
+    setLeaving(!show);
+  }
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     const el = ref.current;
     if (!el) return;
-    if (reduced || typeof el.animate !== 'function') {
-      if (!show) setMounted(false);
+    if (!leaving) {
+      backInPlace(el);
       return;
     }
-    // Transform and opacity only: the card takes its height at once and fades and rises into it, so nothing lays out per frame.
-    const box = el.animate(show ? [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], {
-      duration: show ? CH_DUR.base * 1000 : CH_DUR.quick * 1000,
-      easing: show ? CH_EASE_IOS_CSS : LEAVE,
-      fill: 'both',
-    });
-    box.onfinish = () => {
-      el.getAnimations().forEach((a) => a.cancel());
-      if (!show) setMounted(false);
-    };
+    let live = true;
+    const left = leaveFrom(el, glide);
+    const drop = () => live && setLeaving(false);
+    if (left) left.then(drop, () => {});
+    else drop();
     return () => {
-      box.onfinish = null;
+      live = false;
     };
-    // Only the flip moves it: a re-render with the same `show` does nothing.
-  }, [show, mounted, reduced]);
-  if (!mounted) return null;
+    // Only the switch moves it: a new `glide` (Reduce Motion turned on mid-leave) does not start it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+  if (!show && !leaving) return null;
   return (
-    <div ref={ref} className="wrap-collapse">
+    <div ref={ref} className="wrap-collapse" data-leaving={leaving ? '' : undefined} aria-hidden={leaving || undefined} inert={leaving}>
       {children}
     </div>
   );
@@ -135,6 +127,8 @@ export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')}>
         {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {/* CH-C42: the page keeps a name of its own when the player's can't be read. */}
+          {!phone && <Head title="Player file" tight />}
           <div className="ch-hf-flow">
             <FileFailed who="this player’s file" onRetry={() => refresh()} />
           </div>
@@ -152,13 +146,14 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   const router = useRouter();
   const phone = useChPhone();
   const wide = useWide();
-  const reduced = useChReducedMotion();
   const fa = useFocusActions(writes);
   const [lens, setLens] = useState<FileLens>(initialLens);
   const [openRead, setOpenRead] = useState<string | null>(insight ?? null);
   const [intentOpen, setIntentOpen] = useState(false);
   const [intent, setIntentValue] = useState<ChFileIntent | null>(data.cards.intent ?? null);
   const flow = useRef<HTMLDivElement>(null);
+  const file = useRef<HTMLDivElement>(null);
+  const glide = useCardGlide(file, lens);
   usePageCrumbs(['CoachHelm', head.name]);
 
   const shown: ChFileCards = lens === 'player' && data.lens ? data.lens : data.cards;
@@ -180,10 +175,10 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
 
   const flipLens = useCallback(
     (v: FileLens) => {
+      if (v !== lens) glide.capture();
       setLens(v);
-      if (reduced && flow.current?.animate) flow.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
     },
-    [reduced],
+    [glide, lens],
   );
 
   // On success the sheet closes first, then the card swaps (M-LNS-15, M-LNS-18). A failed write keeps it open (S-FILE.read error).
@@ -249,7 +244,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
           code="CH-13386"
           kind="first-run"
           title="No rounds yet"
-          body="Reads start after 4 full rounds in the last 90 days."
+          body={readsStartLine(data.progress)}
           action={
             lens === 'coach' ? (
               <Button data-ctl="CTL-P013-152" variant="secondary" size="lg" href={messageHref}>
@@ -265,7 +260,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </Swap>
     ) : (
       <Swap swapKey={lens}>
-        <EarlyFeature lens={lens} first={first} rounds={data.rounds} toGo={data.roundsToGo} />
+        <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
     plan: isEmpty ? null : data.failed.plan ? <PartFailed title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
@@ -273,12 +268,12 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
     working: (
-      <Fold show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
+      <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
         <WorkingCard list={data.lens?.working ?? []} onOpen={setOpenRead} />
       </Fold>
     ),
-    intent: <Fold show={lens === 'coach'}>{data.failed.intent ? <PartFailed title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
-    track: <Fold show={lens === 'coach'}>{data.failed.track ? <PartFailed title={`Track record with ${first}`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
+    intent: <Fold glide={glide} show={lens === 'coach'}>{data.failed.intent ? <PartFailed title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
+    track: <Fold glide={glide} show={lens === 'coach'}>{data.failed.track ? <PartFailed title={`${first}’s track record`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
   };
   // GAP-S-10: each card draws on its own, so a crash in one says so in its place (CH-13204) and the rest of the file stays.
   const card: Record<string, ReactNode> = Object.fromEntries(
@@ -287,7 +282,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   void isEarly;
 
   const pill = (
-    <Fold show={lens === 'player'}>
+    <Fold glide={glide} show={lens === 'player'}>
       <div className="pv-wrap">
         <span className="pv">
           <Icon icon={Eye} size={16} />
@@ -322,6 +317,9 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       {card.field}
       {card.sg}
       {card.reads}
+      {/* The coach's own cards: nothing in the player's view, but the two views hold the same list so each can fade as it leaves. */}
+      {card.intent}
+      {card.track}
     </>
   ) : (
     <>
@@ -371,7 +369,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
             </section>
           </aside>
         )}
-        <div className="dfile">
+        <div ref={file} className="dfile">
           {!phone && (
             <div className="dhead">
               <Avatar name={head.name} size="xl" />

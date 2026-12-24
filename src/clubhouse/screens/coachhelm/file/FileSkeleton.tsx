@@ -1,6 +1,10 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { PLAYER_HELM_HREF } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
+import { PhoneTop } from '../../../shell/phone-chrome';
+import { Segmented } from '../../../ui/Segmented';
 
 const Lines = () => (
   <div className="sk">
@@ -27,10 +31,29 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
   const who = first ?? 'This player';
   const label = first ? `Loading ${first}’s file` : 'Loading this player’s file';
   const phone = useChPhone();
+  const router = useRouter();
   return (
     // The `Loading` label is how the shell knows a page is a route's loading state (RouteFrame's arrival fade, the top bar's hidden
     // actions, the sign-in curtain's wait): a busy page without it was none of those.
     <main className={'ch-hf is-loading ' + (phone ? 'is-phone' : 'is-desk')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined}>
+      {/* The phone's back bar and view switch stand where the file draws them, so the feature card does not drop. */}
+      {phone && (
+        <>
+          <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title={first ?? 'CoachHelm'} />
+          <div className="sticky-seg">
+            <Segmented
+              label={`Whose view of ${first ? `${first}’s` : 'this player’s'} file`}
+              value="coach"
+              onChange={() => {}}
+              block
+              options={[
+                { value: 'coach', label: 'Coach view', disabled: true },
+                { value: 'player', label: first ? `As ${first} sees it` : 'As they see it', disabled: true },
+              ]}
+            />
+          </div>
+        </>
+      )}
       <div className="ch-hf-flow">
         <section className="feat" aria-busy="true">
           <div className="sk">

@@ -3,7 +3,7 @@
 import { AnimatePresence } from 'motion/react';
 import { Check, ChevronDown, ChevronRight, Mail, Phone, Plus, UserSearch } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { CH_STAGES, mailHref, rowLineOf, subtitleOf, telHref, type ChProspect, type ChStage } from '../../data/recruiting-shape';
+import { CH_STAGES, mailHref, rowLineOf, stepsDue, subtitleOf, telHref, type ChProspect, type ChStage } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
 import { roving } from '../../ui/use-roving';
 import { PhoneScreen } from '../../shell/PhoneScreen';
@@ -19,7 +19,7 @@ import { Swap } from '../../ui/Swap';
 import { EmptyState } from '../../ui/States';
 import type { RecCtx } from './ctx';
 import { Documents } from './Documents';
-import { CalendarLine, CommitRule, ContactHint, ContactSection, MetaLine, NextStepPlate, NextStepSection, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
+import { CalendarLine, CommitRule, ContactHint, ContactSection, LogReached, MetaLine, NextStepPlate, NextStepSection, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
 import { Pipeline } from './Pipeline';
 import { NoMatch } from './RecruitingDesktop';
 import { RecPickSheet } from './RecSheet';
@@ -38,6 +38,8 @@ import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 export function RecruitingPhone({ c }: { c: RecCtx }) {
   const [picking, setPicking] = useState(false);
   const nothing = c.total === 0;
+  // REC-C6: what is due is counted for the whole list, whatever the sort.
+  const due = c.nextStep ? stepsDue(c.rows, c.now, c.tz) : 0;
   // The detail is a history entry, so the iOS edge swipe and the browser's back pop it (CH-1906).
   const popTo = useCallback((level: number) => level < 1 && c.closeDetail(), [c]);
   usePhoneStackHistory(c.open ? 1 : 0, popTo);
@@ -85,7 +87,7 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
               ) : (
                 <>
                   <div className="ch-recm-count">
-                    <span className="ch-num">{c.rows.length === c.total ? `${plural(c.total, 'prospect')}` : `${c.rows.length} of ${c.total}`}</span>
+                    <span className="ch-num">{c.rows.length === c.total ? `${plural(c.total, 'prospect')}` : `${c.rows.length} of ${c.total}`}{due > 0 && ` · ${plural(due, 'step')} due`}</span>
                     <Menu
                       label="Sort prospects"
                       align="end"
@@ -109,7 +111,7 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
                             <span className="ch-recm-row__b">
                               <b>{p.name}</b>
                               <span>{rowLineOf(p) || 'No class or hometown yet'}</span>
-                              {c.nextStep && <NextStepPlate p={p} now={c.now} tz={c.tz} always={c.sort === 'next'} />}
+                              {c.nextStep && <NextStepPlate p={p} now={c.now} tz={c.tz} always />}
                             </span>
                             <StageChip stage={p.stage} />
                             {/* L-057: a tappable row says so. */}
@@ -175,7 +177,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
       {hasContact && (
         <div className={'ch-recm-tiles' + (p.email && p.phone ? '' : ' is-one')}>
           {p.email && (
-            <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)}>
+            <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)} onClick={() => c.note.reach(p, 'email')}>
               <Icon icon={Mail} size={18} />
               <span className="ch-recm-tile__t">
                 Email{' '}
@@ -184,7 +186,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
             </a>
           )}
           {p.phone && (
-            <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)}>
+            <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)} onClick={() => c.note.reach(p, 'call')}>
               <Icon icon={Phone} size={18} />
               <span className="ch-recm-tile__t">
                 Call{' '}
@@ -195,9 +197,10 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
         </div>
       )}
       {hasContact && <ContactHint hint={c.contactHint(p)} />}
+      {hasContact && <LogReached p={p} note={c.note} />}
       {!hasContact && <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} level={2} />}
       {c.nextStep && <NextStepSection p={p} now={c.now} tz={c.tz} onEdit={c.nextStepEditable ? () => c.startEdit(p, 'nextLabel') : undefined} level={2} />}
-      <NotesSection p={p} onAdd={() => c.startEdit(p, 'notes')} level={2} />
+      <NotesSection p={p} note={c.note} level={2} />
       <Documents prospect={p} writes={c.writes} initialUpload={c.initialUpload} level={2} />
       <MetaLine p={p} now={c.now} tz={c.tz} />
     </div>

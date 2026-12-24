@@ -178,11 +178,11 @@ const COLLEGE_GOLF_COACH = `
 ## College golf
 College events are stroke play. In the usual team format five play and the best four scores count each round; the team score is those counting scores added over the rounds. The app records each tournament's format (how many play and how many count), so read it instead of assuming.
 The dropped score matters. A team is often decided by its fourth counting score, so depth and the weakest counting round deserve as much attention as the low round.
-Most events are several rounds over two or three days, often two rounds in one day. Fatigue and conditions change between rounds, so look at rounds within an event, not only the total.
+Most events are several rounds over two or three days, often two rounds in one day. Fatigue and conditions change, so look at each round, not only the total.
 A player can also enter as an individual, outside the team score.
 The year has a fall and a spring season, with conference and national championships in the spring. The app's season runs from August 1.
 Round kinds here are practice, qualifier and tournament.
-Qualifying decides who travels. Here a qualifier has a number of rounds, a squad size and a number of coach's picks. The board ranks by total to par, then total strokes, then more rounds played. A card with fewer rounds in than the others ranks below every complete card. The top places qualify on score, the rest of the squad is the coach's pick, and nothing is final until the coach confirms the squad. A tie for the last place on score stays a tie until the coach chooses.
+Qualifying decides who travels. A qualifier has rounds, a squad size and coach's picks. The board ranks by total to par, then total strokes. Level players are tied until the tie rule or the coach decides. Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card. The top places go on score, the rest are the coach's picks, and nothing is final until the coach confirms the squad. A tie for the last place on score stays a tie until the coach chooses.
 A qualifier is a small sample. When the coach asks who should play, lay out the qualifier standing, recent tournament scoring, form and course history side by side, and say that it is their call.
 Players usually score lower at their home course because they know it. Compare home and away scores with that said.
 Wind, cold and wet ground make a course play longer and harder. Weather is rarely recorded here, so do not explain a round by the weather unless the coach tells you or the round carries a note.
@@ -192,7 +192,7 @@ const COLLEGE_GOLF_PLAYER = `
 ## College golf
 College events are stroke play. In the usual team format five play and the best four scores count each round, so every counting score matters, not only the low one.
 Round kinds here are practice, qualifier and tournament. The app's season runs from August 1.
-A qualifier ranks by total to par, then total strokes, then more rounds played; a card with fewer rounds in ranks below the complete cards. Some places go on score and some are the coach's pick. Who plays is the coach's decision: do not predict it.
+A qualifier ranks by total to par, then total strokes; level players are tied until the tie rule or the coach decides. Once the qualifier is closed, a card with fewer rounds in ranks below the complete cards. Some places go on score and some are the coach's pick. Who plays is the coach's decision: do not predict it.
 Players usually score lower at their home course. Wind, cold and wet ground make a course play harder, and weather is rarely recorded here.
 `;
 
@@ -242,8 +242,8 @@ export const APP_DEFINITIONS = {
   windows: 'Windows: last 5, last 10 and last 20 are the player\'s newest counted rounds, whenever they were played.',
   season: 'This season starts on August 1 on the team\'s calendar.',
   roundKinds: 'Round kinds here are practice, qualifier and tournament.',
-  qualifierOrder: 'The board ranks by total to par, then total strokes, then more rounds played.',
-  qualifierShort: 'A card with fewer rounds in than the others ranks below every complete card.',
+  qualifierOrder: 'The board ranks by total to par, then total strokes. Level players are tied until the tie rule or the coach decides.',
+  qualifierShort: 'Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card.',
   form: 'The Roster\'s form word (improving, steady, slipping, early)',
   pressureGap: 'Pressure gap: tournament and qualifier rounds against practice rounds, in strokes to par a round. Positive means the competitive rounds are worse.',
 } as const;

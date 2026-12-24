@@ -50,10 +50,25 @@ export interface RecCtx {
   startAdd: () => void;
   startEdit: (p: ChProspect, focus?: ChDraftField) => void;
   askDelete: (p: ChProspect) => void;
+  /** REC-C4: adding a note to the open prospect. What is typed is kept per prospect until it is saved or cancelled. */
+  note: RecNote;
   tryAgain: () => void;
   error: boolean;
   /** Preview and tests only: the upload dialog opens on this file when a prospect's documents draw. */
   initialUpload?: RecInitialUpload;
+}
+
+export interface RecNote {
+  /** What is typed for this prospect, or null while nothing is being added. */
+  draft: (p: ChProspect) => string | null;
+  /** Starts a note, or changes what is typed. */
+  type: (p: ChProspect, text: string) => void;
+  cancel: (p: ChProspect) => void;
+  save: (p: ChProspect) => void;
+  saving: boolean;
+  /** How this prospect was just reached from here, so the page can offer to log it; null before that. */
+  reached: (p: ChProspect) => 'call' | 'email' | null;
+  reach: (p: ChProspect, how: 'call' | 'email') => void;
 }
 
 /** A chosen file to open the upload dialog on: its name and size, and whether Storage is to have refused it already. */

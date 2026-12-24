@@ -43,6 +43,30 @@ describe('loadSetupQualifiers (server)', () => {
     ]);
   });
 
+  it('carries what the coach set for each round, and the course of the round that is next (qualifiers-14)', async () => {
+    const tee = { id: 't-blue', name: 'Blue', color: '#1d4ed8', rating: 72.4, slope: 135, yards: 6984 };
+    mocks.list.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          ...q('a'),
+          courseName: 'Finley GC',
+          plannedRounds: [
+            { roundNumber: 1, courseId: 'c1', courseName: 'Finley GC', tee },
+            { roundNumber: 2, courseId: 'c2', courseName: 'Pinehurst No. 8', tee: null },
+          ],
+        },
+      ],
+    });
+    mocks.next.mockResolvedValue({ success: true, data: { nextRoundNumber: 2, availableRounds: [2, 3], openRounds: [2, 3] } });
+    const [a] = (await loadSetupQualifiers())!;
+    expect(a).toMatchObject({ nextRound: 2, openRounds: [2, 3], courseId: 'c2', courseName: 'Pinehurst No. 8', teeId: null, teeName: null });
+    expect(a!.plans).toEqual([
+      { round: 1, courseId: 'c1', courseName: 'Finley GC', tee: { ...tee, color: 'blue' } },
+      { round: 2, courseId: 'c2', courseName: 'Pinehurst No. 8', tee: null },
+    ]);
+  });
+
   it('a list that never answers counts as not loaded after the wait, and is logged', async () => {
     vi.useFakeTimers();
     mocks.list.mockReturnValue(new Promise(() => {}));

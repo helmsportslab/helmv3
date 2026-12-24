@@ -22,6 +22,7 @@ import { Menu } from '../../../ui/Menu';
 import { InlineNotice } from '../../../ui/Notices';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
+import { usePaneExit } from '../pane-exit';
 import { PracticePlanSheet } from './sheet/PracticePlanSheet';
 // The card brings its own sheet, so it is styled wherever it is drawn: quick chat on Home had none (coach audit, 13 Nov 2026).
 import '../../../styles/coachhelm-plan.css';
@@ -94,7 +95,8 @@ function changedBlocks(before: PlanPartData | undefined, now: PlanPartData): str
 
 const DEFAULT = 'Practice plans';
 const FIELD_MAX = 60;
-const NO_CLAIM = 'Routine. No claim.';
+/** Under a block with no read behind it and no note of its own. */
+const NO_CLAIM = 'Not based on a stat.';
 /** Ways to change this plan: from its own length, and nothing that names an event it isn't for. */
 export function refineChips(minutes: number): string[] {
   const hours = Math.floor((minutes - 1) / 60);
@@ -305,7 +307,8 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
   // behind is locked, it rises in and leaves on the release beat, and focus goes back to what opened it. Its title takes focus.
   const fullLife = useDialogLifetime(full && phone, { direction: 'bottom', focusSelector: '.fbar > b' });
   // PP-32, the Mac's pane beside the thread (S-ASKD.pane): Esc closes it, Tab stays in it, focus comes back.
-  const fullRef = useRef<HTMLDivElement>(null);
+  // It rises in from the right and stays until it has slid out again (CH-C14).
+  const { ref: fullRef, shown: paneShown, leaving: paneLeaving } = usePaneExit(full && !phone ? true : null);
   useEffect(() => {
     if (!full || phone) return;
     const back = document.activeElement as HTMLElement | null;
@@ -331,7 +334,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       document.removeEventListener('keydown', onKey);
       back?.focus?.();
     };
-  }, [full, sheet, phone]);
+  }, [full, sheet, phone, fullRef]);
   const swapSlot =
     sheet?.kind === 'swap'
       ? blocks.flatMap((b) => (b.kind === 'stations' ? b.stations.map((s, i) => ({ id: s.id, head: `Station ${i + 1}`, drill: s.drill })) : b.kind === 'team' ? [{ id: b.id, head: b.title, drill: b.drill }] : [])).find((s) => s.id === sheet.id)
@@ -398,7 +401,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       </div>
       <div className="fdock">
         {!saveOn ? (
-          <p className="inert fnote">Comes with the Practice tab</p>
+          <p className="inert fnote">This plan can’t be saved here. Ask for it again.</p>
         ) : (
           <>
             {state.k === 'failed' && error && <InlineNotice title="That didn’t save" body={error} />}
@@ -579,7 +582,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
             {state.k === 'undone' ? (
               <p className="inert">Removed. Nothing was saved.</p>
             ) : !saveOn ? (
-              <p className="inert">Comes with the Practice tab</p>
+              <p className="inert">This plan can’t be saved here. Ask for it again.</p>
             ) : state.k === 'saved' ? (
               <div className="savedw">
                 <div className="saved" role="status">
@@ -879,9 +882,9 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
             </dialog>,
             document.querySelector('.ch-root') ?? document.body,
           )
-        : full &&
+        : paneShown &&
           createPortal(
-            <div className="ch-cpv-full" role="dialog" aria-modal="true" aria-label={plan.title} ref={fullRef} tabIndex={-1}>
+            <div className="ch-cpv-full" role="dialog" aria-modal="true" aria-label={plan.title} ref={fullRef} tabIndex={-1} inert={paneLeaving} data-open={paneLeaving ? undefined : ''}>
               {fullBody}
             </div>,
             document.querySelector('.ch-root') ?? document.body,

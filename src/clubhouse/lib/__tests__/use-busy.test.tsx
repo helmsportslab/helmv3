@@ -155,7 +155,7 @@ describe('useBusyReveal', () => {
     expect(animate).toHaveBeenCalledTimes(1);
     const [frames, timing] = animate.mock.calls[0] as [Keyframe[], KeyframeAnimationOptions];
     expect(frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(timing.duration).toBe(180);
+    expect(timing.duration).toBe(300);
   });
 
   it('content that lands before the skeleton showed is simply there', () => {

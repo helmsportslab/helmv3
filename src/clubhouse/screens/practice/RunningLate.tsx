@@ -1,13 +1,15 @@
 'use client';
 
+import { haptic } from '../../lib/haptics';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
 import { savePracticePlan } from '@/app/golf/actions/practice-plans';
 import { movePracticeStart } from '@/app/golf/actions/practice-schedule';
 import { activeBody, withActiveLayout, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
-import { formatWith } from '../../lib/dates';
+import { formatClock } from '../../lib/dates';
 import { chReport } from '../../lib/track';
+import { useChClock } from '../../lib/use-clock';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
@@ -67,7 +69,8 @@ export function RunningLate({
   const by = steps.includes(chosen as (typeof LATE_STEPS)[number]) ? chosen : (steps.find((s) => s > 0) ?? steps[0] ?? 5);
   const [tell, setTell] = useState(false);
   const [busy, setBusy] = useState(false);
-  const clock = (d: Date) => formatWith(d, { hour: 'numeric', minute: '2-digit', timeZone: zone });
+  const reads = useChClock();
+  const clock = (d: Date) => formatClock(d, zone, reads);
   const bare = (d: Date) => clock(d).replace(/\s?[AP]M$/, '');
   const into = minutesInto(body, start, index, now);
   const preview = mode === 'start' ? startPreview(body, start, by) : latePreview(body, start, index, by, eventEnd, into);
@@ -77,6 +80,10 @@ export function RunningLate({
   const close = () => {
     if (!busy) onClose();
   };
+  const failed = (t: Parameters<typeof toast>[0]) => {
+    haptic('error');
+    toast(t);
+  };
   const moveRest = async () => {
     const moved = lateBody(draft ? activeBody(draft, variant) : body, index, by, into);
     const next = draft ? withActiveLayout(draft, variant, moved) : moved;
@@ -84,12 +91,13 @@ export function RunningLate({
       chReport(err, { surface: 'practice.run', action: 'practice.moveBlocks', severity: 'high' });
       return { success: false as const, error: 'That didn’t move.' };
     });
-    if (!saved.success) return toast({ tone: 'error', title: saved.error ?? 'That didn’t move.' });
+    if (!saved.success) return failed({ tone: 'error', title: saved.error ?? 'That didn’t move.' });
     const published = await publishPracticePlan({ planId, expectedVersion: saved.version, notify: tell ? 'now' : 'none' }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.run', action: 'practice.republish', severity: 'high' });
       return { success: false as const, error: 'Saved, but players still see the old times.' };
     });
-    if (!published.success) return toast({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+    if (!published.success) return failed({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+    haptic('success');
     onClose();
     router.refresh();
   };
@@ -98,12 +106,14 @@ export function RunningLate({
       chReport(err, { surface: 'practice.run', action: 'practice.moveStart', severity: 'high' });
       return { success: false as const, error: 'Couldn’t move the start. Nothing changed.', code: 'CH-17021' };
     });
-    if (!r.success) return toast({ tone: 'error', code: 'CH-17021', title: r.error });
+    if (!r.success) return failed({ tone: 'error', code: 'CH-17021', title: r.error });
+    haptic('success');
     onClose();
     router.refresh();
   };
   const go = async () => {
     if (busy || preview.moved === 0) return;
+    haptic('press');
     setBusy(true);
     try {
       await (mode === 'start' ? moveStart() : moveRest());

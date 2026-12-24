@@ -58,7 +58,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(14);
+SELECT plan(15);
 
 -- ============================================================================
 -- GROUP 1 — the helper exists, and it is not reachable by anon.
@@ -320,8 +320,20 @@ SELECT is(
   (SELECT count(*)::int FROM public.golf_conversation_participants
     WHERE conversation_id = '00000000-0000-0000-0000-000000907602'
       AND user_id = '00000000-0000-0000-0000-000000907102'),
+  1,
+  'a chat of two can no longer be left (20261223090700)'
+);
+SET LOCAL role TO authenticated;
+DELETE FROM public.golf_conversation_participants
+ WHERE conversation_id = '00000000-0000-0000-0000-000000907601'
+   AND user_id = '00000000-0000-0000-0000-000000907102';
+RESET role;
+SELECT is(
+  (SELECT count(*)::int FROM public.golf_conversation_participants
+    WHERE conversation_id = '00000000-0000-0000-0000-000000907601'
+      AND user_id = '00000000-0000-0000-0000-000000907102'),
   0,
-  'any participant CAN still delete their own row — "Leave group" is unchanged'
+  'a member CAN still delete their own row in a group — "Leave group" is unchanged'
 );
 
 

@@ -6,14 +6,15 @@ import { isoDay, weekdayMonthDay } from '../../lib/dates';
 import { dropKept, keptKey, restoreScore, sendStaleScore, useStaleScores, type StaleScore } from '../../lib/kept-scores';
 import { dropTick, restoreTick, sendStaleTick, tickKey, useKeptTicks, type KeptTick } from '../../lib/kept-ticks';
 import { scoreSender } from '../../lib/send-kept-scores';
+import { sendTick } from '../../lib/send-kept-ticks';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
-import { sendTick, tickSays } from './KeptSender';
+import { tickSays } from './KeptSender';
 import '../../styles/practice-followup.css';
 import '../../styles/practice-scores.css';
 
-/** One thing that waited: a score, or a line of own work or a make-up marked done or not done. */
+/** One thing that waited: a score, or a line of own work marked done or not done. */
 interface Waiting {
   id: string;
   what: 'score' | 'mark';
@@ -61,7 +62,7 @@ function heading(list: Waiting[]): string {
 }
 
 /**
- * Drill scores, own work and make-ups kept on this phone with no signal that waited more than a week. They no longer send by
+ * Drill scores and own work kept on this phone with no signal that waited more than a week. They no longer send by
  * themselves, and they never go away unsaid: the person who made them sends or deletes each one here. On Practice home it
  * lists every plan's; on a plan's own page (`planId`), that plan's. Nothing waiting draws nothing.
  */

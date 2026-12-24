@@ -19,7 +19,7 @@ vi.mock('../BellSheet', () => ({
 vi.mock('../command/GlassSearch', () => ({
   get GlassSearch() {
     if (net.down) throw new Error('no signal');
-    return () => <p>the search</p>;
+    return ({ open }: { open: boolean }) => (open ? <p>the search</p> : null);
   },
 }));
 
@@ -62,5 +62,34 @@ describe('a shell part that has not arrived', () => {
       fireEvent.keyDown(document.body, { key: 'k', metaKey: true });
     });
     expect(await screen.findByText('the search')).toBeInTheDocument();
+  });
+
+  it('a fetch ahead that failed says nothing, and the first press after it opens the search', async () => {
+    const role = 'player' as const;
+    vi.resetModules();
+    const { CommandLayer: Fresh } = await import('../command/CommandLayer');
+    const { ToastProvider: Toasts } = await import('../../ui/Toast');
+    const { glassSearch } = await import('../command/CommandLayer');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <LazyMotion features={domAnimation}>
+          <Toasts>
+            <Fresh role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" />
+          </Toasts>
+        </LazyMotion>,
+      );
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(glassSearch.state().failed).toBe(true);
+      expect(screen.queryAllByText('Search didn’t open')).toEqual([]);
+      net.down = false;
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'k', metaKey: true });
+      });
+      expect(await screen.findByText('the search')).toBeInTheDocument();
+      expect(screen.queryAllByText('Search didn’t open')).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

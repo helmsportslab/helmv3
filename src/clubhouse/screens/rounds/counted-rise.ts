@@ -89,7 +89,7 @@ export function useCountedRise(root: RefObject<HTMLElement | null>, fresh: Reado
       const row = el.querySelector<HTMLElement>(`[data-round-id="${CSS.escape(id)}"]`);
       if (!row || typeof row.animate !== 'function') continue;
       if (motion === 'fade') {
-        row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.quick, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+        row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
         continue;
       }
       const timing = { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS, fill: 'backwards' as const };

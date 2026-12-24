@@ -4,17 +4,17 @@ import { useSyncExternalStore } from 'react';
 import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
 
 /**
- * A player's practice ticks kept on this phone (PRAC-C6): their own work marked done, or a make-up, with no signal. The same
+ * A player's practice ticks kept on this phone (PRAC-C6): their own work marked done with no signal. The same
  * promise as `kept-scores.ts`: kept under the signed-in person, replaced by a newer tick for the same line, sent when the
  * connection is back, and a refusal comes back as one instead of vanishing. One that waited more than a week no longer sends
  * by itself, and it is never dropped unsaid: it stays until that person sends or deletes it (`stale`, the WaitingScores card)
- * or marks the line again. A sign-out sweeps them with the kept scores (`clearAllKeptScores`); a session that runs
- * out leaves them here, and they send when that person is back.
+ * or marks the line again. A sign-out sends that person's first and asks about what can't go (`unsent-work.ts`); a session
+ * that runs out leaves them here, and they send when that person is back.
  */
 
-/** Own work names its block; a make-up is a plan of its own, so its block is null. */
+/** Own work names its block. */
 export interface TickOf {
-  kind: 'own' | 'makeup';
+  kind: 'own';
   planId: string;
   blockId: string | null;
 }
@@ -42,7 +42,7 @@ export function tickKey(userId: string | null | undefined): string | null {
 
 function valid(t: unknown): t is KeptTick {
   const k = t as Partial<KeptTick> | null;
-  return !!k && (k.kind === 'own' || k.kind === 'makeup') && typeof k.planId === 'string' && (k.blockId === null || typeof k.blockId === 'string') && typeof k.done === 'boolean' && typeof k.keptAt === 'number';
+  return !!k && k.kind === 'own' && typeof k.planId === 'string' && (k.blockId === null || typeof k.blockId === 'string') && typeof k.done === 'boolean' && typeof k.keptAt === 'number';
 }
 
 /** Everything a key holds, oldest first, whatever its age. */

@@ -350,6 +350,8 @@ export const METRIC_SOURCE_ALIASES: Record<string, MetricSourceDef> = {
   // sides exist only at shot level; the two composite chain ids are C6 / C8's
   // counted rewrites.
   par3_tee_sg_per_shot: { kind: 'intentional-null', reason: 'needs-shot-level-join' },
+  // Driver against non-driver tee shots on like holes (`generators/tee-strategy.ts`).
+  driver_sg_per_shot: { kind: 'intentional-null', reason: 'needs-shot-level-join' },
   approach_sg_per_shot_50_125: { kind: 'intentional-null', reason: 'needs-shot-level-join' },
   approach_sg_per_shot_125_175: { kind: 'intentional-null', reason: 'needs-shot-level-join' },
   approach_sg_per_shot_175_plus: { kind: 'intentional-null', reason: 'needs-shot-level-join' },

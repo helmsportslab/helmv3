@@ -88,16 +88,20 @@ describe('the palette people, read when the palette opens', () => {
   });
 
   it('the shell never carries it, for a coach or a player (it rides every page, which the service worker caches)', async () => {
-    let asked = 0;
+    // The overdue task badge asks which players are still on the team, by id. No name may come with it.
+    const asked: unknown[] = [];
+    const people = vi.fn(() => ({ data: [] }));
     tables.current = {
-      golf_team_members: () => {
-        asked += 1;
+      golf_team_members: (f) => {
+        asked.push(...f.filter(([op]) => op === 'select').map(([, args]) => args[0]));
         return { data: [member('p1', 'Jonah', 'Okafor')] };
       },
+      golf_players: people,
     };
     const coach = await loadClubhouseShell('t1', null, 'c1');
     const player = await loadClubhouseShell('t1', 'p9', null);
-    expect(asked).toBe(0);
+    expect(asked.filter((columns) => columns !== 'player_id')).toEqual([]);
+    expect(people).not.toHaveBeenCalled();
     expect('people' in coach).toBe(false);
     expect('people' in player).toBe(false);
   });
