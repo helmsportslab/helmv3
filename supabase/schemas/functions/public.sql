@@ -20065,7 +20065,7 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb", "p_seen_shots" "uuid"[], "p_seen_corrections" integer) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -20105,6 +20105,20 @@ BEGIN
   v_before := helm_private.golf_hole_snapshot(p_round_id, p_hole_number);
   IF v_before IS NULL OR v_before #>> '{hole,score}' IS NULL THEN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'no_shots');
+  END IF;
+  -- The player answers for the hole they were shown. A correction gives every
+  -- shot a new row, and one that waits is a new correction, so a screen opened
+  -- before either would put an older hole over the newer one.
+  IF (
+    SELECT array_agg(s.id ORDER BY s.id) FROM public.golf_shots AS s
+    WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number
+  ) IS DISTINCT FROM (
+    SELECT array_agg(x.id ORDER BY x.id) FROM unnest(p_seen_shots) AS x (id)
+  ) OR (
+    SELECT count(*) FROM public.golf_round_corrections AS c
+    WHERE c.round_id = p_round_id AND c.hole_number = p_hole_number
+  ) IS DISTINCT FROM p_seen_corrections::bigint THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'hole_changed');
   END IF;
   -- recompute_golf_round_totals leaves the score alone on a card that is not
   -- whole, and a hole that moves under a score that does not is worse than none.
@@ -20183,7 +20197,7 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+ALTER FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb", "p_seen_shots" "uuid"[], "p_seen_corrections" integer) OWNER TO "postgres";
 
 CREATE OR REPLACE FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER

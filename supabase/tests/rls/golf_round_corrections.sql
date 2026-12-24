@@ -8,7 +8,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(82);
+SELECT plan(87);
 
 -- Test helpers (rolled back with the transaction).
 -- One round: a par 4 on hole 7 made in 4, and a par 3 on hole 12 made in 3.
@@ -57,7 +57,7 @@ CREATE FUNCTION public.grc_after() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $f$
       {"shot_number":4,"shot_type":"putting","club_type":"putter","lie_before":"green","lie_after":"green","distance_to_hole_before":20,"distance_unit_before":"feet","result":"green","distance_to_hole_after":2,"distance_unit_after":"feet","putt_distance_feet":20,"putt_made":false,"is_penalty":false},
       {"shot_number":5,"shot_type":"putting","club_type":"putter","lie_before":"green","lie_after":"green","distance_to_hole_before":2,"distance_unit_before":"feet","result":"hole","distance_to_hole_after":0,"distance_unit_after":"feet","putt_distance_feet":2,"putt_made":true,"is_penalty":false}
     ]'::jsonb,
-    'putt_details', '[{"hole_number":7,"shot_number":4,"miss_tags":["low"],"break_direction":"left_to_right","estimated_break_inches":null,"distance_feet":20,"made":false}]'::jsonb,
+    'putt_details', '[{"hole_number":7,"shot_number":4,"miss_tags":["low"],"break_direction":"left_to_right","estimated_break_inches":14,"distance_feet":20,"made":false}]'::jsonb,
     'approach_details', '[]'::jsonb
   )
 $f$;
@@ -88,8 +88,21 @@ CREATE FUNCTION public.grc_words(p_round uuid) RETURNS jsonb LANGUAGE sql STABLE
   WHERE s.round_id = p_round AND s.hole_number = 7 AND s.notes IS NOT NULL
 $f$;
 
+-- What a player who opens a hole now is shown: its shot rows and how many corrections it has.
+CREATE FUNCTION public.grc_shown(p_round uuid, p_hole integer, OUT shots uuid[], OUT corrections integer) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $f$
+  SELECT
+    (SELECT array_agg(s.id ORDER BY s.shot_number) FROM public.golf_shots AS s WHERE s.round_id = p_round AND s.hole_number = p_hole),
+    (SELECT count(*)::integer FROM public.golf_round_corrections AS c WHERE c.round_id = p_round AND c.hole_number = p_hole)
+$f$;
+
+-- A request from a screen opened on the hole as it stands.
+CREATE FUNCTION public.grc_send(p_round uuid, p_hole integer, p_after jsonb) RETURNS jsonb LANGUAGE sql AS $f$
+  SELECT public.request_golf_round_correction(p_round, p_hole, p_after, g.shots, g.corrections)
+  FROM public.grc_shown(p_round, p_hole) AS g
+$f$;
+
 CREATE FUNCTION public.grc_ask(p_round uuid) RETURNS jsonb LANGUAGE sql AS $f$
-  SELECT public.request_golf_round_correction(p_round, 7, public.grc_after())
+  SELECT public.grc_send(p_round, 7, public.grc_after())
 $f$;
 
 -- Count a round in a tournament round, as the player does from the round they are on, or as the coach does.
@@ -219,7 +232,7 @@ SELECT ok(
   'a signed-in user writes corrections only through the functions'
 );
 SELECT ok(
-  NOT has_function_privilege('anon', 'public.request_golf_round_correction(uuid, integer, jsonb)', 'execute')
+  NOT has_function_privilege('anon', 'public.request_golf_round_correction(uuid, integer, jsonb, uuid[], integer)', 'execute')
   AND NOT has_function_privilege('anon', 'public.decide_golf_round_correction(uuid, boolean)', 'execute'),
   'anon can call neither function'
 );
@@ -243,24 +256,30 @@ SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1841') ->> 'reason', '
 -- The player, on a practice round
 SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1803", "role": "authenticated"}';
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c1841', 7, jsonb_set(public.grc_after(), '{hole,score}', '4')) ->> 'reason',
+  public.grc_send('00000000-0000-0000-0000-0000000c1841', 7, jsonb_set(public.grc_after(), '{hole,score}', '4')) ->> 'reason',
   'not_whole', 'a score that is not the number of shots is refused'
 );
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c1841', 7, jsonb_set(public.grc_after(), '{shots,4,result}', '"green"')) ->> 'reason',
+  public.grc_send('00000000-0000-0000-0000-0000000c1841', 7, jsonb_set(public.grc_after(), '{shots,4,result}', '"green"')) ->> 'reason',
   'not_whole', 'a hole that never goes in is refused'
 );
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c1841', 12, public.grc_after()) ->> 'reason',
+  public.grc_send('00000000-0000-0000-0000-0000000c1841', 12, public.grc_after()) ->> 'reason',
   'not_whole', 'one hole''s shots cannot be sent for another'
 );
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c1841', 9, public.grc_after()) ->> 'reason',
+  public.grc_send('00000000-0000-0000-0000-0000000c1841', 9, public.grc_after()) ->> 'reason',
   'no_shots', 'a hole with no shots has nothing to correct'
 );
 SELECT is(
   public.grc_ask('00000000-0000-0000-0000-0000000c1844') ->> 'reason',
   'card_not_whole', 'a card missing holes is left alone, because its total could not follow'
+);
+-- What a second device shows that opens the hole now and keeps it open.
+SELECT set_config('grc.old_shots', (public.grc_shown('00000000-0000-0000-0000-0000000c1841', 7)).shots::text, true);
+SELECT is(
+  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c1841', 7, public.grc_after(), NULL, NULL) ->> 'reason',
+  'hole_changed', 'a request that does not say what it was opened on is refused'
 );
 SELECT is(
   public.grc_ask('00000000-0000-0000-0000-0000000c1841') - 'correction_id',
@@ -279,6 +298,18 @@ SELECT is(
   (SELECT d.miss_tags FROM public.putt_details AS d INNER JOIN public.golf_shots AS s ON s.id = d.shot_id
    WHERE s.round_id = '00000000-0000-0000-0000-0000000c1841' AND s.hole_number = 7), ARRAY['low'],
   'a putt keeps how it missed'
+);
+SELECT is(
+  (SELECT d.estimated_break_inches FROM public.putt_details AS d INNER JOIN public.golf_shots AS s ON s.id = d.shot_id
+   WHERE s.round_id = '00000000-0000-0000-0000-0000000c1841' AND s.hole_number = 7), 14,
+  'and how far it was judged to break'
+);
+SELECT is(
+  public.request_golf_round_correction(
+    '00000000-0000-0000-0000-0000000c1841', 7, public.grc_lost_ball(), current_setting('grc.old_shots')::uuid[],
+    (public.grc_shown('00000000-0000-0000-0000-0000000c1841', 7)).corrections
+  ) ->> 'reason',
+  'hole_changed', 'a screen that still shows the old shots cannot undo the correction'
 );
 SELECT is(
   public.grc_words('00000000-0000-0000-0000-0000000c1841'),
@@ -300,7 +331,7 @@ SELECT is(
 
 -- Words stay with their own shot when a stroke goes in ahead of it, and outlast a shot that is taken off
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184c', 7, public.grc_lost_ball()) ->> 'result',
+  public.grc_send('00000000-0000-0000-0000-0000000c184c', 7, public.grc_lost_ball()) ->> 'result',
   'applied', 'a lost ball is put on the hole'
 );
 SELECT is(
@@ -309,7 +340,7 @@ SELECT is(
   'a lost ball moves the words with the shots they were written on'
 );
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184d', 7, public.grc_holed_out()) ->> 'result',
+  public.grc_send('00000000-0000-0000-0000-0000000c184d', 7, public.grc_holed_out()) ->> 'result',
   'applied', 'two putts that were never hit come off the hole'
 );
 SELECT is(
@@ -352,6 +383,18 @@ SELECT is(
 SELECT is(
   public.decide_golf_round_correction(public.grc_waiting('00000000-0000-0000-0000-0000000c1842'), true) ->> 'reason',
   'not_yours', 'the player cannot say yes to their own request'
+);
+-- A second device that opened the hole before the request: its older hole must not replace the one that waits.
+SELECT is(
+  public.request_golf_round_correction(
+    '00000000-0000-0000-0000-0000000c1842', 7, public.grc_lost_ball(),
+    (public.grc_shown('00000000-0000-0000-0000-0000000c1842', 7)).shots, 0
+  ) ->> 'reason',
+  'hole_changed', 'a screen opened before the request cannot replace it'
+);
+SELECT is(
+  (SELECT array_agg(status) FROM public.golf_round_corrections WHERE round_id = '00000000-0000-0000-0000-0000000c1842'),
+  ARRAY['waiting'], 'and the request still waits'
 );
 SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1842') ->> 'result', 'waiting', 'the player can ask again');
 SELECT is(
@@ -538,7 +581,7 @@ SELECT is(
   'shots_missing', 'a hole posted as a 6 does not become a 5 because a shot was never saved'
 );
 SELECT is(
-  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184e', 7, public.grc_lost_ball()) - 'correction_id',
+  public.grc_send('00000000-0000-0000-0000-0000000c184e', 7, public.grc_lost_ball()) - 'correction_id',
   '{"result":"applied","score_before":6,"score_after":6}'::jsonb,
   'with the missing strokes on it the hole is corrected'
 );
@@ -547,7 +590,7 @@ SELECT is(
   'and the round''s score has not moved'
 );
 SELECT is(
-  public.request_golf_round_correction(
+  public.grc_send(
     '00000000-0000-0000-0000-0000000c184f', 7, jsonb_set(public.grc_holed_out(), '{shots,1,distance_to_hole_before}', 'null')
   ) - 'correction_id',
   '{"result":"applied","score_before":5,"score_after":2}'::jsonb,

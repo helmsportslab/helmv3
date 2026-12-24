@@ -71,7 +71,8 @@ const POSTED: ShotRecord[] = [
   shot({ shotNumber: 4, shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 2, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2 }),
 ];
 const WITH_PENALTY = addMissedPenalty(POSTED, 0, 'water')!;
-const ask = (over: Partial<Parameters<typeof correctPostedHole>[0]> = {}) => correctPostedHole({ roundId: ROUND, holeNumber: 7, shots: WITH_PENALTY, ...over });
+const SEEN = { shotIds: ['00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000f2'], corrections: 1 };
+const ask = (over: Partial<Parameters<typeof correctPostedHole>[0]> = {}) => correctPostedHole({ roundId: ROUND, holeNumber: 7, shots: WITH_PENALTY, seen: SEEN, ...over });
 const runLate = async () => { for (const job of late.jobs) await job(); };
 
 beforeEach(() => {
@@ -81,7 +82,7 @@ beforeEach(() => {
       golf_rounds: [{ id: ROUND, player_id: PLAYER, qualifier_id: null, status: 'completed' }],
       golf_players: [{ id: PLAYER, user_id: 'user-1' }],
       golf_holes: [{ id: 'h7', round_id: ROUND, hole_number: 7, par: 4, yardage: 400, score: 4 }],
-      golf_shots: [], putt_details: [], approach_miss_details: [],
+      golf_shots: [], putt_details: [], approach_miss_details: [], golf_round_corrections: [],
     },
     fail: {},
     rpc: { data: { result: 'applied', correction_id: ASK, score_before: 4, score_after: 5 }, error: null },
@@ -246,6 +247,25 @@ describe('decideHoleCorrection', () => {
   });
 });
 
+describe('a hole that changed after the sheet opened', () => {
+  it('tells the database which shots and how many corrections the player was shown', async () => {
+    await ask();
+    expect(db.calls[0]!.args).toMatchObject({ p_seen_shots: SEEN.shotIds, p_seen_corrections: 1 });
+  });
+
+  it('says the sheet is out of date, so the screen can offer the newest version', async () => {
+    db.rpc = { data: { result: 'refused', reason: 'hole_changed' }, error: null };
+    expect(await ask()).toEqual({ success: false, changed: true, error: 'This hole was changed somewhere else after you opened it. Open the newest version to correct it' });
+    expect(late.jobs).toHaveLength(0);
+  });
+
+  it('never asks without saying what was shown', async () => {
+    expect(await ask({ seen: undefined as never })).toMatchObject({ success: false });
+    expect(await ask({ seen: { shotIds: [], corrections: 0 } })).toMatchObject({ success: false });
+    expect(db.calls).toHaveLength(0);
+  });
+});
+
 describe('loadHoleForCorrection', () => {
   beforeEach(() => {
     const row = (n: number, over: Row) => ({
@@ -258,7 +278,7 @@ describe('loadHoleForCorrection', () => {
       row(3, { distance_to_hole_before: 2, result: 'hole', distance_to_hole_after: 0 }),
       { ...row(1, {}), id: 'other', hole_number: 8 },
     ];
-    db.tables.putt_details = [{ shot_id: 's2', miss_tags: ['short'] }];
+    db.tables.putt_details = [{ shot_id: 's2', miss_tags: ['short'], break_direction: 'left_to_right', estimated_break_inches: 14 }];
   });
 
   it('gives the hole’s own shots, with their details and without their row ids', async () => {
@@ -271,7 +291,23 @@ describe('loadHoleForCorrection', () => {
     expect(res.hole.shots.some((s) => 'id' in s)).toBe(false);
   });
 
-  it.each(['golf_shots', 'golf_holes', 'putt_details'])('says so when %s can’t be read, rather than show part of a hole', async (table) => {
+  it('says which shots and how many corrections of this hole it opened on', async () => {
+    db.tables.golf_round_corrections = [{ id: 'c1', round_id: ROUND, hole_number: 7 }, { id: 'c2', round_id: ROUND, hole_number: 7 }, { id: 'c3', round_id: ROUND, hole_number: 8 }];
+    const res = await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 });
+    expect(res).toMatchObject({ success: true, hole: { seen: { shotIds: ['s1', 's2', 's3'], corrections: 2 } } });
+  });
+
+  it('keeps the break a putt was saved with when the hole is corrected', async () => {
+    const res = await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 });
+    if (!res.success) throw new Error(res.error);
+    expect(res.hole.shots[1]).toMatchObject({ puttBreak: 'left_to_right', puttEstimatedBreakInches: 14 });
+    expect(res.hole.shots[2]).not.toHaveProperty('puttEstimatedBreakInches');
+    expect(await ask({ shots: addMissedPenalty(res.hole.shots, 0, 'ob')! })).toMatchObject({ success: true });
+    const putts = (db.calls[0]!.args.p_after as { putt_details: Row[] }).putt_details;
+    expect(putts.filter((p) => 'estimated_break_inches' in p)).toEqual([expect.objectContaining({ break_direction: 'left_to_right', estimated_break_inches: 14, miss_tags: ['short'] })]);
+  });
+
+  it.each(['golf_shots', 'golf_holes', 'putt_details', 'golf_round_corrections'])('says so when %s can’t be read, rather than show part of a hole', async (table) => {
     db.fail = { [table]: { code: '57014', message: 'timeout' } };
     expect(await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 })).toEqual({ success: false, error: 'Could not load the shots. Try again' });
     expect(logServerError).toHaveBeenCalledTimes(1);

@@ -55,6 +55,7 @@ const shots = [
   shot({ shotNumber: 3, shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 20, result: 'green', distanceToHoleAfter: 6, distanceUnitAfter: 'feet', shotDistance: 18 }),
   shot({ shotNumber: 4, shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2 }),
 ];
+const SEEN = { shotIds: ['a1', 'a2', 'a3', 'a4'], corrections: 0 };
 const change = (over: Partial<RoundCorrection> = {}): RoundCorrection => ({ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6, askedAt: '2026-12-20T10:00:00Z', decidedAt: null, ...over });
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -75,7 +76,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   router.refresh.mockReset();
-  act.load.mockReset().mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 4, shots } });
+  act.load.mockReset().mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 4, shots, seen: SEEN } });
   act.correct.mockReset().mockResolvedValue({ success: true, status: 'applied', scoreBefore: 4, scoreAfter: 5 });
   act.decide.mockReset().mockResolvedValue({ success: true, status: 'applied' });
 });
@@ -98,7 +99,7 @@ describe('Correct this hole', () => {
   });
 
   it('never drops a stroke that was posted without its shot: says so, and saves once it is on the list', async () => {
-    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 6, shots } });
+    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 6, shots, seen: SEEN } });
     show();
     fireEvent.click(button('Correct this hole'));
     await waitFor(() => expect(coded('CH-11947')?.textContent).toBe('You posted 6 on this hole, but only 4 strokes are on this list. Add the missing 2 before you save.'));
@@ -112,7 +113,7 @@ describe('Correct this hole', () => {
   });
 
   it('shows the posted score as what the hole was, when more shots are saved than were counted', async () => {
-    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 3, shots } });
+    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 3, shots, seen: SEEN } });
     show();
     await addWater();
     expect(coded('CH-11947')).toBeNull();
@@ -126,7 +127,7 @@ describe('Correct this hole', () => {
     fireEvent.click(button('Save correction'));
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     const sent = act.correct.mock.calls[0]![0] as { roundId: string; holeNumber: number; shots: ShotRecord[] };
-    expect(sent).toMatchObject({ roundId: PREVIEW_REVIEW.id, holeNumber: 1 });
+    expect(sent).toMatchObject({ roundId: PREVIEW_REVIEW.id, holeNumber: 1, seen: SEEN });
     expect(sent.shots.map((s) => s.result)).toEqual(['fairway', 'rough', 'penalty', 'green', 'hole']);
     expect(screen.getByText('Hole 1 corrected')).toBeTruthy();
   });
@@ -182,6 +183,24 @@ describe('Correct this hole', () => {
     expect(coded('CH-11024')).not.toBeNull();
     expect(button('Save correction').disabled).toBe(false);
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('won’t save over a newer correction: says so, and opens the newest version', async () => {
+    act.correct.mockResolvedValue({ success: false, changed: true, error: 'This hole was changed somewhere else after you opened it. Open the newest version to correct it' });
+    show();
+    await addWater();
+    expect(coded('CH-11949')).toBeNull();
+    fireEvent.click(button('Save correction'));
+    await waitFor(() => expect(coded('CH-11949')?.textContent).toBe('This hole was changed somewhere else after you opened it. Open the newest version and make your change again.'));
+    // The same shots can't be sent again, from the sheet or from the message.
+    expect(screen.queryByRole('button', { name: 'Save correction' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
+    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 5, shots, seen: { shotIds: ['b1'], corrections: 1 } } });
+    fireEvent.click(button('Open the newest'));
+    await waitFor(() => expect(button('Save correction').disabled).toBe(true));
+    expect(coded('CH-11949')).toBeNull();
+    expect(act.load).toHaveBeenCalledTimes(2);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('says a hole didn’t load, and tries again', async () => {

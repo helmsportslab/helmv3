@@ -101,7 +101,7 @@ drop function if exists helm_private.guard_golf_corrected_round_type();
 drop function if exists helm_private.golf_round_self_corrected(uuid);
 drop function if exists public.decide_golf_round_correction(uuid, boolean);
 drop function if exists public.request_golf_round_correction(
-    uuid, integer, jsonb
+    uuid, integer, jsonb, uuid [], integer
 );
 drop function if exists helm_private.golf_round_counting_team(uuid);
 drop function if exists helm_private.golf_correction_is_whole(integer, jsonb);

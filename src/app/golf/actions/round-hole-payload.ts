@@ -108,6 +108,7 @@ export function puttDetailPayload(hole: HoleShots): RoundPuttDetailPayload[] {
         shot_number: shot.shotNumber,
         miss_tags: shot.puttMissTags || [],
         break_direction: shot.puttBreak || null,
+        ...(shot.puttEstimatedBreakInches != null ? { estimated_break_inches: shot.puttEstimatedBreakInches } : {}),
         distance_feet: rawDist != null ? Math.min(rawDist, 500) : null,
         made: shot.result === 'hole',
       };

@@ -2133,9 +2133,9 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "u
 REVOKE ALL ON FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "helm_private"."guard_golf_corrected_round_type"() FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "helm_private"."guard_golf_corrected_round_link"() FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") FROM PUBLIC, "anon";
-GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb", "p_seen_shots" "uuid"[], "p_seen_corrections" integer) FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb", "p_seen_shots" "uuid"[], "p_seen_corrections" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb", "p_seen_shots" "uuid"[], "p_seen_corrections" integer) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) TO "service_role";
