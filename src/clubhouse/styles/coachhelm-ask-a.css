@@ -722,10 +722,6 @@
 }
 .ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__close {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  min-inline-size: 0;
-  min-block-size: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -877,8 +873,6 @@
 /* Out of Ask, the card's own heading is the sheet's: the panel's title stays for assistive tech only. */
 .ch-ask.ch-ask-a dialog.ch-ak-line:has(.ch-ak-out) .ch-modal__titles {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
   overflow: hidden;
   clip-path: inset(50%);
 }

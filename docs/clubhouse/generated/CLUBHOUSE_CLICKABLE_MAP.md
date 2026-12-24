@@ -2122,7 +2122,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-354 105 `button` "{words}" (button, onClick)
+- CTL-P013-354 99 `button` "{words}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeSheet.tsx`
 
@@ -2350,7 +2350,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
-- CTL-P013-304 361 `div` "{title}: read a round" (onPointerDown)
+- CTL-P013-304 367 `div` "{title}: read a round" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/visual/blocks.tsx`
 
