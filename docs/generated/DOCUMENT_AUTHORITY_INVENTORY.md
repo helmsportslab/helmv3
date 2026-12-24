@@ -1654,11 +1654,9 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-replies.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-class-line-with-the-page.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-close-ended-qualifier.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P002-home/changes/2026-12-23-full-schedule.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-home-words-and-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-loading-stands-still.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P002-home/changes/2026-12-23-message-team-opens-the-channel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -2281,7 +2279,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-rd009-poll-votes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-unsent-work-and-sign-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P007-messages/changes/2026-12-23-message-rules-and-edits.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-open-at-first-unread-and-plain-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-seen-by-start.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-23-swipe-follows-one-finger.md` | current | - | - | - | - |
@@ -2555,7 +2552,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-alert-opens-its-post.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-badge-posts-not-seen.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-full-schedule.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-low-sun-look-and-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-says-what-is-true.md` | current | - | - | - | - |

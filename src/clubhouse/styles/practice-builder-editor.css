@@ -300,7 +300,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-prb-ed-strow[data-lifted] {
   z-index: 1;
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-raised);
   transition: none;
 }
 .ch-prb-ed-stlist[data-dragging] .ch-prb-ed-strow > .ch-prb-ed-row {
@@ -659,7 +659,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
 .ch-prb-ed {
   --ch-seg-on-bg: var(--ch-bg-elevated);
   --ch-seg-on-ink: var(--ch-text-primary);
-  --ch-seg-on-shadow: var(--ch-elevation-card);
+  --ch-seg-on-shadow: var(--ch-elevation-soft);
 }
 
 @media (forced-colors: active) {

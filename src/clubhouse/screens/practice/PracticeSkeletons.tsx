@@ -22,13 +22,13 @@ import { PLAN_STARTERS } from './starters';
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** The head: the title's one line, the line under it, and on a Mac the page's keys at their loaded sizes. */
-function Head({ title, line, keys, under }: { title: { phone: number; desk: number }; line?: number; keys?: number[]; /** The small key the loaded head holds under its line. */ under?: boolean }) {
+function Head({ title, line, keys, under, titleLine }: { title: { phone: number; desk: number }; line?: number; keys?: number[]; /** The small key the loaded head holds under its line. */ under?: boolean; /** The desk title's line where the loaded head stands shorter. */ titleLine?: number }) {
   return (
     <header className="ch-prc-h" aria-hidden="true">
       <div>
         <LargeTitleSkeleton width={title.phone} className="ch-prc-sk-title" />
         <span className="ch-prc-sk-desk">
-          <SkelLine line={under ? 46 : 47.5} bar={36} width={title.desk} />
+          <SkelLine line={titleLine ?? (under ? 46 : 47.5)} bar={36} width={title.desk} />
         </span>
         {line != null && (
           <p className="ch-prc-h__line">
@@ -85,11 +85,11 @@ function Tabs({ active }: { active: PracticeTab }) {
 }
 
 /** This week: seven tiles, each with its day and one practice (the time, then its state). */
-function Week() {
+function Week({ flat = false }: { /** A player's days load flat: most hold no practice. */ flat?: boolean }) {
   return (
     <div className="ch-prc-week" aria-hidden="true">
       {DAYS.map((d) => (
-        <div key={d} className="ch-prc-tile">
+        <div key={d} className={'ch-prc-tile' + (flat ? ' is-off' : '')}>
           <span className="ch-prc-tile__d ch-prc-sk-mid">
             <SkelLine line={22} bar={11} width={26} />
             <Skeleton width={10} height={14} radius={4} />
@@ -122,14 +122,18 @@ function Row({ i }: { i: number }) {
   );
 }
 
+const CARD = { gap: 0, overflow: 'hidden', borderRadius: 'var(--ch-radius-card)', background: 'var(--ch-card-bg)', boxShadow: 'var(--ch-elevation-card)' } as const;
+const FLAT = { borderRadius: 0, background: 'none', boxShadow: 'none' } as const;
+
 /** A section of plans: its heading, then its rows on one card. */
-function Plans({ rows }: { rows: number }) {
+function Plans({ rows, carded = false }: { rows: number; /** The player's list is one card with its name inside (practice.css). */ carded?: boolean }) {
   return (
-    <section className="ch-prc-sec" aria-hidden="true">
-      <div>
+    // practice.css cards the loaded list by its h2, and a skeleton holds no heading, so the card is named here.
+    <section className="ch-prc-sec" aria-hidden="true" style={carded ? CARD : undefined}>
+      <div style={carded ? { padding: 'var(--ch-space-4) var(--ch-space-4) var(--ch-space-1)' } : undefined}>
         <SkelLine line={20} bar={13} width={84} />
       </div>
-      <ul className="ch-prc-rows">
+      <ul className="ch-prc-rows" style={carded ? FLAT : undefined}>
         {Array.from({ length: rows }, (_, i) => (
           <Row key={i} i={i} />
         ))}
@@ -212,7 +216,7 @@ function Stop({ i }: { i: number }) {
           <SkelLine line={21} bar={13} width={`${38 + ((i * 13) % 24)}%`} />
         </div>
         <div className="dr">
-          <SkelLine line={20} bar={11} width={`${56 + ((i * 9) % 22)}%`} />
+          <SkelLine line={21} bar={11} width={`${56 + ((i * 9) % 22)}%`} />
         </div>
       </div>
       <span />
@@ -221,7 +225,7 @@ function Stop({ i }: { i: number }) {
 }
 
 /** The player's practice card: the plan's name and time, its focus (one line on a Mac, two on a phone) and their group. */
-function PlayerCard() {
+function PlayerCard({ note = false }: { /** The plan page's card also holds the coach's note. */ note?: boolean }) {
   return (
     <section className="art" aria-hidden="true">
       <header className="art-h">
@@ -238,13 +242,29 @@ function PlayerCard() {
       {/* On a Mac the loaded card on Practice is as wide as its longest line, so the focus is drawn at a sentence's length (62 characters). */}
       <div className="focus">
         <span className="ch-prc-sk-desk">
-          <SkelLine line={21} bar={12} width={494} />
+          <SkelLine line={22} bar={12} width={499} />
         </span>
         <span className="ch-prc-sk-phone">
-          <SkelLine line={21} bar={12} width="92%" />
-          <SkelLine line={21} bar={12} width="48%" />
+          <SkelLine line={22} bar={12} width="92%" />
+          <SkelLine line={22} bar={12} width="48%" />
         </span>
       </div>
+      {note && (
+        <div className="notes">
+          <span className="t">
+            <SkelLine line={18} bar={11} width={96} />
+          </span>
+          <p>
+            <span className="ch-prc-sk-desk">
+              <SkelLine line={21} bar={12} width="44%" />
+            </span>
+            <span className="ch-prc-sk-phone">
+              <SkelLine line={21} bar={12} width="94%" />
+              <SkelLine line={21} bar={12} width="62%" />
+            </span>
+          </p>
+        </div>
+      )}
       <div className="grpl">
         <Skeleton width={72} height={24} radius={12} />
         <SkelLine line={20} bar={12} width={182} />
@@ -256,8 +276,8 @@ function PlayerCard() {
 /** Practice, the player's tab, in waiting: their next practice (the card, three stops and Open plan), the week, then their plans. */
 export function PlayerPracticeHomeSkeleton() {
   return (
-    <main className="ch-page ch-prc ch-prc--ply" data-ch="practice" aria-busy="true" aria-label="Loading practice">
-      <Head title={{ phone: 106, desk: 137 }} line={64} />
+    <main className="ch-page ch-prc ch-prc--ply has-next" data-ch="practice" aria-busy="true" aria-label="Loading practice">
+      <Head title={{ phone: 106, desk: 137 }} line={64} titleLine={45.5} />
       <div className="ch-cpv ch-cpv-ply ch-prc-today" aria-hidden="true">
         <PlayerCard />
         <section className="art">
@@ -268,12 +288,11 @@ export function PlayerPracticeHomeSkeleton() {
         <Skeleton width="100%" height={36} radius={12} />
       </div>
       <section className="ch-prc-sec" aria-hidden="true">
-        <div>
-          <SkelLine line={20} bar={13} width={74} />
-        </div>
-        <Week />
+        <Week flat />
       </section>
-      <Plans rows={1} />
+      <div className="ch-prc-ply__lists">
+        <Plans rows={1} carded />
+      </div>
     </main>
   );
 }
@@ -544,14 +563,16 @@ export function PracticePlanSkeleton() {
 export function PlayerPracticePlanSkeleton() {
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice" aria-busy="true" aria-label="Loading your practice">
-      <LargeTitleSkeleton width={106} className="ch-prc-sk-title" />
-      <span className="ch-large-title ch-prc-sk-desk" aria-hidden="true">
-        <SkelLine line={47.5} bar={36} width={137} />
-      </span>
-      <p className="ctx" aria-hidden="true">
-        <SkelLine line={20} bar={12} width={64} />
-      </p>
-      <PlayerCard />
+      <header className="ch-cpv-h">
+        <LargeTitleSkeleton width={106} className="ch-prc-sk-title" />
+        <span className="ch-large-title ch-prc-sk-desk" aria-hidden="true">
+          <SkelLine line={45.5} bar={36} width={137} />
+        </span>
+        <p className="ctx" aria-hidden="true">
+          <SkelLine line={20} bar={12} width={64} />
+        </p>
+      </header>
+      <PlayerCard note />
       <span className="ch-prc-sk-desk" aria-hidden="true">
         <Skeleton width={360} height={38} radius={16} />
       </span>
@@ -561,7 +582,7 @@ export function PlayerPracticePlanSkeleton() {
       {/* On a computer the chosen stop fills the side beside them (PRAC-C31). */}
       <div className="ch-cpv-ply__cols" aria-hidden="true">
         <section className="art">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <Stop key={i} i={i} />
           ))}
         </section>
@@ -572,7 +593,8 @@ export function PlayerPracticePlanSkeleton() {
               <SkelLine line={28} bar={20} width="46%" />
               <SkelLine line={20} bar={12} width="62%" />
             </div>
-            <Skeleton width="100%" height={180} radius={16} />
+            <SkelLine line={24} bar={13} width="28%" />
+            <SkelLine line={22} bar={12} width="54%" />
           </div>
         </div>
       </div>

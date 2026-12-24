@@ -60,9 +60,11 @@ describe('colours from tokens only (raw-colour ratchet)', () => {
  * meaning (the calendar's blocked and tentative time, the stats charts' fairway and rough bands, the ledger's rules, a
  * loss bar's hatch). Those files' counts may only fall; every other stylesheet holds none, so a mown-grass stripe behind
  * a card cannot come back.
+ * RD-011 (chart look, 2026-12) adds scales a reader measures against: ui.css's graph paper (2) and 10% ruler (1),
+ * the hatch on a measured bar (one token), and answer-look.css's answer rulers and hollow bar (3).
  */
 const STRIPES = /repeating-linear-gradient\(/g;
-const STRIPE_HOMES: Record<string, number> = { 'calendar.css': 8, 'coachhelm-team.css': 1, 'stats.css': 7, 'ui.css': 1 };
+const STRIPE_HOMES: Record<string, number> = { 'answer-look.css': 3, 'calendar.css': 8, 'coachhelm-team.css': 1, 'stats.css': 7, 'tokens.css': 1, 'ui.css': 4 };
 export const stripes = (css: string) => (css.replace(/\/\*[\s\S]*?\*\//g, '').match(STRIPES) ?? []).length;
 
 describe('stripes only where they carry meaning (repeating-gradient ratchet)', () => {

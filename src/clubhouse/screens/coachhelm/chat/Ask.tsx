@@ -44,6 +44,7 @@ import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gat
 import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
+import '../../../styles/answer-look.css';
 
 import { useJoinedRun } from './joined-run';
 import { useKeepChat, useOpenedChat } from './left-chats';

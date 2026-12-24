@@ -51,17 +51,23 @@ export function PlayerEvent({ data, load, phone: forced }: PlayerEventProps) {
     loading: () => (
       <TourLoading view="player" phone={phone} title={name} className="ch-tour-pl">
         {/* The list waits in its two columns (the next event's card, the results beside it); an event in its one. */}
-        {data.event || phone ? (
-          <div className={'ch-tour-pl-body' + (data.event ? '' : ' ch-tour-pl-body--list is-two')}>
+        {data.event ? (
+          <div className="ch-tour-pl-body">
             <Skeleton width="100%" height={phone ? 120 : 140} radius={16} shape="solid" />
             <SkelRows rows={3} lead />
+          </div>
+        ) : phone ? (
+          // The next event's card, then the card of results, at the heights the loaded list draws them.
+          <div className="ch-tour-pl-body ch-tour-pl-body--list is-two">
+            <Skeleton width="100%" height={240} radius={16} shape="solid" />
+            <Skeleton width="100%" height={238} radius={16} shape="solid" />
           </div>
         ) : (
           // On a desktop each column opens with its section's heading, so the card and the rows wait where they land.
           <div className="ch-tour-pl-body ch-tour-pl-body--list is-two">
             <div className="ch-sec">
               <SectionHeadSkeleton />
-              <Skeleton width="100%" height={196} radius={16} shape="solid" />
+              <Skeleton width="100%" height={186} radius={16} shape="solid" />
             </div>
             <div className="ch-sec">
               <SectionHeadSkeleton />

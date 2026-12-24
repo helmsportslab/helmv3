@@ -27,7 +27,7 @@
 /* ---- A card of lanes (Home, the live view's groups) ---- */
 .ch-lv-card {
   background: var(--ch-bg-surface);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-elevation-card);
   overflow: hidden;
 }
@@ -616,7 +616,7 @@ section.ch-lv-card {
   padding: var(--ch-space-4);
   overflow: auto;
   overscroll-behavior: contain;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }

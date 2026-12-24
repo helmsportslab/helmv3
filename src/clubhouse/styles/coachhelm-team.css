@@ -51,7 +51,7 @@
   /* The app's global .card draws a border, bright on dark; the shadow's ring is this card's only edge. */
   border:0;
   background:var(--ch-card-bg);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   box-shadow:var(--ch-elevation-card);
   overflow:hidden;
 }
@@ -188,11 +188,11 @@
 .ch-htb .feat {
   background:var(--ch-feature-bg);
   color:var(--ch-feature-ink);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   padding:16px 16px 12px;
   position:relative;
   overflow:hidden;
-  box-shadow:var(--ch-elevation-card);
+  box-shadow:var(--ch-elevation-card-feature);
 }
 .ch-htb .feat .hk {
   font: var(--ch-type-detail);

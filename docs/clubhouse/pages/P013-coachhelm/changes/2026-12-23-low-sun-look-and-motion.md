@@ -20,6 +20,8 @@ Held items:      part 2 (card and chart looks)
 - The loading placeholder stands at the loaded heights, so cards do not move
   when content lands.
 - CoachHelm Ask is not restyled; shared tokens reach its buttons and fields.
+- A player file's placeholder draws the phone's back bar and view switch, so the
+  first card does not drop when the file lands.
 
 ### Verification
 

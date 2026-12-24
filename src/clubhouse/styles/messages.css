@@ -507,7 +507,7 @@
   padding: 4px 8px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-caption);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-secondary);
@@ -3184,6 +3184,20 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   background: none;
   box-shadow: none;
 }
+/* On a desk each group in the list is a card, as the phone's groups are; its rows stay flat inside it. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec {
+    margin: 0 var(--ch-space-3) var(--ch-space-4);
+    padding: calc(var(--ch-space-1) * 1.5) 0;
+    overflow: hidden;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+  }
+  [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec .ch-ms-row {
+    margin-inline: calc(var(--ch-space-1) * 1.5);
+  }
+}
 [data-ch-ms-v2] .ch-ms-rail .ch-ms-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 68px;
@@ -3282,9 +3296,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   [data-ch-ms-v2] .ch-msv-card {
     margin: 0 var(--ch-page-x-phone) 12px;
     overflow: hidden;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-messages-x2);
+    box-shadow: var(--ch-elevation-card);
   }
   [data-ch-ms-v2] .ch-msv-card__h {
     position: relative;
@@ -3628,7 +3642,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   padding: 2px 8px 2px 4px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
@@ -3687,7 +3701,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   padding: 6px 8px 6px 6px;
   border-radius: var(--ch-radius-md);
   background: var(--ch-glass-strong);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-footnote);
 }
 @media (prefers-reduced-motion: reduce) {

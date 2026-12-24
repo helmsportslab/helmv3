@@ -36,7 +36,7 @@ describe('the refreshed shell', () => {
     // The flag is retired, so the flat green lives in tokens.css (styles/__tests__/depth.test.ts pins its value) and
     // the scoped override that used to flatten a radial token is gone.
     expect(scopedRules('ui.css').filter((r) => r.props['--ch-feature-bg'])).toEqual([]);
-    expect(css('tokens.css')).toMatch(/--ch-feature-bg: var\(--ch-green-800\);/);
+    expect(css('tokens.css')).toMatch(/--ch-feature-bg: #0f4a2f;/);
     expect(css('tokens.css')).not.toMatch(/--ch-feature-bg:[^;]*gradient/);
   });
 });
