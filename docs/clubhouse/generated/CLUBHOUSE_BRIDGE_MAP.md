@@ -173,7 +173,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P013 | 6 | 13 | — | 34 | 3 | 50 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 239 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
-| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 150 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 8 | — | 4 | — | — | — | — | — | — | 3 | 151 |
 | P017 | — | — | — | — | 14 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 36 |
 
 ## P001 Shell
@@ -2436,6 +2436,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
 | 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
+| 161608 | CH-16689 | 16 Micro animation | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | implemented | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

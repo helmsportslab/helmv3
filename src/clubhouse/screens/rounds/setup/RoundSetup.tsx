@@ -218,7 +218,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
         const r: ChStartResult = { ok: false, error: shared.error, code: 'CH-11007' };
         return { success: false, error: r.error, data: r };
       }
-      const r = await ports.start(f);
+      const r = await ports.start(f, shared?.share ?? null);
       if (r.ok) {
         clearSetupDraft(draftKey);
         onStarted(r.data.roundId);

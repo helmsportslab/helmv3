@@ -24,11 +24,14 @@ const mocks = vi.hoisted(() => ({
   connection: { isOnline: true, isConnected: true, quality: 'excellent' },
   tracking: { current: null as null | Record<string, (...args: never[]) => unknown> },
   haptic: vi.fn(),
+  live: { loadPrefs: vi.fn(), setNext: vi.fn(), loadRoundShare: vi.fn(), setShare: vi.fn(), setPrefs: vi.fn() },
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => mocks.router, useSearchParams: () => mocks.search }));
 vi.mock('../lib/haptics', () => ({ haptic: mocks.haptic }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
+// Live sharing, off unless a test turns it on (`loadPrefs` answers null: the table isn't there).
+vi.mock('../live/share-ports', async (original) => ({ ...(await original<typeof import('../live/share-ports')>()), browserSharePorts: mocks.live }));
 vi.mock('@/app/golf/actions/round-submit', () => ({
   submitGolfRoundComprehensive: (...args: unknown[]) => mocks.submitGolfRoundComprehensive(...args),
 }));
@@ -166,6 +169,10 @@ beforeEach(() => {
   mocks.search = new URLSearchParams();
   mocks.connection.isConnected = true;
   mocks.tracking.current = null;
+  mocks.live.loadPrefs.mockResolvedValue(null);
+  mocks.live.loadRoundShare.mockResolvedValue(null);
+  mocks.live.setNext.mockImplementation(async (share: string) => ({ success: true, data: { share, seq: null, clamped: false } }));
+  mocks.live.setShare.mockImplementation(async (_id: string, share: string) => ({ success: true, data: { share, seq: 2, clamped: false } }));
   mocks.savePartialRound.mockImplementation(async () => ok());
   mocks.deleteInProgressRound.mockResolvedValue({ success: true });
   mocks.getPlayerQualifiers.mockResolvedValue({ success: true, data: [] });
@@ -376,6 +383,84 @@ function seedRecovery() {
     holesPerRound: 9,
   });
 }
+
+// The database keeps a round's own level, so a start that lands on a round the player already had (one saved with no
+// shots) must set the level setup showed on that round, not only hold it for the next new one.
+describe('Round entry: the round is shown to whom setup said (CH-16689)', () => {
+  const refused = { success: false, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664', retryable: false };
+  const conflict = { success: false, error: 'in_progress_exists', roundId: 'old-1', scoredHoles: 4, updatedAt: '2026-10-14T10:00:00.000Z' };
+  beforeEach(() => {
+    mocks.live.loadPrefs.mockResolvedValue({ practiceShare: 'team', pendingNext: null });
+  });
+
+  it('sets the level setup showed on the round itself, before tracking opens, and leaves the default alone', async () => {
+    let landed: () => void = () => {};
+    mocks.live.setShare.mockImplementationOnce(
+      () => new Promise((r) => (landed = () => r({ success: true, data: { share: 'off', seq: 2, clamped: false } }))),
+    );
+    const user = await renderNew();
+    await pickCourse(user);
+    await user.click(await screen.findByRole('radio', { name: 'Not live' }));
+    await user.click(startBtn());
+    await waitFor(() => expect(mocks.live.setShare).toHaveBeenCalledWith('round-1', 'off', false));
+    expect(screen.queryByTestId('tracking')).toBeNull();
+    await act(async () => landed());
+    await screen.findByTestId('tracking');
+    expect(mocks.live.setShare).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.ch-toast')).toBeNull();
+  });
+
+  it('sends the level as it opened too: an untouched field is still what the player was shown', async () => {
+    const user = await renderNew();
+    await startRound(user);
+    await screen.findByTestId('tracking');
+    expect(mocks.live.setShare).toHaveBeenCalledWith('round-1', 'team', false);
+  });
+
+  it('a round started from the in-progress dialog gets it as well', async () => {
+    mocks.savePartialRound.mockResolvedValueOnce(conflict);
+    const user = await renderNew();
+    await pickCourse(user);
+    await user.click(await screen.findByRole('radio', { name: 'Not live' }));
+    await user.click(startBtn());
+    await waitFor(() => expect(code('CH-11514')).toHaveAttribute('open'));
+    expect(mocks.live.setShare).not.toHaveBeenCalled();
+    await user.click(within(code('CH-11514')!).getByRole('button', { name: /^New round/ }));
+    await screen.findByTestId('tracking');
+    expect(mocks.live.setShare).toHaveBeenCalledWith('round-1', 'off', false);
+  });
+
+  it('sends nothing where setup drew no choice: sharing is not there, or the round is a qualifier', async () => {
+    mocks.live.loadPrefs.mockResolvedValue(null);
+    const user = await renderNew();
+    await startRound(user);
+    await screen.findByTestId('tracking');
+    expect(mocks.live.setShare).not.toHaveBeenCalled();
+  });
+
+  it('a qualifier round is always coaches, by the database, so nothing is sent for it', async () => {
+    mocks.getPlayerQualifiers.mockResolvedValue({ success: true, data: [qualifier] });
+    const user = await renderNew();
+    await startQualifierRound(user);
+    await screen.findByTestId('tracking');
+    expect(mocks.live.setShare).not.toHaveBeenCalled();
+  });
+
+  it('CH-16689 a refusal opens the round and says so; Try again sets it', async () => {
+    mocks.live.setShare.mockResolvedValueOnce(refused);
+    const user = await renderNew();
+    await pickCourse(user);
+    await user.click(await screen.findByRole('radio', { name: 'Not live' }));
+    await user.click(startBtn());
+    await screen.findByTestId('tracking');
+    await waitFor(() => expect(code('CH-16689')).toHaveTextContent('Couldn’t set who sees this round live'));
+    expect(code('CH-16689')).toHaveTextContent('You chose Not live');
+    await user.click(toastAction('CH-16689', 'Try again')!);
+    await waitFor(() => expect(mocks.live.setShare).toHaveBeenCalledTimes(2));
+    expect(mocks.live.setShare).toHaveBeenLastCalledWith('round-1', 'off', false);
+    await waitFor(() => expect(code('CH-16689')).toBeNull());
+  });
+});
 
 describe('Round entry: a round saved on this device is found on opening (CH-11512, CH-11008, CH-11513)', () => {
   it('CH-11512 says what was found, and Restore writes it to the server and opens the round to continue', async () => {

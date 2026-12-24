@@ -104,6 +104,12 @@ export interface NewRoundSessionOptions {
   routes?: Partial<RoundSessionRoutes>;
   /** The `component` and `route` tags on the error log of a round start that failed. */
   logSource?: RoundSessionLogSource;
+  /**
+   * What the screen settles on the saved round before it opens (Clubhouse: who sees it live). A start waits for it,
+   * however it was reached (setup, or the in-progress prompt's retries), so it must answer in good time; one that throws
+   * never undoes the started round. Read at call time.
+   */
+  beforeTracking?: (roundId: string) => Promise<void>;
 }
 
 /**
@@ -137,7 +143,7 @@ export async function attachCourseImage(courseId: string, file: File): Promise<v
   }
 }
 
-export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRoundClientProps & NewRoundSessionOptions) {
+export function useNewRoundSession({ playerId, ports, routes, logSource, beforeTracking }: NewRoundClientProps & NewRoundSessionOptions) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast, haptic } = ports;
@@ -145,6 +151,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // re-create the callbacks or re-run the effects that list `router`.
   const routesRef = useRef(resolveRoundRoutes(routes));
   routesRef.current = resolveRoundRoutes(routes);
+  const beforeTrackingRef = useRef(beforeTracking);
+  beforeTrackingRef.current = beforeTracking;
   const logSourceRef = useRef(logSource ?? LEGACY_NEW_ROUND_LOG_SOURCE);
   logSourceRef.current = logSource ?? LEGACY_NEW_ROUND_LOG_SOURCE;
   // Unfinished rounds are surfaced on the /rounds page (UnfinishedRoundsSection),
@@ -1792,6 +1800,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     if (!persisted.ok) {
       setIsStartingRound(false);
       return persisted;
+    }
+    if (beforeTrackingRef.current) {
+      try {
+        await beforeTrackingRef.current(persisted.roundId);
+      } catch { /* the screen's own step must never undo a started round */ }
     }
 
     // Save course configuration if user opted in
