@@ -659,7 +659,7 @@ describe('112101 the loaders read on the server before first paint, never one re
     const { result, waves: depth } = await waves.run(loadRoundsLibrary({ playerId: 'p1', teamId: 't1' }));
     expect(result.unfinished.list).toHaveLength(3);
     expect(depth).toHaveLength(2);
-    expect(depth[0]).toEqual(['golf_rounds', 'golf_rounds', 'golf_team_settings']);
+    expect(depth[0]).toEqual(['golf_course_same_names', 'golf_rounds', 'golf_rounds', 'golf_team_settings']);
     expect(depth[1]).toEqual(['golf_holes']);
   });
 

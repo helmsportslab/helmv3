@@ -832,14 +832,14 @@ describe('Stats · holes', () => {
   it('CH-5305 CH-5308 the early reads count whole rounds: four 9-hole rounds are two, six are three', () => {
     const at = (rounds: number, eff: number, sg = rounds, effSg = eff) => player({ filter: filt({ holes: '9' }), win: { ...PREVIEW_PLAYER.win, rounds, effRounds: eff, sgRounds: sg, effSgRounds: effSg } });
     const { unmount } = showPlayer(at(4, 2));
-    expect(code('CH-5305')!.textContent).toMatch(/4 countable rounds, 2 counting 9-hole rounds as half/);
+    expect(code('CH-5305')!.textContent).toMatch(/4 counted rounds, 2 counting 9-hole rounds as half/);
     unmount();
     const six = showPlayer(at(6, 3));
     expect(code('CH-5305')).toBeNull();
     six.unmount();
     // Whole rounds only: two long rounds and a short one are 2.5, still early.
     const half = showPlayer(at(3, 2.5));
-    expect(code('CH-5305')!.textContent).toMatch(/3 countable rounds, 2\.5 counting 9-hole rounds as half/);
+    expect(code('CH-5305')!.textContent).toMatch(/3 counted rounds, 2\.5 counting 9-hole rounds as half/);
     half.unmount();
     // Rounds with shots are counted the same way.
     const shots = showPlayer(at(6, 3, 4, 2));
@@ -848,7 +848,7 @@ describe('Stats · holes', () => {
     shots.unmount();
     // With no nine-hole round in the way, the plain words stay.
     showPlayer(player({ win: { ...PREVIEW_PLAYER.win, rounds: 2, effRounds: 2 } }));
-    expect(code('CH-5305')!.textContent).toMatch(/has 2 countable rounds in this window/);
+    expect(code('CH-5305')!.textContent).toMatch(/has 2 counted rounds in this window/);
     expect(code('CH-5305')!.textContent).not.toMatch(/counting 9-hole/);
   });
 

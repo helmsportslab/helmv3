@@ -220,7 +220,7 @@ describe('why the hole’s figures sit below zero (Q1, owner 12 Nov 2026)', () =
   };
   it('says it once, under the hole, naming the team’s own Tour, or no tour when the team row did not load', () => {
     expect(said('pga')).toEqual({ foot: expect.stringContaining('Measured against PGA Tour pros, so below zero is normal for nearly everyone else. Players stand where they lose most.'), times: 1 });
-    expect(said('lpga').foot).toContain('Measured against LPGA Tour pros');
+    expect(said('lpga').foot).toContain("Measured against the Tour, adjusted for the women’s game");
     expect(said(undefined).foot).toContain('Measured against Tour pros');
   });
 

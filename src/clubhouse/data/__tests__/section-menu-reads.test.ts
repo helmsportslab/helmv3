@@ -124,7 +124,9 @@ describe('loadSectionMenuExtra: a coach', () => {
     expect(x).not.toHaveProperty('hubNewestAuthor');
     // The week is the coach's (names for who hasn't answered), and the average reads the roster's rounds of the last 30 days.
     expect(d.week).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ teamId: 't1', viewer: 'coach' }));
-    expect(d.rounds).toHaveBeenCalledWith(expect.anything(), ['p1', 'p2'], expect.objectContaining({ since: '2026-09-14', teamId: 't1' }));
+    expect(d.rounds).toHaveBeenCalledWith(expect.anything(), ['p1', 'p2'], expect.objectContaining({ since: '2026-09-14' }));
+    // RND-C37: the same rounds Rounds and Stats count, a player's rounds for another team included.
+    expect(vi.mocked(d.rounds!).mock.calls[0]![2]).not.toHaveProperty('teamId');
     expect(logs).toEqual([]);
   });
 
@@ -146,14 +148,14 @@ describe('loadSectionMenuExtra: a coach', () => {
     const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds }));
     expect(x.average).toBeNull();
     // The window came back empty, so it looked again with no date limit before saying none.
-    expect(rounds).toHaveBeenLastCalledWith(expect.anything(), ['p1', 'p2'], expect.objectContaining({ since: null, teamId: 't1' }));
+    expect(rounds).toHaveBeenLastCalledWith(expect.anything(), ['p1', 'p2'], expect.objectContaining({ since: null }));
   });
 
   it('none in 30 days but older rounds: the newest ten, dated by the last one', async () => {
     const old = Array.from({ length: 12 }, (_, i) => round({ round_date: `2026-08-${String(20 - i).padStart(2, '0')}`, total_score: i < 10 ? 74 : 90, score_to_par: i < 10 ? 2 : 18 }));
     const rounds = vi.fn(async (_s: unknown, _ids: unknown, o: { since: string | null }) => ({ rounds: o.since ? [] : old, error: false }));
     const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds: rounds as never }));
-    expect(x.average).toEqual({ value: 74, toPar: 2, lastOn: '2026-08-20' });
+    expect(x.average).toEqual({ value: 74, toPar: 2, lastOn: '2026-08-20', rounds: 10 });
   });
 
   it('a failed fallback read leaves the average unread, not "No rounds yet"', async () => {

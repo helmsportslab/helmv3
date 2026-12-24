@@ -129,3 +129,89 @@ describe('out of the field', () => {
     await waitFor(() => expect(w.setEntryStatus).toHaveBeenCalledWith('q1', 'ana', 'withdrawn', 'Family emergency'));
   });
 });
+
+describe('F-06: exempt players when selecting starts (QUAL-C21)', () => {
+  const open = { selectionState: 'scoring' as const, picks: 1, squad: 2 };
+  const start = async (exemptNotPlaced?: number | null) => {
+    const user = userEvent.setup();
+    const w = writes();
+    w.advance.mockResolvedValue(exemptNotPlaced === undefined ? { success: true } : { success: true, data: { exemptNotPlaced } });
+    draw(data(open), w);
+    await user.click(screen.getByRole('button', { name: 'Start selecting' }));
+    const dialog = document.querySelector('[data-ch-code="CH-09503"]') as HTMLElement;
+    await user.click(within(dialog).getByRole('button', { name: 'Start selecting' }));
+    await screen.findByText(/Selecting is open/);
+  };
+  it('says how many got no pick', async () => {
+    await start(2);
+    expect(screen.getByText('2 exempt players have no place yet')).toBeTruthy();
+  });
+  it('says when it couldn’t give them their picks', async () => {
+    await start(null);
+    expect(screen.getByText('Check your exempt players')).toBeTruthy();
+  });
+  it('says nothing when every one has a pick', async () => {
+    await start();
+    expect(screen.queryByText(/exempt/i)).toBeNull();
+  });
+  it('one with no round can be picked from their row, and from the list', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    const none = { rank: null, onScore: false, rounds: 0, toPar: null, total: null };
+    draw(data({ picks: 1, squad: 2, candidates: [cand('ana', 'Ana Ortiz'), cand('eve', 'Eve Stone', { ...none, exempt: true }), cand('fay', 'Fay Reed', none)] }), w);
+    const rest = screen.getByRole('region', { name: 'Rest of the field' });
+    expect(within(rest).getByText('Exempt')).toBeTruthy();
+    expect(within(rest).getAllByRole('button', { name: /^Pick/ })).toHaveLength(1);
+    await user.click(within(rest).getByRole('button', { name: 'Pick Eve Stone' }));
+    const radio = screen.getByRole('radio', { name: /Eve Stone/ });
+    expect(radio).toBeChecked();
+    expect(screen.queryByRole('radio', { name: /Fay Reed/ })).toBeNull();
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Won the conference');
+    await user.click(screen.getByRole('button', { name: 'Save pick' }));
+    await waitFor(() => expect(w.setPick).toHaveBeenCalledWith('q1', 'eve', 'Won the conference'));
+  });
+});
+
+describe('Q-114: why a level player got the place (QUAL-C22)', () => {
+  const tied = (o: Partial<ChQCandidate> = {}) =>
+    data({ squad: 1, tie: { places: 1, chosen: 1 }, candidates: [cand('ana', 'Ana Ortiz', { tiedAtCut: true, ...o }), cand('bea', 'Bea Lund', { tiedAtCut: true, onScore: false })] });
+  it('is asked, never required, and kept with the place', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    draw(tied(), w);
+    // Only the player given the place has one to explain.
+    await user.click(screen.getByRole('button', { name: 'Add a reason for Ana Ortiz' }));
+    const dialog = document.querySelector('[data-ch-code="CH-09507"]') as HTMLElement;
+    await user.type(within(dialog).getByRole('textbox', { name: 'Reason' }), 'Won the playoff');
+    await user.click(within(dialog).getByRole('button', { name: 'Save reason' }));
+    await waitFor(() => expect(w.chooseTie).toHaveBeenCalledWith('q1', 'ana', true, 'Won the playoff'));
+    expect(await screen.findByText('Won the playoff')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm squad' })).toBeEnabled();
+  });
+  it('shows the one already given, and it goes when the place is taken back', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    draw(tied({ tieReason: 'Won the playoff' }), w);
+    expect(screen.getByText('Won the playoff')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Take it back Ana Ortiz' }));
+    await waitFor(() => expect(screen.queryByText('Won the playoff')).toBeNull());
+    expect(w.chooseTie).toHaveBeenCalledWith('q1', 'ana', false);
+  });
+});
+
+describe('the pick list shows each player’s form (QUAL-C23)', () => {
+  const field = (o: Partial<ChQSelectionData> = {}, form?: ChQCandidate['form']) =>
+    data({ picks: 1, squad: 2, candidates: [cand('ana', 'Ana Ortiz'), cand('bea', 'Bea Lund', { rank: 2, onScore: false, ...(form ? { form } : {}) })], ...o });
+  const openList = async (d: ChQSelectionData) => {
+    draw(d, writes());
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Choose a player' }));
+  };
+  it('recent rounds, the season’s average and this course', async () => {
+    await openList(field({}, { last: [74, 71, 78], avg: 74.6, avgRounds: 9, courses: [{ name: 'Finley GC', avg: 75.5, rounds: 2 }] }));
+    expect(screen.getByText('Last 3: 74, 71, 78 · Season average 74.6 · Finley GC: 75.5 over 2 rounds')).toBeTruthy();
+  });
+  it('says when it didn’t load', async () => {
+    await openList(field({ formError: true }));
+    expect(screen.getByText(/Recent rounds and averages didn’t load/)).toBeTruthy();
+  });
+});

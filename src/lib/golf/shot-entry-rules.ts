@@ -223,6 +223,7 @@ export function editedShotIssues(
     return [blockMsg('Enter the distance to the hole before this shot.')];
   }
   if (before < 0) return [blockMsg("The distance before the shot can't be negative.")];
+  if (form.resultPicked === false) return [blockMsg('Choose where the shot finished.')];
   const holed = form.result === 'hole';
   const after = holed ? 0 : Number.parseFloat(form.distanceToHoleAfter);
   if (!holed && (form.distanceToHoleAfter.trim() === '' || !Number.isFinite(after))) {

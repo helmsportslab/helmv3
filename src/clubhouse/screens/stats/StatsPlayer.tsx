@@ -217,7 +217,7 @@ export function StatsPlayer({
     [TERMS.scoringAvg.short, failed ? NO_DATA : formatFixed(w.avg), failed ? 'Didn’t load' : coach && data.teamAvg != null ? `Team ${formatAvg(data.teamAvg)}` : `${w.rounds} rounds`],
     [TERMS.handicap.long, formatHcp(data.handicap), 'Index'],
     // The change's line is always there (a window with no change leaves it empty, `hold`), so the figures, the tabs and the page below do not move between windows.
-    ['SG / round', failed || w.sgPerRound == null ? NO_DATA : formatSigned(w.sgPerRound), `Per round ${baseline.vs}`, failed ? undefined : changeInk(w.sgPerRound) || undefined, !failed && w.sgPerRound != null && (data.sgChange.delta != null || data.sgChange.context) ? <SgChangeChip change={data.sgChange} code="CH-5310" /> : <span aria-hidden="true" />],
+    [TERMS.strokesGained.long, failed || w.sgPerRound == null ? NO_DATA : formatSigned(w.sgPerRound), `Per round ${baseline.vs}`, failed ? undefined : changeInk(w.sgPerRound) || undefined, !failed && w.sgPerRound != null && (data.sgChange.delta != null || data.sgChange.context) ? <SgChangeChip change={data.sgChange} code="CH-5310" /> : <span aria-hidden="true" />],
     ['Rounds', failed ? NO_DATA : String(data.season.rounds), 'This season'],
   ];
   const pickTab = (t: Tab) => {
@@ -508,7 +508,7 @@ export function StatsPlayer({
                     title="Round by round"
                     def={
                       <>
-                        Every countable {HOLES_ADJ[data.filter.holes]} round, newest first, with strokes gained {sgBaseline(data.tour).vs} split by the shots it counts.
+                        Every counted {HOLES_ADJ[data.filter.holes]} round, newest first, with strokes gained {sgBaseline(data.tour).vs} split by the shots it counts.
                       </>
                     }
                   >
@@ -566,7 +566,7 @@ const Overview = memo(function Overview({ data, coach, onOpenLeg }: { data: ChPl
 function RoundsTable({ rounds, role, tour, holes }: { rounds: ChPlayerProfile['rounds']; role: 'coach' | 'player'; tour: ChPlayerProfile['tour']; holes: ChHoles }) {
   const baseline = sgBaseline(tour);
   return (
-    <div role="group" className="ch-zt" aria-label={`Rounds: countable ${HOLES_ADJ[holes]} rounds, newest first, strokes gained ${baseline.vs}`}>
+    <div role="group" className="ch-zt" aria-label={`Rounds: counted ${HOLES_ADJ[holes]} rounds, newest first, strokes gained ${baseline.vs}`}>
       {rounds.length === 0 ? (
         <EmptyState code="CH-5302" kind="filtered" compact title="No rounds in this window." body="Try This season to see every round posted since August." />
       ) : (
