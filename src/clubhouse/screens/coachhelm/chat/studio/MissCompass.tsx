@@ -5,6 +5,8 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { MISS_DIRECTIONS, type MissDirection } from '@/lib/coachhelm/v3/chat/miss-directions';
 import type { MissPatternBlock, MissShotsBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { weekdayMonthDay } from '../../../../lib/dates';
+import { haptic } from '../../../../lib/haptics';
+import { prepareSelect } from '../../../../lib/haptic-prepare';
 import { formatFixed } from '../../../../lib/format';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
@@ -56,6 +58,8 @@ export function MissCompass({ block, shots, compact }: { block: MissPatternBlock
   const tabStop = picked ?? focus ?? open.slice().sort((a, b) => count(b) - count(a))[0] ?? null;
 
   const choose = (d: MissDirection) => {
+    // A direction picked ticks only when the pick moves (a tap or an arrow key); the one already open stays silent.
+    if (d !== picked) haptic('select');
     setPicked(d);
     setFocus(d);
   };
@@ -95,6 +99,7 @@ export function MissCompass({ block, shots, compact }: { block: MissPatternBlock
         data-dir={d}
         data-ch-press=""
         disabled={n === 0}
+        onPointerDown={prepareSelect}
         onClick={() => choose(d)}
         onKeyDown={(e) => onKey(e, d)}
       >

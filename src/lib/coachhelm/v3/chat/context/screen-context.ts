@@ -5,9 +5,9 @@
  * is trusted. Here every id is checked against the signed-in person's own team, through their own session client (so
  * row-level security applies as well), and what survives is written as one short line for the model:
  *
- *   Today is Tue 10 Nov 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.
+ *   Today is Tue, Nov 10, 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.
  *
- * The engine appends that line as a system message after the user's message. It is never part of the prompt or a tool
+ * The engine opens the user's message with that line, in a block of its own. It is never part of the prompt or a tool
  * definition: it changes every turn, and a changed prefix would invalidate the conversation's stored thinking.
  *
  * What the line may hold:
@@ -29,6 +29,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { askTables } from '../ask-db';
+import { namesLeftOut } from '../ai-left-out';
 import type { CoachChatContext } from '../context';
 import { isPlayerContext, type PlayerChatContext } from '../engine/tool';
 import { placeForScreen, type AppPlace, type AppRole } from './app-map';
@@ -80,7 +81,7 @@ export function clean(text: string | null | undefined, max = 60): string | null 
 }
 
 const fmtDay = (at: Date, timeZone: string, weekday = true): string =>
-  new Intl.DateTimeFormat('en-GB', { ...(weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at).replace(/,/g, '');
+  new Intl.DateTimeFormat('en-US', { ...(weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at);
 /** A calendar date column (`YYYY-MM-DD`) is a day, not an instant: it is formatted as written, in no timezone. */
 const fmtDate = (day: string | null | undefined): string | null => {
   if (!day || !/^\d{4}-\d{2}-\d{2}/.test(day)) return null;
@@ -99,7 +100,7 @@ function safeDay(at: Date | string, timeZone: string): string | null {
   }
 }
 
-/** "Today is Tue 10 Nov 2026." in the team's timezone. */
+/** "Today is Tue, Nov 10, 2026." in the team's timezone. */
 export function todayLine(now: Date, timeZone: string): string {
   return `Today is ${safeDay(now, timeZone) ?? fmtDay(new Date(), 'UTC')}.`;
 }
@@ -158,7 +159,9 @@ export async function resolveScreenContext(sb: Sb, who: Who, input: ScreenContex
 
   let resolvedRound: ResolvedScreen['round'] = null;
   if (input.round_id) {
-    const owner = round ? (me ? (round.player_id === me ? onRoster(me) : null) : onRoster(round.player_id)) : null;
+    // A player who said no to the AI: their page can still be named, their round (its score among it) is not.
+    const left = round ? who.ai_left_out?.some((p) => p.id === round.player_id) : false;
+    const owner = round && !left ? (me ? (round.player_id === me ? onRoster(me) : null) : onRoster(round.player_id)) : null;
     // A round filed under another team is not this team's to name, even for a player on both rosters.
     if (round && owner && (round.team_id === null || round.team_id === who.team_id)) {
       resolvedRound = { id: round.id, player_id: round.player_id, player_name: owner.name, date: round.round_date, course: clean(round.course_name, 48), score: typeof round.total_score === 'number' ? round.total_score : null };
@@ -176,19 +179,21 @@ export async function resolveScreenContext(sb: Sb, who: Who, input: ScreenContex
   const tn = mine(tournament);
   if (input.tournament_id && !tn) dropped.push('tournament_id');
 
+  // A title is typed by a person: one that names a player whose data the AI doesn't use is not repeated. The thing itself is still named.
+  const titled = (raw: string | null): string | null => (raw && !isPlayerContext(who) && namesLeftOut(who, raw) ? null : clean(raw));
   // A thread's title is typed by whoever made the thread. Only the coach's own titles and the team chat are named.
-  const threadTitle = th && !me && th.created_by === who.user_id ? clean(th.title) : null;
+  const threadTitle = th && !me && th.created_by === who.user_id ? titled(th.title) : null;
 
   return {
     screen: input.screen,
     place: placeForScreen(role, input.screen, input.tab ?? null),
     player,
     round: resolvedRound,
-    event: ev ? { id: ev.id, title: clean(ev.title), type: ev.event_type ?? null, start: ev.start_time } : null,
-    qualifier: q ? { id: q.id, name: clean(q.name), start: q.start_date ?? null } : null,
-    plan: pl ? { id: pl.id, title: clean(pl.title), due_on: pl.due_on ?? null } : null,
+    event: ev ? { id: ev.id, title: titled(ev.title), type: ev.event_type ?? null, start: ev.start_time } : null,
+    qualifier: q ? { id: q.id, name: titled(q.name), start: q.start_date ?? null } : null,
+    plan: pl ? { id: pl.id, title: titled(pl.title), due_on: pl.due_on ?? null } : null,
     thread: th ? { id: th.id, title: threadTitle, team_chat: th.is_team_chat === true } : null,
-    tournament: tn ? { id: tn.id, name: clean(tn.name), start: tn.start_date ?? null } : null,
+    tournament: tn ? { id: tn.id, name: titled(tn.name), start: tn.start_date ?? null } : null,
     window: input.window ?? null,
     dropped,
   };

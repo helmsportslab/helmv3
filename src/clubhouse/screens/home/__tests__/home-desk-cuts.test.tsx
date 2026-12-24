@@ -11,8 +11,8 @@ import type { ChCoachHome } from '../../../data/home';
 afterEach(cleanup);
 
 /**
- * Dashboard cuts, 2: one home per number, so no leaderboard on Home. Since lay-01 (owner, 15 Nov 2026: "I want the coach home
- * page matching the players") the desktop is Player Home's layout: the week beside the latest round, Up next leading it.
+ * Dashboard cuts, 2: one home per number, so no leaderboard on Home. On the Tile board (RD-002) the desktop is a
+ * 12-column grid of the same six tiles the phone stacks, Up next leading it.
  */
 describe('coach Home desktop, the cuts', () => {
   const NOW = '2026-11-07T15:00:00.000Z';
@@ -24,19 +24,19 @@ describe('coach Home desktop, the cuts', () => {
     expect(screen.queryByRole('heading', { name: 'Leaderboard' })).toBeNull();
   });
 
-  it('lays out as Player Home: the week, then Up next over the latest round, then Team scoring and the team’s game', () => {
+  it('lays out as the Tile board: Up next first, then Team scoring, Recent rounds, This week and Waiting on you, in a 12-column grid', () => {
     const next = PREVIEW_HOME.phone.next ?? PREVIEW_HOME.phone.today[0]!;
     const { container } = render(<CoachHome data={data({ next })} now={NOW} />);
     const main = container.querySelector('main')!;
     expect(main.hasAttribute('data-canopy')).toBe(true);
     expect(main.hasAttribute('data-ch-crh')).toBe(false);
-    const heads = [...container.querySelectorAll('h2')].map((h) => h.textContent);
-    expect(heads.indexOf('This week')).toBeLessThan(heads.indexOf('Latest round'));
-    expect(heads.indexOf('Latest round')).toBeLessThan(heads.indexOf('Team scoring'));
-    expect(heads.indexOf('Team scoring')).toBeLessThan(heads.indexOf('The team’s game'));
-    // Up next is the player's desk card, leading the column the latest round's card is in (premium plan §3.1).
-    const col = container.querySelector('.ch-h-dash__col:has(#ch-round-title)')!;
-    expect(col.firstElementChild!.className).toBe('ch-ph-next');
-    expect(col.firstElementChild!.textContent).toContain(next.title);
+    expect(main.querySelector('.ch-h-board')!.classList.contains('is-phone')).toBe(false);
+    expect([...container.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
+    // Up next is the green card and leads the board; its title is the event's.
+    const up = container.querySelector('[data-tile="upnext"]')!;
+    expect(container.querySelector('.ch-h-board')!.firstElementChild!.contains(up)).toBe(true);
+    expect(up.textContent).toContain(next.title);
+    const heads = [...container.querySelectorAll('section h2')].map((h) => h.textContent);
+    expect(heads).toEqual(['Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
   });
 });

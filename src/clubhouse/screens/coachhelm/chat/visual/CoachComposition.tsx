@@ -1,5 +1,6 @@
 'use client';
 
+import { SampleSaid, sampleOfProvenance } from '../studio/sample-said';
 import { useState, type CSSProperties } from 'react';
 import type { Measurement, MeasurementSeries } from '@/lib/coachhelm/v3/chat/provenance';
 import type { ResolvedBlock, ValidatedComposition } from '@/lib/coachhelm/v3/chat/visuals/composition';
@@ -80,18 +81,44 @@ function entitiesOf(ms: Measurement[], series: MeasurementSeries[]): Array<{ kin
   return [...entities.values()];
 }
 
-/** The one provenance line: the largest sample in words, the window and when it was computed. */
-function provenanceOf(ms: Measurement[], series: MeasurementSeries[], zone: string): string | null {
-  const rounds = Math.max(0, ...ms.filter((m) => m.sample_unit === 'rounds').map((m) => m.sample_size), ...series.filter((s) => s.points.every((p) => p.bucket === null)).map((s) => s.points.length));
+/**
+ * The one provenance line: the sample, the window and when it was computed. The sample is the largest, in one unit: rounds when any
+ * figure counts them. Players side by side on different numbers of rounds say both ends ("6 to 8 rounds each"): the largest alone
+ * claimed eight for a player with six. One player's shorter trend under a longer figure is no such case; its own title counts it.
+ */
+export function provenanceOf(ms: readonly Measurement[], series: readonly MeasurementSeries[], zone: string): string | null {
   const first = ms[0] ?? series[0];
   if (!first) return null;
-  const attempts = rounds === 0 ? Math.max(0, ...ms.map((m) => m.sample_size), ...series.map((s) => s.points.reduce((a, p) => a + p.sample_size, 0))) : 0;
-  const unit: Measurement['sample_unit'] = rounds > 0 ? 'rounds' : (ms[0]?.sample_unit ?? 'attempts');
+  const samples = [
+    ...ms.map((m) => ({ who: m.entity, n: m.sample_size, unit: m.sample_unit })),
+    // A series over rounds rests on its points; one in bands on what each band counted.
+    ...series.map((s) =>
+      s.points.every((p) => p.bucket === null)
+        ? { who: s.entity, n: s.points.length, unit: 'rounds' as const }
+        : { who: s.entity, n: s.points.reduce((a, p) => a + p.sample_size, 0), unit: s.sample_unit ?? ('attempts' as const) },
+    ),
+  ].filter((x) => x.n > 0);
+  const unit = samples.some((x) => x.unit === 'rounds') ? 'rounds' : (samples[0]?.unit ?? 'rounds');
+  const each = new Map<string, number>();
+  for (const x of samples) if (x.unit === unit) each.set(x.who.id, Math.max(each.get(x.who.id) ?? 0, x.n));
+  const players = samples.every((x) => x.who.kind === 'player');
   const asOf = [...ms.map((m) => m.as_of), ...series.map((s) => s.as_of)].sort().pop() ?? first.as_of;
-  return sourceLine({ sample_size: rounds || attempts, sample_unit: unit, window_start: first.window_start, window_end: first.window_end, as_of: asOf }, zone) || null;
+  return (
+    sourceLine(
+      {
+        sample_size: Math.max(0, ...each.values()),
+        sample_least: players && each.size > 1 ? Math.min(...each.values()) : undefined,
+        sample_unit: unit,
+        window_start: first.window_start,
+        window_end: first.window_end,
+        as_of: asOf,
+      },
+      zone,
+    ) || null
+  );
 }
 
-export function CoachComposition({ composition, live = false }: { composition: ValidatedComposition; live?: boolean }) {
+export function CoachComposition({ composition, live = false, lede = true }: { composition: ValidatedComposition; live?: boolean; /** Its own line under the title. Off where the answer's words already say it (Ask option A). */ lede?: boolean }) {
   const reduced = useChReducedMotion();
   const phone = useChPhone();
   const zone = useLightPlace().timeZone;
@@ -120,7 +147,7 @@ export function CoachComposition({ composition, live = false }: { composition: V
     >
       <header className="ch-aks-cv__head ch-aks-cv__in" style={beat(0)}>
         <h3 className="ch-aks-cv__title">{composition.title}</h3>
-        {composition.lede && <p className="ch-aks-cv__lede">{composition.lede}</p>}
+        {lede && composition.lede && <p className="ch-aks-cv__lede">{composition.lede}</p>}
       </header>
       <div className="ch-aks-cv__pages" data-spread={pages.length > 1 ? '' : undefined}>
         {pages.map((page, pi) => (
@@ -129,7 +156,9 @@ export function CoachComposition({ composition, live = false }: { composition: V
               const b = composition.blocks[i]!;
               return (
                 <div key={i} className="ch-aks-sec ch-aks-cv__in" data-type={b.type} style={beat(i + 1)}>
-                  <Studio part={fromBlock(b, who.length > 1)} size={phone ? 'compact' : 'full'} read={composition.artifactId} onAsk={fillComposer} drawIn={animate} />
+                  <SampleSaid.Provider value={sampleOfProvenance(provenance)}>
+                    <Studio part={fromBlock(b, who.length > 1)} size={phone ? 'compact' : 'full'} read={composition.artifactId} onAsk={fillComposer} drawIn={animate} />
+                  </SampleSaid.Provider>
                 </div>
               );
             })}

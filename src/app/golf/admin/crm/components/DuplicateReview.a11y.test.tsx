@@ -4,14 +4,15 @@
  * useFocusTrap)
  * ----------------------------------------------------------------------------
  * Locks in the two standard dismiss paths (Escape key, backdrop click) now
- * wired through the shared useFocusTrap hook. Also guards the "nested inside
- * ImportModal's own backdrop" case: DuplicateReview's backdrop click must
- * stopPropagation so one click/Escape can't cascade-close a parent modal.
+ * owned by CrmDialog. Also guards the "nested inside
+ * ImportModal" case: closing the inner one must not also close its parent.
  * ========================================================================== */
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@/test/utils';
 import { fireEvent } from '@testing-library/react';
+import { expectClosesOnClickOutside } from './__tests__/click-outside';
 import { DuplicateReview } from './DuplicateReview';
+import { CrmDialog } from './shell/CrmDialog';
 
 vi.mock('@/app/golf/actions/crm-dedup', () => ({
   findDuplicateCoaches: vi.fn(async () => []),
@@ -26,32 +27,25 @@ describe('DuplicateReview — a11y dismiss paths', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('closes on backdrop click, not on content click', () => {
+  it('closes on backdrop click, not on content click', async () => {
     const onClose = vi.fn();
-    const { container, getByText } = render(<DuplicateReview onClose={onClose} />);
+    const { getByText } = render(<DuplicateReview onClose={onClose} />);
 
-    fireEvent.click(getByText('Review Duplicates'));
+    fireEvent.click(getByText('Duplicates'));
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(container.firstElementChild as HTMLElement);
-    expect(onClose).toHaveBeenCalled();
+    await expectClosesOnClickOutside(onClose);
   });
 
-  it('backdrop click does not bubble past DuplicateReview (nested-modal guard)', () => {
+  it('a click outside does not also close the dialog that opened it', async () => {
     const innerClose = vi.fn();
     const outerClose = vi.fn();
-    // Simulate DuplicateReview mounted inside another modal's own backdrop
-    // div (as it is from ImportModal) — a click on DuplicateReview's own
-    // backdrop must not also fire the parent's onClick.
-    const { container } = render(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- test-only stand-in for a parent modal's backdrop onClick
-      <div onClick={outerClose}>
+    render(
+      <CrmDialog title="Behind it" onClose={outerClose}>
         <DuplicateReview onClose={innerClose} />
-      </div>
+      </CrmDialog>
     );
-    const backdrop = container.querySelector('.z-60') as HTMLElement;
-    fireEvent.click(backdrop);
-    expect(innerClose).toHaveBeenCalled();
+    await expectClosesOnClickOutside(innerClose);
     expect(outerClose).not.toHaveBeenCalled();
   });
 });

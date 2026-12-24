@@ -21,7 +21,7 @@ const proposal = (kind: Kind): ActionProposal => {
       visual: { kind: 'cal', date: '2026-11-06', start: '15:00', end: '17:00', title: 'Team practice', where: 'Lonnie Poole range', who: 'All 11 active', rsvp: false },
       action: 'Add to calendar',
       summary: 'Team practice',
-      facts: [{ label: 'When', value: 'Thu 6 Nov, 3:00 to 5:00 PM' }],
+      facts: [{ label: 'When', value: 'Thu, Nov 6, 3:00 to 5:00 PM' }],
       notifications: ['11 players see it on their calendar. No RSVP asked.'],
     };
   if (kind === 'msg')
@@ -38,13 +38,13 @@ const proposal = (kind: Kind): ActionProposal => {
     visual: { kind: 'qual', title: 'Fall qualifier', rounds: 3, start: '2026-11-10', total: 5, picks: 1, field: 11, deadline: null },
     action: 'Set qualifier',
     summary: 'Fall qualifier',
-    facts: [{ label: 'Starts', value: 'Mon 10 Nov' }],
+    facts: [{ label: 'Starts', value: 'Mon, Nov 10' }],
     notifications: ['11 players get a push and an email once Undo closes.'],
   };
 };
 const ASK: Record<Kind, string> = { cal: 'Add a team practice Thursday 3 to 5 at the range, everyone', msg: 'Tell the travel squad the bus leaves at 6:15 Friday, bags on by 6, lunch is covered', qual: 'Set up the fall qualifier: three rounds next week at Lonnie Poole, top 5 travel' };
 const SAY: Record<Kind, string> = { cal: 'Thursday’s lift ends at 2:45, so 3:00 is clear. Here’s the practice.', msg: 'Here’s the draft for the Travel squad.', qual: 'Here’s the qualifier.' };
-const DONE: Record<Kind, string> = { cal: 'Thu 6 Nov, 3:00 to 5:00 PM', msg: 'Delivered to 6 players', qual: 'Fall qualifier · starts Mon 10 Nov' };
+const DONE: Record<Kind, string> = { cal: 'Thu, Nov 6, 3:00 to 5:00 PM', msg: 'Delivered to 6 players', qual: 'Fall qualifier · starts Mon, Nov 10' };
 const TOOL: Record<Kind, string> = { cal: 'create_event', msg: 'send_message', qual: 'create_qualifier' };
 
 const user = (id: string, text: string) => ({ id, role: 'user', parts: [{ type: 'text', text }] }) as unknown as UIMessage;
@@ -108,11 +108,20 @@ const askQual = brief('Two things before I set it', '“Top 5 travel” doesn’
   ['tees', 'Tees', ['White', 'Blue', 'Black']],
 ]);
 
+/** Five lines at the phone's width: A-11 types it and watches the field grow to its limit. */
+const LONG_QUESTION = 'Before the conference tournament I want to know which four players have the steadiest rounds since September, who is trending down on approach play, and whether the two freshmen are ready to travel.\nThen draft a practice plan for Thursday that works on whatever that shows.';
+
 /** What a signed-in read would have given the panel, per `?qc=`. */
 export function seamFor(state: string): QcSeamValue {
-  if (state === 'hello-kb') return { planOn: true, keyboard: 336 };
-  if (state === 'today') return { planOn: true, today: true };
-  return { planOn: true };
+  // The greeting's name and hour are fixed, so a capture reads the same at any time of day.
+  const hello = { firstName: 'Maya', hour: 18 };
+  if (state === 'hello-kb') return { planOn: true, keyboard: 336, ...hello };
+  // Typing with the keyboard up; offline with words in the field (they stay until the phone is back); a five-line question.
+  if (state === 'typing-kb') return { planOn: true, keyboard: 336, text: 'Which of my players has improved the most since September?', ...hello };
+  if (state === 'offline') return { planOn: true, offline: true, text: 'Who is slipping this month?', ...hello };
+  if (state === 'long-question') return { planOn: true, text: LONG_QUESTION, ...hello };
+  if (state === 'today') return { planOn: true, today: true, ...hello };
+  return { planOn: true, ...hello };
 }
 
 /** A task for one player: a flow with no picture of its own, whose home is the Team Hub's tasks (QUICK-CHAT.md, Moment 8). */
@@ -125,7 +134,7 @@ const TASK_PROPOSAL = {
   facts: [
     { label: 'Task', value: 'Putting ladder: 3, 6 and 9 ft, three in a row' },
     { label: 'For', value: 'Eli Brandt' },
-    { label: 'Due', value: 'Fri 14 Nov' },
+    { label: 'Due', value: 'Fri, Nov 14' },
   ],
   notifications: ['Eli gets a push once Undo closes.'],
 } as unknown as ActionProposal;
@@ -134,7 +143,7 @@ export const taskReceipt = (status: 'held' | 'completed' | 'failed', holdMs = 80
     status,
     ...(status === 'held' ? { held_until: new Date(Date.now() + holdMs).toISOString() } : {}),
     action: TASK_PROPOSAL.action,
-    summary: status === 'failed' ? 'Tasks didn’t answer. Nothing was saved.' : 'Putting ladder for Eli · due Fri 14 Nov',
+    summary: status === 'failed' ? 'Tasks didn’t answer. Nothing was saved.' : 'Putting ladder for Eli · due Fri, Nov 14',
     created: status === 'completed' ? [{ kind: 'task', count: 1, href: '/golf/dashboard/team-hub?tab=tasks', label: TASK_PROPOSAL.summary }] : [],
     notifications: status === 'completed' ? [{ channel: 'push', recipients: 1, status: 'sent' as const }] : [],
     partial_failures: [],
@@ -164,6 +173,9 @@ export const QC_FIXTURES: Record<string, QcFixture> = {
   hello: { messages: [] },
   // The empty start with the phone's keyboard up (the capture browser has none: a block stands where it would be).
   'hello-kb': { messages: [] },
+  'typing-kb': { messages: [] },
+  offline: { messages: [] },
+  'long-question': { messages: [] },
   // `ST-9.qc.today`: reopened later the same day.
   today: { messages: TODAY },
   // Moment 8: a task through Confirm, the hold and the save, with the page behind as the proof. `-fast` holds 1.6 s.
@@ -172,7 +184,16 @@ export const QC_FIXTURES: Record<string, QcFixture> = {
   'land-fail': { messages: taskThread(null), script: { holdMs: 1600, fails: true } },
   closed: { messages: [], closed: true },
   steps: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checked Thursday · lift ends at 2:45'), step(2, 'Finding everyone on the active roster', false)])], busy: true },
-  stopped: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checked Thursday · lift ends at 2:45')])] },
+  stopped: {
+    messages: [
+      user('u1', ASK.cal),
+      assistant([
+        step(1, 'Checked Thursday · lift ends at 2:45'),
+        { type: 'data-turn-meta', id: 'turn-meta', data: { started_at: '2026-11-03T14:12:00.000Z', duration_ms: 3100, reads: 0 } },
+        { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } },
+      ]),
+    ],
+  },
   live: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checking Thursday on the team calendar', false)])], busy: true, closed: true },
   ...Object.fromEntries(kinds.flatMap((k) => [
     [`confirm-${k}`, { messages: task(k, 'confirm') }],

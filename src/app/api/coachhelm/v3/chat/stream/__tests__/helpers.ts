@@ -2,6 +2,7 @@
  * Test doubles for the chat route suite: an in-memory Supabase client small enough to read, and a scripted model.
  * The route, the engine, the store, the ledger and the hold all run for real against them.
  */
+import { AI_CONSENT_VERSION } from '@/lib/coachhelm/ai-consent';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import type { ModelClient, ModelRequest, ModelResponse, ModelStream, ModelStreamEvent } from '@/lib/coachhelm/v3/chat/engine/model';
@@ -38,7 +39,7 @@ const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, 
 
 /** A PostgREST-shaped query builder over arrays. Only what the chat code calls. */
 /** The account metadata of a person who allowed CoachHelm to send to Anthropic, under the current disclosure. */
-export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: 1 } };
+export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: AI_CONSENT_VERSION } };
 
 export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; chatTasks?: boolean; ledgerMeasure?: boolean } = {}): FakeDb {
   const db: FakeDb = { tables: {}, modelColumns: opts.modelColumns ?? true, holdColumn: opts.holdColumn ?? true, surfaceColumn: opts.surfaceColumn ?? true, chatTasks: opts.chatTasks ?? true, ledgerMeasure: opts.ledgerMeasure ?? true, client: null };
@@ -204,9 +205,16 @@ export const cited = (value: string, ref: string): Block =>
 export const codeToolUse = (id: string, name: string, input: unknown, runId = 'srvtoolu_1'): Block => ({ type: 'tool_use', id, name, input, caller: { type: 'code_execution_20260120', tool_id: runId } }) as Block;
 export const serverCode = (id = 'srvtoolu_1', code = 'rows = await get_team_stats({})'): Block => ({ type: 'server_tool_use', id, name: 'code_execution', input: { code } }) as unknown as Block;
 /** The marker the API puts where a model that declined hands over to its substitute (server-side refusal fallback). */
-export const fallbackHop = (to = 'claude-sonnet-5', category = 'cyber'): Block => ({ type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: to }, trigger: { type: 'refusal', category } }) as unknown as Block;
+export const fallbackHop = (to = 'claude-sonnet-5', category = 'cyber'): Block => ({ type: 'fallback', from: { model: 'claude-sonnet-5-6' }, to: { model: to }, trigger: { type: 'refusal', category } }) as unknown as Block;
 /** A progress note in the model's own words, as `thinking.display: 'updates'` returns it: a thinking block with text. */
 export const progressNote = (words: string, signature = 'sig-note'): Block => ({ type: 'thinking', thinking: words, signature }) as Block;
+/** Titles of what the model is thinking about, as `thinking.display: 'titles'` streams them: one delta each, some of them empty. */
+const titleDeltas = new WeakMap<object, string[]>();
+export const thinkingTitles = (titles: string[], signature = 'sig-titles'): Block => {
+  const block = { type: 'thinking', thinking: titles.join(''), signature } as Block;
+  titleDeltas.set(block, titles);
+  return block;
+};
 /** The API refusing a request as malformed, as the SDK surfaces it. */
 export const rejected = (message = 'thinking.block_binding: Extra inputs are not permitted'): Error =>
   Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message } }, message, new Headers());
@@ -272,7 +280,7 @@ export function fakeModel(steps: Array<ScriptedStep | ((request: ModelRequest) =
           if (block.type !== 'text') {
             // Every block opens and closes on the wire, whether or not anything in it is streamed to the coach.
             yield { type: 'content_block_start', index, content_block: block.type === 'thinking' ? { ...block, thinking: '' } : block } as ModelStreamEvent;
-            if (block.type === 'thinking' && block.thinking) yield { type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: block.thinking } } as ModelStreamEvent;
+            for (const words of titleDeltas.get(block) ?? (block.type === 'thinking' && block.thinking ? [block.thinking] : [])) yield { type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: words } } as ModelStreamEvent;
             yield { type: 'content_block_stop', index } as ModelStreamEvent;
             continue;
           }
@@ -314,7 +322,7 @@ export function fakeModel(steps: Array<ScriptedStep | ((request: ModelRequest) =
 // ── Small tools on the contract ─────────────────────────────────────────────────────────────────────────────────────
 
 export interface ToolLog {
-  reads: Array<{ tool: string; input: unknown; who: ToolContext['who']; loaders: ToolContext['loaders'] }>;
+  reads: Array<{ tool: string; input: unknown; who: ToolContext['who']; loaders: ToolContext['loaders']; open?: ToolContext['open'] }>;
   running: number;
   maxRunning: number;
   plans: unknown[];
@@ -341,7 +349,7 @@ export function readTool(name: string, log: ToolLog, value: number): ReadTool<{ 
     input: z.object({ player_id: z.string().optional() }),
     progress: () => `Reading ${name.replace(/_/g, ' ')}`,
     run: async (ctx, input) => {
-      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders });
+      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders, open: ctx.open });
       log.running += 1;
       log.maxRunning = Math.max(log.maxRunning, log.running);
       await new Promise((resolve) => setTimeout(resolve, 15));
@@ -360,7 +368,7 @@ export function linesTool(name: string, log: ToolLog, lines: string[]): ReadTool
     input: z.object({}),
     progress: () => `Reading ${name.replace(/_/g, ' ')}`,
     run: async (ctx, input) => {
-      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders });
+      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders, open: ctx.open });
       return { ...envelope(`${name}: ${lines.length} figures`, lines.length), model_text: lines.join('\n') };
     },
   };

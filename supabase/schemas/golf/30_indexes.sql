@@ -273,6 +273,10 @@ CREATE INDEX "idx_golf_calendar_feeds_user" ON "public"."golf_calendar_feeds" US
 
 CREATE INDEX "idx_golf_calendar_notifications_event" ON "public"."golf_calendar_notifications" USING "btree" ("event_id");
 
+CREATE UNIQUE INDEX "golf_calendar_notifications_user_message_key" ON "public"."golf_calendar_notifications" USING "btree" ("user_id", "message_id");
+
+CREATE INDEX "idx_golf_calendar_notifications_message" ON "public"."golf_calendar_notifications" USING "btree" ("message_id") WHERE ("message_id" IS NOT NULL);
+
 CREATE INDEX "idx_golf_calendar_notifications_user" ON "public"."golf_calendar_notifications" USING "btree" ("user_id");
 
 CREATE INDEX "idx_golf_calendar_notifications_user_unread_type" ON "public"."golf_calendar_notifications" USING "btree" ("user_id", "notification_type") WHERE ("read_at" IS NULL);
@@ -372,6 +376,8 @@ CREATE INDEX "idx_golf_events_created_by" ON "public"."golf_events" USING "btree
 
 CREATE INDEX "idx_golf_events_parent_event_id" ON "public"."golf_events" USING "btree" ("parent_event_id") WHERE ("parent_event_id" IS NOT NULL);
 
+CREATE INDEX "idx_golf_events_plan_id" ON "public"."golf_events" USING "btree" ("plan_id") WHERE ("plan_id" IS NOT NULL);
+
 CREATE INDEX "idx_golf_events_start_time" ON "public"."golf_events" USING "btree" ("start_time");
 
 CREATE INDEX "idx_golf_events_status" ON "public"."golf_events" USING "btree" ("status");
@@ -425,6 +431,8 @@ CREATE INDEX "idx_golf_message_attachments_created" ON "public"."golf_message_at
 CREATE INDEX "idx_golf_message_attachments_file_type" ON "public"."golf_message_attachments" USING "btree" ("file_type");
 
 CREATE INDEX "idx_golf_message_attachments_message" ON "public"."golf_message_attachments" USING "btree" ("message_id");
+
+CREATE INDEX "idx_golf_message_attachments_storage_path" ON "public"."golf_message_attachments" USING "btree" ("storage_path");
 
 CREATE INDEX "idx_golf_messages_conv_id" ON "public"."golf_messages" USING "btree" ("conversation_id");
 
@@ -531,10 +539,6 @@ CREATE INDEX "idx_golf_rounds_player_completed" ON "public"."golf_rounds" USING 
 CREATE INDEX "idx_golf_rounds_player_completed_scored" ON "public"."golf_rounds" USING "btree" ("player_id", "round_date" DESC) WHERE (("status" = 'completed'::"text") AND ("total_score" IS NOT NULL));
 
 COMMENT ON INDEX "public"."idx_golf_rounds_player_completed_scored" IS 'Partial index for the most common query pattern: completed rounds with scores, sorted by date';
-
-CREATE INDEX "idx_golf_rounds_player_course_completed" ON "public"."golf_rounds" USING "btree" ("player_id", "course_id", "round_date" DESC) WHERE (("status" = 'completed'::"text") AND ("course_id" IS NOT NULL) AND ("is_test" = false));
-
-COMMENT ON INDEX "public"."idx_golf_rounds_player_course_completed" IS 'P-7 course history and CT-7 last-5-here: one player''s completed non-test rounds at one course, newest first.';
 
 CREATE INDEX "idx_golf_rounds_player_course" ON "public"."golf_rounds" USING "btree" ("player_id", "course_name") WHERE (("status" = 'completed'::"text") AND ("course_name" IS NOT NULL));
 
@@ -858,3 +862,20 @@ CREATE INDEX "golf_coachhelm_chat_feedback_coach_idx" ON "public"."golf_coachhel
 CREATE INDEX "golf_coachhelm_chat_feedback_player_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("player_id") WHERE ("player_id" IS NOT NULL);
 
 CREATE INDEX "golf_coachhelm_chat_feedback_created_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("created_at");
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+CREATE INDEX "golf_content_reports_open_idx" ON "public"."golf_content_reports" USING "btree" ("created_at") WHERE ("status" = 'open'::"text");
+
+CREATE INDEX "golf_content_reports_message_idx" ON "public"."golf_content_reports" USING "btree" ("message_id");
+
+CREATE INDEX "golf_content_reports_team_idx" ON "public"."golf_content_reports" USING "btree" ("team_id");
+
+CREATE INDEX "golf_content_reports_conversation_idx" ON "public"."golf_content_reports" USING "btree" ("conversation_id");
+
+CREATE INDEX "golf_content_reports_reported_user_idx" ON "public"."golf_content_reports" USING "btree" ("reported_user_id");
+
+CREATE INDEX "golf_content_reports_resolved_by_idx" ON "public"."golf_content_reports" USING "btree" ("resolved_by");
+
+CREATE INDEX "golf_user_blocks_blocked_idx" ON "public"."golf_user_blocks" USING "btree" ("blocked_id");
+
+CREATE INDEX "idx_golf_trip_travelers_player_id" ON "public"."golf_trip_travelers" USING "btree" ("player_id");

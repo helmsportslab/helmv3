@@ -23,3 +23,13 @@ describe('toTeamRounds, one day', () => {
     expect(toTeamRounds([row('a', 'eli')], names).list[0]!.course).toBe('Pine Lakes');
   });
 });
+
+describe('toTeamRounds, event links (RD-004)', () => {
+  it('carries the qualifier link and starts every round with no event (the loader fills it in)', () => {
+    const { list } = toTeamRounds([row('a', 'eli', { qualifier_id: 'q1', qualifier_round_number: 2 }), row('b', 'ana')], names);
+    const a = list.find((r) => r.id === 'a');
+    const b = list.find((r) => r.id === 'b');
+    expect(a).toMatchObject({ id: 'a', event: null, qualifierId: 'q1', qualifierRound: 2 });
+    expect(b).toMatchObject({ id: 'b', event: null, qualifierId: null, qualifierRound: null });
+  });
+});

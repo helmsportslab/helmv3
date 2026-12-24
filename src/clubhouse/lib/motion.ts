@@ -138,6 +138,8 @@ export const CH_SPRINGS = {
 export const CH_EASE_IOS = [0.32, 0.72, 0, 1] as const;
 /** The iOS curve as a CSS easing string. */
 export const CH_EASE_IOS_CSS = `cubic-bezier(${CH_EASE_IOS.join(', ')})`;
+/** CH_EASE_OUT as a CSS easing string, for WAAPI. */
+export const CH_EASE_OUT_CSS = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
 /** The iOS sheet curve: the quick chat's close, live pill out, and the down half of press dips. The iOS curve itself. */
 export const CH_EASE_SHEET = CH_EASE_IOS;
 /** A tapped push and its pop (S4.1): the reveal beat, on the iOS curve. A released swipe finishes on a spring instead. */
@@ -428,6 +430,30 @@ export const CH_HUB_NEXT = {
 } as const;
 
 /**
+ * Named exception (Nick's pick of 17 Dec 2026, "make sure motion is well thought out and widgets of opening and creating
+ * stuff"; docs/clubhouse/team-hub/MOTION.md, RD-003): Team Hub's board of score slips. Only the delays and steps are named
+ * here; every duration is a CH_DUR_MS beat and every curve CH_EASE_IOS or CH_EASE_OUT.
+ *   First view of the hub in a session (lib/motion-glide.ts firstView('team-hub')): the tiles, and the greens, meters and
+ *   papers in them, are on screen from the first frame (src/clubhouse/AGENTS.md, no first-paint stagger; Nick, 23 Dec 2026).
+ *   Only the counts run: a tile's figure starts tileStartMs + i x tileStepMs + countStartMs after mount (tiles past
+ *   tileMaxSteps count with the last), over the reveal beat.
+ *   Opening a tile: the workspace grows from the tile's rect to its place over the reveal beat; its title, line and rows
+ *   rise stepRisePx from stepStartMs, stepGapMs apart (at most stepMaxSteps), over the base beat. Back is CH_POP_BACK_MS.
+ * Reduce Motion: every one of these is a single CH_FADE_MS crossfade in place. Animations off: the final frame.
+ * scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx (useHubCountUp's slips argument) alone.
+ */
+export const CH_HUB_SLIPS = {
+  tileStartMs: 150,
+  tileStepMs: 35,
+  tileMaxSteps: 6,
+  countStartMs: 120,
+  stepStartMs: 120,
+  stepGapMs: 40,
+  stepMaxSteps: 8,
+  stepRisePx: 10,
+} as const;
+
+/**
  * Named exception (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md): the team
  * Strokes ledger's first view in a session (flag clubhouse_team_stats_ledger). Cards rise (card i at 60 + i x 40 ms, over
  * 460 ms, 10px), its figures count from 0 (at 120 ms, over 520 ms), the trend line draws (180 / 520) and its event pins fade
@@ -445,8 +471,6 @@ export const CH_STATS_LEDGER = {
   figureMs: 520,
   lineStartMs: 180,
   lineMs: 520,
-  ringStartMs: 300,
-  ringMs: 360,
   barStartMs: 200,
   barStepMs: 40,
   barMs: 360,
@@ -458,4 +482,68 @@ export const CH_STATS_LEDGER = {
   pinMs: 180,
   /** Reduce Motion: the body's one fade. */
   fadeMs: 180,
+} as const;
+
+/**
+ * Named exception, pending Open decision 4 (docs/clubhouse/qualifier-leaderboard/MOTION.md and OPEN-DECISIONS.md: the owner
+ * picked Zones + Race on 2026-12-16, and decision 4 asks him to confirm its motion as he did the Strokes ledger's; flag
+ * the coach's phone qualifier board (`screens/qualifiers/board-v2/motion.ts`).
+ *   No first-paint entrance (owner, 2026-12-17: the board appears all at once).
+ *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
+ *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide
+ *   without it (slide, slideLag later), a newly scored card enters from below (enterRisePx past enterOverPx, lift), the
+ *   race dots and the ring tween to their new values (tween), the new round dot pops (popStart, pop) and the
+ *   card's tint flashes once (flash). The banner drops in (bannerStart, bannerDropPx, the reveal beat).
+ * MOTION.md's springy overshoot is not used: the gate allows no overshooting curve (motion-gate.test.ts), so every beat
+ * rides the iOS curve or ease-out. The fact tiles do not count up (a count is a named figure: ui/HeroCount.tsx). All
+ * transform, opacity and stroke-dashoffset. Reduce Motion and Animations off: nothing moves, values and order are final.
+ */
+export const CH_QUALIFIER_BOARD = {
+  moveStartMs: 300,
+  liftMs: 1100,
+  liftScale: 1.035,
+  liftAt: 0.45,
+  slideMs: 900,
+  slideLagMs: 80,
+  enterRisePx: 40,
+  enterOverPx: 6,
+  enterScale: 0.94,
+  tweenMs: 900,
+  popStartMs: 350,
+  popMs: 1000,
+  flashMs: 1800,
+  bannerStartMs: 120,
+  bannerDropPx: 14,
+  bannerScale: 0.96,
+} as const;
+
+/**
+ * Named exceptions (owner, 2026-12-16: after listing "Animated statistics 9/10", "Physics-based motion" and "Materials
+ * and lighting", Nick said "Alright let's get all the premium shit in there"; docs/clubhouse/DESIGN_RULES.md).
+ *
+ * The hero figures' first view (`lib/hero-count.ts`, `ui/HeroCount.tsx`, DigitRoll's `countIn`): Home's figures, the Stats
+ * team and player hero figures and the Rounds season figures count once per screen per session, on the first view a client
+ * renders (never over a page the server drew). From 0, or from `floorShare` of the figure for a decimal figure of
+ * `floorFrom` or more (a scoring average counts 66.9 to 74.3, never from 0), over `ms` from `startMs` on the iOS curve,
+ * ending exactly on the figure. Tabular figures under a hidden copy of the final text, so the width never moves; the final
+ * figure is always the accessible text. Never under Reduce Motion or Animations off, never on a revisit.
+ */
+export const CH_HERO_COUNT = {
+  startMs: 120,
+  ms: 520,
+  floorShare: 0.9,
+  floorFrom: 20,
+} as const;
+
+/**
+ * The trend lines' first view (same decision; `useFirstViewDraw` in `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s
+ * `firstView`): the main Stats trend lines and the player scoring trend draw along their length once per screen per
+ * session, from `startMs` over `ms` on the iOS curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
+ * fades in with it, and each point fades in over `dotMs` as the line reaches it. Never under Reduce Motion or Animations
+ * off, never on a revisit, never over a page the server drew.
+ */
+export const CH_LINE_DRAW = {
+  startMs: 120,
+  ms: 520,
+  dotMs: 180,
 } as const;

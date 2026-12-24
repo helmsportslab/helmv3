@@ -3,10 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useChPhone } from '../../lib/use-phone';
+import { chSwitchTo } from '../../lib/nav-motion';
+import { useSideTabs } from '../../shell/use-prefetch-tabs';
 import { Segmented } from '../../ui/Segmented';
 
 export type PracticeTab = 'plans' | 'drills' | 'groups' | 'templates';
 const HREF: Record<PracticeTab, string> = { plans: '/golf/dashboard/practice', drills: '/golf/dashboard/practice/drills', groups: '/golf/dashboard/practice/groups', templates: '/golf/dashboard/practice/templates' };
+const TABS: ReadonlyArray<{ value: PracticeTab; label: string }> = [
+  { value: 'plans', label: 'Plans' },
+  { value: 'drills', label: 'Drills' },
+  { value: 'groups', label: 'Groups' },
+  { value: 'templates', label: 'Templates' },
+];
+const HREFS = TABS.map((t) => HREF[t.value]);
 /** The least room a label keeps on each side inside its tab (practice.css, `.ch-prc-tabs`). */
 const SIDE = 8;
 
@@ -28,6 +37,8 @@ export function tabsFitOneRow(widest: number, inner: number, gap: number, count:
 export function PracticeTabs({ active, held = false, layout }: { active: PracticeTab; held?: boolean; layout?: 'phone' | 'desk' }) {
   const router = useRouter();
   const live = useChPhone();
+  // The other three are there before they are asked for, so a switch swaps what is under the bar (EAR-C1).
+  const ahead = useSideTabs(HREFS, HREF[active], { strip: active === 'plans', off: held });
   // A held copy is drawn by a server-rendered skeleton, before the viewport is known: the skeleton draws one per layout and its
   // stylesheet shows the one that fits (`.ch-prc-sk-desk` / `.ch-prc-sk-phone`), so nothing flips when the page hydrates.
   const phone = layout ? layout === 'phone' : live;
@@ -60,13 +71,8 @@ export function PracticeTabs({ active, held = false, layout }: { active: Practic
         block={phone}
         value={active}
         redraws
-        options={[
-          { value: 'plans', label: 'Plans' },
-          { value: 'drills', label: 'Drills' },
-          { value: 'groups', label: 'Groups' },
-          { value: 'templates', label: 'Templates' },
-        ]}
-        onChange={(v) => router.push(HREF[v])}
+        options={TABS.map((t) => ({ ...t, onPress: () => ahead(HREF[t.value]) }))}
+        onChange={(v) => chSwitchTo(() => router.push(HREF[v]))}
       />
     </div>
   );

@@ -21,6 +21,7 @@ import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supaba
 import { createClient } from '@/lib/supabase/server';
 import { logServerError } from '@/lib/server-error-logger';
 import { logBestEffortMiss } from '@/lib/coachhelm/best-effort-miss';
+import { readsClient } from '@/lib/coachhelm/delivery/own-reads-client';
 import { verifyPlayerAccess } from '@/lib/auth/verify-player-access';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { withAdminObserved } from '@/lib/admin/observed-action';
@@ -61,6 +62,7 @@ import {
   VISIBLE_LIFECYCLE_STATES,
   applyInsightVisibility,
 } from '@/lib/coachhelm/v3/insight-visibility';
+import { isDemoTeamId } from './admin/demo-teams';
 import { recordInsightExposure } from '@/lib/coachhelm/v3/effectiveness/event-ledger';
 import { describeError } from '@/lib/utils/describe-error';
 import { projectInsightForPlayer, projectInsightsForPlayer } from '@/lib/coachhelm/delivery/player-projection';
@@ -354,6 +356,8 @@ async function getTopInsightForPlayerImpl(
     playerInsightTeamFilter(supabase, playerId),
   ]);
   if (!access.allowed) return null;
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   // P1-09: the player's feedback overlay — used to hide a player-dismissed row
   // and attach feedback state, so the Hub signal card honors the same dismissal
@@ -389,7 +393,7 @@ async function getTopInsightForPlayerImpl(
   const { data, error } = await fetchAllRowsResult((from, to) =>
     scopeToTeams(
       applyInsightVisibility(
-        supabase
+        reads
           .from('golf_coach_insights')
           .select(INSIGHT_SELECT)
           .eq('player_id', playerId)
@@ -519,6 +523,8 @@ async function getInsightsForPlayerImpl(
     playerInsightTeamFilter(supabase, playerId),
   ]);
   if (!access.allowed) return [];
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 50);
 
@@ -533,7 +539,7 @@ async function getInsightsForPlayerImpl(
     fetchAllRowsResult((from, to) => {
       let query = scopeToTeams(
         applyInsightVisibility(
-          supabase
+          reads
             .from('golf_coach_insights')
             .select(INSIGHT_SELECT)
             .eq('player_id', playerId)
@@ -893,6 +899,47 @@ export async function getInsightsForCoachWithMeta(
 }
 
 /**
+ * Who a roster sweep's exposure rows belong to: the signed-in coach's id, and
+ * the players whose every active team is a demo or test team, whose views say
+ * nothing about real coaching (CH-C48). Two reads for the whole roster. Never
+ * throws: a coach that can't be read is null rather than guessed, and with the
+ * teams unread every player still counts, so telemetry never blocks the board.
+ */
+async function rosterCardViewer(
+  supabase: SupabaseClient,
+  userId: string,
+  playerIds: string[],
+): Promise<{ coachId: string | null; unrecorded: ReadonlySet<string> }> {
+  try {
+    const [coach, teams] = await Promise.all([
+      supabase.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle(),
+      supabase
+        .from('golf_team_members')
+        .select('player_id, team_id, golf_teams!inner(is_test)')
+        .in('player_id', playerIds)
+        .eq('status', 'active'),
+    ]);
+    const real = new Set<string>();
+    const seen = new Set<string>();
+    const memberships = (teams.error ? [] : (teams.data ?? [])) as unknown as Array<{
+      player_id: string;
+      team_id: string;
+      golf_teams: { is_test: boolean | null } | null;
+    }>;
+    for (const m of memberships) {
+      seen.add(m.player_id);
+      if (m.golf_teams?.is_test !== true && !isDemoTeamId(m.team_id)) real.add(m.player_id);
+    }
+    return {
+      coachId: coach.error ? null : ((coach.data as { id?: string } | null)?.id ?? null),
+      unrecorded: new Set([...seen].filter((id) => !real.has(id))),
+    };
+  } catch {
+    return { coachId: null, unrecorded: new Set() };
+  }
+}
+
+/**
  * Batched top-insight fetcher for a roster (P446). Returns a Map keyed by
  * player_id → that player's top insight(s) (head-only by default), built from a
  * SINGLE `golf_coach_insights` query scoped to ALL the supplied players instead
@@ -1041,26 +1088,28 @@ async function getTopInsightsForPlayersImpl(
   // N+1 Sentry flagged as JAVASCRIPT-NEXTJS-R2 on /golf/dashboard/stats/team.
   const exposureRows: ReturnType<typeof buildExposureRows> = [];
   const scoresByPlayer = new Map<string, ReturnType<typeof scoreMap>>();
-  const plan = await readsDeliveryPlan(supabase, [...byPlayer.keys()]);
-  // Each player's primary-coach weights, loaded once for the whole roster (a
-  // player with none ranks with `{}`).
-  const weightsByPlayer = await loadCoachWeightsForPlayers(supabase, [...byPlayer.keys()]).catch(
-    () => new Map<string, CoachWeights>(),
-  );
+  const [plan, weightsByPlayer, viewer] = await Promise.all([
+    readsDeliveryPlan(supabase, [...byPlayer.keys()]),
+    // Each player's primary-coach weights, loaded once for the whole roster (a
+    // player with none ranks with `{}`).
+    loadCoachWeightsForPlayers(supabase, [...byPlayer.keys()]).catch(() => new Map<string, CoachWeights>()),
+    rosterCardViewer(supabase, user.id, [...byPlayer.keys()]),
+  ]);
   for (const [pid, list] of byPlayer) {
     const rankedScored = await rankEvidenceInsightsScored(list, weightsByPlayer.get(pid) ?? {}, [], supabase);
     const ranked = deliverReads(dedupeBySubject(collapseParScoring(rankedScored.map((r) => r.insight))), plan);
     const sliced = ranked.slice(0, limit);
     out.set(pid, sliced);
     // Each player's surfaced head insight(s) on the roster card — rank_position
-    // is per-player, so rows are built per player. coach_id is unknown here
-    // (RLS-scoped sweep, not a resolved coach row) so it's left null. The
-    // score is the one this sweep actually ranked on (neutral weights unless
-    // corrections are on).
+    // is per-player, so rows are built per player, under the signed-in coach
+    // (CH-C48). The score is the one this sweep actually ranked on (neutral
+    // weights unless corrections are on). A demo or test team's players are
+    // drawn as usual and never recorded.
+    if (viewer.unrecorded.has(pid)) continue;
     if (opts.drawnLater) scoresByPlayer.set(pid, scoreMap(rankedScored));
     else
       exposureRows.push(
-        ...buildExposureRows(sliced, 'roster_card', null, scoreMap(rankedScored)),
+        ...buildExposureRows(sliced, 'roster_card', viewer.coachId, scoreMap(rankedScored)),
       );
   }
   if (opts.drawnLater) {
@@ -1070,10 +1119,10 @@ async function getTopInsightsForPlayersImpl(
         const drawnByPlayer = new Map<string, EvidenceInsight[]>();
         for (const id of drawnIds) {
           const ins = byId.get(id);
-          if (ins) drawnByPlayer.set(ins.player_id, [...(drawnByPlayer.get(ins.player_id) ?? []), ins]);
+          if (ins && !viewer.unrecorded.has(ins.player_id)) drawnByPlayer.set(ins.player_id, [...(drawnByPlayer.get(ins.player_id) ?? []), ins]);
         }
         const rows = [...drawnByPlayer].flatMap(([pid, list]) =>
-          buildExposureRows(list, 'roster_card', null, scoresByPlayer.get(pid) ?? new Map()),
+          buildExposureRows(list, 'roster_card', viewer.coachId, scoresByPlayer.get(pid) ?? new Map()),
         );
         if (rows.length > 0) void recordInsightExposure(rows);
       },
@@ -1125,6 +1174,8 @@ async function getRoundTakeawayInsightImpl(
 
   const access = await verifyPlayerAccess(playerId, user.id, supabase);
   if (!access.allowed) return null;
+  // A player's own reads come through the server's client (`own-reads-client.ts`); a coach keeps their session.
+  const reads = supabaseOverride ?? readsClient(supabase, access);
 
   // Temporal match. Pull the round's date, look for insights created or
   // updated within a 24-hour window on either side, and pick the highest-impact
@@ -1164,7 +1215,7 @@ async function getRoundTakeawayInsightImpl(
   const { data, error } = await fetchAllRowsResult(
     (from, to) =>
       applyInsightVisibility(
-        supabase
+        reads
           .from('golf_coach_insights')
           .select(INSIGHT_SELECT)
           .eq('player_id', playerId)
@@ -1469,7 +1520,8 @@ function cleanSgByCategory(sg: ThemesSgInput | null | undefined): Partial<Record
 /**
  * Per-player query + assemble. Shared by both the player and coach paths
  * (themes are inherently per-player — the SG cascade is per-player). The
- * caller is responsible for auth BEFORE invoking this.
+ * caller is responsible for auth BEFORE invoking this, and hands in the client
+ * that reads for that person (`readsClient`).
  */
 async function assembleForPlayer(
   supabase: SupabaseClient,
@@ -1609,7 +1661,7 @@ async function getThemesForPlayerImpl(
     const access = await verifyPlayerAccess(playerId, user.id, supabase);
     if (!access.allowed) return { success: false, error: 'Forbidden' };
 
-    const data = await assembleForPlayer(supabase, playerId, opts.sg);
+    const data = await assembleForPlayer(readsClient(supabase, access), playerId, opts.sg);
     return { success: true, data };
   } catch (err) {
     await logServerError(

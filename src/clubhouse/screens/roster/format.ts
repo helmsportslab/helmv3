@@ -6,7 +6,6 @@ import { isoDay, zoneWallParts } from '../../lib/dates';
 import { formatHcp, MINUS } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
-import { displayPlaces } from '../../lib/rank';
 import { plural } from '../../lib/plural';
 
 export { MINUS };
@@ -129,7 +128,8 @@ export function rowNote(p: ChRosterPlayer, statsError: boolean): { text: string;
   if (p.form !== 'early') return { text: FORM_WORD[p.form], tone: null };
   // DF-C-05: a nine-hole round is a round this season; the early read is of the eighteens the average and form read.
   const played = p.roundsAll ?? p.rounds;
-  if (played === 0) return { text: 'No rounds this season', tone: null };
+  // roster-02: said once for the team above the list, so never again on the row.
+  if (played === 0) return p.quietInTeamLine ? null : { text: 'No scoring round this season', tone: null };
   const nines = played - p.rounds;
   const what = nines <= 0 ? plural(p.rounds, 'round') : p.rounds === 0 ? plural(nines, 'nine-hole round') : `${plural(p.rounds, 'round')} and ${plural(nines, 'nine')}`;
   return { text: `Early read · ${what}`, tone: null };
@@ -141,27 +141,13 @@ export const roundsPlayed = (p: Pick<ChRosterPlayer, 'rounds' | 'roundsAll'>): n
 /** Under this many rounds a player's average is an early read: no place on the team, no strip (P003 #3). */
 export const ROSTER_EARLY_FLOOR = 3;
 
-export type RosterStanding = { place: number; of: number; /** Another player shows the same average (B13). */ tied: boolean };
-
-/**
- * Where each player's scoring average sits on the team. Ranked among active players with an average and at least
- * the early floor of rounds, never among the rows a search or filter left on screen (P003 #2): searching "Jo" keeps
- * "4th of 7", and "All" doesn't rank inactive players. Places are taken on the average as shown, to a tenth, so two
- * players shown at 74.3 share a place (B13, lib/rank.ts).
- */
-export function rosterStandings(players: ChRosterPlayer[]): { avgs: number[]; byId: Map<string, RosterStanding> } {
-  const ranked = players.filter((p) => p.status === 'active' && p.avg != null && p.rounds >= ROSTER_EARLY_FLOOR);
-  const avgs = ranked.map((p) => p.avg!);
-  const byId = new Map<string, RosterStanding>();
-  const places = displayPlaces(avgs);
-  ranked.forEach((p, i) => byId.set(p.id, { place: places[i]!.place, of: avgs.length, tied: places[i]!.tied }));
-  return { avgs, byId };
-}
-
 /** "Needs 1 more" under the early floor, or null once a player is ranked. */
 export function earlyNeed(rounds: number): string | null {
   return rounds >= ROSTER_EARLY_FLOOR ? null : `Needs ${ROSTER_EARLY_FLOOR - rounds} more`;
 }
+
+/** A recent round's day, with a practice round said as one: it is no part of the average or the quiet count (roster-07). */
+export const roundDay = (r: ChRosterPlayer['recent'][number]): string => (r.type === 'practice' ? `${r.date} \u00b7 Practice` : r.date);
 
 /** The player peek (P003-C1) from what the roster already holds: no reads of its own. */
 export function rosterPeek(p: ChRosterPlayer): ChPlayerPeek {
@@ -171,7 +157,7 @@ export function rosterPeek(p: ChRosterPlayer): ChPlayerPeek {
     id: p.id,
     name: p.name,
     sub: p.classYear,
-    lastRound: last ? { score: last.score, toPar: last.toPar, label: [last.course, last.date].filter(Boolean).join(' \u00b7 ') } : null,
+    lastRound: last ? { score: last.score, toPar: last.toPar, label: [last.course, roundDay(last)].filter(Boolean).join(' \u00b7 ') } : null,
     avg: p.avg,
     trend: p.trend,
     reason: p.attention?.tone === 'warning' ? p.attention.text : null,
@@ -283,7 +269,8 @@ export type RosterLeader = { kind: 'low' | 'heater' | 'look'; player: ChRosterPl
 /**
  * The leader cards, in order: Lowest average (season, three or more counting rounds), Best last 3 (the mean of the last
  * three), Needs a look. Only active players with three counting rounds count, the same floor the list ranks by (sort.ts).
- * Needs a look is the lowest strokes gained among players carrying a warning or loss note; missing strokes gained hides
+ * Needs a look is the lowest strokes gained among players whose scoring is worse (the loss note; a quiet spell alone is no
+ * verdict on their golf, so in a quiet month it named whoever was lowest, roster-02); missing strokes gained hides
  * that card, and nobody with the note hides it too. A player takes one card at most (prod audit 2026-11-15, ROSTER-01: all
  * three cards named the same player, so one coach read "lowest average" and "needs a look" about one name): each later card
  * skips whoever another card already named (Needs a look is chosen before Best last 3).
@@ -302,7 +289,7 @@ export function leaderPicks(players: ChRosterPlayer[], statsError = false): Rost
   // Needs a look is chosen before Best last 3, so a player who needs attention is never spent on the good-news card; the
   // cards still read in their fixed order.
   const look = pool
-    .filter((p) => free(p) && (p.attention?.tone === 'warning' || p.attention?.tone === 'loss') && p.sgPerRound != null)
+    .filter((p) => free(p) && p.attention?.tone === 'loss' && p.sgPerRound != null)
     .sort((a, b) => a.sgPerRound! - b.sgPerRound!)[0];
   if (look) taken.add(look.id);
   const lastThree = (p: ChRosterPlayer) => p.trend.slice(-3).reduce((a, b) => a + b, 0) / 3;
@@ -317,20 +304,6 @@ export const isEarlyRead = (p: Pick<ChRosterPlayer, 'rounds'>): boolean => p.rou
 
 /** The last five rounds' range on one scale for the whole list: bars draw the same five they colour (R10). */
 export const lastFive = (trend: readonly number[]): readonly number[] => trend.slice(-5);
-
-/**
- * The strokes-gained bar's scale: the largest strokes gained on the list, either sign, and never under 3 (coach audit
- * 13 Nov 2026, §8 #2: capped at ±3, every Guilford bar was full, as every player is past −3).
- */
-export function sgBarScale(values: ReadonlyArray<number | null | undefined>): number {
-  return Math.max(3, ...values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? Math.abs(v) : 0)));
-}
-
-/** The bar's half-width, 0 to 50 (% of the track, from its middle), for `sg` against `scale`. */
-export function sgBarWidth(sg: number | null, scale: number): number {
-  if (sg == null || !Number.isFinite(sg) || scale <= 0) return 0;
-  return Math.min(50, Math.round((Math.abs(sg) / scale) * 500) / 10);
-}
 
 /** "2.4 HCP", "+1.2 HCP"; null when the handicap isn't known, so a row never reads "— HCP" (coach audit 13 Nov 2026, §8). */
 export function hcpWords(handicap: number | null): string | null {

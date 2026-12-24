@@ -133,6 +133,32 @@ describe('.githooks/pre-push', () => {
     expect(args).toContain(`--log-opts=${base}..${head}\n`);
   });
 
+  it('fails when git cannot read the pushed commits, where gitleaks alone would report a clean scan', () => {
+    const { dir, base } = makeFixture();
+    const fakeBin = join(dir, 'fake-bin');
+    mkdirSync(fakeBin);
+    // gitleaks exits 0 after its own `git log` fails, so a stand-in that always exits 0 is the case to survive.
+    writeFileSync(join(fakeBin, 'gitleaks'), '#!/bin/bash\nexit 0\n');
+    writeFileSync(
+      join(fakeBin, 'git'),
+      `#!/bin/bash\n[ "$1" = rev-list ] && [ "$2" = --count ] && exit 128\nexec ${git(['--exec-path'], dir)}/git "$@"\n`,
+    );
+    chmodSync(join(fakeBin, 'gitleaks'), 0o755);
+    chmodSync(join(fakeBin, 'git'), 0o755);
+    writeFileSync(join(dir, 'next.md'), 'next\n');
+    git(['add', '.'], dir);
+    git(['commit', '--quiet', '-m', 'next'], dir);
+
+    const result = runHook({
+      cwd: dir,
+      localSha: git(['rev-parse', 'HEAD'], dir),
+      remoteSha: base,
+      env: { PATH: `${fakeBin}:${process.env.PATH}` },
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('gitleaks could not read');
+  });
+
   it('checks only the branch’s own change after it merges main, not whitespace that is already on main', () => {
     const { dir, base } = makeFixture();
     // main moves on with a whitespace error of its own; the branch merges it in and adds a clean change.

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { UIMessage } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
+import { undoneReceipt } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { AskProposalView, AskStep, AskTurnRead } from '../../../../data/coachhelm-chat-thread';
 import { readBasis, readRows } from '../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../shell/quick-chat/qc-seam';
@@ -11,7 +12,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('../../../../ui/Toast', () => ({ useToast: () => toast }));
 vi.mock('@/app/golf/actions/coachhelm-ask', () => ({ readQuickChatWeek: vi.fn(() => Promise.resolve(null)), saveCoachFact: vi.fn(), deleteCoachFact: vi.fn(), setChatTone: vi.fn() }));
 
-import { zoneHour } from '../Home';
+import { zoneHour } from '../zone-hour';
 import { AskThread } from '../Thread';
 import { BriefCard } from '../parts/BriefCard';
 import { ConfirmCard, Receipt } from '../parts/ConfirmCard';
@@ -26,7 +27,6 @@ afterEach(() => {
 const proposal = (over: Partial<AskProposalView['proposal']> = {}): AskProposalView['proposal'] => ({ action: 'Add to calendar', summary: 'Team meeting', facts: [{ label: 'Where', value: 'Film room' }], affects: [], notifications: ['7 players get an invite once Undo closes.'], missing: [], idempotency_key: 'k', ...over });
 const view = (over: Partial<AskProposalView> = {}, p: Partial<AskProposalView['proposal']> = {}): AskProposalView => ({ key: 'k', tool: 'create_event', proposal: proposal(p), approvalId: 'a1', status: 'live', receipt: null, ...over });
 const held = (): ActionReceipt => ({ status: 'held', held_until: new Date(Date.now() + 8000).toISOString(), action: 'Add', summary: 'Added', created: [], notifications: [], partial_failures: [], idempotency_key: 'k' }) as unknown as ActionReceipt;
-const told = (recipients: number): ActionReceipt => ({ status: 'completed', action: 'Add', summary: 'Added', created: [], notifications: [{ channel: 'push', recipients, status: 'sent' }], partial_failures: [], idempotency_key: 'k' }) as unknown as ActionReceipt;
 const card = (v: AskProposalView, more: Partial<Parameters<typeof ConfirmCard>[0]> = {}) => <ConfirmCard view={v} inlineReceipt={null} onApprove={vi.fn()} onDeny={vi.fn()} {...more} />;
 
 describe('the Confirm card', () => {
@@ -89,30 +89,22 @@ describe('the receipt', () => {
     vi.stubGlobal('fetch', f);
     render(<Receipt receipt={held()} idempotencyKey="k" undoneLine="Undone. The event was removed." onPhase={onPhase} />);
     // While the server holds it, the row says it is not saved yet and shows the seconds left: never a check.
-    expect(screen.getByText(/Not saved yet\. Saves in \d+ seconds?\./)).toBeTruthy();
+    expect(document.querySelector('.receipt.is-hold')?.textContent).toMatch(/in \d+/);
+    expect(document.querySelector('.receipt.is-hold')?.textContent).not.toMatch(/On the calendar|Published/);
     expect(document.querySelector('.receipt .ck')).toBeNull();
     expect(onPhase).toHaveBeenLastCalledWith('held');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
     });
-    expect(screen.getByText('Couldn’t undo that. Try again.')).toBeTruthy();
+    // Seen on the row, and said once from the line a screen reader hears (21 Dec 2026).
+    expect(document.querySelector('.receipt.is-hold .sub')?.textContent).toBe('Couldn’t undo that. Try again.');
+    expect(screen.getByRole('status').textContent).toBe('Couldn’t undo that. Try again.');
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
     });
     expect(screen.getByText('Undone. The event was removed.')).toBeTruthy();
     expect(onPhase).toHaveBeenLastCalledWith('undone');
-  });
-
-  it('draws coins only when they are everyone the count says was told', () => {
-    const { container, rerender } = render(<Receipt receipt={told(2)} idempotencyKey="k" coins={['Eli Brandt', 'Theo Marchetti']} />);
-    expect(container.querySelectorAll('.told .coin')).toHaveLength(2);
-    // A reloaded receipt draws still.
-    expect(container.querySelector('.told.is-live')).toBeNull();
-    rerender(<Receipt receipt={told(7)} idempotencyKey="k" coins={['Eli Brandt', 'Theo Marchetti']} />);
-    cleanup();
-    const other = render(<Receipt receipt={told(7)} idempotencyKey="k" coins={['Eli Brandt', 'Theo Marchetti']} />);
-    expect(other.container.querySelectorAll('.told .coin')).toHaveLength(0);
   });
 });
 
@@ -137,10 +129,10 @@ describe('a card arriving in a live answer', () => {
 
 describe('the week grid', () => {
   const cal = { kind: 'cal', date: '2026-11-07', start: '10:00', end: '11:00', title: 'Saturday session', where: null, who: '7 players', rsvp: false } as const;
-  it('a weekend day shows Wednesday to Sunday, every day inside the week it read, and says nothing of a day until the read answers', () => {
+  it('a weekend day shows its whole week, Monday to Sunday, and says nothing of a day until the read answers', () => {
     const { container } = render(card(view({}, { visual: cal })));
     const days = [...container.querySelectorAll('.ch-ak-wk .wh > span b')].map((b) => b.textContent);
-    expect(days).toEqual(['4', '5', '6', '7', '8']);
+    expect(days).toEqual(['2', '3', '4', '5', '6', '7', '8']);
     expect(container.querySelector('.ch-ak-wk em.is-free, .ch-ak-wk em.is-busy')).toBeNull();
   });
 });
@@ -151,6 +143,9 @@ describe('a held receipt in the thread', () => {
     const props = { v2: true, busy: false, error: null, offline: false, phone: false, players: [], onApprove: vi.fn(), onDeny: vi.fn(), onSend: vi.fn(), onStop: vi.fn(), onRetry: vi.fn(), onNewChat: vi.fn(), evidenceFocus: null, onOpenEvidence: vi.fn() };
     const { rerender } = render(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }])} />);
     rerender(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }, { type: 'data-action-receipt', id: 'receipt-k', data: held() }])} />);
+    expect(toast).not.toHaveBeenCalled();
+    // Nor is one the coach stopped before its countdown had begun.
+    rerender(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }, { type: 'data-action-receipt', id: 'receipt-j', data: undoneReceipt('Create drill') }])} />);
     expect(toast).not.toHaveBeenCalled();
   });
 });

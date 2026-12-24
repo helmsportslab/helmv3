@@ -55,6 +55,8 @@ function rpc(fn: string, args: Record<string, string[]>) {
     playerViews.push(args);
     return Promise.resolve({ data: (tables.golf_practice_plan_versions ?? []).filter((r) => r.plan_id === (args as Record<string, unknown>).p_plan_id && r.is_live === true), error: null });
   }
+  // The plan's own time (O-2): none in these fixtures, so the event's time stands.
+  if (fn === 'golf_practice_plan_windows') return Promise.resolve({ data: [], error: null });
   rpcs.push({ fn, args });
   if (profilesMissing) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.golf_player_profiles' } });
   if (profilesFail) return Promise.resolve({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } });
@@ -264,7 +266,10 @@ describe('a cancelled practice and the team’s clock (DF-P-09, DF-C-07)', () =>
     expect((await loadPlayerPlan('plan-1', 'me')).status).toBe('gone');
     expect((await loadPlayerPractice('plan-1', 'me', new Date('2026-11-05T19:10:00Z'))).status).toBe('gone');
     tables.golf_practice_plans = [{ id: 'plan-1', team_id: 't-1', event_id: 'ev-1', title: 'Thursday practice', body: { v: 2, focus: 'Lag', notes: '', place: 'Lakeside', arrivalBufferMin: 15, bring: [], players: versionBody.players, groups: versionBody.groups, variants: { main: { blocks: versionBody.blocks }, rain: null } }, version: 2, status: 'published', published_version: 2, coach_why: {}, edited_after_publish: false }];
-    expect((await loadCoachPlan('plan-1')).status).toBe('ready');
+    const coachs = await loadCoachPlan('plan-1');
+    if (coachs.status !== 'ready') throw new Error('not ready');
+    // PRAC-C10: the page can say the practice is off, instead of "Players have this plan".
+    expect(coachs.coach?.status.cancelled).toBe(true);
   });
 
   it('the day is the team’s settings zone, not the team row’s', async () => {
@@ -274,6 +279,8 @@ describe('a cancelled practice and the team’s clock (DF-P-09, DF-C-07)', () =>
     const page = await loadPlayerPractice('plan-1', 'me', new Date('2026-11-06T06:10:00Z'));
     if (page.status !== 'ready') throw new Error('not ready');
     expect(page.data.context).toBe('Thursday');
+    // PRAC-C5: the header a player reads first says when to be there; the plan asks for 15 minutes early.
+    expect(page.data.when).toBe('10:00 PM to 12:00 AM · Be there at 9:45 PM · Lakeside');
     expect(reads.some((r) => r.table === 'golf_teams' && r.cols.includes('timezone'))).toBe(false);
   });
 });

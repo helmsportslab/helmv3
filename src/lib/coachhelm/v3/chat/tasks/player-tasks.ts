@@ -23,6 +23,7 @@ import 'server-only';
 import { z } from 'zod';
 import { acknowledgeAnnouncement } from '@/app/golf/actions/communication';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
 import { formatNoticeWhen } from '@/lib/calendar/timezone';
 import { keyOf } from '../action-planners';
 import { CoachContextError } from '../context';
@@ -57,10 +58,10 @@ type RsvpInput = z.infer<typeof RsvpInput>;
 const RsvpStored = z.object({ event_id: z.string().uuid(), player_id: z.string().min(1), status: z.enum(['accepted', 'tentative', 'declined']), reply: z.enum(['going', 'maybe', 'not_going']), title: z.string(), when: z.string() });
 
 /** The reasons Calendar refuses a reply, said before a card is offered. `respondToEvent` checks them all again when it writes. */
-function closedReason(e: { status: string | null; start_time: string; all_day: boolean | null; rsvp_deadline: string | null }, at: number): string | null {
+function closedReason(e: { status: string | null; start_time: string; end_time: string | null; all_day: boolean | null; rsvp_deadline: string | null }, at: number, timeZone: string): string | null {
   if (e.status === 'cancelled') return 'This event has been cancelled, so replies are closed.';
-  const start = Date.parse(e.start_time);
-  if (Number.isFinite(start) && (e.all_day ? start + 24 * 60 * 60 * 1000 : start) <= at) return 'This event has already started, so replies are locked.';
+  const closes = repliesCloseAt(e, timeZone);
+  if (closes !== null && closes <= at) return 'This event has already started, so replies are locked.';
   if (e.rsvp_deadline && Date.parse(e.rsvp_deadline) < at) return 'The reply deadline for this event has passed.';
   return null;
 }
@@ -75,13 +76,13 @@ export const rsvpEventTool: TaskTool<RsvpInput, StoredProposal> = {
     const me = playerOnly(ctx);
     const { data: event, error } = await ctx.sb
       .from('golf_events')
-      .select('id, title, team_id, start_time, all_day, location, status, rsvp_deadline, requires_rsvp, event_type')
+      .select('id, title, team_id, start_time, end_time, all_day, location, status, rsvp_deadline, requires_rsvp, event_type')
       .eq('id', input.event_id)
       .maybeSingle();
     if (error) throw new Error('The event could not be read just now. Try again in a moment.');
     if (!event || event.team_id !== me.team_id) throw new Error('That event is not on your team\'s calendar. Read the schedule again.');
     if (event.event_type === 'class') throw new Error('Class meetings do not take replies.');
-    const closed = closedReason(event, Date.now());
+    const closed = closedReason(event, Date.now(), me.timezone);
     if (closed) throw new Error(closed);
     const { data: mine, error: mineError } = await ctx.sb.from('golf_event_attendance').select('status').eq('event_id', event.id).eq('player_id', me.player_id).maybeSingle();
     if (mineError) throw new Error('Your reply could not be read just now. Try again in a moment.');
@@ -117,7 +118,7 @@ export const rsvpEventTool: TaskTool<RsvpInput, StoredProposal> = {
   commit: async (ctx, proposal) => {
     const name = 'rsvp_event';
     const parsed = RsvpStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     if (!samePlayer(ctx, s)) return failed(name, 'This card is not yours to confirm. Nothing was changed.', false);
     const words = REPLY_WORDS[s.reply].toLowerCase();
@@ -195,7 +196,7 @@ export const acknowledgeAnnouncementTool: TaskTool<AckInput, StoredProposal> = {
       idempotency_key: keyOf(['acknowledge_announcement', a.id]),
       ...NOTHING_SENT,
       visible_note: 'Your coaches see that you acknowledged it, and when. Nobody gets a notification.',
-      undo: { window: true, after: 'None after the window: an acknowledgement cannot be taken back in the app.' },
+      undo: { window: true, after: 'Once saved, an acknowledgement cannot be taken back in the app.' },
       tool: 'acknowledge_announcement',
       input: { announcement_id: a.id, player_id: me.player_id, title: a.title, asked: input },
       planned_at: now(),
@@ -204,7 +205,7 @@ export const acknowledgeAnnouncementTool: TaskTool<AckInput, StoredProposal> = {
   commit: async (ctx, proposal) => {
     const name = 'acknowledge_announcement';
     const parsed = AckStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     if (!samePlayer(ctx, s)) return failed(name, 'This card is not yours to confirm. Nothing was changed.', false);
     return settle({

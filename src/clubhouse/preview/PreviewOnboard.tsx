@@ -18,7 +18,7 @@ const MAYA: Partial<Draft> = {
   email: 'maya.reyes@university.edu',
   first: 'Maya',
   last: 'Reyes',
-  prog: { org: 'Pine Needles University', division: 'D2', conference: 'Conference Carolinas', city: 'Southern Pines', state: 'NC', team: '', gender: 'womens' },
+  prog: { org: 'Pine Needles University', division: 'D2', conference: 'Conference Carolinas', city: 'Southern Pines', state: 'NC', team: '', gender: 'womens', timezone: '' },
 };
 const JORDAN: Partial<Draft> = { intent: 'request', req: { who: 'ad', first: 'Jordan', last: 'Ellis', school: 'Oakmont University', coach: '', email: 'j.ellis@oakmont.edu', note: '' } };
 
@@ -43,6 +43,8 @@ function seedFor(step: OnboardStep, who: string | undefined): Partial<Draft> {
   if (i <= plan.indexOf('grad')) Object.assign(blank, { grad: null });
   if (i <= plan.indexOf('account')) Object.assign(blank, { email: '', hcp: null, city: '', state: '' });
   const after = i > plan.indexOf('account');
+  // who=nocode: finished with no team code at all, the no-team screen.
+  if (step === 'done' && who === 'nocode') return { ...THEO, accountMade: true, code: '', teamName: null, joinedTeam: null };
   return { ...THEO, ...blank, accountMade: after, ...(step === 'done' ? { joinedTeam: who !== 'joinfail' } : {}) };
 }
 
@@ -82,6 +84,11 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
     async sendRequest() {
       await wait(900);
       if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your details are still here. Try again.' };
+      return { ok: true };
+    },
+    async askToJoin() {
+      await wait(700);
+      if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your code is still here. Try again.' };
       return { ok: true };
     },
   };

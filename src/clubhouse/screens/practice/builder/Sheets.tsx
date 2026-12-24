@@ -2,7 +2,7 @@
 
 import { TERMS } from '../../../lib/glossary';
 import { Minus, Plus, Search, Trash2 } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createTeamDrill } from '@/app/golf/actions/practice-library';
 import type { PlanBlock, PlanBodyV2, StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import { stationsLen } from '@/lib/coachhelm/v3/practice-plan/model';
@@ -15,6 +15,10 @@ import { Icon } from '../../../ui/Icon';
 import { Select } from '../../../ui/Select';
 import { fmtMinutes, holesTitle, PLACES, setHoles, setStationCount, stepLength } from './builder-model';
 import { Input, Textarea } from '../../../ui/Input';
+import { PillGroup, Segmented } from '../../../ui/Segmented';
+import { Stepper as NumberStepper } from '../../../ui/Stepper';
+import { minutesWords } from './call-sheet-model';
+import '../../../styles/practice-builder-editor.css';
 
 const KIND_LABEL = { skill: 'Skill', random: 'Random', pressure: 'Pressure' } as const;
 export const kindLabel = (k: ChBankDrill['kind']) => KIND_LABEL[k];
@@ -73,7 +77,7 @@ function PlaceField({ id, value, onChange }: { id: string; value: string; onChan
 }
 
 /** What a nameless block's Name field suggests: the kinds of thing a Team block is. */
-const NAME_HINT: Record<PlanBlock['kind'], string> = { team: 'e.g. Lag putting, Film, Lift', stations: 'e.g. Short game stations', course: 'e.g. Holes 1 to 6', own: 'e.g. Own work', break: 'e.g. Break' };
+export const NAME_HINT: Record<PlanBlock['kind'], string> = { team: 'e.g. Lag putting, Film, Lift', stations: 'e.g. Short game stations', course: 'e.g. Holes 1 to 6', own: 'e.g. Own work', break: 'e.g. Break' };
 
 /**
  * A block's fields by kind (N-00 4.5): the phone's sheet, the new-block sheet and the desk's inspector draw the same ones. Every edit goes
@@ -261,7 +265,7 @@ const DRILL_AREAS: ReadonlyArray<{ value: string; label: string }> = [
 ];
 
 /** New drill (S-PRC.drill-new): the fields a slot needs. Save adds it to the bank and the slot (CH-13083). `preview`: a press closes it and reaches no server. */
-export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false }: { open: boolean; onClose: () => void; teamId: string; onSaved: (d: ChBankDrill) => void; preview?: boolean }) {
+export function NewDrillSheet({ open, onClose, teamId, onSaved, taken, preview = false }: { open: boolean; onClose: () => void; teamId: string; onSaved: (d: ChBankDrill) => void; /** What to do with the drill that already has the name (PRAC-C37). */ taken?: { label: string; onUse: (drillId: string) => void }; preview?: boolean }) {
   const id = useId();
   const [name, setName] = useState('');
   const [area, setArea] = useState('putting');
@@ -269,14 +273,17 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false 
   const [minutes, setMinutes] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [existing, setExisting] = useState<string | null>(null);
   const save = async () => {
     if (preview) return onClose();
     setBusy(true);
     setError(null);
+    setExisting(null);
     try {
       const res = await createTeamDrill({ teamId, name, area, kind, minutes });
       if (!res.success) {
         setError(res.unavailable ? 'Your drill bank comes with the Practice tab.' : res.error);
+        setExisting(res.existingId ?? null);
         return;
       }
       onSaved({ ref: `team:${res.id}`, name: name.trim(), area: DRILL_AREAS.find((a) => a.value === area)?.label ?? area, kind, minutes, source: 'Your bank' });
@@ -289,7 +296,14 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false 
     }
   };
   return (
-    <PracticeSheet open={open} onClose={onClose} title="New drill" actionLabel="Save" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={!!name} code="CH-13083" note={error ?? undefined}>
+    <PracticeSheet open={open} onClose={onClose} title="New drill" actionLabel="Save" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={!!name} code="CH-13083" note={error && existing && taken ? (
+      <>
+        {error}{' '}
+        <button data-ctl="CTL-P017-279" type="button" className="ch-prc-inlinelink" onClick={() => { setName(''); setError(null); setExisting(null); taken.onUse(existing); }}>
+          {taken.label}
+        </button>
+      </>
+    ) : error ?? undefined}>
       <div className="ch-prc-fields">
         <div className="ch-field">
           <label className="ch-field__label" htmlFor={`${id}-n`}>
@@ -313,5 +327,119 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false 
         </div>
       </div>
     </PracticeSheet>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------------
+   Pieces of the block editor (RD-001). BlockEditor.tsx composes them; they are here so the plan's own fields (Place, a Break's length) can
+   draw the same chips. Each is presentation plus one callback: the caller decides whether a change is a draft or lives at once.
+   ------------------------------------------------------------------------------------------------------------------------------------ */
+
+const OTHER = '__other';
+
+/** What the Where chips offer before the plan's own places (I-24). */
+export const WHERE_CHIPS = ['Putting green', 'Range', 'Short game area', 'Course'] as const;
+
+/**
+ * Where chips (I-24): the usual places, then places the plan already uses, then Other (a text field of 40 characters). A place that is none of
+ * the chips opens Other with its words in the field; picking a chip closes it. The chips are the plan's, so `used` leaves out the place being edited:
+ * typing in Other never turns the half-typed name into a chip under the finger.
+ */
+export function WhereChips({ label = 'Where', value, onChange, used = [] }: { label?: string; value: string; onChange: (place: string) => void; used?: readonly string[] }) {
+  const chips = useMemo(() => {
+    const seen = new Set<string>(WHERE_CHIPS.map((c) => c.toLowerCase()));
+    const extra: string[] = [];
+    for (const u of used) {
+      const t = u.trim();
+      if (t && !seen.has(t.toLowerCase()) && extra.length < 6) {
+        seen.add(t.toLowerCase());
+        extra.push(t);
+      }
+    }
+    return [...WHERE_CHIPS, ...extra];
+  }, [used]);
+  const [other, setOther] = useState(() => value.trim() !== '' && !chips.includes(value));
+  const id = useId();
+  return (
+    <div className="ch-prb-ed-chips">
+      <PillGroup
+        solid
+        label={label}
+        value={other ? OTHER : chips.includes(value) ? value : ''}
+        options={[...chips.map((c) => ({ value: c, label: c })), { value: OTHER, label: 'Other' }]}
+        onChange={(v) => {
+          if (v === OTHER) return setOther(true);
+          setOther(false);
+          onChange(v);
+        }}
+      />
+      {other && <Input kind="text" id={id} className="ch-input" aria-label={`${label}, other`} maxLength={40} value={value} placeholder="Where" onChange={(e) => onChange(e.target.value)} />}
+    </div>
+  );
+}
+
+/**
+ * A length picked from chips, with Other: a minutes field and a Stepper beside it (I-23). Used for a block's Length, a Break's, a station's Turns
+ * (`segmented`, 5 to 120) and the Move between turns chips (no Other). The chip list is held still while Other is open, so the length the coach
+ * is typing never turns into a chip. The field commits as it is typed (rounded to the step, inside the range) and says the rounded value on blur.
+ */
+export function MinutesChips({ label, value, chips, onChange, other, segmented = false }: { label: string; value: number; chips: readonly number[]; onChange: (min: number) => void; other?: { min: number; max: number; step: number }; segmented?: boolean }) {
+  const [open, setOpen] = useState(() => !!other && !chips.includes(value));
+  const [held, setHeld] = useState<readonly number[]>(chips);
+  const list = open ? held : chips;
+  const options = [...list.map((n) => ({ value: String(n), label: minutesWords(n) })), ...(other ? [{ value: OTHER, label: 'Other' }] : [])];
+  const shown = open ? OTHER : String(value);
+  const pick = (v: string) => {
+    if (v === OTHER) {
+      setHeld(chips);
+      return setOpen(true);
+    }
+    setOpen(false);
+    onChange(Number(v));
+  };
+  return (
+    <div className="ch-prb-ed-chips">
+      {segmented ? <Segmented label={label} value={shown} options={options} onChange={pick} block /> : <PillGroup label={label} value={shown} options={options} onChange={pick} solid />}
+      {open && other && <MinutesField label={label} value={value} {...other} onChange={onChange} />}
+    </div>
+  );
+}
+
+/** Minutes in 5s: a field you can type in and a Stepper beside it. */
+export function MinutesField({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (min: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const focused = useRef(false);
+  // A step from the Stepper moves the field; the coach's own typing is never rewritten under them.
+  useEffect(() => {
+    if (!focused.current) setText(String(value));
+  }, [value]);
+  const snap = (n: number) => Math.min(max, Math.max(min, Math.round(n / step) * step));
+  return (
+    <div className="ch-prb-ed-minutes">
+      <label className="ch-prb-ed-minutes__f">
+        <Input
+          kind="numeric"
+          className="ch-input"
+          aria-label={`${label}, minutes`}
+          maxLength={3}
+          value={text}
+          onFocus={() => {
+            focused.current = true;
+          }}
+          onBlur={() => {
+            focused.current = false;
+            setText(String(value));
+          }}
+          onChange={(e) => {
+            const t = e.target.value.replace(/\D/g, '').slice(0, 3);
+            setText(t);
+            const n = Number(t);
+            if (t && n >= min) onChange(snap(n));
+          }}
+        />
+        <span className="ch-prb-ed-minutes__u">min</span>
+      </label>
+      <NumberStepper label={label} value={value} min={min} max={max} step={step} onChange={onChange} />
+    </div>
   );
 }

@@ -23,6 +23,10 @@ import { useToast } from '../../ui/Toast';
  */
 const OFF_SITE = new Set(['qualifier', 'tournament', 'travel']);
 
+/** The way there in Maps, for an event off campus: "Practice green" is not a place a maps app can find. */
+export const directionsHref = (type: ChCalEvent['type'], place: string | null | undefined): string | null =>
+  place && OFF_SITE.has(type) ? `https://maps.apple.com/?q=${encodeURIComponent(place)}` : null;
+
 /**
  * The players a coach can nudge on an event: those still to reply on an event that asks for replies (one that doesn't has
  * no one to nudge, owner 2026-10-08), and only those still on the team: a player who has left reads "Former member" and
@@ -40,7 +44,7 @@ export function nudgeTargets(e: Pick<ChCalEvent, 'rsvpRequired' | 'people' | 'rs
 export function nudgeLink(e: ChCalEvent, waiting: string[], people: Map<string, ChCalPerson>): { href: string; label: string } | null {
   if (!waiting.length) return null;
   // The nudge is a message to the players, so its time is written in the app's own voice (12 hours), not this device's clock.
-  const when = e.allDay ? `${dowOf(e.date)} ${dayNum(e.date)} ${monthName(e.date)}` : `${dowOf(e.date)} ${dayNum(e.date)} ${monthName(e.date)} at ${fmtHour(e.start!)}`;
+  const when = e.allDay ? `${dowOf(e.date)}, ${monthName(e.date)} ${dayNum(e.date)}` : `${dowOf(e.date)}, ${monthName(e.date)} ${dayNum(e.date)} at ${fmtHour(e.start!)}`;
   const href = messagesPrefillHref({ players: waiting, draft: `Can you accept ${e.title} (${when})? It’s on the event in Calendar.`, title: e.title });
   const nudge = href ? rebuiltHref(href) : null;
   if (!nudge) return null;
@@ -54,12 +58,13 @@ export function nudgeLink(e: ChCalEvent, waiting: string[], people: Map<string, 
  */
 export function eventPeekActions(e: ChCalEvent, coach: boolean, people: Map<string, ChCalPerson>, onOpen: () => void, onAdjust?: () => void, addToCalendar: boolean | (() => void) = false): PeekAction[] {
   const nudge = coach ? nudgeLink(e, nudgeTargets(e, people), people) : null;
+  const way = directionsHref(e.type, e.location);
   return [
     { label: 'Open', icon: CalendarDays, onSelect: onOpen },
     // P-4 4.7.6: resize and fine moves on touch, where grips are no finger targets.
     ...(onAdjust && draggable(e, coach) === 'timed' && !e.span ? [{ label: 'Adjust time', icon: Clock, onSelect: onAdjust }] : []),
     ...(nudge ? [{ label: nudge.label, icon: MessageSquare, href: nudge.href }] : []),
-    ...(e.location && OFF_SITE.has(e.type) ? [{ label: 'Directions', icon: Navigation, href: `https://maps.apple.com/?q=${encodeURIComponent(e.location)}` }] : []),
+    ...(way ? [{ label: 'Directions', icon: Navigation, href: way }] : []),
     // NA-6: iOS's own event preview, with Add (a full navigation to the event's calendar file, not a page); in the app,
     // iOS's New Event sheet, filled in.
     ...(addToCalendar
@@ -82,7 +87,7 @@ export function EventPeekCard({ e, coach, people }: { e: ChCalEvent; coach: bool
       </span>
       <b className="ch-evpeek__t">{e.title}</b>
       <span className="ch-evpeek__m ch-num">
-        {dowOf(e.date)} {dayNum(e.date)} {monthName(e.date)} · {rangeLabel(e, clock)}
+        {dowOf(e.date)}, {monthName(e.date)} {dayNum(e.date)} · {rangeLabel(e, clock)}
       </span>
       {e.location && <span className="ch-evpeek__m">{e.location}</span>}
       {coach && <EventLiveRow e={e} />}

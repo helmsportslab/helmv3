@@ -6,7 +6,8 @@ import type { Goal } from '@/lib/coachhelm/v3/goals/types';
 import type { AssembledThemes } from '@/lib/coachhelm/v3/themes/types';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { assignedByInsight, countCountableRounds, drillTextByInsight, earliestStaleFloor, handled, loadPlayerDismissed, loadVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
+import { dayInZone } from '../live/live-queries';
+import { assignedByInsight, countCountableRounds, drillTextByInsight, newestRoundSince, handled, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
 import { kindOf } from './coachhelm-classify';
 import { boardMissing } from './coachhelm-shape';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, roundWindowOf, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepDive, type ChDeepInsight, type DiveFocusRow, type DiveRoundRow } from './coachhelm-dive-shape';
@@ -14,7 +15,7 @@ import { SOURCE_ROUND_IDS_CAP } from '@/lib/coachhelm/v3/engine/source-rounds';
 import type { InsightEvidence } from '@/lib/coachhelm/core/insights/types';
 import { readFocusVerdicts } from './coachhelm-engine';
 import { readCorrections } from './coachhelm-corrections';
-import { loadPlayerSeasonSg } from './season-figures';
+import { loadPlayerSeasonSg, loadPlayerTeamZone } from './season-figures';
 import type { ChSgByCategory } from './season-figures-shape';
 import { shapeReadsLifecycle } from './coachhelm-engine-shape';
 import { toChInsight } from './coachhelm-map';
@@ -57,7 +58,10 @@ export async function readRounds(supabase: Supabase, playerId: string, ids: stri
  */
 export async function readWindowRounds(supabase: Supabase, playerId: string, ev: InsightEvidence | undefined): Promise<DiveRoundRow[] | null> {
   if (!ev || (Array.isArray(ev.source_round_ids) && ev.source_round_ids.length > 0)) return [];
-  const window = roundWindowOf(ev, new Date().toISOString().slice(0, 10));
+  // A read with no days of its own has no round to look up, so it asks for no zone. An open window ends on the team's today:
+  // the UTC day is already tomorrow each US evening, and the window starts a day late with it.
+  if (!roundWindowOf(ev, '2000-01-01')) return [];
+  const window = roundWindowOf(ev, dayInZone(new Date(), await loadPlayerTeamZone(supabase, playerId, 'coachhelm.dive')));
   if (!window) return [];
   let read = supabase
     .from('golf_rounds')
@@ -192,7 +196,7 @@ async function playerDiveLoad(input: { playerId: string }, opts: { drawn?: (list
     const team = await teamRead;
     const tourName: ChDeepDive['tour'] = team.tour?.tour === 'lpga' ? 'LPGA Tour' : 'Tour';
     if (feed.length === 0) {
-      const [visible, dismissed] = await Promise.all([loadVisible(supabase, [playerId]), loadPlayerDismissed(supabase, playerId)]);
+      const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, playerId), loadPlayerDismissed(supabase, playerId)]);
       if (visible.error || dismissed.error) return done({ status: 'failed' });
       // Reads the player has not dismissed that the feed could draw: the feed failed without saying so (visible and dismissed report their own).
       const undrawn = visible.rows.filter((r) => !dismissed.ids.has(r.id)).length;
@@ -218,7 +222,7 @@ async function playerDiveLoad(input: { playerId: string }, opts: { drawn?: (list
         supabase,
         drawn.map((i) => i.id),
       ),
-      newestRounds(supabase, [playerId], earliestStaleFloor(drawn)),
+      newestRounds(supabase, [playerId], newestRoundSince(drawn)),
       // The rounds the reads name, and the rounds their example holes are on (chs-38), in one read.
       readRounds(supabase, playerId, drawn.flatMap((i) => [...roundIdsToRead(i.evidence), ...exampleRoundIds(i.evidence)])),
       plansRead,

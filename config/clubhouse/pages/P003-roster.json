@@ -112,6 +112,25 @@
       ]
     },
     {
+      "id": "ACT-P003-ADD-NEW-PLAYER-EVENTS",
+      "label": "Add a new player to the coming events",
+      "component": "src/clubhouse/screens/roster/NewPlayerEvents.tsx#NewPlayerEvents",
+      "handler": "add.run(question)",
+      "useAction": "roster.addNewPlayerEvents",
+      "service": "src/app/golf/actions/new-player-events.ts#addPlayerToComingEvents",
+      "data": [
+        "golf_event_attendance"
+      ],
+      "bridge": {
+        "confirm": 31103,
+        "failure": 30624,
+        "recovery": 31403
+      },
+      "tests": [
+        "src/clubhouse/screens/roster/__tests__/new-player-events.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P003-APPROVE-REQUEST",
       "label": "Approve a join request",
       "component": "src/clubhouse/screens/roster/RosterRequests.tsx#RosterRequests",
@@ -301,22 +320,6 @@
       ]
     },
     {
-      "id": "ACT-P003-CHANGE-LAYOUT",
-      "label": "Switch between cards and a list (desktop)",
-      "component": "src/clubhouse/screens/roster/Roster.tsx#Roster",
-      "handler": "changeView",
-      "service": null,
-      "data": [],
-      "bridge": {
-        "kept": 31202,
-        "haptic": 31701,
-        "accessibility": 31801
-      },
-      "tests": [
-        "src/clubhouse/__tests__/roster.test.tsx"
-      ]
-    },
-    {
       "id": "ACT-P003-TRY-AGAIN",
       "label": "Try again on a notice that a read did not load",
       "component": "src/clubhouse/screens/roster/Roster.tsx#Roster",
@@ -336,9 +339,9 @@
     },
     {
       "id": "ACT-P003-PLAYER-VIEW",
-      "label": "Search, change the layout and sort the teammates (a player's read-only roster)",
+      "label": "Search and sort the teammates (a player's read-only roster)",
       "component": "src/clubhouse/screens/roster/TeamRoster.tsx#TeamRoster",
-      "handler": "setQ, changeView, setSort",
+      "handler": "setQ, setSort",
       "service": null,
       "data": [],
       "bridge": {

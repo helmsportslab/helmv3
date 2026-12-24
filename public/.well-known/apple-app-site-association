@@ -5,8 +5,15 @@
       {
         "appIDs": ["MK49MSX29G.com.helmsportslabs.golfhelm"],
         "components": [
-          { "/": "/golf/*" },
-          { "/": "/baseball/*" }
+          { "/": "/golf/signup", "exclude": true },
+          { "/": "/golf/signup/*", "exclude": true },
+          { "/": "/golf/join", "exclude": true },
+          { "/": "/golf/join/*", "exclude": true },
+          { "/": "/golf/staff/join", "exclude": true },
+          { "/": "/golf/staff/join/*", "exclude": true },
+          { "/": "/golf/demo", "exclude": true, "comment": "The live demo opens in the browser. The app never shows its door." },
+          { "/": "/golf/demo/*", "exclude": true },
+          { "/": "/golf/*" }
         ]
       }
     ]

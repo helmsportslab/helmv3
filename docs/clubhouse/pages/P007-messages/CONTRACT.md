@@ -189,6 +189,13 @@ crash stays in its section (SectionBoundary).
 | 70647 | CH-7272 | `A_COACH_IN_A_GROUP_OF_THEIR` | A coach, in a group of their own team with at least one player in a class or an exam (P-10) |
 | 70648 | CH-7273 | `A_COACH_OPENS_DETAILS_ON_A_1` | A coach opens Details on a 1:1 with a player of their team (P-10) |
 | 70649 | CH-7219 | `A_TEAM_CHATS_LAST_MESSAGE_DOESNT_LOAD` | A team chat's last message doesn't load (the read of its newest message failed; the conversations did) |
+| 70650 | CH-7032 | `SENDING_A_REPORT_FAILS` | Sending a report fails (Report message › Send) |
+| 70651 | CH-7033 | `BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS` | Blocking or unblocking someone from Messages fails |
+| 70652 | CH-7034 | `A_COACHS_REMOVE_MESSAGE_FAILS` | A coach's Remove message fails (not a coach of the team, offline, or the server refuses) |
+| 70653 | CH-7035 | `A_JUMP_TO_A_MESSAGE_FINDS_NOTHING` | A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load |
+| 70654 | CH-7220 | `A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD` | A page of older messages doesn’t load as the reader scrolls up |
+| 70655 | CH-7036 | `SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE` | Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all |
+| 70656 | CH-7037 | `A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE` | A message waits for signal and the signal returns while the person is on any page, not only Messages |
 
 ## 07 — Network / offline
 
@@ -210,7 +217,7 @@ CH-1905.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -268,6 +275,10 @@ per-person hide (held migration 20261008160000).
 | 71102 | CH-7502 | `LEAVE_A_GROUP` | Leave a group |
 | 71103 | CH-7503 | `DELETE_A_CONVERSATION` | Delete a conversation |
 | 71104 | CH-7504 | `REMOVE_A_MEMBER` | Remove a member (the group's creator, never their own row) |
+| 71105 | CH-7505 | `A_REPORT_WAS_SENT` | A report was sent |
+| 71106 | CH-7506 | `REPORT_SOMEONE_ELSES_MESSAGE` | Report someone else's message (hold › Report…, or the desktop menu) |
+| 71107 | CH-7507 | `BLOCK_SOMEONE` | Block someone (hold › Block Eli, or from the report confirmation) |
+| 71108 | CH-7508 | `A_COACH_REMOVES_SOMEONES_MESSAGE` | A coach removes someone's message (hold › Remove message) |
 
 ## 12 — State preservation
 

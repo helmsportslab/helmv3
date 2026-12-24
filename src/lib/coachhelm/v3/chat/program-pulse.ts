@@ -25,6 +25,7 @@ import type { Database } from '@/lib/types/database';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import type { CoachChatContext } from './context';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { formatDateOnlyShort } from '@/lib/golf/date-only';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
@@ -65,6 +66,9 @@ export interface ProgramPulse {
   players_with_recent_rounds: number;
   recent_window_days: number;
   active_roster: number;
+  /** Team events (not cancelled, classes left out) starting in the next seven days. Absent when the events read failed: an unread
+   *  calendar is not an empty one. */
+  upcoming_week_events?: number;
   /** When this read ran. */
   as_of: string;
   /**
@@ -214,6 +218,37 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
   const now = Date.now();
   const items: PulseItem[] = [];
 
+  // Replies are read for the events shown, not for the players: a team's replies since it began pass one page of 1,000, and the week's
+  // own fell off the end, so players who had replied were called out as not having.
+  const eventsQuery = safeRows(
+    sb
+      .from('golf_events')
+      .select('id, title, start_time, event_type, requires_rsvp, status')
+      .eq('team_id', ctx.team_id)
+      // Team events only — a player's class schedule is not the program's
+      // next two weeks (see read-tools.ts).
+      .neq('event_type', CLASS_EVENT_TYPE)
+      .gte('start_time', new Date(now).toISOString())
+      .lte('start_time', new Date(now + 14 * DAY).toISOString())
+      .order('start_time', { ascending: true })
+      .limit(30),
+  );
+  const repliesQuery = eventsQuery.then(({ rows }) => {
+    const asked = rows.filter((e) => e.status !== 'cancelled' && e.requires_rsvp).map((e) => e.id);
+    if (asked.length === 0) return { rows: [], failed: false };
+    return safeRows(
+      fetchAllRowsResult((from, to) =>
+        sb
+          .from('golf_event_attendance')
+          .select('event_id, player_id, status')
+          .in('event_id', asked)
+          .in('player_id', playerIds)
+          .order('id', { ascending: true })
+          .range(from, to),
+      ),
+    );
+  });
+
   const [completedRoundsRead, eventsRead, attendanceRead, tasksRead, focusRead, signalsRead, signalCountRead] = await Promise.all([
     safeRows(
       sb
@@ -225,26 +260,8 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
         .order('round_date', { ascending: false })
         .limit(400),
     ),
-    safeRows(
-      sb
-        .from('golf_events')
-        .select('id, title, start_time, event_type, requires_rsvp, status')
-        .eq('team_id', ctx.team_id)
-        // Team events only — a player's class schedule is not the program's
-        // next two weeks (see read-tools.ts).
-        .neq('event_type', CLASS_EVENT_TYPE)
-        .gte('start_time', new Date(now).toISOString())
-        .lte('start_time', new Date(now + 14 * DAY).toISOString())
-        .order('start_time', { ascending: true })
-        .limit(30),
-    ),
-    safeRows(
-      sb
-        .from('golf_event_attendance')
-        .select('event_id, player_id, status')
-        .in('player_id', playerIds)
-        .limit(1000),
-    ),
+    eventsQuery,
+    repliesQuery,
     safeRows(
       sb
         .from('golf_tasks')
@@ -327,13 +344,16 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
         withoutRounds.length === 1
           ? `${withoutRounds[0]!.name} has no recorded rounds`
           : `${withoutRounds.length} players have no recorded rounds`,
+      // One player is already named in the headline, so the line under it says something else.
       evidence:
-        withoutRounds.length <= 4
-          ? withoutRounds.map((p) => p.name).join(', ')
-          : `${withoutRounds
-              .slice(0, 3)
-              .map((p) => p.name)
-              .join(', ')} and ${withoutRounds.length - 3} more`,
+        withoutRounds.length === 1
+          ? 'No figures until a first round is posted.'
+          : withoutRounds.length <= 4
+            ? withoutRounds.map((p) => p.name).join(', ')
+            : `${withoutRounds
+                .slice(0, 3)
+                .map((p) => p.name)
+                .join(', ')} and ${withoutRounds.length - 3} more`,
       tone: 'attention',
       weight: 55,
       action: { label: 'Open roster', href: '/golf/dashboard/roster' },
@@ -356,7 +376,10 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
   // ── Performance movement — measured, not asserted ───────────────────────
   // Compares each player's last three recorded rounds against the three before,
   // and only speaks when the team-wide direction is consistent. A one-player
-  // swing is not "the team is declining".
+  // swing is not "the team is declining". A player whose newest round is older
+  // than the recent window has not moved lately, whatever the scores say, so
+  // they are left out, and each mover says which days it speaks of (CH-C8).
+  const movementSince = recentWindowStart(asOf);
   const byPlayer = new Map<string, { date: string; toPar: number }[]>();
   for (const r of rounds) {
     if (typeof r.score_to_par !== 'number') continue;
@@ -367,16 +390,19 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   let improved = 0;
   let declined = 0;
-  const movers: { name: string; delta: number }[] = [];
+  const movers: { name: string; delta: number; days: string }[] = [];
   for (const [pid, list] of byPlayer) {
-    if (list.length < 6) continue;
+    const newest = list[0];
+    const oldestOfThree = list[2];
+    if (list.length < 6 || !newest || !oldestOfThree) continue;
+    if (newest.date.slice(0, 10) < movementSince) continue;
     const recent = list.slice(0, 3).reduce((a, b) => a + b.toPar, 0) / 3;
     const prior = list.slice(3, 6).reduce((a, b) => a + b.toPar, 0) / 3;
     const delta = recent - prior;
     if (Math.abs(delta) < 1) continue;
     if (delta < 0) improved += 1;
     else declined += 1;
-    movers.push({ name: nameById.get(pid) ?? 'Player', delta });
+    movers.push({ name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date) });
   }
 
   if (declined >= 2 && declined > improved) {
@@ -386,7 +412,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
       headline: `${declined} players are scoring worse over their last three rounds`,
       evidence: worst
         .slice(0, 3)
-        .map((m) => `${m.name} +${m.delta.toFixed(1)} strokes`)
+        .map((m) => `${m.name} +${m.delta.toFixed(1)} strokes (${m.days})`)
         .join(' · '),
       tone: 'attention',
       weight: 80,
@@ -399,7 +425,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
       headline: `${improved} players are scoring better over their last three rounds`,
       evidence: best
         .slice(0, 3)
-        .map((m) => `${m.name} −${Math.abs(m.delta).toFixed(1)} strokes`)
+        .map((m) => `${m.name} −${Math.abs(m.delta).toFixed(1)} strokes (${m.days})`)
         .join(' · '),
       tone: 'positive',
       weight: 40,
@@ -498,6 +524,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     players_with_recent_rounds: ctx.roster.filter((p) => recentlyCovered.has(p.id)).length,
     recent_window_days: RECENT_PLAYER_WINDOW_DAYS,
     active_roster: ctx.roster.length,
+    ...(eventsRead.failed ? {} : { upcoming_week_events: events.filter((e) => e.status !== 'cancelled' && Date.parse(e.start_time) <= now + 7 * DAY).length }),
     as_of: asOf,
     ...(failed.length > 0 ? { failed } : {}),
   };
@@ -592,6 +619,12 @@ export function coverageLine(pulse: ProgramPulse): string | null {
  */
 function formatDate(iso: string): string {
   return formatDateOnlyShort(iso);
+}
+
+/** "Sep 26 to Sep 28", or the one day when both ends are the same. */
+function daySpan(from: string, to: string): string {
+  const [a, b] = [formatDate(from), formatDate(to)];
+  return a === b ? a : `${a} to ${b}`;
 }
 
 function formatDateTime(iso: string, timezone: string): string {

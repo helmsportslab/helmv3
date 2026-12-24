@@ -31,12 +31,12 @@ export interface StudioKind {
 export const STUDIO_KINDS = [
   { kind: 'figure', draws: 'One figure set large, or up to six beside each other, each with its window and sample', schema: ['block:headline', 'block:kpis', 'read:get_season'] },
   { kind: 'comparison', draws: 'Players across the same measures, the best in each marked', schema: ['block:compare', 'read:get_player_stats'] },
-  { kind: 'ranking', draws: 'Players ranked on one measure, with a bar and the sample', schema: ['block:ranking', 'read:get_team_stats'] },
+  { kind: 'ranking', draws: 'Players ranked on one measure, with a bar and the sample', schema: ['block:ranking', 'read:get_team_stats', 'read:work_out_stat'] },
   { kind: 'chart', draws: 'A chart designed for the question: players, measures, rounds or bands as bars, dots or lines, in small panels, with a reference line, what the answer is about in ink and short notes pinned to it', schema: ['block:chart'] },
   { kind: 'trend', draws: 'One measure round by round, with its reference line', schema: ['block:trend', 'block:season_compare'] },
   { kind: 'round', draws: 'A round as the scorecard shows it, hole by hole', schema: ['block:hole_strip', 'read:get_round', 'read:get_rounds'] },
   { kind: 'strokes_gained', draws: 'Strokes gained by part of the game, gain to the right and loss to the left', schema: ['block:split', 'scene:sg_anatomy', 'read:explain_change'] },
-  { kind: 'distance_profile', draws: 'Make rate or feet left by distance band, each with its attempts; where the misses go', schema: ['block:bands', 'block:putt_profile', 'block:miss_pattern', 'read:get_shots'] },
+  { kind: 'distance_profile', draws: 'Make rate or feet left by distance band, each with its attempts; where the misses go', schema: ['block:bands', 'block:putt_profile', 'block:miss_pattern', 'read:get_shots', 'read:get_distance_report'] },
   { kind: 'schedule', draws: 'Days with their events, replies in, class conflicts and trips', schema: ['read:get_schedule'] },
   { kind: 'qualifier_board', draws: 'A qualifier’s board with the cut drawn between rows', schema: ['read:get_qualifiers', 'read:get_tournaments'] },
   { kind: 'practice_plan', draws: 'A practice plan as a run sheet, and the questions asked before one is drafted', schema: ['part:data-practice-plan', 'part:data-brief', 'read:get_practice'] },
@@ -61,9 +61,11 @@ export function studioKindOf(schemaKind: string): StudioKindName | null {
  * Parts that carry no component of their own: the work line, the turn's bookkeeping, a failed turn's sentence, a player's
  * allowance running out, a draft while the model is still writing it (it is gone once the card it becomes exists), and
  * the questions offered under an answer. They are the shell's. `data-turn-measure` (how the turn went) and `data-ask-source` (the
- * question came from a chip) are stored for the usage report and never sent or drawn.
+ * question came from a chip) are stored for the usage report and never sent or drawn; nor are `data-turn-retry` and
+ * `data-turn-stop`, by which one request tells another that a question is being asked again, or that its answer is to stop; nor is
+ * `data-turn-left-out`, the players a turn sent nothing about, or `data-turn-words-from`, whose messages it read.
  */
-export const SHELL_PARTS = ['data-progress', 'data-turn-meta', 'data-turn-incomplete', 'data-allowance', 'data-draft', 'data-suggestions', 'data-turn-measure', 'data-ask-source'] as const;
+export const SHELL_PARTS = ['data-progress', 'data-turn-meta', 'data-turn-incomplete', 'data-allowance', 'data-draft', 'data-suggestions', 'data-turn-measure', 'data-ask-source', 'data-turn-retry', 'data-turn-stop', 'data-turn-left-out', 'data-turn-words-from'] as const;
 /** Parts that only hold other kinds: a composition is drawn block by block (`block:*`), a visual artifact as its scene (`scene:*`). */
 export const CONTAINER_PARTS = ['data-visual-composition', 'data-visual-artifact'] as const;
 

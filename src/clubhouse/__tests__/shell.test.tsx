@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 /** Shell: every numbered state in docs/clubhouse/catalog/shell.md, found by its number. */
 
@@ -60,6 +60,10 @@ import { Modal } from '../ui/Modal';
 import './dialog-polyfill';
 import type { GolfUserData } from '@/contexts/golf-user-context';
 import { cssValue } from '@/test/css-value';
+import { bellCards } from '../shell/BellPane';
+
+// The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(() => bellCards.load());
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 /** Opens the phone's section menu with the top bar's menu button, as a tap does (docs/clubhouse/section-menu). */
@@ -120,6 +124,11 @@ async function openAll(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /Notifications/ }));
   await user.click(await screen.findByRole('radio', { name: 'All' }));
 }
+/** Mark all read waits behind its Undo: closing the notice lets it go now, as its ten seconds would. */
+async function markAllAndLetGo(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+  await user.click(await screen.findByRole('button', { name: 'Dismiss notification' }));
+}
 const unreadRows = () => document.querySelectorAll('.ch-bb__row[data-unread]');
 
 describe('Shell · bell', () => {
@@ -135,7 +144,7 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
     await openAll(user);
-    await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await markAllAndLetGo(user);
     await expectCode('CH-1001', /mark your notifications read/);
   });
 
@@ -145,7 +154,7 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
     await openAll(user);
-    await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await markAllAndLetGo(user);
     await expectCode('CH-1001');
     expect(code('CH-1001')!.closest('[role="alert"]')).not.toBeNull();
     expect(document.querySelector('.ch-toasts')!.getAttribute('aria-live')).toBeNull();
@@ -268,7 +277,10 @@ describe('Shell · bell', () => {
       expect(sheet.classList.contains('ch-popover')).toBe(false);
       expect(sheet.classList.contains('ch-bst')).toBe(true);
       await within(sheet).findByText('Ava in Varsity team');
-      await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
+      // Focus goes in on frames, not at once: the card's headline a frame after it shows (BellFocus), the sheet a frame
+      // after it starts moving (only if focus is not in yet). Wait for where it settles, the headline, before moving it.
+      await waitFor(() => expect(document.activeElement).toBe(sheet.querySelector('.ch-bf-card__hl')));
+      expect(sheet.contains(document.activeElement)).toBe(true);
       const focusables = sheet.querySelectorAll<HTMLElement>('button:not(:disabled)');
       focusables[focusables.length - 1]!.focus();
       await user.tab();
@@ -381,20 +393,21 @@ describe('Shell · network', () => {
     expect(code('CH-1901')).toBeNull();
     setOnline(false);
     act(() => void window.dispatchEvent(new Event('offline')));
-    await expectCode('CH-1901', /You’re offline/);
+    await expectCode('CH-1901', /^Offline · as of \d{1,2}:\d{2} [AP]M$/);
     expect(hapticSpy).not.toHaveBeenCalled();
     setOnline(true);
     act(() => void window.dispatchEvent(new Event('online')));
     await waitFor(() => expect(code('CH-1901')).toBeNull());
   });
 
-  it('CH-1901 the banner promises only what works offline (reading and round scoring), and counts what is held on the device', async () => {
+  it('CH-1901 the words promise only what works offline (reading and round scoring), and count what is held on the device', async () => {
     useOfflineSyncStore.setState({ pendingCount: { rounds: 0, holes: 0, shots: 0, total: 0 } });
     wrap(<OfflineBanner />);
     setOnline(false);
     act(() => void window.dispatchEvent(new Event('offline')));
-    await expectCode('CH-1901', /You can keep reading and keep scoring a round; other changes need a connection\./);
-    expect(code('CH-1901')!.textContent).not.toMatch(/changes will wait/);
+    // Read out as the connection drops, and shown on a tap on the line.
+    await waitFor(() => expect(document.querySelector('[role="status"]')!.textContent).toMatch(/You can keep reading and keep scoring a round; other changes need a connection\./));
+    expect(document.querySelector('[role="status"]')!.textContent).not.toMatch(/changes will wait/);
     expect(document.querySelector('[data-ch-offline-pending]')).toBeNull();
     act(() => useOfflineSyncStore.setState({ pendingCount: { rounds: 1, holes: 0, shots: 2, total: 3 } }));
     await waitFor(() => expect(code('CH-1901')!.textContent).toMatch(/3 changes saved on this device will sync when you reconnect\./));
@@ -466,7 +479,7 @@ describe('Shell · sidebar data', () => {
   });
 
   it("a coach's Team Hub badge counts overdue tasks that still have open work; a failed read hides it and is logged; a player's shell never reads it", async () => {
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { count: 3 } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { count: 3 } };
     expect((await loadClubhouseShell('t1', null, 'c1')).overdueTasks).toBe(3);
     expect((await loadClubhouseShell('t1', 'p1', null)).overdueTasks).toBeUndefined();
     const hub = CH_NAV_COACH.find((i) => i.id === 'hub')!;
@@ -475,7 +488,7 @@ describe('Shell · sidebar data', () => {
     expect(screen.getByRole('link', { name: /Team Hub/ }).querySelector('.ch-navitem__count')!.textContent).toMatch(/^3/);
     expect(badgeCount(hub, { messages: 0, announcements: 0, tasks: 0, travel: 0 }, { ...shell, overdueTasks: 0 })).toBeNull();
     logServer.mockClear();
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { error: { message: 'boom' } } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { error: { message: 'boom' } } };
     const failed = await loadClubhouseShell('t1', null, 'c1');
     expect(failed.overdueTasks).toBeNull();
     expect(logServer).toHaveBeenCalledWith('shell', 'overdueTasks', expect.anything(), 'tasks');
@@ -595,7 +608,7 @@ describe('Shell · navigation and accessibility', () => {
   });
 
   it("a coach's gear on CoachHelm and Team Hub opens that page's Settings section; elsewhere, and for a player, plain Settings", () => {
-    const gear = () => screen.getByTitle(/settings$/i);
+    const gear = () => document.querySelector<HTMLAnchorElement>('[data-ctl="CTL-P001-041"]')!;
     const show = (pathname: string, role: 'coach' | 'player') =>
       wrap(
         <ClubhouseMarker role={role}>
@@ -1044,6 +1057,7 @@ describe('Shell · phone chrome', () => {
     const user = userEvent.setup();
     routerSpy.back.mockClear();
     routerSpy.push.mockClear();
+    routerSpy.replace.mockClear();
     const { unmount } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/recruiting" forceRebuilt>
         <p aria-busy="true">Loading</p>
@@ -1060,7 +1074,10 @@ describe('Shell · phone chrome', () => {
     );
     expect(code('CH-1402')!.querySelector('.ch-pbar__title')!.textContent).toBe('Selections');
     await user.click(within(code('CH-1402') as HTMLElement).getByRole('button', { name: 'Back to Qualifier' }));
-    expect(routerSpy.push).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
+    // One Back (qualifiers-25): the qualifier wasn't the page before, so it opens in this page's place, not as one more.
+    expect(routerSpy.replace).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
+    expect(routerSpy.push).not.toHaveBeenCalled();
+    expect(routerSpy.back).not.toHaveBeenCalled();
   });
 
   it('CH-1402 Settings is a section root (its plain title, the menu button beside it); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
@@ -1285,7 +1302,12 @@ describe('Shell · demo pricing nudge', () => {
       </ClubhouseFrame>,
     );
     expect(window.sessionStorage.getItem(TOUR)).toBe('1');
+    // CH-1915: the welcome comes first, and nothing done in it counts towards the nudge.
+    expect(screen.getByRole('dialog', { name: `Welcome to ${coach.teamName}` })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /See who’s losing shots/ }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Look around on my own' }));
     tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBe('1');
   });
@@ -1293,6 +1315,8 @@ describe('Shell · demo pricing nudge', () => {
 
 describe('Shell · phone back', () => {
   it('CH-1906 the back gesture pops the top pushed screen; closing from the UI takes its entry back off', async () => {
+    // A pop up an earlier test closed left a forward step, which the next push replaces: start from the end of the history.
+    window.history.pushState(null, '');
     const start = window.history.length;
     let setDepth: (n: number) => void = () => {};
     function Stack() {
@@ -1449,6 +1473,8 @@ describe('Shell · behaviour contracts (P001)', () => {
     await screen.findByText('Ava in Varsity team');
     expect(unreadRows()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Mark all read' }));
+    expect(unreadRows()).toHaveLength(0);
+    await user.click(await screen.findByRole('button', { name: 'Dismiss notification' }));
     expect(unreadRows()).toHaveLength(0);
     await act(async () => fail({ success: false, error: 'nope' }));
     await expectCode('CH-1001');

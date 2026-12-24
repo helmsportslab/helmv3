@@ -14,21 +14,24 @@
  * No admin client in this file. A read that fails throws `CardReadError`: a card built on a read that did not happen
  * would be a guess, so there is no card.
  */
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { checkGoalTarget, GOAL_RULE_MESSAGES, PRE_START_BASELINE_DAYS, preStartBaseline } from '@/lib/coachhelm/v3/goals/goal-rules';
 import { loadPlayerWindowRounds } from '@/lib/coachhelm/v3/goals/window-metric';
 import { getMetricRenderConfig } from '@/lib/coachhelm/v3/standing/metric-config';
+import { goalNoticeName } from '@/lib/coachhelm/v3/notifications/goal-name';
 import { practiceTables } from '@/lib/golf/practice-db';
+import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { tourTable } from '@/lib/golf/tournaments-tables';
 import { generatePushPayload } from '@/lib/notifications/push';
 import { formatCalendarDay } from '@/lib/utils/calendar-day';
-import { diffVersions, parsePlanBody, parseVersionBody, pathFor, validatePlan, type PlanBodyV2 } from '../practice-plan/model';
+import { diffVersions, parsePlanBody, pathFor, republishLine, validatePlan, type PlanBodyV2 } from '../practice-plan/model';
 import { askTables } from './ask-db';
 import type { ActionProposal } from './action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo } from './card-types';
-import { CoachContextError, requireRosterPlayer, type CoachChatContext } from './context';
+import { CoachContextError, requireReadablePlayer, requireRosterPlayer, type CoachChatContext } from './context';
 
 type Sb = SupabaseClient<Database>;
 
@@ -138,7 +141,7 @@ export function qualifierDelivery(name: string, startDate: string): CardDelivery
 export const goalTitleOf = (label: string, days: number): string => `${label}, ${days}-day goal`;
 /** A coach-assigned goal (`notifyCoachAssignedGoal`, v3/notifications/notify.ts). */
 export function goalDelivery(goalTitle: string): CardDelivery {
-  return { channels: ['in_app', 'push'], title: 'New goal from your coach', body: goalTitle, note: SETTINGS_NOTE };
+  return { channels: ['in_app', 'push'], title: 'New goal from your coach', body: goalNoticeName(goalTitle), note: SETTINGS_NOTE };
 }
 
 /** A proposed focus area (`notifyDevPlanAssigned`, lib/notifications/index.ts). `coachName` is the coach's own name on file, or "Your Coach". */
@@ -298,7 +301,7 @@ export interface SeenRound {
 
 /** The round the note goes on, only if it is that roster player's own. */
 export async function seenRound(sb: Sb, ctx: CoachChatContext, roundId: string, playerId: string): Promise<SeenRound> {
-  const player = requireRosterPlayer(ctx, playerId);
+  const player = requireReadablePlayer(ctx, playerId);
   const { data, error } = await sb.from('golf_rounds').select('id, player_id, course_name, round_date, total_score').eq('id', roundId).maybeSingle();
   if (error) throw new CardReadError('That round could not be read just now, so nothing was prepared. Try again in a moment.');
   if (!data || data.player_id !== player.id) throw new CoachContextError(`That round is not one of ${player.name}’s. Find it with the rounds reader first.`, 403);
@@ -328,7 +331,8 @@ export interface SeenGoalBase {
  * The baseline `createGoal` will measure (the same two functions, the same window), read with the coach's own client.
  * A target on the wrong side of it is refused here with the action's own sentence, before a card exists.
  */
-export async function seenGoalBase(sb: Sb, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+export async function seenGoalBase(sb: Sb, ctx: CoachChatContext, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+  requireReadablePlayer(ctx, playerId);
   const cfg = getMetricRenderConfig(metricId);
   const direction = cfg?.direction ?? 'higher_better';
   const startedAt = new Date().toISOString();
@@ -387,8 +391,11 @@ export async function seenPublish(sb: Sb, ctx: CoachChatContext, planId: string,
   if (!row || row.team_id !== ctx.team_id) throw new CoachContextError('That plan is not one of your team’s. Ask the coach to press Publish on the plan.', 403);
   const body = parsePlanBody(row.body);
   if (!body) throw new CardReadError('This plan was saved in a newer form, so it cannot be published from here.');
-  const { data: event, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
+  const { data: eventRow, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
   if (eventError) throw new CardReadError('The plan’s practice could not be read just now, so nothing was prepared. Try again in a moment.');
+  // O-2: the plan's own time when it has one: the check and the notices use the time players are given.
+  const own = eventRow && row.event_id ? (await readPlanWindows(sb, [row.event_id])).byEvent.get(row.event_id) : undefined;
+  const event = eventRow ? { ...eventRow, ...planTimeOf(eventRow, own) } : null;
   const zone = ctx.timezone;
   const eventStart = event ? new Date(event.start_time) : new Date();
   const check = validatePlan(body, { eventStart, eventEnd: event?.end_time ? new Date(event.end_time) : undefined, zone });
@@ -429,12 +436,13 @@ export async function seenPublish(sb: Sb, ctx: CoachChatContext, planId: string,
     people = [...reached(players).map((p) => ({ ...p, body: firstStopLine(body, p.id, eventStart, time) })), ...coaches.map((c) => ({ ...c, body: firstStopLine(body, null, eventStart, time) }))];
   } else {
     noticeTitle = `${word}’s plan changed`;
-    const { data: live, error: liveError } = await db.from('golf_practice_plan_versions').select('body').eq('plan_id', row.id).eq('version', row.published_version).maybeSingle();
-    const prev = liveError ? null : parseVersionBody((live as { body?: unknown } | null)?.body);
+    const { body: prev } = await readLiveVersion(db, row.id, row.published_version as number, body);
     const diff = prev ? diffVersions(prev, body, eventStart, zone) : null;
-    const line = diff?.changes[0]?.line ?? 'Open the plan to see what changed';
-    // A republish that changes wording only tells nobody (`notified = !changes?.wordingOnly`).
-    people = diff?.wordingOnly ? [] : [...reached(players), ...coaches].map((p) => ({ ...p, body: line }));
+    // As the publish does it: each player their own change, a player whose plan is the same nothing, a coach a count.
+    people = [...reached(players), ...coaches].flatMap((p) => {
+      const line = diff ? republishLine(diff, p.role === 'player' ? p.id : null) : 'Open the plan to see what changed';
+      return line ? [{ ...p, body: line }] : [];
+    });
   }
   const title = row.title?.trim() || 'Practice plan';
   return {

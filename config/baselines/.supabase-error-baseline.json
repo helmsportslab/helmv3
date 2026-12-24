@@ -1,17 +1,17 @@
 {
-  "total": 908,
+  "total": 879,
   "byArea": {
-    "app/golf/actions": 306,
+    "app/golf/actions": 292,
     "app/baseball/actions": 216,
     "lib/baseball/read-models": 62,
     "lib/admin/data": 43,
     "app/baseball/(dashboard)": 29,
-    "app/api/cron": 20,
-    "lib/coachhelm/v3": 20,
+    "lib/coachhelm/v3": 21,
+    "app/api/cron": 16,
     "lib/baseball/coachhelm": 15,
     "test/coachhelm/v3": 12,
-    "app/golf/admin": 9,
     "lib/coachhelm/core": 9,
-    "app/actions/messages.ts": 8
+    "app/baseball/(public)": 8,
+    "lib/baseball/resolve-team.ts": 8
   }
 }

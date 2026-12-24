@@ -24,9 +24,12 @@
  * exactly the bug above.
  */
 
-/** argv for a read-only JSON `db query` against the linked project (v3: `--remote`; `--read-only` needs no confirmation). */
-export function linkedQueryArgs(sql) {
-  return ['db', 'query', '--read-only', '--agent', 'no', '--output-format', 'json', sql, '--remote'];
+/**
+ * argv for a read-only JSON `db query` (v3: `--remote`; `--read-only` needs no confirmation). The linked project, or
+ * the one `ref` names, so a script that reads both databases never depends on which one a checkout is linked to.
+ */
+export function linkedQueryArgs(sql, ref) {
+  return ['db', 'query', '--read-only', '--agent', 'no', '--output-format', 'json', sql, ref ? `--remote=${ref}` : '--remote'];
 }
 
 /** Rows from the CLI's JSON output; throws on any shape it does not recognise. */

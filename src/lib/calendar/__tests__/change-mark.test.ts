@@ -38,8 +38,8 @@ describe('single event copy', () => {
   // [name, after, title, panel line 1, badge, kind]
   const rows: Array<[string, Partial<ChangeSnapshot>, string, string, string, string]> = [
     ['time', { start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' }, 'Practice moved to 4:00 PM (was 3:00 PM)', 'Moved from 3:00 PM', 'Moved', 'time'],
-    ['day, same clock time', { start_time: '2026-04-16T19:00:00Z', end_time: '2026-04-16T21:00:00Z' }, 'Practice moved to Thu at 3:00 PM (was tomorrow)', 'Moved from Wed 15 April', 'Moved', 'day'],
-    ['day and time', { start_time: '2026-04-16T20:00:00Z', end_time: '2026-04-16T22:00:00Z' }, 'Practice moved to Thu at 4:00 PM (was tomorrow at 3:00 PM)', 'Moved from Wed 15 April at 3:00 PM', 'Moved', 'day'],
+    ['day, same clock time', { start_time: '2026-04-16T19:00:00Z', end_time: '2026-04-16T21:00:00Z' }, 'Practice moved to Thu at 3:00 PM (was tomorrow)', 'Moved from Wed, April 15', 'Moved', 'day'],
+    ['day and time', { start_time: '2026-04-16T20:00:00Z', end_time: '2026-04-16T22:00:00Z' }, 'Practice moved to Thu at 4:00 PM (was tomorrow at 3:00 PM)', 'Moved from Wed, April 15 at 3:00 PM', 'Moved', 'day'],
     ['end only', { end_time: '2026-04-15T22:30:00Z' }, 'Practice now ends at 6:30 PM (was 5:00 PM)', 'Now ends at 6:30 PM, was 5:00 PM', 'New time', 'retime'],
     ['retime', { start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:30:00Z' }, 'Practice is now 4:00 to 6:30 PM (was 3:00 to 5:00 PM)', 'Now 4:00 to 6:30 PM, was 3:00 to 5:00 PM', 'New time', 'retime'],
     ['place', { location: 'Finley range' }, 'Practice moved to Finley range (was Lonnie Poole)', 'Now at Finley range, was Lonnie Poole', 'Moved', 'place'],
@@ -85,24 +85,24 @@ describe('single event copy', () => {
       { all_day: true, start_time: '2026-05-16T00:00:00Z', end_time: '2026-05-16T00:00:00Z', title: 'Pinehurst Invitational' },
       { before: { all_day: true, start_time: '2026-05-15T00:00:00Z', end_time: '2026-05-15T00:00:00Z', title: 'Pinehurst Invitational' } },
     );
-    expect(c.title).toBe('Pinehurst Invitational moved to Sat 16 May (was Fri 15 May)');
+    expect(c.title).toBe('Pinehurst Invitational moved to Sat, May 16 (was Fri, May 15)');
     expect(c.was.time).toBe('Fri');
     expect(copy({ all_day: true, start_time: '2026-04-18T00:00:00Z', end_time: '2026-04-18T00:00:00Z' }, { before: { all_day: true, start_time: '2026-04-17T00:00:00Z', end_time: '2026-04-17T00:00:00Z' } }).title).toBe('Practice moved to Sat (was Fri)');
   });
 
   it('context lines', () => {
-    expect(copy({ start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' }).body).toBe('Wed 15 April · 4:00 to 6:00 PM · Lonnie Poole');
-    expect(copy({ start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z', location: 'Finley range' }).body).toBe('Was 3:00 PM at Lonnie Poole · Wed 15 April');
-    expect(copy({ title: 'Short game', start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' }).body).toBe('Was Practice, 3:00 PM · Wed 15 April');
-    expect(copy({ cancelled: true }).body).toBe('Wed 15 April · 3:00 to 5:00 PM · Lonnie Poole');
+    expect(copy({ start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' }).body).toBe('Wed, April 15 · 4:00 to 6:00 PM · Lonnie Poole');
+    expect(copy({ start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z', location: 'Finley range' }).body).toBe('Was 3:00 PM at Lonnie Poole · Wed, April 15');
+    expect(copy({ title: 'Short game', start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' }).body).toBe('Was Practice, 3:00 PM · Wed, April 15');
+    expect(copy({ cancelled: true }).body).toBe('Wed, April 15 · 3:00 to 5:00 PM · Lonnie Poole');
     expect(copy({ cancelled: true }, { reason: 'Course closed for aeration' }).body).toBe('Course closed for aeration');
-    expect(copy({ location: null }).body).toBe('Wed 15 April · 3:00 to 5:00 PM');
+    expect(copy({ location: null }).body).toBe('Wed, April 15 · 3:00 to 5:00 PM');
   });
 
   it('writes a range across noon with both halves', () => {
     const c = copy({ start_time: '2026-04-15T15:00:00Z', end_time: '2026-04-15T17:00:00Z' });
     expect(c.title).toBe('Practice moved to 11:00 AM (was 3:00 PM)');
-    expect(c.body).toBe('Wed 15 April · 11:00 AM to 1:00 PM · Lonnie Poole');
+    expect(c.body).toBe('Wed, April 15 · 11:00 AM to 1:00 PM · Lonnie Poole');
   });
 
   it('truncates a long title at 40 characters and a long place at 28', () => {
@@ -116,7 +116,7 @@ describe('single event copy', () => {
     const c = copy({ start_time: '2026-04-16T20:00:00Z', end_time: '2026-04-16T22:00:00Z', location: 'Finley range', title: 'Short game' });
     expect(c.panelRows).toEqual([
       { label: 'Time', now: '4:00 to 6:00 PM', was: '3:00 to 5:00 PM' },
-      { label: 'Day', now: 'Thu 16 April', was: 'Wed 15 April' },
+      { label: 'Day', now: 'Thu, April 16', was: 'Wed, April 15' },
       { label: 'Place', now: 'Finley range', was: 'Lonnie Poole' },
       { label: 'Name', now: 'Short game', was: 'Practice' },
     ]);
@@ -128,14 +128,14 @@ describe('single event copy', () => {
     expect(copy({ start_time: '2026-04-16T19:00:00Z', end_time: '2026-04-16T21:00:00Z' }).was).toEqual({ time: 'Wed 3:00 PM' });
     expect(copy({ location: 'Finley range' }).was).toEqual({ place: 'Lonnie Poole' });
     expect(copy({ title: 'Short game' }).was).toEqual({ title: 'Practice' });
-    expect(copy({ start_time: '2026-04-29T19:00:00Z', end_time: '2026-04-29T21:00:00Z' }).was).toEqual({ time: 'Wed 15 April 3:00 PM' });
+    expect(copy({ start_time: '2026-04-29T19:00:00Z', end_time: '2026-04-29T21:00:00Z' }).was).toEqual({ time: 'Wed, April 15 3:00 PM' });
     expect(copy({ cancelled: true }).was).toEqual({});
   });
 
   it('the live region and the feed line', () => {
     const c = copy({ start_time: '2026-04-15T20:00:00Z', end_time: '2026-04-15T22:00:00Z' });
     expect(c.liveText).toBe('Practice moved to 4:00 PM. It was 3:00 PM.');
-    expect(c.feedLine).toBe('Moved from 3:00 PM by Coach Reyes on Tue 14 April.');
+    expect(c.feedLine).toBe('Moved from 3:00 PM by Coach Reyes on Tue, April 14.');
     expect(copy({ cancelled: true }).liveText).toBe('Practice tomorrow at 3:00 PM is cancelled.');
   });
 
@@ -168,7 +168,7 @@ describe('who and when (panel line 2)', () => {
     const at = (iso: string) => composeChangeCopy({ items: [{ before: base, after: { ...base, location: 'X' } }], timeZone: TZ, nowIso: NOW, byNames: ['Maya Reyes'], at: iso }).panelLine2;
     expect(at('2026-04-13T01:14:00Z')).toBe('By Coach Reyes · Yesterday 9:14 PM'.replace('Yesterday', 'Sun'));
     expect(at('2026-04-13T21:14:00Z')).toBe('By Coach Reyes · Yesterday 5:14 PM');
-    expect(at('2026-03-30T21:14:00Z')).toBe('By Coach Reyes · 30 March 5:14 PM');
+    expect(at('2026-03-30T21:14:00Z')).toBe('By Coach Reyes · March 30, 5:14 PM');
   });
   it('writes a coach as Coach {Last}, never Coach Coach', () => {
     expect(coachLabel('Maya Reyes')).toBe('Coach Reyes');
@@ -188,7 +188,7 @@ describe('a series edited together', () => {
   it('the same new time', () => {
     const c = series(items({}, (d) => ({ start_time: `${d}T20:00:00Z`, end_time: `${d}T22:00:00Z` })));
     expect(c.title).toBe('Practice: 3 dates moved to 4:00 PM (was 3:00 PM)');
-    expect(c.body).toBe('From Tue 21 April to Tue 28 April · Lonnie Poole');
+    expect(c.body).toBe('From Tue, April 21 to Tue, April 28 · Lonnie Poole');
   });
   it('the same shift from different times', () => {
     const its = items({}, (d) => ({ start_time: `${d}T20:00:00Z`, end_time: `${d}T22:00:00Z` }));
@@ -208,7 +208,7 @@ describe('a series edited together', () => {
     expect(series(items({}, () => ({ cancelled: true }))).title).toBe('Practice: 3 dates cancelled');
     const other = series(items({}, () => ({ event_type: 'meeting' })));
     expect(other.title).toBe('Practice: 3 dates changed');
-    expect(other.body).toBe('From Tue 21 April to Tue 28 April · Open Calendar for the new times');
+    expect(other.body).toBe('From Tue, April 21 to Tue, April 28 · Open Calendar for the new times');
   });
 });
 

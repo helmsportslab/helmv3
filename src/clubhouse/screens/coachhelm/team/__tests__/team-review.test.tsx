@@ -12,9 +12,22 @@ const ready = PREVIEW_TRACK_RECORD as Extract<typeof PREVIEW_TRACK_RECORD, { sta
 describe('the track record headline', () => {
   it('counts every rechecked read, not only the levels with enough to draw a bar', () => {
     render(<RecordCard part={{ status: 'ok', value: ready }} />);
-    expect(screen.getByText(`${ready.held} of ${ready.rechecked}`)).toBeTruthy();
+    expect(screen.getByText('38 of 42')).toBeTruthy();
     const drawn = ready.rungs.reduce((n, g) => n + (g.bar?.of ?? 0), 0);
-    expect(ready.rechecked).toBeGreaterThan(drawn);
+    expect(42).toBeGreaterThan(drawn);
+  });
+
+  it('CH-C62: the three answers stand beside it, so a player who got better is not a miss', () => {
+    render(<RecordCard part={{ status: 'ok', value: ready }} />);
+    expect(screen.getByText('reads were not wrong when re-checked')).toBeTruthy();
+    expect(screen.getByText('30 still true, 8 got better, 4 were wrong')).toBeTruthy();
+  });
+
+  it('CH-C61: after one check it says how far along it is, and gives no score', () => {
+    const early = { ...ready, score: null, progress: '1 of the 10 checks needed so far', rungs: ready.rungs.map((g) => ({ ...g, bar: null })) };
+    render(<RecordCard part={{ status: 'ok', value: early }} />);
+    expect(screen.getByText('1 of the 10 checks needed so far')).toBeTruthy();
+    expect(document.querySelector('.rec .big b')).toBeNull();
   });
 });
 

@@ -266,6 +266,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'getPlayerEventRSVP',
         'getEventRSVP',
       ],
+      'src/app/golf/actions/new-player-events.ts': ['newPlayerEvents', 'addPlayerToComingEvents'],
       'src/app/golf/actions/calendar-blocked-time.ts': [
         'addCoachBlockedTime',
         'deleteCoachBlockedTime',
@@ -352,6 +353,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
     actions: {
       'src/app/golf/actions/message-attachments.ts': 'ALL',
       'src/app/golf/actions/message-mute.ts': 'ALL',
+      'src/app/golf/actions/message-safety.ts': 'ALL',
       'src/app/actions/messages.ts': [
         'sendGolfMessage',
         'createGolfConversation',
@@ -466,6 +468,8 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'acceptJoinRequest',
         'rejectJoinRequest',
         'cancelJoinRequest',
+        'leaveGolfTeam',
+        'haveILeftGolfTeam',
         'getPlayerJoinRequests',
         'addSecondTeam',
       ],
@@ -642,6 +646,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
       'src/app/golf/actions/admin-tracer-data.ts': 'ALL',
       'src/app/golf/actions/admin/rollup-c.ts': 'ALL',
       'src/app/admin/actions/triage.ts': 'ALL',
+      'src/app/admin/actions/content-reports.ts': 'ALL',
     },
     primaryTable: 'admin_events',
     heartbeatTable: 'admin_events',

@@ -3,6 +3,9 @@ import { requireCronAuth } from '@/lib/cron/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { recordJobRun } from '@/lib/admin/job-log';
+import type { WaitingKind } from '@/lib/crm/activity-model';
+import { loadWaiting } from '@/lib/crm/load-activity';
+import { describeError } from '@/lib/utils/describe-error';
 import { fetchSentryIssues } from '@/lib/admin/sentry-api';
 import { fetchTriageQueue, groupAppErrorEvents, type AppTriageEventRow } from '@/lib/admin/data/triage';
 import { buildDigestEmail, type DigestData } from '@/lib/admin/digest/build-digest';
@@ -97,9 +100,7 @@ export async function GET(req: NextRequest) {
       regressed,
       triage,
       demoNew,
-      demoPending,
-      coachReplies,
-      demoWaiting,
+      crmWaiting,
       tasksDue,
     ] = await Promise.all([
         admin
@@ -124,33 +125,12 @@ export async function GET(req: NextRequest) {
         fetchSentryIssues({ query: 'is:regressed', limit: 25 }),
         fetchTriageQueue(),
         admin.from('demo_requests').select('id', { count: 'exact', head: true }).gte('created_at', ago24h),
-        // "Awaiting reply" must match the CRM's own definition of a new lead —
-        // demo-request-status.ts's isNewRequest() is `!status || status ===
-        // 'pending'`. An .eq('status','pending') here silently dropped every
-        // row inserted with a NULL status, i.e. the newest leads, which is the
-        // exact set the digest exists to surface.
-        admin
-          .from('demo_requests')
-          .select('id', { count: 'exact', head: true })
-          .or('status.is.null,status.eq.pending'),
-        // Inbound coach email. crm_replies is populated by the
-        // ingest-gmail-replies cron every 30 minutes, so this is "what coaches
-        // sent" without this route needing Gmail credentials of its own. The
-        // count is every unread reply; the rows are the five most recent.
-        admin
-          .from('crm_replies')
-          .select('from_address, subject, received_at', { count: 'exact' })
-          .eq('is_read', false)
-          .order('received_at', { ascending: false })
-          .limit(5),
-        // The specific leads still waiting, oldest first — same predicate as
-        // the count above so the list can never contradict the number.
-        admin
-          .from('demo_requests')
-          .select('name, organization, email, created_at')
-          .or('status.is.null,status.eq.pending')
-          .order('created_at', { ascending: true })
-          .limit(5),
+        // The people the CRM's Inbox lists, by its own rule, so this email and
+        // that screen agree. Null when it could not be read.
+        loadWaiting(admin).catch(async (error: unknown) => {
+          await logServerError(`admin-digest could not read who is waiting: ${describeError(error)}`, { action: 'cron.admin-digest', source: 'cron' });
+          return null;
+        }),
         // CRM follow-ups due inside the next 24h, plus anything already past
         // due. Undated tasks are excluded: without a due date there is nothing
         // to say it belongs in *this* morning's briefing.
@@ -175,46 +155,32 @@ export async function GET(req: NextRequest) {
     for (const row of (jobRows.data ?? []) as Array<{ job_type: string; status: string; started_at: string }>) {
       if (!latestByJob.has(row.job_type)) latestByJob.set(row.job_type, row);
     }
-    const demoPendingCount = demoPending.count ?? 0;
+    const waitingFor = (kind: WaitingKind) => (crmWaiting ?? []).filter((w) => w.kind === kind);
+    const demoWaiting = waitingFor('request');
+    const repliesWaiting = waitingFor('reply');
 
     /**
-     * Inbound coach mail. `null` on a failed read, never `{unread: 0}` — a
-     * zero here would tell the owner no coach wrote in, which is a claim we
+     * Inbound coach mail. `null` on a failed read, never `{unanswered: 0}` — a
+     * zero here would tell the owner no coach is waiting, which is a claim we
      * cannot make when the query itself failed.
      */
-    const coachMail: DigestData['coachMail'] = coachReplies.error
+    const coachMail: DigestData['coachMail'] = crmWaiting === null
       ? null
       : {
-          unread: coachReplies.count ?? 0,
-          recent: (
-            (coachReplies.data ?? []) as Array<{
-              from_address: string | null;
-              subject: string | null;
-              received_at: string | null;
-            }>
-          ).map((r) => ({
-            from: r.from_address ?? 'unknown sender',
+          unanswered: repliesWaiting.length,
+          recent: repliesWaiting.slice(0, 5).map((r) => ({
+            from: r.name ?? r.email,
             subject: r.subject ?? '(no subject)',
-            ageHours: r.received_at
-              ? Math.max(0, (now.getTime() - new Date(r.received_at).getTime()) / 3_600_000)
-              : 0,
+            ageHours: Math.max(0, (now.getTime() - Date.parse(r.at)) / 3_600_000),
           })),
         };
 
-    const waiting = (
-      (demoWaiting.data ?? []) as Array<{
-        name: string | null;
-        organization: string | null;
-        email: string | null;
-        created_at: string | null;
-      }>
-    ).map((r) => ({
+    // Oldest first: the longest wait is the one to open first.
+    const waiting = demoWaiting.slice(-5).reverse().map((r) => ({
       name: r.name,
-      organization: r.organization,
-      email: r.email ?? 'unknown',
-      waitingDays: r.created_at
-        ? Math.max(0, Math.round((now.getTime() - new Date(r.created_at).getTime()) / 86400_000))
-        : 0,
+      organization: r.school,
+      email: r.email,
+      waitingDays: Math.max(0, Math.round((now.getTime() - Date.parse(r.at)) / 86400_000)),
     }));
 
     const openTasks = ((tasksDue.data ?? []) as Array<{ title: string | null; due_at: string | null }>).map((r) => {
@@ -233,13 +199,14 @@ export async function GET(req: NextRequest) {
       // were already-repaired code sitting in an undeployed `main`.
       ...(deploy.red ? [deploy.red] : []),
       // A lead awaiting reply is the most actionable item in the whole digest —
-      // it stays red until someone moves it out of 'pending' in the CRM.
-      ...(demoPendingCount > 0
-        ? [`${demoPendingCount} demo request${demoPendingCount === 1 ? '' : 's'} awaiting reply`]
+      // it stays red until a personal answer is on record in the CRM.
+      ...(crmWaiting === null ? ['Could not check who is waiting in the CRM'] : []),
+      ...(demoWaiting.length > 0
+        ? [`${demoWaiting.length} demo request${demoWaiting.length === 1 ? '' : 's'} awaiting reply`]
         : []),
       // A coach who wrote in and got no answer is a person waiting on a person.
-      ...(coachMail && coachMail.unread > 0
-        ? [`${coachMail.unread} unread coach repl${coachMail.unread === 1 ? 'y' : 'ies'} in the CRM inbox`]
+      ...(coachMail && coachMail.unanswered > 0
+        ? [`${coachMail.unanswered} unanswered coach repl${coachMail.unanswered === 1 ? 'y' : 'ies'} in the CRM inbox`]
         : []),
       ...(() => {
         const overdue = openTasks.filter((t) => t.overdue).length;
@@ -278,7 +245,7 @@ export async function GET(req: NextRequest) {
         regressed: regressed.status === 'ok' ? (regressed.data?.length ?? 0) : null,
       },
       signups24h: ((signups.data ?? []) as Array<{ email: string; role: string }>),
-      demoRequests: { new24h: demoNew.count ?? 0, pendingTotal: demoPendingCount, waiting },
+      demoRequests: { new24h: demoNew.count ?? 0, pendingTotal: demoWaiting.length, waiting },
       coachMail,
       openTasks,
       activity24h: {

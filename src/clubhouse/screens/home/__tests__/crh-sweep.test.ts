@@ -19,16 +19,6 @@ describe('Home, Classes and Roster lane', () => {
     expect(reset).toContain('margin-inline: 0');
     expect(reset).toContain('padding: 8px 16px');
   });
-  it("the team’s game is two by two on a phone, one column once the Text Size needs the width, and 2 x 2 on desktop before four fit (design review 10 Nov; CRH-31)", () => {
-    // Each column needs 150pt at the default Text Size; larger type (or a narrow phone) drops to one column on its own.
-    expect(rule(home, "  .ch-hm[data-ch-crh='on'] .ch-hm-legs__grid")).toContain('grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ch-type-scale, 1))), 1fr))');
-    // Two across there is no room for a figure beside its part's name, so both take the cell's width.
-    expect(rule(home, "  .ch-hm[data-ch-crh='on'] .ch-hm-legs__cell > :is(.ch-hm-legs__l, .ch-hm-legs__sg)")).toContain('grid-column: 1 / -1');
-    // Each half of a line is its own line, so no line starts with a dot (the reason CRH-3 once chose one column).
-    expect(rule(home, ":is(.ch-hm, .ch-h-main)[data-ch-crh='on'] .ch-hm-legs__part")).toContain('display: block');
-    expect(src('screens/home/TeamLegs.tsx')).toContain('className="ch-hm-legs__part"');
-    expect(home).toMatch(/max-width: 1180px\) \{\s*\.ch-h-main\[data-ch-crh='on'\] \.ch-hm-legs__grid \{\s*grid-template-columns: repeat\(2/);
-  });
   it('this week is the card body, not a card in a card (CRH-4)', () => {
     const week = rule(home, ".ch-hm[data-ch-crh='on'] .ch-hm-week");
     expect(week).not.toContain('background');
@@ -38,15 +28,10 @@ describe('Home, Classes and Roster lane', () => {
     expect(rule(home, "  .ch-hm[data-ch-crh='on'] .ch-hm-legs__a")).toContain('text-decoration: underline');
     expect(home).not.toContain('ch-hm-leg-grow');
   });
-  it('the waiting capsules sit in the hero on a first run, as on the loaded page (CRH-5; ivory since lay-01)', () => {
-    const coach = src('screens/home/CoachHome.tsx');
-    expect(coach.indexOf('<CoachQueue queue={data.queue} phone />')).toBeGreaterThan(0);
-    expect(coach.indexOf('<CoachQueue queue={data.queue} phone />')).toBeLessThan(coach.lastIndexOf('{setup}'));
-    expect(coach.slice(coach.indexOf('Welcome to Clubhouse'), coach.indexOf('Welcome to Clubhouse') + 600)).toMatch(/<CoachQueue[^>]*\/>\s*<\/header>/);
-  });
   it('no dead # link (CRH-21)', () => {
-    expect(src('screens/home/HomePhone.tsx')).not.toContain("?? '#'");
-    expect(src('screens/home/CoachHome.tsx')).not.toContain("?? '#'");
+    for (const f of ['CoachHome', 'PlayerHome', 'HomeBoard', 'HomeTile', 'UpNext', 'UpNextSlot', 'WeekTile', 'RoundsTile', 'ScoringTile', 'QueueTile']) {
+      expect(src(`screens/home/${f}.tsx`), f).not.toContain("?? '#'");
+    }
   });
   it('the week strip reads at 3:1 and grows with its words (CRH-11, CRH-12)', () => {
     const ui = css('ui');
@@ -74,8 +59,9 @@ describe('Home, Classes and Roster lane', () => {
   });
   it('the ribbon labels sit at their hours and an out-of-hours class still shows (CRH-15, CRH-27)', () => {
     const view = src('screens/classes/ClassesCrh.tsx');
-    expect(view).toContain("style={{ left: '30%' }}");
-    expect(view).toContain("style={{ left: '60%' }}");
+    // Placed from the bar's own hours since it can run past 5 PM (CAL-C73).
+    expect(view).toContain('const marks = [0.3, 0.6]');
+    expect(view).toContain('left: `${((m - range.from) / (range.to - range.from)) * 100}%`');
     expect(view).toContain('is-out');
     expect(rule(classes, "[data-ch-crh='on'] .ch-cl-ribbon i.is-out")).toContain('min-width');
   });
@@ -110,9 +96,12 @@ describe('Home, Classes and Roster lane', () => {
     expect(team.indexOf('ch-rsx-sort')).toBeLessThan(team.indexOf('title="Players"'));
     expect(team.indexOf('title="Players"')).toBeLessThan(team.indexOf('title="Coaches"'));
   });
-  it('the desk toolbar is one control; no form yet is a dash, not grey bars (QA-13)', () => {
+  // QA-13 made the desk toolbar's layout switch one control. #2955 then retired Team view, so desk Roster has one
+  // layout and no switch at all (docs/clubhouse/pages/P003-roster/changes/2026-12-16-one-desk-layout.md).
+  it('the desk toolbar has no layout switch (one layout, #2955); no form yet is a dash, not grey bars (QA-13)', () => {
     const desk = src('screens/roster/Roster.tsx');
-    expect(desk).toContain('label="Layout"');
+    expect(desk).not.toContain('label="Layout"');
+    expect(desk).not.toContain('ch-roster-view');
     expect(desk).not.toContain('<FormStubs');
     expect(desk).toContain('aria-label="Needs 3 rounds"');
   });

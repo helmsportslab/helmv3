@@ -5,6 +5,7 @@ import { getCurrentDecimalHourInTz } from '@/lib/utils/timezone';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 import { chLogServer } from '../lib/track-server';
 import { isoDay } from '../lib/dates';
+import { readTeamTimezone } from './team-timezone';
 
 /**
  * The team's clock for Home (and the pages that read the day the way Home does: Team Hub, Classes, Rounds). A leaf
@@ -27,7 +28,7 @@ export async function homeClock(
   teamId: string,
   now: Date,
 ): Promise<{ tz: string; greeting: string; todayLabel: string; day: string }> {
-  const { data: settings, error: settingsError } = await supabase.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
+  const { data: settings, error: settingsError } = await readTeamTimezone(supabase, teamId);
   if (settingsError) chLogServer('home', 'timezone', settingsError);
   // A stored value that isn't a real IANA zone would throw in every Intl call below; read it as missing instead.
   const tz = getValidTimezone(settings?.timezone);
@@ -38,6 +39,6 @@ export async function homeClock(
   } catch {
     /* unknown zone: the time-neutral phrase is never wrong */
   }
-  const todayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  const todayLabel = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   return { tz, greeting, todayLabel, day: ymd(now, tz) };
 }

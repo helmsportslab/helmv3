@@ -15,7 +15,11 @@ type Props =
  * legend and, for a coach, the top five's coins and mean. Fills `--ch-frame`; flat, no radial light.
  */
 export function RosterTeamCard(props: Props) {
-  const { season, players, clock } = props;
+  const { season, clock } = props;
+  // roster-11: the card is the active roster for both. A player's list holds only active teammates; a coach's holds inactive
+  // players too, who are counted apart in the line below and are in neither the total nor the class split.
+  const players = props.viewer === 'coach' ? props.players.filter((p) => p.status === 'active') : props.players;
+  const inactive = props.viewer === 'coach' ? props.players.length - players.length : 0;
   const coach = props.viewer === 'coach' ? teamCardFigures(props.players, props.statsError) : null;
   const total = players.length;
   const waiting = props.viewer === 'coach' ? props.waiting : null;
@@ -24,7 +28,7 @@ export function RosterTeamCard(props: Props) {
   // · 1 away"); it counted injured but never away, which sat inside "active". A player's card holds no availability (30805).
   const counts = (
     coach
-      ? [`${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, waiting ? `${waiting} waiting` : null]
+      ? [`${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, waiting ? `${waiting} waiting` : null, inactive > 0 ? `${inactive} inactive` : null]
       : [`${total} active`]
   )
     .filter(Boolean)

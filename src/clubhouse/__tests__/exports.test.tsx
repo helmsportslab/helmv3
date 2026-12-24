@@ -137,8 +137,8 @@ describe('Export rounds', () => {
 
   it('the coach’s Team rounds: Export takes the player picked, and names the file for the team and the player', async () => {
     const read = vi.fn(() => Promise.resolve({ success: true as const, data: {} }));
-    render(shell(<TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" readHoles={read} />));
-    const tools = document.querySelector('.ch-rd-tools') as HTMLElement;
+    render(shell(<TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" readHoles={read} initial={{ view: 'all' }} />));
+    const tools = document.querySelector('.ch-trb-tools') as HTMLElement;
     fireEvent.click(within(tools).getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(saved[0]!.head[0]).toBe('Player');
@@ -196,7 +196,7 @@ describe('Export results', () => {
     const { event, pr, ROSTER, COURSE } = await import('../screens/tournaments/import/__tests__/fixtures');
     const desk = (ev = event()) => ({
       now: '2026-10-21T18:00:00Z',
-      teamName: 'Demo University',
+      timezone: 'America/New_York', teamName: 'Demo University',
       event: ev,
       players: ROSTER,
       courses: { pin: COURSE },

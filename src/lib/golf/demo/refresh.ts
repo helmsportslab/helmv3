@@ -1,9 +1,10 @@
 /**
  * One refresh of the demo team: generate it for today, check it, and (only
  * with `apply`) write the difference and check what the database now shows.
- * Used by `scripts/seed/golf-demo-refresh.ts` (run by hand; the daily cron no
- * longer runs it since `golf_demo_refresh_v1` was removed 2026-12-10). The demo team only: anything else is
- * refused before a query is sent.
+ * Used by `scripts/seed/golf-demo-refresh.ts` (by hand) and by the daily cron
+ * (`src/app/api/cron/golf-demo-refresh`), which runs only once a first run by
+ * hand has written to the database (`demoTeamHasBeenWritten`). The demo team
+ * only: anything else is refused before a query is sent.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getValidTimezone } from '@/lib/calendar/timezone';
@@ -81,6 +82,16 @@ export async function loadDemoContext(client: Client, teamId: string, demoCoachE
   if (channel.error) throw new Error(`Reading the demo team's channel: ${channel.error.message}`);
 
   return { teamId, timeZone, coachUserId: pick.user_id, coachId: pick.id, teamChannelId: channel.data?.id ?? null };
+}
+
+/**
+ * True once a generator run has written to this database, that is once its
+ * ledger holds a row. The owner's first run is what switches the daily cron on:
+ * until then the cron leaves the team alone. Reads only (`prune: false`).
+ */
+export async function demoTeamHasBeenWritten(client: Client): Promise<boolean> {
+  const { ledger } = await supabaseDemoPort(client as unknown as DemoRpcClient).begin(DEMO_TEAM_ID, { prune: false });
+  return Object.values(ledger).some((rows) => Object.keys(rows).length > 0);
 }
 
 export interface DemoRefreshOptions {

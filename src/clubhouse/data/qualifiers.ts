@@ -1,4 +1,5 @@
 import 'server-only';
+import { byLastName } from '../lib/name-order';
 import { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
@@ -843,11 +844,12 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
   const rulesState: ChQFormData['rulesState'] = rulesRead.missing ? 'missing' : rulesRead.error ? 'error' : 'ok';
   if (rosterRes.error) chLogServer('qualifiers', 'roster', rosterRes.error, 'qualifiers');
   const roster = ((rosterRes.data ?? []) as Array<{ player: PlayerCols | null }>).map((m) => m.player).filter((p): p is PlayerCols => !!p);
-  const byLast = (a: { name: string }, b: { name: string }) => (a.name.split(' ').slice(-1)[0] ?? '').localeCompare(b.name.split(' ').slice(-1)[0] ?? '') || a.name.localeCompare(b.name);
+
+  const byLast = (a: PlayerCols, b: PlayerCols) => byLastName({ name: fullName(a), lastName: a.last_name }, { name: fullName(b), lastName: b.last_name });
 
   const tz = await tzRead;
   if (!input.qualifierId || !qRes) {
-    const players = roster.map((p) => ({ id: p.id, name: fullName(p), classYear: classYearLabel(p.graduation_year, now, tz), locked: false as const, inactive: false })).sort(byLast);
+    const players = [...roster].sort(byLast).map((p) => ({ id: p.id, name: fullName(p), classYear: classYearLabel(p.graduation_year, now, tz), locked: false as const, inactive: false }));
     return {
       mode: 'create',
       id: null,
@@ -900,8 +902,8 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
     ...roster,
     ...entered.filter((p) => !rosterIds.has(p.id)),
   ]
-    .map((p: PlayerCols & { unreadable?: true }) => ({ id: p.id, name: named(p), classYear: p.unreadable ? null : classYearLabel(p.graduation_year, now, tz), locked: lockOf(p.id), inactive: !rosterIds.has(p.id) }))
-    .sort(byLast);
+    .sort(byLast)
+    .map((p: PlayerCols & { unreadable?: true }) => ({ id: p.id, name: named(p), classYear: p.unreadable ? null : classYearLabel(p.graduation_year, now, tz), locked: lockOf(p.id), inactive: !rosterIds.has(p.id) }));
 
   return {
     mode: 'edit',

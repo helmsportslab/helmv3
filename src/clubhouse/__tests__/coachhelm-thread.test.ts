@@ -165,6 +165,28 @@ describe('buildTurns: a thread as it is drawn', () => {
   });
 });
 
+describe('a turn that ends at a card answers with the card', () => {
+  const calendar = { summary: '1 event in the next 60 days.', measurements: [], series: [], coverage: 'complete', detail: [{ title: 'Short game practice', when: 'Dec 24, 3 PM' }] };
+  const read = (ref: string, name: string, envelope: unknown) => ({ type: 'data-evidence', id: `ev-${ref}`, data: { ref, tool: name, envelope } });
+  const drawn = (ps: unknown[], busy = false) => asst(buildTurns([msg('u1', 'user', [{ type: 'text', text: 'Reply to the next event, I’m going' }]), msg('a1', 'assistant', ps)], { busy })).blocks.map((b) => (b.kind === 'evidence' ? `evidence ${b.ref}` : b.kind));
+
+  it('the list it read to find the thing is a source, not a second card under the first', () => {
+    const ps = [read('e1', 'get_schedule', calendar), proposal('k1', 'Jackson')];
+    expect(drawn(ps)).toEqual(['proposal']);
+    const t = asst(buildTurns([msg('a1', 'assistant', ps)], { busy: false }));
+    expect(t.reads?.map((r) => r.ref)).toEqual(['e1']);
+    expect(drawn([...ps, { type: 'data-action-receipt', id: 'receipt-k1', data: ASK_RECEIPT_DONE }])).not.toContain('evidence e1');
+  });
+
+  it('without a card the list is the answer', () => {
+    expect(drawn([read('e1', 'get_schedule', calendar)])).toEqual(['evidence e1']);
+  });
+
+  it('figures read on the way to a card still show: they are why the card says what it says', () => {
+    expect(drawn([read('e1', 'get_player_stats', ASK_EV_JONAH), proposal('k1', 'Jonah')])).toEqual(['evidence e1', 'proposal']);
+  });
+});
+
 describe('followUpsFor: only what the evidence supports, at most three', () => {
   it('nothing without evidence, and nothing from a failed read', () => {
     expect(followUpsFor([])).toEqual([]);
@@ -306,6 +328,15 @@ describe('evidenceBlocks: the shape decides the drawing, and nothing is dropped'
     expect(t.caption).toContain('Demo University Golf');
     expect(rankRows(ms).rows).toHaveLength(2);
   });
+  it('a ranking shares a place on a tie, as the reads say it, and gives a rate its count only when one count makes that rate', () => {
+    const m = (id: string, value: number, denominator: number | null, sample_unit = 'holes') => ({ entity: { kind: 'player', id, label: id }, metric_id: 'bounce_back', metric_label: 'Bounce back', value, unit: 'percent', denominator, sample_size: denominator ?? 9, sample_unit, direction: 'higher_better', coverage: 'complete', coverage_note: null }) as never;
+    const ms = [m('ethan', 17.8, 45), m('cole', 12.2, 49), m('jackson', 12.2, 49), m('dylan', 5.3, 38)];
+    expect(rankRows(ms).rows.map((r) => [r.rank, r.id, r.of])).toEqual([[1, 'ethan', '8 of 45'], [2, 'cole', '6 of 49'], [2, 'jackson', '6 of 49'], [4, 'dylan', '2 of 38']]);
+    const card = evidenceBlocks({ summary: 'Bounce back.', measurements: ms, series: [], coverage: 'complete', coverage_note: null } as never).find((b) => b.kind === 'ranking');
+    expect(card?.kind === 'ranking' && card.table.rows.map((r) => r[0])).toEqual(['1', '2', '2', '4']);
+    // 57% of 240 is 136 or 137, an average of nine rounds' rates is no count, and with nothing it is out of the sample is in words.
+    expect(rankRows([m('a', 57, 240), m('b', 58.3, 9), m('c', 40, null, 'rounds')]).rows.map((r) => r.of)).toEqual(['of 240', 'of 9', '9 rounds']);
+  });
   it('detailTable leaves ids, raw timestamps and the timezone out, and caps rows', () => {
     const t = detailTable({ rows: Array.from({ length: 12 }, (_, i) => ({ id: i, player_id: 'p', created_at: 'x', timezone: 'UTC', name: `N${i}` })) }, 'cap');
     expect(t?.columns).toEqual(['Name']);
@@ -369,6 +400,21 @@ describe('prose: paragraphs, lists, bold and roster names', () => {
       { kind: 'list', items: ['one', 'two'] },
       { kind: 'list', items: ['first', 'second'], ordered: true },
       { kind: 'paragraph', text: 'Last' },
+    ]);
+  });
+  it('a quote reads as its words and a rule is a gap; ">40 feet" keeps its sign', () => {
+    expect(parseProse('Before.\n> Write it down\n> after practice.\n---\nAfter.\n>40 feet is the gap.')).toEqual([
+      { kind: 'paragraph', text: 'Before.' },
+      { kind: 'paragraph', text: 'Write it down after practice.' },
+      { kind: 'paragraph', text: 'After. >40 feet is the gap.' },
+    ]);
+  });
+  it('a numbered list that goes on after a gap or a paragraph keeps its numbers', () => {
+    expect(parseProse('1. first\n\n2. second\n   more on it\n\n3. third\n4. fourth')).toEqual([
+      { kind: 'list', items: ['first'], ordered: true },
+      { kind: 'list', items: ['second'], ordered: true, start: 2 },
+      { kind: 'paragraph', text: 'more on it' },
+      { kind: 'list', items: ['third', 'fourth'], ordered: true, start: 3 },
     ]);
   });
   it('code ticks, single-star italics and links read as their words (ASK-7)', () => {

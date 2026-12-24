@@ -37,7 +37,7 @@ describe('the plan sheet’s figures', () => {
   it('the Time cell is in tabular numerals', () => {
     const time = all('.pp-meta div').find((d) => d.querySelector('dt')?.textContent === 'Time')!;
     expect(time.querySelector('dd')!.classList.contains('ch-num')).toBe(true);
-    expect(time.querySelector('dd')!.textContent).toBe('2:00 to 5:00 PM');
+    expect(time.querySelector('dd')!.textContent).toBe('2:00 to 5:00 PM, be there at 1:45');
   });
 });
 
@@ -52,7 +52,7 @@ describe('the print studio’s count', () => {
 
 describe('Practice’s fields of more than one line', () => {
   // `.ch-input` is the one-line field, 44 tall on a phone: a note's second line was cut off under it.
-  it.each(['builder/Sheets.tsx', 'builder/Builder.tsx', 'LibraryPages.tsx'])('%s draws a textarea as the shared multi-line field', (file) => {
+  it.each(['builder/Sheets.tsx', 'builder/PlanDetails.tsx', 'LibraryPages.tsx'])('%s draws a textarea as the shared multi-line field', (file) => {
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/screens/practice', file), 'utf8');
     // ui/Textarea (input-keyboards, 3 Dec) or a raw one: either way the shared multi-line class, never .ch-input.
     const areas = src.match(/<(?:textarea|Textarea)\b[^>]*>/g) ?? [];

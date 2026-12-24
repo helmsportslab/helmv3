@@ -66,7 +66,9 @@ describe('getProgramPulse, with a read failed', () => {
 
   it('each other read is named in turn: events, attendance, tasks, focus areas and the signals (rows or the count)', async () => {
     expect((await getProgramPulse(sbWith({ golf_events: { error: boom } }), ctx)).failed).toEqual(['events']);
-    expect((await getProgramPulse(sbWith({ golf_event_attendance: { error: boom } }), ctx)).failed).toEqual(['attendance']);
+    // Replies are read for the events that ask for one, so there has to be such an event for the read to fail.
+    const dinner = { id: 'e1', title: 'Team dinner', start_time: '2026-10-22T22:30:00Z', event_type: 'meeting', requires_rsvp: true, status: 'confirmed' };
+    expect((await getProgramPulse(sbWith({ golf_events: { data: [dinner] }, golf_event_attendance: { error: boom } }), ctx)).failed).toEqual(['attendance']);
     expect((await getProgramPulse(sbWith({ golf_tasks: { error: boom } }), ctx)).failed).toEqual(['tasks']);
     expect((await getProgramPulse(sbWith({ golf_player_focus_areas: { error: boom } }), ctx)).failed).toEqual(['focus']);
     expect((await getProgramPulse(sbWith({ golf_coach_insights: { error: boom } }), ctx)).failed).toEqual(['signals']);
@@ -88,5 +90,24 @@ describe('getProgramPulse, with a read failed', () => {
   it('an empty roster reads nothing, so nothing failed', async () => {
     const p = await getProgramPulse(sbWith({ golf_rounds: { error: boom } }), { ...ctx, roster: [] });
     expect(p.failed).toBeUndefined();
+  });
+});
+
+describe('players with no rounds at all', () => {
+  const line = async (players: number, played: string[]) => {
+    const roster = Array.from({ length: players }, (_, i) => ({ id: `p${i + 1}`, name: `Player ${'ABCDEF'[i]}`, first_name: 'Player', last_name: 'ABCDEF'[i]!, graduation_year: 2027 }));
+    const rounds = played.map((player_id) => ({ id: `r-${player_id}`, player_id, round_date: '2026-10-04', round_type: 'tournament', holes_played: 18, total_score: 74, front_nine: 37, back_nine: 37 }));
+    const p = await getProgramPulse(sbWith({ golf_rounds: { data: rounds } }), { ...ctx, roster });
+    const item = p.items.find((i) => i.id === 'coverage-no-rounds');
+    return [item?.headline, item?.evidence];
+  };
+
+  it('one is named in the line itself, so what is under it does not say the name again', async () => {
+    expect(await line(2, ['p1'])).toEqual(['Player B has no recorded rounds', 'No figures until a first round is posted.']);
+  });
+
+  it('a few are counted in the line and named under it, and a long list is cut', async () => {
+    expect(await line(3, ['p1'])).toEqual(['2 players have no recorded rounds', 'Player B, Player C']);
+    expect(await line(6, ['p1'])).toEqual(['5 players have no recorded rounds', 'Player B, Player C, Player D and 2 more']);
   });
 });

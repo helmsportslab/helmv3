@@ -28,6 +28,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
+import { tsImport } from 'tsx/esm/api';
 import { scoreCoach, tierOf, byPriority } from './coach-priority.mjs';
 import { cliGuard } from '../lib/cli-guard.mjs';
 
@@ -82,31 +83,41 @@ const { data: seq } = await supa.from('crm_sequences').select('id, is_active').e
 if (!seq) { console.error(`Sequence "${SEQUENCE_NAME}" not found — run setup-coach-sequence.mjs first.`); process.exit(1); }
 if (!seq.is_active) { console.error('Sequence is paused (is_active=false) — not sending.'); process.exit(0); }
 
-const { data: steps } = await supa.from('crm_sequence_steps')
+const { data: steps, error: stepsErr } = await supa.from('crm_sequence_steps')
   .select('id, step_order, delay_hours, template_id, subject_override, body_override')
   .eq('sequence_id', seq.id).order('step_order', { ascending: true });
+if (stepsErr) { console.error('Could not read the sequence steps:', stepsErr.message); process.exit(1); }
 const stepByOrder = new Map((steps ?? []).map(s => [s.step_order, s]));
-const maxStep = Math.max(0, ...(steps ?? []).map(s => s.step_order));
 
 // templates + suppressions up front
 const tplIds = [...new Set((steps ?? []).map(s => s.template_id).filter(Boolean))];
-const { data: tpls } = tplIds.length
+const { data: tpls, error: tplsErr } = tplIds.length
   ? await supa.from('crm_email_templates').select('id, subject, body, format').in('id', tplIds)
-  : { data: [] };
+  : { data: [], error: null };
+// Without its template, a step would go out as an empty email.
+if (tplsErr || tpls.length < tplIds.length) { console.error('Could not read every template:', tplsErr?.message ?? `${tpls.length} of ${tplIds.length}`); process.exit(1); }
 const tplById = new Map((tpls ?? []).map(t => [t.id, t]));
-const { data: supp } = await supa.from('crm_email_suppressions').select('email');
-const suppressed = new Set((supp ?? []).map(s => (s.email || '').toLowerCase().trim()));
+const { data: supp, error: suppErr } = await supa.from('crm_email_suppressions').select('email');
+// One read returns at most 1,000 rows. A failed or cut-off list is not an empty one: send to nobody.
+if (suppErr || !supp || supp.length >= 1000) { console.error('Could not read the whole do-not-email list:', suppErr?.message ?? `${supp?.length} rows`); process.exit(1); }
+const suppressed = new Set(supp.map(s => (s.email || '').toLowerCase().trim()));
+// The same email the app would send (src/lib/crm/compose-email.ts), with the postal address from CRM Settings.
+const { composeEmail } = await tsImport('../../src/lib/crm/compose-email.ts', import.meta.url);
+const { lacksCompetitor, withCompetitor } = await tsImport('../../src/lib/crm/competitor-tag.ts', import.meta.url);
+const { data: sender, error: senderErr } = await supa.from('crm_settings').select('postal_address').maybeSingle();
+if (senderErr) { console.error('Could not read your sender details:', senderErr.message); process.exit(1); }
 
 // 7-DAY FREQUENCY CAP — at most one email per coach per week. Built from real send
 // events so it holds regardless of which tool/session did the prior send.
 const sevenDaysAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
 const recentlyEmailed = new Set();
 for (let from = 0; ; from += 1000) {
-  const { data: page } = await supa.from('email_events')
+  const { data: page, error } = await supa.from('email_events')
     .select('recipient_email, occurred_at')
     .in('event_type', ['email.sent', 'email.delivered'])
     .gte('occurred_at', sevenDaysAgo)
     .order('occurred_at', { ascending: true }).range(from, from + 999);
+  if (error) { console.error('Could not read who was emailed this week:', error.message); process.exit(1); }
   for (const r of page ?? []) if (r.recipient_email) recentlyEmailed.add(r.recipient_email.toLowerCase().trim());
   if (!page || page.length < 1000) break;
 }
@@ -146,21 +157,7 @@ const ranked = dueEnr.map(en => {
   return { en, c, score, reasons, conference: c?.conference || '', enrolledAt: en.enrolled_at };
 }).sort(byPriority);
 
-const sub = (str, c) => {
-  const parts = (c.name || '').trim().split(/\s+/);
-  return (str || '')
-    .replace(/\{name\}/g, c.name || '')
-    .replace(/\{first_name\}/g, parts[0] || '')
-    .replace(/\{last_name\}/g, parts.slice(1).join(' ') || parts[0] || '')
-    .replace(/\{email\}/g, c.email || '')
-    .replace(/\{school\}/g, c.school || '')
-    .replace(/\{title\}/g, c.title || '').replace(/\{conference\}/g, c.conference || '')
-    .replace(/\{division\}/g, c.division || '').replace(/\{program\}/g, c.program || '')
-    .replace(/\{team_size\}/g, c.team_size != null ? String(c.team_size) : '')
-    .replace(/\{current_software\}/g, c.current_software || '');
-};
-
-let sent = 0, stopped = 0, completed = 0, freqSkipped = 0; const failures = []; const sentTiers = {};
+let sent = 0, stopped = 0, completed = 0, freqSkipped = 0, unnamed = 0; const failures = []; const sentTiers = {};
 console.log(`${cli.apply ? '' : '[dry-run] '}Sequence "${SEQUENCE_NAME}" — ${dueEnr.length} due, ${cli.apply ? 'sending' : 'would send'} up to ${N} FRESH leads (≤1/coach/week)...\n`);
 
 for (const item of ranked) {
@@ -200,9 +197,16 @@ for (const item of ranked) {
     completed++; continue;
   }
   const tpl = step.template_id ? tplById.get(step.template_id) : null;
-  const subject = sub(step.subject_override || tpl?.subject || '', c);
-  const body = sub(step.body_override || tpl?.body || '', c);
-  const isText = (tpl?.format || 'text') === 'text';
+  const words = { subject: step.subject_override || tpl?.subject || '', body: step.body_override || tpl?.body || '', format: tpl?.format || 'text' };
+  // Read only when the words name the app they use. When it can't be read, nothing more goes out.
+  const [filled] = await withCompetitor(supa, words, [c]);
+  if (lacksCompetitor(words, filled)) { unnamed++; continue; }
+  const email = composeEmail(
+    words,
+    filled,
+    { unsubscribeUrl: unsubUrl(c.id), postalAddress: sender?.postal_address },
+  );
+  const { subject } = email;
 
   if (!cli.apply) {
     sent++;
@@ -226,7 +230,8 @@ for (const item of ranked) {
         to: [c.email],
         reply_to: REPLY_TO,
         subject,
-        ...(isText ? { text: body } : { html: body }),
+        text: email.text,
+        ...(email.html !== null && { html: email.html }),
         // RFC 8058 one-click unsubscribe — Gmail/Yahoo Primary-placement signal
         headers: {
           'List-Unsubscribe': `<${unsubUrl(c.id)}>, <mailto:${UNSUB_MAILTO}?subject=unsubscribe>`,
@@ -243,12 +248,14 @@ for (const item of ranked) {
     if (!res.ok) { failures.push({ c, err: JSON.stringify(data) }); console.log(`  ✗ ${c.name} <${c.email}> — ${res.status}`); continue; }
 
     const ts = nowIso();
-    await supa.from('crm_contact_log').insert({
+    const { error: logErr } = await supa.from('crm_contact_log').insert({
       coach_id: c.id, contact_type: 'email', subject,
       // structured linkage lives in crm_sequence_enrollments; resend_message_id ties Resend events back here
       notes: `Sequence "${SEQUENCE_NAME}" step ${step.step_order} (Coach First Touch)`,
       resend_message_id: data.id, created_by: null,
+      ...(step.template_id && { metadata: { template_id: step.template_id } }),
     });
+    if (logErr) console.log(`  ! ${c.name} got the email, but it is not in their history: ${logErr.message}`);
     // mark contacted — moves the coach OUT of the fresh-lead pool (the "sent" bucket)
     await supa.from('crm_coaches').update({ status: 'contacted', last_contacted_at: ts, updated_at: ts }).eq('id', c.id);
     // ONE TOUCH: complete the enrollment on first send; no auto-follow-up.
@@ -272,7 +279,7 @@ for (const item of ranked) {
 const { count: remaining } = await supa.from('crm_sequence_enrollments')
   .select('id', { count: 'exact', head: true }).eq('sequence_id', seq.id).eq('status', 'active');
 if (!cli.apply) console.log('\n[dry-run] nothing was sent and nothing was written (stops and completions above are what --apply would record). Re-run with --apply to send.');
-console.log(`\nDone: ${sent} ${cli.apply ? 'sent' : 'would send'}, ${stopped} stopped, ${freqSkipped} skipped (emailed <7d ago), ${completed} auto-completed, ${failures.length} failed.`);
+console.log(`\nDone: ${sent} ${cli.apply ? 'sent' : 'would send'}, ${stopped} stopped, ${freqSkipped} skipped (emailed <7d ago), ${unnamed} skipped (the email names their app and none is confirmed), ${completed} auto-completed, ${failures.length} failed.`);
 if (sent) console.log(`Tiers sent: ${Object.entries(sentTiers).sort().map(([t, n]) => `${t}=${n}`).join(', ')}`);
 console.log(`Active enrollments still in the sequence: ${remaining ?? '?'}.`);
 if (failures.length) console.log('Failures left active — they will retry on the next run.');

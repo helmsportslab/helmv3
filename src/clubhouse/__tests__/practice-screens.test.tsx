@@ -29,6 +29,7 @@ import { CH_NAV_PRACTICE, isRebuilt, navFor, phonePushedTop, phoneSectionsFor } 
 import type { ChBuilderData, ChPracticeHome } from '../data/practice-home-shape';
 import { PT_PLAN } from '../preview/fixtures-practice-thread';
 import { ToastProvider } from '../ui/Toast';
+import { ChromeHost } from '../screens/practice/builder/__tests__/chrome';
 
 const ROSTER = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Ava Lind' }, { id: '22222222-2222-4222-8222-222222222222', name: 'Eli Brandt' }];
 const data = (over: Partial<ChBuilderData> = {}): ChBuilderData => ({
@@ -50,6 +51,8 @@ const data = (over: Partial<ChBuilderData> = {}): ChBuilderData => ({
   body: emptyBody('Lakeside', ROSTER.map((r) => r.id), false),
   why: {},
   step: 'blocks',
+  activeVariant: 'main',
+  repeatFrom: null,
   drills: [{ ref: 'lib:d1', name: 'Gate drill', area: 'Putting', kind: 'skill', minutes: 45, source: 'GolfHelm' }],
   helperOn: true,
   facts: [{ lead: 'Putting', text: 'loses 0.9 a round' }],
@@ -60,11 +63,21 @@ const show = (d: ChBuilderData, preview?: BuilderPreview) =>
     <LazyMotion features={domAnimation}>
       <div className="ch-root" data-ui="clubhouse">
         <ToastProvider>
-          <Builder data={d} preview={preview} />
+          <ChromeHost><Builder data={d} preview={preview} /></ChromeHost>
         </ToastProvider>
       </div>
     </LazyMotion>,
   );
+
+/** The title is a button until tapped (RD-001): tap it, type, Enter. */
+const editTitle = (value: string, from = 'Thursday practice') => {
+  fireEvent.click(screen.getByRole('button', { name: from }));
+  const field = screen.getByRole('textbox', { name: 'Plan title' });
+  fireEvent.change(field, { target: { value } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+};
+/** The desk bar's save words. */
+const saveWords = () => document.querySelector('.ch-prb-desk__save')?.textContent ?? '';
 
 beforeEach(() => {
   [save, saveDraft, publish, del, copy, push].forEach((f) => f.mockReset());
@@ -110,8 +123,8 @@ describe('the landing', () => {
   it('CH-13396 a coach with plans and no practice coming is told what to do about it, and the plans still list', async () => {
     const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, past: [{ id: 'a', day: 'Tue', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/x' }] }} />);
     // W13, W52 (owner's preview, 11 Nov 2026): New plan was the page's primary and led to a sheet that could create nothing.
-    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary; the
-    // empty state's own key is New plan too, and the calendar is a quiet link, never a second primary.
+    // Q7 (owner, 12 Nov): New plan makes the practice itself. So there is one way in, New plan, the page's one primary, and the
+    // calendar is a quiet link, never a second primary. EAR-C33: it is on the page once, in the empty state, not in the head too.
     expect(screen.getByText('No practice on the calendar in the next two weeks')).toBeTruthy();
     expect(screen.getByText('New plan puts one on the calendar and plans it.')).toBeTruthy();
     expect(screen.queryByText(/No practices? this week/)).toBeNull();
@@ -122,7 +135,8 @@ describe('the landing', () => {
     expect(calendar.className).toMatch(/ghost/);
     const empty = container.querySelector('[data-ch-code="CH-13396"]') as HTMLElement;
     const own = within(empty).getByRole('button', { name: /New plan/ });
-    expect(own.className).not.toMatch(/primary/);
+    expect(own.className).toMatch(/primary/);
+    expect(screen.getAllByRole('button', { name: /New plan/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Past plans \(1\)/ })).toBeTruthy();
     // And it leads somewhere: the sheet starts a new practice on the next weekday (RULES R1), and Change asks when.
     fireEvent.click(own);
@@ -149,14 +163,15 @@ describe('the landing', () => {
     const states: Array<[string, ChPracticeHome, string[]]> = [
       ['first run, a practice to plan', { ...HOME, open }, []],
       ['first run, nothing on the calendar', HOME, []],
-      ['nothing coming', { ...HOME, firstRun: false }, []],
+      // EAR-C33: with nothing ahead the empty state's New plan is the only one, on the desk and the phone.
+      ['nothing coming', { ...HOME, firstRun: false }, ['New plan']],
       ['up next without a plan', { ...HOME, firstRun: false, open, upNext: up }, ['Build plan']],
       ['up next, a draft', { ...HOME, firstRun: false, upNext: { ...up, state: 'Draft', editHref: '/e', eventId: null } }, ['Review and publish']],
       ['up next, published', { ...HOME, firstRun: false, upNext: { ...up, state: 'Published', planHref: '/p', editHref: '/e', eventId: null } }, ['Open plan']],
     ];
     for (const [name, d, lead] of states) {
       const { container, unmount } = render(<PracticeHome data={d} />);
-      expect(primaries(container).sort(), name).toEqual(['New plan', ...lead].sort());
+      expect(primaries(container).sort(), name).toEqual((lead[0] === 'New plan' ? lead : ['New plan', ...lead]).sort());
       unmount();
     }
     // On a phone New plan is the bar's plus (PhoneTop portals it into the shell's bar, which this harness has none of): the card's
@@ -171,6 +186,18 @@ describe('the landing', () => {
     } finally {
       device.phone = false;
     }
+  });
+  it('EAR-C51 a day the team is away says so, with the trip, and is not called a day with no practice', () => {
+    const week = [
+      { key: 'thu', day: 'Thu', date: '5', today: false, items: [], away: 'Coastal Invitational' },
+      { key: 'fri', day: 'Fri', date: '6', today: false, items: [] },
+    ];
+    const { container } = render(<PracticeHome data={{ ...HOME, firstRun: false, week }} />);
+    const away = screen.getAllByText('Away');
+    expect(away).toHaveLength(1);
+    expect(away[0]!.closest('.ch-prc-tile')!.textContent).toContain('Coastal Invitational');
+    expect(away[0]!.closest('.ch-prc-tile')!.className).not.toContain('is-off');
+    expect(within(container).getAllByText('No practice')).toHaveLength(1);
   });
   it('W15 a day with no practice is a quiet dash that still says so to a reader', () => {
     const week = [
@@ -187,9 +214,9 @@ describe('the landing', () => {
       expect(n.querySelector('.ch-sr-only')!.textContent).toBe('No practice');
     }
   });
-  it('CH-13397 a player with nothing published is told so, with no New plan', () => {
-    render(<PlayerPracticeHome data={{ next: null, week: [], upcoming: [], past: [] }} />);
-    expect(screen.getByText(/hasn’t published a plan/)).toBeTruthy();
+  it('CH-13397 a player with no practice coming up is told so, with no New plan', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting: null, week: [], upcoming: [], past: [] }} />);
+    expect(screen.getByText('No practices coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New plan/ })).toBeNull();
   });
 });
@@ -197,18 +224,18 @@ describe('the landing', () => {
 describe('New plan (CH-13395)', () => {
   const events = [
     { id: 'e1', label: 'Thursday, Nov 5', detail: '2:00 to 5:00 PM · Lakeside', title: 'Thursday practice', place: 'Lakeside', allDay: false },
-    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true },
+    { id: 'e2', label: 'Monday, Nov 9', detail: 'All day', title: 'Monday practice', place: '', allDay: true, severalDays: true, date: '2026-11-09' },
   ];
   const sheet = () => render(<NewPlanSheet open onClose={vi.fn()} events={events} copies={[]} roster={ROSTER.map((r) => r.id)} zone="America/New_York" />);
 
-  it('CH-13181 an all-day practice is listed and can’t be picked', () => {
+  it('CH-13181 an all-day entry over several days is listed and can’t be picked', () => {
     sheet();
     // The next timed practice is picked (RULES R1); the others are behind Change.
     expect(screen.getByText('Thursday, Nov 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
     const row = screen.getByRole('radio', { name: /Monday, Nov 9/, hidden: true }) as HTMLButtonElement;
     expect(row.disabled).toBe(true);
-    expect(row.textContent).toContain('Give this practice a start and end time');
+    expect(row.textContent).toContain('Set its times on the calendar');
   });
   it('Ask CoachHelm saves an empty plan and opens the builder filling', async () => {
     save.mockResolvedValue({ success: true, planId: 'p', version: 1, updatedAt: null });
@@ -230,14 +257,18 @@ describe('the builder', () => {
   it('flag off: no helper card, and the plan is still editable', () => {
     show(data({ helperOn: false }));
     expect(screen.queryByText('Fill this plan')).toBeNull();
-    // The blank plan says what to do and has the kinds right in it (1 Dec 2026; was "No blocks yet" over an Add block popover).
-    expect(screen.getByText('Start with a warm-up')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add team block' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Fill the draft' })).toBeNull();
+    // The blank plan says what to do: one Add a warm-up, and the CoachHelm link only when the helper is on (RD-001).
+    expect(screen.getByText(/Start with a warm-up/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a warm-up' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Or let CoachHelm draft it.' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask CoachHelm to change it' })).toBeNull();
   });
 
   it('flag on: the helper leads with what was read, and nothing saves until something changes', async () => {
     show(data());
+    // The desk keeps the helper in the inspector's CoachHelm panel (RD-001 D-9); the blank plan's link opens it there.
+    expect(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' }));
     expect(screen.getByRole('button', { name: 'Fill this plan' })).toBeTruthy();
     expect(screen.getByText('loses 0.9 a round', { exact: false })).toBeTruthy();
     await act(async () => {
@@ -250,11 +281,12 @@ describe('the builder', () => {
   it('an edit saves 800ms later, by id, with the version it read, and the next with the one it got back', async () => {
     save.mockResolvedValueOnce({ success: true, planId: 'plan-1', version: 5, updatedAt: null }).mockResolvedValueOnce({ success: true, planId: 'plan-1', version: 6, updatedAt: null });
     show(data());
-    fireEvent.change(screen.getByRole('textbox', { name: 'Plan title' }), { target: { value: 'Short game day' } });
+    editTitle('Short game day');
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1), { timeout: 2000 });
     expect(save.mock.calls[0]![0]).toMatchObject({ planId: 'plan-1', expectedVersion: 4, title: 'Short game day' });
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Saved'));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Plan title' }), { target: { value: 'Wedges' } });
+    // An empty draft's caption reads Draft once saved (A_p_empty); a failed save would read Not saved, offline Offline.
+    await waitFor(() => expect(saveWords()).toBe('Draft'));
+    editTitle('Wedges', 'Short game day');
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 2000 });
     expect(save.mock.calls[1]![0]).toMatchObject({ expectedVersion: 5, title: 'Wedges' });
   });
@@ -262,7 +294,7 @@ describe('the builder', () => {
   it('CH-13580 a stale save stops and offers Load latest, without overwriting', async () => {
     save.mockResolvedValue({ success: false, error: 'stale', stale: true });
     show(data());
-    fireEvent.change(screen.getByRole('textbox', { name: 'Plan title' }), { target: { value: 'Wedges' } });
+    editTitle('Wedges');
     expect(await screen.findByRole('button', { name: 'Load latest' }, { timeout: 2000 })).toBeTruthy();
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -271,7 +303,7 @@ describe('the builder', () => {
     save.mockResolvedValue({ success: false, error: 'nope' });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     show(data());
-    fireEvent.change(screen.getByRole('textbox', { name: 'Plan title' }), { target: { value: 'Wedges' } });
+    editTitle('Wedges');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(800 + 2000 + 2000 + 100);
     });
@@ -284,51 +316,58 @@ describe('the builder', () => {
     window.sessionStorage.clear();
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     show(data());
-    fireEvent.change(screen.getByRole('textbox', { name: 'Plan title' }), { target: { value: 'Wedges' } });
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Offline'), { timeout: 2000 });
+    editTitle('Wedges');
+    await waitFor(() => expect(saveWords()).toContain('Offline'), { timeout: 2000 });
     expect(save).not.toHaveBeenCalled();
     online.mockRestore();
     window.sessionStorage.clear();
   });
 
-  it('CH-13581 CH-13895 a block’s inspector edits it, and Delete has Undo', async () => {
+  it('CH-13581 CH-13895 a block’s inspector edits it, and Delete asks first and has Undo', async () => {
     const body = addBlock(emptyBody('Lakeside', [], false), makeBlock('team', emptyBody('Lakeside', [], false), 'a'));
     show(data({ body }), {});
-    fireEvent.click(screen.getByRole('button', { name: /^2:00/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'More, Length' }));
-    // A plan's first Team block is a 15-minute Warm-up (1 Dec 2026), so one step up is 20.
-    expect(screen.getByText('20 min of 3 h')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^2:00, / }));
+    // A plan's first Team block is a 15-minute Warm-up (1 Dec 2026), so the chip for 20 is one step up. Length is chips now, not a stepper (RD-001).
+    fireEvent.click(screen.getByRole('button', { name: /^20\smin$/ }));
+    expect(screen.getByRole('button', { name: /^2:00, 20 min/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Delete block/ }));
-    expect(screen.queryByRole('button', { name: /^2:00/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^2:00, / })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
+    expect(screen.queryByRole('button', { name: /^2:00, / })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    expect(await screen.findByRole('button', { name: /^2:00/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^2:00, / })).toBeTruthy();
   });
 
-  it('suggestions: nothing joins the plan until kept, Skip takes one away, Keep all keeps the rest, and the Why goes beside the body', async () => {
+  it('suggestions: nothing joins the plan until kept, Skip takes one away, Keep all keeps the rest', async () => {
     saveDraft.mockResolvedValue({ success: true, planId: 'plan-1', version: 5, documentId: null, folder: 'Practice plans', created: false, savedAt: '' });
     show(data(), { ghosts: PT_PLAN });
-    const ghosts = () => screen.queryAllByRole('listitem').filter((l) => l.getAttribute('data-ch') === 'ghost-block');
-    const n = ghosts().length;
+    const skips = () => screen.queryAllByRole('button', { name: /^Skip / });
+    const n = skips().length;
     expect(n).toBeGreaterThan(1);
-    expect(screen.getByText('0 of 3 h')).toBeTruthy();
-    // Each row's keep and skip are quiet; Keep all is the one primary (1 Dec 2026; the row's Remove is now Skip).
-    expect(within(ghosts()[0]!).getByRole('button', { name: /^Keep/ }).className).not.toMatch(/primary/);
-    fireEvent.click(within(ghosts()[0]!).getByRole('button', { name: /^Skip/ }));
-    expect(ghosts()).toHaveLength(n - 1);
+    // Nothing is in the plan yet: Publish says to add a block first.
+    expect(screen.getByRole('button', { name: 'Publish, add a block first' })).toBeTruthy();
+    // Each row's keep and skip are quiet; Keep all is the one primary (1 Dec 2026).
+    expect(screen.getAllByRole('button', { name: /^Keep / })[0]!.className).not.toMatch(/primary/);
+    fireEvent.click(skips()[0]!);
+    expect(skips()).toHaveLength(n - 1);
     fireEvent.click(screen.getByRole('button', { name: 'Keep all' }));
-    expect(ghosts()).toHaveLength(0);
-    expect(screen.getByText(/suggestions kept/)).toBeTruthy();
+    expect(skips()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy();
   });
 
-  it('CH-13180 CH-13896 a drill longer than its slot warns and doesn’t block', () => {
+  it('CH-13180 CH-13896 a drill longer than its slot never blocks publishing', () => {
+    // The old Drills step's "Drill runs 45 min; turn is 30 min." line left with that step: a drill is picked from the block's own Drill row now (spec A-13).
     const base = emptyBody('Lakeside', [], false);
     const team = { ...makeBlock('team', base, 't'), len: 30, drill: { src: 'lib', id: 'd1' } } as Parameters<typeof addBlock>[1];
-    show(data({ body: addBlock(base, team), step: 'drills' }), {});
-    expect(screen.getByText('Drill runs 45 min; turn is 30 min.')).toBeTruthy();
+    show(data({ body: addBlock(base, team) }), {});
+    expect(screen.getByRole('button', { name: /^2:00, 30 min/ })).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('CH-13582 Split evenly deals every player into lettered groups', () => {
     show(data({ step: 'groups' }), {});
+    // On a desk the groups open from Who's coming in Plan details (A_d_loaded).
+    fireEvent.click(screen.getByRole('button', { name: /^No groups yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Split evenly' }));
     fireEvent.click(screen.getByRole('button', { name: 'Split', hidden: true }));
     expect(screen.getByLabelText('Group A')).toBeTruthy();
@@ -337,6 +376,7 @@ describe('the builder', () => {
 
   it('CH-13583 removing a group asks nothing and has Undo, which brings it back with its players', async () => {
     show(data({ step: 'groups' }), {});
+    fireEvent.click(screen.getByRole('button', { name: /^No groups yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Split evenly' }));
     fireEvent.click(screen.getByRole('button', { name: 'Split', hidden: true }));
     const groups = () => screen.getAllByRole('region', { name: /^Group / });
@@ -350,49 +390,50 @@ describe('the builder', () => {
     expect(within(screen.getByLabelText('Group B')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(players);
   });
 
-  it('Review refuses to publish an empty plan and links the problem', () => {
-    show(data({ step: 'review' }), {});
-    expect(screen.getByText(/Fix 1 problem to publish/)).toBeTruthy();
-    // One Publish key on a Mac, the head's: Review's own strip doesn't draw a second.
-    expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true);
+  it('Publish refuses an empty plan and says why in its name', () => {
+    show(data(), {});
+    const key = screen.getByRole('button', { name: 'Publish, add a block first' }) as HTMLButtonElement;
+    expect(key.disabled).toBe(true);
   });
 
-  it('CH-13081 Publish confirms first, then publishes the saved version and tells who', async () => {
-    publish.mockResolvedValue({ success: true, version: 4, recipients: 3, documentId: null, firstPublish: true });
+  it('CH-13081 one tap on Publish holds five seconds with Undo, then publishes the saved version and stays on the page', async () => {
+    publish.mockResolvedValue({ success: true, version: 5, recipients: 2, documentId: null, firstPublish: true });
     const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
-    show(data({ body: addBlock(base, makeBlock('team', base, 't')), step: 'review' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
-    expect(publish).not.toHaveBeenCalled();
+    show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      // R11: only players are told, so the confirm counts players, never the coaches (audit 1 Dec 2026).
-      fireEvent.click(screen.getByRole('button', { name: /Publish to 2 players/, hidden: true }));
-      await screen.findByText('Publishing in 10 seconds');
-      // Nothing is written or sent until the hold runs out: ten seconds, as every Undo window (NP-06).
-      await act(() => vi.advanceTimersByTimeAsync(9000));
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      // R11: only players are told, so the notice counts players, never the coaches (audit 1 Dec 2026).
+      await screen.findByText(/Sending to 2 players/);
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+      // Nothing is written or sent until the hold runs out: five seconds, the publish hold's own (RD-001), not the toasts' ten.
+      await act(() => vi.advanceTimersByTimeAsync(4000));
       expect(publish).not.toHaveBeenCalled();
       await act(() => vi.advanceTimersByTimeAsync(1500));
       await waitFor(() => expect(publish).toHaveBeenCalledWith({ planId: 'plan-1', expectedVersion: 4, notify: 'now' }));
-      await waitFor(() => expect(push).toHaveBeenCalledWith('/golf/dashboard/practice/plan/plan-1'));
+      // The toast and the key's own label both say it.
+      expect((await screen.findAllByText('Published')).length).toBeGreaterThan(0);
+      expect((screen.getByRole('button', { name: 'Published' }) as HTMLButtonElement).disabled).toBe(true);
+      // The coach stays where they were (RD-001): no push to the plan page.
+      expect(push).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('a double tap on the confirm starts one hold and publishes once (staging walkthrough, 1 Dec 2026)', async () => {
-    publish.mockResolvedValue({ success: true, version: 4, recipients: 2, documentId: null, firstPublish: true });
+  it('a double tap on Publish starts one hold and publishes once (staging walkthrough, 1 Dec 2026)', async () => {
+    publish.mockResolvedValue({ success: true, version: 5, recipients: 2, documentId: null, firstPublish: true });
     const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
-    show(data({ body: addBlock(base, makeBlock('team', base, 't')), step: 'review' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const confirm = screen.getByRole('button', { name: /Publish to 2 players/, hidden: true });
-      fireEvent.click(confirm);
-      fireEvent.click(confirm);
-      await screen.findByText('Publishing in 10 seconds');
+      const key = screen.getByRole('button', { name: 'Publish' });
+      fireEvent.click(key);
+      fireEvent.click(key);
+      await screen.findByText(/Sending to 2 players/);
       await act(() => vi.advanceTimersByTimeAsync(10500));
       await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
-      expect(screen.getAllByText('Publishing in 10 seconds').length).toBeLessThanOrEqual(1);
+      expect(screen.getAllByText(/Sending to 2 players/).length).toBeLessThanOrEqual(1);
     } finally {
       vi.useRealTimers();
     }
@@ -400,14 +441,12 @@ describe('the builder', () => {
 
   it('Undo inside the 10 second hold publishes nothing and tells nobody', async () => {
     const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
-    show(data({ body: addBlock(base, makeBlock('team', base, 't')), step: 'review' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      // R11: only players are told, so the confirm counts players, never the coaches (audit 1 Dec 2026).
-      fireEvent.click(screen.getByRole('button', { name: /Publish to 2 players/, hidden: true }));
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-      await act(() => vi.advanceTimersByTimeAsync(9000));
+      await act(() => vi.advanceTimersByTimeAsync(11000));
       expect(publish).not.toHaveBeenCalled();
       expect(screen.getByText('Not published. Nobody was told.')).toBeTruthy();
     } finally {
@@ -415,14 +454,36 @@ describe('the builder', () => {
     }
   });
 
+  it('Delete draft inside the hold takes the publish back first, so nothing is sent for a plan that is gone', async () => {
+    del.mockResolvedValue({ success: true });
+    const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
+    const page = show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      await screen.findByText(/Sending to 2 players/);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
+      await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+      page.unmount();
+      await act(() => vi.advanceTimersByTimeAsync(11000));
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-13082 Delete draft asks first and stays put when refused; CH-13083 is the bank’s toast', async () => {
-    del.mockResolvedValue({ success: false, error: 'no' });
+    del.mockResolvedValue({ success: false, error: 'Players’ scores are saved in this plan (3 drill scores), so it can’t be deleted.' });
     const base = emptyBody('Lakeside', [], false);
-    show(data({ body: addBlock(base, makeBlock('team', base, 't')), step: 'review' }));
+    show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+    // A plan that was taken down is a draft too, and players did see it.
+    expect(screen.queryByText(/Players never saw it/)).toBeNull();
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
     await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+    expect(await screen.findByText(/3 drill scores/)).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
 });

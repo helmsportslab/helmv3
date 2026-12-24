@@ -25,7 +25,22 @@ export function useSlidePlate(
   container: RefObject<HTMLElement | null>,
   plate: string,
   key: string | null,
-  { reduced = false, still, kind = 'settle', tween, ink }: { ink?: string; reduced?: boolean; still?: () => boolean; kind?: ChSpringKind; tween?: SlidePlateTween } = {},
+  {
+    reduced = false,
+    still,
+    kind = 'settle',
+    tween,
+    ink,
+    offset,
+  }: {
+    ink?: string;
+    reduced?: boolean;
+    still?: () => boolean;
+    kind?: ChSpringKind;
+    tween?: SlidePlateTween;
+    /** How far a finger had carried the old plate sideways (a tab swipe, lib/tab-swipe.ts): the move starts from there. */
+    offset?: () => number;
+  } = {},
 ): void {
   const last = useRef<Box | null>(null);
   // The move in flight, so a choice mid-glide starts from where the plate is, at its speed (F-0017).
@@ -58,7 +73,8 @@ export function useSlidePlate(
     // A plate widened for a glide (below) goes back to its own width before anything is read from it.
     running.current?.done?.();
     running.current = null;
-    const start = live?.box ?? from;
+    const carried = offset?.() ?? 0;
+    const start = live?.box ?? (carried ? { ...from, x: from.x + carried } : from);
     const inkAt = (leaving: number, arriving: number) => {
       if (!ink) return;
       for (const option of container.current?.querySelectorAll<HTMLElement>(ink) ?? []) {

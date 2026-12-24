@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CH_EASE_IOS, CH_EASE_OUT, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
+import { cascadeDelayMs, TEAM_CASCADE } from '../screens/rounds/team-motion';
+import { CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
  * The live Clubhouse duration set, decided 2026-10-18 (complete-and-elevate pass, owner delegation): the code is
@@ -196,7 +197,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   it('the Strokes ledger exception: its timings, its rules entry, and a count in two named files only', () => {
     expect(CH_STATS_LEDGER).toEqual({
       cardStartMs: 60, cardStepMs: 40, cardMs: 460, cardRisePx: 10, figureStartMs: 120, figureMs: 520, lineStartMs: 180, lineMs: 520,
-      ringStartMs: 300, ringMs: 360, barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
+      barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
       pinStartMs: 700, pinMs: 180, fadeMs: 180,
     });
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
@@ -207,10 +208,43 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     const set = /const COUNT_UP_EXCEPTIONS = new Set\(\[([\s\S]*?)\]\);/.exec(check)?.[1] ?? '';
     const COUNT_UP_EXCEPTIONS = [...set.matchAll(/^\s*'([^']+)',?$/gm)].map((m) => m[1]);
     expect([...COUNT_UP_EXCEPTIONS].sort()).toEqual([
+      'src/clubhouse/lib/hero-count.ts',
       'src/clubhouse/screens/hub/next/HubFigure.tsx',
       'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
       'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
       'src/clubhouse/shell/SectionMenu.tsx',
     ]);
+  });
+  // The owner's premium pass (Nick, 2026-12-16: "Alright let's get all the premium shit in there"; DESIGN_RULES.md, the
+  // eighth exception): the hero figures' first-view count, the trend lines' draw-in, the 0.98 card press and the glass's
+  // specular edge. Change a value only together with the rules and lib/motion.ts.
+  it('the premium pass: its timings, its rules entry and its token', () => {
+    expect(CH_HERO_COUNT).toEqual({ startMs: 120, ms: 520, floorShare: 0.9, floorFrom: 20 });
+    expect(CH_LINE_DRAW).toEqual({ startMs: 120, ms: 520, dotMs: 180 });
+    // On the scale: the count and the draw run the reveal beat, a point fades in over the quick beat.
+    expect(CH_HERO_COUNT.ms).toBe(520);
+    expect(CH_LINE_DRAW.dotMs).toBe(180);
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toMatch(/An eighth \(owner, 2026-12-16\)/);
+    expect(rules).toMatch(/from 120 ms over 520 ms on\s+the iOS curve, ending exactly on the figure/);
+    expect(rules).toMatch(/scales to 0\.98 under the finger/);
+    const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.55\);/);
+    expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.07\);/);
+    // Off under Reduce Transparency: the media query (light and dark) and the native bridge's attribute.
+    expect(tokens.match(/--ch-glass-specular: 0 0 0 0 transparent;/g)).toHaveLength(3);
+    expect(tokens).toMatch(/--ch-elevation-sheet: var\(--ch-glass-specular\), var\(--ch-elevation-raised\);/);
+    expect(tokens).toMatch(/--ch-crh-sheet-shadow: var\(--ch-glass-specular\), /);
+  });
+  // The Team rounds exception (owner, Nick, 2026-12-17; RD-004): the entrance's step, cap and its rules entry, and the figures'
+  // count on the same HeroCount timings. A change here is a change to DESIGN_RULES (the ninth exception) and screens/rounds/team-motion.ts.
+  it('the Team rounds exception: its cascade timings and its rules entry', () => {
+    expect(TEAM_CASCADE).toEqual({ stepMs: 40, capMs: 200 });
+    expect([0, 1, 2, 5, 9].map(cascadeDelayMs)).toEqual([0, 40, 80, 200, 200]);
+    expect(token('ch-dur-marks')).toBe('360ms');
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toMatch(/A ninth \(owner, Nick, 2026-12-17; RD-004 Team rounds/);
+    expect(rules).toMatch(/40\s+ms\s+apart,\s+the\s+delay\s+capped\s+at\s+200\s+ms/);
+    expect(rules).toMatch(/one\s+180\s+ms\s+opacity\s+fade,\s+`CH_FADE_MS`,\s+no\s+transform,\s+no\s+delay/);
   });
 });

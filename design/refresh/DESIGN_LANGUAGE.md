@@ -19,14 +19,14 @@ Sources for the 31 Oct edition, still the base of §5 to §7: Nick's Claude Desi
 
 ---
 
-## 1. What changed on 15 Nov, in one paragraph
+## 1. What changed on 15 Nov, in one paragraph (history: the page and card colours were replaced on 17 Dec, law 2)
 
 The 31 Oct edition flattened the page to one #f2f0e9 and pushed cards to near-white #fffefb (1.09:1 against the page). Nick's 15 Nov read of production: "There's too much white." Near-white covered 25 to 56% of most phone screens and 73% of Drills. This edition brings back the Oct 21 page (the time-of-day light and paper tint of d0f467a73) over a deeper linen (#e8e3d5), puts every card on ivory paper (#faf7ef, 1.20:1 on the linen), and makes nothing white. The 31 Oct structure fix stays in spirit: body text sits in a container (law 1), so the light carries only the page head, section headers and hero figures, each measured against the paint.
 
 ## 2. The six laws
 
 1. **Text sits where it reads, and every container has a job** (design lead, 12 Dec 2026, confirmed by Nick the same day; it keeps Nick's 9 Dec "readable first" and replaces the "text lives on a surface" wording of 31 Oct and 19 Nov). Four containers, chosen by job, on phone and desktop alike: **open** on the page paint, for the page head only (the large title and its one context line; on desktop also its meta line and actions, law 2), a section header (the title role at 700, naming the cards or the list under it), a screen's hero figure with its unit and window, and the header and footer of a grouped list; a **grouped list** (`ui/GroupList.tsx`) for rows of one kind, with its header and footer outside the group as in iOS Settings; a **card** (`ui/Surface.tsx`) for one object that holds a chart, a scorecard, a form, a table or a group of figures, never for a heading alone; and the **feature card** (law 5). Notes, KPIs, counts, empty states and the calendar grid stay inside the container of the data they describe (the calendar grid on `--ch-light-surface` over its card); no loose paragraph sits on the page. Readable first (Nick, 9 Dec 2026): every ink allowed on the paint passes at the paint's worst point at every time of day, light and dark: 4.5:1 for body, 3:1 for large text, and 7:1 is the aim for phone body text and figures; `src/clubhouse/styles/__tests__/page-colour.test.ts` measures it. Never text on the green mist or on a moving light. Grey secondary text that is hard to read on a card is the same bug and is fixed the same way. More than five cards in one column is a question for review, not a pass. The Stats page as drawn (v7, Nick's call on 31 Oct, "Keep as drawn"), with no large title and section names such as "Overview" on the page, fits this law.
-2. **The page is the ivory light over a deeper linen** (Nick, 15 Nov). One paint, `--ch-page-paint` (the time-of-day light, the paper tint, the linen `--ch-workspace`), serves the phone page, a pushed screen, a crash screen and every page copy that slides during a push, so one walk through the app crosses one page. The desktop canvas paints the same layers plus the sidebar bleed and the green mist in its top-left corner, scrolling with the page (the pre-11 Nov gradient, Nick 15 Nov); the mist ends before the page head (Nick, 19 Nov 2026, G1 option A): it fills only the margin left of the content, at most 240px, so at 1280 and 1440 it is no more than the bleed and no text ever sits on it. The desk page title is the 40px large title in the forest title ink, `--ch-title-ink` (owner, 24 Nov 2026, `docs/clubhouse/changes/2026-11-24-desk-title.md`), set flat (no letterpress edge). The desk top bar is clear at rest so that corner shows, solid once the canvas scrolls under it, and solid always under Reduce Transparency. Cards are ivory paper on it, tiles and wells inside a card are a step deeper, and **nothing is white**: no surface reaches #fcfcfc, and none is lighter than the elevated #fcfaf5. Every text spot holds 4.5:1 at the light's darkest point, light and dark. `src/clubhouse/styles/__tests__/page-colour.test.ts` holds this law.
+2. **The page is one flat light ivory, and the cards are a slightly whiter cream** (Nick, 17 Dec 2026, #3077; replaces the 15 Nov linen and gradient). One paint, `--ch-page-paint` (`--ch-workspace`; the light and paper layers are kept but flat), serves the phone page, a pushed screen, a crash screen and every page copy that slides during a push, so one walk through the app crosses one page. The desktop canvas paints the same layers plus the sidebar bleed and the green mist in its top-left corner, scrolling with the page (the pre-11 Nov gradient, Nick 15 Nov); the mist ends before the page head (Nick, 19 Nov 2026, G1 option A): it fills only the margin left of the content, at most 240px, so at 1280 and 1440 it is no more than the bleed and no text ever sits on it. The desk page title is the 40px large title in the forest title ink, `--ch-title-ink` (owner, 24 Nov 2026, `docs/clubhouse/changes/2026-11-24-desk-title.md`), set flat (no letterpress edge). The desk top bar is clear at rest so that corner shows, solid once the canvas scrolls under it, and solid always under Reduce Transparency. Cards are cream on it, tiles and wells inside a card are a step deeper, and nothing is `#ffffff`. The values are in §3. Under review: Nick, 21 Dec 2026, "too much ivory… more color contrast, warm neutral colors, and green highlights"; page and card are 1.03:1 apart today. Every text spot holds 4.5:1 at the light's darkest point, light and dark. `src/clubhouse/styles/__tests__/page-colour.test.ts` holds this law.
 3. **Depth comes from surfaces, not from colour.** Four elevations and no others (§4, MOTION-AND-VISUAL 4.6, named in dsx-07): flat (the page and what sits on it), card, raised (menus, the palette, pins, a lifted control) and overlay (sheets, dialogs, popovers, toasts; the raised step today), plus the scrim under a sheet or dialog. Never a coloured border, a tinted fill or a gradient to separate a card.
 4. **No accent left-border cards, ever** (Nick, Oct 24). No thick left rule, no coloured edge bar, no stripe. Status shows as a dot, a chip or coloured text.
 5. **One feature card per view.** Deep green, flat, used once, for the single most important thing on the screen. Everything else is ivory paper.
@@ -64,24 +64,24 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | On the page, light | On the page, dark |
 |---|---|---|---|---|---|
-| `--ch-workspace` | `#e8e3d5` | `#131814` | The linen page, under the light and the paper tint (S1.1) | — | — |
-| `--ch-bg-page` | `#e8e3d5` | `#111512` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.03 |
-| `--ch-card-bg` | `#faf7ef` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.20 | 1.18 |
-| `--ch-bg-surface` | `#faf7ef` | `#212722` | Same card | 1.20 | 1.18 |
-| `--ch-bg-elevated` | `#fcfaf5` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.23 | 1.37 |
-| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.10 | 1.05 |
-| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.01 | 1.37 |
-| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 9.95 | 1.48 |
+| `--ch-workspace` | `#fbf9f4` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
+| `--ch-bg-page` | `#fbf9f4` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
+| `--ch-card-bg` | `#fefdf9` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.03 | 1.22 |
+| `--ch-bg-surface` | `#fefdf9` | `#212722` | Same card | 1.03 | 1.22 |
+| `--ch-bg-elevated` | `#fffefb` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.04 | 1.42 |
+| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.11 | 1.09 |
+| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.21 | 1.42 |
+| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 12.12 | 1.53 |
 
 #### Ink
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.09 on card-bg, 13.43 on workspace | 12.92 on card-bg, 15.24 on workspace |
-| `--ch-text-secondary` | `#3a3833` | `#e2dccd` | Meta, notes, row subtitles | 10.94 on card-bg, 9.13 on workspace | 11.14 on card-bg, 13.14 on workspace |
-| `--ch-text-tertiary` | `#46433d` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 9.21 on card-bg, 7.69 on workspace | 9.24 on card-bg, 10.89 on workspace |
-| `--ch-ink-500` | `#55524b` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 7.28 on card-bg, 6.08 on workspace | 8.15 on card-bg, 9.61 on workspace |
-| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 7.68 on card-bg, 6.41 on workspace | 7.62 on card-bg, 8.99 on workspace |
+| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 16.37 on workspace | 12.92 on card-bg, 15.75 on workspace |
+| `--ch-text-secondary` | `#3a3833` | `#e2dccd` | Meta, notes, row subtitles | 11.50 on card-bg, 11.13 on workspace | 11.14 on card-bg, 13.58 on workspace |
+| `--ch-text-tertiary` | `#46433d` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 9.68 on card-bg, 9.37 on workspace | 9.24 on card-bg, 11.26 on workspace |
+| `--ch-ink-500` | `#55524b` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 7.66 on card-bg, 7.41 on workspace | 8.15 on card-bg, 9.94 on workspace |
+| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 7.82 on workspace | 7.62 on card-bg, 9.29 on workspace |
 | `--ch-on-green-ink` | `#f4eedd` | `#f4eedd` | Text on the green frame and feature card | 11.01 on feature-bg | 10.50 on feature-bg |
 | `--ch-text-on-accent` | `#ffffff` | `#f4eedd` | Text on a primary key | 12.76 on primary-bg | 4.98 on primary-bg |
 
@@ -89,41 +89,42 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.22 on workspace |
+| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.20 on workspace |
 | `--ch-separator` | `rgb(28 27 24 / 0.1)` | `rgb(241 236 223 / 0.1)` | Row hairlines, inset 16 from the leading edge | 1.22 on card-bg | 1.33 on card-bg |
-| `--ch-border-control` | `#7d7972` | `#807b6e` | Inputs, search, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.04 on card-bg, 3.38 on workspace | 3.61 on card-bg, 4.26 on workspace |
-| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.04 on card-bg, 5.04 on workspace | 6.19 on card-bg, 7.30 on workspace |
+| `--ch-input-edge` | `#4f8a64` | `#5fa57a` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 4.00 on card-bg, 3.87 on workspace, 3.68 on input-bg | 5.19 on card-bg, 6.33 on workspace, 5.50 on input-bg |
+| `--ch-border-control` | `#7d7972` | `#807b6e` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.25 on card-bg, 4.12 on workspace | 3.61 on card-bg, 4.40 on workspace |
+| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 6.15 on workspace | 6.19 on card-bg, 7.55 on workspace |
 
 #### Data marks
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-chart-gain` | `#0f5233` | `#a9e0c0` | Gain text and signed numbers (S2.5) | 8.62 on card-bg | 10.24 on card-bg |
-| `--ch-chart-loss` | `#7a4500` | `#f5c982` | Loss text and signed numbers (S2.5) | 7.32 on card-bg | 9.84 on card-bg |
-| `--ch-chart-gain-fill` | `#0b3a25` | `#c2f2d3` | Gain bars and marks | 11.92 on card-bg, 9.42 on chart-track | 12.29 on card-bg, 10.58 on chart-track |
-| `--ch-chart-loss-fill` | `#b06e0e` | `#b36c10` | Loss bars and marks; 3:1 on the card and on the track itself | 3.86 on card-bg, 3.05 on chart-track | 3.68 on card-bg, 3.17 on chart-track |
-| `--ch-chart-flat` | `#6b675f` | `#a39d90` | Steady or within-noise marks, drawn in ink | 5.26 on card-bg, 4.16 on chart-track | 5.65 on card-bg, 4.86 on chart-track |
-| `--ch-chart-line` | `#2d6a47` | `#6db488` | The series line, 2px, one dot on the newest round (S2.4) | 6.01 on card-bg | 6.19 on card-bg |
-| `--ch-chart-zero` | `#5f5c55` | `#ada697` | Mean and zero rules, 1px dashed | 6.23 on card-bg | 6.30 on card-bg |
-| `--ch-separator-chart` | `#8a867c` | `#7a7568` | Gridlines, 1px, dashed 2 4, at most three (S2.2) | 3.39 on card-bg | 3.32 on card-bg |
-| `--ch-chart-track` | `#e3ddcf` | `#2c322d` | Bar and progress tracks, ringed with `--ch-chart-track-ring` (S2.6) | 1.26 on card-bg | 1.16 on card-bg |
-| `--ch-chart-par` | `#c9c2b1` | `#3a403b` | Par segments, ringed like the track | 1.66 on card-bg | 1.43 on card-bg |
-| `--ch-chart-gilt` | `#927840` | `#c9ad74` | Qualifying line and its legend key | 3.94 on card-bg | 7.05 on card-bg |
-| `--ch-score-under` | `#0f5233` | `#a9e0c0` | Under par, text and rings: the gain (MOTION-AND-VISUAL 4.7) | 8.62 on card-bg | 10.24 on card-bg |
-| `--ch-score-under-fill` | `#0b3a25` | `#c2f2d3` | A filled under-par mark or hole chip, under `--ch-score-fill-ink` (4.7) | 11.92 on card-bg, 11.92 on score-fill-ink | 12.29 on card-bg, 12.45 on score-fill-ink |
-| `--ch-score-birdie-fill` | `#2a7d53` | `#5fa57a` | The scoring mix and live beads: birdie, a step lighter than eagle or better | 4.72 on card-bg, 2.53 on score-eagle-fill | 5.19 on card-bg, 2.37 on score-eagle-fill |
-| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.16 on card-bg, 5.21 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
-| `--ch-chart-flag` | `#b03a2e` | `#ef8576` | The pin flag, drawn as on the course | 5.62 on card-bg | 6.01 on card-bg |
-| `--ch-flag` | `#b3261e` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 6.11 on card-bg | 6.36 on card-bg |
+| `--ch-chart-gain` | `#0f5233` | `#a9e0c0` | Gain text and signed numbers (S2.5) | 9.07 on card-bg | 10.24 on card-bg |
+| `--ch-chart-loss` | `#7a4500` | `#f5c982` | Loss text and signed numbers (S2.5) | 7.70 on card-bg | 9.84 on card-bg |
+| `--ch-chart-gain-fill` | `#0b3a25` | `#c2f2d3` | Gain bars and marks | 12.53 on card-bg, 9.42 on chart-track | 12.29 on card-bg, 10.58 on chart-track |
+| `--ch-chart-loss-fill` | `#b06e0e` | `#b36c10` | Loss bars and marks; 3:1 on the card and on the track itself | 4.06 on card-bg, 3.05 on chart-track | 3.68 on card-bg, 3.17 on chart-track |
+| `--ch-chart-flat` | `#6b675f` | `#a39d90` | Steady or within-noise marks, drawn in ink | 5.53 on card-bg, 4.16 on chart-track | 5.65 on card-bg, 4.86 on chart-track |
+| `--ch-chart-line` | `#2d6a47` | `#6db488` | The series line, 2px, one dot on the newest round (S2.4) | 6.32 on card-bg | 6.19 on card-bg |
+| `--ch-chart-zero` | `#5f5c55` | `#ada697` | Mean and zero rules, 1px dashed | 6.55 on card-bg | 6.30 on card-bg |
+| `--ch-separator-chart` | `#8a867c` | `#7a7568` | Gridlines, 1px, dashed 2 4, at most three (S2.2) | 3.57 on card-bg | 3.32 on card-bg |
+| `--ch-chart-track` | `#e3ddcf` | `#2c322d` | Bar and progress tracks, ringed with `--ch-chart-track-ring` (S2.6) | 1.33 on card-bg | 1.16 on card-bg |
+| `--ch-chart-par` | `#c9c2b1` | `#3a403b` | Par segments, ringed like the track | 1.74 on card-bg | 1.43 on card-bg |
+| `--ch-chart-gilt` | `#927840` | `#c9ad74` | Qualifying line and its legend key | 4.14 on card-bg | 7.05 on card-bg |
+| `--ch-score-under` | `#0f5233` | `#a9e0c0` | Under par, text and rings: the gain (MOTION-AND-VISUAL 4.7) | 9.07 on card-bg | 10.24 on card-bg |
+| `--ch-score-under-fill` | `#0b3a25` | `#c2f2d3` | A filled under-par mark or hole chip, under `--ch-score-fill-ink` (4.7) | 12.53 on card-bg, 11.92 on score-fill-ink | 12.29 on card-bg, 12.45 on score-fill-ink |
+| `--ch-score-birdie-fill` | `#2a7d53` | `#5fa57a` | The scoring mix and live beads: birdie, a step lighter than eagle or better | 4.96 on card-bg, 2.53 on score-eagle-fill | 5.19 on card-bg, 2.37 on score-eagle-fill |
+| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.22 on card-bg, 5.21 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
+| `--ch-chart-flag` | `#b03a2e` | `#ef8576` | The pin flag, drawn as on the course | 5.91 on card-bg | 6.01 on card-bg |
+| `--ch-flag` | `#b3261e` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 6.42 on card-bg | 6.36 on card-bg |
 
 #### Keys
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-primary-bg` | `#0b3a25` | `#25734d` | Primary key, solid (no gradient) | 11.92 on card-bg | 2.64 on card-bg |
-| `--ch-primary-bg-hover` | `#124b2e` | `#2c7a52` | Primary key, hover | 9.47 on card-bg | 2.91 on card-bg |
-| `--ch-primary-bg-press` | `#08301e` | `#17543a` | Primary key, pressed | 13.51 on card-bg | 1.72 on card-bg |
-| `--ch-btn-secondary-bg` | `#fcfaf5` | `#2c322d` | Secondary key | 1.03 on card-bg | 1.16 on card-bg |
+| `--ch-primary-bg` | `#0b3a25` | `#25734d` | Primary key, solid (no gradient) | 12.53 on card-bg | 2.64 on card-bg |
+| `--ch-primary-bg-hover` | `#124b2e` | `#2c7a52` | Primary key, hover | 9.96 on card-bg | 2.91 on card-bg |
+| `--ch-primary-bg-press` | `#08301e` | `#17543a` | Primary key, pressed | 14.21 on card-bg | 1.72 on card-bg |
+| `--ch-btn-secondary-bg` | `#fffefb` | `#2c322d` | Secondary key | 1.01 on card-bg | 1.16 on card-bg |
 
 #### The one toggle
 
@@ -305,8 +306,8 @@ Frame budget: animate only transform and opacity. No animated blur, no animated 
 
 - Text on the page paint other than law 1's open roles (the page head, a section header, a hero figure with its unit and window, a grouped list's header and footer), and any of those that fails the contrast floors at the paint's worst point
 - A card whose only content is a heading and a sentence
-- A white or near-white surface (any channel at 253 or more), and a second ivory on a sticky bar
-- A gradient behind text inside a card; a flat page colour in place of the page paint
+- A pure white surface (`#ffffff`), and a second ivory on a sticky bar
+- A gradient behind text inside a card; a page colour that is not `--ch-page-paint`
 - Accent left-border or coloured edge cards
 - Pale mint or tinted highlight rows
 - A category colour as a card fill, a card edge or a gain or loss signal, or a category colour without its name

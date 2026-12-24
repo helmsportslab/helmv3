@@ -63,7 +63,7 @@ afterEach(cleanup);
 describe('Up next Accept (NA-7)', () => {
   it('due: the card is a box whose title opens the event, with one Accept key and no other answers', () => {
     const { container } = mount(ev());
-    const card = container.querySelector('.ch-hm-next')!;
+    const card = container.querySelector('.ch-h-up')!;
     expect(card.tagName).toBe('DIV');
     expect(screen.getByRole('link', { name: /Team dinner/ }).getAttribute('href')).toBeTruthy();
     expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Accept']);
@@ -114,7 +114,7 @@ describe('Up next Accept (NA-7)', () => {
     const { rerender } = mount(ev(), accept);
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: /Accept/ })));
     expect(screen.getByRole('status').textContent).toBe('Accepted');
-    // Player Home keys the card by event id (PlayerHomePhone.tsx), so a refresh that brings another event remounts it.
+    // Player Home keys the card by event id (UpNextSlot.tsx), so a refresh that brings another event remounts it.
     const next = ev({ id: 'e2', title: 'Range session' });
     rerender(
       <LazyMotion features={domAnimation}>
@@ -137,7 +137,7 @@ describe('Up next Accept (NA-7)', () => {
   it('already answered, a trip, or a coach’s card: the plain link card, no Accept', () => {
     for (const e of [ev({ mine: 'going' }), ev({ mine: null }), ev({ mine: undefined }), ev({ trip: { id: 't1', leaves: null, back: '2026-12-07' } })]) {
       const { container, unmount } = mount(e);
-      expect(container.querySelector('.ch-hm-next')!.tagName).toBe('A');
+      expect(container.querySelector('.ch-h-up')!.tagName).toBe('A');
       expect(screen.queryByRole('button', { name: /Accept/ })).toBeNull();
       unmount();
     }
@@ -147,7 +147,8 @@ describe('Up next Accept (NA-7)', () => {
 describe('the Accept key’s material', () => {
   const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/home.css'), 'utf8');
   it('the title link covers the card and the key sits over it, 44pt tall', () => {
-    expect(css).toMatch(/\.ch-hm-next__open::before \{[^}]*position: absolute;[^}]*inset: 0;[^}]*z-index: 1;/);
+    expect(css).toMatch(/\.ch-h-up__open::after \{[^}]*position: absolute;[^}]*inset: 0;/);
+    expect(css).toMatch(/\.ch-h-up :is\(button, a\):not\(\.ch-h-up__open\) \{[^}]*position: relative;[^}]*z-index: 1;/);
     expect(css).toMatch(/\.ch-hm-accept__row \{[^}]*position: relative;[^}]*z-index: 2;/);
     expect(css).toMatch(/\.ch-hm-accept \{[^}]*min-height: 44px;/);
   });

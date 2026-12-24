@@ -15,6 +15,8 @@ const REQUIRED: Record<string, readonly string[]> = {
   hub: ['noteam', 'failed', 'partial', 'loading'],
   'hub-player': ['noteam', 'failed', 'loading'],
   round: ['failed', 'notfound', 'loading'],
+  'course-history': ['failed', 'loading'],
+  'round-recover': ['loading'],
   stats: ['noteam', 'failed', 'partial', 'loading'],
   calendar: ['noteam', 'failed', 'partial', 'planfailed', 'loading'],
   'calendar-player': ['noteam'],
@@ -24,7 +26,8 @@ const REQUIRED: Record<string, readonly string[]> = {
   'qualifier-selection': ['failed', 'coachonly', 'loading'],
   'coachhelm-practice-home': ['failed', 'off', 'noteam'],
   'coachhelm-practice-library': ['failed', 'off'],
-  'coachhelm-practice-builder': ['failed'],
+  // RD-001: `failed` is the package's failed save; the route's own didn't-load page is `notloaded`.
+  'coachhelm-practice-builder': ['failed', 'notloaded'],
 };
 
 const SOURCE = readFileSync(join(__dirname, '..', '[screen]', 'page.tsx'), 'utf8');

@@ -8,6 +8,9 @@ export function classLabel(value: string): string {
   return v.charAt(0).toUpperCase() + v.slice(1);
 }
 
+/** Settings, on the player's Team card, where Leave team is. */
+export const LEAVE_TEAM_HREF = '/golf/dashboard/settings?section=golf';
+
 /** The program, where it is and the season: "Varsity Golf · Raleigh, NC · 2026-27", whatever of it is known. */
 export function teamPlace(team: { season?: string | null; organization?: { name: string; city?: string | null; state?: string | null } }): string {
   const o = team.organization;
@@ -22,6 +25,8 @@ export function teamPlace(team: { season?: string | null; organization?: { name:
 export function joinFailure(error?: string | null, network = false): { message: string; tone: 'danger' | 'warning'; code: string } {
   if (network) return { message: 'Couldn’t join the team. Try again.', tone: 'danger', code: 'CH-15033' };
   const message = error || AUTH_FAILURE_COPY.join;
-  if (/already on|one team/i.test(message)) return { message: `${message} To move, leave that team in Settings or ask your coach to move you.`, tone: 'warning', code: 'CH-15939' };
+  // Inactive names its own way on: that player has no Leave button to be sent to.
+  if (/marked inactive/i.test(message)) return { message, tone: 'warning', code: 'CH-15939' };
+  if (/already on|one team/i.test(message)) return { message: `${message} Leave it in Settings first, then join.`, tone: 'warning', code: 'CH-15939' };
   return { message, tone: 'danger', code: 'CH-15032' };
 }

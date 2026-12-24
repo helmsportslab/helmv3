@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AskTable } from '../../../../../data/coachhelm-chat-thread';
+import { ChClockProvider } from '../../../../../lib/use-clock';
 import { DataTable, itemsOf, rangeOf, stateTone } from '../table';
 
 /**
@@ -84,6 +85,25 @@ describe('a grid of figures, or a label and its value, stays a table', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
+  it('a label with a sentence beside it is an item, so neither is squeezed or cut off on a phone', () => {
+    render(<DataTable table={{ caption: 'Shots', columns: ['Hole', 'What happened'], rows: [['9 July, hole 15', 'shot 2, approach, from 190 yards, finished in the fairway, 300 feet left']] }} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('9 July, hole 15');
+    expect(item).toHaveTextContent('shot 2, approach, from 190 yards, finished in the fairway, 300 feet left');
+    expect(item).not.toHaveTextContent('What happened');
+  });
+
+  it('the figure a record is about stands on its own, not in the line (owner, 2026-12-22: "no contrast")', () => {
+    const shots: AskTable = { caption: 'Shots', columns: ['Shot', 'From', 'Finished', 'Left'], lead: 3, rows: [['July 9, hole 15', '190 yd, rough', 'in the fairway', '300 ft away'], ['July 2, hole 4', '180 yd', '\u2013', '\u2013']] };
+    expect(itemsOf(shots)).toEqual([
+      { title: 'July 9, hole 15', state: null, figure: '300 ft away', line: '190 yd, rough · Finished in the fairway' },
+      { title: 'July 2, hole 4', state: null, line: '180 yd' },
+    ]);
+    render(<DataTable table={shots} />);
+    expect(screen.getByText('300 ft away')).toHaveClass('ch-th-item__figure');
+  });
+
   it('a table with no rows stays a table: an empty list would read "list, 0 items" (review, 12 Nov)', () => {
     render(<DataTable table={{ ...events, rows: [] }} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
@@ -94,5 +114,18 @@ describe('a grid of figures, or a label and its value, stays a table', () => {
     render(<DataTable table={standings} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
+  });
+});
+
+describe('the times in an answer follow the clock the person chose (settings-33)', () => {
+  it('24 hours: the start and the end both read that way', () => {
+    render(
+      <ChClockProvider clock="24">
+        <DataTable table={events} />
+      </ChClockProvider>,
+    );
+    expect(document.body.textContent).toContain('15:00');
+    expect(document.body.textContent).toContain('17:00');
+    expect(document.body.textContent).not.toMatch(/\d [AP]M/);
   });
 });

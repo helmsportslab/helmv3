@@ -33,6 +33,20 @@ run on a schedule. Each file's header comment has the detail.
 | `control-plane-weekly.yml` | on demand | Wide sweep of repository and control-plane facts |
 | `claude-code.yml` | new issue, `agent:ready` label, or `@claude` comment | Claude Code on GitHub; a new issue from the owner or a collaborator is worked to a PR (section 5) |
 
+## 2026-12-21 — The rule packs are tested in CI
+
+- **Semgrep:** `.github/scripts/semgrep-rules-selftest.py` runs before the scan
+  in `semgrep (custom rules)`. It proves all 11 rules fire on code they must
+  catch and stay quiet on code they must not, and fails on a `nosemgrep:`
+  comment that names a rule the pack does not have. A new rule needs a case
+  there. Run it locally with `python3 .github/scripts/semgrep-rules-selftest.py`.
+- **ast-grep:** `scripts/__tests__/review-gate-rules.test.mjs` skipped itself on
+  every CI run, because only the Review Gate installed ast-grep. The unit test
+  shards in `ci.yml` and `nightly.yml` now install it with
+  `.github/scripts/install-ast-grep.sh`, and in CI a missing binary fails.
+- **`ios-verify` skips drafts** and runs when the PR is marked ready. It keeps no
+  npm cache: it never runs on `main`, so each PR saved a copy no other could read.
+
 ## 2026-10-21 — Quick tier on follow-up pushes, full suite at land
 
 Measured on 2026-10-21: CI jobs ran 1 to 7 minutes but waited 5 to 13 minutes
@@ -74,6 +88,9 @@ that guard: land with `pr:land`.
   missed. PRs write nothing, so a lockfile change no longer parks a cache
   entry in the 10 GB budget. Other workflows (scheduled, dispatch, push to
   `main`) keep `setup-node`'s own cache.
+  Since 2026-12-21 `main` itself restores only the exact key, never the newest
+  older one: restore, install, save had kept every package version ever
+  installed and grown the entry to 1.7 GB (0.4 GB from a clean start).
 - **Auto-retry is infrastructure-only.** `ci-retry-failed.yml` used to re-run
   every failed CI job once (owner decision 2026-09-27: "for all PRs"). It now
   reads the run's jobs and re-runs only when every failed job, other than
@@ -204,6 +221,9 @@ went green (the account runs at most 20 jobs at once). The changes:
 - **Superseded runs are not red.** `CI aggregate` and `Review Gate
   aggregate` excuse cancelled or skipped jobs only when the PR head has
   moved on. Drafts still fail on purpose (#2049).
+- **Main keeps only its newest run.** A newer merge cancels the older CI
+  run on main, and `CI aggregate` excuses it once main has moved on. CodeQL
+  is unchanged.
 - **Supabase job pulls less.** 19 of 26 failures of this job were ghcr.io
   `toomanyrequests`. It now starts only Postgres, Auth and Storage
   (`supabase start -x ...`) and runs `pg_prove` once over every suite
@@ -380,9 +400,11 @@ It also refuses unless one CI run of the head ran the whole unit suite: every
 `success` on all five shards. A follow-up push runs only the related tests (in a
 separate `Related unit tests` step of each shard) and skips the full-suite step,
 so the required contexts can be green without the suite having run (it let a
-broken test onto `main` on 2026-10-21). On a refusal, flip the PR to draft and
-back to ready to get a full run. A PR with no code-relevant change (the path
-gate skips the scope step) passes without one.
+broken test onto `main` on 2026-10-21). The same run's `Next build` job must
+have succeeded too: a follow-up push skips it, and #3122 landed without one and
+left `main` unable to build (2026-12-22). On a refusal, `pr:land` starts the
+full run itself; land again when it is green. A PR with no code-relevant change
+(the path gate skips the scope step) passes without one.
 
 | Check | Source | What it validates | Gate type |
 |---|---|---|---|
@@ -394,8 +416,6 @@ gate skips the scope step) passes without one.
 | `CodeQL` | GitHub's code-scanning app, posted for `codeql.yml`'s scans | summarizes alert-count deltas for the commit (distinct from the three `Analyze (...)` runs the callout above documents, which only assert the scan completed) | **Not required** — the callout above already says so; this row used to say "Hard gate" directly under it, contradicting it. It can show `failure` (new alerts introduced) while all three `Analyze (...)` show `success` simultaneously, so it is real signal that nothing currently blocks on. |
 | `the external review bot` | the external review bot GitHub App | ~~whole-codebase review~~ | **DROPPED 2026-07-20** — the retired rules directory is deleted. Neither external AI reviewer is a gate any more; the deterministic Review Gate + CodeQL cover the same hard rules. |
 | `Playwright (chromium)` / `Course picker screenshots` / `BaseballHelm seeded smoke` | `playwright.yml` | full E2E (mandatory Baseball smoke + mobile-viewport regression + broader chromium suite) — **main push + manual `workflow_dispatch` only** (not PRs) | Advisory on main; manual for feature branches. **Note:** `Playwright (chromium)`'s broader-suite step no longer masks its exit code (`|| echo ...` removed) — a red run here now means a real failure, not just "see artifact." **2026-09-06:** tries to download the `next-build` artifact from `ci.yml` for the same commit first, falling back to its own `npm run build` when there is none. |
-| `ci/circleci: ios-compile` | CircleCI | iOS Capacitor compile, branch-gated: `main` / `release/*` / `ios/*` / `capacitor/*` / `agent/fix-circleci-ios-*` | Advisory unless the PR touches iOS |
-| `ci/circleci: android-compile` | CircleCI | Android `assembleDebug` (no signing), branch-gated: `main` / `release/*` / `android/*` / `capacitor/*` / `ci/android-*` | Advisory unless the PR touches Android |
 | `migration-lockdown / block-historical-edits` | `migration-lockdown.yml` | blocks edits to already-applied migrations | **Hard gate** — promoted to required 2026-09-05, applied and verified live 2026-09-06. Its changed-path check is its own `git diff` inside the job (2026-10-07); it read the shared `detect-changes.yml`'s `migrations` output from 2026-09-06 to then. |
 | `Capture + upload Sentry snapshots` | `nightly.yml` (`sentry-snapshot-capture` job) | visual diff of a curated screen set against Sentry Snapshots | Advisory — **folded in from the now-deleted `sentry-snapshots.yml` (2026-09-06)**; since 2026-10-07 lives in `nightly.yml` (nightly and `workflow_dispatch` only), plus an in-job `SENTRY_SNAPSHOTS_AUTH_TOKEN` check step (the old separate "Check Sentry snapshot prerequisites" job is now a step); `push` to `main` always runs to refresh the base build; consumes `next-build`'s uploaded `.next` artifact instead of running its own `npm run build` <!-- markdownlint-disable-line MD013 --> |
 | `Clubhouse write journeys and dark accessibility scan` | `clubhouse-journeys.yml` (`journeys` job) | Clubhouse write journeys (round setup to submit, Calendar publish and edit, Qualifiers squad confirmed, Team Hub post and acknowledgement, Settings names, Messages send and reply) in Chromium and WebKit against a Supabase stack on the runner (`playwright.clubhouse-journeys.config.ts`), then `scripts/clubhouse/a11y.mjs` with `CH_SCHEME=light,dark` on the same `next dev` | Advisory — added 2026-10-16; nightly at 09:47 UTC and `workflow_dispatch` only, never on a PR; no secrets; the scan step is `continue-on-error` until its dark run is clean (docs/clubhouse/ALL_PAGE_AUDIT.md) <!-- markdownlint-disable-line MD013 --> |
@@ -410,7 +430,7 @@ Don't treat a check as "stuck" before its normal window has passed:
   has carried `"git": {"deploymentEnabled": {"*": false}}` since 2026-07-08
   (#789 / `d29deea4`); production is an on-demand CLI promote. Do not wait on a
   Vercel check that is never coming, and do not read a merge to `main` as a
-  ship. CircleCI Lighthouse skips accordingly, since no preview URL exists.
+  ship.
   (This bullet said "only `main` builds automatically" until 2026-08-15 —
   five weeks after that stopped being true.)
 - **CodeRabbit / the external review bot** — gone. Dropped 2026-07-20 by founder decision;
@@ -483,19 +503,6 @@ pending check has hung — then rerun (see below) rather than waiting longer.
   protection. Marking the PR ready (`ready_for_review`) starts the real run.
   Rerunning a draft-era run keeps its draft payload and fails again, so
   instead retrigger with `gh pr ready <pr> --undo && gh pr ready <pr>`.
-
-### CircleCI
-
-- UI: rerun the workflow **from start** or **from failed** on the pipeline
-  page.
-- Local dry-run before pushing: `circleci config validate` and
-  `circleci local execute --job <job>` (see `.circleci/README.md`).
-- There is no `lighthouse-preview` job — `.circleci/config.yml` has never
-  defined one, and `docs/archive/agent-layer-2026-12/rules/integrations.md` documents the same
-  correction. `ios-compile` and `android-compile` are the only per-PR
-  CircleCI checks; both are branch-name gated (see the table above), so a
-  PR from a differently-named branch touching `ios/**`/`android/**` will not
-  trigger them.
 
 ### Vercel
 

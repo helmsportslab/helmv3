@@ -1,0 +1,287 @@
+'use client';
+
+import { useState, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
+import { entryPosition } from '../../data/team-events';
+import type { ChEventEntry, ChTeamEvent } from '../../data/team-rounds-shape';
+import { formatToPar } from '../../lib/format';
+import { firstName } from '../../lib/names';
+import { plural } from '../../lib/plural';
+import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
+import { Avatar } from '../../ui/Avatar';
+import { Icon } from '../../ui/Icon';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
+import { Section } from '../../ui/Section';
+import { TypePill } from './parts';
+import { shortName } from '../../lib/names';
+
+/**
+ * One event's leaderboard on Team rounds (RD-004): Pos | Player | one plate per round | Total, ranked by the qualifier
+ * page's rule (data/team-events.ts). Two looks: the plain board (a section on the canvas, a card for the table) and the
+ * feature (the latest event's board flat on the green card, with its kicker, title and foot). Each player's row is one link
+ * to the latest round that player has in the event.
+ */
+
+/** A round cell prints its to par (the design page's boards); `strokes` would print the 72 instead. The fill is by to par either way. */
+const ROUND_CELL: 'toPar' | 'strokes' = 'toPar';
+
+/** The hole-map tint a round's to par takes (Settled details, Cells). Even par has no fill. */
+export function plateTone(toPar: number | null): 'u2' | 'u1' | 'lv' | 'o1' | 'o2' | 'none' {
+  if (toPar == null) return 'none';
+  return toPar <= -2 ? 'u2' : toPar === -1 ? 'u1' : toPar === 0 ? 'lv' : toPar <= 2 ? 'o1' : 'o2';
+}
+
+/** One score plate: the number is always there, so the tint is never the only signal. */
+export function Plate({ toPar, text, className }: { toPar: number | null; text?: string; className?: string }) {
+  return (
+    <span className={`ch-trb-p is-${plateTone(toPar)}${className ? ` ${className}` : ''}`}>
+      <b className="ch-num">{text ?? (toPar == null ? '–' : formatToPar(toPar))}</b>
+    </span>
+  );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Nov 9–10", "Oct 30–Nov 2", "Nov 9" from two yyyy-mm-dd days. */
+export function dateRange(start: string, end: string): string {
+  const [, sm, sd] = start.split('-').map(Number) as [number, number, number];
+  const [, em, ed] = end.split('-').map(Number) as [number, number, number];
+  const a = `${MONTHS[sm - 1]} ${sd}`;
+  if (start === end || !end) return a;
+  return sm === em ? `${a}–${ed}` : `${a}–${MONTHS[em - 1]} ${ed}`;
+}
+
+/** The lowest round on the board: "Team low −2 · Theo, round 2" (a tie keeps the later round). Null when no round has a to par. */
+export function teamLow(event: ChTeamEvent): string | null {
+  let best: { toPar: number; who: string; n: number } | null = null;
+  for (const e of event.board) {
+    for (const r of e.rounds) {
+      if (r.toPar != null && (best == null || r.toPar <= best.toPar)) best = { toPar: r.toPar, who: e.player, n: r.n };
+    }
+  }
+  return best ? `Team low ${formatToPar(best.toPar)} · ${firstName(best.who)}, round ${best.n}` : null;
+}
+
+/** The roster of an event board the page keeps once a search narrows it: null keeps every player. */
+export type BoardFilter = ReadonlySet<string> | null;
+
+export interface EventBoardProps {
+  event: ChTeamEvent;
+  /** The picked player's id: that row takes the selected fill and is always shown, after a gap when it is below the cut. */
+  picked?: string | null;
+  /** The board flat on the green card (the latest event), as a feature with its own kicker, title and foot. */
+  flat?: boolean;
+  /** Rows shown before "All N players"; absent shows every row. */
+  limit?: number;
+  /** One row per player with the round scores wrapped under the name (5 or more rounds). Text Size folds by itself in CSS. */
+  folded?: boolean;
+  /** Desktop: a face beside each name. */
+  desk?: boolean;
+  /** Feature only: the words before the dates, "Latest event" or "Latest event for Theo". */
+  kicker?: string;
+  /** Players a search keeps; the board then says "Showing N of M" and keeps each row's own position. */
+  filter?: BoardFilter;
+  /** A round's review link; null when the review is not rebuilt for this coach. */
+  rowHref: (roundId: string) => string | null;
+  /** A row was opened (the page carries what the row shows ahead into the review). */
+  onOpen?: (roundId: string, href: string) => void;
+}
+
+/** The round a row opens: the latest the player has in this event. */
+const latestRound = (e: ChEventEntry) => (e.rounds.length ? e.rounds.reduce((a, b) => (b.n >= a.n ? b : a)) : null);
+
+
+/** The board's footnote for players who don't rank: "WD: withdrew during round 2, not ranked." (the design's words); null when everyone ranks. */
+export function unrankedNote(event: ChTeamEvent): string | null {
+  const out = event.board.filter((e) => e.status !== 'ok');
+  if (!out.length) return null;
+  if (out.length > 1) return `${out.length} players didn’t finish, not ranked.`;
+  const e = out[0]!;
+  if (e.status === 'dq') return 'DQ: disqualified, not ranked.';
+  const round = e.rounds.length ? e.rounds.reduce((a, b) => (b.n >= a.n ? b : a)).n : null;
+  return round != null ? `WD: withdrew during round ${round}, not ranked.` : 'WD: withdrew, not ranked.';
+}
+
+export function EventBoard({ event, picked = null, flat = false, limit, folded, desk = false, kicker, filter = null, rowHref, onOpen }: EventBoardProps) {
+  const [open, setOpen] = useState(false);
+  const press = usePressPrefetch();
+  const n = Math.max(1, event.board.reduce((m, e) => Math.max(m, e.rounds.length, 0), event.roundsPlanned ?? 0));
+  const all = filter ? event.board.filter((e) => filter.has(e.playerId)) : event.board;
+  const cut = limit != null && all.length > limit;
+  const top = cut && !open ? all.slice(0, limit) : all;
+  const pickedRow = picked ? all.find((e) => e.playerId === picked) : undefined;
+  // The picked player is always on screen: after a gap when they sit below the shown rows.
+  const gap = !!pickedRow && cut && !open && !top.includes(pickedRow);
+  const rows = gap ? [...top, pickedRow] : top;
+  const unranked = unrankedNote(event);
+  const folds = folded ?? n >= 5;
+  const label = `${event.name} leaderboard, team order`;
+  const lead = event.board.find((e) => e.status === 'ok' && e.position === 1)?.playerId ?? null;
+
+  const header = (
+    <div className="ch-trb-r is-head" style={{ '--ch-trb-n': n } as CSSProperties} aria-hidden="true">
+      <span>Pos</span>
+      <span>Player</span>
+      <span className="ch-trb-cells">
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i}>R{i + 1}</span>
+        ))}
+      </span>
+      <span className="ch-trb-tot">Total</span>
+    </div>
+  );
+
+  const row = (e: ChEventEntry) => {
+    const last = latestRound(e);
+    const href = last ? rowHref(last.roundId) : null;
+    const out = e.status !== 'ok';
+    const pos = entryPosition(e);
+    const total = e.toPar == null ? '–' : formatToPar(e.toPar);
+    const cls = 'ch-trb-r' + (href ? ' is-link' : '') + (picked === e.playerId ? ' is-me' : '') + (lead === e.playerId ? ' is-lead' : '') + (out ? ' is-out' : '');
+    const body = (
+      <>
+        <span className="ch-trb-pos ch-num">{pos}</span>
+        <span className="ch-trb-who">
+          {desk && <Avatar name={e.player} id={e.playerId} size="sm" />}
+          <span className="ch-trb-nm">
+            <b>
+              {flat && !desk ? (
+                <>
+                  <span aria-hidden="true">{shortName(e.player)}</span>
+                  <span className="ch-sr-only">{e.player}</span>
+                </>
+              ) : (
+                e.player
+              )}
+            </b>
+            {e.status === 'wd' && e.wdAfterHole != null && <small data-ch-code="CH-11926">WD after {e.wdAfterHole}</small>}
+          </span>
+        </span>
+        <span className="ch-trb-cells">
+          {Array.from({ length: n }, (_, i) => {
+            const r = e.rounds.find((x) => x.n === i + 1);
+            if (!r) return out ? <span key={i} className="ch-trb-p is-out">—</span> : <Plate key={i} toPar={null} />;
+            return <Plate key={i} toPar={r.toPar} text={ROUND_CELL === 'strokes' && r.score != null ? String(r.score) : undefined} />;
+          })}
+        </span>
+        <span className={'ch-trb-tot ch-num' + (!out && e.toPar != null && e.toPar < 0 ? ' is-under' : '')}>{total}</span>
+      </>
+    );
+    const wdLabel = e.status === 'wd' ? `, withdrew${e.wdAfterHole != null ? ` after hole ${e.wdAfterHole}` : ''}` : e.status === 'dq' ? ', disqualified' : '';
+    const named = `${pos}, ${e.player}${wdLabel}, ${total}`;
+    return (
+      <PresenceRow key={e.playerId} as="li" className="ch-trb-li">
+        {href ? (
+          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={{ '--ch-trb-n': n } as CSSProperties} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
+            {body}
+          </Link>
+        ) : (
+          <div className={cls} style={{ '--ch-trb-n': n } as CSSProperties} aria-label={named} role="group">
+            {body}
+          </div>
+        )}
+      </PresenceRow>
+    );
+  };
+
+  const list = (
+    <div className={'ch-trb-boardwrap' + (flat ? ' is-flat' : '')}>
+      <div className={'ch-trb-board' + (flat ? ' is-flat' : '') + (folds ? ' is-fold' : '')}>
+        {header}
+        <ol className="ch-trb-rows" aria-label={label} data-ch-code="CH-11809">
+          <ListPresence>
+            {rows.flatMap((e, i) =>
+              gap && i === rows.length - 1
+                ? [
+                    <li key="gap" className="ch-trb-gap" aria-hidden="true">
+                      …
+                    </li>,
+                    row(e),
+                  ]
+                : [row(e)],
+            )}
+          </ListPresence>
+        </ol>
+        {cut && !flat && (
+          <button data-ctl="CTL-P011-179" type="button" className="ch-trb-more" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-ch-code="CH-11927">
+            {open ? `Show top ${limit}` : `All ${all.length} players`}
+            <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
+          </button>
+        )}
+      </div>
+      {filter && all.length < event.board.length && (
+        <p className="ch-trb-note" data-ch-code="CH-11927">
+          Showing {all.length} of {event.board.length}
+        </p>
+      )}
+      {unranked && (
+        <p className="ch-trb-note" data-ch-code="CH-11926">
+          {unranked}
+        </p>
+      )}
+    </div>
+  );
+
+  const rounds = event.roundsPlanned ?? event.roundsPlayed;
+  const course = event.course ? `${event.course} · ` : '';
+
+  if (flat) {
+    const low = teamLow(event);
+    return (
+      <section className="ch-feat ch-trb-feat" aria-label={`${event.name}, latest event`}>
+        <span className="ch-feat__k">
+          <span className="ch-feat__kicker">
+            {kicker ?? 'Latest event'} · {dateRange(event.start, event.end)}
+          </span>
+          <span className="ch-feat__chip">{event.kind === 'qualifier' ? 'Qualifier' : 'Tournament'}</span>
+        </span>
+        <h2 className="ch-feat__title ch-trb-ft">{event.name}</h2>
+        <span className="ch-feat__line">
+          {course}
+          {plural(event.board.length, 'player')} · {plural(rounds, 'round')}
+        </span>
+        {list}
+        <div className="ch-feat__foot ch-trb-foot">
+          {low && <span className="ch-trb-low ch-num">{low}</span>}
+          {/* The design's "All 5 players ›": the event's own page when it has one, else the board's expand toggle (when rows are cut). */}
+          {event.href ? (
+            <Link data-ctl="CTL-P011-180" prefetch={false} href={event.href} className="ch-trb-open" data-ch-code="CH-11927">
+              {`All ${all.length} players`}
+              <Icon icon={ChevronRight} size={14} />
+            </Link>
+          ) : cut ? (
+            <button data-ctl="CTL-P011-191" type="button" className="ch-trb-open" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-ch-code="CH-11927">
+              {open ? `Show top ${limit}` : `All ${all.length} players`}
+              <Icon icon={open ? ChevronUp : ChevronRight} size={14} />
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  const title = event.href ? (
+    <Link data-ctl="CTL-P011-181" prefetch={false} href={event.href} className="ch-trb-hl">
+      <span className="ch-trb-t">{event.name}</span>
+    </Link>
+  ) : (
+    <span className="ch-trb-t">{event.name}</span>
+  );
+  return (
+    <Section
+      id={`ch-trb-${event.key.replace(/\W+/g, '-')}`}
+      className="ch-trb-ev"
+      title={title}
+      meta={`${dateRange(event.start, event.end)}${event.course ? ` · ${event.course}` : ''}`}
+      actions={
+        <>
+          <TypePill type={event.kind} />
+          {event.href && <Icon icon={ChevronRight} size={16} className="ch-trb-go" />}
+        </>
+      }
+    >
+      {list}
+    </Section>
+  );
+}

@@ -43,6 +43,7 @@ import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLin
 import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, type RosterLimitControl } from './RosterLimit';
@@ -257,6 +258,11 @@ export function RosterPhoneCrh({
             {data.statsError && (
               <div className="ch-rsx-sec is-tight">
                 <InlineNotice code="CH-3202" title="Season stats didn’t load" body="The roster is complete, but averages, form and strokes gained are missing until the rounds load." onRetry={onRetry} covered={covered} />
+              </div>
+            )}
+            {!data.statsError && data.quietLine && (
+              <div className="ch-rsx-sec is-tight">
+                <RosterQuietLine text={data.quietLine} />
               </div>
             )}
             {/* Without season stats there is one order, by name, so there is nothing to choose and no control is drawn
@@ -580,7 +586,8 @@ export function RosterRowCrh({
           data-flip={p.id}
           data-ch-code="CH-3806"
           onClick={(e) => {
-            // MO-11: the figure the row shows (the sort's) is taken as the profile is pushed, and travels into This season.
+            // MO-11: the figure the row shows (the sort's) is taken as the profile is pushed, and travels into This season;
+            // the row's coin grows into the profile's (continuity pass, 2026-12-16).
             captureShare(e.currentTarget);
             onOpen(p.id);
           }}
@@ -590,7 +597,7 @@ export function RosterRowCrh({
               drawn row (the coin's initials, "74.1", "3.2 hcp") never matched; the drawn text stays out of the name. */}
           <span className="ch-sr-only">{label}</span>
           <span className={kind === 'out' ? 'ch-rsx-coin is-dim' : 'ch-rsx-coin'}>
-            <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} />
+            <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} share={`avatar:${p.id}`} />
           </span>
           <span className="ch-rsx-row__b" aria-hidden="true">
             <b>{p.name}</b>
@@ -619,7 +626,7 @@ export function RosterRowCrh({
                 ranks by the leader cards' floor, so a player with one round no longer tops it unmarked. */}
             {/* S10 (owner decision 2 Dec): with the measured-rounds read failed the caption says the basis is unknown, in the
                 short form Stats gives a row (sgMixShort). */}
-            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
+            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : p.sgWindow ? `SG, last ${p.sgWindow.n}` : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
           </span>
           <span className="ch-rsm-row__chev" aria-hidden="true">
             <Icon icon={ChevronRight} size={15} />

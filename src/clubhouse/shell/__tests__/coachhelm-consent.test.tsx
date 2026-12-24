@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 
@@ -12,10 +12,11 @@ import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn(), chSignal: vi.fn() }));
 // The live save writes the account's metadata through Supabase; every test here hands the provider its own `save`.
-vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: { updateUser: vi.fn(async () => ({ error: null })) } })) }));
+const account = vi.hoisted(() => ({ updateUser: vi.fn(async () => ({ error: null as { message: string } | null })), refreshSession: vi.fn(async () => ({})) }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: account })) }));
 
 import { haptic } from '../../lib/haptics';
-import { CoachHelmConsentProvider } from '../CoachHelmConsent';
+import { CoachHelmConsentProvider, saveChoice } from '../CoachHelmConsent';
 import { PrivacyCard } from '../../screens/settings/Account';
 import { PrivacyGroup } from '../../screens/settings/phone/AccountPhone';
 import { ToastProvider } from '../../ui/Toast';
@@ -86,8 +87,11 @@ describe('the consent sheet', () => {
     expect(text).toContain('Allow CoachHelm to use Anthropic?');
     expect(text).toMatch(/Claude, an AI model made by Anthropic/);
     expect(text).toMatch(/Your questions and the conversation so far/);
-    expect(text).toMatch(/roster, rounds, scores, stats, qualifiers, tournaments, schedule and practice plans/);
-    expect(text).toMatch(/Team messages, announcements and recruiting notes/);
+    expect(text).toMatch(/Anything your team keeps in GolfHelm that a question needs, except emails, phone numbers and grades/);
+    // Who carries it there is named too: requests can pass through Vercel on their way (lib/ai/model-provider.ts).
+    expect(text).toMatch(/through Vercel/);
+    expect(text).toMatch(/A player who says no is left out/);
+    expect(text).toMatch(/Team messages, announcements, the names of your documents and recruiting notes/);
     // No claim the code cannot back (e.g. about model training) is made.
     expect(text).not.toMatch(/train/i);
     const link = sheet()!.querySelector('a.ch-consent__link') as HTMLAnchorElement;
@@ -108,14 +112,14 @@ describe('the consent sheet', () => {
     render(tree({ save, role: 'player' }));
     await press('Send');
     const text = sheet()!.textContent ?? '';
-    expect(text).toMatch(/Your own rounds, shots, stats, schedule and CoachHelm notes/);
+    expect(text).toMatch(/Your own rounds, shots, stats, goals, schedule, event replies and CoachHelm notes/);
     expect(text).not.toMatch(/roster/);
     // The same grant lets their round recaps be written by the model (compose() asks the player whose round it is).
     expect(text).toMatch(/to write its recap/);
     expect(text).toMatch(/your rounds get a standard recap/);
     // Not now covers the player's own sends only; it never claims to stop their coach's CoachHelm (security review, HIGH).
     expect(text).toMatch(/Your own questions, uploads and round recaps are sent only if you allow it/);
-    expect(text).toMatch(/When your coach uses CoachHelm, it can read your team’s data, including your rounds, under your coach’s permission/);
+    expect(text).toMatch(/Not now also keeps your rounds, stats and direct messages out of your coach’s CoachHelm\. It can still read the rest of the team’s data, like events, practice and qualifiers/);
     expect(text).not.toMatch(/Nothing is sent until you allow it/);
     expect(text).not.toMatch(/Not now keeps CoachHelm from sending anything/);
   });
@@ -181,6 +185,11 @@ describe('Settings › Account › Privacy', () => {
     render(tree({ save, initial: 'granted' }));
     expect(screen.getByText('CoachHelm and Anthropic')).toBeTruthy();
     await press('Withdraw');
+    // It asks first, as the phone does (settings-61).
+    expect(save).not.toHaveBeenCalled();
+    const ask = screen.getByRole('dialog', { name: 'Withdraw permission?' });
+    expect(ask).toHaveAttribute('data-ch-code', 'CH-8515');
+    await act(async () => fireEvent.click(within(ask).getByRole('button', { name: 'Withdraw' })));
     expect(save).toHaveBeenCalledWith('declined');
     expect(screen.getByTestId('status').textContent).toBe('declined');
     await press('Send');
@@ -203,7 +212,7 @@ describe('Settings › Account › Privacy', () => {
 
   it('a player is never told nothing is sent: their coach’s CoachHelm still reads team data (WebKit check, rev 4)', () => {
     render(tree({ save, initial: 'declined', role: 'player' }));
-    expect(document.body.textContent).toMatch(/Not allowed\. Your own questions, uploads and recaps aren’t sent to Anthropic\. Your coach’s CoachHelm can still read team data, including your rounds\./);
+    expect(document.body.textContent).toMatch(/Not allowed\. Your own questions, uploads and recaps aren’t sent to Anthropic\. Your coach’s CoachHelm leaves out your rounds, stats and direct messages, and can still read other team data\./);
     expect(document.body.textContent).not.toMatch(/sends nothing to Anthropic/);
   });
 
@@ -239,7 +248,7 @@ describe('Settings › Account › Privacy on the phone', () => {
     expect(save).not.toHaveBeenCalled();
     // A player's confirm never claims CoachHelm stops sending anything: their coach's CoachHelm still reads team data.
     const confirmText = document.querySelector('dialog[open]')!.textContent ?? '';
-    expect(confirmText).toMatch(/Your own questions, uploads and recaps will stop going to Anthropic\. Your coach’s CoachHelm can still read team data, including your rounds\./);
+    expect(confirmText).toMatch(/Your own questions, uploads and recaps will stop going to Anthropic\. Your coach’s CoachHelm leaves out your rounds, stats and direct messages, and can still read other team data\./);
     expect(confirmText).not.toMatch(/stop sending anything/);
     const confirm = [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent?.trim() === 'Withdraw')!;
     await act(async () => {
@@ -248,7 +257,7 @@ describe('Settings › Account › Privacy on the phone', () => {
     expect(save).toHaveBeenCalledWith('declined');
     expect(screen.getByTestId('status').textContent).toBe('declined');
     expect(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }).textContent).toMatch(/Not allowed/);
-    expect(document.body.textContent).toMatch(/Your coach’s CoachHelm can still read team data, including your rounds\./);
+    expect(document.body.textContent).toMatch(/Your coach’s CoachHelm leaves out your rounds, stats and direct messages, and can still read other team data\./);
   });
 
   it('when not allowed, the row opens the consent sheet', async () => {
@@ -257,5 +266,28 @@ describe('Settings › Account › Privacy on the phone', () => {
       fireEvent.click(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }));
     });
     expect(sheet()).not.toBeNull();
+  });
+});
+
+describe('saving the choice (every-page-33)', () => {
+  beforeEach(() => {
+    account.updateUser.mockClear();
+    account.refreshSession.mockClear();
+  });
+
+  it('renews the signed pass, so the next page knows the choice and does not ask again', async () => {
+    expect(await saveChoice('granted')).toBe(true);
+    expect(account.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('a renewal that fails does not undo a saved choice', async () => {
+    account.refreshSession.mockRejectedValueOnce(new Error('offline'));
+    expect(await saveChoice('declined')).toBe(true);
+  });
+
+  it('a choice that did not save renews nothing', async () => {
+    account.updateUser.mockResolvedValueOnce({ error: { message: 'down' } });
+    expect(await saveChoice('granted')).toBe(false);
+    expect(account.refreshSession).not.toHaveBeenCalled();
   });
 });

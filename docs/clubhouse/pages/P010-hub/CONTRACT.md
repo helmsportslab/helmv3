@@ -1,5 +1,12 @@
 # P010 — Team Hub: page contract
 
+> 2026-12-23 (RD-003, PR 2): the tab well and Home are gone. Team Hub is a
+> board of six tiles that each open a workspace. Where this page says "tab",
+> read "workspace" (opened from its tile; `?tab=` still names it); Home, Waiting
+> on, Your queue, Updates and the latest post card no longer exist. See
+> [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md)
+> and [team-hub/MOTION.md](../../team-hub/MOTION.md) section 8.
+
 <!-- clubhouse:release-audit:start -->
 ## Current contract audit — 2026-10-06
 
@@ -81,11 +88,8 @@ search or filter, so it has no filtered empty state.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 100401 | CH-10301 | `NO_EVENTS_NEED_A_REPLY` | No events in the next 7 days |
 | 100403 | CH-10303 | `NO_TASKS` | No tasks |
 | 100404 | CH-10304 | `NO_DOCUMENTS` | No documents |
-| 100405 | CH-10305 | `A_COACH_WITH_NOTHING_POSTED` | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
-| 100406 | CH-10306 | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | A player with nothing from their coaches (EMPTY.hub.player) |
 | 100407 | CH-10307 | `NO_ANNOUNCEMENTS` | No announcements |
 | 100408 | CH-10308 | `NO_TRIPS` | No trips |
 | 100409 | CH-10309 | `NO_TEAM` | No team |
@@ -93,7 +97,7 @@ search or filter, so it has no filtered empty state.
 | 100411 | CH-10310 | `A_TEAM_WITH_NOBODY_ON_THE_ROSTER` | A team with nobody on the roster |
 | 100412 | CH-10311 | `A_TEAM_WITH_NO_DOCUMENTS` | A team with no documents |
 | 100413 | CH-10312 | `PLAN_A_TRIP_NO_UPCOMING_EVENTS_IN` | Plan a trip: no upcoming events in the next four months |
-| 100414 | CH-10313 | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step) |
+| 100414 | CH-10313 | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | Plan a trip: the Travelers step when its event has left the list while the sheet was open |
 | 100415 | CH-10314 | `NEW_ANNOUNCEMENT_FILES_THAT_PLAYERS_CANT_OPEN` | New announcement: files that players can't open are left out of the attach list |
 | 100416 | CH-10315 | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | `A_LINK_TO_A_TASK_THAT_ISNT` | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
@@ -123,6 +127,9 @@ CH-10008's code.
 | 100508 | CH-10108 | `A_TASK_FOR_NOBODY` | A task for nobody |
 | 100509 | CH-10109 | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | Plan a trip: a chosen traveler has a class during the trip |
+| 100511 | CH-10111 | `A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY` | A trip for some players with nobody chosen (Plan a trip, Edit travelers) |
+| 100512 | CH-10112 | `A_NEW_FOLDER_WITH_NO_NAME` | A new folder for a file with no name |
+| 100513 | CH-10113 | `A_FILE_WITH_NO_NAME` | A file with no name |
 
 ## 06 — Server / system error
 
@@ -149,7 +156,6 @@ included (101401).
 | 100608 | CH-10008 | `UPLOADING_A_FILE_FAILS` | Uploading a file fails |
 | 100609 | CH-10009 | `DELETING_A_POST_TASK_OR_FILE_FAILS` | Deleting a post, task, file or trip fails |
 | 100610 | CH-10201 | `RSVPS_DONT_LOAD` | RSVPs don't load |
-| 100611 | CH-10202 | `UPDATES_DONT_LOAD` | Updates don't load |
 | 100612 | CH-10203 | `TASKS_DONT_LOAD` | Tasks don't load |
 | 100613 | CH-10204 | `DOCUMENTS_DONT_LOAD` | Documents don't load |
 | 100614 | CH-10205 | `A_SECTION_CRASHES_WHILE_DRAWING` | A section crashes while drawing |
@@ -164,6 +170,9 @@ included (101401).
 | 100623 | CH-10012 | `A_POST_GOES_OUT_BUT_ITS_FILES` | A post goes out but its files don't attach |
 | 100624 | CH-10212 | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
+| 100626 | CH-10014 | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | Saving who is on a trip fails (Edit on Travelers) |
+| 100627 | CH-10213 | `RECENT_ROUNDS_DONT_LOAD` | Recent rounds don't load |
+| 100628 | CH-10015 | `CHANGING_A_FILE_FAILS` | Changing a file's name, folder or who can open it fails |
 
 ## 07 — Network / offline
 
@@ -177,7 +186,7 @@ Every write refuses while offline before anything is sent, with the shell's toas
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

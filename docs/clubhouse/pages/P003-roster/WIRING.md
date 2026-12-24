@@ -32,7 +32,7 @@ Player loader:           src/clubhouse/data/roster-player.ts loadPlayerRoster (t
                          parallel round; no coach read, join code, request, note or round, 30805; a failed read logs through
                          chLogServer('roster', …) and is a failed roster, CH-3210, never an empty one)
 Screen:                  src/clubhouse/screens/roster/Roster.tsx (live container) -> RosterTeamCard, RosterLeaders,
-                         RosterLimitLine, RosterList + RosterPeek (desktop; opens on the cards, 9e6db115f3)
+                         RosterLimitLine, RosterList + RosterPeek (desktop; one layout, the list, #2955)
                          | RosterPhoneCrh (useChPhone, 820px; the classes-roster-home phone, approved 31 Oct)
 Player screen:           src/clubhouse/screens/roster/TeamRoster.tsx (desktop, and the phone switch) | TeamRosterPhoneCrh.tsx;
                          read-only, 30804, CH-3807
@@ -65,7 +65,7 @@ Tests: src/clubhouse/__tests__/roster.test.tsx (63 cases), roster-player.test.ts
 
 The player's path is shorter: `loadPlayerRoster` → `TeamRoster` or
 `TeamRosterPhoneCrh`, with no action that writes, no revalidation and no server
-action: search, layout and sort change only what the screen lists, and Try again
+action: search and sort change only what the screen lists, and Try again
 re-reads the page.
 
 ## Actions
@@ -79,6 +79,7 @@ refused before anything is sent (30701, the shell's 10703, CH-1903).
 | --- | --- | --- | --- | --- | --- |
 | ACT-P003-REMOVE-PLAYER | Row menu › Remove from team; phone ⋯ › Remove from team; then Remove player | `remove.run` (Roster) | `removePlayerFromTeam` | golf_team_members | confirm 31101 · warning 31704 · in flight 30301 · lands 30901 · fails 30601 · refused 30803 · Retry 31403 |
 | ACT-P003-CHANGE-STATUS | Row menu › Mark inactive / Mark active; phone ⋯ › the same; then the confirm | `changeStatus.run` (Roster), confirm in `StatusConfirm` (`screens/roster/RosterStatus.tsx`) | `updatePlayerStatus` (resolves the coach's active team through `resolveCoachActiveTeam` with the active-team cookie, as the route's `resolveClubhouseTeam` does) | golf_team_members (status) | confirm 31102 · in flight 30202 · lands 30901 · fails 30619 · refused 30803 · Retry 31403 |
+| ACT-P003-ADD-NEW-PLAYER-EVENTS | The New Player Joined notice (`?newPlayer=`), or right after Approve; then Add all | `useAction('roster.addNewPlayerEvents')` in `NewPlayerEvents` (`screens/roster/NewPlayerEvents.tsx`, mounted by `routes/roster.tsx`) | `newPlayerEvents` (count, reads only), then `addPlayerToComingEvents` (`actions/new-player-events.ts`; the coach's active team, the list worked out again on the server) | golf_event_attendance (one insert; rows already there are left alone) | confirm 31103 · fails 30624 · Retry 31403 |
 | ACT-P003-APPROVE-REQUEST | Approve (desktop card; phone sheet) | `jr.decide(request, true)` | `acceptJoinRequest` | golf_team_join_requests, golf_team_members, notifications | optimistic 31301 · lands 30901 · fails 30602 · refused 30803 · Retry 31403 |
 | ACT-P003-DECLINE-REQUEST | Decline (desktop card; phone sheet) | `jr.decide(request, false)` | `rejectJoinRequest` | golf_team_join_requests, notifications | optimistic 31301 · lands 30901 · fails 30603 · refused 30803 · Retry 31403 |
 | ACT-P003-APPROVE-ALL | Phone sheet › Approve all | `jr.approveAll` | `acceptJoinRequest`, one at a time (D-55) | golf_team_join_requests, golf_team_members, notifications | in flight 30302 · lands 30901 · some fail 30607 · Retry re-runs the failures 31401 |
@@ -88,9 +89,8 @@ refused before anything is sent (30701, the shell's 10703, CH-1903).
 | ACT-P003-SHARE-INVITE | Share (Invite sheet) | `share` (InviteModal) | `navigator.share`, then copy | — | fails 30606 |
 | ACT-P003-EMAIL-INVITES | Send invite / Send n invites (Invite sheet › Or email them) | `submit` (`InviteByEmail`, through `useAction`) | `emailPlayerInvites` (`src/app/golf/actions/team-management.ts`; `gateUserAction`, then `sendGolfPlayerInviteEmails` behind `gateCustomerEmail`) | golf_coaches, golf_teams (read); Resend (send) | fails 30680 · unreadable address 30580 · labelled chips 31880 · email off 30780 |
 | ACT-P003-OPEN-INVITE | Invite players (header, empty state, phone top bar), or arriving with `?invite=1` (Home's first run) | `setInvite(true)`; the arrival through the `linkedInvite` effect in `Roster` | — | — | opens once, param dropped 30102 |
-| ACT-P003-OPEN-PLAYER | A card, a table row, a Needs a look chip; phone row | `select`, `openPlayer` | — (already loaded) | — | ready 30101 · link 30102 · no rounds 30405 · counts didn't load 30615 · tick 31701 |
+| ACT-P003-OPEN-PLAYER | A table row, a Needs a look chip; phone row | `select`, `openPlayer` | — (already loaded) | — | ready 30101 · link 30102 · no rounds 30405 · counts didn't load 30615 · tick 31701 |
 | ACT-P003-FILTER-PLAYERS | Search, the status pills, the sort | `setQ`, `setShow`, `setSort` | — | — | nobody matches 30402 · nobody in the filter 30403 · tick 31701 |
-| ACT-P003-CHANGE-LAYOUT | The cards or list toggle (desktop) | `changeView` | — (stored on the device) | — | kept 31202 · tick 31701 · table roles 31801 |
 | ACT-P003-TRY-AGAIN | Try again on the roster, stats, requests or join code notice | `router.refresh` | — (the page is read again) | — | follows the refresh 30303 · whole page 31402 · roster 30608 · stats 30609 · requests 30610 |
 
 The player's view (`TeamRoster`, `TeamRosterPhoneCrh`) has no write and no link
@@ -98,7 +98,7 @@ out (30804, CH-3807):
 
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
-| ACT-P003-PLAYER-VIEW | Search, the layout toggle (desktop) and the sort | `setQ`, `changeView`, `setSort` | — (the roster is already loaded; the layout is stored on the device) | — | nobody matches 30402 · tick 31701 · read-only 30804 · text, not controls 31807 |
+| ACT-P003-PLAYER-VIEW | Search and the sort | `setQ`, `setSort` | — (the roster is already loaded) | — | nobody matches 30402 · tick 31701 · read-only 30804 · text, not controls 31807 |
 | ACT-P003-PLAYER-TRY-AGAIN | Try again on "The roster didn't load." | `router.refresh` | — (the page is read again) | — | roster 30617 · crash 30618 |
 
 Links out are plain links through `rebuiltHref`, so a destination that is not
@@ -119,7 +119,7 @@ rebuilt for the role is not offered:
 | Path | Purpose | States |
 | --- | --- | --- |
 | `routes/roster.tsx` | The route adapter: the session, the active team, then the coach's or the player's loader and screen | 30801, 30804, CH-3306, CH-3308 |
-| `screens/roster/Roster.tsx` | The container: `players`, Remove, Export, filters, layout, Invite, the phone switch, the section boundaries; also `RosterList` (cards or table) and `InviteModal` | 30101, 30303, 30401 to 30404, 30502, 30601, 30605, 30606, 30608, 30609, 30611 to 30614, 31101, 31202, 31704 |
+| `screens/roster/Roster.tsx` | The container: `players`, Remove, Export, filters, Invite, the phone switch, the section boundaries; also `RosterList` (the table) and `InviteModal` | 30101, 30303, 30401 to 30404, 30502, 30601, 30605, 30606, 30608, 30609, 30611 to 30614, 31101, 31704 |
 | `screens/roster/RosterStatus.tsx` | The Mark inactive / Mark active confirm (`StatusConfirm`) and its toast copy (`statusCopy`) | 30202, 30619, 31102 |
 | `screens/roster/RosterPeek.tsx` | The desktop panel and `CoachNote` (shared with the phone profile) | 30405, 30501, 30604, 30615, 30616, 31201, 31203, 32001 |
 | `screens/roster/RosterRequests.tsx` | The desktop join requests card | 30610, 31301 |
@@ -132,7 +132,7 @@ rebuilt for the role is not offered:
 | `screens/roster/RosterProfileCrh.tsx` | The phone's pushed profile (was `RosterProfile.tsx`): This season, Scoring trend, Recent rounds, About, Availability, Coach's note, CoachHelm | 30405, 30609, 31203 |
 | `screens/roster/RosterSkeleton.tsx` | Route skeleton | 30201 |
 | `screens/roster/RosterNoTeam.tsx` | No team (`viewer`: a coach's or a player's words) | CH-3306, CH-3308 |
-| `screens/roster/TeamRoster.tsx` | The player's roster: header, search, layout, sort, cards or table (plain text), the phone switch | 30804, 30402, 30617, 30618, 30407, 31807 |
+| `screens/roster/TeamRoster.tsx` | The player's roster: header, search, sort, the table (plain text), the phone switch | 30804, 30402, 30617, 30618, 30407, 31807 |
 | `screens/roster/TeamRosterPhoneCrh.tsx` | The player's phone list (was `TeamRosterPhone.tsx`): the team card with active and class mix, a sticky sort, then Coaches and Players as plain rows | 30804, 30617, 30407, 31807 |
 | `screens/roster/team.ts` | The player's sort (name, class, handicap) and the "You · Senior" line | 30804 |
 | `screens/roster/useCopyText.ts`, `screens/roster/format.ts` | Copy with a toast; handicap and row-note formatting | 30606, 31703 |

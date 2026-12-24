@@ -10,14 +10,19 @@ import type { Database, Json } from '@/lib/types/database';
 import { getCoachChatContext, getCoachProgramPulse } from '@/lib/coachhelm/v3/chat/request-cache';
 import { coverageLine, generalOpeners } from '@/lib/coachhelm/v3/chat/program-pulse';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
+import { stampCreated } from './coachhelm-chat-days';
 import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, type AnswerRatingValue } from '@/lib/coachhelm/v3/chat/feedback';
 import type { ChatMessage, ChatMessageStatus, ChatRole, ToolCallRecord, ToolResultRecord } from '@/lib/coachhelm/v3/chat/types';
+import { isCountableRound } from '@/lib/golf/round-countable';
+import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { loadAskDigestCard } from './ask-digest';
 import { askLinkHref } from './coachhelm-chat-links';
+import { countsForScoring, lastTenFloor } from './season';
 import { pulseItemsThatStand, pulseMissing } from './coachhelm-shape';
 import {
   buildAskSuggestions,
+  buildPlayerSuggestions,
   conversationTitle,
   noRoundsFrom,
   pulseToFindings,
@@ -153,7 +158,7 @@ async function readThread(sb: Supabase, id: string): Promise<ThreadRead> {
     thread: {
       id: conv.data.id,
       title: conversationTitle(conv.data.title),
-      messages: restoreUIMessages(rows, { steps: true }),
+      messages: stampCreated(restoreUIMessages(rows, { steps: true }), rows),
       earlier: hasEarlier && oldest ? { before: oldest.created_at } : null,
       // A failed ratings read draws the thumbs empty (display only, logged in readRatings).
       ratings: ratings ?? {},
@@ -219,6 +224,7 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
       : buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: ctx.roster.length }),
     pulse: pulseData,
     noRounds: noRoundsFrom(pulse),
+    setup: { rosterCount: ctx.roster.length, scheduledThisWeek: pulse && pulse.upcoming_week_events !== undefined ? pulse.upcoming_week_events > 0 : null },
     conversations,
     thread: thread?.kind === 'found' ? thread.thread : null,
     notFound: (!!asked && !wanted) || thread?.kind === 'missing',
@@ -254,6 +260,32 @@ async function playerFocus(sb: Awaited<ReturnType<typeof createClient>>, playerI
   return (data ?? []).map((f) => ({ text: f.title, ask: `How is ${f.title} going for me?`, trend: f.outcome_status === 'improved' ? 'up' : f.outcome_status === 'worsened' ? 'warn' : undefined }));
 }
 
+/** The newest rounds looked through for the openers: enough to find three that count behind a run of practice. */
+const OWN_ROUNDS_READ = 40;
+
+/**
+ * The player's rounds of the last twelve months, as far as the openers need them: how many completed, and how many of those are in their
+ * figures (the rounds "last 10" reads). A failed read counts none, and is logged: the home then offers only the week, never a question the
+ * data may not answer.
+ */
+async function playerRounds(sb: Awaited<ReturnType<typeof createClient>>, playerId: string, timezone: string): Promise<{ all: number; counting: number }> {
+  const { data, error } = await sb
+    .from('golf_rounds')
+    .select('id, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts')
+    .eq('player_id', playerId)
+    .eq('status', 'completed')
+    .eq('is_test', false)
+    .gte('round_date', lastTenFloor(new Date(), timezone))
+    .order('round_date', { ascending: false })
+    .limit(OWN_ROUNDS_READ);
+  if (error) {
+    log('player rounds', error);
+    return { all: 0, counting: 0 };
+  }
+  const rounds = data ?? [];
+  return { all: rounds.length, counting: rounds.filter((r) => countsForScoring(r) && isCountableRound(withCanonicalRoundTotal(r))).length };
+}
+
 /** Tone and facts, only with Ask v2 on; a missing column or table (HM2 held) is null and the controls stay hidden. */
 async function askKnows(sb: Awaited<ReturnType<typeof createClient>>, ctx: { coach_id: string; team_id: string }, conversationId: string | null): Promise<ChAskData['knows']> {
 
@@ -272,13 +304,14 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
     ctx = await resolvePlayerChatContext(sb);
   } catch (err) {
     log('player context', err);
-    return { status: 'failed' };
+    return { status: 'failed', player: true };
   }
   const bucket = await readBucket(ctx.player_id, ctx.timezone);
   if (!bucket) {
     log('player bucket', new Error('the weekly Ask allowance did not read'));
-    return { status: 'failed' };
+    return { status: 'failed', player: true };
   }
+  const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id, ctx.timezone), playerFocus(sb, ctx.player_id)]);
   return {
     status: 'ready',
     data: {
@@ -286,7 +319,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       timezone: ctx.timezone,
       nowIso: new Date().toISOString(),
       players: [],
-      suggestions: buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 }),
+      suggestions: buildPlayerSuggestions(rounds.all, rounds.counting),
       pulse: null,
       noRounds: false,
       conversations: { list: [], error: false },
@@ -297,7 +330,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       allowance: bucket,
       // The player's context carries the display name only; 'You' is its stand-in for a profile with no name.
       firstName: ctx.roster[0]?.name && ctx.roster[0].name !== 'You' ? ctx.roster[0].name.split(' ')[0] : undefined,
-      focus: await playerFocus(sb, ctx.player_id),
+      focus,
     },
   };
 }

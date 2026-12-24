@@ -75,7 +75,7 @@ export function pulseToFindings(items: readonly PulseItem[], rebuilt: (href: str
  * JAVASCRIPT-NEXTJS-158). `sub` carries a `{team}` token instead; `askSuggestionSub` fills it on the client.
  */
 export interface ChAskSuggestion {
-  id: 'brief' | 'strokes' | 'trending' | 'week';
+  id: 'brief' | 'strokes' | 'trending' | 'week' | 'my_last' | 'my_shots' | 'my_practice';
   text: string;
   title: string;
   /** The card's second line; `{team}` stands for the team's name. */
@@ -108,6 +108,24 @@ export function buildAskSuggestions(input: { openers: readonly string[]; recentC
   if (input.recentCovered >= ASK_MIN_COVERED) out.push({ id: 'trending', text: 'Who is trending up this month?', title: 'Trending up', sub: "who’s improving this month" });
   if (input.rosterCount > 0) out.push({ id: 'week', text: "What’s on this week?", title: 'This week', sub: "what’s coming up" });
   return out.slice(0, 5);
+}
+
+/** The rounds in their figures a player needs before "what is costing me shots" has more than one good or bad day behind it. */
+export const ASK_MIN_OWN_ROUNDS = 3;
+
+/**
+ * A player's openers: their own golf first, each only when they have the rounds to answer it, then the week. Never a team question.
+ * `rounds` is how many completed rounds they have, of any kind; `counting` is how many of those are in their figures (practice and part
+ * rounds are not), which is what the questions about their game are answered from.
+ */
+export function buildPlayerSuggestions(rounds: number, counting: number): ChAskSuggestion[] {
+  const out: ChAskSuggestion[] = [];
+  if (rounds >= 1) out.push({ id: 'my_last', text: 'How did my last round go?', title: 'My last round', sub: 'what helped and what hurt' });
+  if (counting >= ASK_MIN_OWN_ROUNDS) {
+    out.push({ id: 'my_shots', text: 'What is costing me the most shots?', title: 'Costing me shots', sub: 'where my strokes go' });
+    out.push({ id: 'my_practice', text: 'What should I practice this week?', title: 'What to practice', sub: 'from my own rounds' });
+  }
+  return [...out, ...buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 })];
 }
 
 export interface ChAskConversation {
@@ -202,6 +220,9 @@ export interface ChAskData {
   pulse: ChAskPulse | null;
   /** Players on the roster, and none of them has a recorded round. */
   noRounds: boolean;
+  /** What the first-time card checks (option A's home): players on the roster, and whether the team has an event in the next seven
+   *  days (null when the events read failed or the pulse did not load). Absent for a player. */
+  setup?: { rosterCount: number; scheduledThisWeek: boolean | null };
   conversations: { list: ChAskConversation[]; error: boolean };
   /** The conversation `?c=` opened. */
   thread: ChAskThread | null;
@@ -241,7 +262,7 @@ export type ChAskLoad =
   /** An active roster of nobody: the page empty, no chat. */
   | { status: 'noRoster'; teamName: string }
   /** The chat context did not load (no active team, a dropped read): nothing to ask against. */
-  | { status: 'failed' };
+  | { status: 'failed'; player?: true };
 
 /**
  * Whether the roster has players and not one round between them. A rounds read that failed answers false: it leaves every player
@@ -251,30 +272,34 @@ export function noRoundsFrom(pulse: { active_roster: number; players_without_rou
   return !!pulse && !pulse.failed?.includes('rounds') && pulse.active_roster > 0 && pulse.players_without_rounds >= pulse.active_roster;
 }
 
-/** The `+` menu's seven starters. Each seeds the composer and never sends. */
+/**
+ * The `+` menu's seven starters. Each seeds the composer and never sends, so its words say what it types: the four that ask for
+ * something start "Ask for". `about` narrows a question; `for` asks CoachHelm to draft, which still waits for a Confirm.
+ */
 export interface ChAskStarter {
   id: 'add-player' | 'compare' | 'date-range' | 'practice' | 'focus' | 'task' | 'update';
+  group: 'about' | 'for';
   label: string;
   seed: string;
 }
 
 export const ASK_STARTERS: readonly ChAskStarter[] = [
-  { id: 'add-player', label: 'Add player', seed: '' },
-  { id: 'compare', label: 'Compare players', seed: 'Compare ' },
-  { id: 'date-range', label: 'Add date range', seed: 'Over the last 30 days, ' },
-  { id: 'practice', label: 'Create practice', seed: 'Create a recurring practice every ' },
-  { id: 'focus', label: 'Create focus area', seed: 'Create a focus area for ' },
-  { id: 'task', label: 'Assign task', seed: 'Assign a task to ' },
-  { id: 'update', label: 'Draft team update', seed: 'Draft a team update about ' },
+  { id: 'add-player', group: 'about', label: 'Ask about a player', seed: '' },
+  { id: 'compare', group: 'about', label: 'Compare players', seed: 'Compare ' },
+  { id: 'date-range', group: 'about', label: 'Choose dates', seed: '' },
+  { id: 'practice', group: 'for', label: 'Ask for a weekly practice', seed: 'Create a recurring practice every ' },
+  { id: 'focus', group: 'for', label: 'Ask for a focus area', seed: 'Create a focus area for ' },
+  { id: 'task', group: 'for', label: 'Ask for a task', seed: 'Assign a task to ' },
+  { id: 'update', group: 'for', label: 'Ask for a team update', seed: 'Draft a team update about ' },
 ];
 
-/** The date chip's choices and the sentence each adds to the question, visibly. */
+/** The date choices: the sentence the date chip adds to the question, and the words the `+` menu types into it. */
 export type ChAskRange = '7d' | '30d' | 'season';
 
-export const ASK_RANGES: ReadonlyArray<{ id: ChAskRange; label: string; clause: string }> = [
-  { id: '7d', label: 'Last 7 days', clause: 'Use the last 7 days.' },
-  { id: '30d', label: 'Last 30 days', clause: 'Use the last 30 days.' },
-  { id: 'season', label: 'This season', clause: 'Use this season.' },
+export const ASK_RANGES: ReadonlyArray<{ id: ChAskRange; label: string; clause: string; seed: string }> = [
+  { id: '7d', label: 'Last 7 days', clause: 'Use the last 7 days.', seed: 'Over the last 7 days, ' },
+  { id: '30d', label: 'Last 30 days', clause: 'Use the last 30 days.', seed: 'Over the last 30 days, ' },
+  { id: 'season', label: 'This season', clause: 'Use this season.', seed: 'This season, ' },
 ];
 
 /** The text that is sent: the question, then the chosen range's sentence, so the coach reads what the model was told. */

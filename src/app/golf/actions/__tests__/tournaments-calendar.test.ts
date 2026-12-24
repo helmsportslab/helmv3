@@ -42,6 +42,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createTournamentFromCalendar, setTournamentCancelled, untrackTournament, updateTournamentRound } from '../tournaments-calendar';
 
 const TEAM = '00000000-0000-4000-8000-0000000000aa';
@@ -113,7 +114,7 @@ describe('createTournamentFromCalendar', () => {
     m.rpc.golf_tournament_create_from_calendar = () => made();
     await createTournamentFromCalendar(input({ requiresRsvp: true }));
     expect(m.notices).toHaveBeenCalledTimes(1);
-    expect(m.notices.mock.calls[0]![0]).toMatchObject({ eventId: R1, userIds: ['u-p1'], title: 'You’re invited: Pinehurst Invitational', message: 'Thu 5 to Sat 7 Nov at Pinehurst No. 2. Reply for each round.', refresh: false });
+    expect(m.notices.mock.calls[0]![0]).toMatchObject({ eventId: R1, userIds: ['u-p1'], title: 'You’re invited: Pinehurst Invitational', message: 'Thu, Nov 5 to Sat 7 at Pinehurst No. 2. Reply for each round.', refresh: false });
     expect(m.after).toHaveLength(1);
     await m.after[0]!();
     expect(m.fanInvite).toHaveBeenCalledTimes(1);
@@ -245,6 +246,12 @@ describe('setTournamentCancelled', () => {
     await m.after[0]!();
     expect(m.fanCancel.mock.calls[0]![0]).toMatchObject({ eventId: R1, title: 'Pinehurst Invitational' });
   });
+  it('the notice is the first round’s, whatever order the database gives the changed rounds in', async () => {
+    m.rpc.golf_tournament_set_cancelled = () => ({ data: { version: 5, changed_event_ids: [R2, R1] }, error: null });
+    await setTournamentCancelled(TID, null, true, null, 4);
+    await m.after[0]!();
+    expect(m.fanCancel.mock.calls[0]![0]).toMatchObject({ eventId: R1, title: 'Pinehurst Invitational' });
+  });
   it('a restore notifies nobody', async () => {
     m.rpc.golf_tournament_set_cancelled = () => ({ data: { version: 5, changed_event_ids: [R2] }, error: null });
     await setTournamentCancelled(TID, R2, false, null, 4);
@@ -306,5 +313,22 @@ describe('createTournamentFromCalendar: the lineup lock time (F-05)', () => {
     const res = await createTournamentFromCalendar(input({ lockMinutes: 120 }));
     expect(res).toMatchObject({ success: true, data: { lockFailed: true } });
     expect((res as { data: { tiebreakFailed?: true } }).data.tiebreakFailed).toBeUndefined();
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('the words are checked (messages-06)', () => {
+  it('a tournament’s name, a round’s notes and a cancel’s reason are refused by their own code', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createTournamentFromCalendar(input({ name: BLOCKED }))).toEqual(said);
+    expect(await updateTournamentRound(R1, { description: BLOCKED }, 1)).toEqual(said);
+    expect(await setTournamentCancelled(TID, null, true, BLOCKED, 1)).toEqual(said);
+    expect(m.rpcCalls).toEqual([]);
   });
 });

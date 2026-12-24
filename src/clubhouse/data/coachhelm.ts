@@ -8,10 +8,12 @@ import { getInsightsForPlayer, getTopInsightsForPlayers, type EvidenceInsight } 
 import { collapseParScoring, dedupeBySubject, mapRowToRankable, type RankableEvidenceInsight, type RawInsightRowForRanking } from '@/app/golf/actions/insight-delivery-ranking';
 import { isCoachHelmEnabledForPlayer } from '@/lib/coachhelm/core/gate';
 import { getCoachChatContext, getCoachProgramPulse } from '@/lib/coachhelm/v3/chat/request-cache';
+import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { isCountableRound } from '@/lib/golf/round-countable';
 import { getPlayerSignalSettings } from '@/lib/golf/player-signal-settings';
 import { resolveMinerWindows } from '@/lib/coachhelm/core/mining/pattern-miner';
+import { lastTenFloor } from './season';
 import { chLogServer } from '../lib/track-server';
 import { isOpenFinding, kindOf, staleFloor } from './coachhelm-classify';
 import { toChInsight } from './coachhelm-map';
@@ -77,6 +79,17 @@ export async function loadVisible(supabase: Supabase, playerIds: string[]): Prom
   return { rows: dedupeBySubject(collapseParScoring(mapped)), error: false };
 }
 
+/**
+ * One player's visible insights for whoever is signed in: the player's own pages, and a coach on that player's. A player's own
+ * sign-in doesn't read the table, so theirs come through the server's client once the session shows the player is them.
+ */
+export async function loadPlayerVisible(session: Supabase, playerId: string): ReturnType<typeof loadVisible> {
+  const reads = await readsClientFor(session, playerId);
+  if (reads) return loadVisible(reads, [playerId]);
+  log('visible', 'the signed-in player could not be looked up');
+  return { rows: [], error: true };
+}
+
 /** Insights this player dismissed themselves: the newest feedback row per insight decides (`getInsightsForPlayer` hides them). */
 export async function loadPlayerDismissed(supabase: Supabase, playerId: string): Promise<{ ids: Set<string>; error: boolean }> {
   const res = await supabase.from('golf_insight_player_feedback').select('insight_id, rating, created_at').eq('player_id', playerId).order('created_at', { ascending: false });
@@ -94,12 +107,22 @@ export async function loadPlayerDismissed(supabase: Supabase, playerId: string):
   return { ids, error: false };
 }
 
+/** The rounds the pattern miner needs before it reads a player, and the ones it has. */
+export interface ChRoundsProgress {
+  /** Rounds needed. */
+  floor: number;
+  /** Rounds that count in the window. */
+  counted: number;
+  /** The window, in days. */
+  days: number;
+}
+
 /**
- * How many more rounds the pattern miner needs before it reads this player, counted as it counts them: its floor (the coach's
- * `min_rounds_for_signal` through the engine's own resolver, never under the miner's minimum, `resolveMinerWindows`) less the
- * countable completed rounds in its lookback window. For the empty board's "Post 2 more rounds"; null when a read failed.
+ * How far this player is toward the pattern miner reading them, counted as it counts them: its floor (the coach's
+ * `min_rounds_for_signal` through the engine's own resolver, never under the miner's minimum, `resolveMinerWindows`) and the
+ * countable completed rounds in its lookback window. Null when a read failed: never no rounds.
  */
-export async function roundsToGo(supabase: Supabase, playerId: string): Promise<number | null> {
+export async function roundsProgress(supabase: Supabase, playerId: string): Promise<ChRoundsProgress | null> {
   try {
     const settings = await getPlayerSignalSettings(playerId);
     const { minRounds, lookbackDays } = resolveMinerWindows({ minRounds: settings.minRoundsForSignal, lookbackDays: settings.patternLookbackDays });
@@ -116,11 +139,17 @@ export async function roundsToGo(supabase: Supabase, playerId: string): Promise<
       log('roundsToGo', res.error);
       return null;
     }
-    return Math.max(0, minRounds - (res.data ?? []).filter((r) => isCountableRound(r)).length);
+    return { floor: minRounds, counted: (res.data ?? []).filter((r) => isCountableRound(r)).length, days: lookbackDays };
   } catch (err) {
     log('roundsToGo', err);
     return null;
   }
+}
+
+/** How many more rounds that is, for the empty board's "Post 2 more rounds"; null when a read failed. */
+export async function roundsToGo(supabase: Supabase, playerId: string): Promise<number | null> {
+  const p = await roundsProgress(supabase, playerId);
+  return p ? Math.max(0, p.floor - p.counted) : null;
 }
 
 /** Countable rounds the player has posted, or null when the read fails (the empty state then names no number). */
@@ -184,6 +213,15 @@ export async function newestRounds(supabase: Supabase, playerIds: string[], sinc
 /** The earliest day a round could make any of these reads out of date, or null when none can be told. */
 export function earliestStaleFloor(rows: ReadonlyArray<Parameters<typeof staleFloor>[0]>): string | null {
   return rows.map(staleFloor).filter((d): d is string => !!d).sort()[0] ?? null;
+}
+
+/**
+ * How far back the newest-round read behind a page of cards goes: the earliest day that could make a read out of date, or a year when a
+ * read names no window end, since that card is dated by the player's newest round (CH-C30). Null, and nothing is read, for no cards.
+ */
+export function newestRoundSince(rows: ReadonlyArray<Parameters<typeof staleFloor>[0]>): string | null {
+  const undated = rows.some((r) => !r.evidence.window_end);
+  return [earliestStaleFloor(rows), undated ? lastTenFloor() : null].filter((d): d is string => !!d).sort()[0] ?? null;
 }
 
 /**
@@ -409,7 +447,7 @@ export async function loadPlayerCoachHelm(input: { playerId: string }): Promise<
     team.error ? { list: [], error: true } : loadProposals(supabase, input.playerId, team.teamId, insights);
   if (feed.length === 0) {
     // Empty: a real first run, or a swallowed failure? Rows the player has not dismissed themselves and the feed could draw say it failed.
-    const [visible, dismissed] = await Promise.all([loadVisible(supabase, [input.playerId]), loadPlayerDismissed(supabase, input.playerId)]);
+    const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, input.playerId), loadPlayerDismissed(supabase, input.playerId)]);
     if (visible.error || dismissed.error || visible.rows.some((r) => !dismissed.ids.has(r.id))) return done(failed);
     const [proposals, rounds, toGo] = await Promise.all([proposalsOf([]), countCountableRounds(supabase, input.playerId), roundsToGo(supabase, input.playerId)]);
     return done({ off: null, proposals, insights: { list: [], error: false }, rounds, roundsToGo: toGo, ...plan });
@@ -434,7 +472,7 @@ export async function loadPlayerCoachHelm(input: { playerId: string }): Promise<
       supabase,
       drawn.map((i) => i.id),
     ),
-    newestRounds(supabase, [input.playerId], earliestStaleFloor(drawn)),
+    newestRounds(supabase, [input.playerId], newestRoundSince(drawn)),
     readFocusVerdicts(
       supabase,
       shaped.kept.map((i) => i.id),
@@ -541,7 +579,7 @@ export async function loadCoachCoachHelm(input: { coachId: string; teamId: strin
   // The Tour is not waited for until here: nothing the next reads need comes from it, so it finishes beside them.
   // The team patterns count only current findings, by the same predicate as the player cards, so they wait for the newest rounds and
   // the Tour (their own eligibility read still runs beside the others).
-  const newestRead = newestRounds(supabase, ids, earliestStaleFloor([...visible.rows, ...top]));
+  const newestRead = newestRounds(supabase, ids, newestRoundSince([...visible.rows, ...top]));
   const openRows = Promise.all([newestRead, tourRead]).then(([n, t]) => visible.rows.filter((r) => isOpenFinding(r, t.baseline, n.days.get(r.player_id) ?? null)));
   const [drills, assigned, declined, newest, tourResult, teamPatterns] = await Promise.all([
     drillTextByInsight(supabase, top),

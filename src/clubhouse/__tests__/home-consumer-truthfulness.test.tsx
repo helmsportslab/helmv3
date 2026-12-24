@@ -1,22 +1,25 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('next/link', () => ({
+  default: ({ children, href, prefetch: _p, ...rest }: { children: React.ReactNode; href: string; prefetch?: boolean }) => <a href={href} {...rest}>{children}</a>,
+  useLinkStatus: () => ({ pending: false }),
+}));
 
 import type { ChHomeEvent } from '../data/home';
 import type { ChScoringPoint } from '../data/player-home';
-import { PREVIEW_LEGS, PREVIEW_QUEUE } from '../preview/fixtures';
-import { PREVIEW_PLAYER_HOME } from '../preview/fixtures-player-home';
-import { CoachQueue } from '../screens/home/CoachQueue';
-import { TeamLegs, TeamLegsPhone } from '../screens/home/TeamLegs';
-import { UpNextRow, whenLabel } from '../screens/home/HomePhone';
-import { PlayerGame } from '../screens/home/PlayerGame';
+import { PREVIEW_QUEUE } from '../preview/fixtures';
+import { QueueTile } from '../screens/home/QueueTile';
+import { PlayerScoringTile } from '../screens/home/ScoringTile';
+import { UpNext } from '../screens/home/UpNext';
+import { coachQueueTile } from '../screens/home/board-model';
+import { whenLabel } from '../screens/home/event-links';
 import { ToastProvider } from '../ui/Toast';
+import './dialog-polyfill';
 
 afterEach(cleanup);
 
@@ -42,132 +45,141 @@ describe('Home event labels use the team clock', () => {
   });
 
   it('omits the paired attendance claim when identities cannot supply the complete denominator', () => {
-    render(<UpNextRow e={event({ invitees: ['Ada Lin', 'Bo Fox'], going: null })} now={new Date('2026-10-01T16:00:00Z')} />);
-    expect(screen.queryByText(/of 2 accepted/)).toBeNull();
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <UpNext e={event({ invitees: ['Ada Lin', 'Bo Fox'], going: null })} now={new Date('2026-10-01T16:00:00Z')} />
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    // Nobody is said to be going: the card counts who was invited, and never a "N of 2 going" it can't back.
+    expect(screen.queryByText(/of 2 going/)).toBeNull();
+    expect(document.querySelector('.ch-h-up__going')!.textContent).toBe('2 invited');
     expect(screen.getByRole('link', { name: /Tournament/ })).toBeTruthy();
+  });
+
+  it('says N of M going only when the going count is known', () => {
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <UpNext e={event({ invitees: ['Ada Lin', 'Bo Fox'], going: 1 })} now={new Date('2026-10-01T16:00:00Z')} />
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    expect(document.querySelector('.ch-h-up__going')!.textContent).toBe('1 of 2 going');
   });
 });
 
 function showScoring(points: ChScoringPoint[]) {
-  render(
+  return render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <div className="ch-root" data-ui="clubhouse">
-          <PlayerGame data={{ ...PREVIEW_PLAYER_HOME, scoring: { points, error: false }, legs: null }} />
+          <PlayerScoringTile data={{ scoring: { points, error: false }, scoringLast10: null }} fail={false} phone />
         </div>
       </ToastProvider>
     </LazyMotion>,
   );
 }
 const point = (id: string, score: number, par: number | null): ChScoringPoint => ({ id, label: id, score, par });
-const underFigure = () => screen.getByText('Under par').closest('div')!;
-const chart = () => screen.getByRole('img', { name: /Your scores over/ });
+const chart = () => screen.getByRole('img', { name: /Your scoring over your last/ });
 
 describe('Home scoring distinguishes unknown par', () => {
-  it('uses only rounds with recorded par for the under-par figure and does not invent a common chart par', () => {
+  it('does not invent a common par for the line when one round has no recorded par', () => {
     showScoring([point('Oct 1', 71, 72), point('Oct 2', 70, null)]);
-    expect(within(underFigure()).getByText('1 of 1')).toBeTruthy();
-    // PL-HOME-02 (prod audit 2026-11-15): the sub-label names its window too, and still says the count is of rounds with a par.
-    expect(within(underFigure()).getByText('In last 2 with par recorded')).toBeTruthy();
     expect(within(chart()).queryByText('Par 72')).toBeNull();
+    expect(document.querySelector('.ch-h-line__par')).toBeNull();
   });
 
-  it('leaves Under par absent rather than zero when no round has a par', () => {
+  it('draws no par at all when no round has one', () => {
     showScoring([point('Oct 1', 71, null), point('Oct 2', 70, null)]);
-    expect(within(underFigure()).queryByText('0 of 2')).toBeNull();
-    expect(within(underFigure()).getByText('—')).toBeTruthy();
     expect(within(chart()).queryByText(/Par/)).toBeNull();
+    expect(document.querySelector('.ch-h-line__par')).toBeNull();
   });
 
-  it('retains the complete denominator and chart par when every round has the same recorded par', () => {
+  it('keeps the chart par when every round has the same recorded par', () => {
     showScoring([point('Oct 1', 71, 72), point('Oct 2', 73, 72)]);
-    expect(within(underFigure()).getByText('1 of 2')).toBeTruthy();
     expect(within(chart()).getByText('Par 72')).toBeTruthy();
+    expect(document.querySelector('.ch-h-line__par')).not.toBeNull();
+  });
+
+  it('keeps no par line when the rounds were played to different pars', () => {
+    showScoring([point('Oct 1', 71, 72), point('Oct 2', 70, 71)]);
+    expect(within(chart()).queryByText(/Par/)).toBeNull();
   });
 });
 
-describe('Home’s Scoring avg mark says what its words say (CONS-20)', () => {
+describe('Home’s Scoring verdict says what the numbers say (CONS-20)', () => {
   const rounds = (scores: number[], from: number) => scores.map((s, i) => point(`R${from + i}`, s, 72));
-  const mark = () => document.querySelector('.ch-ph-viz--avg i.is-now')!;
-  const avgWords = () => within(screen.getByText('Scoring avg').closest('div')!);
+  const verdict = () => document.querySelector('.ch-h-verdict')!.textContent!;
 
-  it('equal averages: no gain or loss on the mark, and the words say No clear change', () => {
+  it('equal averages: no signed change, and the words say No clear change', () => {
     const ten = [70, 74, 72, 76, 71, 73, 75, 69, 72, 74];
     showScoring([...rounds(ten, 0), ...rounds(ten, 10)]);
-    expect(mark().className).toBe('is-now');
-    expect(avgWords().getByText(/No clear change/)).toBeTruthy();
+    expect(verdict()).toMatch(/No clear change/);
+    expect(verdict()).not.toMatch(/^[+−]/);
   });
 
-  it('a clear drop in the average is a gain on the mark and in the words', () => {
+  it('a clear drop in the average is signed and called Better than the rounds before', () => {
     showScoring([...rounds([80, 81, 79, 80, 82, 80, 79, 81, 80, 80], 0), ...rounds([71, 72, 70, 71, 72, 71, 70, 72, 71, 71], 10)]);
-    expect(mark().className).toBe('is-now is-gain');
-    expect(avgWords().getByText(/Better than/)).toBeTruthy();
+    expect(verdict()).toMatch(/^−\d\.\d · Better than previous 10/);
   });
 
-  it('the neutral mark is painted, apart from the previous window’s', () => {
-    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/home.css'), 'utf8');
-    expect(css).toMatch(/\.ch-ph-viz--avg i\.is-now \{[^}]*background: var\(--ch-ink-500\);/);
-    expect(css).toMatch(/\.ch-ph-viz--avg i\.is-was \{\s*background: var\(--ch-ink-300\);/);
+  it('a clear rise is signed and called Worse', () => {
+    showScoring([...rounds([71, 72, 70, 71, 72, 71, 70, 72, 71, 71], 0), ...rounds([80, 81, 79, 80, 82, 80, 79, 81, 80, 80], 10)]);
+    expect(verdict()).toMatch(/^\+\d\.\d · Worse than previous 10/);
   });
 });
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 
-describe('Coach Home’s four parts say what didn’t load, and only that', () => {
-  it.each([
-    ['desktop', TeamLegs],
-    ['phone', TeamLegsPhone],
-  ])('%s: the up-and-down (CH-2218) and Tour (CH-2219) notices show only with their own flag', (_, Legs) => {
-    const { unmount } = render(<Legs legs={PREVIEW_LEGS} />);
-    expect(code('CH-2218')).toBeNull();
-    expect(code('CH-2219')).toBeNull();
-    unmount();
-    const r2 = render(<Legs legs={{ ...PREVIEW_LEGS, cacheError: true }} />);
-    expect(code('CH-2218')!.textContent).toMatch(/Up-and-down figures didn’t load/);
-    expect(code('CH-2219')).toBeNull();
-    r2.unmount();
-    render(<Legs legs={{ ...PREVIEW_LEGS, tourError: true }} />);
-    expect(code('CH-2219')!.textContent).toMatch(/Tour marks didn’t load/);
-    expect(code('CH-2218')).toBeNull();
-  });
-
-  it('covered: the page’s notice carries Try again, so each inline notice keeps only its title', () => {
-    render(<TeamLegs legs={{ ...PREVIEW_LEGS, cacheError: true, tourError: true }} covered />);
-    for (const c of ['CH-2218', 'CH-2219']) {
-      expect(code(c)!.textContent).toMatch(/didn’t load$/);
-      expect(within(code(c) as HTMLElement).queryByRole('button')).toBeNull();
-    }
-  });
-});
-
 describe('20104 “Waiting on you” counts only what loaded', () => {
   const zeros = { joinRequests: 0, replies: { missing: 0, events: [] }, overdueTasks: 0, unackedPosts: 0 };
-  it('is absent when every part is 0, and when there is no queue', () => {
-    const { container, rerender } = render(<CoachQueue queue={zeros} />);
-    expect(container.innerHTML).toBe('');
-    rerender(<CoachQueue queue={undefined} />);
-    expect(container.innerHTML).toBe('');
+  const tile = (queue: Parameters<typeof coachQueueTile>[0], fail: false | 'loud' | 'quiet' = false) =>
+    render(
+      <ToastProvider>
+        <QueueTile who="coach" model={coachQueueTile(queue)} fail={fail} />
+      </ToastProvider>,
+    );
+  const mode = () => document.querySelector('[data-tile="queue"]')!.getAttribute('data-ch-mode');
+
+  it('is its empty card when every part is 0, and when there is no queue; never a 0 total', () => {
+    tile(zeros);
+    expect(mode()).toBe('empty');
+    expect(screen.getByText('Nothing waiting on you')).toBeTruthy();
+    expect(document.querySelector('.ch-h-total')).toBeNull();
+    cleanup();
+    tile(undefined);
+    expect(mode()).toBe('empty');
   });
 
   it('CH-2220 shows only with a part that failed; that part is left out, never shown as 0', () => {
-    const { rerender } = render(<CoachQueue queue={PREVIEW_QUEUE} />);
+    tile(PREVIEW_QUEUE);
     expect(code('CH-2220')).toBeNull();
-    rerender(<CoachQueue queue={{ ...PREVIEW_QUEUE, overdueTasks: null }} />);
-    const nav = screen.getByRole('navigation', { name: 'Waiting on you' });
-    expect(within(nav).queryByText(/task/)).toBeNull();
-    expect(within(nav).queryByText(/^0 /)).toBeNull();
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['1 join request', '3 not accepted · 2 events', '1 post awaiting acknowledgement']);
-    expect(code('CH-2220')!.textContent).toBe('· some items didn’t load');
+    expect(document.querySelector('.ch-h-total')!.textContent).toBe('7');
+    cleanup();
+    tile({ ...PREVIEW_QUEUE, overdueTasks: null });
+    // The total counts what loaded (1 + 3 + 1), and the tile says some items didn't.
+    expect(document.querySelector('.ch-h-total')!.textContent).toBe('5');
+    expect(code('CH-2220')!.textContent).toBe('Some items didn’t load');
+    fireEvent.click(screen.getByRole('button', { name: /^Waiting on you: 5\. Open the list/ }));
+    const rows = [...document.querySelectorAll('a.ch-h-qsheet__row')];
+    expect(rows.map((r) => r.textContent)).toEqual(['3not accepted · 2 events', '1join request', '1post awaiting acknowledgement']);
+    expect(rows.some((r) => /task/.test(r.textContent ?? ''))).toBe(false);
+    expect(rows.some((r) => /^0/.test(r.textContent ?? ''))).toBe(false);
   });
 
-  it('CH-2220 with every part failing, the row says so alone; covered by the page’s notice, nothing is drawn', () => {
+  it('CH-2220 with every part failing, the card is its failed body, not an empty one; covered by the page’s notice it is a quiet line', () => {
     const failed = { joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null };
-    const { container, rerender } = render(<CoachQueue queue={failed} />);
-    expect(code('CH-2220')!.textContent).toBe('some items didn’t load');
-    rerender(<CoachQueue queue={failed} covered />);
-    expect(container.innerHTML).toBe('');
-    rerender(<CoachQueue queue={{ ...PREVIEW_QUEUE, unackedPosts: null }} covered />);
-    expect(code('CH-2220')).toBeNull();
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    tile(failed);
+    expect(mode()).toBe('failed');
+    expect(screen.getByText('Waiting on you didn’t load')).toBeTruthy();
+    expect(screen.getByText('Nothing was lost.')).toBeTruthy();
+    expect(document.querySelector('.ch-h-total')).toBeNull();
+    cleanup();
+    tile(failed, 'quiet');
+    expect(mode()).toBe('failed');
+    expect(screen.getByText('Didn’t load')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });

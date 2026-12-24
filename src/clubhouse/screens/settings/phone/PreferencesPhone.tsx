@@ -19,11 +19,11 @@ export function PreferencesPhone({ device }: { device: ChDevice }) {
       <PickerRow label="Appearance" value={theme} options={THEME_OPTIONS} onPick={setTheme} />
       <SwitchRow label="Animations" help="Transitions when pages, panels and sheets open. Off makes every change instant." checked={animations} onChange={setAnimations} />
       {lab.shown && <PickerRow label="Gesture curve (testing)" value={lab.pick} options={SETTLE_OPTIONS} onPick={lab.setPick} />}
-      <PickerRow label="Distance units" value={distance} options={DISTANCE_OPTIONS} onPick={setDistance} />
+      <PickerRow label="Shot entry units" value={distance} options={DISTANCE_OPTIONS} onPick={setDistance} />
       <PickerRow label="Time format" value={clock} options={CLOCK_OPTIONS} onPick={setClock} />
       {device.native && <SwitchRow label="Haptics" help="Taps you feel on buttons, switches and saves." checked={haptics} onChange={setHaptics} />}
       {/* P008-C3: feel what the switch controls, once. */}
-      {device.native && <ActionRow data-ctl="CTL-P008-068" label="Feel it" disabled={!haptics} onClick={() => haptic('success')} />}
+      {device.native && <ActionRow data-ctl="CTL-P008-068" label="Try it" disabled={!haptics} onClick={() => haptic('success')} />}
       {/* Native premium pass (2026-12-16): the app keeps the screen on during a round; this turns it off. */}
       {device.native && keepAwake.shown && <SwitchRow label="Keep screen on while scoring" help={KEEP_AWAKE_HELP} checked={keepAwake.on ?? true} onChange={keepAwake.set} />}
       {/* P008-C1: Clubhouse follows the iPhone's Text Size; nothing to set here. */}

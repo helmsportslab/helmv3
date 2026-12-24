@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#E8E3D5" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111512" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FBF9F4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101411" media="(prefers-color-scheme: dark)">
     <title>You're offline</title>
     <style>
         /* Clubhouse tokens, resolved to sRGB because this page must render with
            no network and no app CSS (src/clubhouse/styles/tokens.css). The canvas is
            the app's active native canvas (config/native-canvas.json), so the launch
            screen, this page and the app share one colour:
-             canvas        --ch-bg-page            light #E8E3D5 / dark #111512
+             canvas        --ch-bg-page            light #FBF9F4 / dark #101411
              ink           --ch-text-primary       light #1C1B18 / dark #F1ECDF
              secondary     --ch-text-secondary     light #3A3833 / dark #E2DCCD
              button fill   --ch-primary-bg         light #0B3A25 / dark #25734D
              button ink    --ch-text-on-accent     light #FFFFFF / dark #F4EEDD
            src/test/static/canvas-color-sync.test.ts pins each of these. */
         :root {
-            --canvas: #E8E3D5;
+            --canvas: #FBF9F4;
             --ink: #1C1B18;
             --secondary: #3A3833;
             --accent: #0B3A25;
@@ -28,7 +28,7 @@
         }
         @media (prefers-color-scheme: dark) {
             :root {
-                --canvas: #111512;
+                --canvas: #101411;
                 --ink: #F1ECDF;
                 --secondary: #E2DCCD;
                 --accent: #25734D;
@@ -116,12 +116,14 @@
         //
         // Detect the local case and navigate back to the app explicitly. The
         // apex host matches capacitor.config.ts server.url (www 307s to it).
+        var home = 'https://helmsportslabs.com/golf/dashboard';
+        var back = home;
+        var local = location.protocol === 'file:' ||
+                    location.protocol === 'capacitor:' ||
+                    location.hostname === 'localhost';
         function helmRetry() {
-            var local = location.protocol === 'file:' ||
-                        location.protocol === 'capacitor:' ||
-                        location.hostname === 'localhost';
             if (local) {
-                location.replace('https://helmsportslabs.com/golf/dashboard');
+                location.replace(back);
             } else {
                 location.reload();
             }
@@ -129,6 +131,28 @@
         // Auto-recover: if the device regains connectivity while this page is
         // up, go back on its own rather than waiting for a tap.
         window.addEventListener('online', helmRetry);
+
+        // In the app, a round may have been open when it was closed. The app
+        // keeps its course and hole on this phone (HelmOpenRoundPlugin,
+        // src/lib/native/open-round.ts): say the round is saved, and make both
+        // ways back above go to it instead of Home. An older app, or no round,
+        // answers nothing and the page stays as it is.
+        if (local && window.Capacitor && window.Capacitor.nativePromise) {
+            window.Capacitor.nativePromise('HelmOpenRound', 'read', {}).then(function (round) {
+                if (!round || !(round.hole >= 1 && round.hole <= 18)) return;
+                if (!round.roundId) {
+                    // Started with no signal, so not on the site yet: the new
+                    // round page offers the copy kept on this phone.
+                    back = home + '/rounds/new';
+                } else if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(round.roundId)) {
+                    back = home + '/rounds/continue/' + round.roundId;
+                }
+                document.querySelector('h1').textContent = 'Your round is saved';
+                document.querySelector('.lede').textContent =
+                    'You were on hole ' + round.hole + (round.course ? ' at ' + round.course : '') +
+                    '. The round opens again when you have signal.';
+            }).catch(function () {});
+        }
     </script>
 </body>
 </html>

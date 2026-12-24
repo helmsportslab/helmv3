@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { isoDay } from '../lib/dates';
 import { chLogServer } from '../lib/track-server';
 import { buildFieldDayContext } from '@/lib/coachhelm/v3/field-day/field';
 import { loadTeamFieldRounds } from '@/lib/coachhelm/v3/field-day/loader';
@@ -9,7 +10,8 @@ import { loadActiveGoals, loadRecentlyAchievedGoals } from '@/lib/coachhelm/v3/g
 import { goalsVisibleToCoach } from '@/lib/coachhelm/v3/goals/visibility';
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import type { Goal } from '@/lib/coachhelm/v3/goals/types';
-import { loadPlayerHelmGate, loadProposals, playerTeam, roundsToGo, topInsights } from './coachhelm';
+import { loadPlayerHelmGate, loadProposals, playerTeam, roundsProgress, topInsights, type ChRoundsProgress } from './coachhelm';
+import { isNotEnoughYet, splitFirm } from './coachhelm-firm';
 import { playerDiveCore } from './coachhelm-dive';
 import { coachDiveCore, loadCoachPlayerStanding, type ChCoachPlayerScope } from './coachhelm-player';
 import { firstName, partitionInsights, type ChHelmLifecycle } from './coachhelm-shape';
@@ -23,16 +25,27 @@ import { holeRounds } from './round-scope';
 import { teamLastTenStrokesGained } from './stats-team-sg';
 import { readTextFor } from './coachhelm-voice';
 import { V3_ENGINE_FILTER } from '@/lib/coachhelm/v3/insight-visibility';
-import { fileDay, teamFigureOf, toChFileField, toChFilePlan, toChFileSgOver, toChFileTrack, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChFileTrack, type ChFocusRow, type ChPlayerFile, type ChPlayerWeek } from './coachhelm-file-shape';
+import { fileDay, oldReadsLine, roundIsOlder, teamFigureOf, toChFileField, toChFilePlan, toChFileSgOver, toChFileTrack, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileRosterRow, type ChFileTrack, type ChFocusRow, type ChPlayerFile, type ChPlayerWeek } from './coachhelm-file-shape';
 import type { ChViewLoad } from './coachhelm-views-shape';
 import type { ChStanding } from './coachhelm-standing-shape';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
+/** A focus with the drills it names. */
+type PlanRow = ChFocusRow & { drill_ids: string[] | null };
+
 // Through chLogServer, so the file's failures carry ui=clubhouse like every other Clubhouse read (they went out untagged).
 const log = (where: string, err: unknown) => chLogServer('coachhelm.file', where, err, 'coachhelm');
 
-/** The desktop rail: the team's active players, each with their top read, or the class year when there is none (CP-LNS-18). Only the reads the rail draws count as shown (CT0a). */
+/** Every read the delivery ranks for a player: a held-back head gives way to the firmest of the others, as on the board. */
+const RAIL_READS = 50;
+const NOT_FIRM = 'Nothing firm yet';
+
+/**
+ * The desktop rail: the team's active players, each with their top read, or the class year when there is none (CP-LNS-18). The board's
+ * own rule picks the read (`splitFirm`, CH-C26): one the support pass has not rated firm is never printed as the player's line. Only
+ * the reads the rail draws count as shown (CT0a).
+ */
 export async function loadFileRoster(scope: ChCoachPlayerScope): Promise<ChFileRosterRow[] | null> {
   let readsFailed = false;
   try {
@@ -56,8 +69,8 @@ export async function loadFileRoster(scope: ChCoachPlayerScope): Promise<ChFileR
     const tops = await topInsights(
       rows.map((r) => r.id),
       {
-        limit: 1,
-        drawnLater: (shown) => Promise.resolve([...shown.values()].flatMap((list) => list.slice(0, 1).map((i) => i.id))),
+        limit: RAIL_READS,
+        drawnLater: (shown) => Promise.resolve([...shown.values()].flatMap((list) => splitFirm(list[0], list).head?.id ?? [])),
         onFail: () => {
           readsFailed = true;
         },
@@ -65,8 +78,10 @@ export async function loadFileRoster(scope: ChCoachPlayerScope): Promise<ChFileR
     );
     return rows
       .map((r) => {
-        const top = tops.get(r.id)?.[0];
-        if (top) return { ...r, line: readTextFor(top, true).title };
+        const list = tops.get(r.id) ?? [];
+        const { head, held } = splitFirm(list[0], list);
+        if (head) return { ...r, line: readTextFor(head, true).title };
+        if (held.length > 0) return { ...r, line: [NOT_FIRM, r.line].filter(Boolean).join(' · ') };
         // The read did not load: the line is the class year, and the row says the top read is missing, not that the player has none.
         return readsFailed ? { ...r, readFailed: true as const } : r;
       })
@@ -82,7 +97,16 @@ function touchedSince(day: string): string {
   return `created_at.gte.${day},updated_at.gte.${day},started_at.gte.${day}`;
 }
 
-/** The newest focus this coach made for this player, with the first time its read was drawn on the player's own CoachHelm. Never a false tick (W-LNS-5). */
+/** How many of this season's newest focuses the choice below reads. */
+const FOCUS_READ = 20;
+
+/** A player's focus is the newest one they accepted, then the newest still waiting on an answer; a declined one is shown only when there is neither (CH-C47). Rows come newest first. */
+export function currentFocus<T extends { status: string | null }>(rows: readonly T[]): T | null {
+  const newest = (...statuses: string[]) => rows.find((r) => !!r.status && statuses.includes(r.status));
+  return newest('active', 'in_progress') ?? newest('proposed') ?? rows[0] ?? null;
+}
+
+/** This coach's current focus for this player, with the first time its read was drawn on the player's own CoachHelm. Never a false tick (W-LNS-5). */
 export async function loadFilePlan(scope: ChCoachPlayerScope, zone: string): Promise<ChFilePlan | null> {
   try {
     const supabase = await createClient();
@@ -95,15 +119,10 @@ export async function loadFilePlan(scope: ChCoachPlayerScope, zone: string): Pro
       // The same season rule as the player's own week, so the coach's file and "As {first} sees it" name one focus.
       .or(touchedSince(seasonStartDate(new Date(), zone)))
       .order('created_at', { ascending: false })
-      .limit(1);
+      .limit(FOCUS_READ);
     if (error) throw error;
-    const row = (data?.[0] ?? null) as (ChFocusRow & { drill_ids: string[] | null }) | null;
-    let shownAt: string | null = null;
-    if (row?.from_insight_id) {
-      const seen = await supabase.from('golf_insight_exposure').select('shown_at').eq('insight_id', row.from_insight_id).eq('surface', 'player_feed').gte('shown_at', row.created_at).order('shown_at').limit(1);
-      if (seen.error) throw seen.error;
-      shownAt = seen.data?.[0]?.shown_at ?? null;
-    }
+    const row = currentFocus((data ?? []) as PlanRow[]);
+    const shownAt = await firstShown(supabase, row);
     const [goal, practice, coach] = await Promise.all([fileGoal(scope, row), filePractice(supabase, row), coachLabel(supabase, scope.coachId)]);
     return toChFilePlan(row, shownAt, goal, practice, coach, zone);
   } catch (err) {
@@ -112,11 +131,43 @@ export async function loadFilePlan(scope: ChCoachPlayerScope, zone: string): Pro
   }
 }
 
-/** A goal the coach may see: this team's, coach-made or shared (RLS `goals_coach_view`), never a player's private one (lenses PR 0) or another team's. */
+/** The first time the focus's read was drawn on the player's own CoachHelm, or null. Throws when the read failed: never a false tick. */
+async function firstShown(supabase: Supabase, row: Pick<ChFocusRow, 'from_insight_id' | 'created_at'> | null): Promise<string | null> {
+  if (!row?.from_insight_id) return null;
+  const seen = await supabase.from('golf_insight_exposure').select('shown_at').eq('insight_id', row.from_insight_id).eq('surface', 'player_feed').gte('shown_at', row.created_at).order('shown_at').limit(1);
+  if (seen.error) throw seen.error;
+  return seen.data?.[0]?.shown_at ?? null;
+}
+
+/**
+ * The player's own plan, with the same day, target and session the coach's file shows (CH-C36). `undefined`: a read failed, and the card
+ * says so. The coach's private plan and notes (`golf_coach_player_intent`) are never read here.
+ */
+async function loadOwnPlan(supabase: Supabase, playerId: string, row: PlanRow | null, coach: string, zone: string): Promise<ChFilePlan | undefined> {
+  try {
+    const accepted = row?.status === 'active' || row?.status === 'in_progress';
+    const [shownAt, goal, practice] = await Promise.all([firstShown(supabase, row), accepted ? ownGoal(playerId, row) : null, accepted ? filePractice(supabase, row) : null]);
+    return toChFilePlan(row, shownAt, goal, practice, coach, zone);
+  } catch (err) {
+    log('plan', err);
+    return undefined;
+  }
+}
+
+/** The player's own goal made from this focus's read, or null: a goal about something else is never drawn as this plan's. */
+async function ownGoal(playerId: string, row: Pick<ChFocusRow, 'from_insight_id'> | null): Promise<Goal | null> {
+  const [active, done] = await Promise.all([loadActiveGoals(playerId), loadRecentlyAchievedGoals(playerId)]);
+  const mine = [...active, ...done].filter((g) => g.player_id === playerId);
+  return goalFor(mine, row);
+}
+
+const goalFor = (goals: readonly Goal[], row: { from_insight_id: string | null } | null): Goal | null => goals.find((g) => row?.from_insight_id && g.origin_insight_id === row.from_insight_id) ?? null;
+
+/** The focus's goal, when the coach may see it: this team's, coach-made or shared (RLS `goals_coach_view`), never a player's private one (lenses PR 0) or another team's. */
 async function fileGoal(scope: ChCoachPlayerScope, row: { from_insight_id: string | null } | null): Promise<Goal | null> {
   const [active, done] = await Promise.all([loadActiveGoals(scope.playerId), loadRecentlyAchievedGoals(scope.playerId)]);
   const mine = goalsVisibleToCoach([...active, ...done], scope.teamId).filter((g) => g.player_id === scope.playerId);
-  return mine.find((g) => row?.from_insight_id && g.origin_insight_id === row.from_insight_id) ?? mine[0] ?? null;
+  return goalFor(mine, row);
 }
 
 async function filePractice(supabase: Supabase, row: { id: string; drill_ids: string[] | null } | null): Promise<ChFilePlan['practice']> {
@@ -145,8 +196,26 @@ async function coachLabel(supabase: Supabase, coachId: string): Promise<string> 
     log('coach label', error);
     return 'Your coach';
   }
-  const last = data?.full_name?.trim().split(/\s+/).pop();
-  return last ? `Coach ${last}` : 'Your coach';
+  return coachWord(data?.full_name) ?? 'Your coach';
+}
+
+/** "Coach Reed", or null with no name on file. */
+function coachWord(full: string | null | undefined): string | null {
+  const last = full?.trim().split(/\s+/).pop();
+  return last ? `Coach ${last}` : null;
+}
+
+/** Who set each focus. Null when the read failed (logged): the names are left out and the outcomes still draw. */
+async function coachWords(supabase: Supabase, coachIds: ReadonlyArray<string | null>): Promise<Map<string, string> | null> {
+  const ids = [...new Set(coachIds.filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  // chunk-audit-bounded: the coaches who set one player's focuses this season
+  const { data, error } = await supabase.from('golf_coaches').select('id, full_name').in('id', ids);
+  if (error) {
+    log('track.coaches', error);
+    return null;
+  }
+  return new Map((data ?? []).flatMap((c) => { const word = coachWord(c.full_name); return word ? [[c.id, word] as const] : []; }));
 }
 
 /** The last round against the team on the day. `undefined`: the read failed. */
@@ -190,15 +259,20 @@ export async function loadFileIntent(scope: ChCoachPlayerScope): Promise<ChFileI
   }
 }
 
-/** This coach's focuses on this player this season (not `ChTrackRecord`, which is team-wide). `undefined`: the read failed. */
+/**
+ * This team's focuses on this player this season, whichever of its coaches set them, with who set each one (not `ChTrackRecord`, which
+ * is team-wide). A focus from another team the player was on is not this coach's to see; one with no team on it is kept only when this
+ * coach set it. `undefined`: the read failed.
+ */
 export async function loadFileTrack(scope: ChCoachPlayerScope, zone: string): Promise<ChFileTrack | undefined> {
   try {
     const supabase = await createClient();
     const since = seasonStartDate(new Date(), zone);
-    const { data, error } = await supabase.from('golf_player_focus_areas').select('id, title, outcome_status, completed_at, from_insight_id, created_at').eq('player_id', scope.playerId).eq('coach_id', scope.coachId).gte('created_at', since).order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('golf_player_focus_areas').select('id, title, outcome_status, completed_at, from_insight_id, created_at, coach_id, team_id').eq('player_id', scope.playerId).gte('created_at', since).order('created_at', { ascending: false });
     if (error) throw error;
-    const attribution = await readAttributionForPlayer(supabase, scope.playerId);
-    return toChFileTrack(data ?? [], attribution.ok ? attribution.rows : [], zone);
+    const ours = (data ?? []).filter((r) => (r.team_id ? r.team_id === scope.teamId : r.coach_id === scope.coachId));
+    const [attribution, words] = await Promise.all([readAttributionForPlayer(supabase, scope.playerId), coachWords(supabase, ours.map((r) => r.coach_id))]);
+    return toChFileTrack(ours.map((r) => ({ ...r, coach: r.coach_id ? words?.get(r.coach_id) : undefined })), attribution.ok ? attribution.rows : [], zone);
   } catch (err) {
     log('track', err);
     return undefined;
@@ -261,16 +335,43 @@ export async function loadFileSgRounds(supabase: Supabase, input: { playerId: st
 }
 
 /**
+ * Who dismissed each read last, and when: "Coach Hill, Dec 2" (CH-C28: one row is shared by the whole staff, so an assistant's
+ * dismissal looked like the head coach's own). Null when the read failed (logged): the line is left out, and the rows and their Undo still draw.
+ */
+async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly string[], zone: string): Promise<Map<string, string> | null> {
+  if (ids.length === 0) return new Map();
+  // chunk-audit-bounded: at most the 30 dismissed reads above
+  const { data, error } = await supabase.from('golf_insight_action').select('insight_id, actor_id, created_at').eq('player_id', playerId).eq('action_type', 'dismissed').in('insight_id', [...ids]).order('created_at', { ascending: false }).limit(200);
+  if (error) {
+    log('dismissed.by', error);
+    return null;
+  }
+  const last = new Map<string, { actor: string | null; at: string }>();
+  for (const a of data ?? []) if (!last.has(a.insight_id)) last.set(a.insight_id, { actor: a.actor_id, at: a.created_at });
+  const actors = [...new Set([...last.values()].flatMap((l) => l.actor ?? []))];
+  // chunk-audit-bounded: the coaches who dismissed one player's reads
+  const coaches = actors.length ? await supabase.from('golf_coaches').select('user_id, full_name').in('user_id', actors) : { data: [], error: null };
+  if (coaches.error) log('dismissed.coaches', coaches.error);
+  const names = new Map((coaches.data ?? []).map((c) => [c.user_id, coachWord(c.full_name)]));
+  return new Map([...last].flatMap(([id, l]) => {
+    const line = [l.actor ? names.get(l.actor) : null, fileDay(l.at, zone)].filter(Boolean).join(', ');
+    return line ? [[id, line] as const] : [];
+  }));
+}
+
+/**
  * Reads the coach dismissed, for Undo on reload (S-FILE.undo 3). A player route never ships them. v3 rows only (V3_ENGINE_FILTER,
  * the same engine filter every visible read uses): the retired v2 writer's age sweep marked its hidden rows 'dismissed', and those
  * were never a coach's dismissal.
  */
-async function loadFileDismissed(scope: ChCoachPlayerScope): Promise<ChFileCards['dismissed'] | null> {
+async function loadFileDismissed(scope: ChCoachPlayerScope, zone: string): Promise<ChFileCards['dismissed'] | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.from('golf_coach_insights').select('id, title, lifecycle_state').eq('player_id', scope.playerId).eq('status', 'dismissed').or(V3_ENGINE_FILTER).order('updated_at', { ascending: false }).limit(30);
     if (error) throw error;
-    return (data ?? []).map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle }));
+    const rows = data ?? [];
+    const by = await dismissedBy(supabase, scope.playerId, rows.map((r) => r.id), zone);
+    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle, by: by?.get(r.id) ?? null }));
   } catch (err) {
     log('dismissed', err);
     // Not an empty list: nothing was dismissed is a different thing from the dismissed reads did not load.
@@ -278,45 +379,61 @@ async function loadFileDismissed(scope: ChCoachPlayerScope): Promise<ChFileCards
   }
 }
 
-function coachCards(list: ChDeepInsight[], rows: readonly PlayerStanding[], cleared: ChFileCards['cleared']): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more'> {
+/** What a read says of itself when the support pass has not rated it: the sample-size word ("Solid read") would claim more. */
+const UNRATED_WORD = 'Not firm yet';
+
+/** `raw`: the stored rows, whose rating picks the lead as it does on the board and the rail (`splitFirm`). */
+export function coachCards(list: ChDeepInsight[], raw: ReadonlyMap<string, { evidence?: unknown }>, rows: readonly PlayerStanding[], cleared: ChFileCards['cleared']): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more'> {
   const { focus } = partitionInsights(
     list.map((d) => d.base),
     undefined,
   );
-  const feat = list.find((d) => d.base.id === focus?.id) ?? list[0] ?? null;
-  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: list, cleared, working: [], more: 0 };
+  // Only a firm read leads the file. One still learning is in the list's own closed group; one never rated stays in the list, unclaimed.
+  const rated = list.map((d) => ({ id: d.base.id, evidence: raw.get(d.base.id)?.evidence, d }));
+  const { head } = splitFirm(rated.find((r) => r.id === focus?.id) ?? rated[0], rated);
+  const feat = head?.d ?? null;
+  const reads = rated.map(({ evidence, d }) => (!d.base.learning && isNotEnoughYet(evidence) ? { ...d, firmness: UNRATED_WORD } : d));
+  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads, cleared, working: [], more: 0 };
 }
 
 /** The Board's own caps, in the Board's order, so the lens and the player's "Your week" draw the same reads (S-FILE.lens 3). */
-export function playerCards(list: ChDeepInsight[], rows: readonly PlayerStanding[]): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more' | 'dismissed'> {
+export function playerCards(list: ChDeepInsight[], rows: readonly PlayerStanding[]): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'learning' | 'more' | 'dismissed'> {
   const by = new Map(list.map((d) => [d.base.id, d]));
-  const { focus, also, working, more } = partitionInsights(
+  const { focus, also, working, learning, more } = partitionInsights(
     list.map((d) => d.base),
     undefined,
   );
   const pick = (ids: ReadonlyArray<{ id: string }>) => ids.map((i) => by.get(i.id)).filter((d): d is ChDeepInsight => !!d);
   const feat = focus ? (by.get(focus.id) ?? null) : null;
-  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: pick(also), cleared: [], working: pick(working), more, dismissed: [] };
+  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: pick(also), cleared: [], working: pick(working), learning: pick(learning), more, dismissed: [] };
 }
+
+/** The engine's count with the newest round's day beside it. */
+const progressOf = (counted: ChRoundsProgress | null, lastRound: string | null | undefined, zone: string): ChFileProgress | null => (counted ? { ...counted, lastRound: fileDay(lastRound, zone), older: roundIsOlder(lastRound, isoDay(new Date(), zone), counted.days) } : null);
+
+const readsFrom = (lastRound: string | null | undefined, zone: string): string | null => {
+  const now = new Date();
+  return oldReadsLine(lastRound, isoDay(now, zone), seasonStartDate(now, zone));
+};
 
 /** One coach's file on one player: one `coach_feed` set per view (W-LNS-3); the lens records nothing (W-LNS-4). */
 export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }): Promise<ChViewLoad<ChPlayerFile>> {
   const { scope } = input;
-  const { load, lens } = await coachDiveCore({ scope }, { exampleRounds: true, lens: true });
+  const { load, raw, lens } = await coachDiveCore({ scope }, { exampleRounds: true, lens: true });
   if (load.status !== 'ready') return load;
   try {
     const supabase = await createClient();
     const zone = await loadTeamZone(supabase, scope.teamId, 'coachhelm');
     const first = scope.head.first;
-    const [standing, rowsRead, plan, field, intent, track, dismissed, toGo, penalties, sgRounds] = await Promise.all([
+    const [standing, rowsRead, plan, field, intent, track, dismissed, counted, penalties, sgRounds] = await Promise.all([
       loadCoachPlayerStanding({ scope, ladder: false }),
       readStandingRows(scope.playerId),
       loadFilePlan(scope, zone),
       loadFileField(scope, { role: 'coach', first }, zone),
       loadFileIntent(scope),
       loadFileTrack(scope, zone),
-      loadFileDismissed(scope),
-      roundsToGo(supabase, scope.playerId),
+      loadFileDismissed(scope, zone),
+      roundsProgress(supabase, scope.playerId),
       loadFilePenalties(supabase, scope.playerId, zone),
       loadFileSgRounds(supabase, { playerId: scope.playerId, teamId: scope.teamId }).catch((err: unknown) => (log('sg', err), null)),
     ]);
@@ -332,8 +449,9 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     // The standing rows' own window, for the two places the file still shows a standing figure: the featured read's Team cell
     // (when the read carries no team figure) and the link to the Standing page.
     const basis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
-    const cards: ChFileCards = { ...coachCards(load.data.list, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
-    const lensCards: ChFileCards | null = lens ? { ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: lensField ?? null } : null;
+    const from = readsFrom(scope.lastRound, zone);
+    const cards: ChFileCards = { from, ...coachCards(load.data.list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
+    const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: lensField ?? null } : null;
     const failed: ChPlayerFile['failed'] = {
       ...(sgRounds === null ? { sg: true as const } : {}),
       ...(plan === null ? { plan: true as const } : {}),
@@ -342,7 +460,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
       ...(track === undefined ? { track: true as const } : {}),
       ...(dismissed === null ? { dismissed: true as const } : {}),
     };
-    return { status: 'ready', data: { head: scope.head, cards, lens: lensCards, failed, rounds: load.data.rounds ?? st?.rounds ?? null, roundsToGo: toGo, readOn: true, penalties } };
+    return { status: 'ready', data: { head: scope.head, cards, lens: lensCards, failed, rounds: load.data.rounds ?? st?.rounds ?? null, progress: progressOf(counted, scope.lastRound, zone), readOn: true, penalties } };
   } catch (err) {
     log('load', err);
     return { status: 'failed' };
@@ -373,18 +491,20 @@ export async function loadPlayerYourWeek(input: { playerId: string }): Promise<{
     return { supabase, teamId, zone, teamFailed: team.error };
   })();
   const rest = base.then(async ({ supabase, teamId, zone }) => {
-    const [rowsRead, standing, field, toGo, penalties, last, sgRounds] = await Promise.all([
+    // A failed newest-day read is the field failing (undefined), never "no round to put in context" (PL-CH-04).
+    const newest = newestDay(supabase, playerId);
+    const [rowsRead, standing, field, counted, penalties, last, sgRounds, lastRound] = await Promise.all([
       readStandingRows(playerId),
       loadPlayerStanding({ playerId, ladder: false }),
-      // A failed newest-day read is the field failing (undefined), never "no round to put in context" (PL-CH-04).
-      newestDay(supabase, playerId).then((d) => (d === undefined ? undefined : teamId && d ? loadFileField({ teamId, playerId, lastRound: d }, { role: 'player' }, zone) : null)),
-      roundsToGo(supabase, playerId),
+      newest.then((d) => (d === undefined ? undefined : teamId && d ? loadFileField({ teamId, playerId, lastRound: d }, { role: 'player' }, zone) : null)),
+      roundsProgress(supabase, playerId),
       loadFilePenalties(supabase, playerId, zone),
       latestFocus(supabase, playerId, seasonStartDate(new Date(), zone)),
       // Their own rounds only: no teammate's round is read for a player's page.
       loadFileSgRounds(supabase, { playerId, teamId: null }).catch((err: unknown) => (log('sg', err), null)),
+      newest,
     ]);
-    return { rowsRead, standing, field, toGo, penalties, last, sgRounds };
+    return { rowsRead, standing, field, counted, penalties, last, sgRounds, lastRound };
   });
   base.catch(() => {});
   rest.catch(() => {});
@@ -401,19 +521,20 @@ export async function loadPlayerYourWeek(input: { playerId: string }): Promise<{
   try {
     const list = byFeed(load.data.list, [...raw.keys()]);
     const { supabase, teamId, zone, teamFailed } = await base;
-    const [proposals, { rowsRead, standing, field, toGo, penalties, last, sgRounds }] = await Promise.all([
+    const [proposals, { rowsRead, standing, field, counted, penalties, last, sgRounds, lastRound }] = await Promise.all([
       teamFailed ? Promise.resolve({ list: [], error: true }) : loadProposals(supabase, playerId, teamId, list.map((d) => ({ id: d.base.id, title: d.base.title })), true),
       rest,
     ]);
     const rows = rowsRead.ok ? rowsRead.rows : [];
     const st = standing.status === 'ready' ? standing.data : null;
     const sg = sgRounds ? { ...toChFileSgOver(playerStrokesGained(sgRounds.rounds.filter((r) => r.player_id === playerId)), null, { you: true, first: '' }), mix: sgRounds.mix } : null;
-    const coach = proposals.list[0]?.coachName ?? 'Your coach';
-    const plan = toChFilePlan(last ?? null, null, null, null, coach, zone);
-    const cards: ChFileCards = { ...playerCards(list, rows), sg, plan, field: field ?? null };
+    // The coach who made this plan, from the plan's own row: with two coaches the first proposal in the list can be the other one's.
+    const coach = last?.coach_id ? await coachLabel(supabase, last.coach_id) : 'Your coach';
+    const plan = last === undefined ? undefined : await loadOwnPlan(supabase, playerId, last, coach, zone);
+    const cards: ChFileCards = { from: readsFrom(lastRound, zone), ...playerCards(list, rows), sg, plan: plan ?? null, field: field ?? null };
     // The standing rows' own window, said under a Team cell that comes from them.
     cards.featTeamBasis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
-    return { load: { status: 'ready', data: { cards, proposals, rounds: load.data.rounds ?? st?.rounds ?? null, roundsToGo: toGo, readOn: true, penalties, refreshed: st?.refreshed ?? null, failed: { ...(sgRounds ? {} : { sg: true as const }), ...(field === undefined ? { field: true as const } : {}), ...(last === undefined ? { plan: true as const } : {}) } } } };
+    return { load: { status: 'ready', data: { cards, proposals, rounds: load.data.rounds ?? st?.rounds ?? null, progress: progressOf(counted, lastRound, zone), readOn: true, penalties, refreshed: st?.refreshed ?? null, failed: { ...(sgRounds ? {} : { sg: true as const }), ...(field === undefined ? { field: true as const } : {}), ...(plan === undefined ? { plan: true as const } : {}) } } } };
   } catch (err) {
     log('week', err);
     return { load: { status: 'failed' } };
@@ -434,22 +555,22 @@ async function newestDay(supabase: Supabase, playerId: string): Promise<string |
 }
 
 /**
- * The player's current focus: the newest one touched this season (from 1 August in the team's zone). A focus nobody has started or
+ * The player's current focus (`currentFocus`), from those touched this season (from 1 August in the team's zone). A focus nobody has started or
  * changed since last season is last season's, not "your focus" now (prod audit 2026-11-15, N13P-16: Ask and the Board showed focus
  * areas with no age limit). The rows themselves stay as they are; closing them is a data change. `undefined`: the read failed (PL-CH-04).
  */
-async function latestFocus(supabase: Supabase, playerId: string, seasonStart: string): Promise<ChFocusRow | null | undefined> {
+async function latestFocus(supabase: Supabase, playerId: string, seasonStart: string): Promise<PlanRow | null | undefined> {
   const { data, error } = await supabase
     .from('golf_player_focus_areas')
-    .select('id, title, status, created_at, started_at, updated_at, from_insight_id')
+    .select('id, coach_id, title, status, created_at, started_at, updated_at, from_insight_id, drill_ids')
     .eq('player_id', playerId)
     .in('status', ['proposed', 'active', 'in_progress', 'declined'])
     .or(touchedSince(seasonStart))
     .order('created_at', { ascending: false })
-    .limit(1);
+    .limit(FOCUS_READ);
   if (error) {
     log('focus', error);
     return undefined;
   }
-  return (data?.[0] ?? null) as ChFocusRow | null;
+  return currentFocus((data ?? []) as PlanRow[]);
 }

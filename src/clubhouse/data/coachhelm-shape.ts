@@ -152,6 +152,8 @@ export interface ChInsight {
    * Board leaves it out of its open reads and counts it among the reads in the Deep dive, which lists it. Absent is false.
    */
   measuredZero?: boolean;
+  /** The support pass rated the read Not enough yet: it states nothing, so it sits in its own closed group. Set only when true. */
+  learning?: boolean;
   /**
    * What the engine now knows about the read (`coachhelm-engine-shape.ts`): the claim ladder, the cause state, Cleared /
    * Contradicted / Under review, the verdict on its focus area and the audit lines. Absent on rows written before the engine wrote
@@ -400,9 +402,12 @@ const PRI_WEIGHT: Record<ChHelmPri, number> = { high: 3, medium: 2, low: 1 };
 export function partitionInsights(
   list: readonly ChInsight[],
   pickedId?: string | null,
-): { focus: ChInsight | null; also: ChInsight[]; working: ChInsight[]; more: number } {
+): { focus: ChInsight | null; also: ChInsight[]; working: ChInsight[]; learning: ChInsight[]; more: number } {
   // A note states no finding, so it is neither the focus nor a row in either list.
-  const drawn = list.filter((i) => i.kind !== 'note');
+  const stated = list.filter((i) => i.kind !== 'note');
+  // A read still learning states nothing yet, so it never leads and is in neither list, picked or not.
+  const learning = stated.filter((i) => i.learning && !i.measuredZero);
+  const drawn = stated.filter((i) => !i.learning);
   const open = drawn.filter((i) => !i.measuredZero);
   const picked = pickedId ? open.find((i) => i.id === pickedId) : undefined;
   // A read that is out of date does not lead while a current finding exists; the feed's own order decides within each.
@@ -416,6 +421,7 @@ export function partitionInsights(
     focus,
     also: needs.filter((i) => i !== focus),
     working: good.filter((i) => i !== focus),
+    learning,
     more: drawn.length - needs.length - good.length,
   };
 }

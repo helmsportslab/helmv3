@@ -24,7 +24,7 @@ Below the head, a 12-column grid, gap 16:
 | --- | --- | --- |
 | 1 | Hero card, 8 columns | "Where the strokes go" ledger card, 4 columns |
 | 2 | Five pillar widgets, one row of 5 equal columns, gap 16 | |
-| 3 | "Every player, every part of the game" heat table, 9 columns | Three tiles stacked, 3 columns: Biggest mover, Best round this season, Up next |
+| 3 | "Every player, every part of the game" heat table, 9 columns | Three tiles stacked, 3 columns: Biggest movers, Best round this season, Up next |
 | 4 | Footnote line (only while any figure is estimated or a read is partial) | |
 
 Under 1180 wide (sidebar collapsed tablets): row 1 stacks hero over ledger;
@@ -34,13 +34,14 @@ a 3-column row under the table. Never fewer than 3 pillar columns on desktop.
 ## 2. Phone layout (390 wide, 16 page edges)
 
 1. Window switch (segmented, full width minus the 44×44 filter button).
-2. Hero card: title, 54px figure, ring 56px at top right, baseline chip + change
+2. Hero card: title, 54px figure, baseline chip + change
    chip, trend chart 330×130, one
    caption line: "21% of August's gap to the Tour is closed. Dots are
    tournaments."
-3. Tile carousel: three 140-wide tiles (Biggest mover, Best round, Up next),
-   horizontal scroll with snap,
-   `scroll-padding-inline: 16px`, the third tile peeks to show there is more.
+3. Tile carousel: three tiles about three quarters of the screen wide (owner,
+   2026-12-16; was 140 wide) (Biggest movers, Best round, Up next), horizontal
+   scroll with snap, `scroll-padding-inline: 16px`, the third tile peeks to show
+   there is more.
 4. "FIVE PILLARS" section label, one card, five rows, each min-height 64: color
    dot, name, key stat line,
    sparkline 58 wide, figure right-aligned with its change chip under it. The
@@ -66,10 +67,12 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
   arrow glyph + "0.9 since August". Up = gain ink on gain-fill 14% mix; down =
   loss ink on loss-fill 16% mix.
 - Coverage line 14px ink-500: "79 of 89 rounds shot-tracked".
-- Ring, top right: 64 desktop / 56 phone, track `--ch-bg-subtle` stroke 7, value
-  gain-fill stroke 7 round cap,
-  centre "21%" 17px bold; beside it "Gap closed" 14 semibold and "From −2.8 in
-  August to −2.2 now" 13 ink-500.
+- One sentence under the figure says whether the team is better, worse or not
+  clearly changed, and what a normal swing is. (The ring that read "21% gap
+  closed" set two single weeks against each other, whatever lay between, and is
+  gone since 2026-12-22.)
+- The chart shades the usual week (`sgUsual`), and a week with fewer than 3
+  whole rounds is an open dot.
 - Trend chart: full card width, 190 tall desktop. Y axis on the right, ticks 0
   to −4 at 1, labels 12px ink-500.
   "Tour pro" dashed line at 0 with its label above the left end. Line 2px
@@ -143,8 +146,9 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
 
 - Card padding 16/18, gap 12. Head: 28px rounded-8 icon square (green or brass
   fill) + title 14 semibold.
-- **Biggest mover:** avatar, name, "Putting, last 10 vs the 10 before", figure
-  "+1.4" 34 gain ink, sparkline.
+- **Biggest movers:** up to three rows, those slipping first: arrow, name, leg,
+  change. Only a change past the player's normal swing (2 standard errors) is
+  listed; with none, "No one has moved past their normal swing."
 - **Best round this season:** avatar, name, event and round, figure "67" 34 +
   "−5" to par, right note "+2.9 strokes
   gained · 4 birdies, no bogeys on the back".
@@ -161,14 +165,13 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
 | Hero title | Team strokes gained a round |
 | Baseline chip | vs PGA Tour / vs LPGA Tour |
 | Change chip | ↑ 0.9 since August / ↓ 0.3 since Aug |
-| Ring | Gap closed · From −2.8 in August to −2.2 now |
 | Ledger | Where the strokes go · From the Tour line to the team, a round · Tour pro |
 | Pillar names | Off the tee · Approach · Around the green · Putting · Scoring |
 | Pillar sub | strokes a round vs Tour · scoring average |
 | Badge | Biggest gap |
 | Heat title | Every player, every part of the game · Strokes gained a round vs the Tour |
 | Heat headers | Player · Tee · Approach · Short game · Putting · Total · Last 8 weeks · Change · Avg |
-| Tiles | Biggest mover · Best round this season · Up next |
+| Tiles | Biggest movers · Best round this season · Up next |
 | Footnote (only when true) | Some rounds are estimated from scorecards. / Tournaments didn't load, so the chart has no event dots. |
 
 Numbers use the real minus sign (−), one decimal for SG, whole percents, tabular

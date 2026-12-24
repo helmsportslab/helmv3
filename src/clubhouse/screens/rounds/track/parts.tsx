@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, Flag, Pencil } from 'lucide-react';
 import type { DistancePreference } from '@/lib/golf/distance-units';
-import { frontierIndex, playedBefore } from '@/lib/golf/round-session/play-order';
+import { playedBefore } from '@/lib/golf/round-session/play-order';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import { formatToPar, toParWords } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
@@ -14,6 +14,7 @@ import { Swap } from '../../../ui/Swap';
 import { centerLine, holeShape, plotShots, pointAlong, ringRadius, shotPath, type ChHoleFrame } from './hole-geometry';
 import { CH_DUR, CH_DUR_MS, CH_EASE_IOS_CSS, CH_FADE_MS } from '../../../lib/motion';
 import { useSlidePlate } from '../../../lib/slide-plate';
+import { holeCanJump } from './hole-swipe';
 import { distanceText, roundSoFar, shotFinish, shotLine, shotTitle } from './labels';
 import { useHScroll } from '../../../ui/use-hscroll';
 import { plural, pluralWord } from '../../../lib/plural';
@@ -105,7 +106,6 @@ export function Sec({
 export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: RoundHole[]; current: number; onJump?: (index: number) => void; startHole?: number }) {
   // The strip reads by hole number; where you can go follows play order (a shotgun start's holes before its start are
   // played last, so they are not "earlier" holes until the round wraps to them).
-  const frontier = frontierIndex(holes.length, startHole, (i) => holes[i]!.score !== null);
   const soFar = roundSoFar(holes);
   const reduced = useChReducedMotion();
   const stripRef = useRef<HTMLDivElement>(null);
@@ -168,7 +168,7 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
             {i === current && <i className="ch-rt-strip__plate" aria-hidden="true" />}
           </>
         );
-        const canGo = !!onJump && i !== current && (playedBefore(i, current, holes.length, startHole) || score != null || i === frontier);
+        const canGo = !!onJump && holeCanJump(i, current, scores, startHole);
         return canGo ? (
           <button data-ctl="CTL-P011-146" key={h.number} type="button" className={cls} aria-label={name} onClick={() => onJump!(i)}>
             {inner}
@@ -381,6 +381,7 @@ export function HoleMap({
  * opened to every shot. CH-11308: before the first shot it says so. CH-11602:
  * the rows show at once (hidden from a screen reader while folded) and the
  * chevron turns (base, ease-out); it doesn't turn with reduced motion.
+ * Marked `data-ch-no-pager`: the hole swipe (RoundTracking) never starts on it.
  */
 export function ShotLog({
   shots,
@@ -408,12 +409,12 @@ export function ShotLog({
   const bodyId = useId();
   if (!shots.length)
     return saved ? (
-      <div className="ch-rt-log is-empty is-saved" role="status">
+      <div className="ch-rt-log is-empty is-saved" role="status" data-ch-no-pager="">
         <Icon icon={Check} size={14} />
         {saved}
       </div>
     ) : (
-      <div className="ch-rt-log is-empty" data-ch-code="CH-11308">
+      <div className="ch-rt-log is-empty" data-ch-code="CH-11308" data-ch-no-pager="">
         <Icon icon={Flag} size={14} />
         No shots yet on this hole
       </div>
@@ -422,7 +423,7 @@ export function ShotLog({
   const penalties = shots.filter((s) => s.isPenalty).length;
   const lastText = lastShotWords(last, pref);
   return (
-    <div className={'ch-rt-log' + (open ? ' is-open' : '')}>
+    <div className={'ch-rt-log' + (open ? ' is-open' : '')} data-ch-no-pager="">
       <button data-ctl="CTL-P011-147"
         type="button"
         className="ch-rt-log__h"

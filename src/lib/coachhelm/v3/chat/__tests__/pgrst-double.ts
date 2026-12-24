@@ -39,6 +39,7 @@ export function pgrst(tables: Tables, opts: { maxRows?: number } = {}) {
       // `not(col, 'is', null)` keeps rows with a value, as the server does; other operators are only recorded.
       not: (c: string, op: string, v: unknown) => (log('not', c, op, v), (rows = op === 'is' ? rows.filter((r) => (v === null ? at(r, c) != null : at(r, c) !== v)) : rows), q),
       or: (...a: unknown[]) => (log('or', ...a), q),
+      ilike: (c: string, v: string) => (log('ilike', c, v), (rows = rows.filter((r) => String(at(r, c) ?? '').toLowerCase() === v.toLowerCase())), q),
       order: (c: string, o?: { ascending?: boolean }) => (log('order', c, o), ordering.push({ col: c, ascending: o?.ascending !== false }), q),
       limit: (n: number) => (log('limit', n), (cap = Math.min(cap, n)), q),
       range: (a: number, b: number) => (log('range', a, b), (window = [a, b]), q),

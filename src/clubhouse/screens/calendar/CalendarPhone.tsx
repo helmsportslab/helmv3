@@ -91,11 +91,11 @@ export function CalendarPhone({
   eventsNotice?: ReactNode;
   onView: (view: ChCalView, anchor: string) => void;
   /** The Calendar's step (its arrow keys): one day, week or month on from where the page is headed, with a tick. */
-  onStep: (dir: 1 | -1) => void;
+  onStep: (dir: 1 | -1, swiped?: boolean) => boolean;
   onOpen: (id: string, date: string) => void;
   onNew: (date: string) => void;
   onSubscribe: () => void;
-  /** The coach's More (row 81): desktop's items without Print (Add to calendar app, Add busy time, Overlaps). */
+  /** The coach's More (row 81): desktop's items without Print (Subscribe in your calendar app, Add busy time, Overlaps). */
   more?: MenuItem[];
   /** P-4 4.7: a coach's held move from the phone Day (Calendar's `useHeldMoves`); players get none. */
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: 'move' | 'resize') => void;
@@ -128,7 +128,7 @@ export function CalendarPhone({
       {coach ? (
         <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
       ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Add to calendar app" onClick={onSubscribe} />} />
+        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />} />
       )}
       {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
           over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}
@@ -225,7 +225,7 @@ export function CalendarPhone({
                             code="CH-6301"
                       icon={CalendarDays}
                       title="Nothing coming up"
-                      body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                      body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                       action={
                         coach ? (
                           <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
@@ -237,7 +237,7 @@ export function CalendarPhone({
                   }
                 />
               ) : (
-                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
+                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
               ))}
           </Swap>
         </SectionBoundary>
@@ -288,7 +288,7 @@ function DayView({
   onNew?: (date: string) => void;
   /** The dates the page has loaded: a neighbouring day outside it waits for its week instead of reading as empty. */
   range: { from: string; to: string };
-  /** The events didn't load (CH-6201): the strip and the week arrows still move the page, with no counts and no swipe,
+  /** The events didn't load (CH-6201): the strip and the day arrows still move the page, with no counts and no swipe,
    * and this notice stands where the day's list goes. */
   failed?: ReactNode;
   /** P-14: events that left a day for another; each is a quiet row on the day it left. */
@@ -313,7 +313,7 @@ function DayView({
   const stripDays = (dates: string[]): WeekStripDay[] =>
     dates.map((d) => {
       // Team events that are on, as the desk's count (Calendar.tsx): a cancelled one is no dot (Calendar tab scout, 2026-12-03).
-      const n = events.filter((e) => e.date === d && e.type !== 'class' && e.type !== 'busy' && !e.cancelled).length;
+      const n = events.filter((e) => e.date === d && e.type !== 'class' && (e.type !== 'busy' || !!e.prospect) && !e.cancelled).length;
       // A player's reply still owed that day: one amber dot beside the day's own (wave 7).
       const reply = !failed && events.some((e) => e.date === d && playerReplyNeeded(e, viewerId, now));
       return {
@@ -335,7 +335,7 @@ function DayView({
     date < range.from || date > range.to ? (
       <div className="ch-calm-dayk is-waiting" aria-hidden="true">
         <h3>
-          {dowOf(date)} {dayNum(date)} {monthName(date)}
+          {dowOf(date)}, {monthName(date)} {dayNum(date)}
         </h3>
       </div>
     ) : (
@@ -350,7 +350,7 @@ function DayView({
         onOpen={onOpen}
         coach={coach}
         viewerId={viewerId}
-        onWeek={live ? (dir) => ((swiped.current = false), onDay(addDays(anchor, 7 * dir))) : undefined}
+        onStep={live ? (dir) => ((swiped.current = false), onDay(addDays(anchor, dir))) : undefined}
         onNew={live ? onNew : undefined}
         liftFor={live && onMove ? engine.liftFor : undefined}
         onAdjust={live && onMove ? engine.adjust : undefined}
@@ -379,7 +379,7 @@ function DayView({
         around={{ prev: stripDays(weekDates(addDays(shown, -7))), next: stripDays(weekDates(addDays(shown, 7))) }}
       />
       {failed ? (
-        <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onWeek={(dir) => onDay(addDays(anchor, 7 * dir))} failed={failed} />
+        <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onStep={(dir) => onDay(addDays(anchor, dir))} failed={failed} />
       ) : (
         <ScrollPager
           pageKey={anchor}
@@ -428,7 +428,7 @@ function useDragHint() {
   return { show, dismiss };
 }
 
-/** One day's heading and agenda: classes in their place, the now line on today. `onWeek`: the day on show's week steps. */
+/** One day's heading and agenda: classes in their place, the now line on today. `onStep`: the arrows beside the day on show. */
 function DayPage({
   date,
   events,
@@ -440,7 +440,7 @@ function DayPage({
   onOpen,
   coach,
   viewerId,
-  onWeek,
+  onStep,
   failed,
   onNew,
   movedAway,
@@ -463,7 +463,7 @@ function DayPage({
   onOpen: (id: string, date: string) => void;
   coach: boolean;
   viewerId: string | null;
-  onWeek?: (dir: 1 | -1) => void;
+  onStep?: (dir: 1 | -1) => void;
   /** The events didn't load: the heading and arrows stay, no count, and the notice in the list's place. */
   failed?: ReactNode;
   /** The day on show's New event (coach); the neighbouring days drawn beside it for a swipe have none. */
@@ -527,8 +527,10 @@ function DayPage({
   const deckAt = onAttend && !failed ? onDeck(list, now, (e) => { const t = tallies?.get(tallyKey(e.id, e.date)); return !!t && t.marked >= t.invited; }) : null;
   const deck = deckAt ? (list.find((e) => e.id === deckAt.id && e.date === deckAt.date) ?? null) : null;
   // The day's count, as the desk's: a cancelled event is still listed (struck) but not counted (Calendar tab scout, 2026-12-03).
-  const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled);
-  const blocks = list.filter((e) => (e.type === 'class' || e.type === 'busy') && !e.cancelled).length;
+  const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
+  const notMine = list.filter((e) => e.notInvited && !e.cancelled).length;
+  const blocks = list.filter((e) => (e.type === 'class' || (e.type === 'busy' && !e.prospect)) && !e.cancelled).length;
+  const prospects = list.filter((e) => e.prospect).length;
   const called = list.filter((e) => e.cancelled).length;
   const isToday = anchor === now.date;
   // The now line sits before the first timed event still to start; when the rest of the day is behind us it closes the list.
@@ -543,22 +545,24 @@ function DayPage({
     <>
       <div className="ch-calm-dayk">
         <h3>
-          {dowOf(anchor)} {dayNum(anchor)} {monthName(anchor)}
+          {dowOf(anchor)}, {monthName(anchor)} {dayNum(anchor)}
         </h3>
         {/* An empty day has no "0 events": the empty state under it says so. */}
         {!failed && list.length > 0 && (
           <span className="ch-num">
             {team.length} {pluralWord(team.length, 'event')}
             {blocks > 0 ? ` · ${blocks} ${coach ? pluralWord(blocks, 'class or busy block', 'classes or busy blocks') : pluralWord(blocks, 'class', 'classes')}` : ''}
+            {prospects > 0 ? ` · ${prospects} ${pluralWord(prospects, 'prospect')}` : ''}
+            {notMine > 0 ? ` · ${notMine} not yours` : ''}
             {called > 0 ? ` · ${called} cancelled` : ''}
           </span>
         )}
-        {/* P006 D5, B2: the week before and after without going through Month; the same reach a swipe gives, for
+        {/* P006 D5, B2, EAR-C46: the day before and after, the step the heading beside them names and a swipe gives, for
             VoiceOver and the keyboard. */}
-        {onWeek && (
+        {onStep && (
           <span className="ch-calm-weekstep">
-            <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous week" size="sm" onClick={() => (haptic('select'), onWeek(-1))} />
-            <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next week" size="sm" onClick={() => (haptic('select'), onWeek(1))} />
+            <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous day" size="sm" onClick={() => (haptic('select'), onStep(-1))} />
+            <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next day" size="sm" onClick={() => (haptic('select'), onStep(1))} />
           </span>
         )}
       </div>
@@ -600,7 +604,7 @@ function DayPage({
                   <EventPeek e={e} coach={coach} people={people} onOpen={() => onOpen(e.id, e.date)}>
                     <button data-ctl="CTL-P006-174" type="button" className={`ch-calm-band__row is-${e.type}` + (selId === e.id ? ' is-sel' : '') + (e.cancelled ? ' is-cancelled' : '')} onClick={() => onOpen(e.id, e.date)}>
                       <i className={`ch-calm-band__dot ch-dot-${e.type}`} aria-hidden="true" />
-                      <b>{title}</b>
+                      <b data-ch-sheet-title={e.id}>{title}</b>
                       <span className="ch-sr-only">{`, ${run ? `day ${run.n} of ${run.of}` : 'all day'}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}`}</span>
                       {reply ? (
                         <Badge tone="warning" decorative>
@@ -649,7 +653,7 @@ function DayPage({
               <Fragment key={`${e.id}${e.date}`}>
                 {before.map((g) => (
                   <li key={`away-${g.id}`}>
-                    <MovedAwayRow g={g} variant="phone" onOpen={() => (haptic('select'), onOpen(g.id, g.toDate))} />
+                    <MovedAwayRow g={g} variant="phone" onOpen={() => onOpen(g.id, g.toDate)} />
                   </li>
                 ))}
               <li data-ev-id={e.id} data-ch-saved={landedFrom !== undefined ? '' : undefined}>
@@ -679,11 +683,12 @@ function DayPage({
                       <i className={`ch-dot-${e.type}`} />
                     </span>
                     <span className="ch-calm-ev__b">
-                      <b>{title}</b>
-                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${mark?.aria ?? ''}`}</span>
+                      {/* Option C (owner pick, 2026-12-16): the title that flies into the event's sheet (lib/sheet-title-flight.ts). */}
+                      <b data-ch-sheet-title={e.id}>{title}</b>
+                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null || e.noEnd ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}`}</span>
                       {/* A class's code is already in its title ("Priya · STAT 201"), so its line names only the room. */}
                       <span className={mark?.sub ? 'ch-calm-ev__sub' : undefined} aria-hidden="true">
-                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location].filter(Boolean).join(' · '))}
+                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.prospect ? 'Prospect' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location, e.notInvited && 'Not on your list'].filter(Boolean).join(' · '))}
                       </span>
                       {/* CAL-11: the device is in another zone: its reading of the start, under the place. */}
                       {yours && (
@@ -733,7 +738,7 @@ function DayPage({
             .filter((g) => !timed.some((x) => (g.fromStart ?? -1) <= (x.allDay ? -1 : (x.start ?? 0))))
             .map((g) => (
               <li key={`away-${g.id}`}>
-                <MovedAwayRow g={g} variant="phone" onOpen={() => (haptic('select'), onOpen(g.id, g.toDate))} />
+                <MovedAwayRow g={g} variant="phone" onOpen={() => onOpen(g.id, g.toDate)} />
               </li>
             ))}
         </ol>
@@ -822,9 +827,9 @@ function OwedReplies({ events, viewerId, now, onOpen }: { events: ChCalEvent[]; 
           <li key={e.id}>
             <button data-ctl="CTL-P006-175" type="button" className="ch-calm-owed__row" onClick={() => onOpen(e.id, e.date)}>
               <span className="ch-calm-owed__b">
-                <b>{e.title}</b>
+                <b data-ch-sheet-title={e.id}>{e.title}</b>
                 <span className="ch-num">
-                  {dowOf(e.date)} {dayNum(e.date)} {monthName(e.date).slice(0, 3)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
+                  {dowOf(e.date)}, {monthName(e.date).slice(0, 3)} {dayNum(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
                   {e.location ? ` · ${e.location}` : ''}
                 </span>
               </span>

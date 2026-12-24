@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announceLanding, endLanding, findLandedRow, getLandings, holdLanding, inComfortBand, isLandingHome, landingHome, landLanding, LANDING_MARK_MS, markRow, resetLandings, rowKeys, saveLanding } from '../landing';
-import { phaseIsNow } from '../use-landing-driver';
+import { phaseIsNow, useLandingDriver } from '../use-landing-driver';
 import { dragCloses } from '../useQcMotion';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const list = (rows: Array<[string, string]>) => {
   document.body.innerHTML = `<div id="l">${rows.map(([k, t]) => `<div data-ch-row="${k}"><b data-ch-row-tag>${t}</b></div>`).join('')}</div>`;
@@ -39,6 +42,14 @@ describe('the landing signal', () => {
     endLanding('k', 'undone');
     expect(getLandings()[0]!.phase).toBe('undone');
     vi.advanceTimersByTime(180);
+    expect(getLandings()).toHaveLength(0);
+  });
+  it('a held card given back to the coach (its batch stopped) takes its place off the page behind: nothing is on its way', () => {
+    const { result } = renderHook(() => useLandingDriver({ pathname: '/golf/dashboard/team-hub', open: true, mode: 'full', canRecede: () => false, recede: vi.fn(), announce: vi.fn() }));
+    act(() => result.current('k', 'held', { tool: 'create_task', label: 'A', heldUntil: 'x' }));
+    expect(getLandings()).toHaveLength(1);
+    act(() => result.current('k', null, { tool: 'create_task', label: 'A' }));
+    act(() => void vi.advanceTimersByTime(180));
     expect(getLandings()).toHaveLength(0);
   });
   it('a receipt opened from Ask starts at saved, with no hold', () => {
@@ -81,6 +92,10 @@ describe('what counts as happening now', () => {
   });
   it('a save, an Undo or a failure that follows a hold seen here is', () => {
     for (const p of ['saved', 'undone', 'failed'] as const) expect(phaseIsNow('held', p, { heldUntil: null, confirmedNow: false })).toBe(true);
+  });
+  it('a held card given back to the coach is, and only after a hold', () => {
+    expect(phaseIsNow('held', null, { heldUntil: null, confirmedNow: false })).toBe(true);
+    expect(phaseIsNow(undefined, null, { heldUntil: null, confirmedNow: true })).toBe(false);
   });
   it('a stored receipt is not: reopening a finished thread lands nothing', () => {
     expect(phaseIsNow(undefined, 'saved', { heldUntil: null, confirmedNow: false })).toBe(false);

@@ -67,7 +67,7 @@ export const closePollTool: TaskTool<CloseInput, StoredProposal> = {
       ...NOTHING_SENT,
       visible_to: 'recipients',
       visible_note: 'Everyone in the thread sees the poll as closed, with its results.',
-      undo: { window: true, after: 'None after the window: the app cannot reopen a poll.' },
+      undo: { window: true, after: 'Once closed, a poll cannot be reopened in the app.' },
       tool: 'close_poll',
       input: { poll_id: m.id, question: poll.question, thread_id: conv.id, thread: title, asked: input },
       planned_at: now(),
@@ -77,7 +77,7 @@ export const closePollTool: TaskTool<CloseInput, StoredProposal> = {
     const name = 'close_poll';
     coachOnly(ctx);
     const parsed = CloseStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,

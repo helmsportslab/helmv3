@@ -19,15 +19,16 @@ import { useToast } from '../../../ui/Toast';
 import { pollCardActions } from '../polls';
 import { HoldSeenRow, useSeenBy } from '../seen-by';
 import type { MenuItem } from '../../../ui/Menu';
-import { BellRing, CheckCheck, Copy, ListChecks, Lock, Pencil, Reply, Share, Trash2 } from 'lucide-react';
-import { chMotionModeNow, useChReducedMotion } from '../../../lib/reduced-motion';
+import { Ban, BellRing, CheckCheck, Copy, Flag, ListChecks, Lock, Pencil, Reply, Share, ShieldMinus, Trash2 } from 'lucide-react';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { AnimatePresence, m as M } from 'motion/react';
 import { Tooltip } from '../../../ui/Tooltip';
-import { HoldLift } from '../hold-lift';
+import { HoldLift, useLiftPick } from '../hold-lift';
 import { HoldReactKeys } from './HoldKeys';
 import '../../../styles/messages-overlays.css';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
 import { CH_PEEK_HOLD_MS } from '../../../lib/gesture-rules';
+import { useBubbleSwipe } from '../thread/bubble-swipe';
 
 /* Thread */
 
@@ -183,6 +184,8 @@ export const HOLD_SLOP_PX = 8;
 export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direction: "left" | "right") => void) {
   const timer = useRef<number | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  // The sideways swipe (reply right, times left): its own drag, claimed past the slop (thread/bubble-swipe.ts).
+  const swipe = useBubbleSwipe(onSwipe);
   const clear = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
@@ -199,10 +202,13 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       if (e.pointerType === "mouse" && !onSwipe) return;
       clear();
       origin.current = { x: e.clientX, y: e.clientY };
+      swipe.onPointerDown(e);
       // The hold lifts the bubble (`lift`); its generator wakes as the finger lands, so the lift is not late.
       hapticPrepare("lift");
       timer.current = window.setTimeout(() => {
         clear();
+        // The hold owns this finger now: moving on and letting go never also replies or shows the times.
+        swipe.cancel();
         haptic("lift");
         onFire();
       }, HOLD_MS);
@@ -212,35 +218,22 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > HOLD_SLOP_PX) {
         if (timer.current) window.clearTimeout(timer.current);
         timer.current = null;
-        // Vertical movement belongs to the native scroll view.
-        if (Math.abs(e.clientY - o.y) > 24) {
-          origin.current = null;
-          (e.currentTarget as HTMLElement).style.transform = '';
-        } else if (o.x >= 24 && onSwipe && chMotionModeNow() === 'full') {
-          // The bubble follows the finger up to the distance that replies, so the swipe shows it's working.
-          const dx = e.clientX - o.x;
-          (e.currentTarget as HTMLElement).style.transform = `translateX(${Math.max(-64, Math.min(64, dx))}px)`;
-        }
       }
+      swipe.onPointerMove(e);
     },
     onPointerUp: (e: ReactPointerEvent) => {
-      const o = origin.current;
-      const el = e.currentTarget as HTMLElement;
-      if (el.style.transform) {
-        el.style.transition = 'transform var(--ch-dur-quick) var(--ch-ease-out)';
-        el.style.transform = '';
-        window.setTimeout(() => {
-          el.style.transition = '';
-        }, 200);
-      }
-      if (o && o.x >= 24 && onSwipe && Math.abs(e.clientX - o.x) >= 60 && Math.abs(e.clientY - o.y) <= 24) {
-        haptic("select");
-        onSwipe(e.clientX > o.x ? "right" : "left");
-      }
+      swipe.onPointerUp(e);
       clear();
     },
-    onPointerCancel: clear,
-    onPointerLeave: clear,
+    onPointerCancel: (e: ReactPointerEvent) => {
+      swipe.onPointerCancel(e);
+      clear();
+    },
+    // A swipe holds the pointer while it lasts; the finger leaving the bubble before then only ends the hold.
+    onPointerLeave: () => {
+      if (!swipe.active()) clear();
+    },
+    onClickCapture: swipe.onClickCapture,
     onContextMenu: (e: ReactMouseEvent) => {
       e.preventDefault();
       clear();
@@ -262,6 +255,19 @@ export interface BubbleActionArgs {
   onReply?: () => void;
   /** P-1: open the Seen by list for this message (coaches), anchored to the element that asked. */
   onSeenBy?: (m: ChMsg, anchor: HTMLElement | null) => void;
+  /** App Store 1.2: Report, Block and a coach's Remove on someone else's message (safety-sheets.tsx). */
+  safety?: BubbleSafety;
+}
+
+/** The thread's safety sheets as a bubble's menu needs them (useSafetySheets). */
+export interface BubbleSafety {
+  offers: (m: ChMsg) => boolean;
+  canRemove: boolean;
+  isBlocked: (userId: string) => boolean;
+  senderFirst: (m: ChMsg) => string;
+  openReport: (m: ChMsg) => void;
+  openBlock: (userId: string) => void;
+  openRemove: (m: ChMsg) => void;
 }
 
 /**
@@ -269,15 +275,12 @@ export interface BubbleActionArgs {
  * Bubble): the lift, the long press, the menu rows, the reaction bar's keyboard, double-tap Like. Its hooks run in the
  * order they always did; Bubble calls it once, unconditionally, before its deleted early return.
  */
-export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy }: BubbleActionArgs) {
+export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy, safety }: BubbleActionArgs) {
   // Redesign, desktop: right click and More open the same lift the phone's hold does (MSG-HOLD, MSG-THREAD-13).
   const [lifted, setLifted] = useState(false);
-  const [liftClose, setLiftClose] = useState(0);
-  const liftAfter = useRef<(() => void) | null>(null);
-  const liftPick = (then: () => void) => {
-    liftAfter.current = then;
-    setLiftClose((n) => n + 1);
-  };
+  // A pick runs on the tap and the lift fades over it (MSG-C26).
+  const lift = useLiftPick(() => setLifted(false));
+  const liftPick = (then: () => void) => lift.pick(m.id, then);
   const drawn = useRef(false);
   useEffect(() => {
     drawn.current = true;
@@ -350,7 +353,15 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
   const actionsBtn = useRef<HTMLButtonElement | null>(null);
   const seenInfo = useSeenBy(api, m);
   const seenItem: MenuItem[] = group && onSeenBy && seenInfo?.canOpen ? [{ label: "Seen by", icon: CheckCheck, onSelect: () => onSeenBy(m, actionsBtn.current) }] : [];
-  const menuItems: MenuItem[] = m.poll
+  const safetyItems: MenuItem[] =
+    safety?.offers(m)
+      ? [
+          { label: "Report…", icon: Flag, danger: true, onSelect: () => safety.openReport(m) },
+          ...(safety.isBlocked(m.senderId) ? [] : [{ label: `Block ${safety.senderFirst(m)}`, icon: Ban, danger: true, onSelect: () => safety.openBlock(m.senderId) }]),
+          ...(safety.canRemove ? [{ label: "Remove message", icon: ShieldMinus, danger: true, onSelect: () => safety.openRemove(m) }] : []),
+        ]
+      : [];
+  const baseItems: MenuItem[] = m.poll
     ? [
         ...(pollActs?.seeVotes ? [{ label: "See votes", icon: ListChecks, onSelect: pollActs.seeVotes }] : []),
         ...(pollActs?.remind ? [{ label: `Remind ${pollActs.remind.count}`, icon: BellRing, onSelect: pollActs.remind.run }] : []),
@@ -374,6 +385,7 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
         ? [...seenItem, ...(onReply ? [{ label: "Reply", icon: Reply, onSelect: onReply }] : []), { label: "Copy", icon: Copy, onSelect: () => void copyText() }]
         : // Someone else's photo or file: nothing to copy, but it can be replied to, as your own can.
           [...seenItem, ...(onReply ? [{ label: "Reply", icon: Reply, onSelect: onReply }] : [])];
+  const menuItems: MenuItem[] = [...baseItems, ...safetyItems];
   const reacts = api.reactions.get(m.id) ?? [];
   // Redesign: two taps within 300ms toggle Like, once (MSG-HOLD-06).
   const lastTap = useRef(0);
@@ -420,8 +432,8 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
   return {
     lifted,
     setLifted,
-    liftClose,
-    liftAfter,
+    liftClose: lift.closeSignal,
+    liftClosed: lift.onClosed,
     liftPick,
     drawn,
     showTime,
@@ -525,7 +537,7 @@ export function BubbleHoldLift({
   onSeenBy?: (m: ChMsg, anchor: HTMLElement | null) => void;
   act: BubbleActions;
 }) {
-  const { liftClose, liftAfter, liftPick, setLifted, reacts, holdRows, actionsBtn } = act;
+  const { liftClose, liftClosed, liftPick, reacts, holdRows, actionsBtn } = act;
   const holdRow = (item: (typeof holdRows)[number]) => (
     <button data-ctl="CTL-P007-083" key={item.label} type="button" role="menuitem" className={item.danger ? "is-danger" : undefined} onClick={() => { if (item.onSelect) liftPick(item.onSelect); }}>
       <span>{item.label}</span>
@@ -537,15 +549,7 @@ export function BubbleHoldLift({
       messageId={m.id}
       mine={m.mine}
       closeSignal={liftClose}
-      onReopen={() => {
-        liftAfter.current = null;
-      }}
-      onClosed={() => {
-        const then = liftAfter.current;
-        liftAfter.current = null;
-        setLifted(false);
-        then?.();
-      }}
+      onClosed={liftClosed}
       bar={<HoldReactKeys reacts={reacts} onPick={(key, on) => liftPick(() => api.react(m.id, key, on))} />}
     >
       {holdRows.filter((item) => !item.danger).map(holdRow)}

@@ -114,7 +114,7 @@ describe('the coach’s Practice', () => {
     tables.current = { ...base, golf_practice_plans: { data: [plan('p-past-draft', 'e-mon', 'draft'), plan('p-next', 'e-thu', 'draft')], count: 2 }, golf_events: { data: [ended, coming] } };
     const load = await loadCoachPracticeHome('t1', NOW);
     if (load.status !== 'ready') throw new Error(load.status);
-    expect(load.data.past.map((r) => [r.id, r.href, r.edits])).toEqual([['p-past-draft', '/golf/dashboard/practice/plan/p-past-draft', false]]);
+    expect(load.data.past.map((r) => [r.id, r.href, r.state])).toEqual([['p-past-draft', '/golf/dashboard/practice/plan/p-past-draft', 'Draft']]);
     expect(load.data.drafts.map((r) => r.href)).toEqual(['/golf/dashboard/practice/plan/p-next/edit']);
     const monday = load.data.week.find((t) => t.key === '2026-11-30')!.items[0]!;
     expect(monday.href).toBe('/golf/dashboard/practice/plan/p-past-draft');
@@ -129,10 +129,41 @@ describe('the coach’s Practice', () => {
     if (load.status !== 'ready') throw new Error(load.status);
     expect(load.data.upNext?.when).toContain('11:00 AM to 1:00 PM');
   });
+
+  // O-2: a plan can run at its own time while its calendar event stays put. Up next goes by when the plan runs.
+  it('keeps a plan in Up next until its own time ends, even after its calendar event has ended', async () => {
+    // The event ran 7 to 8 AM today and is over at 9 AM; its plan runs 11 AM to noon. Thursday has a later practice.
+    const early = event('e-early', '2026-12-01T12:00:00Z', '2026-12-01T13:00:00Z');
+    tables.current = {
+      ...base,
+      golf_practice_plans: { data: [plan('p-late', 'e-early', 'draft')], count: 1 },
+      golf_events: { data: [early, coming] },
+      'rpc:golf_practice_plan_windows': { data: [{ event_id: 'e-early', starts_at: '2026-12-01T16:00:00Z', ends_at: '2026-12-01T17:00:00Z' }] },
+    };
+    const load = await loadCoachPracticeHome('t1', NOW);
+    if (load.status !== 'ready') throw new Error(load.status);
+    expect(load.data.upNext?.title).toBe('p-late');
+    expect(load.data.upNext?.when).toContain('11:00 AM to 12:00 PM');
+  });
+
+  it('skips a plan whose own time is already over, even when its calendar event is still to come', async () => {
+    // The event runs 2 to 3 PM today; its plan was moved to 7 to 8 AM and is over at 9 AM. Thursday's practice is next.
+    const later = event('e-later', '2026-12-01T19:00:00Z', '2026-12-01T20:00:00Z');
+    tables.current = {
+      ...base,
+      golf_practice_plans: { data: [plan('p-moved', 'e-later', 'draft')], count: 1 },
+      golf_events: { data: [later, coming] },
+      'rpc:golf_practice_plan_windows': { data: [{ event_id: 'e-later', starts_at: '2026-12-01T12:00:00Z', ends_at: '2026-12-01T13:00:00Z' }] },
+    };
+    const load = await loadCoachPracticeHome('t1', NOW);
+    if (load.status !== 'ready') throw new Error(load.status);
+    expect(load.data.upNext?.title).not.toBe('p-moved');
+    expect(load.data.upNext?.when).toMatch(/^Thu/);
+  });
 });
 
 describe('a drill', () => {
-  it('counts the plans that use it once each, from the database', async () => {
+  it('counts the practices it was used in, once each, and says when it last was (PRAC-C40)', async () => {
     const plans: Filters[] = [];
     tables.current = {
       golf_team_drills: { data: { id: 'd1', name: 'Clock drill', area: 'putting', kind: 'skill', minutes: 20, players: 'pairs', levels: null, setup: '', goal: '', equipment: null, scoring: null, tags: null, media_url: null, archived_at: null } },
@@ -140,18 +171,34 @@ describe('a drill', () => {
         plans.push(f);
         const shape = JSON.stringify(f.find(([k]) => k === 'contains')![1][1]);
         // p1 names it in a Team block and at a station; p2 at a station in the rain layout.
-        if (shape.includes('"main"')) return { data: shape.includes('stations') ? [{ id: 'p1' }] : [{ id: 'p1' }] };
-        return { data: shape.includes('stations') ? [{ id: 'p2' }] : [] };
+        if (shape.includes('"main"')) return { data: [{ id: 'p1', event_id: 'e1' }, { id: 'p3', event_id: 'e-next' }] };
+        return { data: shape.includes('stations') ? [{ id: 'p2', event_id: 'e2' }, { id: 'p4', event_id: 'e-off' }] : [] };
       },
+      golf_events: { data: [event('e1', '2026-11-10T19:00:00Z', '2026-11-10T22:00:00Z'), event('e2', '2026-11-19T19:00:00Z', '2026-11-19T22:00:00Z'), event('e-next', '2026-12-03T19:00:00Z', '2026-12-03T22:00:00Z'), { ...event('e-off', '2026-11-24T19:00:00Z', '2026-11-24T22:00:00Z'), status: 'cancelled' }] },
     };
-    const load = await loadDrill('t1', 'd1');
+    const load = await loadDrill('t1', 'd1', NOW);
     if (load.status !== 'ready' || !load.data) throw new Error('expected a drill');
+    // Not the one still to come, nor the one called off.
     expect(load.data.usedIn).toBe(2);
+    expect(load.data.lastUsed).toBe('Thu, Nov 19');
     expect(plans).toHaveLength(4);
     for (const f of plans) {
       expect(has(f, 'eq', 'team_id', 't1')).toBe(true);
       expect(has(f, 'limit')).toBe(false);
+      // A draft is not a practice.
+      expect(has(f, 'eq', 'status', 'published')).toBe(true);
     }
+  });
+
+  it('is not used yet when only drafts, or practices still to come, have it', async () => {
+    tables.current = {
+      golf_team_drills: { data: { id: 'd1', name: 'Clock drill', area: 'putting', kind: 'skill', minutes: 20, players: 'pairs', levels: null, setup: '', goal: '', equipment: null, scoring: null, tags: null, media_url: null, archived_at: null } },
+      golf_practice_plans: (f) => ({ data: has(f, 'eq', 'status', 'published') ? [] : [{ id: 'p1', event_id: 'e1' }, { id: 'p2', event_id: 'e2' }, { id: 'p3', event_id: 'e3' }] }),
+    };
+    const load = await loadDrill('t1', 'd1', NOW);
+    if (load.status !== 'ready' || !load.data) throw new Error('expected a drill');
+    expect(load.data.usedIn).toBe(0);
+    expect(load.data.lastUsed).toBeFalsy();
   });
 
   it('says nothing about use when the plans do not read', async () => {

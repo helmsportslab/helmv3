@@ -44,7 +44,7 @@ const HINT = 'Try 10/15, oct 15 or tomorrow.';
 const noSubscribe = () => () => {};
 
 /**
- * A date as the app writes it ("Thu 15 Oct 2026"), typable on desktop and chosen from a month on both: a popover under the
+ * A date as the app writes it ("Thu, Oct 15, 2026"), typable on desktop and chosen from a month on both: a popover under the
  * field on desktop, a bottom sheet on the phone. In place of `<input type="date">` and its browser chrome; the value, min and
  * max keep that input's meaning. Typing reads "10/15", "oct 15", "15 oct", "tomorrow", "fri" (see parseDateInput).
  */

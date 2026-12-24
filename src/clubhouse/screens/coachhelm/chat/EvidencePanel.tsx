@@ -1,7 +1,7 @@
 'use client';
 
 import type { UIMessage } from 'ai';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { buildEvidencePanel, readForFocus, sourceLine, readBasis, type EvidenceFocus } from '../../../data/coachhelm-chat-thread';
 import { Modal } from '../../../ui/Modal';
@@ -12,8 +12,11 @@ import { IconButton } from '../../../ui/Button';
 import { useLightPlace } from '../../../shell/light';
 
 /** The figures behind an action card, beside the conversation on desktop and in a sheet on a phone. */
-export function AskEvidencePanel({ focus, messages, phone, onClose, open = true }: { focus: EvidenceFocus; messages: UIMessage[]; phone: boolean; onClose: () => void; open?: boolean }) {
+export function AskEvidencePanel({ focus, messages: live, phone, onClose, open = true }: { focus: EvidenceFocus; messages: UIMessage[]; phone: boolean; onClose: () => void; open?: boolean }) {
   const zone = useLightPlace().timeZone;
+  // On its way out it keeps the conversation it showed: closed by New chat, it would empty while still in view (CH-C14).
+  const [messages, setMessages] = useState(live);
+  if (open && messages !== live) setMessages(live);
   const model = useMemo(() => buildEvidencePanel(messages, focus), [messages, focus]);
   // A chip's read (chat v3): that one read, as the server returned it, with its window and sample under the name.
   const read = useMemo(() => readForFocus(messages, focus), [messages, focus]);
@@ -30,7 +33,7 @@ export function AskEvidencePanel({ focus, messages, phone, onClose, open = true 
     </div>
   );
   const subtitle = read ? (basis ? sourceLine(basis, zone) : 'What CoachHelm read') : model.subtitle;
-  const title = read ? focus.label : 'Evidence';
+  const title = read ? focus.label : 'What I read';
   const body = readBody || (
     // `is-phone`: the sheet's figures are rows on the sheet, not tiles (coachhelm-thread.css, the cardless pass).
     <div className={'ch-th-evp__body ch-aks-ev' + (phone ? ' is-phone' : '')}>
@@ -70,26 +73,27 @@ export function AskEvidencePanel({ focus, messages, phone, onClose, open = true 
       </Modal>
     );
   }
-  return <DesktopPanel title={title} subtitle={subtitle} onClose={onClose}>{body}</DesktopPanel>;
+  return <DesktopPanel title={title} label="What I read" subtitle={subtitle} open={open} onClose={onClose}>{body}</DesktopPanel>;
 }
 
-function DesktopPanel({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
+function DesktopPanel({ title, label, subtitle, open, onClose, children }: { title: string; label: string; subtitle: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  // Focus goes to the panel when it opens and back to the control that opened it when it closes.
+  // Focus goes to the panel when it opens and back to the control that opened it as it closes, not after it has slid out.
   useEffect(() => {
+    if (!open) return;
     const opener = document.activeElement;
     ref.current?.focus();
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, []);
+  }, [open]);
   return (
     // The keydown is the Esc path; the landmark itself is not interactive.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <aside
       ref={ref}
       className="ch-th-evp"
-      aria-label="Evidence"
+      aria-label={label}
       tabIndex={-1}
       data-ch-code="CH-13851"
       onKeyDown={(e) => {

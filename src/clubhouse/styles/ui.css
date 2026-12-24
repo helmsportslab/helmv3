@@ -108,6 +108,51 @@
     transition: none;
   }
 }
+/* The press well (owner, 16 Dec 2026: "the button being indented with touch and bouncing back up"; DESIGN_RULES press
+   doctrine). A key or a card that opens something carries one: an inset shade drawn inside its face whose opacity fades
+   in over the press beat on ease-out and back over release on the iOS curve, the scale's own two beats, so the face
+   reads pushed in and then rises with the scale. Only opacity moves (never an animated box-shadow, motion audit F6).
+   It answers `data-ch-pressed` alone, which lib/press.ts sets after the 50 ms finger delay and never during a scroll,
+   so it waits with the scale and a scroll never lights it; the coarse `:active` first frame stays the layer's wash. A
+   shade is not travel, so under Reduce Motion it stays, narrowed to the shared crossfade; Animations off zeroes the
+   beats and it flips. Inside the face,
+   so the hit area never changes. */
+.ch-press-well {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--ch-press-sink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ch-dur-release) var(--ch-ease-ios);
+}
+.ch-press-well.is-deep,
+.ch-btn:is(.ch-btn--primary, .ch-btn--danger, .ch-btn--ink) > .ch-press-well {
+  box-shadow: var(--ch-press-sink-deep);
+}
+:root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
+  opacity: 1;
+  transition: opacity var(--ch-dur-press) var(--ch-ease-out);
+}
+/* Narrowed to the crossfade under Reduce Motion, in and out, wherever a key is drawn (a pop up in a portal included). */
+@media (prefers-reduced-motion: reduce) {
+  .ch-press-well,
+  :root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
+    transition: opacity var(--ch-dur-quick) linear;
+  }
+}
+/* A key with the well steps its elevation down while pressed: the ring stays, the cast and the lit top edge go, and the
+   well draws the inset the pressed token used to (so it fades in instead of arriving at once). `:root` lifts these
+   over the later mouse-hover rules, which tie on specificity, so the step-down holds under a mouse too. */
+:root .ch-btn--primary:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ch-primary-shadow-sunk);
+}
+:root .ch-btn--secondary:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ch-btn-secondary-shadow-sunk);
+}
+:root .ch-btn--danger:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ch-danger-shadow-sunk);
+}
 /* A layered key's fill holds still: its hover and press fills point back at the resting fill, so the layer above is the
    only change. A hand-written .ch-btn (no layer) keeps the variant's own hover and press fills. */
 .ch-btn:has(> .ch-btn__layer) {
@@ -298,6 +343,20 @@
   .ch-avatar {
     --ch-av-floor: 12px;
   }
+}
+/* The person's photo over their initials (ui/AvatarPhoto): both sit in the grid's one cell. Once it is drawn it takes the
+   coin's fill, so a see-through picture never shows the initials behind it. */
+.ch-avatar[data-mark]::before,
+.ch-avatar__photo {
+  grid-area: 1 / 1;
+}
+.ch-avatar__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ch-avatar__photo[data-drawn] {
+  background: var(--ch-av-bg);
 }
 /* A coin under 22px (ui/Avatar `data-small`) holds one initial at half its width: the floor would clip it. */
 .ch-avatar[data-small] {
@@ -723,6 +782,12 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px 20px 0;
+}
+/* Where the room is narrow the head's keys go under its title. */
+@container (max-width: 560px) {
+  .ch-surface__head {
+    flex-wrap: wrap;
+  }
 }
 .ch-surface__title {
   margin: 0;
@@ -1732,10 +1797,13 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   min-width: 0;
   flex: 1;
   border: 0;
-  background: none;
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
-  text-align: right;
+  min-height: 44px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-set-course__pin::placeholder {
   color: var(--ch-text-placeholder);
@@ -2574,6 +2642,58 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 [data-ui='clubhouse'] {
   --ch-ui-x2: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-separator);
   --ch-ui-x3: inset 0 0 0 var(--ch-hairline-w) rgb(0 0 0 / 0.1);
+}
+
+/* Moved from controls.css (premium feel pass, 16 Dec 2026) so the done face works wherever a Button does, the sign-in
+   and onboarding frames included, which load ui.css and not controls.css. */
+.ch-btn[data-ch-done] {
+  cursor: default;
+}
+/* W1 (motion audit 2026-12-03), GES-17, CB-3: a key wired for a done state stacks its label and its done face in one cell,
+   so it is as wide as the wider face, and crossfades between them on the quick beat (opacity only). Reduce Motion keeps the
+   fade. Done, a press does nothing (ui/Button), so the key drops its pointer cursor. */
+.ch-btn__faces {
+  display: inline-grid;
+  place-items: center;
+  /* One cell, so the gap only carries the key's own spacing down to the label face. */
+  gap: inherit;
+}
+.ch-btn__faces > .ch-btn__face,
+.ch-btn__faces > .ch-btn__done {
+  grid-area: 1 / 1;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-btn__face {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+.ch-btn__faces > .ch-btn__done,
+.ch-btn__faces[data-done] > .ch-btn__face {
+  opacity: 0;
+}
+.ch-btn__faces[data-done] > .ch-btn__done {
+  opacity: 1;
+}
+
+/* An icon that names a state crossfades to its other glyph (ui/IconSwap: show and hide, met and not yet, on and muted):
+   both glyphs share one cell and only opacity moves, over the quick beat on ease-out. Nothing travels, so Reduce Motion
+   keeps the fade and Animations off swaps at once. */
+.ch-iconswap {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.ch-iconswap > svg {
+  grid-area: 1 / 1;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-iconswap > svg:last-child,
+.ch-iconswap[data-on] > svg:first-child {
+  opacity: 0;
+}
+.ch-iconswap[data-on] > svg:last-child {
+  opacity: 1;
 }
 
 /* The page is waiting, not missing (EmptyState with a `shape` or `kind`; ui/EmptyShape.tsx). The sentence takes the place

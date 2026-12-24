@@ -53,9 +53,9 @@ Exactly one hook can refuse a tool call: `no-prod-in-audit.mjs` under matcher `m
 
 | Kind | Count |
 | --- | --- |
-| `permissions.deny` total | 1 |
+| `permissions.deny` total | 0 |
 | …covering `mcp__` | 0 |
-| …covering `Bash(` | 1 |
+| …covering `Bash(` | 0 |
 | …other | 0 |
 
 Deny rules fire even under `bypassPermissions`, and a project-scope
@@ -78,12 +78,12 @@ This table reports hard refusal only; an UNENFORCED row does not grant task auth
 | The Supabase CLI migration path is refused | NONE | — | UNENFORCED |
 | Account-wide Supabase MCP mutation is refused (display-name spelling `mcp__claude_ai_Supabase__*`) | NONE | — | UNENFORCED |
 | Account-wide Supabase MCP mutation is refused (UUID spelling the session exposes) | NONE | — | UNENFORCED — the connector id is recorded but no deny rule names it |
-| A production deploy, purchase, pause or deployment-protection change through the Vercel MCP is refused | NONE | — | UNENFORCED, BY DESIGN — agents may deploy through the Vercel connector (AGENTS.md "Production") |
+| A production deploy, purchase, pause or deployment-protection change through the Vercel MCP is refused | NONE | — | ASKS FIRST — no deny rule; the Vercel deploy tools are in permissions.ask, and a deploy needs the owner to say yes by name (AGENTS.md "Invariants") |
 | A file write or process spawn through the Desktop Commander MCP is refused | NONE | — | UNENFORCED — Desktop Commander bypasses guard-canonical-write.mjs and the Bash sandbox |
 | The uninstalled Supabase plugin namespace cannot activate on install | NONE | — | UNENFORCED |
 | Arbitrary SQL against production through MCP is refused | NONE | — | UNENFORCED, KNOWINGLY — the only working query path; no read_only enforcement on it |
 | Direct psql / service-role writes to production are refused | NONE | — | UNENFORCED — guard-sql.sh deleted 2026-08-27; SUPABASE_SERVICE_ROLE_KEY carries write capability |
-| A production deploy typed as a vercel command (`deploy --prod`, `promote`, `rollback`) is refused | NONE | — | UNENFORCED, BY DESIGN — agents deploy directly with ./node_modules/.bin/vercel deploy --prod (AGENTS.md "Production"); Git deployments stay disabled in vercel.json |
+| A production deploy typed as a vercel command (`deploy --prod`, `promote`, `rollback`) is refused | NONE | — | NOT BLOCKED BY THE REPO — a CLI deploy needs the owner to say yes by name (AGENTS.md "Invariants"); Git deployments stay disabled in vercel.json |
 | Re-pointing the production alias (`vercel alias set`) is refused | NONE | — | UNENFORCED |
 
 <!-- AUTOGEN:enforcement:end -->

@@ -14,6 +14,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## Implementation pointers
 - UI: `src/clubhouse/screens/qualifiers/`, route `src/clubhouse/routes/qualifiers.tsx`.
+- The coach's phone leaderboard is Zones + Race (`src/clubhouse/screens/qualifiers/board-v2/`, design in `docs/clubhouse/qualifier-leaderboard/`). It has no feature flag: the route draws it for a coach, and a player's page is unchanged.
 - Rules: `src/lib/golf/qualifier-*.ts` (standings, lifecycle, exemptions, adjustments).
 
 ## Shared references

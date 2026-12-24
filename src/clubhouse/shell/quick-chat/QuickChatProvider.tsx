@@ -17,6 +17,7 @@ const loadSession = () => import('./QuickChatSession');
 const QuickChatSession = lazy(loadSession);
 import { HelmMark, QcCtx, useQcCtx, type QcRun } from './qc-context';
 import { Input } from '../../ui/Input';
+import { Spinner } from '../../ui/Spinner';
 
 export { HelmMark, useQcCtx };
 export type { QcRun };
@@ -29,7 +30,7 @@ export const useQuickChatPresent = (): boolean => useContext(QcCtx) !== null;
 export const useQuickChatRun = (): UseCoachHelmChatResult | null => useContext(QcCtx)?.session ?? null;
 
 /**
- * The top-bar Helm key's state. The session (the chat hook) sits in a lazy child mounted once on `warm` and never keyed by path: the stream route aborts when its request goes, so a remount per path would end the run (wiring QW1).
+ * The top-bar Helm key's state. The session (the chat hook) sits in a lazy child mounted once on `warm` and never keyed by path: a remount per path would stop hearing the run, and the page's own chat could not join it (wiring QW1).
  */
 export function QuickChatProvider({ plans = false, pathname, search, enabled, children }: { plans?: boolean; pathname: string; search: string; enabled: boolean; children: ReactNode }) {
   // Preview only: `?qc=<state>` opens the panel at that state with the design page's fixture (QC0).
@@ -158,7 +159,7 @@ export function HelmKey() {
       {live && (
         <button data-ctl="CTL-P001-044" type="button" className="live" aria-live="polite" onClick={toggle}>
           <span className="live__ic">
-            {run.state === 'work' && <span className="live__spin" />}
+            {run.state === 'work' && <Spinner tone="current" />}
             {run.state === 'wait' && <span className="live__dot" />}
             {run.state === 'failed' && <span className="live__dot is-failed" />}
             {run.state === 'done' && (

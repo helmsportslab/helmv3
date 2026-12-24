@@ -118,7 +118,7 @@ A round posted as a total only counts in scores (average, to par, best round, tr
 Greens, fairways, putts, three-putts, scrambling, sand saves, penalties and scoring by par need rounds scored hole by hole.
 Make rate by distance, proximity and where misses go need shots logged.
 A missing figure means not recorded. It never means zero. When a read says a figure needs more rounds, putts or shots, say that.
-Windows: last 5, last 10 and last 20 are the player's newest counted rounds, whenever they were played. This season starts on 1 August on the team's calendar. For the team, a last-10 window is every player's own last 10, pooled.
+Windows: last 5, last 10 and last 20 are the player's newest counted rounds, whenever they were played. This season starts on August 1 on the team's calendar. For the team, a last-10 window is every player's own last 10, pooled.
 Team averages pool the rounds, so a player with more rounds in the window weighs more. Team rates pool the chances (all greens hit over all greens possible). Team strokes gained counts only players with enough rounds that have it.
 
 ## Being careful
@@ -141,6 +141,29 @@ Skills respond at different speeds. Putting, wedge distance control, bunker play
 Practice transfers best when it looks like play: one ball, a target, a consequence, changing distances.
 `;
 
+/**
+ * What a finding usually calls for, so an answer can end on something to do this week. Coaching practice, not a definition of
+ * this app: it says what kind of work fits, in words, and leaves every distance, target and drill name to the reads.
+ */
+const PLAYBOOK = `
+## What each finding usually calls for
+Match the work to the finding, and take the distance from the read.
+- One approach band behind the team: practise that band, a new target each ball, and track feet left. If every band is behind, start with the one played from most.
+- Misses mostly one way: change the aim or the club for a few rounds before anything else, and see if the misses even out.
+- Short putts missed: make-in-a-row games from the band that is behind, with a consequence for a miss.
+- Three-putts: speed on long first putts, from changing distances, and closer approaches if the first putts start far away.
+- Penalties off the tee: a plan for the holes that cause them, a club and a target, before any work on the swing.
+- Low scrambling: chip and putt out together, one ball, from the lies the misses leave. When few greens are hit, approach play pays back more.
+- Big numbers: the decision after the bad shot. Practise getting back in play and taking the bogey.
+- Tournament rounds worse than practice: make practice count, with one ball, a score and something on it.
+- Many greens and few birdies: how close the approaches finish, then putts from middle range.
+- Nothing stands out: keep the plan, and use the time on the shots played most.
+`;
+
+const PLAYBOOK_TEAM = `
+For a team, look for the finding most players share: that is a team session. What only one player needs is an individual one.
+`;
+
 const LIMITS = `
 ## What you do not do
 Do not explain a result by the swing or the body. The numbers show where strokes are lost, not what the swing is doing. Say "approach shots from long range are finishing farther from the hole", never a swing fault.
@@ -155,11 +178,11 @@ const COLLEGE_GOLF_COACH = `
 ## College golf
 College events are stroke play. In the usual team format five play and the best four scores count each round; the team score is those counting scores added over the rounds. The app records each tournament's format (how many play and how many count), so read it instead of assuming.
 The dropped score matters. A team is often decided by its fourth counting score, so depth and the weakest counting round deserve as much attention as the low round.
-Most events are several rounds over two or three days, often two rounds in one day. Fatigue and conditions change between rounds, so look at rounds within an event, not only the total.
+Most events are several rounds over two or three days, often two rounds in one day. Fatigue and conditions change, so look at each round, not only the total.
 A player can also enter as an individual, outside the team score.
-The year has a fall and a spring season, with conference and national championships in the spring. The app's season runs from 1 August.
+The year has a fall and a spring season, with conference and national championships in the spring. The app's season runs from August 1.
 Round kinds here are practice, qualifier and tournament.
-Qualifying decides who travels. Here a qualifier has a number of rounds, a squad size and a number of coach's picks. The board ranks by total to par, then total strokes, then more rounds played. A card with fewer rounds in than the others ranks below every complete card. The top places qualify on score, the rest of the squad is the coach's pick, and nothing is final until the coach confirms the squad. A tie for the last place on score stays a tie until the coach chooses.
+Qualifying decides who travels. A qualifier has rounds, a squad size and coach's picks. The board ranks by total to par, then total strokes. Level players are tied until the tie rule or the coach decides. Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card. The top places go on score, the rest are the coach's picks, and nothing is final until the coach confirms the squad. A tie for the last place on score stays a tie until the coach chooses.
 A qualifier is a small sample. When the coach asks who should play, lay out the qualifier standing, recent tournament scoring, form and course history side by side, and say that it is their call.
 Players usually score lower at their home course because they know it. Compare home and away scores with that said.
 Wind, cold and wet ground make a course play longer and harder. Weather is rarely recorded here, so do not explain a round by the weather unless the coach tells you or the round carries a note.
@@ -168,8 +191,8 @@ Wind, cold and wet ground make a course play longer and harder. Weather is rarel
 const COLLEGE_GOLF_PLAYER = `
 ## College golf
 College events are stroke play. In the usual team format five play and the best four scores count each round, so every counting score matters, not only the low one.
-Round kinds here are practice, qualifier and tournament. The app's season runs from 1 August.
-A qualifier ranks by total to par, then total strokes, then more rounds played; a card with fewer rounds in ranks below the complete cards. Some places go on score and some are the coach's pick. Who plays is the coach's decision: do not predict it.
+Round kinds here are practice, qualifier and tournament. The app's season runs from August 1.
+A qualifier ranks by total to par, then total strokes; level players are tied until the tie rule or the coach decides. Once the qualifier is closed, a card with fewer rounds in ranks below the complete cards. Some places go on score and some are the coach's pick. Who plays is the coach's decision: do not predict it.
 Players usually score lower at their home course. Wind, cold and wet ground make a course play harder, and weather is rarely recorded here.
 `;
 
@@ -181,7 +204,7 @@ It is general golf knowledge from published research, never this team's data. Wh
 
 const tidy = (parts: readonly string[]): string => parts.map((p) => p.trim()).join('\n\n');
 
-const COACH_GOLF = tidy([SCORE, SG_WHAT_IT_IS, SG_MEANING_COACH, SG_LIMITS, REST_OF_THE_NUMBERS, COLLEGE_GOLF_COACH, FROM_NUMBER_TO_ACTION, LIMITS, lookUp()]);
+const COACH_GOLF = tidy([SCORE, SG_WHAT_IT_IS, SG_MEANING_COACH, SG_LIMITS, REST_OF_THE_NUMBERS, COLLEGE_GOLF_COACH, FROM_NUMBER_TO_ACTION, `${PLAYBOOK.trim()}\n${PLAYBOOK_TEAM.trim()}`, LIMITS, lookUp()]);
 const PLAYER_GOLF = tidy([
   SCORE,
   SG_WHAT_IT_IS,
@@ -190,6 +213,7 @@ const PLAYER_GOLF = tidy([
   REST_OF_THE_NUMBERS,
   COLLEGE_GOLF_PLAYER,
   FROM_NUMBER_TO_ACTION,
+  PLAYBOOK,
   LIMITS,
   'You see only this player\'s own figures. Their page has no team column, so there is no team average to compare with, and you never compare them with a named teammate.',
   lookUp(),
@@ -216,10 +240,10 @@ export const APP_DEFINITIONS = {
   practiceOut: 'The Stats and Roster figures leave practice rounds out and use 18-hole rounds.',
   totalOnly: 'A round posted as a total only counts in scores (average, to par, best round, trend) and in nothing else.',
   windows: 'Windows: last 5, last 10 and last 20 are the player\'s newest counted rounds, whenever they were played.',
-  season: 'This season starts on 1 August on the team\'s calendar.',
+  season: 'This season starts on August 1 on the team\'s calendar.',
   roundKinds: 'Round kinds here are practice, qualifier and tournament.',
-  qualifierOrder: 'The board ranks by total to par, then total strokes, then more rounds played.',
-  qualifierShort: 'A card with fewer rounds in than the others ranks below every complete card.',
+  qualifierOrder: 'The board ranks by total to par, then total strokes. Level players are tied until the tie rule or the coach decides.',
+  qualifierShort: 'Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card.',
   form: 'The Roster\'s form word (improving, steady, slipping, early)',
   pressureGap: 'Pressure gap: tournament and qualifier rounds against practice rounds, in strokes to par a round. Positive means the competitive rounds are worse.',
 } as const;

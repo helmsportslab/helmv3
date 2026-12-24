@@ -4,7 +4,7 @@ import { artifactsOf, type AskArtifact } from '../screens/coachhelm/chat/parts/a
 import type { UIMessage } from 'ai';
 import type { ReadPictureData } from '../screens/coachhelm/plan/ReadPicture';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
-import { turnMetaOf } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { turnMetaOf, wasStopped } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { Measurement, MeasurementSeries, ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
 import { WIDE_READ_CHIPS } from '@/lib/coachhelm/v3/chat/wide-read-names';
 import { withoutUiOnly } from '@/lib/coachhelm/v3/chat/ui-only';
@@ -12,6 +12,7 @@ import { salvageComposition, type ValidatedComposition } from '@/lib/coachhelm/v
 import { ValidatedVisualArtifact } from '@/lib/coachhelm/v3/chat/visuals/schema';
 import { changeTone, formatFixed, formatSG, formatToPar, MINUS, NO_DATA } from '../lib/format';
 import { formatWallClock, zoneWallParts } from '../lib/dates';
+import { fewOf, type Few } from '../lib/few-sample';
 import { plural } from '../lib/plural';
 import { zoneFormat } from '../lib/zone-format';
 import { METRIC_RENDER_CONFIG } from '@/lib/coachhelm/v3/standing/metric-config';
@@ -47,7 +48,9 @@ export function isToPar(metric?: { metric_id: string; metric_label: string } | n
  */
 export function formatValue(value: number | null, unit: Measurement['unit'], metric?: { metric_id: string; metric_label: string } | null): string {
   if (value === null || !Number.isFinite(value)) return NO_DATA;
-  if (isToPar(metric)) return formatToPar(value, Number.isInteger(value) ? 0 : 1);
+  // A stat worked out for each hole or shot is a small number: at one decimal +0.14 and +0.11 a hole would read the same.
+  const digits = metric?.metric_id.startsWith('worked_') ? 2 : 1;
+  if (isToPar(metric)) return formatToPar(value, Number.isInteger(value) ? 0 : digits);
   const sign = (v: number) => (v < 0 ? MINUS : '');
   switch (unit) {
     case 'percent':
@@ -58,7 +61,7 @@ export function formatValue(value: number | null, unit: Measurement['unit'], met
     case 'score':
     case 'count':
     case 'ratio':
-      return `${sign(value)}${Number.isInteger(value) ? Math.abs(value) : formatFixed(Math.abs(value), 1)}`;
+      return `${sign(value)}${Number.isInteger(value) ? Math.abs(value) : formatFixed(Math.abs(value), digits)}`;
     case 'yards':
       return `${sign(value)}${Math.abs(Math.round(value))} yds`;
     case 'feet':
@@ -90,19 +93,26 @@ export function fmtDay(iso: string | null | undefined, zone?: string | null): st
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
-/** "126 attempts", "1 round". */
+/** "126 attempts", "1 round", "1,261 attempts". */
 export function sampleWords(n: number, unit: Measurement['sample_unit']): string {
   const word = n === 1 ? unit.replace(/s$/, '') : unit;
-  return `${n} ${word}`;
+  return `${new Intl.NumberFormat('en-US').format(n)} ${word}`;
 }
+/** The sample as a table cell: a dash when there is none. */
+const sampleCell = (n: number, unit: Measurement['sample_unit']): string => (n > 0 ? sampleWords(n, unit) : NO_DATA);
 
-/** The provenance line under every block: the sample, the window and when it was computed (that day in the team's zone). */
-export function sourceLine(m: { sample_size: number; sample_unit: Measurement['sample_unit']; window_start: string | null; window_end: string | null; as_of: string }, zone?: string | null): string {
+/**
+ * The provenance line under every block: the sample, the window and when it was computed (that day in the team's zone).
+ * `sample_least`: the smallest player's sample, where players side by side have different ones ("6 to 8 rounds each").
+ */
+export function sourceLine(m: { sample_size: number; sample_least?: number; sample_unit: Measurement['sample_unit']; window_start: string | null; window_end: string | null; as_of: string }, zone?: string | null): string {
   const start = fmtDay(m.window_start);
   const end = fmtDay(m.window_end);
   const window = start && end && start !== end ? `${start} to ${end}` : (end ?? start);
   const computed = fmtDay(m.as_of, zone);
-  return [m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null, window, computed ? `computed ${computed}` : null].filter(Boolean).join(' · ');
+  const most = m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
+  const sample = most && m.sample_least && m.sample_least < m.sample_size ? `${m.sample_least} to ${most} each` : most;
+  return [sample, window, computed ? `computed ${computed}` : null].filter(Boolean).join(' · ');
 }
 
 // ── The turns ──────────────────────────────────────────────────────────────
@@ -132,6 +142,21 @@ export interface AskStep {
   ref?: string;
   startedAt?: string;
   endedAt?: string;
+  /** The turn's sequence number of the last event that changed this step: the order of a step and a live title. */
+  seq?: number;
+}
+
+/**
+ * The id the engine gives its live title: a `note` whose words change in place while the model thinks ("Comparing the last five
+ * rounds"). It is for the wait only: never a step, never counted, gone once the answer's words start. The server drops it
+ * before storing, so a restored conversation never has one.
+ */
+export const THINKING_TITLE_ID = 'thinking-title';
+
+/** What the model is thinking about right now, in one short line, and when it was said. */
+export interface AskThought {
+  text: string;
+  seq: number | null;
 }
 
 export interface AskStepSubject {
@@ -223,8 +248,10 @@ export interface AskAssistantTurn {
   steps: AskStep[];
   envelopes: ToolEnvelope[];
   blocks: AskBlock[];
-  /** Set when the checks rejected the turn: its prose and evidence are not shown, only this note and any action cards. */
+  /** Set when the turn did not finish: its prose and evidence are not shown, only this note and any action cards (unless `stopped`). */
   note: string | null;
+  /** The person stopped it: what had arrived is shown as any answer is, and the note goes under it. */
+  stopped?: true;
   /** The plain text of the answer, for Copy. */
   answerText: string;
   /** "Read 38 rounds across 8 players", without a duration (only the browser that watched it knows how long it took). */
@@ -244,6 +271,8 @@ export interface AskAssistantTurn {
   durationMs?: number | null;
   /** Blocks of a stored visual that could not be drawn ("block 1 (season_compare): this_season…"): the answer reports them. */
   visualFaults?: string[];
+  /** What the model is thinking about, while the turn is live and none of its words have arrived. */
+  thought?: AskThought | null;
 }
 
 export type AskTurn = AskUserTurn | AskAssistantTurn;
@@ -363,6 +392,31 @@ export function pairProposals(parts: Part[], ctx: { isLast: boolean; busy: boole
 }
 
 /**
+ * Retries that recovered are one line per kind of step, not one per try: six "One drawing was retried" rows pushed the answer off
+ * the screen (Ask, 17 Dec 2026). The first keeps its place; later ones fold into it as "6 drawings were retried". A failure with
+ * nothing after it is not a retry and is never folded.
+ */
+export function collapseRetries(all: AskStep[]): AskStep[] {
+  const seen = new Map<string, { at: number; n: number }>();
+  const out: AskStep[] = [];
+  for (const step of all) {
+    const noun = /^One (drawing|calculation|read) was retried$/.exec(step.done ?? '')?.[1];
+    if (!noun) {
+      out.push(step);
+      continue;
+    }
+    const hit = seen.get(noun);
+    if (hit) hit.n += 1;
+    else {
+      seen.set(noun, { at: out.length, n: 1 });
+      out.push(step);
+    }
+  }
+  for (const [noun, { at, n }] of seen) if (n > 1) out[at] = { ...out[at]!, done: `${n} ${noun}s were retried` };
+  return out;
+}
+
+/**
  * "Read 38 rounds across 8 players": the largest sample per unit, never a sum of overlapping windows. It counts what the answer is
  * about: a figure whose window ends before the newest window begins (last season, beside this one) is a comparison, said after
  * ("…, against 76 earlier"), never the headline. On the preview (12 Nov) a this-season answer read "Read 76 rounds", last
@@ -390,11 +444,40 @@ export function describeWork(steps: AskStep[], envelopes: ToolEnvelope[]): strin
  * A player's own next steps: read-only and about their own game, never a write (focus areas, practices, reminders) and never
  * a teammate comparison, which the player Ask can't do (01-BRIEF decision 1: stats and visuals only, Tour and team averages).
  */
-export function playerFollowUps(followUps: readonly string[], envelopes: ToolEnvelope[]): string[] {
+export function playerFollowUps(followUps: readonly string[], envelopes: ToolEnvelope[], question = ''): string[] {
   if (followUps.length === 0) return [];
-  const putting = envelopes.some((e) => e.coverage !== 'unavailable' && e.measurements.some((m) => /putt/i.test(m.metric_id)));
-  const out = putting ? ['Break my putting down by distance', 'How does my putting compare with the Tour?'] : ['How does this compare with the Tour?', 'How has this changed over my last 10 rounds?'];
-  return out.slice(0, 3);
+  const read = envelopes.filter((e) => e.coverage !== 'unavailable');
+  const area = playerArea(question, read);
+  // Every one stands on its own: a player's Ask keeps no conversation, and only the last few messages go with a question.
+  const out = [
+    ...(area === 'putting' && !read.some(byDistance) ? ['Break my putting down by distance'] : []),
+    `How does my ${area} compare with the Tour?`,
+    `How has my ${area} changed over my last 10 rounds?`,
+  ];
+  const asked = question.trim().toLowerCase();
+  return out.filter((line) => line.toLowerCase() !== asked).slice(0, 2);
+}
+
+/** The parts of a player's game, by the words a question uses and by the ids a read's figures carry, in the words the next question uses. */
+const PLAYER_AREAS: ReadonlyArray<{ area: string; said: RegExp; read: RegExp }> = [
+  { area: 'putting', said: /putt|\blag\b/i, read: /putt|make_/i },
+  { area: 'approach play', said: /\bapproach|\birons?\b|\bwedges?\b|\bgir\b|\bgreens in reg|\bhit(?:ting)? (?:the |my )?greens?\b/i, read: /approach|gir/i },
+  { area: 'driving', said: /\bdriv(?:e|es|er|ing)\b|\btee (?:shots?|ball)\b|\boff the tee\b|\bfairways?\b/i, read: /_tee|driv|fairway/i },
+  { area: 'short game', said: /\bshort game\b|\bchip|\bpitch|\bscrambl|\bup[- ]and[- ]downs?\b|\bbunkers?\b|\bsand\b|\baround the greens?\b/i, read: /around|scrambl|sand/i },
+];
+
+/** The one part of the game an answer is about: what the player asked, or else what every figure read is about. "Game" when it is more than one. */
+function playerArea(question: string, read: ToolEnvelope[]): string {
+  const said = PLAYER_AREAS.filter((a) => a.said.test(question));
+  if (said.length > 0) return said.length === 1 ? said[0]!.area : 'game';
+  const valued = read.flatMap((e) => e.measurements.filter((m) => m.value !== null));
+  return (valued.length > 0 && PLAYER_AREAS.find((a) => valued.every((m) => a.read.test(m.metric_id)))?.area) || 'game';
+}
+
+/** A read already split by how far away: two bands of feet or more, on a line or as figures of their own. */
+function byDistance(e: ToolEnvelope): boolean {
+  const feet = /\b(?:feet|ft)\b/i;
+  return (e.series ?? []).some((s) => s.points.filter((p) => feet.test(p.bucket ?? '')).length > 1) || e.measurements.filter((m) => feet.test(m.metric_label)).length > 1;
 }
 
 /**
@@ -431,8 +514,9 @@ export function followUpsFor(envelopes: ToolEnvelope[]): string[] {
     } else if (player?.kind === 'player') {
       out.push(`Compare ${player.label} with the rest of the team`);
     }
-    const detail = envelope.detail as { events?: Array<{ rsvp_pending_count?: number }> } | undefined;
-    if (detail?.events?.some((e) => (e.rsvp_pending_count ?? 0) > 0)) out.push('Send an RSVP reminder');
+    // Another read's `events` need not be a list, and a throw here takes the whole conversation down (production, 22 Dec 2026).
+    const events: unknown = (envelope.detail as { events?: unknown } | undefined)?.events;
+    if (Array.isArray(events) && events.some((e: { rsvp_pending_count?: number } | null) => (e?.rsvp_pending_count ?? 0) > 0)) out.push('Send an RSVP reminder');
   }
   return [...new Set(out)].slice(0, 3);
 }
@@ -454,11 +538,11 @@ export function answerNeverCame(messages: readonly UIMessage[]): boolean {
 }
 
 /**
- * The stored turn that was cut off before it finished (the coach left mid-answer, or the stream dropped): the last message is an
- * assistant turn kept as `failed` with its stopped note and no failure kind (engine/turn.ts stores an aborted turn so). Its id,
- * or null. A reopened chat offers Try again on it (audit 2026-12-02, finding 4), which asks the question again.
+ * The last turn, when it was stopped or cut off before it finished: an assistant message that carries the stopped note and no failure
+ * kind. The hook leaves one on Stop and the server stores the same (engine/turn.ts), so the thread says so alike the moment it is
+ * pressed and whenever the chat is opened again (audit 2026-12-02, finding 4). Try again on it asks the question again.
  */
-export function restoredStop(messages: readonly UIMessage[]): { turnId: string; question: string } | null {
+export function stoppedTurnOf(messages: readonly UIMessage[]): { turnId: string; question: string } | null {
   const last = messages[messages.length - 1];
   if (!last || last.role !== 'assistant') return null;
   const verdict = partsOf(last).find((p) => p.type === 'data-turn-incomplete');
@@ -484,6 +568,8 @@ const READ_NAME: Record<string, string> = {
   // The rebuilt chat's reads (registry.ts, 11 Nov). Missing here, each was listed as "Read" in an answer's Sources (preview, 12 Nov).
   get_team_stats: 'Team stats',
   get_player_stats: 'Stats',
+  get_distance_report: 'Distance report',
+  explain_change: 'Scoring change',
   get_season: 'Season scoring',
   get_rounds: 'Rounds',
   get_round: 'Round',
@@ -560,28 +646,31 @@ export function windowDates(m: Pick<Measurement, 'window_start' | 'window_end'> 
 /**
  * A source's name says what was read: the read's kind, whose it is when it is one player's, and its window when the read names one
  * ("Team stats, this season", "Cole Bennett's stats, last 10 rounds", "This season against last"). A tool with no name in the table
- * is named by its own summary rather than the bare "Read".
+ * is named by its own summary rather than the bare "Read". `own`: the reader is the player it is about ("Your stats").
  */
-export function readNameOf(tool: string, envelope: ToolEnvelope): string {
-  const detail = envelope.detail as { kind?: unknown } | undefined;
+export function readNameOf(tool: string, envelope: ToolEnvelope, own = false): string {
+  const { window_label: window, verified } = envelope as ToolEnvelope & { window_label?: string; verified?: { basis?: unknown } };
+  const detail = envelope.detail as { kind?: unknown; name?: unknown; who?: unknown } | undefined;
   if (detail?.kind === 'season_compare') return 'This season against last';
-  const base = READ_NAME[tool];
+  // A stat worked out for this question has the name it was asked for, then whose it is.
+  if ((detail?.kind === 'worked_stat' || detail?.kind === 'worked_rows') && typeof detail.name === 'string' && typeof detail.who === 'string') return [detail.name, own ? null : detail.who, window].filter(Boolean).join(', ');
+  // A verified answer is the figures of a page, and is named by the page.
+  const base = typeof verified?.basis === 'string' ? `${verified.basis.charAt(0).toUpperCase()}${verified.basis.slice(1)}` : READ_NAME[tool];
   if (!base) return envelope.summary?.split(/[.:]/)[0]?.trim().slice(0, 60) || 'Read';
   const people = [...new Map(envelope.measurements.filter((m) => m.entity.kind === 'player').map((m) => [m.entity.id, m.entity.label])).values()];
   const teamWide = envelope.measurements.some((m) => m.entity.kind === 'team');
-  const whose = people.length === 1 && !teamWide ? `${people[0]}’s ${base.charAt(0).toLowerCase()}${base.slice(1)}` : base;
-  const window = (envelope as ToolEnvelope & { window_label?: string }).window_label;
+  const whose = people.length === 1 && !teamWide ? `${own ? 'Your' : `${people[0]}’s`} ${base.startsWith('CoachHelm') ? base : `${base.charAt(0).toLowerCase()}${base.slice(1)}`}` : base;
   return window ? `${whose}, ${window}` : whose;
 }
 
-function turnReadsOf(parts: ReadonlyArray<Record<string, unknown> & { type: string }>): AskTurnRead[] {
+function turnReadsOf(parts: ReadonlyArray<Record<string, unknown> & { type: string }>, own = false): AskTurnRead[] {
   const out: AskTurnRead[] = [];
   for (const p of parts) {
     if (p.type !== 'data-evidence') continue;
     const d = dataOf<{ tool?: string; envelope?: ToolEnvelope; ref?: string; via?: string }>(p);
     if (!d?.envelope || !d.ref) continue;
     const tool = d.tool ?? '';
-    const name = readNameOf(tool, d.envelope);
+    const name = readNameOf(tool, d.envelope, own);
     // The dates the read covers, never a count of days ("By player · 111 days" said nothing a coach could check); no window, just the read's name.
     const win = windowDates(readBasis(d.envelope));
     out.push({ ref: d.ref, tool, name, chip: win ? `${name} · ${win}` : name, envelope: d.envelope, ...(d.via === 'code' ? { via: 'code' as const } : {}) });
@@ -657,7 +746,7 @@ export function focusComparison(envelope: ToolEnvelope, question: string | null 
   return kept.length ? { ...envelope, measurements: kept } : envelope;
 }
 
-export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; busy: boolean; question?: string | null }): AskAssistantTurn {
+export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; busy: boolean; question?: string | null; /** Every read is the reader's own (a player's Ask). */ own?: boolean }): AskAssistantTurn {
   const parts = partsOf(message);
   // A read that failed and was made again with success is the model's own recovery: the coach is not shown the failure (its field names mean
   // nothing to them). It stays in the steps, worded plainly. A failure nothing recovered from is still shown, as a plain sentence.
@@ -720,7 +809,9 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     }
   }
   const retriedWords = (tool: string) => (tool === 'summarise_data' ? 'One calculation was retried' : tool === 'show_visual' ? 'One drawing was retried' : 'One read was retried');
-  const progress = parts.filter((p) => p.type === 'data-progress');
+  // The live title is the wait's own line, never one of the steps.
+  const isTitle = (p: Part) => p.type === 'data-progress' && p.id === THINKING_TITLE_ID;
+  const progress = parts.filter((p) => p.type === 'data-progress' && !isTitle(p));
   // A step of the same tool after a miss is the model trying again (coach audit 13 Nov 2026, §3c: "Couldn't build the visual"
   // twice before the visual came). The miss reads as a retry whether that try is still running or done; only a miss with
   // nothing after it is told as a failure.
@@ -729,9 +820,9 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     const missed = stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(progress[i]!));
     return progress.slice(i + 1).some((later) => toolOf(later) === tool && coversPlayers(missed, stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(later))));
   };
-  const steps: AskStep[] = progress
+  const stepsRaw: AskStep[] = progress
     .map((p, i) => {
-      const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string }>(p);
+      const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string; seq?: number }>(p);
       // The island's fields (chat v3), passed through as sent. A step the server knows is coming and has not started is `waiting`.
       const island = {
         ...(d?.kind ? { kind: d.kind } : d?.tool === 'code_execution' ? { kind: 'calculate' as const } : {}),
@@ -742,6 +833,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
         ...(d?.evidence_ref ? { ref: d.evidence_ref } : {}),
         ...(d?.started_at ? { startedAt: d.started_at } : {}),
         ...(d?.ended_at ? { endedAt: d.ended_at } : {}),
+        ...(typeof d?.seq === 'number' ? { seq: d.seq } : {}),
       };
       const left = d?.tool ? (retriedTools.get(d.tool) ?? 0) : 0;
       if (d?.state === 'failed' && d.tool && (left > 0 || triedAgain(i, d.tool))) {
@@ -751,6 +843,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
       const state = d?.state === 'waiting' ? ('next' as const) : d?.state;
       return { id: String(p.id ?? `step-${i}`), label: stepLabel(d?.label), ...(state ? { state } : {}), ...(d?.done_label ? { done: stepLabel(d.done_label) } : d?.done ? { done: stepLabel(d.done) } : {}), ...(d?.picture ? { picture: d.picture } : {}), ...(d?.detail ? { detail: d.detail } : {}), ...island };
     });
+  const steps = collapseRetries(stepsRaw);
   const envelopes = parts
     .filter((p) => p.type === 'data-evidence')
     .map((p) => dataOf<{ envelope?: ToolEnvelope }>(p)?.envelope)
@@ -758,6 +851,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
   const paired = pairProposals(parts, ctx);
   const emptySeen = new Set<string>();
   const active = ctx.isLast && ctx.busy;
+  const title = active && !parts.some((p) => p.type === 'text' && String(p.text ?? '').trim()) ? dataOf<{ label?: string; seq?: number }>(parts.find(isTitle) ?? { type: '' }) : undefined;
+  const thought: AskThought | null = title?.label?.trim() ? { text: title.label.trim(), seq: typeof title.seq === 'number' ? title.seq : null } : null;
   // A validated visual stands in for the generic blocks of the reads it was built from: the same figures drawn twice is noise.
   const artifacts = new Map<string, ValidatedVisualArtifact>();
   parts.forEach((p, i) => {
@@ -789,6 +884,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     return plotted.size > 0 && e.series.length === 0 && valued.length > 0 && valued.every((m) => plotted.has(`${m.entity.id}|${m.metric_id}`));
   };
   const coveredRefs = new Set([...[...artifacts.values()].flatMap((a) => a.evidenceRefs), ...[...compositions.values()].flatMap((c) => c.evidenceRefs)]);
+  const drew = artifacts.size > 0 || compositions.size > 0;
+  const acted = parts.some((p) => p.type === 'data-action-proposal' || p.type === 'data-action-receipt');
   for (const p of parts) {
     if (p.type !== 'data-evidence') continue;
     const d = dataOf<{ ref?: string; envelope?: ToolEnvelope }>(p);
@@ -796,7 +893,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     // A turn that drew a visual answers with it. A list read beside it (a calendar, a thread: no figures, only rows) stays in
     // Sources, where it opens, not as a card under the visual: on the preview (12 Nov) a team-trends dashboard came with the
     // calendar card of a schedule read the answer never used. A figure read the visual left out still shows, as before.
-    else if (d?.ref && d.envelope && (artifacts.size > 0 || compositions.size > 0) && d.envelope.measurements.length === 0 && d.envelope.series.length === 0 && d.envelope.detail != null) coveredRefs.add(d.ref);
+    // A turn that ends at a card answers with the card: the list read to find the thing it acts on would say that thing twice.
+    else if (d?.ref && d.envelope && (drew || acted) && d.envelope.measurements.length === 0 && d.envelope.series.length === 0 && d.envelope.detail != null) coveredRefs.add(d.ref);
   }
   // A turn whose visual is a chart the model designed (2026-12-11) answers with that chart alone: every read is a source under
   // it, opened from Sources, instead of the same stock card under every answer. A hidden read's caveat stays, at the foot of
@@ -832,8 +930,10 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
   // The steps stay too: they say what was read, not what was claimed, and they fold to "N steps · Ns" above the note (design:
   // staging, 2026-11-07, dropped the whole list when the note replaced the answer).
   const verdict = parts.find((p) => p.type === 'data-grounding-flag' || p.type === 'data-turn-incomplete');
-  if (verdict) {
-    const note = String(dataOf<{ note?: string }>(verdict)?.note ?? '').trim() || REJECTED_TURN_NOTE;
+  const note = verdict ? String(dataOf<{ note?: string }>(verdict)?.note ?? '').trim() || REJECTED_TURN_NOTE : null;
+  // Except a turn the person stopped: they read what had arrived and chose to end it there, so it stays, with the note under it.
+  const stopped = verdict?.type === 'data-turn-incomplete' && wasStopped(parts as never);
+  if (note !== null && !stopped) {
     return { role: 'assistant', id: message.id, steps, envelopes: [], blocks: actionBlocks(), note, answerText: note, work: null, followUps: [], active };
   }
 
@@ -900,25 +1000,49 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     steps,
     envelopes,
     blocks,
-    note: null,
+    note,
+    ...(stopped ? { stopped: true as const } : {}),
     answerText: texts.join('\n\n'),
     work: describeWork(steps, envelopes),
     ...(() => {
-      if (hasAction) return { followUps: [] };
+      // Nothing follows from half an answer: Try again is the way on.
+      if (stopped) return { followUps: [] };
       const fromServer = suggestionsOf(parts);
+      // A turn with a card has no steps of the app's own making; only the server's own suggestions (after the card is done) show.
+      if (hasAction && !fromServer) return { followUps: [] };
       return fromServer ? { followUps: fromServer.map((s) => s.label), followUpPrompts: fromServer.map((s) => s.prompt) } : { followUps: followUpsFor(envelopes) };
     })(),
     active,
-    reads: turnReadsOf(parts),
+    reads: turnReadsOf(parts, ctx.own),
     durationMs: turnMetaOf(parts as never)?.duration_ms ?? null,
     artifacts: artifactsOf(parts as never),
     pendingVisual: pendingVisualOf(parts),
     ...(visualFaults.length ? { visualFaults } : {}),
+    ...(thought ? { thought } : {}),
   };
 }
 
-/** The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. */
-export function buildTurns(messages: UIMessage[], opts: { busy: boolean }): AskTurn[] {
+/**
+ * Whether a read's own figures are worth a card by themselves: a chart, a ranking, a comparison, a table, or two figures and
+ * more. A lone count ("Active roster 12") is a step's detail, not a picture. This is what a waiting coach is shown first, and
+ * what stays open under the answer; the choice is made from the read alone, so it never changes as more reads land.
+ */
+export function drawsFigures(envelope: ToolEnvelope): boolean {
+  if (envelope.coverage === 'unavailable' || envelope.coverage === 'empty') return false;
+  return evidenceBlocks(envelope).some((b) => {
+    if (b.kind === 'unavailable' || b.kind === 'empty') return false;
+    if (b.kind === 'tiles') return b.tiles.length >= 2 || b.tiles.some((t) => t.sub !== null);
+    if (b.kind === 'table') return b.table.rows.length > 0;
+    return true;
+  });
+}
+
+/**
+ * The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. `titles: false` (a player's Ask): a live
+ * thinking title is not read at all, so no part of the page can show one. The server sends a player none; this holds if one arrives.
+ * `own` (a player's Ask too): the reads are the reader's own, so a source says "Your stats" and not their name.
+ */
+export function buildTurns(messages: UIMessage[], opts: { busy: boolean; titles?: boolean; own?: boolean }): AskTurn[] {
   const out: AskTurn[] = [];
   let question: string | null = null;
   messages.forEach((m, i) => {
@@ -929,7 +1053,9 @@ export function buildTurns(messages: UIMessage[], opts: { busy: boolean }): AskT
         out.push({ role: 'user', id: m.id, text });
       }
     } else if (m.role === 'assistant') {
-      out.push(buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question }));
+      const turn = buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question, own: opts.own });
+      if (opts.titles === false) delete turn.thought;
+      out.push(turn);
     }
   });
   return out;
@@ -954,7 +1080,8 @@ export function failedAnswerChangedNothing(messages: UIMessage[]): { changedNoth
 export type ProseBlock =
   | { kind: 'paragraph'; text: string }
   | { kind: 'heading'; text: string }
-  | { kind: 'list'; items: string[]; ordered?: boolean }
+  /** `start`: a numbered list that goes on after a gap or a paragraph keeps its number. */
+  | { kind: 'list'; items: string[]; ordered?: boolean; start?: number }
   /** A GitHub pipe table. The model is told not to write them; older answers have them, and raw pipes read as broken. */
   | { kind: 'table'; header: string[]; rows: string[][]; numeric: boolean[] };
 
@@ -966,40 +1093,66 @@ const pipeCells = (line: string) =>
     .replace(/\|$/, '')
     .split('|')
     .map((c) => c.trim());
-const isPipeRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+/** Source marks after a row's last pipe. A line's end is a sentence's end to the engine (`engine/marks.ts`), and a row ends with its pipe. */
+const ROW_MARKS = /(?:\s*\[e\d+\])+\s*$/;
+const isPipeRow = (line: string) => /^\s*\|.*\|\s*$/.test(line.replace(ROW_MARKS, ''));
 const isPipeDivider = (line: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 /** A cell that is a figure: "+0.3", "−1.1", "58%", "E", "—". Such a column is set right, on tabular figures. */
-const isFigureCell = (c: string) => /^[−+-]?[\d.,]+%?$|^—$|^E$/.test(c.replace(/\*\*/g, '').trim());
+const isFigureCell = (c: string) => /^[−+-]?[\d.,]+%?$|^—$|^E$/.test(c.replace(/\*\*|\[e\d+\]/g, '').trim());
+/** A row's cells, with its marks on its label: after a figure they would push that figure out of its column. */
+const markedCells = (line: string): string[] => {
+  const cells = pipeCells(line.replace(ROW_MARKS, ''));
+  const marks = ROW_MARKS.exec(line)?.[0].trim();
+  if (marks) {
+    const label = Math.max(0, cells.findIndex((c) => c !== '' && !isFigureCell(c)));
+    cells[label] = `${cells[label]} ${marks}`;
+  }
+  return cells;
+};
+/** "---" between two parts of an answer. */
+const isRule = (line: string) => /^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line);
+const listItem = (line: string) => /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
 
 /**
  * Paragraphs, lists and pipe tables. Headings are dropped to plain text (a heading marker is stripped, not
  * honoured: rewarding headings is how a two-sentence answer becomes a wall of sections), and a lone
- * asterisk stays a character.
+ * asterisk stays a character. A quote reads as its words and a rule is a gap: neither is drawn, and its raw mark reads as broken.
  */
 export function parseProse(text: string): ProseBlock[] {
   const blocks: ProseBlock[] = [];
   let paragraph: string[] = [];
   let list: string[] = [];
   let ordered = false;
+  let start = 1;
   const flushParagraph = () => {
     if (paragraph.length > 0) blocks.push({ kind: 'paragraph', text: paragraph.join(' ').trim() });
     paragraph = [];
   };
   const flushList = () => {
-    if (list.length > 0) blocks.push({ kind: 'list', items: list, ...(ordered ? { ordered } : {}) });
+    if (list.length > 0) blocks.push({ kind: 'list', items: list, ...(ordered ? { ordered } : {}), ...(ordered && start > 1 ? { start } : {}) });
     list = [];
     ordered = false;
   };
+  let inQuote = false;
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!.trimEnd();
-    if (isPipeRow(line) && i + 1 < lines.length && isPipeDivider(lines[i + 1]!)) {
+    const raw = lines[i]!.trimEnd();
+    // "> text" is a quote. ">40 feet" is a figure.
+    const quoted = /^\s*(?:>(?:\s+|$))+/.exec(raw);
+    const line = quoted ? raw.slice(quoted[0].length) : raw;
+    if ((quoted !== null) !== inQuote) {
       flushParagraph();
       flushList();
-      const header = pipeCells(line);
+      inQuote = quoted !== null;
+    }
+    // A header with nothing after it yet is a table still arriving.
+    if (isPipeRow(line) && (i === lines.length - 1 || isPipeDivider(lines[i + 1]!))) {
+      flushParagraph();
+      flushList();
+      const header = pipeCells(line.replace(ROW_MARKS, ''));
       const rows: string[][] = [];
       for (i += 2; i < lines.length && isPipeRow(lines[i]!); i++) {
-        const r = pipeCells(lines[i]!);
+        const r = markedCells(lines[i]!);
         rows.push(header.map((_, c) => r[c] ?? ''));
       }
       i -= 1;
@@ -1008,16 +1161,19 @@ export function parseProse(text: string): ProseBlock[] {
       continue;
     }
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    const bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    const bullet = isRule(line) ? null : listItem(line);
     if (heading) {
       flushParagraph();
       flushList();
       blocks.push({ kind: 'heading', text: heading[1] ?? '' });
     } else if (bullet) {
       flushParagraph();
-      if (list.length === 0) ordered = /^\s*\d/.test(line);
-      list.push(bullet[1] ?? '');
-    } else if (line.trim() === '') {
+      if (list.length === 0) {
+        ordered = bullet[1] !== undefined;
+        start = Number(bullet[1] ?? 1);
+      }
+      list.push(bullet[2] ?? '');
+    } else if (line.trim() === '' || isRule(line)) {
       flushParagraph();
       flushList();
     } else {
@@ -1096,6 +1252,8 @@ export interface AskTable {
   caption: string;
   columns: string[];
   rows: string[][];
+  /** The column an item leads with, set apart on its right: how far each shot finished. A table that stays a table leaves it where it is. */
+  lead?: number;
 }
 
 interface EvBase {
@@ -1112,11 +1270,11 @@ interface EvBase {
 export type AskEvidence =
   | { kind: 'unavailable'; note: string }
   | { kind: 'empty'; note: string }
-  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number }>; reference: { label: string; value: number } | null; summary: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
-  | (EvBase & { kind: 'bars'; rows: Array<{ label: string; pct: number; /** Where zero sits on the track (percent from the left); a fill runs from it to `pct`. Absent: the fill starts at the left edge. */ zero?: number; display: string; of: string | null; tone: 'good' | 'loss' | 'neutral'; highlight?: boolean; /** Marks on the track: the level's average, and the Tour where it was asked for. */ ticks?: Array<{ at: number; kind: 'level' | 'team' | 'tour'; text: string; /** The tag and value printed under the track: "D1 50%", "Team 33%", "Tour 66%". */ short?: string }> }> })
+  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number; /** It rests on too few to read (lib/few-sample.ts): drawn hollow, with its count. */ few?: Few }>; reference: { label: string; value: number } | null; summary: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
+  | (EvBase & { kind: 'bars'; rows: Array<{ label: string; pct: number; /** Where zero sits on the track (percent from the left); a fill runs from it to `pct`. Absent: the fill starts at the left edge. */ zero?: number; display: string; of: string | null; tone: 'good' | 'loss' | 'neutral'; few?: Few; highlight?: boolean; /** Marks on the track: the level's average, and the Tour where it was asked for. */ ticks?: Array<{ at: number; kind: 'level' | 'team' | 'tour'; text: string; /** The tag and value printed under the track: "D1 50%", "Team 33%", "Tour 66%". */ short?: string }> }> })
   | (EvBase & { kind: 'ranking'; rows: AskRankRow[]; signed: boolean; /** Every value is a share (unit percent, with its denominator, 0 to 100): the bar axis may start at zero and end at 100. */ rate: boolean })
   | (EvBase & { kind: 'compare'; team: AskTeamTable })
-  | (EvBase & { kind: 'legs'; rows: Array<{ label: string; value: number; display: string }>; takeaway: string })
+  | (EvBase & { kind: 'legs'; rows: Array<{ label: string; value: number; display: string; /** "2 rounds", said beside a hollow mark. */ sample?: string; few?: Few }>; takeaway: string })
   | (EvBase & { kind: 'tiles'; tiles: EvidenceTile[] })
   | (EvBase & { kind: 'reads'; playerId: string; rows: AskRead[] })
   | (EvBase & { kind: 'table' });
@@ -1126,14 +1284,17 @@ export type AskEvidence =
  * length as a share of the largest magnitude; with `signed`, bars run either side of zero.
  */
 export interface AskRankRow {
-  rank: number;
+  /** Its place. A tie shares one; null for a figure on too few to read that stands after the ones that can be read. */
+  rank: number | null;
   id: string;
   label: string;
   display: string;
-  /** "4 rounds", "of 9". */
+  /** What it rests on, set before the figure: "4 rounds", "8 of 45" for a rate, "of 9". */
   of: string | null;
   value: number;
   pct: number;
+  /** It rests on too few to read (lib/few-sample.ts): its bar is hollow, and it is never the best of the list. */
+  few?: Few;
   /** Strokes gained by its sign; otherwise the best of the list by the metric's own direction. */
   tone: 'good' | 'loss' | 'best' | 'plain';
 }
@@ -1147,7 +1308,7 @@ export interface AskTeamTable {
   players: Array<{ id: string; label: string; sample: string | null }>;
   metrics: Array<{ id: string; label: string; short: string; unit: Measurement['unit']; strokes: boolean }>;
   /** cells[player][metric]: the figure as printed, and its tone (strokes gained by sign). */
-  cells: Array<Array<{ display: string; tone: 'good' | 'loss' | 'plain' } | null>>;
+  cells: Array<Array<{ display: string; tone: 'good' | 'loss' | 'plain'; /** Rests on too few to read: set lighter with its count, and never marked best. */ few?: Few; count?: string } | null>>;
   best: Array<string | null>;
   playersAsRows: boolean;
 }
@@ -1215,11 +1376,20 @@ function ofSample(m: Measurement): string | null {
   return m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
 }
 
-/** "3 of 9": a rate's made count, when the read gave its denominator. */
+/**
+ * "3 of 9": the count behind a rate, when the read gave what it is out of and only one count makes the rate that was read. A whole
+ * 57% of 240 could be 136 or 137, and an average of rates is no count at all.
+ */
+function rateCount(m: Measurement): string | null {
+  if (m.unit !== 'percent' || m.value === null || m.denominator === null || m.denominator <= 0) return null;
+  const made = Math.round((m.value / 100) * m.denominator);
+  const off = Math.abs((made / m.denominator) * 100 - m.value) - 1e-9;
+  return (m.denominator < 1000 && off <= 0.05) || (m.denominator < 100 && off <= 0.5) ? `${made} of ${m.denominator}` : null;
+}
+
+/** A figure's sample under it: "3 of 9" for a rate, else in words. */
 function madeOf(m: Measurement): string | null {
-  if (m.unit === 'percent' && m.value !== null && m.denominator !== null && m.denominator > 0) {
-    return `${Math.round((m.value / 100) * m.denominator)} of ${m.denominator}`;
-  }
+  if (m.unit === 'percent' && m.value !== null && m.denominator !== null && m.denominator > 0) return rateCount(m) ?? ofSample(m);
   return m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
 }
 
@@ -1452,6 +1622,14 @@ function seriesTable(s: MeasurementSeries): AskTable {
   };
 }
 
+/** A series point's sample counts attempts only for a rate or a distance; a score or a round's strokes gained is one round, whatever number came with it. */
+const pointFew = (s: Pick<MeasurementSeries, 'unit'>, n: number): { few?: Few } => {
+  const few = s.unit === 'percent' || s.unit === 'feet' || s.unit === 'yards' ? fewOf(n, 'attempts') : null;
+  return few ? { few } : {};
+};
+/** A figure's own sample: the chances under a rate, else what the read says it covers. */
+const figureFew = (m: Measurement): Few | null => (m.denominator !== null && m.denominator > 0 ? fewOf(m.denominator, 'attempts') : fewOf(m.sample_size, m.sample_unit));
+
 export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<AskEvidence, { kind: 'trend' }> {
   const values = s.points.map((p) => p.value);
   // A rate's average is its made count over its attempts (3 of 9 is 33%), so each round counts by its sample; without samples, plainly.
@@ -1468,7 +1646,7 @@ export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<
     // Whose numbers they are, as the strokes-gained chart names its player.
     title: s.entity.kind === 'player' ? `${s.metric_label}, ${s.entity.label}` : s.metric_label,
     unit: s.unit,
-    points: s.points.map((p) => ({ label: fmtDay(p.at) ?? p.at, value: p.value, n: p.sample_size })),
+    points: s.points.map((p) => ({ label: fmtDay(p.at) ?? p.at, value: p.value, n: p.sample_size, ...pointFew(s, p.sample_size) })),
     // A real benchmark beats the series' own average: "vs the Tour" is a standard, "vs your own average" is a tautology.
     // One round's average is the round itself: a reference only where there is a line to read against it.
     reference: bench ? { label: 'Benchmark', value: bench.value } : values.length > 1 ? { label: 'Average', value: mean } : null,
@@ -1500,11 +1678,12 @@ export function bucketBlock(s: MeasurementSeries, highlight: string | null = nul
       pct: Math.max(0, Math.min(100, (Math.abs(r.value) / max) * 100)),
       display: formatValue(r.value, s.unit, s),
       of: r.n > 0 ? `of ${r.n}` : null,
+      ...pointFew(s, r.n),
       // Only the weak band is marked: the rest are not a gain (a 9% band beside a 4% one is not good, only less weak).
       tone: flagged && r.value === weak ? 'loss' : 'neutral',
       ...(highlight && r.label === highlight ? { highlight: true } : {}),
     })),
-    source: sourceLine({ sample_size: rows.reduce((a, r) => a + r.n, 0), sample_unit: 'attempts', window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
+    source: sourceLine({ sample_size: rows.reduce((a, r) => a + r.n, 0), sample_unit: s.sample_unit ?? 'attempts', window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
     note: partialNote(s),
     bench: benchOf(s.benchmark, s.unit),
     table: seriesTable(s),
@@ -1523,7 +1702,7 @@ export function measurementTable(all: Measurement[], caption: string): AskTable 
   return {
     caption: team ? `${caption} (${team.entity.label}: ${formatValue(team.value, team.unit, team)})` : caption,
     columns: ['Player', 'Metric', 'Value', 'Sample'],
-    rows: ms.map((m) => [m.entity.label, m.metric_label, formatValue(m.value, m.unit, m), m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : NO_DATA]),
+    rows: ms.map((m) => [m.entity.label, m.metric_label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]),
   };
 }
 
@@ -1557,22 +1736,31 @@ export const shortMetric = (label: string) => label.replace(/^strokes gained[:\s
 
 const lowerIsBetter = (m: { direction: Measurement['direction'] }) => m.direction === 'lower_better';
 
-/** Players on one metric, ranked as the read gave them, each with its bar on one fitted axis (`AskRankRow`). */
+/**
+ * Players on one metric, ranked as the read gave them, each with its bar on one fitted axis (`AskRankRow`). Places are the ones the
+ * reads give the model (`ranked` in chat/readers.ts, `placeOf` in chat/work-out/tool.ts), so an answer's "tied for 4th" is the card's.
+ */
 export function rankRows(all: Measurement[], order: 'best_first' | 'as_read' = 'as_read', highlight: string | null = null): { rows: AskRankRow[]; signed: boolean } {
   const ranked = playersOnly(all).filter((m): m is Measurement & { value: number } => m.value !== null);
   const dir = ranked[0]?.direction ?? null;
-  const sorted = order === 'best_first' && dir ? [...ranked].sort((a, b) => (dir === 'lower_better' ? a.value - b.value : b.value - a.value)) : ranked;
+  const sorted = order === 'best_first' && dir ? [...ranked].sort((a, b) => Number(!!figureFew(a)) - Number(!!figureFew(b)) || (dir === 'lower_better' ? a.value - b.value : b.value - a.value)) : ranked;
   const strokes = sorted.every((m) => m.unit === 'strokes');
   const signed = sorted.some((m) => m.value < 0);
   const max = Math.max(1e-9, ...sorted.map((m) => Math.abs(m.value)));
-  const bestValue = dir && sorted.length > 1 ? (dir === 'lower_better' ? Math.min(...sorted.map((m) => m.value)) : Math.max(...sorted.map((m) => m.value))) : null;
-  const bestCount = bestValue === null ? 0 : sorted.filter((m) => m.value === bestValue).length;
+  // The best of the list is the best of the figures that can be read: one putt made of one is not the team's best putter.
+  const read = sorted.filter((m) => !figureFew(m));
+  const bestValue = dir && sorted.length > 1 && read.length > 0 ? (dir === 'lower_better' ? Math.min(...read.map((m) => m.value)) : Math.max(...read.map((m) => m.value))) : null;
+  const bestCount = bestValue === null ? 0 : read.filter((m) => m.value === bestValue).length;
+  const lastRead = sorted.findLastIndex((m) => !figureFew(m));
+  const places: Array<number | null> = [];
+  for (const [i, m] of sorted.entries()) places.push(lastRead >= 0 && i > lastRead ? null : i > 0 && sorted[i - 1]!.value === m.value ? places[i - 1]! : i + 1);
   return {
     signed,
     rows: sorted.map((m, i) => {
       const t = strokes ? changeTone(m.value, false, 1) : '';
-      const tone: AskRankRow['tone'] = strokes ? (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') : (bestCount === 1 && m.value === bestValue) || (highlight !== null && m.entity.id === highlight) ? 'best' : 'plain';
-      return { rank: i + 1, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone };
+      const few = figureFew(m);
+      const tone: AskRankRow['tone'] = strokes ? (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') : (bestCount === 1 && m.value === bestValue && !few) || (highlight !== null && m.entity.id === highlight) ? 'best' : 'plain';
+      return { rank: places[i]!, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: rateCount(m) ?? ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone, ...(few ? { few } : {}) };
     }),
   };
 }
@@ -1598,11 +1786,12 @@ export function teamTable(all: Measurement[]): AskTeamTable {
       const m = find(p.id, x.id);
       if (!m) return null;
       const t = x.strokes ? changeTone(m.value, false, 1) : '';
-      return { display: formatValue(m.value, m.unit, m), tone: (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') as 'good' | 'loss' | 'plain' };
+      const few = figureFew(m);
+      return { display: formatValue(m.value, m.unit, m), tone: (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') as 'good' | 'loss' | 'plain', ...(few ? { few, count: ofSample(m) ?? undefined } : {}) };
     }),
   );
   const best = metrics.map((x) => {
-    const row = players.map((p) => find(p.id, x.id)).filter((m): m is Measurement & { value: number } => Boolean(m && m.value !== null));
+    const row = players.map((p) => find(p.id, x.id)).filter((m): m is Measurement & { value: number } => Boolean(m && m.value !== null && !figureFew(m)));
     const dir = row[0]?.direction;
     if (!dir || row.length < 2) return null;
     const top = lowerIsBetter(row[0]!) ? Math.min(...row.map((m) => m.value)) : Math.max(...row.map((m) => m.value));
@@ -1817,6 +2006,48 @@ function summaryBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidenc
   return blocks;
 }
 
+const isTextRow = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/**
+ * A stat Ask worked out itself (`work_out_stat`), drawn by its shape like any other read, with how it was counted under the first
+ * card: no screen defines it, so the card has to. Split two ways at once (each player by distance) it is one table, never a chart a player.
+ */
+function workedBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidence[] {
+  const d = envelope.detail as { how?: unknown; split_by?: unknown; rows?: unknown };
+  const splits = Array.isArray(d.split_by) ? d.split_by.filter((x): x is string => typeof x === 'string') : [];
+  const rows = Array.isArray(d.rows) ? (d.rows as Array<Record<string, unknown>>) : [];
+  const first = envelope.measurements[0];
+  const unit = first?.sample_unit ?? 'holes';
+  let blocks: AskEvidence[];
+  if (splits.length > 1 && rows.length > 0 && first) {
+    const said = (r: Record<string, unknown>): string => {
+      const n = typeof r[unit] === 'number' ? (r[unit] as number) : 0;
+      return n > 0 && typeof r.made === 'number' ? `${r.made} of ${n}` : sampleCell(n, unit);
+    };
+    const name = first.metric_label.split(',')[0] as string;
+    const table: AskTable = {
+      caption: envelope.summary,
+      columns: [...splits.map(headingOf), name, 'Sample'],
+      rows: rows.slice(0, TABLE_ROWS).map((r) => [...splits.map((k) => textOf(r[k]) ?? NO_DATA), formatValue(typeof r.value === 'number' ? r.value : null, first.unit, first), said(r)]),
+    };
+    blocks = [{ kind: 'table', title: envelope.summary, source: null, note: rows.length > TABLE_ROWS ? `Showing the first ${TABLE_ROWS} of ${rows.length} rows.` : partialNote(envelope), bench: null, table }];
+  } else {
+    blocks = evidenceBlocks({ ...envelope, detail: undefined }, zone).map((b) => {
+      const s = b.kind === 'bars' ? envelope.series.find((x) => x.metric_label === b.title && x.points.length === b.rows.length) : undefined;
+      if (b.kind !== 'bars' || !s) return b;
+      // Bars are drawn against the longest one (an average of a hole is well under the 1 the shared scale starts at), and count holes or shots.
+      const top = s.unit === 'percent' ? 100 : Math.max(...b.rows.map((r) => r.pct)) || 100;
+      return {
+        ...b,
+        rows: b.rows.map((r, i) => ({ ...r, pct: (r.pct / top) * 100, of: sampleWords(s.points[i]?.sample_size ?? 0, unit) })),
+        source: sourceLine({ sample_size: s.points.reduce((a, p) => a + p.sample_size, 0), sample_unit: unit, window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
+      };
+    });
+  }
+  const how = textOf(d.how);
+  return blocks.map((b, i) => (i === 0 && how && b.kind !== 'empty' && b.kind !== 'unavailable' && 'note' in b ? { ...b, note: [how, b.note].filter(Boolean).join(' ') } : b));
+}
+
 /** One tool's output as the block this screen draws. The choice is made from the SHAPE of the evidence, never from what the model asked for. */
 /** `zone`: the team's, for the day each block was computed on. */
 export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidence[] {
@@ -1833,6 +2064,14 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
     return b ? [b] : [];
   }
   if (envelope.coverage === 'empty') return [{ kind: 'empty', note: emptyNote(envelope) || 'Nothing is recorded for this yet.' }];
+  if (kind === 'worked_stat') return workedBlocks(envelope, zone);
+  if (kind === 'worked_rows') {
+    const { columns, cells, how, name, who, matches } = envelope.detail as Record<string, unknown>;
+    if (isTextRow(columns) && Array.isArray(cells) && cells.every(isTextRow)) {
+      const cut = Number(matches) > TABLE_ROWS ? `The first ${TABLE_ROWS} of ${matches}.` : null;
+      return [{ kind: 'table', title: [textOf(name), textOf(who)].filter(Boolean).join(', '), source: null, note: [cut, textOf(how)].filter(Boolean).join(' ') || null, bench: null, table: { caption: envelope.summary, columns, rows: cells.slice(0, TABLE_ROWS), ...(columns.includes('Left') ? { lead: columns.indexOf('Left') } : {}) } }];
+    }
+  }
 
   const blocks: AskEvidence[] = [];
   const ms = envelope.measurements;
@@ -1872,15 +2111,16 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
       const missing = ms.length - ranked.length;
       // The footer counts what the rows list: each player's sample is their own, so the rows add up (P013 D7). Mixed units keep the first's.
       const oneUnit = ranked.every((m) => m.sample_unit === first.sample_unit);
+      const placed = rankRows(ranked);
       blocks.push({
         kind: 'ranking',
         title: first.metric_label,
         ...base,
         source: oneUnit ? sourceLine({ ...first, sample_size: ranked.reduce((sum, m) => sum + m.sample_size, 0) }, zone) : base.source,
         note: missing > 0 ? `${missing} player${missing === 1 ? ' has' : 's have'} no recorded data for this.` : base.note,
-        ...rankRows(ranked),
+        ...placed,
         rate: ranked.length > 0 && ranked.every((m) => m.unit === 'percent' && m.denominator != null && m.value !== null && m.value >= 0 && m.value <= 100),
-        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(i + 1), m.entity.label, formatValue(m.value, m.unit, m), m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : NO_DATA]) },
+        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(placed.rows[i]?.rank ?? 'Too few'), m.entity.label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]) },
       });
     } else if (isComparison) {
       const names = [...new Set(ms.map((m) => m.entity.label))];
@@ -1906,7 +2146,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
         kind: 'legs',
         title: entities.size === 1 ? `Strokes gained, ${legs[0]?.entity.label}` : 'Strokes gained',
         ...base,
-        rows: legs.map((m) => ({ label: m.metric_label.replace(/^strokes gained[:\s-]*/i, '').trim() || m.metric_label, value: m.value as number, display: formatValue(m.value, m.unit) })),
+        rows: legs.map((m) => ({ label: m.metric_label.replace(/^strokes gained[:\s-]*/i, '').trim() || m.metric_label, value: m.value as number, display: formatValue(m.value, m.unit), ...(figureFew(m) ? { few: figureFew(m)!, sample: sampleWords(m.sample_size, m.sample_unit) } : {}) })),
         // A loss that prints as 0.0 is no loss (A2).
         takeaway: changeTone(worst.value, false, 1) === 'is-loss' ? `Largest loss: ${worst.metric_label} at ${formatValue(worst.value, worst.unit)}.` : 'No leg is below zero.',
         table: measurementTable(legs, 'Strokes gained by leg'),

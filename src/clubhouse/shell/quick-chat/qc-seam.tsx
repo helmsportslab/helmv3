@@ -14,6 +14,14 @@ export interface QcSeamValue {
   keyboard?: number;
   /** Today's thread was there before this open: the "Earlier today" rule is drawn over it. */
   today?: boolean;
+  /** The coach's first name, as the greeting says it: a signed-in read would give it from the session. */
+  firstName?: string;
+  /** The hour of the day the greeting is for, so a capture says the same words at any time. */
+  hour?: number;
+  /** Words already in the composer (a capture of typing, a long question). */
+  text?: string;
+  /** The phone is offline: the line above the composer, Send off. */
+  offline?: boolean;
 }
 
 export const QcSeam = createContext<QcSeamValue | null>(null);

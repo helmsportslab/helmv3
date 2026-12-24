@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { LargeTitleSkeleton } from '../../ui/LargeTitle';
+import { Plus } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
+import { LargeTitle, LargeTitleSkeleton } from '../../ui/LargeTitle';
 import { SkelLine, Skeleton } from '../../ui/States';
 import { PlanSheetSkeleton } from '../coachhelm/plan/sheet/PlanSheetSkeleton';
 import { PAPER } from './paper';
@@ -39,6 +41,29 @@ function Head({ title, line, keys }: { title: { phone: number; desk: number }; l
           {keys.map((w, i) => (
             <Skeleton key={i} width={w} height={36} radius={12} />
           ))}
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** The library tabs' own head, as the loaded page draws it (LibraryHead): the title's words and the tab's key are known before the data, so they stand through a switch instead of leaving and coming back. */
+export const LIBRARY_HEAD = { drills: { title: 'Drills', action: 'New drill' }, groups: { title: 'Groups', action: 'New group' }, templates: { title: 'Templates', action: undefined } } as const;
+function LibraryHeadHeld({ tab }: { tab: 'drills' | 'groups' | 'templates' }) {
+  const h = LIBRARY_HEAD[tab];
+  return (
+    <header className="ch-prc-h" aria-hidden="true">
+      <LargeTitle as="p" hidden>
+        {h.title}
+      </LargeTitle>
+      {h.action && (
+        <div className="ch-prc-h__a ch-prc-sk-desk" inert>
+          {/* The key's own classes on a plain span: held still, it is a picture of the key, not a control (no data-ctl). */}
+          <span className="ch-btn ch-btn--primary">
+            <span className="ch-btn__layer" aria-hidden="true" />
+            <Icon icon={Plus} size={16} />
+            {h.action}
+          </span>
         </div>
       )}
     </header>
@@ -252,9 +277,7 @@ export function PlayerPracticeHomeSkeleton() {
   );
 }
 
-const TITLE = { drills: { phone: 64, desk: 83 }, groups: { phone: 94, desk: 122 }, templates: { phone: 134, desk: 172 } } as const;
 /** The head's one key on a Mac (New drill, New group); Templates has none. */
-const KEY = { drills: [111], groups: [126], templates: undefined } as const;
 
 /**
  * A drill in waiting: its name, then its facts. On a Mac it is a card on the shelf, three across, and a team's card holds a
@@ -416,7 +439,7 @@ export function PracticeLibrarySkeleton({ tab }: { tab: 'drills' | 'groups' | 't
   }
   return (
     <main className="ch-page ch-prc" data-ch="practice" aria-busy="true" aria-label={`Loading ${tab}`}>
-      <Head title={TITLE[tab]} keys={KEY[tab] ? [...KEY[tab]] : undefined} />
+      <LibraryHeadHeld tab={tab} />
       <Tabs active={tab} />
       {body}
     </main>
@@ -529,16 +552,29 @@ export function PlayerPracticePlanSkeleton() {
       </p>
       <PlayerCard />
       <span className="ch-prc-sk-desk" aria-hidden="true">
-        <Skeleton width="100%" height={38} radius={16} />
+        <Skeleton width={360} height={38} radius={16} />
       </span>
       <span className="ch-prc-sk-phone" aria-hidden="true">
         <Skeleton width="100%" height={44} radius={16} />
       </span>
-      <section className="art" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Stop key={i} i={i} />
-        ))}
-      </section>
+      {/* On a computer the chosen stop fills the side beside them (PRAC-C31). */}
+      <div className="ch-cpv-ply__cols" aria-hidden="true">
+        <section className="art">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Stop key={i} i={i} />
+          ))}
+        </section>
+        <div className="ch-cpv-ply__pane ch-prc-sk-desk">
+          <div className="ch-prc-dpane">
+            <div className="ch-prc-dpane__h">
+              <SkelLine line={20} bar={12} width={40} />
+              <SkelLine line={28} bar={20} width="46%" />
+              <SkelLine line={20} bar={12} width="62%" />
+            </div>
+            <Skeleton width="100%" height={180} radius={16} />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
@@ -574,123 +610,69 @@ export function PlanFormatSkeleton() {
             <SkelLine line={18} bar={11} width="64%" />
           </div>
         </section>
-        <section className="art">
-          <header className="art-h">
-            <div className="hd">
-              <SkelLine line={20} bar={13} width={150} />
-            </div>
-          </header>
-          <div className="lrn">
-            {[236, 206, 186].map((w) => (
-              <div className="r" key={w}>
-                <Skeleton width={20} height={20} radius={6} />
-                <SkelLine line={20} bar={12} width={w} />
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
     </main>
   );
 }
 
-/** A block card in waiting: the card, its time stub (green on a Mac), the title and the line under it. */
-function BuilderBlock({ i, green }: { i: number; green: boolean }) {
-  return (
-    <li>
-      <div className="ch-prc-block">
-        <span className="ch-prc-block__main">
-          <span className={'ch-prc-block__tm' + (green ? ' ch-prb-sk-green' : '')}>
-            <SkelLine line={24} bar={14} width={40} />
-          </span>
-          <span className="ch-prc-block__t">
-            <b>
-              <SkelLine line={22} bar={15} width={[180, 150, 210, 130][i % 4]!} />
-            </b>
-            <span>
-              <SkelLine line={18} bar={11} width={[120, 160, 100, 140][i % 4]!} />
-            </span>
-          </span>
-        </span>
-      </div>
-    </li>
-  );
-}
-
 /**
- * The plan builder in waiting (Builder.tsx), on its first step, Blocks. On a Mac: the green head (the way back, the plan's name
- * with when and where under it, the steps, the day's strip, Preview and Publish), then Drills, the board of blocks and the
- * Inspector side by side. On a phone (the bar holds the name): the steps, the card with when and where and the strip, then the
- * blocks. The two are different pages, so the width is PracticeLoading's to give. It was eight plain rows, the shape of no page.
+ * The plan builder in waiting (Builder.tsx, the call sheet): the title, the three lines under it and the session card with its bar and five
+ * rows. On a phone that is the page; on a Mac the card sits in the middle and the inspector beside it holds five field stubs. The bars (Back and
+ * a Publish that waits) are PracticeLoading's. Static stubs, no shimmer (RD-001, States, Loading).
  */
 export function BuilderSkeleton({ phone }: { phone: boolean }) {
-  const blocks = (
-    <ol className="ch-prc-blocks">
-      {[0, 1, 2, 3].map((i) => (
-        <BuilderBlock key={i} i={i} green={!phone} />
+  const head = (
+    <div className="ch-prb-hd-root" data-skel="" aria-hidden="true">
+      <Skeleton width="60%" height={28} radius={8} />
+      {[80, 55, 85].map((w) => (
+        <Skeleton key={w} width={`${w}%`} height={16} radius={6} />
       ))}
-    </ol>
+    </div>
+  );
+  const card = (
+    <div className="ch-prb-card" data-ch="call-sheet" data-skel="" aria-hidden="true">
+      <div className="ch-prb-card-bar">
+        <Skeleton width={120} height={16} radius={6} />
+        <Skeleton width="100%" height={12} radius={6} />
+      </div>
+      <ol className="ch-prb-card-rows">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <li key={i} className="ch-prb-card-row">
+            <span className="ch-prb-card-row__main">
+              <Skeleton width={40} height={16} radius={6} />
+              <span className="ch-prb-card-body">
+                <Skeleton width="60%" height={16} radius={6} />
+                <Skeleton width="40%" height={12} radius={6} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
   if (phone) {
     return (
-      <main className="ch-page ch-prc ch-prb is-phone" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
-        <div className="ch-prb-sticky" aria-hidden="true">
-          <Skeleton width="100%" height={36} radius={12} />
-        </div>
-        <div className="ch-prb-sub" aria-hidden="true">
-          <SkelLine line={20} bar={13} width={220} />
-          <Skeleton width="100%" height={40} radius={8} />
-          <SkelLine line={18} bar={11} width={64} />
-        </div>
-        <div className="ch-prb-col" aria-hidden="true">
-          {blocks}
-        </div>
+      <main className="ch-page ch-prb-page is-phone" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
+        {head}
+        {card}
       </main>
     );
   }
   return (
-    <main className="ch-prc ch-prb is-desk" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
-      <header className="ch-prb-head ch-prb-sk-green" aria-hidden="true">
-        <span className="ch-backlink ch-prc-sk-still">
-          <SkelLine line={18} bar={12} width={70} />
-        </span>
-        <div className="ch-prb-head__t">
-          <span className="ch-prb-title">
-            <SkelLine line={30} bar={22} width={220} />
-          </span>
-          <div className="ch-prb-head__m">
-            <SkelLine line={18} bar={12} width={240} />
-          </div>
+    <main className="ch-prb-page is-desk" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
+      <div className="ch-prb-desk">
+        <div className="ch-prb-desk__main">
+          {head}
+          {card}
         </div>
-        <div className="ch-prb-head__steps">
-          <Skeleton width={320} height={36} radius={12} />
-        </div>
-        <div className="ch-prc-ribbon">
-          <SkelLine line={18} bar={11} width={120} />
-          <Skeleton width="100%" height={12} radius={6} />
-        </div>
-        <Skeleton width={84} height={36} radius={12} />
-        <Skeleton width={96} height={36} radius={12} />
-      </header>
-      <div className="ch-prb-body has-rail" aria-hidden="true">
-        <div className="ch-prb-rail">
-          <SkelLine line={24} bar={16} width={60} />
-          <Skeleton width="100%" height={36} radius={12} />
-          {[150, 120, 170, 110, 140, 130].map((w) => (
-            <SkelLine key={w} line={44} bar={13} width={w} />
-          ))}
-        </div>
-        <div className="ch-prb-board">{blocks}</div>
-        <div className="ch-prb-insp">
-          <SkelLine line={24} bar={16} width={120} />
-          <SkelLine line={18} bar={12} width={180} />
-          {[0, 1].map((i) => (
+        <aside className="ch-prb-panel" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="ch-field">
-              <SkelLine line={18} bar={11} width={60} />
+              <Skeleton width={72} height={12} radius={6} />
               <Skeleton width="100%" height={40} radius={10} />
             </div>
           ))}
-        </div>
+        </aside>
       </div>
     </main>
   );

@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { sendOpsAlert } from '@/lib/admin/digest/transport';
+import { placeOfSchool } from '@/lib/crm/school-place';
+import { oneLine, withoutLinks } from '@/lib/crm/typed-text';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { CommonSchemas } from '@/lib/validation/server-action-validator';
 
@@ -109,6 +111,9 @@ const MAX_HEADER_VALUE = 1000;
  */
 const CRM_NOTES_MAX = 4000;
 
+/** More requests than this in an hour are still saved, and wait in the CRM's Inbox. */
+const ALERTS = { maxAttempts: 20, windowMs: 60 * 60 * 1000 };
+
 /** Trim, drop empties, and cap — used for every free-text value we persist. */
 function capped(value: string | null | undefined, max: number): string | null {
   const trimmed = value?.trim();
@@ -210,7 +215,7 @@ async function findCoachByEmail(
   // postgrest-js derives the row type from the select STRING LITERAL, so
   // hoisting it into a `const` would erase the inferred shape.
 
-  // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- anonymous public action; service-role scope is limited to this fixed-shape crm_coaches lead upsert
+  // nosemgrep: helmv3-server-action-missing-auth-check -- anonymous public action; service-role scope is limited to this fixed-shape crm_coaches lead upsert
   const { data: exact, error: exactError } = await admin
     .from('crm_coaches')
     .select('id, name, school, phone, notes, status, email')
@@ -227,7 +232,7 @@ async function findCoachByEmail(
   }
   if (exact) return { row: exact as ExistingCoachRow, failed: false };
 
-  // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; case-insensitive retry over the same fixed-shape lookup
+  // nosemgrep: helmv3-server-action-missing-auth-check -- see above; case-insensitive retry over the same fixed-shape lookup
   const { data: fuzzy, error: fuzzyError } = await admin
     .from('crm_coaches')
     .select('id, name, school, phone, notes, status, email')
@@ -300,7 +305,8 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
     if (failed) return null;
 
     if (!existing) {
-      // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; values are derived server-side from the validated email only
+      const place = await placeOfSchool(admin, school ?? '');
+      // nosemgrep: helmv3-server-action-missing-auth-check -- see above; values are derived server-side from the validated email only
       const { data: created, error: coachError } = await admin
         .from('crm_coaches')
         .insert({
@@ -310,8 +316,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
           email,
           phone,
           school: school || email.split('@')[1]?.split('.')[0] || 'Unknown',
-          conference: 'Unknown',
-          division: 'D3',
+          ...place,
           program: 'both',
           status: 'new_lead',
           source: 'website',
@@ -349,7 +354,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
     if (school && (!existing.school || existing.school === 'Unknown')) patch.school = school;
     if (phone && !existing.phone) patch.phone = phone;
 
-    // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; service-role scope is limited to this fixed-shape crm_coaches lead touch
+    // nosemgrep: helmv3-server-action-missing-auth-check -- see above; service-role scope is limited to this fixed-shape crm_coaches lead touch
     const { error: updateError } = await admin
       .from('crm_coaches')
       .update(patch)
@@ -392,9 +397,9 @@ export async function submitDemoRequest(
   const email = normalizeEmail(parsedEmail.data);
 
   // Cap free-text lengths — these flow into CRM rows and the ops alert.
-  const name = capped(details?.name, 120);
-  const school = capped(details?.school, 160);
-  const phone = capped(details?.phone, 40);
+  const name = capped(oneLine(details?.name ?? ''), 120);
+  const school = capped(oneLine(details?.school ?? ''), 160);
+  const phone = capped(oneLine(details?.phone ?? ''), 40);
   const message = capped(details?.message, 2000);
   const source: DemoRequestSource = details?.source ?? 'landing';
   const interestType = details?.interestType ?? 'other';
@@ -471,7 +476,7 @@ export async function submitDemoRequest(
     // status CHECK allows: pending | contacted | scheduled | completed | declined.
     // The `as` only widens back to the generated Insert type — see
     // PendingDemoRequestAttribution above for why it is needed and when to drop it.
-    // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, RLS allows anon INSERT only
+    // nosemgrep: helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, RLS allows anon INSERT only
     const { error } = await supabase.from('demo_requests').insert(demoRequestRow as DemoRequestInsert);
 
     if (error) {
@@ -502,13 +507,16 @@ export async function submitDemoRequest(
     const subjectPrefix = vercelEnv === 'production' ? '' : `[${envLabel}] `;
 
     try {
-      await sendOpsAlert({
-        subject: `${subjectPrefix}New demo request — ${school ? `${school} (${email})` : email}`,
+      // The alerts share a mailbox and a sender with the safety ones, so nobody can flood them from this form.
+      if ((await checkRateLimit('demo-request-alert', ALERTS)).allowed) await sendOpsAlert({
+        subject: `${subjectPrefix}New demo request — ${school ? `${withoutLinks(school)} (${email})` : email}`,
         text: [
-          `${name ? `${name} <${email}>` : email} just requested a demo from the ${source} page.`,
-          school ? `Program: ${school}` : null,
-          phone ? `Phone: ${phone}` : null,
-          message ? `Message: ${message}` : null,
+          `Someone just requested a demo from the ${source} page. What they typed:`,
+          name ? `Name: ${withoutLinks(name)}` : null,
+          `Email: ${email}`,
+          school ? `Program: ${withoutLinks(school)}` : null,
+          phone ? `Phone: ${withoutLinks(phone)}` : null,
+          message ? `Message: ${withoutLinks(message)}` : null,
           requestContext.country
             ? `From: ${[requestContext.city, requestContext.country].filter(Boolean).join(', ')}`
             : null,

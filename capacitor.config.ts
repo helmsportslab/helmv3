@@ -16,7 +16,7 @@ if (devServer && !/^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\
 
 const config: CapacitorConfig = {
   appId: 'com.helmsportslabs.golfhelm',
-  appName: 'Helm Sports Labs',
+  appName: 'GolfHelm',
   webDir: 'public',
   server: {
     // Point to the app (not the marketing landing page). /golf/dashboard, not
@@ -59,7 +59,7 @@ const config: CapacitorConfig = {
     // (light + dark), which this static config cannot express. Every colour
     // here is the active palette of config/native-canvas.json, written by
     // scripts/native-canvas.mjs (A15); don't edit them by hand.
-    backgroundColor: '#E8E3D5',
+    backgroundColor: '#FBF9F4',
   },
   android: {
     // Mirrors the iOS block. Every value here has a reason — do not drop one
@@ -80,7 +80,7 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: false,
     // The native canvas (config/native-canvas.json) matches the splash and the app's canvas, so the window
     // behind the WebView never flashes white during navigation or rotation.
-    backgroundColor: '#E8E3D5',
+    backgroundColor: '#FBF9F4',
   },
   plugins: {
     Keyboard: {

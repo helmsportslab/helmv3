@@ -92,8 +92,8 @@ describe('P-5 moving a round', () => {
   });
 
   it('the confirm asks in words', () => {
-    expect(roundMoveQuestion(roundEv(2), { date: '2026-11-06', start: 8.7, end: 13.7 })).toBe('Move Pinehurst Invitational R2 to Fri 6 Nov, 8:42 AM?');
-    expect(roundMoveQuestion(roundEv(2), { from: '2026-11-06', to: '2026-11-06' })).toBe('Move Pinehurst Invitational R2 to Fri 6 Nov?');
+    expect(roundMoveQuestion(roundEv(2), { date: '2026-11-06', start: 8.7, end: 13.7 })).toBe('Move Pinehurst Invitational R2 to Fri, Nov 6, 8:42 AM?');
+    expect(roundMoveQuestion(roundEv(2), { from: '2026-11-06', to: '2026-11-06' })).toBe('Move Pinehurst Invitational R2 to Fri, Nov 6?');
   });
 
   it('the write goes to updateTournamentRound with the round’s version, then the newest one', async () => {

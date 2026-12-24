@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * always was (no id): existing callers are unchanged.
  */
 const { db } = vi.hoisted(() => {
-  const db = { inserts: [] as Array<{ table: string; row: Record<string, unknown> }>, rows: new Map<string, Record<string, unknown>>(), selects: [] as Array<{ table: string; filters: Record<string, unknown> }> };
+  const db = { inserts: [] as Array<{ table: string; row: Record<string, unknown> }>, rows: new Map<string, Record<string, unknown>>(), selects: [] as Array<{ table: string; filters: Record<string, unknown> }>, nameTaken: false };
   return { db };
 });
 
@@ -14,8 +14,10 @@ function client() {
   const from = (table: string) => {
     let inserted: Record<string, unknown> | null = null;
     let duplicate = false;
+    let writing = false;
     const filters: Record<string, unknown> = {};
     const answer = async () => {
+      if (db.nameTaken && writing) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "golf_team_drills_team_name_uniq"' } };
       if (inserted) return duplicate ? { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } } : { data: { id: inserted.id }, error: null };
       db.selects.push({ table, filters: { ...filters } });
       const found = db.rows.get(String(filters.id));
@@ -23,18 +25,24 @@ function client() {
     };
     const q: Record<string, unknown> = {
       insert: (row: Record<string, unknown>) => {
+        writing = true;
         db.inserts.push({ table, row });
         const id = String(row.id ?? `generated-${db.inserts.length}`);
         if (db.rows.has(id)) duplicate = true;
-        else db.rows.set(id, { ...row, id });
+        else if (!db.nameTaken) db.rows.set(id, { ...row, id });
         inserted = { ...row, id };
         return q;
       },
-      update: () => q,
+      update: () => ((writing = true), q),
       select: () => q,
       eq: (column: string, value: unknown) => ((filters[column] = value), q),
+      // The look for the drill that already has the name (PRAC-C37): it finds none here, so the answer carries no id.
+      ilike: (column: string, value: unknown) => ((filters[column] = value), q),
+      is: () => q,
+      limit: () => q,
       maybeSingle: answer,
       single: answer,
+      then: (ok: (r: unknown) => unknown) => answer().then(ok),
     };
     return q;
   };
@@ -43,12 +51,14 @@ function client() {
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => client()) }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => client()) }));
+// What saving the dates does to the classes on the calendar is class-team-dates.test.ts.
+vi.mock('@/lib/golf/class-calendar-rebuild', () => ({ rebuildTeamClassMeetings: vi.fn(async () => ({ added: 0, moved: 0, removed: 0 })) }));
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_name: string, _opts: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }));
 
 import { addTeamBreak, saveTeamTerm } from '../class-status';
-import { createTeamDrill } from '../practice-library';
+import { archiveTeamDrill, createTeamDrill, updateTeamDrill } from '../practice-library';
 
 const TEAM = '00000000-0000-4000-8000-0000000000a1';
 const OTHER_TEAM = '00000000-0000-4000-8000-0000000000b2';
@@ -58,6 +68,7 @@ beforeEach(() => {
   db.inserts.length = 0;
   db.selects.length = 0;
   db.rows.clear();
+  db.nameTaken = false;
 });
 
 describe('createTeamDrill with a request id', () => {
@@ -82,6 +93,19 @@ describe('createTeamDrill with a request id', () => {
     expect(db.inserts).toEqual([]);
     expect(await createTeamDrill(drill)).toMatchObject({ success: true });
     expect(db.inserts[0]?.row).not.toHaveProperty('id');
+  });
+});
+
+describe('a drill name the bank already has', () => {
+  const drill = { teamId: TEAM, name: 'Ladder', area: 'putting', kind: 'skill' as const, minutes: 15 };
+  it.each([
+    ['a new drill', () => createTeamDrill(drill)],
+    ['a new drill from a card', () => createTeamDrill({ ...drill, requestId: REQ })],
+    ['a rename', () => updateTeamDrill({ ...drill, drillId: REQ })],
+    ['one brought back from the archive', () => archiveTeamDrill({ drillId: REQ, archived: false })],
+  ])('%s says so, since trying again can never work', async (_name, save) => {
+    db.nameTaken = true;
+    expect(await save()).toEqual({ success: false, error: 'You already have a drill with that name.', code: 'CH-17112' });
   });
 });
 

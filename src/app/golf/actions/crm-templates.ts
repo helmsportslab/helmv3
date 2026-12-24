@@ -31,11 +31,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { SAMPLE_COACH } from '@/lib/crm/sample-coach';
 import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
 
 // ============================================================================
-// Types — exported for consumers (TemplateManager, TemplatePicker)
+// Types — exported for consumers (TemplateManager, the email dialog)
 // ============================================================================
 //
 // `plain` = legacy paragraph text wrapped in the greeting/signature shell.
@@ -70,6 +71,8 @@ export interface CrmEmailTemplate {
   usage_count: number;
   /** Most recent send with this template; null = never used. */
   last_used_at: string | null;
+  /** When it was put away. It is then offered nowhere, but kept. */
+  archived_at: string | null;
 }
 
 // ============================================================================
@@ -85,7 +88,7 @@ async function getAuthedClient() {
   }
   // Explicit admin gate (defense-in-depth beyond RLS) — these actions can trigger
   // a real send via sendTestTemplate, so don't rely on the table policy alone.
-  // Mirrors requireAdmin in crm-engagement.ts and the send-email route check.
+  // Mirrors the send-email route check.
   const { data: profile } = await supabase
     .from('users')
     .select('role')
@@ -111,6 +114,24 @@ function normalizeFormat(raw: unknown): TemplateFormat {
   return raw === 'html' ? 'html' : raw === 'text' ? 'text' : 'plain';
 }
 
+const TEMPLATE_COLUMNS = 'id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at, archived_at';
+
+function toTemplate(row: Record<string, unknown>): CrmEmailTemplate {
+  return {
+    id: row.id as string,
+    name: (row.name as string | null) ?? '',
+    subject: (row.subject as string | null) ?? '',
+    body: (row.body as string | null) ?? '',
+    category: ((row.category as string | null) ?? 'general') as TemplateCategory,
+    format: normalizeFormat(row.format),
+    merge_tags: (row.merge_tags as string[] | null) ?? null,
+    is_default: (row.is_default as boolean | null) ?? false,
+    usage_count: (row.usage_count as number | null) ?? 0,
+    last_used_at: (row.last_used_at as string | null) ?? null,
+    archived_at: (row.archived_at as string | null) ?? null,
+  };
+}
+
 // ============================================================================
 // LIST / READ
 // ============================================================================
@@ -121,7 +142,7 @@ export async function listTemplates(): Promise<CrmEmailTemplate[]> {
 
     const { data, error } = await client
       .from('crm_email_templates')
-      .select('id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at')
+      .select(TEMPLATE_COLUMNS)
       // Default templates first within a category, then most-used.
       .order('category', { ascending: true })
       .order('is_default', { ascending: false })
@@ -131,18 +152,7 @@ export async function listTemplates(): Promise<CrmEmailTemplate[]> {
       throw new Error(`Failed to load templates: ${error.message}`);
     }
 
-    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
-      id: row.id as string,
-      name: (row.name as string) ?? '',
-      subject: (row.subject as string) ?? '',
-      body: (row.body as string) ?? '',
-      category: ((row.category as string) ?? 'general') as TemplateCategory,
-      format: normalizeFormat(row.format),
-      merge_tags: (row.merge_tags as string[] | null) ?? null,
-      is_default: (row.is_default as boolean | null) ?? false,
-      usage_count: (row.usage_count as number | null) ?? 0,
-      last_used_at: (row.last_used_at as string | null) ?? null,
-    }));
+    return ((data ?? []) as Array<Record<string, unknown>>).map(toTemplate);
   } catch (error) {
     void logServerException(error, {
       action: 'crm_templates.listTemplates',
@@ -195,7 +205,7 @@ export async function createTemplate(input: {
         usage_count: 0,
         created_by: user.id,
       })
-      .select('id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at')
+      .select(TEMPLATE_COLUMNS)
       .single();
 
     if (error) {
@@ -210,18 +220,7 @@ export async function createTemplate(input: {
     }
 
     revalidatePath(CRM_REVALIDATE_PATH);
-    return {
-      id,
-      name: created.name as string,
-      subject: created.subject as string,
-      body: created.body as string,
-      category: created.category as TemplateCategory,
-      format: normalizeFormat(created.format),
-      merge_tags: (created.merge_tags as string[] | null) ?? null,
-      is_default: (created.is_default as boolean | null) ?? false,
-      usage_count: (created.usage_count as number | null) ?? 0,
-      last_used_at: (created.last_used_at as string | null) ?? null,
-    };
+    return toTemplate(created);
   } catch (error) {
     void logServerException(error, {
       action: 'crm_templates.createTemplate',
@@ -300,7 +299,7 @@ export async function updateTemplate(
 
     const { data, error } = await client
       .from('crm_email_templates')
-      .select('id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at')
+      .select(TEMPLATE_COLUMNS)
       .eq('id', id)
       .single();
     if (error) {
@@ -309,18 +308,7 @@ export async function updateTemplate(
 
     const row = data as Record<string, unknown>;
     revalidatePath(CRM_REVALIDATE_PATH);
-    return {
-      id: row.id as string,
-      name: row.name as string,
-      subject: row.subject as string,
-      body: row.body as string,
-      category: row.category as TemplateCategory,
-      format: normalizeFormat(row.format),
-      merge_tags: (row.merge_tags as string[] | null) ?? null,
-      is_default: (row.is_default as boolean | null) ?? false,
-      usage_count: (row.usage_count as number | null) ?? 0,
-      last_used_at: (row.last_used_at as string | null) ?? null,
-    };
+    return toTemplate(row);
   } catch (error) {
     void logServerException(error, {
       action: 'crm_templates.updateTemplate',
@@ -330,6 +318,37 @@ export async function updateTemplate(
       metadata: { templateId: id },
     });
     throw error;
+  }
+}
+
+// ============================================================================
+// PUT AWAY / BRING BACK
+// ============================================================================
+// Kept, and offered nowhere. One a sequence sends has to stay: the sequence
+// would go on sending a template nobody can find. What's wrong comes back as
+// words, because production hides a thrown message.
+export async function putTemplateAway(id: string, away: boolean): Promise<{ ok: true } | { error: string }> {
+  const { supabase } = await getAuthedClient();
+  try {
+    const client = supabase as AnySupabase;
+    if (away) {
+      const { data, error } = await client.from('crm_sequence_steps').select('crm_sequences(name)').eq('template_id', id).limit(1);
+      if (error) throw new Error(error.message);
+      const [step] = data as Array<{ crm_sequences: { name: string } | null }>;
+      if (step) return { error: `The sequence “${step.crm_sequences?.name ?? ''}” sends it. Give that step another email first.` };
+    }
+    const { data, error } = await client
+      .from('crm_email_templates')
+      .update(away ? { archived_at: new Date().toISOString(), is_default: false } : { archived_at: null })
+      .eq('id', id)
+      .select('id');
+    if (error) throw new Error(error.message);
+    if (data.length === 0) return { error: 'It isn’t there any more.' };
+    revalidatePath(CRM_REVALIDATE_PATH);
+    return { ok: true };
+  } catch (error) {
+    void logServerException(error, { action: 'crm_templates.putTemplateAway', source: 'server_action', sport: 'golf', featureArea: 'crm', metadata: { templateId: id, away } });
+    return { error: 'It didn’t save. Try again.' };
   }
 }
 
@@ -393,7 +412,7 @@ export async function duplicateTemplate(id: string): Promise<CrmEmailTemplate> {
         usage_count: 0,
         created_by: user.id,
       })
-      .select('id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at')
+      .select(TEMPLATE_COLUMNS)
       .single();
 
     if (error) {
@@ -402,18 +421,7 @@ export async function duplicateTemplate(id: string): Promise<CrmEmailTemplate> {
 
     const row = data as Record<string, unknown>;
     revalidatePath(CRM_REVALIDATE_PATH);
-    return {
-      id: row.id as string,
-      name: row.name as string,
-      subject: row.subject as string,
-      body: row.body as string,
-      category: row.category as TemplateCategory,
-      format: normalizeFormat(row.format),
-      merge_tags: (row.merge_tags as string[] | null) ?? null,
-      is_default: (row.is_default as boolean | null) ?? false,
-      usage_count: (row.usage_count as number | null) ?? 0,
-      last_used_at: (row.last_used_at as string | null) ?? null,
-    };
+    return toTemplate(row);
   } catch (error) {
     void logServerException(error, {
       action: 'crm_templates.duplicateTemplate',
@@ -441,6 +449,11 @@ export async function setDefaultTemplate(
   try {
     const client = supabase as AnySupabase;
 
+    // One that is put away can't be it, and finding that out after step 1 would leave the category without any.
+    const { data: target, error: targetErr } = await client.from('crm_email_templates').select('*').eq('id', id).maybeSingle();
+    if (targetErr) throw new Error(`Failed to read the template: ${targetErr.message}`);
+    if (target?.archived_at) throw new Error('Bring the template back first');
+
     // 1) Clear existing defaults in this category (skip the target row).
     const { error: clearErr } = await client
       .from('crm_email_templates')
@@ -457,7 +470,7 @@ export async function setDefaultTemplate(
       .from('crm_email_templates')
       .update({ is_default: true })
       .eq('id', id)
-      .select('id, name, subject, body, category, format, merge_tags, is_default, usage_count, last_used_at')
+      .select(TEMPLATE_COLUMNS)
       .single();
     if (error) {
       throw new Error(`Failed to set default template: ${error.message}`);
@@ -465,18 +478,7 @@ export async function setDefaultTemplate(
 
     const row = data as Record<string, unknown>;
     revalidatePath(CRM_REVALIDATE_PATH);
-    return {
-      id: row.id as string,
-      name: row.name as string,
-      subject: row.subject as string,
-      body: row.body as string,
-      category: row.category as TemplateCategory,
-      format: normalizeFormat(row.format),
-      merge_tags: (row.merge_tags as string[] | null) ?? null,
-      is_default: (row.is_default as boolean | null) ?? false,
-      usage_count: (row.usage_count as number | null) ?? 0,
-      last_used_at: (row.last_used_at as string | null) ?? null,
-    };
+    return toTemplate(row);
   } catch (error) {
     void logServerException(error, {
       action: 'crm_templates.setDefaultTemplate',
@@ -496,8 +498,7 @@ export async function setDefaultTemplate(
 // `toEmail`) so the operator can preview the real rendering. We POST a single
 // recipient to /api/admin/crm/send-email with the template's resolved format,
 // so the test goes through the exact same shell/verbatim/text branch as a
-// production send. Merge data comes from a representative sample coach (most
-// complete row) so {first_name}/{school}/etc. render with real-looking values.
+// production send, filled in with the same made-up coach as the preview.
 //
 // The internal fetch forwards the caller's auth cookies so the route's
 // admin gate passes; without that the route would 401.
@@ -526,45 +527,9 @@ export async function sendTestTemplate(input: {
       throw new Error('No destination email — pass toEmail or set an email on your account');
     }
 
-    // 3) Pick a representative sample coach for merge data (a fully-populated row
-    //    so the test renders with real-looking values). Fall back to the admin's
-    //    own details when no coach data is available.
-    const { data: sample } = await client
-      .from('crm_coaches')
-      .select('name, title, school, conference, division, program, team_size, current_software')
-      .not('school', 'is', null)
-      .not('conference', 'is', null)
-      .or('is_archived.is.null,is_archived.eq.false')
-      .order('priority', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const coach = (sample ?? null) as {
-      name?: string | null;
-      title?: string | null;
-      school?: string | null;
-      conference?: string | null;
-      division?: string | null;
-      program?: string | null;
-      team_size?: number | null;
-      current_software?: string | null;
-    } | null;
-
-    // The send route's Recipient contract — `id` is the merge identity. We use a
-    // synthetic id (this is a one-off test, not a tracked coach send) so it never
-    // collides with a real crm_coaches row or writes a misattributed contact log.
-    const recipient = {
-      id: `test-${user.id}`,
-      email: toEmail,
-      name: coach?.name ?? 'Coach Sample',
-      title: coach?.title ?? 'Head Coach',
-      school: coach?.school ?? 'State University',
-      conference: coach?.conference ?? 'Atlantic Coast',
-      division: coach?.division ?? 'D1',
-      program: coach?.program ?? 'mens',
-      team_size: coach?.team_size ?? 10,
-      current_software: coach?.current_software ?? 'spreadsheets',
-    };
+    // 3) Someone made up. It used to borrow the highest-priority real coach, so a test forwarded to a colleague carried
+    //    that coach's name. The id is made up too, so the test is never logged against anyone.
+    const recipient = { ...SAMPLE_COACH, id: `test-${user.id}`, email: toEmail };
 
     const format = normalizeFormat(template.format);
 

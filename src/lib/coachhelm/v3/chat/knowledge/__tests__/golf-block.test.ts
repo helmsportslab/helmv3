@@ -20,7 +20,7 @@ describe('the golf block of the cached prompt', () => {
       const text = golfBlock(s);
       expect(text).not.toMatch(/\b(19|20)\d\d\b/);
       expect(text).not.toMatch(/\b\d{1,2}:\d\d\b/);
-      expect(text.replace(/1 August/g, '')).not.toMatch(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/);
+      expect(text.replace(/August 1/g, '')).not.toMatch(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/);
     }
   });
 
@@ -85,7 +85,7 @@ describe('the golf block of the cached prompt', () => {
 
   it('a qualifier: a short card ranks below a complete one, a tie for the last place waits for the coach, and who plays is the coach’s call', () => {
     const text = golfBlock('ask');
-    expect(text).toMatch(/A card with fewer rounds in than the others ranks below every complete card/);
+    expect(text).toMatch(/Once the qualifier is closed, a card with fewer rounds in than the others ranks below every complete card/);
     expect(text).toMatch(/A tie for the last place on score stays a tie until the coach chooses/);
     expect(text).toMatch(/lay out the qualifier standing, recent tournament scoring, form and course history side by side, and say that it is their call/);
   });
@@ -134,6 +134,21 @@ describe('the golf block of the cached prompt', () => {
     }
   });
 
+  it('says what work each finding usually calls for, and leaves the distance to the read', () => {
+    for (const s of SURFACES) {
+      const text = golfBlock(s);
+      const playbook = text.slice(text.indexOf('## What each finding usually calls for'), text.indexOf('## What you do not do'));
+      expect(playbook).toMatch(/Match the work to the finding, and take the distance from the read\./);
+      for (const finding of ['One approach band behind the team', 'Short putts missed', 'Three-putts', 'Penalties off the tee', 'Low scrambling', 'Big numbers', 'Tournament rounds worse than practice', 'Nothing stands out']) expect(playbook, finding).toContain(`- ${finding}: `);
+      // No quantity at all: a distance, a target or a number of balls would be a figure from memory.
+      expect(playbook).not.toMatch(/\d/);
+      // The prompt speaks of any team: no player is "he" in it.
+      expect(playbook).not.toMatch(/\b(he|she|his|her|him)\b/i);
+    }
+    expect(golfBlock('ask')).toMatch(/For a team, look for the finding most players share: that is a team session\./);
+    expect(golfBlock('player')).not.toMatch(/that is a team session/);
+  });
+
   it('says what it must not do', () => {
     for (const s of SURFACES) {
       const text = golfBlock(s);
@@ -177,7 +192,8 @@ describe('the golf block of the cached prompt', () => {
     console.info(`golf block: coach ${coach} tokens, player ${player} tokens (characters / 4)`);
     expect(coach).toBeGreaterThan(2_400);
     // Raised from 3,600 on 10 Nov 2026 with the lead's allowance of about 3,900 for the strokes gained rework.
-    expect(coach).toBeLessThan(4_000);
+    // Raised from 4,000 on 21 Dec 2026 for "What each finding usually calls for" (about 420): an answer now ends on what to do this week.
+    expect(coach).toBeLessThan(4_400);
     expect(player).toBeLessThan(coach);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChMessagesApi } from '../api/types';
-import type { FirstMessage } from './phone-types';
+import type { FirstMessage, GroupDraft } from './phone-types';
 import { useState, useRef, useEffect } from 'react';
 import { useAddAttachments, useAutosize, AttachChips, AttachButton, CharsLeft } from '../thread/composer-parts';
 import { useComposerInset } from '../composer-inset';
@@ -15,7 +15,7 @@ import { personOf } from '../person-of';
 import { Icon } from '../../../ui/Icon';
 import { SEND_ARROW_STROKE } from '../NotifyAnyway';
 import { Megaphone, ChevronRight, Users, UserRound, X, Check, ArrowUp } from 'lucide-react';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
 import { InlineNotice } from '../../../ui/Notices';
@@ -33,6 +33,8 @@ export function PhoneNewMessage({
   onFirstMessage,
   draft: kept,
   onDraft,
+  group: keptGroup = null,
+  onGroup,
 }: {
   api: ChMessagesApi;
   teamSeed?: boolean;
@@ -43,14 +45,17 @@ export function PhoneNewMessage({
   /** The first message as last left, held by MessagesPhone so Cancel doesn't lose it. */
   draft: FirstMessage;
   onDraft: (draft: FirstMessage) => void;
+  /** The group as last left, held by MessagesPhone as the draft is; a prefill or "Message the team" starts from its own. */
+  group?: GroupDraft | null;
+  onGroup?: (group: GroupDraft | null) => void;
 }) {
   const coach = api.viewer.role === "coach";
   // A prefilled message (prefill.ts) arrives with its people and its group name. Its draft is quoted here and lands in
   // the new thread's composer (not this screen's first message, which Next sends): the coach presses Send there.
   const [seed] = useState(() => api.prefill ?? null);
-  const [to, setTo] = useState<string[]>(() => (seed ? (coach ? seed.to : seed.to.slice(0, 1)) : teamSeed ? api.directory.map((p) => p.userId) : []));
+  const [to, setTo] = useState<string[]>(() => (seed ? (coach ? seed.to : seed.to.slice(0, 1)) : teamSeed ? api.directory.map((p) => p.userId) : (keptGroup?.to ?? []).filter((id) => !api.safety?.isBlocked(id))));
   const [q, setQ] = useState("");
-  const [name, setName] = useState(seed?.title ?? (teamSeed ? (api.teamName ?? "") : ""));
+  const [name, setName] = useState(seed?.title ?? (teamSeed ? (api.teamName ?? "") : (keptGroup?.name ?? "")));
   const draft = kept.text;
   const files = kept.files;
   const setDraft = (text: string) => onDraft({ text, files });
@@ -70,15 +75,21 @@ export function PhoneNewMessage({
   const needsName = group && !name.trim();
   // A coach's group is a team broadcast: with no player in it, it would reach the whole team (groupLacksPlayer).
   const needsPlayer = group && groupLacksPlayer(api.viewer.role, to, api.directory);
-  // The lane's Suggested: people with no direct thread yet; a search looks through everyone (d64).
-  const direct = new Set(api.convs.filter((c) => !c.group).map((c) => c.memberIds[0]));
   // As you type, the ones that no longer match dim to .35 (MSG-702) instead of leaving; a search still reaches everyone.
   const term = q.trim().toLowerCase();
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  const people = api.directory.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
-  const players = api.directory.filter((p) => p.role === "player");
-  const coaches = api.directory.filter((p) => p.role === "coach");
+  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
+  const offered = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
+  // Everyone: a person you already talk to opens that chat (messages-36: with a chat open with every teammate, no one was listed).
+  const people = offered;
+  const players = offered.filter((p) => p.role === "player");
+  const coaches = offered.filter((p) => p.role === "coach");
+  // MSG-C16: the whole team already has a conversation, its Team Channel, which follows the roster. A second group with
+  // the same people would split the talk and miss whoever joins next; it is only offered where there is no channel.
+  const channel = api.convs.find((c) => c.channel);
   const seniors = players.filter((p) => p.subtitle === "Senior");
+  // A person alone is one tap to pick again; a group is work, so it is kept as it is put together.
+  const keepGroup = (ids: string[], groupName: string) => onGroup?.(coach && ids.length > 1 ? { to: ids, name: groupName } : null);
   const toggle = (id: string) => {
     haptic("select");
     // Redesign, a player: the token shows, then the conversation opens (MSG-NEW-03). A coach may pick several for a group, so Next stays.
@@ -92,12 +103,15 @@ export function PhoneNewMessage({
       return;
     }
     // Players start direct threads only (D-15): a second pick replaces the first.
-    setTo((cur) => (!coach ? (cur[0] === id ? [] : [id]) : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    const next = !coach ? (to[0] === id ? [] : [id]) : to.includes(id) ? to.filter((x) => x !== id) : [...to, id];
+    setTo(next);
+    keepGroup(next, name);
   };
   const pick = (ids: string[], groupName: string) => {
     haptic("select");
     setTo(ids);
     setName(groupName);
+    keepGroup(ids, groupName);
     setQ("");
   };
   const go = async () => {
@@ -118,7 +132,10 @@ export function PhoneNewMessage({
     setBusy(false);
     if (!ok) onFirstMessage(null);
     // The thread has it now; a failure leaves it here.
-    else onDraft({ text: "", files: [] });
+    else {
+      onDraft({ text: "", files: [] });
+      onGroup?.(null);
+    }
   };
   // A hardware keyboard's Esc is Cancel (audit A-28): the same pop, history step and focus return as the button. A
   // dialog or menu open over the screen takes its own Esc first, and a screen already leaving (after Next) ignores it,
@@ -138,7 +155,7 @@ export function PhoneNewMessage({
   const who = to.length === 1 ? firstName(personOf(api, to[0]!)?.name ?? "them") : `${to.length} people`;
   const quickGroups = coach && !q ? (
 <>
-              {/* Not in the design (GAP.md "Can't match as drawn"): kept as a second card in the one card style, under Suggested. */}
+              {/* Not in the design (GAP.md "Can't match as drawn"): kept as a second card in the one card style, under the people. */}
               <section className="ch-msp-panel ch-msd-lcard" aria-labelledby="ch-msp-new-quick">
               <header className="ch-msd-lcard__h">
                 <b id="ch-msp-new-quick">Quick groups</b>
@@ -158,7 +175,12 @@ export function PhoneNewMessage({
                   <button data-ctl="CTL-P007-050"
                     type="button"
                     className="ch-msp-row is-btn"
-                    onClick={() => pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team")}
+                    onClick={() => {
+                      if (!channel) return pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team");
+                      haptic("select");
+                      chTrail("messages open team channel");
+                      api.select(channel.id);
+                    }}
                   >
                     <span className="ch-msp-row__ic is-round">
                       <Icon icon={Users} size={16} />
@@ -166,7 +188,7 @@ export function PhoneNewMessage({
                     <span className="ch-msp-row__b">
                       <b>Whole team</b>
                       <span className="ch-num">
-                        {players.length} {pluralWord(players.length, "player")} · {coaches.length + 1} coaches
+                        {channel ? "Opens the Team Channel · " : ""}{players.length} {pluralWord(players.length, "player")} · {plural(coaches.length + 1, "coach", "coaches")}
                       </span>
                     </span>
                     <Icon icon={ChevronRight} size={16} className="ch-msp-chev" />
@@ -237,7 +259,10 @@ export function PhoneNewMessage({
             ref={nameInput}
             className="ch-msp-to__in"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              keepGroup(to, e.target.value);
+            }}
             placeholder="Group name"
             maxLength={80}
             aria-invalid={touched && needsName}
@@ -268,8 +293,7 @@ export function PhoneNewMessage({
           ) : !people.length && !q ? null : (
             <section className="ch-msp-panel ch-msd-lcard ch-msd-suggest" aria-labelledby="ch-msp-new-suggested">
               <header className="ch-msd-lcard__h">
-                <b id="ch-msp-new-suggested">Suggested</b>
-                {!term && <small>{coach ? "Players you haven’t messaged" : "People you haven’t messaged"}</small>}
+                <b id="ch-msp-new-suggested">{api.teamName ?? "Your team"}</b>
               </header>
             <div role="listbox" aria-multiselectable={coach} aria-label="People">
               {people.map((p) => {
@@ -289,7 +313,7 @@ export function PhoneNewMessage({
                   </button>
                 );
               })}
-              {!people.length && (q.trim()) && <p className="ch-msp-none">{q.trim() ? `No one matches “${q.trim()}”.` : "No one to message yet."}</p>}
+              {!people.some((p) => matches(p.name)) && q.trim() && <p className="ch-msp-none">{q.trim() ? `No one matches “${q.trim()}”.` : "No one to message yet."}</p>}
             </div>
             </section>
           )}

@@ -58,6 +58,8 @@ const a = vi.hoisted(() => ({
   getPreviewUrl: vi.fn(),
   getAttendanceReport: vi.fn(),
   markAttendance: vi.fn(),
+  getItineraryForEvent: vi.fn(),
+  readPracticeOnEvent: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/calendar-events', () => ({
   createGolfEvent: a.createGolfEvent,
@@ -76,7 +78,8 @@ vi.mock('@/app/golf/actions/event-documents', () => ({ getEventDocuments: a.getE
 vi.mock('@/app/golf/actions/documents', () => ({ getDocuments: a.getDocuments, getPreviewUrl: a.getPreviewUrl }));
 vi.mock('@/app/golf/actions/attendance', () => ({ getAttendanceReport: a.getAttendanceReport, markAttendance: a.markAttendance }));
 // The linked trip on an open event (LinkedTrip): none, unless a case says otherwise.
-vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: () => Promise.resolve({ success: true, data: null }) }));
+vi.mock('@/app/golf/actions/practice-event', () => ({ readPracticeOnEvent: a.readPracticeOnEvent }));
+vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: a.getItineraryForEvent }));
 
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import GolfCalendarPage from '@/app/golf/(dashboard)/dashboard/calendar/page';
@@ -117,6 +120,8 @@ function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?:
   );
 }
 const cal = (over: Partial<ChCalendarData> = {}): ChCalendarData => ({ ...PREVIEW_CALENDAR, ...over });
+/** The Travel briefing ('e9') today at 1:30 PM, which has begun by the fixture's 2:40 PM, so its attendance is open (CAL-C46). */
+const briefingToday: Partial<ChCalendarData> = { events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e9' ? { ...e, date: PREVIEW_CALENDAR.today } : e)) };
 const fail = () => Promise.resolve({ success: false, error: 'nope' });
 const never = () => new Promise<never>(() => {});
 type User = ReturnType<typeof userEvent.setup>;
@@ -137,6 +142,8 @@ beforeEach(() => {
   gate.on = true;
   tables.current = {};
   for (const f of Object.values(a)) f.mockReset();
+  a.getItineraryForEvent.mockResolvedValue({ success: true, data: null });
+  a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
   a.getEventDocuments.mockResolvedValue({ success: true, data: [] });
   a.getCalendarFeeds.mockResolvedValue({ success: true, data: [] });
   a.getDocuments.mockResolvedValue({ success: true, data: [] });
@@ -423,7 +430,7 @@ describe('Calendar · saves that fail', () => {
     const title = () => document.querySelector('.ch-in__title')!.textContent ?? '';
     const before = title();
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
     // The reply never comes: only the event drawn at publish can have moved the count.
     expect(Number.parseInt(title(), 10)).toBe((Number.parseInt(before, 10) || 0) + 1);
@@ -433,13 +440,13 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     a.createGolfEvent.mockImplementation(fail);
     wrap(cal(), { initialNew: true });
-    await user.click(await screen.findByRole('button', { name: 'Publish event' }));
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await expectCode('CH-6101', /Give the event a title/);
     expect(a.createGolfEvent).not.toHaveBeenCalled();
     await user.type(screen.getByRole('textbox', { name: 'Event title' }), 'Short game');
     await user.type(screen.getByPlaceholderText('Practice green, Finley GC'), 'Range bay 2');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
-    await expectCode('CH-6001', /Couldn’t publish Short game/);
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
+    await expectCode('CH-6001', /Couldn’t add Short game/);
     expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Short game');
     expect((screen.getByPlaceholderText('Practice green, Finley GC') as HTMLInputElement).value).toBe('Range bay 2');
     expect(document.querySelector('dialog[open]')).not.toBeNull();
@@ -453,10 +460,10 @@ describe('Calendar · saves that fail', () => {
     a.createGolfEvent.mockImplementation(fail);
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
-    await expectCode('CH-6001', /Couldn’t publish Short game/);
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
+    await expectCode('CH-6001', /Couldn’t add Short game/);
     // Pressing Publish again, then the toast's Retry: the same event, so the same id.
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(2));
     const retries = await screen.findAllByRole('button', { name: 'Try again' });
     await user.click(retries[retries.length - 1]!);
@@ -467,7 +474,7 @@ describe('Calendar · saves that fail', () => {
     expect(ids()[2]).toBe(ids()[0]);
     // Different contents are a different event.
     await user.type(screen.getByRole('textbox', { name: 'Event title' }), ' drills');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(4));
     expect(ids()[3]).toMatch(UUID);
     expect(ids()[3]).not.toBe(ids()[0]);
@@ -479,10 +486,10 @@ describe('Calendar · saves that fail', () => {
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Lifting');
     await user.click(screen.getByRole('radio', { name: 'Weekly' }));
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createRecurringEvent).toHaveBeenCalledTimes(1));
-    await expectCode('CH-6001', /Couldn’t publish Lifting/);
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await expectCode('CH-6001', /Couldn’t add Lifting/);
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createRecurringEvent).toHaveBeenCalledTimes(2));
     const sent = a.createRecurringEvent.mock.calls.map((c) => (c[0] as { requestId?: string }).requestId);
     expect(sent[0]).toMatch(/^[0-9a-f-]{36}$/i);
@@ -495,10 +502,10 @@ describe('Calendar · saves that fail', () => {
     a.createGolfEvent.mockResolvedValue({ success: true, data: { eventId: 'new-1', invitationsError: "The event was created, but its invitations didn't all go out." } });
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toMatch(/Published · Short game · invitations didn’t go out/);
+    expect(alert.textContent).toMatch(/Added · Short game · invitations didn’t go out/);
     expect(alert.textContent).toMatch(/invite them again/);
     expect(screen.queryByText(/players notified/)).toBeNull();
   });
@@ -509,10 +516,10 @@ describe('Calendar · saves that fail', () => {
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
     await user.click(screen.getByRole('checkbox', { name: 'Ask players to accept' }));
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ requiresRsvp: true });
-    await screen.findByText(/Published · Short game · players notified/);
+    await screen.findByText(/Added · Short game · players notified/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -526,10 +533,10 @@ describe('Calendar · saves that fail', () => {
     expect(screen.getByText('Invited players see it on their calendar.')).toBeTruthy();
     expect(screen.getByText('No notification sent')).toBeTruthy();
     expect(screen.queryByText('Attendees will be notified')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ requiresRsvp: false });
-    await screen.findByText(/^Published · Short game$/);
+    await screen.findByText(/^Added · Short game$/);
     expect(screen.queryByText(/players notified/)).toBeNull();
   });
 
@@ -571,7 +578,7 @@ describe('Calendar · saves that fail', () => {
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Lifting');
     await user.click(screen.getByRole('radio', { name: 'Weekly' }));
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createRecurringEvent).toHaveBeenCalledTimes(1));
     expect(a.createRecurringEvent.mock.calls[0]![0]).toMatchObject({ requiresRsvp: false });
   });
@@ -597,7 +604,7 @@ describe('Calendar · saves that fail', () => {
     // A new event opens on the first free time (P006 D3): start it in the afternoon, then end it in the morning.
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '15:30' } });
     fireEvent.change(screen.getByLabelText('End time'), { target: { value: '09:00' } });
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await expectCode('CH-6102', /End has to be after the start/);
     expect(a.createGolfEvent).not.toHaveBeenCalled();
   });
@@ -620,7 +627,7 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     wrap(cal(), { initialEvent: 'c2' });
     await user.click(await screen.findByRole('button', { name: 'Compare schedules' }));
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     expect(screen.getByText(/^Find a time · /).textContent).toMatch(/14$/);
     const invited = screen.getAllByRole('checkbox', { checked: true }).map((c) => c.closest('label')?.textContent ?? '');
     expect(invited).toHaveLength(1);
@@ -632,9 +639,9 @@ describe('Calendar · saves that fail', () => {
     a.createGolfEvent.mockResolvedValue({ success: true });
     wrap(cal(), { initialEvent: 'e9' });
     await eventMenu(user, 'Duplicate');
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Travel briefing');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     const sent = a.createGolfEvent.mock.calls[0]![0] as Record<string, unknown>;
     expect(sent).toMatchObject({ title: 'Travel briefing', eventType: 'meeting', startTime: '13:30', endTime: '14:15', location: 'Team room' });
@@ -653,7 +660,7 @@ describe('Calendar · saves that fail', () => {
     await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
   });
 
-  it('CH-6501 61101 cancelling one event keeps its replies, but the series scopes delete the events, and the question says which', async () => {
+  it('CH-6501 61101 cancelling one event keeps its replies; the series scopes remove the dates to come and keep the played ones, and the question says which', async () => {
     const user = userEvent.setup();
     a.deleteGolfEvent.mockResolvedValue({ success: true });
     a.deleteRecurringEvent.mockResolvedValue({ success: true });
@@ -662,8 +669,9 @@ describe('Calendar · saves that fail', () => {
     await expectCode('CH-6501', /Cancel Short-game block\?/);
     const asked = () => code('CH-6501')!.textContent ?? '';
     expect(asked()).toMatch(/Replies and attendance are kept, and the event stays on the calendar marked cancelled/);
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
-    expect(asked()).toMatch(/removed from the calendar, and their replies and attendance with them/);
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
+    expect(asked()).toMatch(/Dates still to come are removed from the calendar, and their replies with them/);
+    expect(asked()).toMatch(/Dates already played stay, with their attendance/);
     expect(asked()).not.toMatch(/are kept/);
     await user.click(screen.getByRole('button', { name: 'Cancel event' }));
     await waitFor(() => expect(a.deleteRecurringEvent).toHaveBeenCalledWith('e4', '2026-10-14T12:00:00Z', 'all'));
@@ -675,12 +683,12 @@ describe('Calendar · saves that fail', () => {
     a.getCalendarFeeds.mockImplementationOnce(never);
     wrap(cal());
     await user.click(screen.getByRole('button', { name: /More/ }));
-    await user.click(await screen.findByRole('menuitem', { name: /Add to calendar app/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Subscribe in your calendar app/ }));
     await expectCode('CH-6402');
     await user.click(screen.getByRole('button', { name: 'Done' }));
     a.getCalendarFeeds.mockResolvedValueOnce({ success: false, error: 'x' });
     await user.click(screen.getByRole('button', { name: /More/ }));
-    await user.click(await screen.findByRole('menuitem', { name: /Add to calendar app/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Subscribe in your calendar app/ }));
     await expectCode('CH-6206', /Your calendar links didn’t load/);
     a.createCalendarFeed.mockImplementation(fail);
     await user.click(within(code('CH-6206') as HTMLElement).getByRole('button', { name: 'Try again' }));
@@ -696,7 +704,7 @@ describe('Calendar · saves that fail', () => {
     a.deleteCalendarFeed.mockImplementation(fail);
     wrap(cal());
     await user.click(screen.getByRole('button', { name: /More/ }));
-    await user.click(await screen.findByRole('menuitem', { name: /Add to calendar app/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Subscribe in your calendar app/ }));
     await user.click(await screen.findByRole('button', { name: 'New link' }));
     await expectCode('CH-6504', /current link stops working right away/);
     expect(a.regenerateCalendarFeed).not.toHaveBeenCalled();
@@ -716,7 +724,7 @@ describe('Calendar · saves that fail', () => {
     a.getCalendarFeeds.mockResolvedValue({ success: true, data: [{ id: 'f1', name: 'Team', type: 'team', url: 'https://x/feed.ics' }] });
     wrap(cal());
     await user.click(screen.getByRole('button', { name: /More/ }));
-    await user.click(await screen.findByRole('menuitem', { name: /Add to calendar app/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Subscribe in your calendar app/ }));
     await user.click(await screen.findByRole('button', { name: 'Copy link' }));
     await expectCode('CH-6004', /Couldn’t copy the link/);
   });
@@ -899,7 +907,7 @@ describe('Calendar · saves that fail', () => {
   it('CH-6011 CH-6209 CH-6405 attendance: loading, failing to load, failing to save', async () => {
     const user = userEvent.setup();
     a.getAttendanceReport.mockImplementationOnce(never);
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await expectCode('CH-6405');
     await user.click(screen.getByRole('button', { name: 'Travel briefing' }));
@@ -910,8 +918,11 @@ describe('Calendar · saves that fail', () => {
     a.markAttendance.mockImplementation(fail);
     await user.click(within(code('CH-6209') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: /Save attendance/ }));
     await expectCode('CH-6011', /Couldn’t save attendance/);
+    // The marks are still held, so the button that sends them does, and nothing is left waiting.
+    a.markAttendance.mockImplementation(async () => ({ success: true }));
+    await user.click(screen.getByRole('button', { name: /Save attendance/ }));
+    await screen.findByText('All saved');
   });
 
   it('CH-6012 copying the event link fails', async () => {
@@ -928,7 +939,7 @@ describe('Calendar · seeds from other pages', () => {
 
   it('60103 a new event invites the whole team (Home: New event)', async () => {
     wrap(cal(), { initialNew: true });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     expect(invitees()).toHaveLength(PREVIEW_CALENDAR.people.length);
     expect(screen.getByRole('radio', { name: 'Practice' }).getAttribute('aria-checked')).toBe('true');
   });
@@ -956,7 +967,7 @@ describe('Calendar · seeds from other pages', () => {
   it('60103 Plan 1:1 (?new=1&with=<player>) opens a meeting with only that player invited (D-52), and the address is cleaned so a reload does not open it again', async () => {
     window.history.replaceState(null, '', '/golf/dashboard/calendar?new=1&with=jonah&type=meeting&date=2026-10-14');
     wrap(cal(), { initialNew: true, initialWith: 'jonah' });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     expect(invitees()).toEqual([expect.stringContaining('Jonah Okafor')]);
     expect(screen.getByRole('radio', { name: 'Meeting' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/Invite · 1 of/)).toBeTruthy();
@@ -967,7 +978,7 @@ describe('Calendar · seeds from other pages', () => {
 
   it('60103 a 1:1 with a player the Calendar does not list invites nobody, never the whole team', async () => {
     wrap(cal(), { initialNew: true, initialWith: 'not-on-team' });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     expect(invitees()).toEqual([]);
   });
 });
@@ -1149,7 +1160,7 @@ describe('Calendar · haptics and accessibility', () => {
     const user = userEvent.setup();
     wrap(cal(), { initialNew: true });
     expect(screen.getByRole('complementary', { name: 'Details' }).getAttribute('aria-live')).toBe('polite');
-    await user.click(await screen.findByRole('button', { name: 'Publish event' }));
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     const title = screen.getByRole('textbox', { name: 'Event title' });
     expect(title.getAttribute('aria-invalid')).toBe('true');
     expect(title.getAttribute('aria-describedby')).toBe('ch-ed-title-err');
@@ -1190,13 +1201,13 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     // F-0011: each day's name opens with its face, the weekday's letter and the date.
     expect(within(strip).getByRole('button', { name: /^W 14, Wed 14/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     expect(screen.getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ })).toBeTruthy();
     // Coaches see a class in its slot, with its owner.
     expect(screen.getByRole('button', { name: /^Priya · STAT 201/ })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
     expect(screen.getByRole('button', { name: /^Travel briefing/ })).toBeTruthy();
     // Opening the event from the day's agenda is plain navigation: no tick (D-70, F-0071).
     hapticSpy.mockClear();
@@ -1210,7 +1221,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     await user.click(screen.getByRole('button', { name: 'More' }));
     const menu = await screen.findByRole('menu', { name: 'More' });
     const items = within(menu).getAllByRole('menuitem').map((i) => i.textContent);
-    expect(items).toContain('Add to calendar app');
+    expect(items).toContain('Subscribe in your calendar app');
     expect(items).toContain('Add busy time');
     expect(items.some((t) => /^Print/.test(t ?? ''))).toBe(false);
     expect(items[0]).toBe('Practice hours');
@@ -1234,7 +1245,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       const strip = screen.getByRole('list', { name: 'This week' });
       await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
       await user.click(screen.getByRole('button', { name: 'Today' }));
-      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
       expect(screen.queryByRole('button', { name: 'Today' })).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -1310,9 +1321,9 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(screen.getByRole('radio', { name: 'Month' }));
-    const day = await screen.findByRole('button', { name: /^Fri 16 October: .*competition/ });
+    const day = await screen.findByRole('button', { name: /^Fri, October 16: .*competition/ });
     await user.click(day);
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri 16 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/);
   });
 
   it('Month lists the chosen day under the grid, as Day does: its heading, its count and rows that open the event', async () => {
@@ -1321,7 +1332,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     await user.click(screen.getByRole('radio', { name: 'Month' }));
     await screen.findByRole('grid');
     const under = live('.ch-calm-monthday') as HTMLElement;
-    expect(under.querySelector('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+    expect(under.querySelector('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     // The list comes after the grid and its legend, not before them.
     expect(screen.getByRole('grid').compareDocumentPosition(under) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(within(under).getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ }));
@@ -1355,27 +1366,27 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     it('61901 the chosen day is the selected cell in the green ring, today the green disc, each day says its events; choosing one opens it with a tick', async () => {
       const user = userEvent.setup();
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-20' }));
-      const chosen = day(/^Tue 20 October/);
+      const chosen = day(/^Tue, October 20/);
       expect(chosen.className).toContain('is-on');
       expect(chosen.closest('[role="gridcell"]')!.getAttribute('aria-selected')).toBe('true');
-      expect(day(/^Wed 14 October/).className).toContain('is-today');
-      expect(day(/^Wed 14 October/).className).not.toContain('is-on');
-      expect(day(/^Fri 16 October: .*competition/).querySelector('i.is-major')).not.toBeNull();
+      expect(day(/^Wed, October 14/).className).toContain('is-today');
+      expect(day(/^Wed, October 14/).className).not.toContain('is-on');
+      expect(day(/^Fri, October 16: .*competition/).querySelector('i.is-major')).not.toBeNull();
       // Only the chosen day is in the tab order; the arrows walk the rest.
       expect(within(grid()).getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([chosen]);
       hapticSpy.mockClear();
-      await user.click(day(/^Fri 16 October/));
+      await user.click(day(/^Fri, October 16/));
       expect(hapticSpy).toHaveBeenCalledWith('select');
-      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri 16 October/);
+      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/);
     });
 
     it('61901 inside the grid the arrows walk the days without turning the month; Page Down turns it with one tick, as the Calendar’s arrows do from outside', async () => {
       const user = userEvent.setup();
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
-      day(/^Wed 14 October/).focus();
+      day(/^Wed, October 14/).focus();
       hapticSpy.mockClear();
       await user.keyboard('{ArrowRight}');
-      expect(document.activeElement).toBe(day(/^Thu 15 October/));
+      expect(document.activeElement).toBe(day(/^Thu, October 15/));
       expect(title()).toBe('October');
       expect(hapticSpy).not.toHaveBeenCalled();
       await user.keyboard('{PageDown}');
@@ -1388,26 +1399,46 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       await waitFor(() => expect(title()).toBe('October'));
     });
 
+    /** A finger across the grid: down, moves `ms` apart, and up unless `hold` (jsdom's own clock would make every drag a flick). */
+    const finger = (target: Element, from: [number, number], to: [number, number], { ms = 16, hold = false } = {}) => {
+      const send = (type: string, x: number, y: number, t: number) => {
+        const ev = new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y });
+        Object.defineProperty(ev, 'timeStamp', { value: t });
+        target.dispatchEvent(ev);
+      };
+      act(() => {
+        send('pointerdown', from[0], from[1], 0);
+        for (let i = 1; i <= 6; i++) send('pointermove', from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6, i * ms);
+        if (!hold) send('pointerup', to[0], to[1], 6 * ms);
+      });
+    };
+
+    it('CAL-C25 the month follows the finger, and springs home when it is let go short', async () => {
+      wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
+      const grid = document.querySelector<HTMLElement>('section.ch-calm-month')!;
+      finger(day(/^Wed, October 14/), [300, 300], [240, 302], { ms: 60, hold: true });
+      expect(grid.style.translate).toMatch(/^-60px/);
+      // Let go there, slowly: not far enough to turn.
+      finger(day(/^Wed, October 14/), [300, 300], [240, 302], { ms: 60 });
+      expect(grid.style.translate).toBe('');
+      expect(title()).toBe('October');
+    });
+
     it('61901 a sideways swipe across the grid turns the month with one tick, and the tap it ends on opens nothing', async () => {
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
-      const swipe = (target: Element, from: number, to: number, down = 6) => {
-        act(() => {
-          target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: from, clientY: 300 }));
-          target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: to, clientY: 300 + down }));
-        });
-      };
+      const swipe = (target: Element, from: number, to: number, down = 6) => finger(target, [from, 300], [to, 300 + down]);
       hapticSpy.mockClear();
-      const start = day(/^Wed 14 October/);
+      const start = day(/^Wed, October 14/);
       swipe(start, 300, 200);
       fireEvent.click(start);
       await waitFor(() => expect(title()).toBe('November'));
       expect(screen.queryByRole('grid')).not.toBeNull();
       expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(1);
       // Back the other way; a short or mostly vertical drag is not a swipe.
-      swipe(day(/^Wed 11 November/), 120, 260);
+      swipe(day(/^Wed, November 11/), 120, 260);
       await waitFor(() => expect(title()).toBe('October'));
-      swipe(day(/^Wed 14 October/), 200, 230);
-      swipe(day(/^Wed 14 October/), 200, 260, 120);
+      finger(day(/^Wed, October 14/), [200, 300], [230, 306], { ms: 40 });
+      swipe(day(/^Wed, October 14/), 200, 260, 120);
       expect(title()).toBe('October');
       expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(2);
     });
@@ -1416,20 +1447,16 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       const user = userEvent.setup();
       // The fixture's window ends on 25 November, so November's whole weeks are not loaded yet.
       wrap(cal({ view: 'month', anchor: '2026-10-14' }));
-      const swipeLeft = (target: Element) =>
-        act(() => {
-          target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 300, clientY: 300 }));
-          target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 200, clientY: 300 }));
-        });
-      swipeLeft(day(/^Wed 14 October/));
+      const swipeLeft = (target: Element) => finger(target, [300, 300], [200, 300]);
+      swipeLeft(day(/^Wed, October 14/));
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2026-11-01'), { scroll: false });
       // The page still shows October while November is on its way: the next turn asks for December, not November again.
       expect(title()).toBe('October');
-      swipeLeft(day(/^Wed 14 October/));
+      swipeLeft(day(/^Wed, October 14/));
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2026-12-01'), { scroll: false });
-      day(/^Wed 14 October/).focus();
+      day(/^Wed, October 14/).focus();
       await user.keyboard('{PageDown}');
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(3));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2027-01-01'), { scroll: false });
@@ -1441,12 +1468,12 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal());
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(strip.style.getPropertyValue('--ch-wks-at')).toBe('3');
-    expect(screen.getByRole('heading', { level: 3, name: 'Wed 14 October' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Wed, October 14' })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(strip.style.getPropertyValue('--ch-wks-at')).toBe('4');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
     // The day that left is hidden from assistive tech while it fades.
-    for (const h of screen.queryAllByRole('heading', { level: 3 })) expect(h.textContent).not.toMatch(/Wed 14 October/);
+    for (const h of screen.queryAllByRole('heading', { level: 3 })) expect(h.textContent).not.toMatch(/Wed, October 14/);
   });
 
   it('P006-B2 a swipe that settles on the next day turns to it with one tick; the week steps reach the weeks around', async () => {
@@ -1460,12 +1487,13 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       pager.dispatchEvent(new Event('scroll'));
       pager.dispatchEvent(new Event('scrollend'));
     });
-    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/));
+    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/));
     expect(hapticSpy.mock.calls).toEqual([['select']]);
     // The neighbouring days are there for the swipe, but hidden from assistive tech.
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu 15 October']);
-    await user.click(screen.getByRole('button', { name: 'Next week' }));
-    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 22 October/));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu, October 15']);
+    // The arrows beside the day's name step a day; the strip above pages by the week (EAR-C46).
+    await user.click(screen.getByRole('button', { name: 'Next day' }));
+    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/));
   });
 
   it('CH-6308 a day with nothing on it says so', async () => {
@@ -1483,13 +1511,13 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal({ eventsError: true, events: [] }));
     expect(code('CH-6201')).not.toBeNull();
     expect(code('CH-6308')).toBeNull();
-    // The strip and the week arrows need no events, so they stay to move the page; the notice stands where the day's
+    // The strip and the day arrows need no events, so they stay to move the page; the notice stands where the day's
     // list goes, and nothing claims a day has no events.
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     expect(within(strip).queryByRole('button', { name: /events?$/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Previous week' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next week' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous day' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeTruthy();
     expect(strip.compareDocumentPosition(code('CH-6201')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1564,13 +1592,13 @@ describe('Calendar · the failure toast’s Retry', () => {
       name: 'publishing an event',
       code: 'CH-6001',
       write: () => a.createGolfEvent,
-      failed: /Couldn’t publish Short game/,
+      failed: /Couldn’t add Short game/,
       // RSVP is off by default, and an event without it notifies nobody (owner, 2026-10-08).
-      done: 'Published · Short game',
+      done: 'Added · Short game',
       drive: async (user) => {
         wrap(cal(), { initialNew: true });
         await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-        await user.click(screen.getByRole('button', { name: 'Publish event' }));
+        await user.click(screen.getByRole('button', { name: 'Add event' }));
       },
       notYet: () => {
         expect(dialogOpen()).toBe(true);
@@ -1611,7 +1639,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       drive: async (user) => {
         a.getCalendarFeeds.mockResolvedValueOnce({ success: true, data: [] }).mockResolvedValue({ success: true, data: [{ id: 'f1', name: 'Team', type: 'team', url: 'https://x/feed.ics' }] });
         wrap(cal());
-        await openMore(user, /Add to calendar app/);
+        await openMore(user, /Subscribe in your calendar app/);
         await user.click((await screen.findAllByRole('button', { name: 'Create link' }))[0]!);
       },
       notYet: () => {
@@ -2002,7 +2030,7 @@ describe('Calendar · the loader', () => {
     a.createGolfEvent.mockImplementation(fail);
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await expectCode('CH-6001');
     expect(vi.mocked(chTrail).mock.calls.map(([m]) => m)).toEqual(expect.arrayContaining(['calendar create submit', 'action calendar.saveEvent']));
     expect(vi.mocked(chReport)).toHaveBeenCalledWith(expect.any(Error), { surface: 'calendar', action: 'calendar.saveEvent', severity: 'low' });
@@ -2010,7 +2038,7 @@ describe('Calendar · the loader', () => {
     a.getCalendarFeeds.mockResolvedValue({ success: false, error: 'x' });
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
-    await openMore(user, /Add to calendar app/);
+    await openMore(user, /Subscribe in your calendar app/);
     await expectCode('CH-6206');
     expect(vi.mocked(chReport)).toHaveBeenCalledWith(expect.any(Error), { surface: 'calendar.subscribe', severity: 'low' });
   });
@@ -2298,11 +2326,11 @@ describe('Calendar · what each role is given', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'More' }));
     // Printing is not planning: a player prints their week too, and reads their own practice hours (F-03).
-    expect(menuItems()).toEqual(['Your practice hours', 'Add to calendar app', 'Print week']);
+    expect(menuItems()).toEqual(['Your practice hours', 'Subscribe in your calendar app', 'Print week']);
     player.unmount();
     // The same address, for a coach.
-    wrap(cal(), seeded);
-    await screen.findByRole('button', { name: 'Publish event' });
+    wrap(cal(briefingToday), seeded);
+    await screen.findByRole('button', { name: 'Add event' });
     expect(dialogOpen()).toBe(true);
     for (const name of [/New event/, /, choose people$/, 'Attendance', 'Edit event', 'Attach']) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     expect(screen.getByText('Responses')).toBeTruthy();
@@ -2333,13 +2361,13 @@ describe('Calendar · what each role is given', () => {
     const user = userEvent.setup();
     a.getCalendarFeeds.mockResolvedValue({ success: true, data: [] });
     const player = wrap(PREVIEW_CALENDAR_PLAYER);
-    await openMore(user, /Add to calendar app/);
+    await openMore(user, /Subscribe in your calendar app/);
     await screen.findByText('My schedule');
     expect(screen.queryByText('Team schedule')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Create link' })).toHaveLength(1);
     player.unmount();
     wrap(cal());
-    await openMore(user, /Add to calendar app/);
+    await openMore(user, /Subscribe in your calendar app/);
     await screen.findByText('Team schedule');
     expect(screen.getAllByRole('button', { name: 'Create link' })).toHaveLength(2);
   });
@@ -2348,20 +2376,20 @@ describe('Calendar · what each role is given', () => {
     const user = userEvent.setup();
     a.createGolfEvent.mockResolvedValue({ success: true });
     wrap(cal(), { initialNew: true, initialWith: 'jonah' });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     // A new event opens on Jonah's free time (P006 D3); the coach moves it onto practice, where he is busy.
     expect(screen.queryByText('Jonah is busy at this time.')).toBeNull();
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '15:30' } });
     expect(screen.getByText('Jonah is busy at this time.')).toBeTruthy();
     expect(screen.getByText('Busy at this time')).toBeTruthy();
     await user.type(screen.getByRole('textbox', { name: 'Event title' }), '1:1 with Jonah');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
   });
 
   it('the clash line sits right after the time fields it checks', async () => {
     wrap(cal(), { initialNew: true, initialWith: 'jonah' });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '15:30' } });
     const clash = screen.getByText('Jonah is busy at this time.').closest('.ch-verify')!;
     const times = screen.getByLabelText('End time').closest('.ch-ed__row')!;
@@ -2373,7 +2401,7 @@ describe('Calendar · what each role is given', () => {
 
   it('the new-event editor is a full-page phone sheet: its dialog wears the frame class and never rests at medium', async () => {
     wrap(cal(), { initialNew: true });
-    await screen.findByRole('button', { name: 'Publish event' });
+    await screen.findByRole('button', { name: 'Add event' });
     const dialog = document.querySelector('dialog.ch-ed-sheet');
     expect(dialog).not.toBeNull();
     expect(dialog!.hasAttribute('data-ch-medium')).toBe(false);
@@ -2428,7 +2456,7 @@ describe('Calendar · moving around', () => {
     const view = wrap(cal());
     expect(title()).toBe('Oct 11 – 17');
     view.rerender(tree(cal({ view: 'day', anchor: '2026-10-21' })));
-    expect(title()).toBe('Wed, 21 October');
+    expect(title()).toBe('Wed, October 21');
     view.rerender(tree(cal({ view: 'month', anchor: '2026-11-04' })));
     expect(title()).toBe('November');
   });
@@ -2536,7 +2564,7 @@ describe('Calendar · moving around', () => {
     // The calendar-app links.
     a.getCalendarFeeds.mockResolvedValueOnce({ success: false, error: 'x' }).mockResolvedValue({ success: true, data: [] });
     const links = wrap(cal());
-    await openMore(user, /Add to calendar app/);
+    await openMore(user, /Subscribe in your calendar app/);
     await expectCode('CH-6206');
     await user.click(within(code('CH-6206') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await screen.findAllByRole('button', { name: 'Create link' });
@@ -2552,7 +2580,7 @@ describe('Calendar · moving around', () => {
     files.unmount();
     // Attendance.
     a.getAttendanceReport.mockResolvedValueOnce({ success: false, error: 'x' });
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await expectCode('CH-6209');
     await user.click(within(code('CH-6209') as HTMLElement).getByRole('button', { name: 'Try again' }));
@@ -2641,10 +2669,9 @@ describe('Calendar · changes that show at once, and changes that are kept', () 
   it('61203 attendance that saves in part keeps the marks that did not save, shows the rest as Saved, and offers to save what is left', async () => {
     const user = userEvent.setup();
     a.markAttendance.mockImplementation(async (_event: string, player: string) => (player === 'theo' ? { success: false, error: 'nope' } : { success: true }));
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: 'Save attendance · 6' }));
     await expectCode('CH-6011');
     expect(screen.getAllByText('Saved')).toHaveLength(5);
     expect(screen.getAllByText('Unsaved')).toHaveLength(1);
@@ -2689,6 +2716,73 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Travel briefing' })).toBeNull());
   });
 
+  it('CH-6506 names the trip that stays behind (HUB-C03); with no trip, or when that read fails, it says what it says today', async () => {
+    const user = userEvent.setup();
+    a.getItineraryForEvent.mockResolvedValue({ success: true, data: { id: 't1', event_name: 'Seahawk', destination: 'Wilmington' } });
+    const view = wrap(cancelled(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Delete permanently');
+    await expectCode('CH-6506', /is erased\. The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\. This can’t be undone\./);
+    view.unmount();
+    a.getItineraryForEvent.mockResolvedValue({ success: false, error: 'timeout' });
+    wrap(cancelled(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Delete permanently');
+    await expectCode('CH-6506', /is erased\. This can’t be undone\./);
+  });
+
+  describe('a practice: what its plan and scores mean for the delete (PRAC-C11)', () => {
+    const cancelledPractice = () => cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e10' ? { ...e, cancelled: true } : e)) });
+    const ask = async (user: User) => {
+      wrap(cancelledPractice(), { initialEvent: 'e10' });
+      await eventMenu(user, 'Delete permanently');
+    };
+    const question = () => within(code('CH-6506') as HTMLElement);
+
+    it('CH-6506 a plan is named, and Delete waits for that answer', async () => {
+      const user = userEvent.setup();
+      let answer: (v: unknown) => void = () => {};
+      a.readPracticeOnEvent.mockReturnValue(new Promise((r) => (answer = r)));
+      await ask(user);
+      expect((question().getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(true);
+      expect((question().getByRole('button', { name: 'Keep event' }) as HTMLButtonElement).disabled).toBe(false);
+      await act(async () => answer({ success: true, plans: 1, scores: 0 }));
+      await expectCode('CH-6506', /This also deletes its practice plan\. Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(a.readPracticeOnEvent).toHaveBeenCalledWith('e10');
+      expect((question().getByRole('button', { name: 'Delete permanently' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('CH-6506 players’ scores keep it: it says how many, and offers no delete', async () => {
+      const user = userEvent.setup();
+      a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 1, scores: 12 });
+      await ask(user);
+      await expectCode('CH-6506', /Keep Course prep · 9 holes\?.*Its plan has 12 drill scores from players, so this practice can’t be deleted\. It stays cancelled on the calendar\./);
+      expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
+      expect(question().getByRole('button', { name: 'Keep event' })).toBeTruthy();
+      expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
+    });
+
+    it('CH-6506 when the check fails it says so and tries again; a practice with no plan reads as it does today', async () => {
+      const user = userEvent.setup();
+      a.readPracticeOnEvent.mockResolvedValueOnce({ success: false, error: 'Couldn’t check this practice for a plan or scores. Try again.' });
+      await ask(user);
+      await expectCode('CH-6506', /Couldn’t check this practice for a plan or scores\./);
+      expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
+      a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
+      await user.click(question().getByRole('button', { name: 'Try again' }));
+      await question().findByRole('button', { name: 'Delete permanently' });
+      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(a.readPracticeOnEvent).toHaveBeenCalledTimes(2);
+    });
+
+    it('CH-6501 cancelling the rest of a practice series says its plans go too', async () => {
+      const user = userEvent.setup();
+      wrap(cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e10' ? { ...e, seriesId: 's1' } : e)) }), { initialEvent: 'e10' });
+      await eventMenu(user, 'Cancel event');
+      expect(code('CH-6501')!.textContent).not.toMatch(/Plans on those practices/);
+      await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
+      await expectCode('CH-6501', /Plans on those practices are deleted too\. Practices with players’ scores can’t be\./);
+    });
+  });
+
   it('a live event offers neither, and a player never gets them (the server refuses a player too)', async () => {
     const user = userEvent.setup();
     wrap(cal(), { initialEvent: 'e9' });
@@ -2716,6 +2810,10 @@ describe('Calendar · this file', () => {
       'src/app/golf/actions/__tests__/hours.test.ts',
       // Copy a week (CAL-3) is proved in its own file (CH-6025).
       'src/clubhouse/__tests__/calendar-copy-week.test.tsx',
+      // An event that changed while its form was open is proved beside the other two-people cases (CH-6026).
+      'src/clubhouse/__tests__/calendar-audit.test.tsx',
+      // Linking a trip to the tournament on its days is proved beside the other trip cases (CH-6062).
+      'src/clubhouse/__tests__/calendar-trips.test.tsx',
     ]
       .map(read)
       .join('\n');
@@ -2890,6 +2988,7 @@ describe('P-5 tournaments from the calendar', () => {
     ['qualifier_not_found', {}, 'CH-6052', 'That qualifier was deleted. Pick another or choose None.'],
     ['trip_not_found', {}, 'CH-6053', 'That trip is already linked to another event. Pick another or choose None.'],
     ['round_fields_locked', { name: 'Pinehurst Invitational' }, 'CH-6054', 'This event is part of Pinehurst Invitational. Its type, name and course can’t be changed from the calendar. Its day, times and notes are changed with Edit round.'],
+    ['language', {}, 'CH-6063', 'This has language GolfHelm doesn’t accept. Change it, then try again.'],
     ['not_coach', {}, 'CH-6055', 'Only coaches on this team can set up tournaments.'],
     ['failed', { save: 'create' }, 'CH-6056', 'Couldn’t set up the tournament. Nothing was saved.'],
     ['qualifier_linked', {}, 'CH-6057', 'That qualifier already counts toward another event. Pick another or choose None.'],
@@ -2963,7 +3062,7 @@ describe('P-5 tournaments from the calendar', () => {
 
   it('CH-6041: a round moved from round mode says where it went, or that it has no tee time', async () => {
     const { roundSavedToast } = await import('../screens/calendar/editor-round');
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri 6 Nov, 8:30 AM' });
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri, Nov 6, 8:30 AM' });
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: null, moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 has no tee time now' });
   });
 
@@ -3011,7 +3110,7 @@ describe('P-5 tournaments from the calendar', () => {
     const last = screen.getByRole('combobox', { name: 'Last day' });
     fireEvent.change(last, { target: { value: '2026-11-07' } });
     fireEvent.blur(last);
-    await waitFor(() => expect(announce).toHaveBeenCalledWith('3 rounds, Thursday 5 November to Saturday 7 November.'));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('3 rounds, Thursday, November 5 to Saturday, November 7.'));
     expect(onChange.mock.calls.at(-1)?.[0].rounds).toHaveLength(3);
   });
 });
@@ -3023,7 +3122,7 @@ describe('Calendar · Publish shows the event at once (F-0029)', () => {
     a.createGolfEvent.mockImplementation(() => new Promise((r) => (release = r)));
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
     expect(screen.getAllByRole('button', { name: /^Short game/ }).length).toBeGreaterThan(0);
     release({ success: true, data: { id: 'e-new' } });
@@ -3036,10 +3135,10 @@ describe('Calendar · Publish shows the event at once (F-0029)', () => {
     a.createGolfEvent.mockImplementation(() => new Promise((r) => (release = r)));
     wrap(cal(), { initialNew: true });
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
-    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
     release({ success: false, error: 'nope' });
-    await expectCode('CH-6001', /Couldn’t publish Short game/);
+    await expectCode('CH-6001', /Couldn’t add Short game/);
     expect(screen.queryAllByRole('button', { name: /^Short game/ })).toHaveLength(0);
     expect(document.querySelector('dialog[open]')).not.toBeNull();
     expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Short game');

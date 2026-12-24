@@ -25,6 +25,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { fanOutEventCancelled, fanOutEventInvitation } from '@/lib/calendar/fan-out';
 import { tourRpc, tourTable, type CreateFromCalendarRpcArgs, type UpdateRoundRpcArgs } from '@/lib/golf/tournaments/db';
+import { anyObjectionableLanguage } from '@/lib/moderation/word-filter';
 import { refusalCopy, refusalOf, type TournamentRefusal } from '@/lib/golf/tournaments/refusals';
 import { rangeText } from '@/lib/golf/tournaments/dates';
 
@@ -147,6 +148,7 @@ async function createTournamentFromCalendarImpl(input: CreateFromCalendarInput):
   if (typeof g === 'string') return refused(g);
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return refused(parsed.error.issues.some((i) => i.path[0] === 'name') ? 'bad_name' : parsed.error.issues.some((i) => i.path[0] === 'rounds' && i.code === 'too_big') ? 'round_count' : 'bad_input');
+  if (anyObjectionableLanguage([parsed.data.name, parsed.data.host, parsed.data.courseLabel, parsed.data.description, ...parsed.data.rounds.map((r) => r.courseLabel)])) return refused('language', { save: 'create' });
   const v = parsed.data;
   const access = await verifyTeamAccess(v.teamId, g.userId, g.supabase);
   if (!access.allowed) return refused('not_coach');
@@ -260,6 +262,7 @@ async function updateTournamentRoundImpl(roundEventId: string, patch: Tournament
   const p = patchSchema.safeParse(patch);
   const ver = versionSchema.safeParse(expectedVersion);
   if (!id.success || !p.success || !ver.success) return refused('bad_input', { save: 'round' });
+  if (anyObjectionableLanguage([p.data.description])) return refused('language', { save: 'round' });
   const { data: round, error: readError } = await tourTable(g.supabase, 'golf_tournament_rounds').select('team_id, tournament_id, round_number').eq('round_event_id', id.data).maybeSingle();
   if (readError) return refused('failed', { save: 'round' });
   if (!round) return refused('not_found', { save: 'round' });
@@ -318,6 +321,8 @@ async function setTournamentCancelledImpl(tournamentId: string, roundEventId: st
   const ver = versionSchema.safeParse(expectedVersion);
   const why = z.string().trim().max(120).nullable().safeParse(reason);
   if (!tid.success || (rid && !rid.success) || !ver.success || !why.success || typeof cancelled !== 'boolean') return refused('bad_input', { save: 'cancel' });
+  // The reason goes to the players with the notice.
+  if (anyObjectionableLanguage([why.data])) return refused('language', { save: 'cancel' });
   const { data: t, error: readError } = await tourTable(g.supabase, 'golf_tournaments').select('id, team_id, name').eq('id', tid.data).maybeSingle();
   if (readError) return refused('failed', { save: 'cancel' });
   if (!t) return refused('not_found', { save: 'cancel' });
@@ -339,7 +344,15 @@ async function setTournamentCancelledImpl(tournamentId: string, roundEventId: st
   // Owner call 12.8 default (b): one notice per tournament, or one for a single round, only when RSVP is on, and only
   // for rounds that actually changed. A restore notifies nobody.
   if (cancelled && changed.length) {
-    const noticeOn = rid?.data && changed.includes(rid.data) ? rid.data : changed[0]!;
+    // The first of them on the card, by round number: the database gives them back in no set order, and the notice's day and whether it
+    // goes out at all come from the round it is on.
+    let noticeOn = changed[0]!;
+    if (rid?.data && changed.includes(rid.data)) noticeOn = rid.data;
+    else if (changed.length > 1) {
+      const { data: first, error: orderError } = await tourTable(g.supabase, 'golf_tournament_rounds').select('round_event_id').eq('tournament_id', tid.data).in('round_event_id', changed.slice(0, 50)).order('round_number', { ascending: true }).limit(1).maybeSingle();
+      if (orderError) await logServerError(`Tournament cancellation notice order read failed: ${describeError(orderError)}`, { action: 'golf.setTournamentCancelled.notices', featureArea: 'calendar' }, 'warning');
+      if (first) noticeOn = first.round_event_id;
+    }
     const { data: ev, error: eventReadError } = await g.supabase.from('golf_events').select('title, start_time, all_day, location, requires_rsvp').eq('id', noticeOn).maybeSingle();
     if (eventReadError) await logServerError(`Tournament cancellation notice read failed: ${describeError(eventReadError)}`, { action: 'golf.setTournamentCancelled.notices', featureArea: 'calendar' }, 'warning');
     if (ev) {

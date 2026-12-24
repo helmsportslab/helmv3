@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
+import { freeWriting } from './ai-left-out';
 import type { CoachChatContext } from './context';
 import { nowIso, readFigure, unavailableEnvelope, type Measurement, type ToolEnvelope } from './provenance';
 import { round, withText } from './reader-kit';
@@ -146,6 +147,9 @@ export async function getDrillOutcomes(sb: Sb, ctx: CoachChatContext, input: { p
   const measurements: Measurement[] = [];
   const outcomes: unknown[] = [];
   const nameOf = (id: string) => ctx.roster.find((p) => p.id === id)?.name ?? 'A player';
+  // A coach names a drill, and the name can hold a player’s. One drill is one piece of writing, however many players scored it.
+  const writing = freeWriting(ctx);
+  const titles = new Map<string, string>();
   let nth = 0;
   for (const [key, rows] of pairs) {
     const [playerId, drillId] = key.split('|') as [string, string];
@@ -154,7 +158,8 @@ export async function getDrillOutcomes(sb: Sb, ctx: CoachChatContext, input: { p
     // Each player and drill gets its own ids: two drills started on different days split the rounds differently.
     const tag = ++nth;
     const name = nameOf(playerId);
-    const title = drill?.name ?? 'A drill no longer in the bank';
+    const title = titles.get(drillId) ?? writing.title(drill?.name) ?? 'A drill no longer in the bank';
+    titles.set(drillId, title);
     const started = (firstEver.get(key) ?? rows[0]!.entered_at).slice(0, 10);
     const first = rows[0]!;
     const latest = rows[rows.length - 1]!;
@@ -201,7 +206,8 @@ export async function getDrillOutcomes(sb: Sb, ctx: CoachChatContext, input: { p
     capped ? `The read holds at most ${RESULT_CAP} drill results, the newest: older ones in the window may be left out; ask for fewer days or one player.` : null,
     firstUnread ? 'When some players first scored a drill could not all be read, so a split may start late.' : null,
     drills.error ? 'The drill names could not be read.' : null,
-    left > 0 ? `${left} more players scored drills; name one to see theirs.` : null].filter(Boolean).join(' ') || null;
+    left > 0 ? `${left} more players scored drills; name one to see theirs.` : null,
+    writing.note()].filter(Boolean).join(' ') || null;
   const summary = `Drill results and the stat each targets, before and after the player started it (last ${input.since_days} days of results).`;
   const envelope: ToolEnvelope = { summary, measurements, series: [], detail: { kind: 'drill_outcomes', outcomes }, coverage: note ? 'partial' : 'complete', coverage_note: note, as_of: nowIso() };
   return withText(envelope, [...lines, 'A before and after is not a cause: rounds, courses and other practice change too. Rounds are this season only, as Stats counts them.'], { timeZone: ctx.timezone });

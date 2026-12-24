@@ -40,8 +40,8 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
           <Segmented label="Gesture curve (testing)" size="sm" value={lab.pick} options={SETTLE_OPTIONS} onChange={lab.setPick} />
         </Row>
       )}
-      <Row label={<><Icon icon={Ruler} size={15} /> Distance units</>} help="How far a shot or a hole is shown. What you enter and what is stored don’t change.">
-        <Segmented label="Distance units" size="sm" value={distance} options={DISTANCE_OPTIONS} onChange={setDistance} />
+      <Row label={<><Icon icon={Ruler} size={15} /> Shot entry units</>} help="What you enter shots in while you track a round. The rest of the app shows yards.">
+        <Segmented label="Shot entry units" size="sm" value={distance} options={DISTANCE_OPTIONS} onChange={setDistance} />
       </Row>
       <Row
         code="CH-8980"
@@ -61,7 +61,7 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
           <span className="ch-set-pair">
             {/* P008-C3: feel what the switch controls, once. */}
             <Button data-ctl="CTL-P008-025" size="sm" disabled={!haptics} onClick={() => haptic('success')}>
-              Feel it
+              Try it
             </Button>
             <SettingSwitch label="Haptics" hideLabel checked={haptics} onChange={setHaptics} />
           </span>

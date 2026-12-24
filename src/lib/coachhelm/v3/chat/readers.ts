@@ -13,14 +13,25 @@ import { nowIso, type Measurement, type ToolEnvelope } from './provenance';
 import { boardOrder } from '../qualifying/ranking';
 import { TEAM_FIGURES_KEY } from './read-tools';
 import { coachWords, empty, failed, nameOf, ownOr, ownOrOne, part, playerOf, round, sampleWords, say, sgAgainst, shotTracked, spoken, teamOf, toParWords, together, withText, wordsFor } from './reader-kit';
-import { screenLoaders, STATS_WINDOWS, type PlayerStatsScreen, type StatsComparisonRow, type StatsWindow, type TeamRoundRow } from './screen-loaders';
+import { screenLoaders, type DistanceStats, type PlayerStatsScreen, type StatsComparisonRow, type StatsWindow, type TeamRoundRow, STATS_WINDOWS } from './screen-loaders';
+import { loaderArgs, READ_WINDOWS, readScope, ROUND_TYPES, type ReadScope, type ScopeInput } from './stats-scope';
 import { eventRoundNumbers, splitParts, trendParts } from './stats-splits';
+import { distanceMeasurements, distanceReportOf, type DistanceReport } from './distance-report';
+import { distanceInfluenceOf, influenceLines, influenceMeasurements, priorCellsOf, type DistanceInfluence } from './distance-influence';
+import { experimentFor, experimentLine } from './practice-experiment';
+import { cellHolesLines, cellHolesOf } from './distance-cell';
+import { canPool, poolDistance, shotsIn } from './distance-pool';
+import { seasonChangeLines, seasonChangeMeasurements, seasonChangesOf } from './distance-seasons';
 import type { MetricId } from '../metrics/registry';
 
 const PlayerId = z.string().uuid();
-const Window = z.enum(STATS_WINDOWS).default('last10').describe('last10 unless the question names another.');
-
-export const WINDOW_WORDS: Record<StatsWindow, string> = { last5: 'last 5 rounds', last10: 'last 10 rounds', last20: 'last 20 rounds', season: 'this season' };
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Window = z.enum(READ_WINDOWS).default('last10').describe('last10 unless the question names another.');
+/** The player's own reads keep Stats' own windows (`getMyStats`). */
+const MyWindow = z.enum(STATS_WINDOWS).default('last10').describe('last10 unless the question names another.');
+const RoundType = z.enum(ROUND_TYPES).optional().describe('Count only this kind of round.');
+/** Stats' own filters, as every Stats read takes them. Days replace the window, as they do on the page. */
+const scopeFields = { window: Window, round_type: RoundType, from: Day.optional().describe('YYYY-MM-DD. Days replace the window.'), to: Day.optional() };
 const SOURCE_STATS = 'Stats page';
 
 /**
@@ -163,15 +174,15 @@ const SECTIONS = ['rounds', 'putting', 'approach', 'holes', 'splits'] as const;
 type Section = (typeof SECTIONS)[number];
 const ROUNDS_LISTED = 20;
 
-function playerLines(page: PlayerStatsScreen, name: string, window: StatsWindow, sections: readonly Section[], against: string): { lines: string[]; detail: Record<string, unknown> } {
+function playerLines(page: PlayerStatsScreen, name: string, scope: Pick<ReadScope, 'words' | 'over'>, sections: readonly Section[], against: string): { lines: string[]; detail: Record<string, unknown> } {
   const { start, end } = windowDates(page);
   // Every line with a strokes-gained figure names its yardstick itself, and how many of its rounds were shot-tracked, or that this is not known.
   const tracked = sgBasis(page.win.sgShotRounds, page.sgMix, page.win.sgRounds).line;
-  const lines = [`${name}, ${WINDOW_WORDS[window]}: ${page.win.rounds} rounds${start && end ? `, from ${start} to ${end}` : ''}; strokes gained is measured ${against} on ${page.win.sgRounds} of them${tracked}. Source: ${SOURCE_STATS}.`];
+  const lines = [`${name}, ${scope.words}: ${page.win.rounds} rounds${start && end ? `, from ${start} to ${end}` : ''}; strokes gained is measured ${against} on ${page.win.sgRounds} of them${tracked}.${page.comparisons.some((row) => row.team !== null) ? ` Each team average here leaves ${name} out.` : ''} Source: ${SOURCE_STATS}.`];
   // Each line stands on its own (who, what, which rounds, how many): it is what gets quoted, and a small model copies a labelled figure more reliably than it reads a table.
   for (const row of page.comparisons) {
     const signed = row.signed || row.label.startsWith('SG ');
-    const what = `${name}, ${spoken(row.label)}, ${WINDOW_WORDS[window]}`;
+    const what = `${name}, ${spoken(row.label)}, ${scope.words}`;
     if (row.you === null) {
       if (row.floor) lines.push(`${what}: no figure yet, ${row.floor.charAt(0).toLowerCase()}${row.floor.slice(1).replace(/\.$/, '')}.`);
       continue;
@@ -180,11 +191,11 @@ function playerLines(page: PlayerStatsScreen, name: string, window: StatsWindow,
     const n = row.label.startsWith('SG ') ? page.win.sgRounds : page.win.rounds;
     const sg = row.label.startsWith('SG ');
     // A rate says its attempts ("3 of 8 bunker chances"), an average what it is over ("over 41 par 4 holes"); strokes gained its rounds.
-    const over = sg ? sampleWords(n) : sampleText(row, n);
+    const over = sg || !row.sample ? scope.over(n) : sampleText(row, n);
     lines.push(`${what}: ${say(row.you, row.unit, digits, signed)}${sg ? ` ${against}` : ''}, ${over}${sg ? tracked : ''}${row.early ? `, ${row.early}, an early read under the Stats page's floor` : ''}${row.team === null ? '' : ` | team average ${say(row.team, row.unit, digits, signed)}`}${row.bench === null ? '' : ` | Tour ${say(row.bench, row.unit, row.digits, signed)}`}`);
   }
   const gaps = gapsToTeam(page.comparisons);
-  const detail: Record<string, unknown> = { window: WINDOW_WORDS[window], rounds: page.win.rounds, gaps_to_team: gaps };
+  const detail: Record<string, unknown> = { window: scope.words, rounds: page.win.rounds, gaps_to_team: gaps };
   const unitWord = (u: string) => (u === '%' ? '%' : u === 'ft' ? ' feet' : '');
   const figure = (v: number, u: string, signed = false) => `${signed && v > 0 ? '+' : ''}${v}`.replace(/^-/, '\u2212') + unitWord(u);
   if (gaps.length) lines.push(`${name}, furthest behind the team average, largest gap first: ${gaps.slice(0, 5).map((g) => `${spoken(g.label)}${g.label.startsWith('SG ') ? `, measured ${against},` : ','} ${figure(g.you, g.unit)} to the team\u2019s ${figure(g.team, g.unit)}, a gap of ${figure(g.gap, g.unit, true)}`).join('; ')}.`);
@@ -242,26 +253,29 @@ export function sideBySide(players: ReadonlyArray<{ name: string; page: PlayerSt
   });
 }
 
-type PlayerStatsInput = { player_ids?: string[]; window: StatsWindow; sections: Section[] };
+type PlayerStatsInput = ScopeInput & { player_ids?: string[]; sections: Section[] };
 
 async function runPlayerStats(ctx: ToolContext, input: PlayerStatsInput): Promise<ToolResult> {
   const ids = ownOr(ctx, input.player_ids);
   if (ids.length === 0) return failed('the Stats page', 'No player was named.');
   const load = screenLoaders(ctx).playerStats;
   if (!load) return failed('the Stats page', 'The Stats page is not connected to this chat.');
-  const pages = await Promise.all(ids.map((id) => load(id, input.window).catch(() => null)));
+  const scope = readScope(input, teamOf(ctx).timezone);
+  if ('error' in scope) return failed('the Stats page', scope.error);
+  const words = scope.words;
+  const pages = await Promise.all(ids.map((id) => load(id, ...loaderArgs(scope)).catch(() => null)));
   const read = ids.flatMap((id, i) => (pages[i] ? [{ id, name: nameOf(ctx, id), page: pages[i] as PlayerStatsScreen }] : []));
   const missing = ids.filter((_, i) => !pages[i]).map((id) => nameOf(ctx, id));
   if (read.length === 0) return failed(`the Stats page for ${missing.join(', ')}`, 'The Stats page could not be read.');
   const built = await Promise.all(
     read.map(async (p) => {
       const against = sgAgainst(ctx, p.page.sgBaseline);
-      const base = playerLines(p.page, p.name, input.window, input.sections, against);
+      const base = playerLines(p.page, p.name, scope, input.sections, against);
       const entity = { kind: 'player' as const, id: p.id, label: p.name };
       const dates = windowDates(p.page);
       // The trend and the bests travel with every read: they are the page's own, and cost no read.
-      const trend = trendParts(p.page, entity, dates, WINDOW_WORDS[input.window], against);
-      const split = input.sections.includes('splits') ? splitParts(p.page, entity, dates, WINDOW_WORDS[input.window], await eventRoundNumbers(ctx.sb, p.page.rounds.filter((r) => r.type === 'tournament').map((r) => r.id)).catch(() => null)) : null;
+      const trend = trendParts(p.page, entity, dates, words, against);
+      const split = input.sections.includes('splits') ? splitParts(p.page, entity, dates, words, await eventRoundNumbers(ctx.sb, p.page.rounds.filter((r) => r.type === 'tournament').map((r) => r.id)).catch(() => null), input.round_type) : null;
       const basis = sgBasis(p.page.win.sgShotRounds, p.page.sgMix, p.page.win.sgRounds);
       return {
         ...p,
@@ -273,19 +287,19 @@ async function runPlayerStats(ctx: ToolContext, input: PlayerStatsInput): Promis
     }),
   );
   const compared = read.length > 1 ? sideBySide(read) : [];
-  const comparedLines = compared.length ? [`Side by side, ${WINDOW_WORDS[input.window]}, best first on each measure:`, ...compared.map((c) => `  ${c.metric}: ${c.best_first.map((x) => `${x.player} ${x.value}${c.unit}`).join('; ')}. Gap first to last: ${c.gap}${c.unit}.`)] : [];
+  const comparedLines = compared.length ? [`Side by side, ${words}, best first on each measure:`, ...compared.map((c) => `  ${c.metric}: ${c.best_first.map((x) => `${x.player} ${x.value}${c.unit}`).join('; ')}. Gap first to last: ${c.gap}${c.unit}.`)] : [];
   const broken = read.filter((p) => p.page.roundsError || p.page.statsError || p.page.cacheError).map((p) => p.name);
   const noRounds = read.every((p) => p.page.win.rounds === 0);
   const notes = [missing.length ? `Could not read: ${missing.join(', ')}.` : null, broken.length ? `Some of the page failed to load for ${broken.join(', ')}; a missing figure there is unread, not zero.` : null].filter(Boolean);
   const envelope: ToolEnvelope = {
-    summary: `${read.map((p) => p.name).join(', ')}: Stats, ${WINDOW_WORDS[input.window]}.`,
+    summary: `${read.map((p) => p.name).join(', ')}: Stats, ${words}.`,
     measurements: built.flatMap((b) => b.measurements),
     series: built.flatMap((b) => b.series),
     detail: read.length === 1 ? { player_id: read[0]!.id, ...built[0]!.detail } : { players: built.map((b) => ({ player_id: b.id, player: b.name, ...b.detail })), side_by_side: compared },
     coverage: notes.length ? 'partial' : noRounds ? 'empty' : 'complete',
-    coverage_note: notes.length ? notes.join(' ') : noRounds ? `No rounds that count in ${WINDOW_WORDS[input.window]}.` : null,
+    coverage_note: notes.length ? notes.join(' ') : noRounds ? scope.none : null,
     as_of: nowIso(),
-    window_label: WINDOW_WORDS[input.window],
+    window_label: words,
   };
   return withText(envelope, [...built.flatMap((b) => [...b.lines, '']), ...comparedLines]);
 }
@@ -297,18 +311,206 @@ export const getPlayerStats: ReadTool<PlayerStatsInput> = {
   name: 'get_player_stats',
   description:
     'The Stats page for one to six players over one window: scoring, strokes gained by area, greens, fairways, scrambling, sand saves, putts, three-putts, putt makes and penalties, each beside the team average for the same window and the Tour, with the areas where the player trails the team. Use it for how a player is playing, for comparing players (all in one call) and for recent rounds (section rounds).',
-  input: z.object({ player_ids: z.array(PlayerId).min(1).max(6), window: Window, sections: sectionsField }),
+  input: z.object({ player_ids: z.array(PlayerId).min(1).max(6), ...scopeFields, sections: sectionsField }),
   progress: (i) => (i.sections?.includes('rounds') ? 'Reading the rounds and statistics' : 'Reading the statistics'),
   run: runPlayerStats,
 };
 
-/** A player's own Stats page. There is no player id to give: it is always the caller's. */
+/**
+ * A player's own Stats page. There is no player id to give: it is always the caller's. No round type or day range either: every field
+ * is sent on each player turn, whose prompt is at its size limit, and section splits already answers by round type.
+ */
 export const getMyStats: ReadTool<PlayerStatsInput> = {
   ...getPlayerStats,
   description: 'Your Stats page over one window: scoring, strokes gained by area, greens, fairways, scrambling, putts, putt makes and penalties, each beside the Tour where Stats shows one. Use it for any question about how you are playing, and for your recent rounds (section rounds).',
-  input: z.object({ window: Window, sections: sectionsField }),
+  input: z.object({ window: MyWindow, sections: sectionsField }),
   progress: () => 'Reading your statistics',
 };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Strokes to finish by lie and distance
+// ---------------------------------------------------------------------------------------------------------------------
+
+type DistanceReportInput = Pick<ScopeInput, 'window' | 'round_type'> & { player_id?: string; compare_last_season?: boolean; cell?: string };
+
+/** One table to report: a player's or the team's, over one window. `players`: on a team read, the parts it was pooled from. */
+interface DistanceSide {
+  stats: DistanceStats;
+  rounds: number;
+  start: string | null;
+  end: string | null;
+  players?: Array<{ id: string; name: string; rounds: number; stats: DistanceStats }>;
+  /** On a team read: the players whose shots could not be read, so the pool is without them. */
+  unread?: string[];
+}
+/** `failed`: nothing came back. `no_shots`: the rounds did and their shots did not. Neither is an empty table. */
+type DistanceLoad = DistanceSide | 'failed' | 'no_shots';
+
+/** One player's table: the Stats page's own shot-level Stats for the window. */
+async function playerSide(load: NonNullable<ReturnType<typeof screenLoaders>['playerStats']>, id: string, scope: ReadScope): Promise<DistanceLoad> {
+  const page = await load(id, ...loaderArgs(scope)).catch(() => null);
+  if (!page) return 'failed';
+  if (!page.stats || page.statsError) return 'no_shots';
+  return { stats: page.stats, rounds: page.win.rounds, ...windowDates(page) };
+}
+
+/** The whole active roster's table: every player's own cells for the window, added up (`distance-pool.ts`). A coach's read only. */
+async function teamSide(ctx: ToolContext, load: NonNullable<ReturnType<typeof screenLoaders>['teamDistance']>, scope: ReadScope): Promise<DistanceLoad> {
+  const parts = await load(...loaderArgs(scope)).catch(() => null);
+  if (!parts) return 'failed';
+  const roster = new Map(teamOf(ctx).roster.map((p) => [p.id, p.name]));
+  const mine = parts.filter((p) => roster.has(p.player_id));
+  const read = mine.flatMap((p) => (p.stats && canPool(p.stats) ? [{ id: p.player_id, name: roster.get(p.player_id) as string, rounds: p.rounds, stats: p.stats, start: p.window_start, end: p.window_end }] : []));
+  const unread = mine.filter((p) => !read.some((x) => x.id === p.player_id)).map((p) => roster.get(p.player_id) as string);
+  if (read.length === 0 && unread.length > 0) return 'no_shots';
+  const days = read.flatMap((p) => [p.start, p.end]).filter((d): d is string => !!d).sort();
+  return { stats: poolDistance(read.map((p) => p.stats)), rounds: read.reduce((n, p) => n + p.rounds, 0), start: days[0] ?? null, end: days[days.length - 1] ?? null, players: read.map(({ id, name, rounds, stats }) => ({ id, name, rounds, stats })), unread };
+}
+
+const lieCells = (cells: Record<'fairway' | 'rough' | 'sand', { value: number | null; n: number | null }>) => (['fairway', 'rough', 'sand'] as const).map((l) => `${l} ${cells[l].value ?? '–'} (${cells[l].n ?? 'count not read'})`).join('; ');
+/** The table in lines: the approach rows, then the rows from around the green that have a shot in them. */
+const tableLines = (report: DistanceReport): string[] => [
+  ...report.rows.map((r) => `  ${r.band} yd: ${lieCells(r.strokes)}; feet left on green hits ${r.proximity_green_hit.value ?? '–'} (${r.proximity_green_hit.n ?? 'count not read'})`),
+  ...report.short_game.filter((r) => Object.values(r.strokes).some((c) => c.value !== null)).map((r) => `  ${r.band} yd, around the green: ${lieCells(r.strokes)}`),
+];
+
+/**
+ * "Efficiency scores and proximity inside 150": the Stats page's own "Strokes to hole out" table, for one player or pooled over the
+ * active roster, from the same rounds and calculator run the page makes, so every cell is the page's average with its count. Never
+ * strokes gained, never a calendar lookback. With `compare_last_season`, this season's table beside last season's, cell by cell.
+ */
+async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): Promise<ToolResult> {
+  // Only a coach's Ask has a team to read: a player's is always their own table, whatever was sent.
+  const team = !playerOf(ctx) && !input.player_id;
+  const [id] = team ? [teamOf(ctx).team_id] : ownOr(ctx, input.player_id ? [input.player_id] : undefined);
+  if (!id) return failed('the Stats page', 'No player was named.');
+  const loaders = screenLoaders(ctx);
+  const load = loaders.playerStats;
+  const loadTeam = loaders.teamDistance;
+  if (team ? !loadTeam : !load) return failed('the Stats page', 'The Stats page is not connected to this chat.');
+  const compare = input.compare_last_season === true;
+  const zone = teamOf(ctx).timezone;
+  const scope = readScope({ window: compare ? 'season' : input.window, round_type: input.round_type }, zone);
+  const lastScope = readScope({ window: 'last_season', round_type: input.round_type }, zone);
+  if ('error' in scope) return failed('the Stats page', scope.error);
+  if ('error' in lastScope) return failed('the Stats page', lastScope.error);
+  const sideOf = (s: ReadScope): Promise<DistanceLoad> => (team ? teamSide(ctx, loadTeam!, s) : playerSide(load!, id, s));
+  const [now, last] = await Promise.all([sideOf(scope), compare ? sideOf(lastScope) : null]);
+  const name = team ? teamOf(ctx).team_name : nameOf(ctx, id);
+  const who = team ? { team_id: id } : { player_id: id };
+  if (now === 'failed') return failed(`the Stats page for ${name}`, 'The Stats page could not be read.');
+  const entity = { kind: team ? ('team' as const) : ('player' as const), id, label: name };
+  const { words } = scope;
+  if (now === 'no_shots') {
+    return withText({ summary: `${name}: strokes to finish by lie and distance, ${words}.`, measurements: [], series: [], detail: { ...who, kind: 'distance_report' }, coverage: 'partial', coverage_note: 'The shot-level Stats could not be loaded, so none of this table is read. A missing figure here is unread, not zero.', as_of: nowIso(), window_label: words }, []);
+  }
+  const { stats } = now;
+  const report = distanceReportOf(stats);
+  const at = { entity, window_start: now.start, window_end: now.end };
+  const measurements = distanceMeasurements(report, at);
+  const empty = measurements.length === 0;
+  // "Which shots were they?": the holes behind one cell, from the same calculator run, only when the coach asked about a cell.
+  const asked = input.cell ? /^\s*(\d+)\s*(?:-|–|to)\s*(\d+)\s+(fairway|rough|sand)\s*$/i.exec(input.cell) : null;
+  const holeOf = new Map((now.players ?? []).flatMap((p) => Object.keys(p.stats.approachCellRounds ?? {}).map((roundId) => [roundId, p.name] as const)));
+  const cell = input.cell ? (asked ? cellHolesOf(stats, { from_yards: Number(asked[1]), to_yards: Number(asked[2]), lie: asked[3]!.toLowerCase() as 'fairway' | 'rough' | 'sand' }, team ? (r) => holeOf.get(r) : undefined) : { error: `"${input.cell.slice(0, 30)}" is not a cell: give a row and a lie, like "125-150 rough".` }) : null;
+  // Last season, when it was asked for: its table, and each cell's change with how much that change can bear.
+  const before = last && typeof last === 'object' ? last : null;
+  const beforeReport = before ? distanceReportOf(before.stats) : null;
+  const beforeFigures = before && beforeReport ? distanceMeasurements(beforeReport, { entity, window_start: before.start, window_end: before.end }).map((m) => ({ ...m, metric_id: `${m.metric_id}_last_season`, metric_label: `${m.metric_label}, last season` })) : [];
+  const seasons = now.players && before?.players ? teamOf(ctx).roster.map((p) => ({ now: now.players!.find((x) => x.id === p.id)?.stats ?? null, last: before.players!.find((x) => x.id === p.id)?.stats ?? null })) : undefined;
+  const changes = before && !empty && beforeFigures.length ? seasonChangesOf(stats, before.stats, seasons) : null;
+  const noLast = !compare || changes ? null : !before ? 'Last season could not be read, so nothing is set beside this one.' : beforeFigures.length === 0 ? `No shots from these distances are logged for ${lastScope.words}, so there is nothing to compare with.` : null;
+  // How well each lie comparison holds up, and against what: last season when it was asked for; for one player the window before this
+  // one, the next wider Stats window minus this one, so it costs one more read of the same page and no new data path.
+  const influence = empty
+    ? null
+    : compare
+      ? distanceInfluenceOf(stats, { cells: before?.stats.approachCells ?? null, rounds: before?.rounds ?? null, whyNot: noLast ?? 'It has no approach from these distances.', basis: 'last_season' }, now.players?.map((p) => p.stats))
+      : team
+        ? distanceInfluenceOf(stats, { cells: null, rounds: null, whyNot: 'a team read covers its own window only.', basis: 'none' }, now.players?.map((p) => p.stats))
+        : await influenceFor(load!, id, scope, stats, now.rounds);
+  measurements.push(...(influence ? influenceMeasurements(influence, at) : []), ...beforeFigures, ...(changes ? seasonChangeMeasurements(changes, at) : []));
+  // A steady finding says what a practice experiment would be; a tentative one says what would settle it. No tool, no write: the existing draft and publish path does the rest.
+  // One player's only: it is measured afterwards on the same player's next window, which a pooled team has no like of.
+  const experiments = team ? [] : (influence?.contrasts ?? []).filter((c) => c.verdict === 'steady' || c.verdict === 'tentative').map((c) => ({ band: c.band, lie: c.lie, brief: experimentFor(c, words) }));
+  const parts = now.players?.map((p) => ({ player_id: p.id, player: p.name, rounds: p.rounds, ...shotsIn(p.stats) }));
+  const inIt = parts?.filter((p) => p.approaches + p.short_game > 0).sort((a, b) => b.approaches - a.approaches || b.short_game - a.short_game);
+  const notIn = parts?.filter((p) => p.approaches + p.short_game === 0);
+  const unread = [...new Set([...(now.unread ?? []), ...(before?.unread ?? [])])];
+  const notes = [
+    unread.length ? `Could not read the shots of ${unread.join(', ')}, so the team\u2019s figures are without them.` : null,
+    !report.counts_available ? 'The shot counts behind these averages were not part of this read.' : null,
+    noLast,
+    empty && compare && beforeFigures.length ? `No shots from these distances are logged for ${words}.` : null,
+  ].filter((n): n is string => n !== null);
+  const table = compare ? `${words} against ${lastScope.words}` : words;
+  const envelope: ToolEnvelope = {
+    summary: `${name}: strokes to finish by lie and distance through 150 yards, and the finish on green hits, ${table}.`,
+    measurements,
+    series: [],
+    detail: {
+      ...who,
+      kind: 'distance_report',
+      ...(cell && !('error' in cell) ? { cell } : {}),
+      report,
+      ...(influence ? { influence, ...(team ? {} : { experiments }) } : {}),
+      rounds: now.rounds,
+      window_start: now.start,
+      window_end: now.end,
+      ...(parts ? { players: parts } : {}),
+      ...(before && beforeReport ? { last_season: { rounds: before.rounds, window_start: before.start, window_end: before.end, report: beforeReport, changes: changes?.cells ?? [] } } : {}),
+    },
+    coverage: empty && report.counts_available && !beforeFigures.length && !unread.length ? 'empty' : notes.length ? 'partial' : 'complete',
+    coverage_note: empty && report.counts_available && !beforeFigures.length && !unread.length ? `No approaches of 50 to 150 yards are logged in ${words}.` : notes.length ? notes.join(' ') : null,
+    as_of: nowIso(),
+    window_label: words,
+  };
+  return withText(envelope, [
+    `${name}, ${words} (${now.rounds} rounds), strokes to finish by starting distance and lie, with the number of shots behind each average:`,
+    ...tableLines(report),
+    ...(inIt ? [`Every player\u2019s shots together, each counted once. Who is in it: ${inIt.map((p) => `${p.player} ${p.approaches} approaches and ${p.short_game} shots around the green over ${p.rounds} ${p.rounds === 1 ? 'round' : 'rounds'}`).join('; ') || 'nobody'}.${notIn?.length ? ` No shots from these distances: ${notIn.map((p) => p.player).join(', ')}.` : ''}`] : []),
+    ...(before && beforeReport && beforeFigures.length ? [`${name}, ${lastScope.words} (${before.rounds} rounds), the same table:`, ...tableLines(beforeReport)] : []),
+    ...(team && (compare || scope.past) ? ['Players on the roster today only: anyone who has left since last season is not in it.'] : []),
+    ...(changes ? seasonChangeLines(changes) : []),
+    ...report.limitations.map((l) => `Note: ${l}`),
+    ...(cell ? ('error' in cell ? [`Note: ${cell.error}`] : cellHolesLines(cell)) : []),
+    ...(influence ? influenceLines(influence) : []),
+    ...(influence ? influence.contrasts.flatMap((c) => { const e = experiments.find((x) => x.band === c.band && x.lie === c.lie); const l = e ? experimentLine(c, e.brief) : null; return l ? [l] : []; }) : []),
+  ]);
+}
+
+const WIDER_WINDOW: Partial<Record<StatsWindow, StatsWindow>> = { last5: 'last10', last10: 'last20' };
+
+async function influenceFor(
+  load: NonNullable<ReturnType<typeof screenLoaders>['playerStats']>,
+  id: string,
+  scope: ReadScope,
+  stats: NonNullable<PlayerStatsScreen['stats']> | DistanceStats,
+  rounds: number,
+): Promise<DistanceInfluence | null> {
+  const wider = WIDER_WINDOW[scope.window];
+  if (!wider) return distanceInfluenceOf(stats, { cells: null, rounds: null, whyNot: 'There is no wider Stats window to take this one from.' });
+  const wide = await load(id, ...loaderArgs({ ...scope, window: wider })).catch(() => null);
+  const before = wide ? wide.win.rounds - rounds : 0;
+  const cells = wide?.stats && before > 0 ? priorCellsOf(wide.stats, stats) : null;
+  return distanceInfluenceOf(stats, { cells, rounds: cells ? before : null, whyNot: wide ? 'The wider window held no earlier rounds.' : 'The wider window could not be read.' });
+}
+
+const CellField = z.string().max(30).optional().describe('Holes behind one cell, like "125-150 rough".');
+
+const DISTANCE_DESCRIPTION =
+  'The Stats page\'s "Strokes to hole out" table: strokes to finish by start distance (50 to 150 yards, and around the green) and lie, plus feet left on green hits, each with its shots. For efficiency and proximity inside 150 yards. Not strokes gained.';
+export const getDistanceReport: ReadTool<DistanceReportInput> = {
+  kind: 'read',
+  name: 'get_distance_report',
+  description: `${DISTANCE_DESCRIPTION} One player, or with no player_id the whole roster's shots pooled, with who is in it.`,
+  input: z.object({ player_id: PlayerId.optional(), window: Window, round_type: RoundType, compare_last_season: z.boolean().default(false).describe('This season beside last season.'), cell: CellField }),
+  progress: (i) => (i.compare_last_season ? 'Comparing strokes to finish across the seasons' : 'Reading strokes to finish by distance'),
+  run: runDistanceReport,
+};
+
+/** A player's own table. There is no player id to give: it is always the caller's. */
+export const getMyDistanceReport: ReadTool<DistanceReportInput> = { ...getDistanceReport, description: `Your own Stats: ${DISTANCE_DESCRIPTION.replace('The Stats page\'s', 'the')}`, input: z.object({ window: MyWindow, cell: CellField }) };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Team Stats
@@ -322,13 +524,16 @@ const RANK_LABEL: Record<RankBy, string> = { scoring_average: 'Scoring avg', sg_
 const LOWER_BETTER: ReadonlySet<RankBy> = new Set(['scoring_average', 'putts_per_round']);
 const LEG_LABELS = ['SG off the tee', 'SG approach', 'SG around green', 'SG putting'] as const;
 
-type TeamStatsInput = { window: StatsWindow; rank_by?: RankBy; putting: boolean };
+type TeamStatsInput = ScopeInput & { rank_by?: RankBy; putting: boolean };
 
-/** Players ordered best first on one column, ties sharing a place; players with no figure listed after, unranked. */
-export function ranked<T extends { value: number | null }>(rows: readonly T[], lowerBetter: boolean): Array<T & { place: number | null }> {
+/**
+ * Players ordered best first on one column; players with no figure listed after, unranked. Two on the same figure as it is said, to
+ * `digits`, share a place: "74.2" and "74.2" are not 1st and 2nd, and the card ranks on the figure it is given (`rankRows`).
+ */
+export function ranked<T extends { value: number | null }>(rows: readonly T[], lowerBetter: boolean, digits: number): Array<T & { place: number | null }> {
   const have = rows.filter((r): r is T & { value: number } => r.value !== null).sort((a, b) => (lowerBetter ? a.value - b.value : b.value - a.value));
   const placed = have.map((r, i) => ({ ...r, place: i }));
-  for (let i = 0; i < placed.length; i += 1) placed[i]!.place = i > 0 && placed[i - 1]!.value === placed[i]!.value ? placed[i - 1]!.place : i + 1;
+  for (let i = 0; i < placed.length; i += 1) placed[i]!.place = i > 0 && round(placed[i - 1]!.value, digits) === round(placed[i]!.value, digits) ? placed[i - 1]!.place : i + 1;
   return [...placed, ...rows.filter((r) => r.value === null).map((r) => ({ ...r, place: null }))];
 }
 
@@ -336,9 +541,11 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   const who = teamOf(ctx);
   const loaders = screenLoaders(ctx);
   if (!loaders.teamStats) return failed('Team Stats', 'The Team Stats page is not connected to this chat.');
-  const page = await loaders.teamStats(input.window).catch(() => null);
+  const scope = readScope(input, who.timezone);
+  if ('error' in scope) return failed('Team Stats', scope.error);
+  const page = await loaders.teamStats(...loaderArgs(scope)).catch(() => null);
   if (!page) return failed('Team Stats', 'The Team Stats page could not be read.');
-  const words = WINDOW_WORDS[input.window];
+  const { words, over } = scope;
   const team = { kind: 'team' as const, id: who.team_id, label: who.team_name };
   const base = { window_start: null, window_end: null, as_of: nowIso(), coverage: 'complete' as const, coverage_note: null, source: 'Team Stats page', method: 'team_stats_window', denominator: null, benchmark: null };
   const measurements: Measurement[] = [];
@@ -347,7 +554,7 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   const tracked = sgB.line;
   // Strokes gained whose split into shot-tracked and estimated rounds is not known is partial, and says so.
   const sgCoverage = sgB.known ? { coverage: 'complete' as const, coverage_note: sgB.note } : { coverage: 'partial' as const, coverage_note: sgB.note };
-  const lines = [`${who.team_name}, ${words}: ${page.activeCount} active players, ${page.roundCount} rounds in the window; strokes gained is measured ${against} on ${page.sgRounds} of them${tracked}. Source: Team Stats page.`];
+  const lines = [`${who.team_name}, ${words}: ${page.activeCount} active players, ${page.roundCount} rounds in the window; strokes gained is measured ${against} on ${page.sgRounds} of them${tracked}. Source: Team Stats page.`, ...(scope.only ? [scope.only] : []), ...(scope.past ? ['Players on the roster today only: anyone who has left since is not in it.'] : [])];
   const teamFigureIds: Record<string, string> = { sg: 'sg_total', score: 'scoring_average', gir: 'gir_pct', putts: 'putts_per_round', scramble: 'scrambling_pct', birdies: 'birdies_per_round' };
   for (const f of page.figures) {
     if (f.value === null) continue;
@@ -357,32 +564,33 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
     // A rate under Team Stats' steady floor is an early read: partial, with the floor said.
     const early = f.early ? { coverage: 'partial' as const, coverage_note: EARLY_NOTE(f.early).replace('Stats page', 'Team Stats page') } : {};
     measurements.push({ ...base, ...(signed ? sgCoverage : {}), ...early, metric_id: teamFigureIds[f.key] ?? slug(f.label), metric_label: f.label, unit: f.unit === '%' ? 'percent' : f.key === 'sg' ? 'strokes' : f.key === 'score' ? 'score' : 'count', value: round(f.value, Math.max(f.digits, signed ? 2 : 0)), entity: team, sample_size: fs ? fs.n : signed ? page.sgRounds : page.roundCount, sample_unit: fs ? fs.unit : 'rounds', denominator: fs ? fs.n : null, direction: f.lowerIsBetter ? 'lower_better' : 'higher_better' });
-    lines.push(`${who.team_name} team average, ${spoken(f.label)}, ${words}: ${say(f.value, f.unit, Math.max(f.digits, signed ? 2 : 0), signed)}${signed ? ` ${against}, ${sampleWords(page.sgRounds)}${tracked}` : fs ? `, ${fs.made} of ${fs.n} ${fs.noun}` : `, ${sampleWords(page.roundCount)}`}${f.early ? `, ${f.early}, an early read under the Team Stats page's floor` : ''}${f.delta === null ? '' : `, ${say(f.delta, f.unit, Math.max(f.digits, 1), true)} ${f.context}`}`);
+    lines.push(`${who.team_name} team average, ${spoken(f.label)}, ${words}: ${say(f.value, f.unit, Math.max(f.digits, signed ? 2 : 0), signed)}${signed ? ` ${against}, ${over(page.sgRounds)}${tracked}` : fs ? `, ${fs.made} of ${fs.n} ${fs.noun}` : `, ${over(page.roundCount)}`}${f.early ? `, ${f.early}, an early read under the Team Stats page's floor` : ''}${f.delta === null ? '' : `, ${say(f.delta, f.unit, Math.max(f.digits, 1), true)} ${f.context}`}`);
   }
   page.legTotals.forEach((v, i) => {
     const label = LEG_LABELS[i];
     if (v === null || !label) return;
     measurements.push({ ...base, ...sgCoverage, metric_id: metricIdOf(label), metric_label: label, unit: 'strokes', value: round(v, 2), entity: team, sample_size: page.sgRounds, sample_unit: 'rounds', direction: 'higher_better' });
-    lines.push(`${who.team_name} team average, ${spoken(label)}, ${words}: ${say(v, '', 2, true)} ${against}, ${sampleWords(page.sgRounds)}${tracked}`);
+    lines.push(`${who.team_name} team average, ${spoken(label)}, ${words}: ${say(v, '', 2, true)} ${against}, ${over(page.sgRounds)}${tracked}`);
   });
 
   const detail: Record<string, unknown> = { window: words, active_players: page.activeCount, rounds: page.roundCount };
   const rankBy = input.rank_by ?? 'sg_total';
-  let rows: Array<{ id: string; name: string; rounds: number; value: number | null }>;
+  // `rounds` is what the figure rests on; `played`, every round of the window.
+  let rows: Array<{ id: string; name: string; rounds: number; played: number; value: number | null }>;
   let rankNote: string | null = null;
   if ((GRID_COLUMNS as readonly string[]).includes(rankBy)) {
     const leg = ['sg_tee', 'sg_approach', 'sg_around_green', 'sg_putting'].indexOf(rankBy);
-    rows = page.grid.map((g) => ({ id: g.id, name: g.name, rounds: g.rounds, value: rankBy === 'scoring_average' ? g.avg : rankBy === 'sg_total' ? g.total : (g.legs[leg] ?? null) }));
+    rows = page.grid.map((g) => ({ id: g.id, name: g.name, rounds: rankBy !== 'scoring_average' ? (g.sgRounds ?? g.rounds) : g.rounds, played: g.rounds, value: rankBy === 'scoring_average' ? g.avg : rankBy === 'sg_total' ? g.total : (g.legs[leg] ?? null) }));
   } else {
     // No column for these on the Team Stats grid: Stats' own per-player calculation, for the same window.
-    const figures = loaders.playerFigures ? await loaders.playerFigures(who.roster.map((p) => p.id), input.window).catch(() => null) : null;
+    const figures = loaders.playerFigures ? await loaders.playerFigures(who.roster.map((p) => p.id), ...loaderArgs(scope)).catch(() => null) : null;
     if (!figures) {
       rows = [];
       rankNote = `Could not read each player's ${RANK_LABEL[rankBy].toLowerCase()}.`;
     } else {
       rows = who.roster.map((p) => {
         const f = figures.get(p.id);
-        return { id: p.id, name: p.name, rounds: f?.rounds ?? 0, value: !f ? null : rankBy === 'putts_per_round' ? f.putts_per_round : rankBy === 'gir_pct' ? f.gir_pct : f.fairway_pct };
+        return { id: p.id, name: p.name, rounds: f?.rounds ?? 0, played: f?.rounds ?? 0, value: !f ? null : rankBy === 'putts_per_round' ? f.putts_per_round : rankBy === 'gir_pct' ? f.gir_pct : f.fairway_pct };
       });
       const pooled = figures.get(TEAM_FIGURES_KEY);
       const teamValue = !pooled ? null : rankBy === 'putts_per_round' ? pooled.putts_per_round : rankBy === 'gir_pct' ? pooled.gir_pct : pooled.fairway_pct;
@@ -391,7 +599,7 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   }
   const isPct = rankBy === 'gir_pct' || rankBy === 'driving_accuracy_pct';
   const digits = rankBy.startsWith('sg_') ? 2 : 1;
-  const order = ranked(rows, LOWER_BETTER.has(rankBy));
+  const order = ranked(rows, LOWER_BETTER.has(rankBy), digits);
   detail.ranked_by = RANK_LABEL[rankBy];
   detail.ranking = order.map((r) => ({ place: r.place, player_id: r.id, player: r.name, value: r.value === null ? null : round(r.value, digits), rounds: r.rounds }));
   for (const r of order) {
@@ -401,8 +609,11 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   if (order.length) {
     const placed = order.filter((r) => r.place !== null).length;
     lines.push(`Players ranked on ${RANK_LABEL[rankBy]}, ${words}, best first (${LOWER_BETTER.has(rankBy) ? 'lower' : 'higher'} is better), ${placed} with a figure:`);
-    for (const r of order) lines.push(`  ${r.place === null ? 'no place' : `place ${r.place} of ${placed}`}: ${r.name}, ${spoken(RANK_LABEL[rankBy])} ${r.value === null ? `no figure, ${r.rounds} ${r.rounds === 1 ? 'round' : 'rounds'} played` : `${say(r.value, isPct ? '%' : '', digits, rankBy.startsWith('sg_'))}${rankBy.startsWith('sg_') ? ` ${against}` : ''}, ${sampleWords(r.rounds)}`} [player ${r.id}]`);
+    for (const r of order) lines.push(`  ${r.place === null ? 'no place' : `place ${r.place} of ${placed}`}: ${r.name}, ${spoken(RANK_LABEL[rankBy])} ${r.value === null ? `no figure, ${scope.count(r.played)} played` : `${say(r.value, isPct ? '%' : '', digits, rankBy.startsWith('sg_'))}${rankBy.startsWith('sg_') ? ` ${against}` : ''}, ${over(r.rounds)}`} [player ${r.id}]`);
   }
+  // The page's grid leaves out a player with no round in the filter: with one on, who that is is part of the answer.
+  const absent = scope.scope && !page.roundsError && page.roundCount > 0 ? who.roster.filter((p) => !rows.some((r) => r.id === p.id)).map((p) => p.name) : [];
+  if (absent.length && rows.length) lines.push(`${scope.none.replace(/\.$/, '')}: ${absent.join(', ')}.`);
   if (input.putting) {
     if (page.puttsError || !page.putting) lines.push('Team putting by distance: could not be read.');
     else {
@@ -412,12 +623,13 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
       lines.push(`Team putting by distance (made of attempts, ${page.putting.putts} putts): ${page.putting.bands.map(bandWords).join('; ')}.`);
     }
   }
-  if (page.bests.length) {
+  // The page counts bests over this season whatever the filter, so a read of an earlier stretch leaves them out.
+  if (page.bests.length && !scope.past) {
     detail.bests = page.bests.map((b) => ({ what: b.label, player: b.name, value: b.value, when: b.meta }));
-    lines.push(`Bests in the window: ${page.bests.map((b) => `${b.label} ${b.value}, ${b.name} (${b.meta})`).join('; ')}.`);
+    lines.push(`${scope.scope ? 'This season\u2019s bests (practice left out; no other filter narrows them)' : 'Bests in the window'}: ${page.bests.map((b) => `${b.label} ${b.value}, ${b.name} (${b.meta})`).join('; ')}.`);
   }
   const notes = [page.roundsError ? 'The rounds could not all be read; the figures may be short.' : null, page.cacheError ? 'Hole-level figures (greens, putts, scrambling) could not be read.' : null, rankNote].filter(Boolean);
-  const envelope: ToolEnvelope = { summary: `${who.team_name}: Team Stats, ${words}.`, measurements, series: [], detail, coverage: notes.length ? 'partial' : page.roundCount === 0 ? 'empty' : 'complete', coverage_note: notes.length ? notes.join(' ') : page.roundCount === 0 ? `No rounds that count in ${words}.` : null, as_of: nowIso(), window_label: words };
+  const envelope: ToolEnvelope = { summary: `${who.team_name}: Team Stats, ${words}.`, measurements, series: [], detail, coverage: notes.length ? 'partial' : page.roundCount === 0 ? 'empty' : 'complete', coverage_note: notes.length ? notes.join(' ') : page.roundCount === 0 ? scope.none : null, as_of: nowIso(), window_label: words };
   return withText(envelope, lines);
 }
 
@@ -426,7 +638,7 @@ export const getTeamStats: ReadTool<TeamStatsInput> = {
   name: 'get_team_stats',
   description:
     'The Team Stats page over one window: the team\'s scoring, strokes gained by area, greens, putts and scrambling, the players and rounds behind them, every player ranked on the column you choose, team putting by distance, and the best rounds. This team average is the only one. Use it for the team as a whole and for who leads or trails on a measure.',
-  input: z.object({ window: Window, rank_by: z.enum(RANK_BY).optional().describe('The column to rank players on. Default sg_total.'), putting: z.boolean().default(false).describe('Also return the team\'s make rate by putt distance.') }),
+  input: z.object({ ...scopeFields, rank_by: z.enum(RANK_BY).optional().describe('The column to rank players on. Default sg_total.'), putting: z.boolean().default(false).describe('Also return the team\'s make rate by putt distance.') }),
   progress: (i) => (i.rank_by ? 'Ranking the team' : 'Reading Team Stats'),
   run: runTeamStats,
 };
@@ -435,7 +647,6 @@ export const getTeamStats: ReadTool<TeamStatsInput> = {
 // Rounds
 // ---------------------------------------------------------------------------------------------------------------------
 
-const ROUND_TYPES = ['practice', 'qualifier', 'tournament'] as const;
 const ROUND_LIST_MAX = 30;
 type RoundsInput = { player_ids?: string[]; round_type?: (typeof ROUND_TYPES)[number]; from?: string; to?: string; list: number };
 const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -504,7 +715,6 @@ async function runRounds(ctx: ToolContext, input: RoundsInput): Promise<ToolResu
   return withText(envelope, lines);
 }
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const getRounds: ReadTool<RoundsInput> = {
   kind: 'read',
   name: 'get_rounds',
@@ -532,20 +742,20 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
     if (page.season.rounds === 0 || page.season.avg === null) return empty('No full rounds that count this season yet.');
     const me = { kind: 'player' as const, id: playerId as string, label: nameOf(ctx, playerId as string) };
     return withText({ summary: `${me.label}: this season.`, measurements: [figure(me, page.season.avg, page.season.rounds, SOURCE_STATS)], series: [], detail: { rounds: page.season.rounds, scoring_average: round(page.season.avg, 1), to_par: page.season.toPar === null ? null : round(page.season.toPar, 1) }, coverage: 'complete', coverage_note: null, as_of: nowIso(), window_label: 'this season' }, [
-      `Scoring average ${say(page.season.avg, '', 1)}${page.season.toPar === null ? '' : ` (${say(page.season.toPar, '', 1, true)} to par)`} over ${page.season.rounds} full rounds that count, since 1 August. Source: ${SOURCE_STATS}.`,
+      `Scoring average ${say(page.season.avg, '', 1)}${page.season.toPar === null ? '' : ` (${say(page.season.toPar, '', 1, true)} to par)`} over ${page.season.rounds} full rounds that count, since August 1. Source: ${SOURCE_STATS}.`,
     ]);
   }
   if (!loaders.roster) return failed('the season', 'The Roster page is not connected to this chat.');
   const page = await loaders.roster().catch(() => null);
   if (!page || page.playersError || page.statsError) return failed('the season', 'The Roster page could not be read.');
   const active = page.players.filter((p) => p.status === 'active' && (!playerId || p.id === playerId));
-  const order = ranked(active.map((p) => ({ ...p, value: p.avg })), true);
+  const order = ranked(active.map((p) => ({ ...p, value: p.avg })), true, 1);
   const measurements = [...(page.teamAvg === null || playerId ? [] : [figure({ kind: 'team', id: who.team_id, label: who.team_name }, page.teamAvg, active.reduce((n, p) => n + p.rounds, 0), 'Roster page')]), ...order.flatMap((p) => (p.value === null ? [] : [figure({ kind: 'player', id: p.id, label: p.name }, p.value, p.rounds, 'Roster page')]))];
   if (measurements.length === 0) return empty('No full rounds that count this season yet.');
   return withText(
     { summary: `${playerId ? nameOf(ctx, playerId) : who.team_name}: this season${page.season ? ` (${page.season})` : ''}.`, measurements, series: [], detail: { season: page.season, team_average: playerId ? undefined : page.teamAvg === null ? null : round(page.teamAvg, 1), players: order.map((p) => ({ place: p.place, player_id: p.id, player: p.name, rounds: p.rounds, scoring_average: p.value === null ? null : round(p.value, 1), sg_per_round: p.sgPerRound === null ? null : round(p.sgPerRound, 2), form: p.form })) }, coverage: 'complete', coverage_note: null, as_of: nowIso(), window_label: 'this season' },
     [
-      `This season${page.season ? ` (${page.season})` : ''}: full rounds that count since 1 August, practice left out. Source: Roster page.`,
+      `This season${page.season ? ` (${page.season})` : ''}: full rounds that count since August 1, practice left out. Source: Roster page.`,
       page.teamAvg === null || playerId ? null : `${who.team_name} team scoring average this season: ${say(page.teamAvg, '', 1)}.`,
       ...order.map((p) => `  ${p.place === null ? 'no place' : `place ${p.place}`}: ${p.name}, scoring average this season ${p.value === null ? 'none yet (no rounds)' : `${say(p.value, '', 1)} ${sampleWords(p.rounds)}`}${p.sgPerRound === null ? '' : `, strokes gained ${say(p.sgPerRound, '', 2, true)} a round ${sgAgainst(ctx)}`}, form ${p.form} [player ${p.id}]`),
     ],
@@ -555,7 +765,7 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
 export const getSeason: ReadTool<SeasonInput> = {
   kind: 'read',
   name: 'get_season',
-  description: 'Scoring this season as the Roster page shows it (full rounds that count since 1 August, practice left out): the team average and every player, or one player. With compare_last_season, also this season against last.',
+  description: 'Scoring this season as the Roster page shows it (full rounds that count since August 1, practice left out): the team average and every player, or one player. With compare_last_season, also this season against last.',
   input: z.object({ player_id: PlayerId.optional(), compare_last_season: z.boolean().default(false) }),
   progress: (i) => (i.compare_last_season ? 'Comparing the seasons' : 'Reading the season'),
   run: async (ctx, input) => {
@@ -571,7 +781,7 @@ export const getSeason: ReadTool<SeasonInput> = {
     return last[1].coverage === 'unavailable' || !last[1].detail || typeof last[1].detail !== 'object' ? both : { ...both, detail: { ...(last[1].detail as Record<string, unknown>), season_table: now[1].detail ?? null } };
   },
 };
-export const getMySeason: ReadTool<SeasonInput> = { ...getSeason, description: 'Your scoring this season (full rounds that count since 1 August, practice left out). With compare_last_season, also this season against last.', input: z.object({ compare_last_season: z.boolean().default(false) }), progress: () => 'Reading your season' };
+export const getMySeason: ReadTool<SeasonInput> = { ...getSeason, description: 'Your scoring this season (full rounds that count since August 1, practice left out). With compare_last_season, also this season against last.', input: z.object({ compare_last_season: z.boolean().default(false) }), progress: () => 'Reading your season' };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Qualifiers

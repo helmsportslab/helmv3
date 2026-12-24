@@ -192,4 +192,4 @@ jobs:
       - name: Reminder
         if: ${{ inputs.mode == 'apply' && success() }}
         run: |
-          echo "Applied. Next: mark the HELD.md row APPLIED and run 'npm run db:types' in a PR so src/lib/types/database.ts matches production."
+          echo "Applied to production and staging. Next: mark the HELD.md row APPLIED and run 'npm run db:types' in a PR so src/lib/types/database.ts matches production."

@@ -153,8 +153,6 @@ export const DATA_DICTIONARY = {
   golf_qualifier_entries: {
     qualifier_id: ID,
     round_id: ID,
-    position: c('count', 'Finishing place in the qualifier, 1 first.', { sign: 'Lower is better.', null_when: 'not scored yet' }),
-    is_tied: c('flag', 'Whether the place is shared.'),
     rounds_completed: c('count', 'Qualifier rounds the player has finished.'),
     score: c('strokes', 'A score for the entry. How it differs from total_score is not documented in the code read.'),
     total_score: c('strokes', 'Total strokes over the qualifier’s rounds.', { sign: 'Lower is better.' }),

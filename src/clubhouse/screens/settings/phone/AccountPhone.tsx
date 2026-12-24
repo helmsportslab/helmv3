@@ -12,6 +12,10 @@ import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
 import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
+import { DeleteWords } from '../DeleteWords';
+import { SoleCoachQuestion } from '../SoleCoachQuestion';
+import { BlockedPeopleGroup } from '../BlockedPeople';
+import { UsageShareGroup } from '../UsageShare';
 
 /**
  * Account on the phone: Profile, the sign-in details and Delete account. The edit sheets (Profile, Email, Password) are
@@ -25,6 +29,7 @@ export function AccountPhone({
   onEmail,
   onPassword,
   onDeleted,
+  onInvite,
 }: {
   data: ChSettingsData;
   writes: ChSettingsWrites;
@@ -33,6 +38,8 @@ export function AccountPhone({
   onEmail: () => void;
   onPassword: () => void;
   onDeleted: () => void;
+  /** Opens the Team screen, where a coach invites another coach. */
+  onInvite: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -41,6 +48,7 @@ export function AccountPhone({
     setTyping(false);
     onDeleted();
   });
+  const alone = del.soleCoachOf;
   return (
     <>
       <Group title="Profile" note={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'}>
@@ -55,6 +63,8 @@ export function AccountPhone({
         <NavRow data-ctl="CTL-P008-055" label="Password" disabled={!data.email} onClick={onPassword} />
       </Group>
       <PrivacyGroup />
+      <UsageShareGroup />
+      <BlockedPeopleGroup />
       <Group>
         <NavRow data-ctl="CTL-P008-056"
           label="Delete account"
@@ -71,13 +81,14 @@ export function AccountPhone({
         onClose={() => setAsking(false)}
         code="CH-8501"
         title="Delete your account?"
-        message="This permanently deletes your account and the data tied to it. This can’t be undone."
+        message="You’ll see what goes and what stays before anything is deleted."
         actions={[
           {
             label: 'Delete account',
             onClick: () => {
               setAsking(false);
               setTyped('');
+              del.clearSoleCoach();
               setTyping(true);
             },
           },
@@ -86,18 +97,38 @@ export function AccountPhone({
       <FormSheet
         open={typing}
         onClose={() => setTyping(false)}
-        code="CH-8510"
+        code={alone ? 'CH-8512' : 'CH-8510'}
         title="Delete account"
         actionLabel={del.pending ? 'Deleting…' : 'Delete'}
         danger
         busy={del.pending}
-        actionDisabled={typed.trim().toLowerCase() !== 'delete'}
-        onAction={() => void del.run()}
-        note="Type delete to confirm. Your account and everything tied to it goes right away."
+        actionDisabled={!!alone || typed.trim().toLowerCase() !== 'delete'}
+        onAction={() => void del.run(false)}
+        note={alone ? undefined : 'This can’t be undone.'}
       >
-        <div className="ch-setm-card">
-          <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        </div>
+        {alone ? (
+          <>
+            <SoleCoachQuestion teams={alone} />
+            <Group>
+              <NavRow data-ctl="CTL-P008-106"
+                label="Invite another coach"
+                disabled={del.pending}
+                onClick={() => {
+                  setTyping(false);
+                  onInvite();
+                }}
+              />
+              <NavRow data-ctl="CTL-P008-107" label={del.pending ? 'Deleting…' : 'Delete anyway'} danger disabled={del.pending} onClick={() => void del.run(true)} />
+            </Group>
+          </>
+        ) : (
+          <>
+          <DeleteWords role={data.role} />
+          <div className="ch-setm-card">
+            <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </div>
+          </>
+        )}
       </FormSheet>
     </>
   );

@@ -219,15 +219,17 @@ export interface GmailSendInput {
   /** Optional full HTML document. When present the message goes out as
    *  multipart/alternative (text + html) instead of bare text/plain. */
   html?: string;
+  /** Gmail's conversation to add it to. */
+  threadId?: string;
 }
 
 /**
  * Send an email as GMAIL_SEND_AS via the Gmail API — true text/plain when only
  * `text` is given (the deliverability-optimal cold-outreach shape), or
  * multipart/alternative (text + html) when `html` is provided.
- * Returns the Gmail message id. Throws on failure (caller logs + reports).
+ * Returns the Gmail ids of the message and its conversation. Throws on failure (caller logs + reports).
  */
-export async function sendGmailEmail(input: GmailSendInput): Promise<{ id: string }> {
+export async function sendGmailEmail(input: GmailSendInput): Promise<{ id: string; threadId?: string }> {
   if (!isGmailSendConfigured()) {
     throw new Error('Gmail send is not configured (missing service-account env).');
   }
@@ -252,12 +254,12 @@ export async function sendGmailEmail(input: GmailSendInput): Promise<{ id: strin
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ raw: base64Url(mime) }),
+    body: JSON.stringify({ raw: base64Url(mime), threadId: input.threadId }),
   });
   if (!res.ok) {
     const detail = (await res.text().catch(() => '')).slice(0, 300);
     throw new Error(`Gmail send failed (${res.status}): ${detail}`);
   }
-  const json = (await res.json()) as { id: string };
-  return { id: json.id };
+  const json = (await res.json()) as { id: string; threadId?: string };
+  return { id: json.id, threadId: json.threadId };
 }

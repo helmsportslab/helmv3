@@ -489,6 +489,15 @@
   margin: 0 auto;
   padding: 0 32px;
 }
+/* messages-01: the line above the oldest message loaded. One height while it loads and once it names the start. */
+.ch-ms-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-ms-day {
   display: flex;
   justify-content: center;
@@ -664,6 +673,23 @@
   filter: none;
   font-style: italic;
   color: var(--ch-text-tertiary);
+}
+/* A covered message (safety.ts): whose it is, and a tap to read it. The whole bubble is the button. */
+.ch-ms-bub.is-covered {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  min-height: var(--ch-target-min);
+  border: 0;
+  background: transparent;
+  box-shadow: var(--ch-ring-field);
+  filter: none;
+  color: var(--ch-text-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ms-bub.is-covered b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
 }
 /* A search hit the thread came to (useFocusMessage): a green ring that fades once the mark is lifted (FOUND_FOR_MS). A
    failed bubble stays as it was sent (MSG-216); its pill under it says what happened. */
@@ -982,13 +1008,13 @@
   margin: 0 auto;
   padding: var(--ch-ms-px-5);
   border-radius: 24px;
-  background: var(--ch-glass-strong);
+  background: color-mix(in oklab, var(--ch-input-bg) 92%, transparent);
   -webkit-backdrop-filter: var(--ch-glass-filter);
   backdrop-filter: var(--ch-glass-filter);
-  box-shadow: var(--ch-field-ring);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-ms-comp__field:focus-within {
-  box-shadow: var(--ch-ms-comp-ring);
+  box-shadow: var(--ch-input-ring-focus);
 }
 /* The field (MSG-303): 16k at 1.32 like the bubble it becomes, 36 high at one line and 132 at six, then it scrolls. Its
    height changes without animating. It draws no ring of its own: the pill carries it (the shell's :focus-visible outline
@@ -1018,9 +1044,8 @@
   color: var(--ch-text-placeholder);
   opacity: 1;
 }
-/* The send key (MSG-304): a 36 flat green disc with a lit top edge, an 18 arrow at 2.4; a 44 target on a phone. */
+/* The send key (MSG-304): a 36 flat green disc on the key step of the green drops (no lit rim, #2920), an 18 arrow at 2.4; a 44 target on a phone. */
 .ch-ms-send {
-  --ch-ms-send-drop: 0 2px 6px -2px color-mix(in srgb, var(--ch-bubble-mine-fill) 50%, transparent);
   position: relative;
   display: grid;
   flex: none;
@@ -1040,7 +1065,7 @@
 .ch-ms-send.is-ready,
 .ch-msv-sendkey .ch-ms-send {
   background: var(--ch-bubble-mine-fill);
-  box-shadow: var(--ch-messages-x4), var(--ch-ms-send-drop);
+  box-shadow: var(--ch-drop-green-3);
   color: var(--ch-bubble-mine-ink);
   cursor: pointer;
 }
@@ -1154,6 +1179,19 @@
   color: var(--ch-text-primary);
   quotes: '\201C' '\201D';
 }
+/* The one choice above the people to add: what it does, then what happens without it. */
+.ch-ms-share {
+  display: grid;
+  gap: var(--ch-space-0_5);
+}
+.ch-ms-share > b {
+  font: var(--ch-type-body);
+  color: var(--ch-text-primary);
+}
+.ch-ms-share > span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
 .ch-ms-pick {
   display: flex;
   flex-direction: column;
@@ -1257,6 +1295,13 @@
   background: var(--ch-warning-100);
   box-shadow: inset 0 0 0 1px rgb(148 96 14 / 0.22);
   color: var(--ch-warning-600);
+}
+/* "Newest 50 of 180" beside a message search's heading (MSG-C13). */
+.ch-ms-found {
+  margin-inline-start: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  letter-spacing: 0;
+  color: var(--ch-text-secondary);
 }
 .ch-ms-more {
   align-self: flex-start;
@@ -1808,6 +1853,23 @@
     color: var(--ch-text-tertiary);
   }
   .ch-msp-thread .ch-ms-msg__stack { touch-action: pan-y; }
+  /* Swipe to reply (thread/bubble-swipe.ts): the reply icon waits beside the bubble's leading edge and comes in with the
+     drag, faded and grown by --ch-ms-reply (0 to 1). Opacity and scale only; it rides the bubble's own translate. */
+  .ch-msp-thread .ch-ms-reply-cue {
+    position: absolute;
+    top: calc(50% - 14px);
+    right: calc(100% + var(--ch-space-2));
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-bg-surface);
+    color: var(--ch-text-secondary);
+    opacity: var(--ch-ms-reply, 0);
+    scale: calc(0.6 + 0.4 * var(--ch-ms-reply, 0));
+    pointer-events: none;
+  }
   .ch-msp-composer { flex: none; min-width: 0; }
   .ch-msp-thread .ch-ms-msg__t {
     font: var(--ch-type-caption);
@@ -2468,8 +2530,7 @@
 .ch-seen-pop__title:focus {
   outline: none;
 }
-.ch-seen-pop__title svg,
-.ch-modal__titles svg {
+.ch-seen-pop__title svg {
   color: var(--ch-positive-600);
 }
 .ch-seen-pop__quote {
@@ -3309,11 +3370,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   }
 }
 
-/* A pin at the limit: dimmed, its caption says why (PIN-SYNC D7). The caption keeps its own contrast. */
-.ch-menu__item:disabled > :not(small) {
-  opacity: 0.5;
-}
-
 /* Redesign: the announcements row is an inbox row, the search's empty card, the no-team card (06 S-MSG.announcements, 05 S-MSG.search, S-MSG.noteam). */
 [data-ch-ms-v2] .ch-ms-sec.is-ann .ch-ms-fold {
   min-height: 64px;
@@ -3648,7 +3704,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   min-height: 44px;
   padding: 8px 12px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-well-bg-flat);
+  background: var(--ch-input-bg);
 }
 .ch-msv-pollnew {
   border-radius: var(--ch-radius-xl);
@@ -3732,7 +3788,7 @@ body:has([data-ch-ms-v2]) .ch-toast {
   }
 }
 
-/* Redesign: first run, the hello card, details (06 S-MSG.empty, .fresh, .details, .groupdetails, .mute). */
+/* Redesign: first run, details (06 S-MSG.empty, .details, .groupdetails, .mute). */
 [data-ch-ms-v2] .ch-ms-thread.is-empty:has(> .ch-es--page) {
   display: grid;
   place-items: center;
@@ -3751,47 +3807,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   box-sizing: border-box;
   min-height: calc(var(--ch-vv-h, 100dvh) - env(safe-area-inset-top) - var(--ch-phone-topbar-h) - env(safe-area-inset-bottom) - var(--ch-space-5));
   padding-inline: var(--ch-page-x-phone);
-}
-[data-ch-ms-v2] .ch-msv-hello {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  max-width: calc(var(--ch-measure-reading) - 56px);
-  margin: 16px auto;
-  padding: 20px 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-  text-align: center;
-}
-[data-ch-ms-v2] .ch-msv-hello > b {
-  font: var(--ch-type-20-strong);
-  letter-spacing: -0.01em;
-}
-[data-ch-ms-v2] .ch-msv-hello > small {
-  font: var(--ch-type-15-medium);
-  color: var(--ch-text-secondary); letter-spacing: var(--ch-track-15); }
-[data-ch-ms-v2] .ch-msv-hello__s {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-[data-ch-ms-v2] .ch-msv-hello__s button {
-  position: relative;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-well-bg-flat);
-  color: var(--ch-text-primary);
-  font: var(--ch-type-14-medium);
-  cursor: pointer;
-}
-[data-ch-ms-v2] .ch-msv-hello__s button::before {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
 }
 [data-ch-ms-v2] .ch-msp-prof h2 {
   font: var(--ch-type-title);
@@ -4060,8 +4075,8 @@ body:has([data-ch-ms-v2]) .ch-toast {
   margin: 12px var(--ch-page-x-phone) 0;
   padding: 12px 16px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 [data-ch-ms-v2] .ch-msp-new .ch-msp-to__k {
   font: var(--ch-type-16-medium);
@@ -4115,8 +4130,8 @@ body:has([data-ch-ms-v2]) .ch-toast {
   min-height: 52px;
   padding: 8px 16px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: var(--ch-type-16-medium);
   color: var(--ch-text-secondary); letter-spacing: var(--ch-track-16); }
 .ch-msv-tocard input {
@@ -4203,9 +4218,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);
 }
-.ch-msv-votes .ch-modal__panel {
-  max-height: 82%;
-}
 /* The poll tick and face (M-MSG-15a, b, d). */
 /* The toast pill (MSG-TOAST-01), while the redesigned page is up. */
 .ch-toasts.is-pill {
@@ -4240,7 +4252,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   --ch-messages-x1: inset -0.5px 0 0 var(--ch-separator);
   --ch-messages-x2: 0 0 0 var(--ch-hairline-w) var(--ch-card-ring), var(--ch-elevation-card);
   --ch-messages-x3: 0 0 0 var(--ch-hairline-w) var(--ch-card-ring);
-  --ch-messages-x4: inset 0 var(--ch-hairline-w) 0 rgb(255 255 255 / 0.14);
   --ch-messages-x5: inset 0 0 0 1.5px var(--ch-switch-off-ring);
   --ch-messages-x6: inset 0.5px 0 0 var(--ch-separator);
   --ch-messages-x7: 0 0 0 4px var(--ch-grouped-bg), var(--ch-elevation-card);
@@ -4311,7 +4322,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
 [data-ch-ms-v2] .ch-ms-msg__fail,
 [data-ch-ms-v2] .ch-ms-comp__reply,
 [data-ch-ms-v2] .ch-ms-to__c,
-[data-ch-ms-v2] .ch-msv-hello,
 [data-ch-ms-v2] .ch-msp-panel,
 .ch-msv-closes,
 [data-ch-ms-v2] .ch-msp-new .ch-msp-to,

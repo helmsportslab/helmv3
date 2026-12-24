@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,14 @@ const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
+// The service-role client reads only the player's own membership statuses: the filters it was given are kept to prove it.
+const adminReads = vi.hoisted(() => ({ filters: [] as Array<[string, unknown[]]>, answer: { data: [] as unknown, error: null as unknown } }));
+vi.mock('@/lib/supabase/admin', async () => {
+  const { fakeServer } = await import('./supabase-fake');
+  const { createClient } = fakeServer({ current: { golf_team_members: (f) => ((adminReads.filters = f), adminReads.answer) } });
+  const client = await createClient();
+  return { createAdminClient: () => client };
+});
 const teamActions = vi.hoisted(() => ({ requests: vi.fn(), accept: vi.fn(), reject: vi.fn() }));
 vi.mock('@/app/golf/actions/teams', () => ({ getTeamJoinRequests: teamActions.requests, acceptJoinRequest: teamActions.accept, rejectJoinRequest: teamActions.reject }));
 vi.mock('@/app/golf/actions/roster', () => ({ removePlayerFromTeam: vi.fn() }));
@@ -32,6 +40,7 @@ import { RosterNoTeam } from '../screens/roster/RosterNoTeam';
 import { TeamRoster } from '../screens/roster/TeamRoster';
 import { sortTeammates } from '../screens/roster/team';
 import { ToastProvider } from '../ui/Toast';
+import { NO_DATA } from '../lib/format';
 import { activeNavItem, isRebuilt, phoneTabsFor } from '../shell/nav';
 import './dialog-polyfill';
 
@@ -62,7 +71,9 @@ function wrap(data: ChPlayerRoster) {
     </LazyMotion>,
   );
 }
-const faces = () => screen.getByRole('list', { name: 'Players' });
+/** The teammates' table (#2955: desk Roster has one layout, the list) and its rows under the header. */
+const teammates = () => screen.getByRole('table', { name: 'Roster' });
+const teammateRows = () => within(teammates()).getAllByRole('row').slice(1);
 /** Anything a person could focus or press. */
 const CONTROLS = 'a, button, [role="button"], [role="link"], [tabindex], input, select, textarea, summary';
 
@@ -140,10 +151,10 @@ describe('Player roster · what the loader reads (30805)', () => {
     const json = JSON.stringify(data);
     for (const leaked of ['theo@school.edu', 'ava@school.edu', '555-0100', 'JOINME', 'private']) expect(json).not.toContain(leaked);
     expect(data.players).toEqual([
-      { id: 'p1', name: 'Theo Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
-      { id: 'p2', name: 'Ava Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
+      { id: 'p1', name: 'Theo Marchetti', lastName: 'Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
+      { id: 'p2', name: 'Ava Lindqvist', lastName: 'Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
     ]);
-    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'name']);
+    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'lastName', 'name']);
     expect(data.teamName).toBe('Varsity');
     // From 1 August in the team's zone, never the row's 'Fall 2026' (F-0002).
     expect(data.season).toMatch(/^\d{4}–\d{2}$/);
@@ -202,16 +213,35 @@ describe('Player roster · who gets it (30804)', () => {
     expect(await ClubhouseRosterRoute()).toBeNull();
   });
 
-  it('CH-3308 a player with no team gets the page that says so, in their words', () => {
-    render(
-      <div className="ch-root" data-ui="clubhouse">
-        <RosterNoTeam viewer="player" />
-      </div>,
-    );
-    expect(code('CH-3308')!.textContent).toMatch(/You aren’t on a team yet/);
-    expect(code('CH-3308')!.textContent).toMatch(/Your teammates appear here once your coach approves your request to join\./);
+  // roster-10: four made-up players, one per reason, each told their own.
+  it.each([
+    ['waiting', [], [{ status: 'pending' }], 'You aren’t on a team yet', 'Your request to join is waiting for the coach. Your teammates appear here once it’s approved.', true],
+    ['inactive', [{ status: 'inactive' }], [{ status: 'approved' }], 'You aren’t on a team right now', 'Your coach has marked you inactive. Ask your coach to make you active to see your teammates again.', false],
+    ['removed', [], [{ status: 'approved' }], 'You aren’t on a team right now', 'You’re no longer on your last team’s roster. To join a team, enter its code in Golf profile.', true],
+    ['never', [], [], 'You aren’t on a team yet', 'Ask your coach for the team code, then enter it in Golf profile. Your teammates appear here once you’re on the team.', true],
+  ])('CH-3308 a player with no team is told why: %s', async (_why, members, requests, title, body, button) => {
+    tables.current = { golf_team_join_requests: { data: requests } };
+    adminReads.answer = { data: members, error: null };
+    vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: null, player: { id: 'p1' } } as never);
+    vi.mocked(resolveClubhouseTeam).mockResolvedValue(null);
+    render(<div className="ch-root" data-ui="clubhouse">{await ClubhouseRosterRoute()}</div>);
+    expect(code('CH-3308')!.textContent).toContain(title);
+    expect(code('CH-3308')!.textContent).toContain(body);
+    // Only this player's own statuses are read with the service-role client.
+    expect(adminReads.filters).toEqual([['select', ['status']], ['eq', ['player_id', 'p1']]]);
     // A player joins a team from Golf profile (CH-8302).
-    expect(screen.getByRole('link', { name: 'Open team settings' }).getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
+    const link = screen.queryByRole('link', { name: 'Open team settings' });
+    expect(link?.getAttribute('href') ?? null).toBe(button ? '/golf/dashboard/settings?section=golf' : null);
+  });
+
+  it('CH-3308 a reason that does not load is logged, and the page says only what it knows', async () => {
+    tables.current = { golf_team_join_requests: { data: [] } };
+    adminReads.answer = { data: null, error: { message: 'boom' } };
+    vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: null, player: { id: 'p1' } } as never);
+    vi.mocked(resolveClubhouseTeam).mockResolvedValue(null);
+    render(<div className="ch-root" data-ui="clubhouse">{await ClubhouseRosterRoute()}</div>);
+    expect(code('CH-3308')!.textContent).toContain('Your teammates appear here while you’re on a team.');
+    expect(logServer).toHaveBeenCalledWith('roster', 'noTeamMemberships', expect.anything(), 'teams');
   });
 
   it('the Roster is rebuilt for players: a sidebar entry under Team and a row in the phone More sheet, not a tab', () => {
@@ -236,7 +266,7 @@ describe('Player roster · desktop', () => {
     expect(within(table).getAllByRole('row').slice(1).map((r) => r.querySelector('.ch-avatar')?.getAttribute('data-mark'))).toEqual(['MR', 'DW']);
     expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
     // Above the players.
-    expect(table.compareDocumentPosition(faces()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(table.compareDocumentPosition(teammates()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     wrap({ ...TEAM, coaches: null });
     expect(screen.queryByRole('table', { name: 'Coaches' })).toBeNull();
@@ -252,43 +282,63 @@ describe('Player roster · desktop', () => {
       expect(screen.queryByText(gone) ?? screen.queryByRole('button', { name: gone })).toBeNull();
   });
 
-  it('CH-3807 30804 a teammate is text, not a control: no card is a link or a button, and nothing leads to a profile, stats or an action', async () => {
+  it('CH-3807 30804 a teammate is text, not a control: no row is a link or a button, and nothing leads to a profile, stats or an action', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(4);
-    expect(faces().querySelectorAll(CONTROLS)).toHaveLength(0);
+    const table = teammates();
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Player', 'Class', 'Handicap']);
+    expect(teammateRows()).toHaveLength(4);
+    expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
     expect(document.querySelectorAll('a[href]')).toHaveLength(0);
-    // Clicking a card does nothing: no panel, no navigation.
+    // Clicking a row does nothing: no panel, no navigation.
     await user.click(screen.getByText('Ava Lindqvist'));
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(faces().querySelectorAll('[aria-pressed]')).toHaveLength(0);
-    // The list view is the same: a table whose rows hold plain text.
-    await user.click(screen.getByRole('button', { name: 'List view' }));
-    const table = screen.getByRole('table', { name: 'Roster' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Player', 'Class', 'Handicap']);
-    expect(within(table).getAllByRole('row')).toHaveLength(5);
-    expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
-    expect(document.querySelectorAll('a[href]')).toHaveLength(0);
+    expect(table.querySelectorAll('[aria-pressed]')).toHaveLength(0);
+  });
+
+  it('#2955 desk Roster has one layout, the list: no card grid and no layout toggle, even on a device that kept the cards', () => {
+    localStorage.setItem('ch-roster-view', 'faces');
+    wrap(TEAM);
+    expect(teammates()).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Players' })).toBeNull();
+    expect(document.querySelector('.ch-rs-faces, .ch-rs-face, .ch-rs-vt')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Team view|List view/ })).toBeNull();
+  });
+
+  it('#2955 every teammate keeps the facts the card showed: their class year and handicap', () => {
+    wrap(TEAM);
+    const cells = teammateRows().map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    // The list opens sorted by last name (team.ts sortTeammates, the 'name' default).
+    expect(cells.map((c) => c[0])).toEqual(['Luca Ferraro', 'Ava Lindqvist', 'Theo MarchettiYou', 'Jonah Okafor']);
+    // Every row names its class year: none is the no-data mark (NoData reads "—" plus a screen-reader "No data").
+    for (const c of cells) {
+      expect(c[1]).toMatch(/\w/);
+      expect(c[1]).not.toMatch(/No data/);
+      expect(c[1]).not.toContain(NO_DATA);
+    }
+    // And its handicap; Luca has none on record, so his is the no-data mark.
+    expect(cells.map((c) => c[2])).toEqual([NO_DATA, '2.4', '+0.8', '3.9']);
   });
 
   it('search narrows the list, and a search with no match says so and clears (CH-3302)', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
     await user.type(screen.getByRole('searchbox', { name: 'Search players' }), 'okaf');
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(1);
+    expect(teammateRows()).toHaveLength(1);
     await user.clear(screen.getByRole('searchbox', { name: 'Search players' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search players' }), 'zzz');
     expect(code('CH-3302')!.textContent).toMatch(/No players match “zzz”/);
     await user.click(screen.getByRole('button', { name: 'Show everyone' }));
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(4);
+    expect(teammateRows()).toHaveLength(4);
   });
 
   it('sorts by name, class (seniors first) and handicap (lowest first, none last); changing it is a selection tick', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
-    const names = () => within(faces()).getAllByRole('listitem').map((c) => c.querySelector('.ch-rs-face__name')!.textContent);
+    const names = () => teammateRows().map((r) => r.querySelector('b')!.textContent);
     await user.click(screen.getByRole('radio', { name: 'Class' }));
     expect(names()).toEqual(['Theo Marchetti', 'Ava Lindqvist', 'Jonah Okafor', 'Luca Ferraro']);
     await user.click(screen.getByRole('radio', { name: 'Handicap' }));
@@ -321,7 +371,7 @@ describe('Player roster · desktop', () => {
 
   it('CH-3309 a roster of one (the player, on a new team): their row, one quiet line, and no search, layout or sort', () => {
     wrap({ ...TEAM, players: [mate('theo', 'Theo Marchetti', 'Senior', 2027, -0.8, true)] });
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(1);
+    expect(teammateRows()).toHaveLength(1);
     expect(code('CH-3309')!.textContent).toBe('You’re the first one here. Teammates show up as they join.');
     expect(screen.queryByRole('searchbox', { name: 'Search players' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
@@ -342,15 +392,5 @@ describe('Player roster · desktop', () => {
     expect(screen.getByRole('heading', { name: 'Roster' })).toBeTruthy();
     expect(screen.getByRole('searchbox', { name: 'Search players' })).toBeTruthy();
     quiet.mockRestore();
-  });
-
-  it('the layout is remembered on this device, as the coach\'s is', async () => {
-    const user = userEvent.setup();
-    const { unmount } = wrap(TEAM);
-    await user.click(screen.getByRole('button', { name: 'List view' }));
-    expect(localStorage.getItem('ch-roster-view')).toBe('list');
-    unmount();
-    wrap(TEAM);
-    await waitFor(() => expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy());
   });
 });

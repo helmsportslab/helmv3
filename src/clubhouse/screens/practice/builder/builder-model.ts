@@ -1,5 +1,5 @@
 import { formatWith } from '../../../lib/dates';
-import { autoGrid, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { autoGrid, evenTurn, evenTurns, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 
 /** The builder's edits as pure functions over the plan body: no React and no server, so they are tested on their own. Every result stays inside what the save checks. */
 export type BuilderStep = 'blocks' | 'groups' | 'drills' | 'review';
@@ -29,9 +29,11 @@ export function newId(prefix = 'b'): string {
   return `${prefix}-${Date.now().toString(36)}-${seq}`;
 }
 
-export const blocksOf = (body: PlanBodyV2): PlanBlock[] => body.variants.main.blocks;
-const withBlocks = (body: PlanBodyV2, blocks: PlanBlock[]): PlanBodyV2 => ({ ...body, variants: { ...body.variants, main: { blocks } } });
-export const totalOf = (body: PlanBodyV2): number => blocksOf(body).reduce((s, b) => s + b.len, 0);
+/** Which of the plan's two layouts an edit reads and writes: the dry plan (`main`, the default) or the rain plan. */
+export type LayoutKey = 'main' | 'rain';
+export const blocksOf = (body: PlanBodyV2, key: LayoutKey = 'main'): PlanBlock[] => body.variants[key]?.blocks ?? [];
+const withBlocks = (body: PlanBodyV2, blocks: PlanBlock[], key: LayoutKey = 'main'): PlanBodyV2 => ({ ...body, variants: { ...body.variants, [key]: { blocks } } });
+export const totalOf = (body: PlanBodyV2, key: LayoutKey = 'main'): number => blocksOf(body, key).reduce((s, b) => s + b.len, 0);
 
 /** What each kind of block is called when the coach adds it, before they name it: a word a player would understand, never "Team block". */
 export const KIND_TITLE: Record<PlanBlock['kind'], string> = { team: 'Warm-up', stations: 'Stations', course: 'On the course', own: 'Own work', break: 'Break' };
@@ -41,11 +43,11 @@ export const KIND_TITLE: Record<PlanBlock['kind'], string> = { team: 'Warm-up', 
  * because "Team block" told a player nothing and the coach has to say which it is (a talk, a lift, film). Its place is the plan's, and its
  * length is the kind's usual one, cut to what is left of the practice when that is shorter (never under 5). A Course block names its holes.
  */
-export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string = newId(), openMin: number | null = null): PlanBlock {
+export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string = newId(), openMin: number | null = null, key: LayoutKey = 'main'): PlanBlock {
   const fit = (usual: number) => (openMin != null && openMin >= 5 && openMin < usual ? Math.floor(openMin / 5) * 5 : usual);
   const place = body.place.slice(0, 40);
   const base = { id, coach: null, note: '' };
-  const first = blocksOf(body).length === 0;
+  const first = blocksOf(body, key).length === 0;
   if (kind === 'team') return { ...base, kind, len: fit(first ? 15 : 20), title: first ? KIND_TITLE.team : '', place, drill: null };
   if (kind === 'break') return { ...base, kind, len: fit(10), title: KIND_TITLE.break, place: '' };
   if (kind === 'own') return { ...base, kind, len: fit(30), title: KIND_TITLE.own, place, lines: {} };
@@ -75,6 +77,8 @@ export function onRoster(source: PlanBodyV2, roster: readonly string[]): PlanBod
   const groups = source.groups.map((g) => ({ ...g, players: g.players.filter((p) => active.has(p)) }));
   const blocks = blocksOf(source).map((b): PlanBlock => {
     if (b.kind === 'own') return { ...b, lines: Object.fromEntries(Object.entries(b.lines).filter(([p]) => active.has(p))) };
+    // Turns that ran long belong to the day they ran on (PRAC-C19).
+    if (b.kind === 'stations') return evenTurns(b);
     if (b.kind === 'course') return { ...b, pairings: b.pairings.map((pr) => ({ ...pr, players: pr.players.filter((p) => active.has(p)) })).filter((pr) => pr.players.length > 0) };
     return b;
   });
@@ -109,17 +113,13 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
   const stationsBlocks = blocksOf(body).filter((b): b is StationsBlock => b.kind === 'stations');
   if (body.groups.length === 0 && stationsBlocks.length === 0) return body;
   const players = body.players;
-  const playing = new Set(players);
-  // A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
-  const widest = Math.max(0, ...stationsBlocks.map((b) => b.stations.length));
+  const widest = mostStations(body);
   const stale = body.groups.length === 0 || body.groups.some((g) => g.players.length === 0) || (widest > 0 && body.groups.length > widest);
   let groups: PlanGroup[];
   if (stale) {
-    const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
-    const all = mapped.flatMap((s) => s.playerIds);
-    const disjoint = new Set(all).size === all.length;
-    if (mapped.length >= 2 && mapped.length <= Math.min(6, widest || 6) && disjoint) {
-      groups = mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+    const split = savedSplit(body, saved);
+    if (split) {
+      groups = split;
     } else {
       const n = Math.min(6, Math.max(2, widest || body.groups.length));
       groups = splitEvenly(players, n).map((p, i) => ({ id: body.groups[i]?.id ?? `g${i + 1}`, name: body.groups[i]?.name ?? letterOf(i), players: p, savedGroupId: null }));
@@ -137,32 +137,80 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
   return syncStations({ ...body, groups });
 }
 
-export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number): PlanBodyV2 => {
-  const blocks = [...blocksOf(body)];
-  blocks.splice(at ?? blocks.length, 0, block);
-  return withBlocks(body, blocks);
-};
-export const removeBlock = (body: PlanBodyV2, id: string): PlanBodyV2 => withBlocks(body, blocksOf(body).filter((b) => b.id !== id));
-export const patchBlock = (body: PlanBodyV2, id: string, next: (b: PlanBlock) => PlanBlock): PlanBodyV2 => withBlocks(body, blocksOf(body).map((b) => (b.id === id ? next(b) : b)));
+// A rotation has one turn per station, so it can rotate at most as many groups as it has stations.
+const mostStations = (body: PlanBodyV2) => Math.max(0, ...blocksOf(body).map((b) => (b.kind === 'stations' ? b.stations.length : 0)));
 
-export function moveBlock(body: PlanBodyV2, id: string, by: -1 | 1): PlanBodyV2 {
-  const blocks = [...blocksOf(body)];
+/** The team's saved groups as this plan's split: their players who are in the practice. Null when they can't be one (fewer than two, more than the stations rotate, or a player in two). */
+export function savedSplit(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanGroup[] | null {
+  const playing = new Set(body.players);
+  const mapped = saved.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => playing.has(p)) })).filter((s) => s.playerIds.length > 0);
+  const all = mapped.flatMap((s) => s.playerIds);
+  if (mapped.length < 2 || mapped.length > Math.min(6, mostStations(body) || 6) || new Set(all).size !== all.length) return null;
+  return mapped.map((s, i) => ({ id: `g${i + 1}`, name: letterOf(i), players: [...s.playerIds], savedGroupId: s.id }));
+}
+
+/** "Use saved groups" (PRAC-C40): the split a new plan gets from them, on a plan that already has groups. Nothing changes when they can't be one. */
+export function applySavedGroups(body: PlanBodyV2, saved: readonly SavedGroup[]): PlanBodyV2 {
+  const groups = savedSplit(body, saved);
+  return groups ? fillGroups({ ...body, groups }, saved) : body;
+}
+
+export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number, key: LayoutKey = 'main'): PlanBodyV2 => {
+  const blocks = [...blocksOf(body, key)];
+  blocks.splice(at ?? blocks.length, 0, block);
+  return withBlocks(body, blocks, key);
+};
+export const removeBlock = (body: PlanBodyV2, id: string, key: LayoutKey = 'main'): PlanBodyV2 => withBlocks(body, blocksOf(body, key).filter((b) => b.id !== id), key);
+export const patchBlock = (body: PlanBodyV2, id: string, next: (b: PlanBlock) => PlanBlock, key: LayoutKey = 'main'): PlanBodyV2 => withBlocks(body, blocksOf(body, key).map((b) => (b.id === id ? next(b) : b)), key);
+
+export function moveBlock(body: PlanBodyV2, id: string, by: -1 | 1, key: LayoutKey = 'main'): PlanBodyV2 {
+  const at = blocksOf(body, key).findIndex((b) => b.id === id);
+  return moveBlockTo(body, id, at + by, key);
+}
+/** A block to another place in the order (a drag, or a step of one); a place outside the list changes nothing. */
+export function moveBlockTo(body: PlanBodyV2, id: string, to: number, key: LayoutKey = 'main'): PlanBodyV2 {
+  const blocks = [...blocksOf(body, key)];
   const at = blocks.findIndex((b) => b.id === id);
-  const to = at + by;
-  if (at < 0 || to < 0 || to >= blocks.length) return body;
+  if (at < 0 || to < 0 || to >= blocks.length || to === at) return body;
   const [b] = blocks.splice(at, 1);
   blocks.splice(to, 0, b!);
-  return withBlocks(body, blocks);
+  return withBlocks(body, blocks, key);
 }
 
 /** Length in 5s, 5 to 360. A Stations block's length is its turns, so the step changes its turn minutes instead (N-00 4.5). */
 export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
   if (b.kind === 'stations') {
     const turnMin = Math.min(60, Math.max(5, b.turnMin + by));
-    const next = { ...b, turnMin };
+    const next = { ...evenTurns(b), turnMin };
     return { ...next, len: stationsLen(next) };
   }
   return { ...b, len: Math.min(MAX_MIN, Math.max(5, b.len + by)) };
+}
+
+/**
+ * A Stations block's length, set by the coach (RD-001 call sheet: the Length chips). The length decides the turns: as many turns of the block's
+ * turn minutes (and its move between them) as fit in it, at least one. The length is then exactly those turns, so it always matches them
+ * (CH-17109) and a length the turns can't fill comes back shorter; `turnsGap` says so. A coach's own grid stays while the turns don't change.
+ */
+export function setStationsLen(b: StationsBlock, len: number): StationsBlock {
+  const turns = Math.max(1, Math.floor((Math.max(5, len) + b.moveMin) / (b.turnMin + b.moveMin)));
+  const next: StationsBlock = { ...evenTurns(b), turns, grid: turns === b.turns ? b.grid : null };
+  return { ...next, len: stationsLen(next) };
+}
+
+/** A new turn length keeps the block's length: the turns that fit in it follow (3 turns of 20 min fill the hour; 30 min turns make it 2). */
+export const setTurnMin = (b: StationsBlock, turnMin: number): StationsBlock => setStationsLen({ ...b, turnMin: Math.max(5, turnMin) }, b.len);
+
+/** "3 turns fill the hour", "2 turns fill 45 min": what the length holds, at the right of Turns. */
+export function turnsWords(b: Pick<StationsBlock, 'turns' | 'len'>): string {
+  const what = b.len === 60 ? 'the hour' : fmtMinutes(b.len);
+  return `${b.turns} ${b.turns === 1 ? 'turn fills' : 'turns fill'} ${what}`;
+}
+
+/** A length the coach picked that the turns can't fill: "20 min turns don't fill 45 min. 2 turns make 40 min." Null when it fits. */
+export function turnsGap(b: Pick<StationsBlock, 'turns' | 'turnMin' | 'len'>, asked: number | null): string | null {
+  if (asked === null || asked === b.len) return null;
+  return `${fmtMinutes(b.turnMin)} turns don’t fill ${fmtMinutes(asked)}. ${b.turns} ${b.turns === 1 ? 'turn makes' : 'turns make'} ${fmtMinutes(b.len)}.`;
 }
 
 export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): StationsBlock {
@@ -170,8 +218,21 @@ export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): 
   const stations = [...b.stations];
   while (stations.length < count) stations.push({ id: newId('s'), place: PLACES[stations.length % PLACES.length] ?? 'Range', coach: null, drill: null, note: '' });
   stations.length = count;
-  const next: StationsBlock = { ...b, stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
+  const next: StationsBlock = { ...evenTurns(b), stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
   return { ...next, len: stationsLen(next) };
+}
+
+/**
+ * A station to another place in the rotation's list (the inspector's drag). Each group keeps the station it is at in every turn: a grid the
+ * coach set moves its columns with the stations; the automatic grid (null) is drawn again from the new order. Outside the list: no change.
+ */
+export function moveStationTo(b: StationsBlock, id: string, to: number): StationsBlock {
+  const at = b.stations.findIndex((s) => s.id === id);
+  if (at < 0 || to < 0 || to >= b.stations.length || to === at) return b;
+  const order = b.stations.map((_, i) => i);
+  order.splice(to, 0, order.splice(at, 1)[0]!);
+  const grid = b.grid ? b.grid.map((row) => order.map((i) => row[i] ?? '')) : null;
+  return { ...b, stations: order.map((i) => b.stations[i]!), grid };
 }
 
 export function setHoles(b: CourseBlock, from: number, to: number): CourseBlock {
@@ -179,9 +240,12 @@ export function setHoles(b: CourseBlock, from: number, to: number): CourseBlock 
 }
 
 /** Which stations rotate who follows the plan's groups, and a coach's grid gives way to the automatic one when they change. */
-function syncStations(body: PlanBodyV2): PlanBodyV2 {
+export function syncStations(body: PlanBodyV2): PlanBodyV2 {
   const ids = body.groups.map((g) => g.id);
-  return withBlocks(body, blocksOf(body).map((b) => (b.kind === 'stations' ? { ...b, groupIds: ids.slice(0, b.stations.length), grid: null } : b)));
+  const sync = (blocks: PlanBlock[]) => blocks.map((b) => (b.kind === 'stations' ? { ...b, groupIds: ids.slice(0, b.stations.length), grid: null } : b));
+  const next = withBlocks(body, sync(blocksOf(body)));
+  // Groups belong to the plan, so the rain plan's rotations follow them too.
+  return body.variants.rain ? withBlocks(next, sync(blocksOf(body, 'rain')), 'rain') : next;
 }
 
 const letterOf = (i: number) => LETTERS[i] ?? String(i + 1);
@@ -224,6 +288,8 @@ export function restoreGroup(body: PlanBodyV2, before: PlanGroup[], id: string):
   const untouched = before.filter((g) => g.id !== id).map((g) => g.id).join() === body.groups.map((g) => g.id).join();
   return syncStations({ ...body, groups: untouched ? groups.map((g, i) => ({ ...g, name: before[i]!.name })) : groups.map((g, i) => ({ ...g, name: letterOf(i) })) });
 }
+/** Undo for "Use saved groups": the groups as they were, without anyone taken out of the practice since. */
+export const restoreGroups = (body: PlanBodyV2, before: PlanGroup[]): PlanBodyV2 => syncStations({ ...body, groups: before.map((g) => ({ ...g, players: g.players.filter((p) => body.players.includes(p)) })) });
 /** One player, to one group or to none. `out` also takes them out of this practice. */
 export function movePlayer(body: PlanBodyV2, player: string, to: string | null, out = false): PlanBodyV2 {
   const groups = body.groups.map((g) => ({ ...g, players: g.id === to ? [...g.players.filter((p) => p !== player), player] : g.players.filter((p) => p !== player) }));
@@ -240,19 +306,19 @@ export interface DrillSlot {
   /** The minutes this slot has, for "Drill runs 25 min; turn is 20" (CH-13180). */
   minutes: number;
 }
-export function drillSlots(body: PlanBodyV2): DrillSlot[] {
-  return blocksOf(body).flatMap((b): DrillSlot[] => {
+export function drillSlots(body: PlanBodyV2, key: LayoutKey = 'main'): DrillSlot[] {
+  return blocksOf(body, key).flatMap((b): DrillSlot[] => {
     if (b.kind === 'team') return [{ id: b.id, blockId: b.id, head: b.title, sub: b.place || 'Everyone', drill: b.drill, minutes: b.len }];
     if (b.kind === 'stations') return b.stations.map((s, i) => ({ id: s.id, blockId: b.id, head: `${b.title} · station ${i + 1}`, sub: s.place, drill: s.drill, minutes: b.turnMin }));
     return [];
   });
 }
-export function setSlotDrill(body: PlanBodyV2, slotId: string, drill: DrillRef | null): PlanBodyV2 {
-  return withBlocks(body, blocksOf(body).map((b) => {
+export function setSlotDrill(body: PlanBodyV2, slotId: string, drill: DrillRef | null, key: LayoutKey = 'main'): PlanBodyV2 {
+  return withBlocks(body, blocksOf(body, key).map((b) => {
     if (b.kind === 'team' && b.id === slotId) return { ...b, drill };
     if (b.kind === 'stations' && b.stations.some((s) => s.id === slotId)) return { ...b, stations: b.stations.map((s) => (s.id === slotId ? { ...s, drill } : s)) };
     return b;
-  }));
+  }), key);
 }
 export const refOf = (ref: string): DrillRef | null => {
   const [src, id] = ref.split(':');
@@ -323,13 +389,13 @@ export function takeAskPicks(planId: string): AskPicks | null {
   }
 }
 
-/** The ribbon's words (S-PRC.bld-ribbon): "2 h 45 of 3 h" and "15 min open", "On time" or "15 min over". */
+/** The ribbon's words (S-PRC.bld-ribbon): "2 h 45 of 3 h" and "15 min left", "On time" or "15 min over"; nothing planned yet is "3 h open" (RD-001 Fit wording). */
 export function ribbon(total: number, window: number | null): { used: string; rest: string; over: boolean } {
   if (window == null) return { used: fmtMinutes(total), rest: '', over: false };
   const used = total === 0 ? `0 of ${fmtMinutes(window)}` : `${fmtMinutes(total)} of ${fmtMinutes(window)}`;
   if (total > window) return { used, rest: `${fmtMinutes(total - window)} over`, over: true };
   if (total === window) return { used, rest: 'On time', over: false };
-  return { used, rest: `${fmtMinutes(window - total)} open`, over: false };
+  return { used, rest: total === 0 ? `${fmtMinutes(window)} open` : `${fmtMinutes(window - total)} left`, over: false };
 }
 
 /** The clock at each block, from the practice's start. Times are never stored: reordering moves them. */
@@ -338,7 +404,7 @@ export function clockFor(start: string, zone: string, minutes: number): string {
 }
 
 export function blockSub(b: PlanBlock): string {
-  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${fmtMinutes(b.turnMin)} turns`;
+  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${evenTurn(b) === null ? b.turns : fmtMinutes(evenTurn(b)!)} turns`;
   if (b.kind === 'course') return `Holes ${b.holeFrom} to ${b.holeTo}`;
   if (b.kind === 'own') return b.place || 'Each player’s own list';
   return b.place || (b.kind === 'team' ? 'Everyone' : '');

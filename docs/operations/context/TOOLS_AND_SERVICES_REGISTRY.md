@@ -58,14 +58,13 @@ Two AI reviewers run in parallel on every PR, plus a local gate that mirrors the
 | Tool | Purpose | Tier/plan | Where configured | Partner-visible? | Notes |
 |------|---------|-----------|------------------|------------------|-------|
 | **GitHub Actions** | Per-PR fast path: typecheck, lint, vitest, build, RLS tests, Review Gate | Included w/ GitHub | `.github/workflows/ci.yml` | No | — |
-| **CircleCI** | Heavier jobs: weekly checks + iOS Capacitor compile | Paid | `.circleci/config.yml`; `.circleci/README.md` | No | `weekly` (Mon 06:00 UTC, via `run-weekly` pipeline param) + `ios` on native branches |
 | **CodeRabbit** | Blocking AI line-level review | Paid (GitHub App) | `.coderabbit.yaml`; `config/review-rules/ast-grep/`, `config/review-rules/semgrep/` | No | Assertive profile, pre-merge gate; blocks on service-role-in-client, missing RLS, unauth server action, sport-prefix violation, destructive DELETE-then-INSERT |
 | **the external review bot** | Whole-codebase AI review (business-context aware) | Paid (GitHub App) | `its config` (holds the `instructions` field + ignores), the Review Gate rule packs (hard rules), `.external-review-bot/files.json` (business-context docs) | No | Catches duplicated logic, broken callers, architecture drift. (Note: `CLAUDE.md` mentions a `.external-review-bot/instructions.md`, but this checkout keeps that context inside `config.json`) |
 | **Review Gate** | Local mirror of the linter toolchain so merges block even if AI reviewers are down | In-house workflow | `.github/workflows/review-gate.yml` | No | Aggregate check `Review Gate / all` |
 | **Vitest** | Unit / integration / RLS / business test runner | Open-source | `vitest ^4.0.18`; `vitest.config.ts` | No | Split by project: unit, integration, rls, business |
 | **Playwright** | E2E browser tests (+ axe a11y) | Open-source | `@playwright/test ^1.57`, `@axe-core/playwright`; `playwright.config.ts`; `e2e/` | No | Runs in GHA on every PR (per CLAUDE.md) |
-| **Knip** | Dead-code / unused-export detection | Open-source | `knip ^5.86`; `knip.json` | No | Runs in the CircleCI `weekly` workflow |
-| **Stryker** | Mutation testing on `src/lib/coachhelm/core/` | Open-source | `.circleci/config.yml` (`stryker-coachhelm` job) only | No | **Not a package.json dependency** — installed on demand in CircleCI (`npm install --no-save @stryker-mutator/*` + `npx stryker run`) |
+| **Knip** | Dead-code / unused-export detection | Open-source | `knip ^5.86`; `knip.json` | No | Run by hand |
+| **Stryker** | Mutation testing on `src/lib/coachhelm/core/` | Open-source | `config/mutation-gate.json` | No | **Not a package.json dependency** — run by hand (`npm install --no-save @stryker-mutator/*` + `npx stryker run`) |
 | **fast-check** | Property-based testing | Open-source | `fast-check ^4.8`; e.g. `src/lib/coachhelm/core/shot-analysis/__tests__/shot-level-sg.property.test.ts` | No | Best fit: SG calc, qualifier scoring, state machines |
 | **External linters** (gitleaks, semgrep, ast-grep, actionlint, yamllint, markdownlint, shellcheck, ruff/pylint, sqlfluff, hadolint, checkov) | Secret scan, static analysis, config/lint safety | Open-source CLIs | Review Gate + CodeRabbit config; `.gitleaks.toml`, `.coderabbitignore` | No | Not npm deps; run by the review toolchain |
 

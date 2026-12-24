@@ -1,13 +1,16 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { Printer } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PracticePlanSheet } from '../coachhelm/plan/sheet/PracticePlanSheet';
-import type { PlanSheetModel, SheetRow } from '../coachhelm/plan/sheet/plan-sheet-model';
+import type { PlanSheetModel, SheetRotation, SheetRow, SheetStation } from '../coachhelm/plan/sheet/plan-sheet-model';
 import { LETTER_CONTENT, pageCuts } from '../coachhelm/plan/page-cuts';
-import { mountPrintRoot, printNode } from '../coachhelm/plan/PrintPlan';
+import { mountPrintRoot, pdfFailedToast, printNode } from '../coachhelm/plan/PrintPlan';
+import { useChInApp } from '../../lib/in-app-files';
+import { useToast } from '../../ui/Toast';
 import { plural } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
@@ -24,6 +27,8 @@ import { PAPER } from './paper';
 export interface PrintDrill {
   name: string;
   line: string;
+  /** The block, and the station, it is run at: "Rotation, Green". */
+  where?: string;
   setup: string;
   goal: string;
   area?: string | null;
@@ -97,11 +102,28 @@ export function sheetNumbers(spans: readonly number[]): Array<{ first: number; n
   });
 }
 const hubLine = (plan: PlanSheetModel) => `${plan.team} · Team Hub › Documents › Practice plans`;
-const dateWord = (plan: PlanSheetModel) => `${plan.dayWord} ${plan.dayNum}${plan.monthWord ? ` ${plan.monthWord}` : ''}`;
+const dateWord = (plan: PlanSheetModel) => (plan.monthWord ? `${plan.dayWord}, ${plan.monthWord} ${plan.dayNum}` : `${plan.dayWord} ${plan.dayNum}`);
+
+/** The board's last line, from the plan's own minutes. A rotation the coach set by hand doesn't move one along, so its line sends players to the board. */
+export function turnLine(rot: Pick<SheetRotation, 'turns' | 'turnMin' | 'turnMins' | 'moveMin' | 'byHand'>): string {
+  const after = `${rot.moveMin ? `, ${plural(rot.moveMin, 'minute')} to move` : ''}. ${rot.byHand ? 'Follow the board.' : 'Move one station right on the horn.'}`;
+  // Turns that differ (Running late moved a rotation under way) are each named: one number would send players off early.
+  if (rot.turnMins && rot.turnMins.length > 1) return `Turns of ${rot.turnMins.slice(0, -1).join(', ')} and ${rot.turnMins.at(-1)} minutes${after}`;
+  const one = rot.turnMins?.length === 1 ? rot.turnMins[0]! : rot.turnMin;
+  const min = WORDS[one] ?? one;
+  if (rot.turns.length < 2) return `One ${typeof min === 'string' ? min.toLowerCase() : min} minute turn.`;
+  return `${min} minute turns${after}`;
+}
+
+/** A station's column: what is run there, large, then where and by whom. */
+const stationHead = (s: SheetStation) => {
+  const name = s.drill || s.note || s.place;
+  return { name, under: [s.place, s.note, s.coach && `Coach ${s.coach}`].filter((w) => w && w !== name).join(' · ') };
+};
 
 function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row: SheetRow; next: SheetRow | null; at: { n: number; of: number; qr: string | null }; draft: boolean }) {
   const rot = row.rotation!;
-  const turnMin = Math.round(row.mins / Math.max(1, rot.turns.length));
+  const heads = rot.rows.map(stationHead);
   return (
     <>
       <header className="ch-prt-board__h">
@@ -123,22 +145,23 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
         <thead>
           <tr>
             <td />
-            {rot.rows.map((s) => (
-              <th key={s.place} scope="col">
-                <b>{s.note || s.place}</b>
-                {s.note && <span>{s.place}</span>}
+            {/* By place in the grid: two stations can share a place, and an undated plan prints every turn as "—". */}
+            {heads.map((h, i) => (
+              <th key={i} scope="col">
+                <b>{h.name}</b>
+                {h.under && <span>{h.under}</span>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rot.turns.map((turn, i) => (
-            <tr key={turn}>
+            <tr key={i}>
               <th scope="row" className="ch-num">
                 {turn}
               </th>
-              {rot.rows.map((s) => (
-                <td key={s.place}>
+              {rot.rows.map((s, n) => (
+                <td key={n}>
                   {s.cells[i] ? (
                     <>
                       <small>Group</small> {s.cells[i]}
@@ -153,7 +176,7 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
         </tbody>
       </table>
       <Foot
-        left={`${WORDS[turnMin] ?? turnMin} minute turns. Move one station right on the horn.`}
+        left={turnLine(rot)}
         qr={null}
         page={next ? `Then ${next.title} at ${next.start}` : pageWord(at)}
       />
@@ -165,10 +188,10 @@ function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row:
 function stopsFor(plan: PlanSheetModel, letter: string) {
   return plan.rows.flatMap((r) => {
     if (r.rotation) {
-      return r.rotation.turns.flatMap((turn, i) => r.rotation!.rows.filter((s) => s.cells[i] === letter).map((s) => ({ id: `${r.id}-${turn}`, time: turn, place: s.place, what: s.note || r.title })));
+      return r.rotation.turns.flatMap((turn, i) => r.rotation!.rows.filter((s) => s.cells[i] === letter).map((s) => ({ id: `${r.id}-${i}`, time: turn, place: s.place, what: [s.drill, s.note].filter(Boolean).join(' · ') || r.title })));
     }
-    if (r.who !== 'all' && !r.who.some((w) => w.letter === letter)) return [];
-    return [{ id: r.id, time: r.start, place: r.title, what: r.detail }];
+    // A course block is every group's, whoever is paired so far: its row carries the holes.
+    return [{ id: r.id, time: r.start, place: r.title, what: [r.detail, r.drill].filter(Boolean).join(' · ') }];
   });
 }
 
@@ -179,7 +202,7 @@ function PocketCard({ plan, group, qr, draft }: { plan: PlanSheetModel; group: P
     <article className="ch-prt-card">
       <header>
         <span>
-          Group {group.letter} · {group.names.join(', ')}
+          {groupLabel(group.letter)} · {group.names.join(', ')}
         </span>
         <span className="ch-num">
           {draft ? 'Draft · ' : ''}
@@ -221,6 +244,7 @@ function DrillsPage({ plan, drills, at, draft }: { plan: PlanSheetModel; drills:
           return (
             <article key={d.name}>
               <h3>{d.name}</h3>
+              {d.where && <small>{d.where}</small>}
               <small className="ch-num">{d.line}</small>
               {kind !== 'none' && <DrillDiagram kind={kind} />}
               {d.setup && <p>{d.setup}</p>}
@@ -280,6 +304,7 @@ function buildPages(plan: PlanSheetModel, drills: PrintDrill[], parts: Parts, dr
                 {drills.map((d) => (
                   <li key={d.name}>
                     <b>{d.name}</b>
+                    {d.where && <span>{d.where}</span>}
                     <span className="ch-num">{d.line}</span>
                     {d.levels && <span className="ch-num">{d.levels}</span>}
                   </li>
@@ -442,6 +467,8 @@ export function printSource(input: { draft: boolean; edited: boolean; printingEd
 /** Print studio (N-00 4.14): pick the pieces, see them as paper, print. Save as PDF is the print dialog's. */
 export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draft: draftOnly = false, drillsUnread = false, startWith, edits = null, publishedLine = null }: { /** A preview's switches, in place of taps. */ startWith?: Partial<Record<PartKey, boolean>>; plan: PlanSheetModel; drills: PrintDrill[]; planHref: string; draft?: boolean; /** The drills read failed: the appendix and the coach copy's drill list are missing, which is not the same as a plan with no drills. */ drillsUnread?: boolean; /** A published plan's unpublished edits, which the coach may print instead (as Draft). */ edits?: { plan: PlanSheetModel; drills: PrintDrill[] } | null; /** R19's "Published by Coach Lin, Tue, Dec 1, 4:12 PM". */ publishedLine?: string | null }) {
   const phone = useChPhone();
+  const inApp = useChInApp();
+  const toast = useToast();
   const router = useRouter();
   const [which, setWhich] = useState<'live' | 'edits'>('live');
   const printingEdits = !!edits && which === 'edits';
@@ -461,7 +488,12 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
   const onSpan = useCallback((key: string, sheets: number) => setSpans((prev) => (prev[key] === sheets ? prev : { ...prev, [key]: sheets })), []);
   const numbers = useMemo(() => sheetNumbers(pages.map((p) => spans[p.key] ?? 1)), [pages, spans]);
   const counted = pages.map((p) => ({ part: p.part, sheets: spans[p.key] ?? 1 }));
-  const print = () => void printNode(<PrintPages pages={pages} qr={qr} numbers={numbers} />);
+  // In the app (no print there) the picked sheets go to the share sheet as one PDF, a page per sheet; if nothing came of it, the coach is told.
+  const pdfJob = { name: `${plan.title.replace(/[^\w ]+/g, '').trim() || 'Practice plan'}.pdf`, title: plan.title, keepWhole: KEEP_WHOLE, sheets: '.ch-prt-page' };
+  const print = async () => {
+    const ok = await printNode(<PrintPages pages={pages} qr={qr} numbers={numbers} />, pdfJob);
+    if (ok === false) toast(pdfFailedToast(true));
+  };
   // The browser's own Print (Cmd+P, the menu) prints the picked sheets too, not the studio's controls (GAP-R-16): on
   // `beforeprint` the same print root the Print button uses goes on the page, and it comes off on `afterprint`. The
   // Print button's root is already there when its own `window.print()` fires `beforeprint`, so it is left alone.
@@ -492,12 +524,12 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
   const spilled = counted.filter((p) => p.sheets > 1).map((p) => p.part).filter((part, i, all) => all.indexOf(part) === i);
   return (
     <main className={'ch-page ch-prc ch-prt' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
-      {phone && <PhoneTop title="Print" back={{ label: 'Plan', onBack: () => router.push(planHref) }} action={pages.length > 0 ? <PhoneIconAction data-ctl="CTL-P017-060" icon={Printer} label="Print" onClick={print} /> : undefined} />}
+      {phone && <PhoneTop title="Print" back={{ label: 'Plan', onBack: () => router.push(planHref) }} action={pages.length > 0 ? <PhoneIconAction data-ctl="CTL-P017-060" icon={Printer} label="Print" onClick={() => void print()} /> : undefined} />}
       <header className="ch-prc-h">
         <LargeTitle id="ch-prc-title">Print</LargeTitle>
         {!phone && (
           <div className="ch-prc-h__a">
-            <Button data-ctl="CTL-P017-061" variant="primary" disabled={pages.length === 0} onClick={print}>
+            <Button data-ctl="CTL-P017-061" variant="primary" disabled={pages.length === 0} onClick={() => void print()}>
               Print
             </Button>
           </div>
@@ -549,7 +581,7 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
             {appendix > 2 && <span>The drills appendix alone is {appendix} sheets.</span>}
             {draft && <span>Every sheet says Draft.</span>}
           </p>
-          <p className="ch-prt-note">Choose Save as PDF in the print dialog to keep a copy.</p>
+          <p className="ch-prt-note">{inApp ? 'Print makes a PDF of these sheets for the share sheet, where you can print it or save it to Files.' : 'Choose Save as PDF in the print dialog to keep a copy.'}</p>
         </aside>
         <div className="ch-prt-pages">
           {pages.length === 0 ? (

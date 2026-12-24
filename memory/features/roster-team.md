@@ -154,5 +154,5 @@ The profile shows real fields only; no captain, major, birthday, home course or 
 `data-ch-crh="on"` on the Clubhouse root and the screen roots, and leaves practice
 rounds out of the lane's averages. With it off, today's screens render unchanged.
 It has no migration. Screens: `src/clubhouse/screens/roster/RosterPhoneCrh.tsx`,
-`src/clubhouse/screens/classes/ClassesCrh.tsx`,
-`src/clubhouse/screens/home/HomeDeskCrh.tsx`.
+`src/clubhouse/screens/classes/ClassesCrh.tsx`. Home had a third, `HomeDeskCrh`,
+until the RD-002 Tile board replaced it; the board has no flag variant.

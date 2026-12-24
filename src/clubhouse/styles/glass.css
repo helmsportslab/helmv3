@@ -1,5 +1,5 @@
 /* Glass overlays (top bar package, docs/clubhouse/top-bar SPEC 3-5): the desktop search (part C) and the desktop Bell
-   (part D). Desktop only: the phone keeps its sheets and stays flat. Every rule is scoped to a class only these overlays
+   (part D). The glass is the desktop's: on a phone the search is a flat full sheet (SET-C32, `.ch-gl-sheet`). Every rule is scoped to a class only these overlays
    draw (.ch-gl-*). */
 
 /* C0, the blur layer. While a glass panel is open the app behind it (.ch-app, never the dialog, which sits in the top
@@ -326,14 +326,9 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   font: var(--ch-type-footnote);
 }
 
-/* A slow source: the rows found so far stay, the waiting group shows a small spinner and two skeleton rows. */
+/* A slow source: the rows found so far stay, the waiting group shows the one spinner and two skeleton rows. */
 .ch-gl-busy {
-  width: 12px;
-  height: 12px;
-  border: 1.6px solid var(--ch-skel-base);
-  border-top-color: var(--ch-gl-ink-3);
-  border-radius: var(--ch-radius-full);
-  animation: ch-spinner-turn var(--ch-gl-spin);
+  color: var(--ch-gl-ink-3);
 }
 .ch-gl-skrow {
   display: flex;
@@ -383,6 +378,84 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 }
 .ch-gl-foot > .ch-gl-sp {
   flex: 1;
+}
+
+/* On a touch screen: Cancel in the esc cap's place, a hold's press fill, and no result lit before anything is typed. */
+.ch-gl-cancel {
+  flex: none;
+  align-self: stretch;
+  min-width: 44px;
+  margin-right: calc(-1 * var(--ch-space-2));
+  padding: 0 var(--ch-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ch-gl-green);
+  font: var(--ch-type-callout);
+}
+html[data-fw-theme='dark'] .ch-gl-cancel {
+  color: var(--ch-gl-ink);
+}
+.ch-gl-cmd[data-unlit] :is(.ch-gl-row, .ch-gl-hit)[data-selected='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.ch-gl-cmd[data-unlit] .ch-gl-tile[data-selected='true'] {
+  background: var(--ch-gl-fill-2);
+  box-shadow: var(--ch-gl-edge);
+}
+.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
+  background: var(--ch-gl-sel);
+}
+@media (hover: hover) {
+  .ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit):active {
+    background: var(--ch-gl-sel);
+  }
+}
+
+/* The phone's search (SET-C32): the shared sheet at full height, so what is found never moves the field, on the sheet's
+   own solid ground. The keyboard rules (controls.css) still shorten it: they set the same --ch-modal-max-h. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-root .ch-modal.ch-gl-sheet {
+    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
+  }
+  .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
+    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
+    height: var(--ch-modal-max-h);
+    color: var(--ch-gl-ink);
+  }
+  body.keyboard-open .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
+    --ch-modal-max-h: calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top, 0px) - var(--ch-space-2));
+  }
+  .ch-root .ch-modal.ch-gl-sheet .ch-modal__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ch-gl-sheet .ch-gl-cmd {
+    flex: 1;
+    min-height: 0;
+  }
+  .ch-gl-sheet .ch-gl-tiles [cmdk-group-items] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The best match and its two ways on: the name on its own line, the buttons side by side under it. */
+  .ch-gl-sheet .ch-gl-hit {
+    flex-wrap: wrap;
+  }
+  .ch-gl-sheet .ch-gl-acts {
+    flex: 1 0 100%;
+    flex-direction: row;
+    gap: var(--ch-space-2);
+  }
+  .ch-gl-sheet .ch-gl-act {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    height: 44px;
+  }
 }
 
 /* D, the glass Bell. A layer over the window: the scrim (its click closes), a glass copy of the Bell that stays sharp
@@ -515,4 +588,21 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 }
 .ch-gl-bell .ch-bs .ch-gl-bhead .ch-bb__link {
   white-space: nowrap;
+}
+
+/* Increase Contrast (continuity pass, 2026-12-16): the glass overlays take the bars' contrast material. The shared
+   contrast block (tokens.css) already drops every blur (--ch-glass-filter) and makes --ch-glass-bg opaque, but these
+   panels read their own fills (80% and 55%), which with the blur gone let the page show through behind their text. Here
+   they go opaque and their edges take the contrast hairline and strong border, each from an existing token (both themes,
+   as the tokens they read change with the theme). */
+@media (prefers-contrast: more) {
+  [data-ui='clubhouse'],
+  html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+    --ch-gl-fill: var(--ch-bg-page);
+    --ch-gl-fill-2: var(--ch-card-bg);
+    --ch-gl-hair: var(--ch-border-hairline);
+    --ch-gl-rim: var(--ch-border-strong);
+    --ch-gl-inner: transparent;
+    --ch-gl-ink-3: var(--ch-gl-ink-2);
+  }
 }

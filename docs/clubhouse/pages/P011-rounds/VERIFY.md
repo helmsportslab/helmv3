@@ -205,7 +205,7 @@ Result:       built to the approved spec and seen at 390; 430px is not recorded 
 | Round entry: Save for later and Discard fail | CH-11010, CH-11006, CH-11011 | `round-entry-wiring.test`, `round-entry-continue.test` | one toast with Retry (never the engine's own toast too); Retry saves with the round as it is now and never twice (111404); a failed Discard stays in its question with the reason |
 | Round entry: reload | CH-11902 | `round-entry-wiring.test`, `round-entry-continue.test` | a save refused for a round changed elsewhere is the Reload toast and banner, with no Retry |
 | Round entry: a closed qualifier | CH-11516, CH-11517, CH-11012, CH-11906, CH-11011 | `round-entry-wiring.test`, `round-entry-continue.test` | Submit opens Save as practice with the server's sentence (never CH-11005); a failed change stays on the sheet; Discard asks first and its failure is a toast with Retry |
-| Round entry: submit | CH-11005, CH-11603, CH-11905, CH-11909, 110902 | `round-entry-routes.test` (a fake session), the engines | posted ticks the haptic once and opens the review after 2.5 s; a submit that could not reach the server says it is saved on this device and opens Rounds; slow after 15 s says so |
+| Round entry: submit | CH-11005, CH-11603, CH-11905, CH-11909, 110902 | `round-entry-routes.test` (a fake session), the engines | posted ticks the haptic once and opens the review after 2.5 s; a submit that could not reach the server stays on the round and says it is saved on this device; slow after 15 s says so |
 | Round entry: skeleton | CH-11407 | tests (the loading switch, the skeleton before the day and the qualifiers are read) | a page-shaped skeleton in the shell; Fairway's with the flag off |
 | Round entry routes, flag on and off | 110114 | `round-entry-routes.test` | flag on: Clubhouse's screens (player); flag off and a coach: Fairway's client and the legacy message, as before |
 | The rebuilt list and the library's links | 110105, 110109 | `round-entry-routes.test`, `rounds.test` | New round, Start a round and Continue are drawn for a player and never for a coach; `/rounds/recover` is rebuilt (F-02) and not linked from the Library |
@@ -489,6 +489,12 @@ before, after, baseline or evidence.
 | `P011__rounds__player__1440x932__default__before__c882964.png` | before | c882964 | rounds (player), 1440x932px, default; /clubhouse-preview/rounds |
 | `P011__rounds__player__402__default__after__8c9eb23.png` | after | 8c9eb23 | rounds (player), 402px, default; /clubhouse-preview/rounds |
 | `P011__rounds__player__402__default__before__c882964.png` | before | c882964 | rounds (player), 402px, default; /clubhouse-preview/rounds |
+| `P011__team-rounds__coach__1440__live__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, live |
+| `P011__team-rounds__coach__1440__loaded__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, loaded |
+| `P011__team-rounds__coach__1440__player__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, player |
+| `P011__team-rounds__coach__390__live__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, live |
+| `P011__team-rounds__coach__390__loaded__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, loaded |
+| `P011__team-rounds__coach__390__player__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, player |
 
 ## 2026-10-02 — Narrow setup layout and course selection
 

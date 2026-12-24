@@ -2,7 +2,7 @@
 # Archive, export and upload to TestFlight. Human-gated by design.
 #   helm-ios release --dry-run     checks every precondition, builds nothing, uploads nothing
 #   HELM_CONFIRM_RELEASE=yes helm-ios release
-# Agents must not set HELM_CONFIRM_RELEASE. The Claude hook blocks it, and AGENTS.md forbids shipping unasked.
+# An agent sets HELM_CONFIRM_RELEASE only for a TestFlight build Nick asked for in that conversation.
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 

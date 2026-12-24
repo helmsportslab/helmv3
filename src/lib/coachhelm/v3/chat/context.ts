@@ -23,6 +23,7 @@
 
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 
 type Sb = SupabaseClient<Database>;
@@ -36,12 +37,25 @@ export interface RosterPlayer {
   graduation_year: number | null;
 }
 
+/** A roster player whose rounds a coach's Ask does not read: they said no to CoachHelm's AI, or (`unread`) their choice could not be checked. */
+export interface AiLeftOutPlayer {
+  id: string;
+  name: string;
+  unread?: true;
+}
+
+/** Why one player's figures are not in an answer, as the model is told it and may repeat it. */
+export const leftOutWords = (name: string, unread?: boolean): string =>
+  unread
+    ? `${name}’s choice about CoachHelm’s AI couldn’t be checked, so their rounds aren’t read here. Their figures are on their own page.`
+    : `${name} has said no to CoachHelm’s AI, so their rounds aren’t read here. Their figures are on their own page.`;
+
 export interface CoachChatContext {
   coach_id: string;
   user_id: string;
   team_id: string;
   team_name: string;
-  /** IANA zone from `golf_teams.timezone` (NOT NULL in the schema). */
+  /** The team's IANA zone, as Settings saves it (Eastern when none is saved or it didn't load). */
   timezone: string;
   /**
    * `golf_teams.gender` ('mens' or 'womens'): it decides which baseline the team's strokes gained is measured against.
@@ -60,6 +74,11 @@ export interface CoachChatContext {
    * existing caller (which never looks at it) is unchanged.
    */
   roster_failed?: boolean;
+  /**
+   * Who is left out of the figures the model is sent (`ai-left-out.ts`). They stay on `roster`, which is who is on the team. Set
+   * by the stream route; absent on a context built elsewhere, which reads everyone.
+   */
+  ai_left_out?: readonly AiLeftOutPlayer[];
 }
 
 /** Raised when the caller is not a coach, or has no resolvable active team. */
@@ -105,9 +124,10 @@ export async function resolveCoachChatContext(
   const teamId = await resolveCoachTeamIdWithCookie(sb, coach.organization_id, coach.id);
   if (!teamId) throw new CoachContextError('No active team for this coach', 404);
 
-  // The team row and the roster only need the team id, so they are read together (a missing team still answers 404; the roster read is then discarded).
-  const [{ data: team }, { roster, failed }] = await Promise.all([
-    sb.from('golf_teams').select('id, name, timezone, gender').eq('id', teamId).maybeSingle(),
+  // The team row, its clock and the roster only need the team id, so they are read together (a missing team still answers 404; the roster read is then discarded).
+  const [{ data: team }, zone, { roster, failed }] = await Promise.all([
+    sb.from('golf_teams').select('id, name, gender').eq('id', teamId).maybeSingle(),
+    readTeamZone(sb, teamId),
     loadActiveRosterResult(sb, teamId),
   ]);
   if (!team) throw new CoachContextError('Active team not found', 404);
@@ -117,7 +137,7 @@ export async function resolveCoachChatContext(
     user_id: user.id,
     team_id: team.id,
     team_name: team.name,
-    timezone: team.timezone,
+    timezone: zone.timeZone,
     gender: team.gender ?? null,
     roster,
     ...(failed ? { roster_failed: true } : {}),
@@ -202,9 +222,19 @@ export async function loadActiveRosterResult(
 export function requireRosterPlayer(ctx: CoachChatContext, playerId: string): RosterPlayer {
   const found = ctx.roster.find((p) => p.id === playerId);
   if (!found) {
+    // A figure read runs on a roster without them (`ai-left-out.ts`): they are on the team, so "not on your roster" would be untrue.
+    const left = ctx.ai_left_out?.find((p) => p.id === playerId);
+    if (left) throw new CoachContextError(leftOutWords(left.name, left.unread), 403);
     throw new CoachContextError('That player is not on your active roster', 403);
   }
   return found;
+}
+
+/** The roster player whose rounds a card is about to read; refused with the plain reason when they are left out. A task keeps the whole roster, so it asks here. */
+export function requireReadablePlayer(ctx: CoachChatContext, playerId: string): RosterPlayer {
+  const left = ctx.ai_left_out?.find((p) => p.id === playerId);
+  if (left) throw new CoachContextError(leftOutWords(left.name, left.unread), 403);
+  return requireRosterPlayer(ctx, playerId);
 }
 
 /**

@@ -17,9 +17,11 @@ export type CardPhase =
   | 'cancelled'
   | 'superseded'
   | 'failed'
+  /** The write may have landed and nobody could look: neither saved nor withdrawn. */
+  | 'unclear'
   | 'expired';
 
-export const CARD_PHASES: readonly CardPhase[] = ['proposed', 'confirming', 'held', 'undoing', 'committing', 'saved', 'partial', 'undone', 'cancelled', 'superseded', 'failed', 'expired'];
+export const CARD_PHASES: readonly CardPhase[] = ['proposed', 'confirming', 'held', 'undoing', 'committing', 'saved', 'partial', 'undone', 'cancelled', 'superseded', 'failed', 'unclear', 'expired'];
 
 export type CardDensity = 'full' | 'compact';
 

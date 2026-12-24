@@ -115,9 +115,51 @@ describe('compileComposition', () => {
     expect(ValidatedComposition.safeParse(r.composition).success).toBe(true);
   });
 
-  it('refuses a figure in the title or lede', () => {
-    expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Down 4 strokes' }), reads, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
-    expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { lede: 'She shot 71.' }), reads, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
+  // Changed on purpose, 21 Dec 2026: a typed figure used to refuse the whole visual (7 of the 14 refusals in production since 15 Nov), and the
+  // coach waited for a second try. What it protected is unchanged: no number the model typed is ever drawn.
+  const wordsOf = (title: string, lede?: string, from: ReadonlyMap<string, ToolEnvelope> = reads) => {
+    const r = compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title, ...(lede ? { lede } : {}) }), from, NOW);
+    if (!r.ok) throw new Error(r.message);
+    return { title: r.composition.title, lede: r.composition.lede, adjusted: r.adjusted };
+  };
+
+  it('never draws a figure typed in the title or lede: it is taken out, the chart is drawn and the model is told', () => {
+    expect(wordsOf('Down 4 strokes')).toEqual({ title: 'What the reads show', lede: null, adjusted: [expect.stringMatching(/the title held a number and now reads "What the reads show"/)] });
+    expect(wordsOf('Scoring by round', 'She shot 71.')).toEqual({ title: 'Scoring by round', lede: null, adjusted: [expect.stringMatching(/line under the title held a number and was left out/)] });
+    // The titles production refused: the window goes, the rest stands.
+    expect(wordsOf('Team putting, last 10 rounds').title).toBe('Team putting');
+    expect(wordsOf('Strokes gained by player', 'Last 10 rounds, against the Tour benchmark').lede).toBe('Against the Tour benchmark');
+    expect(wordsOf('Maya Chen over her last 5 rounds').title).toBe('Maya Chen');
+    // A clause is kept or dropped whole, so a limit is never cut out of a claim.
+    expect(wordsOf('Maya is worst from 175 yards').title).toBe('What the reads show');
+    expect(wordsOf('Maya Chen: strokes gained and proximity inside 150 yards').title).toBe('Maya Chen');
+    for (const typed of ['1,200 putts', 'Rank #1 of 9', '3–5 feet makes', '71 72 73', 'Up 0.4: 12% better']) expect(JSON.stringify(wordsOf(typed, typed)), typed).not.toMatch(/title":"[^"]*\d|lede":"[^"]*\d/);
+  });
+
+  it('lets a title state the limit the reads were made with, written beside its unit, and nothing else numeric', () => {
+    const banded = new Map(reads);
+    banded.set('e5', env({ summary: 'Maya: strokes to finish, last 10 rounds.', detail: { kind: 'distance_report', rounds: 10, report: { rows: [{ band: '>125–150', from_yards: 125, to_yards: 150 }] } } }));
+    const ok = compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Scoring inside 150 yards over the last 10 rounds' }), banded, NOW);
+    expect(ok).toMatchObject({ ok: true, adjusted: [], composition: { title: 'Scoring inside 150 yards over the last 10 rounds' } });
+    // Not a limit of any read: still a figure the model typed.
+    expect(wordsOf('Scoring inside 175 yards', undefined, banded).title).toBe('What the reads show');
+    // A bound number that is not beside its unit goes too: "150" alone could be a score.
+    expect(wordsOf('Maya shot 150', undefined, banded).title).toBe('What the reads show');
+    // And with no read that carries the limit, the old rule stands.
+    expect(wordsOf('Scoring inside 150 yards').title).toBe('What the reads show');
+  });
+
+  it('rewords a title that promises strokes gained when that block could not be drawn', () => {
+    const noSg = new Map<string, ToolEnvelope>([['e1', trendRead], ['e2', env({ measurements: [] })]]);
+    const r = compileComposition(spec([{ type: 'trend', ref: 'e1' }, { type: 'split', refs: ['e2'] }], { title: 'Scoring and strokes gained', lede: 'Where the strokes gained went.' }), noSg, NOW);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.composition.title).toBe('What the reads show');
+    expect(r.composition.lede).toBeNull();
+    expect(r.dropped.join(' ')).toMatch(/title reworded/);
+    // The same title stands when the block was drawn.
+    const drawn = compileComposition(spec([{ type: 'split', refs: ['e2'] }], { title: 'Where the strokes gained went' }), reads, NOW);
+    expect(drawn.ok && drawn.composition.title).toBe('Where the strokes gained went');
   });
 
   it('drops blocks it cannot draw honestly and says why', () => {
@@ -146,6 +188,18 @@ describe('compileComposition', () => {
   it('refuses when nothing but notes is left', () => {
     const r = compileComposition(spec([{ type: 'note', kind: 'hypothesis', text: 'Maybe fatigue.' }, { type: 'trend', ref: 'e9' }]), reads, NOW);
     expect(r).toMatchObject({ ok: false, reason: 'nothing_to_draw' });
+  });
+
+  it('lights a band by its name however it is cased: the read says "over 40 feet", its bar "Over 40 feet"', () => {
+    const at = '2026-09-26';
+    const bands = series('three_putt_rate', [], { unit: 'percent', sample_unit: 'holes', points: [{ at, value: 6, bucket: '10 to 20 feet', sample_size: 318 }, { at, value: 41, bucket: 'Over 40 feet', sample_size: 32 }] });
+    const lit = (highlight: string) => {
+      const r = compileComposition(spec([{ type: 'bars', ref: 'e1', highlight }]), new Map([['e1', env({ series: [bands] })]]), NOW);
+      const b = r.ok ? r.composition.blocks[0] : null;
+      return b?.type === 'bands' ? b.highlight : 'no bands';
+    };
+    expect(lit('over 40 feet')).toBe('Over 40 feet');
+    expect(lit('60 feet')).toBeNull();
   });
 
   it('never orders best-first without a direction, and ignores a highlight that is not in the data', () => {

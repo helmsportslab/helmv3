@@ -52,6 +52,10 @@ vi.mock('@/lib/golf/conversation-audience', () => ({
 vi.mock('@/lib/notifications/golf-message-fanout', () => ({
   notifyGolfMessageRecipients: vi.fn(async () => {}),
 }));
+// App Store 1.2: a new one-to-one is refused between a blocked pair. The check is
+// `golf_blocked_between` through the service role; by default nobody is blocked.
+const blockRpc = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ data: false as boolean | null, error: null as { code?: string; message: string } | null })));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc: blockRpc }) }));
 
 interface Call {
   table: string;
@@ -90,7 +94,10 @@ function makeHarness() {
 
 describe('createConversation — golf DM', () => {
   beforeEach(() => vi.resetModules());
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    blockRpc.mockImplementation(async () => ({ data: false, error: null }));
+  });
 
   it('inserts the conversation WITHOUT a RETURNING clause, supplying its own id', async () => {
     const { calls, client } = makeHarness();
@@ -145,5 +152,43 @@ describe('createConversation — golf DM', () => {
     );
     expect(participantInserts).toHaveLength(1);
     expect(participantInserts[0]?.rows?.[0]).toMatchObject({ user_id: USER });
+  });
+});
+
+describe('createConversation — golf DM between a blocked pair (App Store 1.2)', () => {
+  beforeEach(() => vi.resetModules());
+  afterEach(() => {
+    vi.clearAllMocks();
+    blockRpc.mockImplementation(async () => ({ data: false, error: null }));
+  });
+
+  it('refuses when either has blocked the other, and writes nothing', async () => {
+    blockRpc.mockImplementation(async () => ({ data: true, error: null }));
+    const { calls, client } = makeHarness();
+    vi.doMock('@/lib/supabase/server', () => ({ createClient: async () => client }));
+    const { createConversation } = await import('@/app/actions/messages');
+    const res = await createConversation({ participantUserIds: [OTHER], sport: 'golf', teamId: TEAM });
+    expect(res).toMatchObject({ error: 'Couldn’t start the conversation.' });
+    expect(blockRpc).toHaveBeenCalledWith('golf_blocked_between', { p_a: USER, p_b: OTHER });
+    expect(calls.filter((c) => c.op === 'insert')).toEqual([]);
+  });
+
+  it('fails closed when the check errors once the table exists', async () => {
+    blockRpc.mockImplementation(async () => ({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } }));
+    const { calls, client } = makeHarness();
+    vi.doMock('@/lib/supabase/server', () => ({ createClient: async () => client }));
+    const { createConversation } = await import('@/app/actions/messages');
+    const res = await createConversation({ participantUserIds: [OTHER], sport: 'golf', teamId: TEAM });
+    expect(res).toMatchObject({ error: 'Couldn’t start the conversation. Try again.' });
+    expect(calls.filter((c) => c.op === 'insert')).toEqual([]);
+  });
+
+  it('goes ahead while the migration is not applied (the function does not exist)', async () => {
+    blockRpc.mockImplementation(async () => ({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.golf_blocked_between' } }));
+    const { calls, client } = makeHarness();
+    vi.doMock('@/lib/supabase/server', () => ({ createClient: async () => client }));
+    const { createConversation } = await import('@/app/actions/messages');
+    await createConversation({ participantUserIds: [OTHER], sport: 'golf', teamId: TEAM });
+    expect(calls.some((c) => c.table === 'golf_conversations' && c.op === 'insert')).toBe(true);
   });
 });

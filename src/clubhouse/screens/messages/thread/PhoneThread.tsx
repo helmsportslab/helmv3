@@ -21,17 +21,20 @@ import { GroupMark, convAvatarId, convAvatarName, convYear } from '../shared/con
 import { Avatar } from '../../../ui/Avatar';
 import { ThreadClassSub } from '../ThreadClassSub';
 import { personOf } from '../person-of';
-import { Info, Reply, Copy, Pencil, Trash2 } from 'lucide-react';
+import { Info, Reply, Copy, Pencil, Trash2, Flag, Ban, ShieldMinus } from 'lucide-react';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
+import { useThreadHistory } from './use-thread-history';
+import { useUnreadLine } from './use-unread-line';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
 import { Composer } from './Composer';
 import { TypingRows } from './TypingRows';
 import { useThreadLayers } from './use-thread-layers';
-import { HoldLift } from '../hold-lift';
+import { HoldLift, useLiftPick } from '../hold-lift';
 import { HoldReactKeys } from '../overlays/HoldKeys';
 import { PollSheetRows, SheetRow, SeenSheetRow } from '../overlays/sheet-rows';
 import { DeleteMessageModal } from '../overlays/message-modals';
+import { useSafetySheets } from '../overlays/safety-sheets';
 
 /**
  * A conversation on the phone: the pushed screen, and the thread inside it. The screen's content renders a frame after
@@ -124,27 +127,29 @@ function PhoneThreadContent({
     if (replyToId && !acting) composerRef.current?.querySelector("textarea")?.focus();
   }, [replyToId, acting]);
   const [editing, setEditing] = useState<ChMsg | null>(null);
-  // Redesign: a pick runs the dismiss first, then what was picked (07 M-MSG-11).
-  const [holdClose, setHoldClose] = useState(0);
-  const holdAfter = useRef<(() => void) | null>(null);
+  // A pick runs on the tap and the lift fades over it (MSG-C26).
+  const lift = useLiftPick(() => setActing(null));
   const pickHold = (then: () => void) => {
-    holdAfter.current = then;
-    setHoldClose((n) => n + 1);
+    if (acting) lift.pick(acting.id, then);
   };
   const [deleting, setDeleting] = useState<ChMsg | null>(null);
+  // App Store 1.2: Report, Block and a coach's Remove message on someone else's message.
+  const safetySheets = useSafetySheets(api);
   const scroller = useRef<HTMLDivElement | null>(null);
-  const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone), [api.msgs, api.now, api.timeZone]);
+  const newId = useUnreadLine(conv, api.msgs);
+  const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone, newId), [api.msgs, api.now, api.timeZone, newId]);
   // The thread follows its end only while the reader is there (audit T25); see useThreadAnchor. A search hit holds it
   // (useFocusMessage) until the thread has come to the message and its mark has faded.
   const focusing = !!api.focusMessageId || (!!api.foundMessageId && api.msgs.some((m) => m.id === api.foundMessageId));
-  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: api.msgs.length, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing });
+  const history = useThreadHistory(scroller, api, conv.id);
+  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, newId, paused: focusing });
   const reducedMotion = useChReducedMotion();
-  useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
+  useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading || history.seeking, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
   useThreadDragTimes(scroller, true, threadReduced);
-  useThreadMakeRoom(scroller, api.msgs.length, true, threadReduced);
+  useThreadMakeRoom(scroller, history.count, true, threadReduced);
   const jumpToEnd = useSpringToEnd(scroller, anchor.toEnd, threadReduced);
   useFaceFlight(true, threadReduced);
-  useSendStamps(scroller, api.msgs.length, true);
+  useSendStamps(scroller, history.count, true);
   // MSG-201/203/307: the scroller runs under the bar and the composer, and both ride the keyboard.
   useThreadLayers(scroller, { kind: 'phone', convId: conv.id, reduced: threadReduced });
   const sub = conv.group ? `${conv.memberCount} members` : conv.subtitle;
@@ -188,7 +193,6 @@ function PhoneThreadContent({
           scroller={scroller}
           className="ch-msp-scroll ch-ms-scroll"
           items={items}
-          onStarter={(text) => setSeed({ text, nonce: Date.now() })}
           renderBubble={(it) => (
           <Bubble
             key={it.key}
@@ -201,7 +205,7 @@ function PhoneThreadContent({
             setPicking={() => {}}
             onEdit={() => setEditing(it.m)}
             onDelete={() => setDeleting(it.m)}
-            onActions={it.m.deleted ? undefined : () => (notePollHold(), setActing(it.m))}
+            onActions={it.m.deleted || it.m.covered ? undefined : () => (notePollHold(), setActing(it.m))}
             onReply={() => reply(it.m)}
             carrier={it.m.id === carrierId}
             onSeenBy={conv.group ? (m) => seenList.open(m, null) : undefined}
@@ -238,29 +242,33 @@ function PhoneThreadContent({
           key={acting.id}
           messageId={acting.id}
           mine={acting.mine}
-          closeSignal={holdClose}
-          onReopen={() => {
-            holdAfter.current = null;
-          }}
-          onClosed={() => {
-            const then = holdAfter.current;
-            holdAfter.current = null;
-            setActing(null);
-            then?.();
-          }}
+          closeSignal={lift.closeSignal}
+          onClosed={lift.onClosed}
           bar={<HoldReactKeys reacts={api.reactions.get(acting.id) ?? []} onPick={(key, on) => pickHold(() => api.react(acting.id, key, on))} />}
         >
           {acting.poll && <PollSheetRows hold id={acting.id} done={() => pickHold(() => undefined)} />}
-          <SheetRow data-ctl="CTL-P007-134" hold icon={Reply} label="Reply" disabled={replySending} onClick={() => pickHold(() => reply(acting))} />
+          <SheetRow data-ctl="CTL-P007-134" hold icon={Reply} label="Reply" disabled={replySending} onClick={() => pickHold(() => {
+            reply(acting);
+            composerRef.current?.querySelector("textarea")?.focus();
+          })} />
           {conv.group && !acting.mine && <SeenSheetRow hold api={api} m={acting} open={() => pickHold(() => seenList.open(acting, null))} />}
           {acting.text && <SheetRow data-ctl="CTL-P007-135" hold icon={Copy} label={acting.poll ? "Copy poll" : "Copy"} onClick={() => pickHold(() => void copy(acting))} />}
           {acting.mine && acting.text && !acting.poll && <SheetRow data-ctl="CTL-P007-136" hold icon={Pencil} label="Edit" onClick={() => pickHold(() => setEditing(acting))} />}
           {conv.group && acting.mine && <HoldSeenRow api={api} m={acting} onOpen={() => pickHold(() => seenList.open(acting, null))} />}
           {acting.mine && <hr />}
           {acting.mine && <SheetRow data-ctl="CTL-P007-137" hold icon={Trash2} label="Delete" danger onClick={() => pickHold(() => setDeleting(acting))} />}
+          {safetySheets.offers(acting) && <hr />}
+          {safetySheets.offers(acting) && <SheetRow data-ctl="CTL-P007-162" hold icon={Flag} label="Report…" danger onClick={() => pickHold(() => safetySheets.openReport(acting))} />}
+          {safetySheets.offers(acting) && !api.safety?.isBlocked(acting.senderId) && (
+            <SheetRow data-ctl="CTL-P007-163" hold icon={Ban} label={`Block ${safetySheets.senderFirst(acting)}`} danger onClick={() => pickHold(() => safetySheets.openBlock(acting.senderId))} />
+          )}
+          {safetySheets.offers(acting) && safetySheets.canRemove && (
+            <SheetRow data-ctl="CTL-P007-164" hold icon={ShieldMinus} label="Remove message" danger onClick={() => pickHold(() => safetySheets.openRemove(acting))} />
+          )}
         </HoldLift>
       )}
       <DeleteMessageModal api={api} message={deleting} onClose={() => setDeleting(null)} />
+      {safetySheets.render()}
       {seenList.render(api, true)}
     </PollThreadContext.Provider>
   );

@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn(), acceptFocusArea: vi.fn(), declineFocusArea: vi.fn() }));
 
 import { PREVIEW_PLAYER_SHS, PREVIEW_PLAYER_SHS_SELF } from '../../../preview/fixtures-stats-redesign';
+import { pressScaleOptIn } from '../../../lib/press';
 import { SummaryCard } from '../SummaryCard';
 import { StatsPlayer } from '../StatsPlayer';
 import { asDesktop, asPhone, browserBack, card, detailShown, painted, resetAddress, showPlayer, tree } from './_shs-harness';
@@ -80,10 +81,13 @@ describe('SummaryCard', () => {
     expect(document.querySelector('.ch-shs-dlink')).toBeNull();
   });
 
-  it('a press deepens the surface and never scales the card (owner: presses never scale; CH-1606)', () => {
+  // CH-1606 as changed by the owner on 2026-12-16 ("Alright let's get all the premium shit in there"): a full-width card
+  // that opens something scales to 0.98 under the finger, through the shared press; rows, tabs and links still never scale.
+  it('a press deepens the surface and scales the card to 0.98 (owner 2026-12-16; CH-1606)', () => {
     one();
     const section = document.querySelector<HTMLElement>('[data-ch="stats-card"]')!;
-    expect(section.hasAttribute('data-ch-press-scale')).toBe(false);
+    expect(section.getAttribute('data-ch-press-scale')).toBe('.98');
+    expect(pressScaleOptIn(section)).toBe(0.98);
     // The press controller marks the pressed card from this, and the wash is drawn from `data-ch-pressed`.
     expect(section.hasAttribute('data-ch-pressable')).toBe(true);
   });

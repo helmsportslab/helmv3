@@ -5,8 +5,10 @@ import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { getNotificationPreferences } from '@/app/actions/notification-preferences';
 import { getOrCreateTeamCoachHelmSettings, getTeamCoachHelmAccess } from '@/app/golf/actions/insights-coachhelm';
 import { getPlayerJoinRequests } from '@/app/golf/actions/teams';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
-import { dbToTs, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
+import { dbToTs, START_INSIGHT_DETAIL, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
+import { wantsWeeklyTeamEmail } from '@/lib/coachhelm/weekly-team-email';
 import { resolveEventReminderSettings } from '@/lib/golf/event-reminder-settings';
 import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
@@ -81,6 +83,10 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             teamId
               ? supabase.from('golf_teams').select('id, name, organization:organizations(name)').eq('id', teamId).maybeSingle()
               : Promise.resolve({ data: null, error: null }),
+            // The rounds they keep if they leave, for the question that asks.
+            teamId
+              ? supabase.from('golf_rounds').select('id', { count: 'exact', head: true }).eq('player_id', playerId!).eq('status', 'completed').eq('is_test', false)
+              : Promise.resolve({ count: null, error: null }),
           ]),
         )
       : null;
@@ -92,7 +98,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             teamId
               ? supabase
                   .from('golf_team_settings')
-                  .select('scoring_format, handicap_system, default_tees, timezone, event_reminders_enabled, event_reminder_early_hours, event_reminder_late_minutes')
+                  .select('default_tees, timezone, event_reminders_enabled, event_reminder_early_hours, event_reminder_late_minutes')
                   .eq('team_id', teamId)
                   .maybeSingle()
               : Promise.resolve({ data: null, error: null }),
@@ -103,13 +109,13 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
                   .eq('id', teamId)
                   .maybeSingle()
               : Promise.resolve({ data: null, error: null }),
-            supabase.from('golf_coachhelm_settings').select('enabled, auto_insights, weekly_summary, trend_alerts').eq('coach_id', coachId!).maybeSingle(),
+            supabase.from('golf_coachhelm_settings').select('enabled').eq('coach_id', coachId!).maybeSingle(),
             supabase.from('golf_coach_philosophy').select('*').eq('coach_id', coachId!).maybeSingle(),
             // Every team this coach is staffed on, with its code: a men's and women's coach sees both codes, each named.
             supabase.from('golf_team_coach_staff').select('team:golf_teams(id, name, gender, join_code)').eq('coach_id', coachId!),
           ]),
         );
-  const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes] = await Promise.all([
+  const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes, phonesRes] = await Promise.all([
     supabase.auth.getUser(),
     getNotificationPreferences().catch((e: unknown) => ({ data: null, error: String(e) })),
     // Which switches this account has saved, to tell a saved "off" from one never touched (see withDeliveryDefaults).
@@ -122,7 +128,10 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
           .eq('id', playerId!)
           .maybeSingle(),
     role === 'player' && playerId ? readPlayerPrivateFields(supabase, [playerId]) : Promise.resolve(null),
+    // The phones push is sent to (`push.ts` reads the same rows): with none, Settings says so beside the push switches.
+    supabase.from('device_tokens').select('id').eq('user_id', session.userId).eq('active', true).limit(1),
   ]);
+  if (phonesRes.error) log('phones', phonesRes.error, 'notifications');
   if (contactRes?.error) log('contact', contactRes.error);
   if (userRes.error) log('user', userRes.error, 'auth');
   if (deliveryRes.error || !deliveryRes.data) log('deliveryPrefs', deliveryRes.error ?? 'no data', 'notifications');
@@ -158,6 +167,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
       deliveryRes.error || !deliveryRes.data
         ? failed
         : ok(savedPrefsRes.error ? (deliveryRes.data as Record<string, boolean>) : withDeliveryDefaults(deliveryRes.data as Record<string, boolean>, (savedPrefsRes.data?.notification_preferences as Record<string, unknown> | null) ?? null)),
+    phoneSetUp: phonesRes.error ? null : (phonesRes.data ?? []).length > 0,
     playerRouting: null,
     digest: null,
     // CH-8901: no customer email leaves while the outbound gate is off, so the email switches would control nothing.
@@ -184,20 +194,25 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             state: str(p.state),
             phone: str(contactRes?.data.get(playerId!)?.phone ?? null),
           });
-    const [routingRes, requestsRes, teamRes] = await playerReads!;
+    const [routingRes, requestsRes, teamRes, roundsRes] = await playerReads!;
     if (routingRes.error) log('playerRouting', routingRes.error, 'notifications');
     base.playerRouting = routingRes.error
       ? failed
       : ok({ prefs: (routingRes.data?.prefs as PrefsByCategory | null) ?? {}, quiet: routingRes.data?.quiet_mode ?? false });
     if (!requestsRes.success) log('joinRequests', requestsRes.error, 'teams');
     if (teamRes.error) log('membershipTeam', teamRes.error, 'teams');
+    if (roundsRes.error) log('roundsKept', roundsRes.error, 'teams');
     const t = teamRes.data as { id: string; name: string; organization: { name: string } | null } | null;
     base.teamName = t?.name ?? null;
+    // No active team: a place marked inactive still refuses a join, so the page says so instead of offering the code.
+    const inactiveRes = t || teamRes.error ? null : await ownInactiveTeam(playerId!);
+    if (inactiveRes?.error) log('inactiveTeam', inactiveRes.error, 'teams');
     base.membership =
       !requestsRes.success || teamRes.error
         ? failed
         : ok({
-            team: t ? { id: t.id, name: t.name, orgName: t.organization?.name ?? null } : null,
+            team: t ? { id: t.id, name: t.name, orgName: t.organization?.name ?? null, rounds: roundsRes.error ? null : roundsRes.count } : null,
+            ...(inactiveRes?.data ? { inactiveOn: { name: inactiveRes.data.name } } : {}),
             requests: (requestsRes.data ?? [])
               .filter((r) => r.status === 'pending')
               .map((r) => ({ id: r.id, teamName: r.team?.name ?? 'A team', createdAt: r.created_at })),
@@ -212,17 +227,15 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
   if (staffTeamsRes.error) log('programCodes', staffTeamsRes.error, 'teams');
   else base.programCodes = programCodesFrom(staffTeamsRes.data);
 
-  // The digest is a column of the philosophy row. A missing row or null means the digest is on, as the current app reads it.
+  // The digest is a column of the philosophy row. A coach who never chose it gets no email, so it shows off (SET-C10).
   if (philosophyRes.error) log('digest', philosophyRes.error, 'notifications');
-  base.digest = philosophyRes.error ? failed : ok((philosophyRes.data as { email_digest_enabled?: boolean | null } | null)?.email_digest_enabled !== false);
+  base.digest = philosophyRes.error ? failed : ok(wantsWeeklyTeamEmail(philosophyRes.data as { email_digest_enabled?: boolean | null } | null));
   base.teamName = (teamRes.data as { name?: string } | null)?.name ?? null;
 
   if (teamId) {
     if (settingsRes.error) log('teamSettings', settingsRes.error, 'teams');
     const s = settingsRes.data;
     const scoring: ChScoring = {
-      scoringFormat: s?.scoring_format === 'match_play' ? 'match_play' : 'stroke_play',
-      handicapSystem: s?.handicap_system === 'world' || s?.handicap_system === 'none' ? s.handicap_system : 'usga',
       defaultTees: (['black', 'blue', 'white', 'gold'] as const).find((t) => t === s?.default_tees) ?? 'blue',
       timezone: s?.timezone || 'America/New_York',
     };
@@ -278,7 +291,7 @@ export function programCodesFrom(rows: unknown): ChProgramCode[] | null {
 async function loadCoachHelm(
   _supabase: Supabase,
   teamId: string | null,
-  chCoachRes: { data: { enabled: boolean | null; auto_insights: boolean | null; weekly_summary: boolean | null; trend_alerts: boolean | null } | null; error: unknown },
+  chCoachRes: { data: { enabled: boolean | null } | null; error: unknown },
   philosophyRes: { data: unknown; error: unknown },
   coachId: string,
 ): Promise<ChSettingsData['coachhelm']> {
@@ -334,17 +347,12 @@ async function loadCoachHelm(
         alertPar3Issues: false,
         showStrokesGained: true,
         showAdvancedStats: true,
-        insightVerbosity: 'brief',
+        insightVerbosity: START_INSIGHT_DETAIL,
         createdAt: now,
         updatedAt: now,
       }) as CoachPhilosophy & { id: string | null };
   return ok({
-    coach: {
-      enabled: c?.enabled ?? true,
-      showInsights: c?.auto_insights ?? true,
-      showPredictions: c?.weekly_summary ?? true,
-      showPatterns: c?.trend_alerts ?? true,
-    },
+    coach: { enabled: c?.enabled ?? true },
     team,
     teamFailed,
     philosophy,

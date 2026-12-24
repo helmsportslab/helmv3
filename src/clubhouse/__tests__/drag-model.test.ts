@@ -203,3 +203,14 @@ describe('who hears', () => {
     expect(whoHearsLine(whoHears({ rsvpRequired: false, people: ['jonah'] }, people))).toBeNull();
   });
 });
+
+describe('a move of an event with no end time (CAL-C56)', () => {
+  it('writes no end when it is moved, and the new end when its edge is dragged', () => {
+    const open = ev({ id: 'a', start: 14, end: 15, noEnd: true });
+    const moved = movePayload({ e: open, to: { date: D, start: 16, end: 17 }, kind: 'move', scope: 'single', expectedUpdatedAt: null }, 'America/New_York');
+    expect(moved.startTime).toBe('16:00');
+    expect(moved.endTime).toBeUndefined();
+    expect(moved.endDate).toBeUndefined();
+    expect(movePayload({ e: open, to: { date: D, start: 14, end: 16 }, kind: 'resize', scope: 'single', expectedUpdatedAt: null }, 'America/New_York')).toMatchObject({ endTime: '16:00' });
+  });
+});

@@ -1,6 +1,7 @@
 import { describeError } from '@/lib/utils/describe-error';
 import { originPattern, originPatternFromUrl } from '@/lib/observability/trace-targets';
 import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
+import { cleanAddress, cleanAddressesInText, isPrivateLinkPage } from '@/lib/observability/private-links';
 
 /**
  * Session replay's share of RUM sessions: none in the iOS app (App Store 5.1.2; its screens carry team messages and
@@ -9,13 +10,77 @@ import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
 export function datadogReplaySampleRate(nativeApp: boolean): number {
   return nativeApp ? 0 : 20;
 }
+
+/**
+ * What was pressed is recorded by its place on the page, not by its words: a roster row's words are a player's name.
+ * `enablePrivacyForActionName` alone only covers form fields at our privacy level, so `cleanDatadogEvent` covers the
+ * rest. A button that should keep a name in Datadog says so itself with `data-dd-action-name`.
+ */
+export const DATADOG_PRIVACY_OPTIONS = { enablePrivacyForActionName: true } as const;
+
+/** The parts of a RUM or log event that can hold an address or on-screen words. */
+type DatadogEventParts = {
+  type?: string;
+  message?: string;
+  view?: { url?: string; referrer?: string; performance?: { lcp?: { resource_url?: string } } };
+  http?: { url?: string };
+  resource?: { url?: string };
+  error?: { message?: string; stack?: string; resource?: { url?: string } };
+  long_task?: { scripts?: { source_url?: string }[] };
+  vital?: { websocket?: { url?: string } };
+  action?: { type?: string; target?: { name?: string } };
+  _dd?: { action?: { name_source?: string } };
+};
+
+function cleanField<K extends string>(holder: { [key in K]?: string } | undefined, key: K, clean: (value: string) => string) {
+  const value = holder?.[key];
+  if (holder && value) holder[key] = clean(value) as (typeof holder)[K];
+}
+
+/**
+ * Last stop before Datadog (both SDKs edit the event in place). Drops what comes from a page whose address may be a key,
+ * cleans every address in the rest, and leaves the words out of clicks.
+ */
+export function cleanDatadogEvent(sent: object): boolean {
+  const event = sent as DatadogEventParts;
+  for (const holder of [event.http, event.resource, event.error?.resource, event.vital?.websocket, event.view]) {
+    cleanField(holder, 'url', cleanAddress);
+  }
+  cleanField(event.view, 'referrer', cleanAddress);
+  cleanField(event.view?.performance?.lcp, 'resource_url', cleanAddress);
+  event.long_task?.scripts?.forEach((script) => cleanField(script, 'source_url', cleanAddress));
+  cleanField(event, 'message', cleanAddressesInText);
+  cleanField(event.error, 'message', cleanAddressesInText);
+  cleanField(event.error, 'stack', cleanAddressesInText);
+  if (event.action?.type !== 'custom' && event._dd?.action?.name_source !== 'custom_attribute') {
+    cleanField(event.action?.target, 'name', () => '[not recorded]');
+  }
+  // Datadog does not let a page view be dropped, so that one goes out with its address cleaned.
+  return event.type === 'view' || !isPrivateLinkPage(window.location.pathname, window.location.search);
+}
+
 // Datadog RUM (Real User Monitoring) and Browser Logs initialization
 // This runs on the client side to track user sessions, errors, and performance
 // SDKs are lazy-loaded to avoid blocking initial page render (~150KB savings)
 
 let isInitialized = false;
+/** Whether the person shares how they use the app right now (Settings, off until yes). */
+let sharing = false;
+let tools: Array<{ setTrackingConsent: (consent: 'granted' | 'not-granted') => void }> = [];
 
+const consentNow = () => (sharing ? 'granted' : 'not-granted');
+const tellTools = () => tools.forEach((tool) => tool.setTrackingConsent(consentNow()));
+
+/** Stops sending at once. Does nothing when Datadog never started. */
+export function stopDatadog() {
+  sharing = false;
+  tellTools();
+}
+
+/** Starts Datadog, or starts it again after `stopDatadog`. Only call it for a person who shares how they use the app. */
 export function initDatadog() {
+  sharing = true;
+  tellTools();
   if (isInitialized || typeof window === 'undefined') {
     return;
   }
@@ -53,6 +118,7 @@ export function initDatadog() {
         import('@datadog/browser-rum'),
         import('@datadog/browser-logs'),
       ]);
+      tools = [datadogRum, datadogLogs];
 
       datadogRum.init({
         applicationId,
@@ -64,20 +130,19 @@ export function initDatadog() {
         sessionSampleRate: 100,
         sessionReplaySampleRate: datadogReplaySampleRate(isNativeAppBrowser()),
         trackUserInteractions: true,
-        trackingConsent: 'granted',
+        trackingConsent: consentNow(),
         enableExperimentalFeatures: [],
         trackResources: true,
         trackLongTasks: true,
         defaultPrivacyLevel: 'mask-user-input',
-        // Browser SDK v7 flipped these two defaults. Pin the v6 values so the
-        // upgrade does not change what we collect or send:
+        // Browser SDK v7 flipped this default. Pin the v6 value so the
+        // upgrade does not change what we send:
         // - v7 defaults propagateTraceBaggage to true, adding a `baggage`
         //   header to traced requests (Supabase is cross-origin, so that is a
         //   new CORS-preflighted header). v6 never sent it.
-        // - v7 defaults enablePrivacyForActionName to true, masking click
-        //   action names per defaultPrivacyLevel. v6 collected them as-is.
         propagateTraceBaggage: false,
-        enablePrivacyForActionName: false,
+        ...DATADOG_PRIVACY_OPTIONS,
+        beforeSend: cleanDatadogEvent,
         // Anchored patterns: Datadog matches a string as a prefix, and the old
         // unanchored /https:\/\/.*\.supabase\.co/ matched any URL containing
         // ".supabase.co", look-alike hosts included.
@@ -99,6 +164,8 @@ export function initDatadog() {
         // v6 forwarded console.error as part of forwardErrorsToLogs.
         forwardConsoleLogs: ['error'],
         sessionSampleRate: 100,
+        trackingConsent: consentNow(),
+        beforeSend: cleanDatadogEvent,
       });
     } catch (error) {
       console.error('[Datadog] Failed to initialize:', describeError(error));

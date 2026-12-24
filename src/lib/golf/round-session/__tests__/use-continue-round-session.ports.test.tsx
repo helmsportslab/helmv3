@@ -47,6 +47,7 @@ vi.mock('@/lib/offline/shot-storage', () => ({
 vi.mock('@/lib/observability/client-breadcrumbs', () => ({ recordHelmBreadcrumb: vi.fn() }));
 vi.mock('@/lib/recovery/use-active-work', () => ({ useActiveWork: vi.fn() }));
 
+import { saveOfflineRound } from '@/lib/offline/indexed-db';
 import { emergencySave, loadEmergencySave } from '@/lib/utils/emergency-save';
 import {
   useContinueRoundSession,
@@ -153,15 +154,44 @@ describe('routes', () => {
     expect(hook.result.current.roundId).toBe('round-2');
   });
 
-  it('opens the recovery flow the renderer names when a submit could not reach the server', async () => {
+  it('stays on the round when a submit has no signal: the round is kept, and the card says so (every-page-01)', async () => {
     mocks.submitGolfRoundComprehensive.mockRejectedValue(new Error('Failed to fetch'));
-    const hook = render({ routes: { recover: '/clubhouse/rounds/recover' } });
+    const hook = render();
     await act(async () => {
       await hook.result.current.handleRoundSubmit([holeStats]);
     });
 
-    expect(ports.showToast).toHaveBeenCalledWith('Round saved on this device. Opening recovery flow.', 'warning');
-    expect(mocks.router.push).toHaveBeenCalledWith('/clubhouse/rounds/recover');
+    expect(mocks.router.push).not.toHaveBeenCalled();
+    expect(ports.showToast).not.toHaveBeenCalled();
+    expect(hook.result.current.submitting).toBe(true);
+    expect(hook.result.current.error).toBe('Your round is saved on this device. Send it again when you have a signal.');
+    expect(saveOfflineRound).toHaveBeenCalledTimes(1);
+  });
+
+  it('says to try again when it was the server that failed, not the signal', async () => {
+    mocks.submitGolfRoundComprehensive.mockResolvedValue({ success: false, error: 'Failed to save round. Please try again.' });
+    const hook = render();
+    await act(async () => {
+      await hook.result.current.handleRoundSubmit([holeStats]);
+    });
+    expect(hook.result.current.error).toBe('Your round is saved on this device. Try again in a moment.');
+    expect(saveOfflineRound).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the round when the phone had already sent it by itself, so it is never posted twice', async () => {
+    mocks.submitGolfRoundComprehensive.mockRejectedValueOnce(new Error('Failed to fetch'));
+    const hook = render();
+    await act(async () => {
+      await hook.result.current.handleRoundSubmit([holeStats]);
+    });
+    mocks.submitGolfRoundComprehensive.mockResolvedValue({ success: false, error: 'This round has already been submitted. It cannot be submitted again.' });
+    await act(async () => {
+      await hook.result.current.handleRoundSubmit([holeStats]);
+    });
+    expect(mocks.submitGolfRoundComprehensive.mock.calls.map((call) => call[1])).toEqual(['round-1', 'round-1']);
+    expect(mocks.router.replace).toHaveBeenCalledWith(LEGACY_ROUND_ROUTES.round('round-1'));
+    expect(hook.result.current.completedRoundId).toBeNull();
+    expect(hook.result.current.submitting).toBe(false);
   });
 
   it('refreshes the offline queue count after a submit is queued on the device, so the offline banner counts it', async () => {

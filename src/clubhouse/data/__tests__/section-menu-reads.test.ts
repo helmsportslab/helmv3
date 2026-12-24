@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const logs: string[] = [];
 vi.mock('../../lib/track-server', () => ({ chLogServer: (_s: string, read: string) => void logs.push(read) }));
 
-import { loadSectionMenuExtra, menuAverageOf, menuNextEventOf, menuTailsOf, unreadInsightsOf, type SectionMenuDeps } from '../section-menu-reads';
+import { loadSectionMenuExtra, menuAverageOf, menuNextEventOf, menuTailsOf, SECTION_MENU_DEPS, unreadInsightsOf, type SectionMenuDeps } from '../section-menu-reads';
 import type { ChHomeEvent, ChHomeWeek } from '../home';
 import type { ChPlayerAsks } from '../player-home';
 import type { ChRound } from '../season';
@@ -260,6 +260,39 @@ describe('the pieces', () => {
     expect(menuNextEventOf({ ...EVENT, endIso: null }, TZ).endsAt).toBe('2026-10-14T20:30:00.000Z');
     const trip = menuNextEventOf({ ...EVENT, id: 'trip-t1', type: 'travel', trip: { id: 't1', leaves: '2026-10-16T10:15:00Z', back: '2026-10-18' } }, TZ);
     expect(trip).toMatchObject({ kind: 'Travel', href: '/golf/dashboard/team-hub?tab=travel&trip=t1', tripFirstLeg: 'Leaves 6:15 AM' });
+  });
+
+  it('an all-day event and a trip keep their days: the bounds are the team-local days, and a trip counts down to its departure', () => {
+    // A Friday trip, stored at UTC midnights, leaving 6:15 AM New York time and back Sunday.
+    const trip = menuNextEventOf(
+      { ...EVENT, id: 'trip-t1', type: 'travel', date: '2026-10-16', lastDate: '2026-10-18', startIso: '2026-10-16T00:00:00Z', endIso: '2026-10-18T00:00:00Z', allDay: true, rangeLabel: 'Fri, Oct 16 – Sun 18', trip: { id: 't1', leaves: '2026-10-16T10:15:00Z', back: '2026-10-18' } },
+      TZ,
+    );
+    // Midnight Friday to midnight after Sunday in New York, never Thursday 8 PM.
+    expect(trip).toMatchObject({ startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri, Oct 16 – Sun 18', leaves: '2026-10-16T10:15:00Z' } });
+    const allDay = menuNextEventOf({ ...EVENT, date: '2026-10-15', lastDate: '2026-10-15', startIso: '2026-10-15T00:00:00Z', endIso: '2026-10-15T00:00:00Z', allDay: true, rangeLabel: 'All day' }, TZ);
+    expect(allDay).toMatchObject({ startsAt: '2026-10-15T04:00:00.000Z', endsAt: '2026-10-16T04:00:00.000Z', days: { first: '2026-10-15', last: '2026-10-15', label: 'All day', leaves: null } });
+    expect(menuNextEventOf(EVENT, TZ)).not.toHaveProperty('days');
+  });
+
+  it("the newest post's author is read by coach id, the key the post stores", async () => {
+    const eqs: Array<[string, string, unknown]> = [];
+    const answers: Record<string, unknown> = {
+      golf_player_notification_state: { data: { last_announcements_seen_at: null }, error: null },
+      golf_announcements: { data: [{ created_by: 'c1', published_at: '2026-10-14T12:00:00Z' }], error: null },
+      golf_coaches: { data: { full_name: 'Maya Lee' }, error: null },
+    };
+    const from = (table: string) => {
+      const q: Record<string, unknown> = {};
+      for (const m of ['select', 'is', 'not', 'order', 'limit']) q[m] = () => q;
+      q.eq = (c: string, v: unknown) => (eqs.push([table, c, v]), q);
+      q.maybeSingle = () => Promise.resolve(answers[table]);
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve(answers[table]).then(ok);
+      return q;
+    };
+    await expect(SECTION_MENU_DEPS.hubAuthor({ from } as never, 't1', 'p1')).resolves.toBe('Maya Lee');
+    expect(eqs).toContainEqual(['golf_coaches', 'id', 'c1']);
+    expect(eqs.some(([t, c]) => t === 'golf_coaches' && c === 'user_id')).toBe(false);
   });
 
   it('the tails: a practice already over today says nothing', () => {

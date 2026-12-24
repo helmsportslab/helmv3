@@ -11,6 +11,7 @@ import { logError } from '@/lib/error-logging';
 import {
   EMPTY_FIELDS_MESSAGE,
   NETWORK_MESSAGE,
+  SIGN_IN_LINK_ERRORS,
   SIGN_IN_NOTICES,
   STALE_BUNDLE_MESSAGE,
   UNEXPECTED_MESSAGE,
@@ -124,8 +125,24 @@ export function SignInForm({
     if (refParam) sessionStorage.setItem('golf_login_ref', refParam);
   }, [refParam]);
 
-  const messageKey = useQueryParam('message');
-  const notice = messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null;
+  // Said once: the notice is kept here and its key leaves the address, or a refresh, a restored tab or a bookmark says
+  // "Your session ended" again long after it did (owner, 2026-12-23). returnTo and ref stay in the address.
+  // A link that could not finish (`?error=auth_failed`) says so here too; it used to land on a plain sign-in page.
+  const messageParam = useQueryParam('message');
+  const errorParam = useQueryParam('error');
+  const [messageKey, setMessageKey] = useState(messageParam);
+  const [errorKey, setErrorKey] = useState(errorParam);
+  if (messageParam && messageParam !== messageKey) setMessageKey(messageParam);
+  if (errorParam && errorParam !== errorKey) setErrorKey(errorParam);
+  useEffect(() => {
+    if (!messageParam && !errorParam) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('message');
+    url.searchParams.delete('error');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, [messageParam, errorParam]);
+  const linkError = errorKey ? SIGN_IN_LINK_ERRORS[errorKey] ?? null : null;
+  const notice = linkError ?? (messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null);
   const noticeRef = useRef<HTMLDivElement>(null);
   // A `?message=` notice ("Your password was updated") can only be read after hydration, so it arrives under a page that
   // is already drawn and pushed the fields down in one jump. Now everything it moves is drawn where it was and slides to
@@ -344,7 +361,7 @@ export function SignInForm({
       </h1>
       {notice && (
         <div ref={noticeRef} className="ch-au-notice-top">
-          <AuthNotice tone={NOTICE_TONE[messageKey ?? ''] ?? 'info'} code="CH-15904">
+          <AuthNotice tone={linkError ? 'warning' : NOTICE_TONE[messageKey ?? ''] ?? 'info'} code="CH-15904">
             {notice}
           </AuthNotice>
         </div>

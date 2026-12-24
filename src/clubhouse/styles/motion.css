@@ -32,11 +32,11 @@
   }
 }
 
-/* A drawer a tap opens from the leading edge (Ask's chat history), on `translate`, which lib/sheet-drag.ts reads to catch
-   it mid-flight. */
+/* A drawer a tap opens from the leading edge (Ask's chat history), on `transform` like its exit (lib/dialog-lifetime.ts),
+   so closing it half open starts from half open (CH-C13). `translate` is the drag's own (lib/sheet-drag.ts). */
 @keyframes ch-drawer-in {
   from {
-    translate: -100% 0;
+    transform: translateX(-100%);
   }
 }
 
@@ -186,4 +186,50 @@
 }
 .ch-digitroll__col > span {
   display: block;
+}
+
+/* A hero figure's first-view count (owner 2026-12-16; ui/HeroCount.tsx, lib/hero-count.ts, CH_HERO_COUNT). The final
+   figure, hidden, and the counting one share one grid cell, so the figure holds its final width from the first frame;
+   the counting text sits at the cell's end, as the tabular digits of the final figure do. No property animates here:
+   the script only changes the text, once per screen per session. */
+.ch-count {
+  white-space: nowrap;
+}
+.ch-count__face {
+  display: inline-grid;
+}
+.ch-count__face > span {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+.ch-count__ghost {
+  visibility: hidden;
+}
+
+/* Zones + Race (qualifier-board-v2.css). The one kept keyframe the board has lives here. */
+/* A reload with something new: the server draws the board in today's order, and the replay (last-seen.ts) rewinds it to the
+   one the coach last saw. QualifierDetailPhone sets data-qv2-pending on the board for that visit (replayPending: the device
+   left a hint and the rounds on the board are not the rounds it saw), so its parts wait, transparent and still taking their
+   place, until hydration clears it in a layout effect, before the next paint. The first thing the coach sees is then the
+   old order. The release is CSS too, so a page whose script never arrives shows the board after a second, as it is. */
+[data-qv2-pending] > :not(.ch-qf-panel__head) {
+  opacity: 0;
+  animation: ch-qv2-release 0s linear var(--ch-dur-qb-wait) forwards;
+}
+@keyframes ch-qv2-release {
+  to {
+    opacity: 1;
+  }
+}
+/* Reduce Motion and Animations off run no replay, so there is nothing to wait for. */
+@media (prefers-reduced-motion: reduce) {
+  [data-qv2-pending] > :not(.ch-qf-panel__head) {
+    opacity: 1;
+    animation: none;
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] [data-qv2-pending] > :not(.ch-qf-panel__head),
+[data-motion='off'] [data-ui='clubhouse'] [data-qv2-pending] > :not(.ch-qf-panel__head) {
+  opacity: 1;
+  animation: none;
 }

@@ -4,7 +4,7 @@ import { Megaphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { readQuickChatWeek } from '@/app/golf/actions/coachhelm-ask';
 import type { ActionProposal, TaskVisual } from '@/lib/coachhelm/v3/chat/action-types';
-import { clockIn, type QuickChatWeek } from '@/lib/coachhelm/v3/chat/quick-chat-week';
+import { clockIn, quickChatWeekDays, type QuickChatWeek } from '@/lib/coachhelm/v3/chat/quick-chat-week';
 import { formatWith } from '../../../../lib/dates';
 import { pluralWord } from '../../../../lib/plural';
 import { chReport } from '../../../../lib/track';
@@ -32,27 +32,20 @@ const plusDays = (date: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Five days holding the draft's day: the working week, or Wednesday to Sunday for a weekend day, so every day shown is in the week the read returned. */
-function fiveDays(date: string): string[] {
-  const dow = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const start = dow <= 4 ? plusDays(date, -dow) : plusDays(date, 2 - dow);
-  return Array.from({ length: 5 }, (_, i) => plusDays(start, i));
-}
-
 /** How many hours the grid shows; the body is 132 tall, an hour line every 30. */
 const SPAN = 4.4;
 
 /**
- * E-WK: the real week the draft will land in. The draft's day shows that day's own events as busy blocks, and every day says by its dot whether it
- * has one, from the same read the quick chat's card uses. The open slot breathes until the write lands, then the event takes it.
+ * The week a date is in, as the quick chat's read returns it (the day's own events, and a dot for each day that has one). Under a preview
+ * seam it is handed in. A failed read gives null, and every caller draws without the day's other events.
  */
-export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'landing' | 'landed' | 'gone' }) {
+export function useDayWeek(date: string): QuickChatWeek | null {
   const seam = useQcSeam();
   const [week, setWeek] = useState<QuickChatWeek | null>(seam?.week ?? null);
   useEffect(() => {
     if (seam) return;
     let live = true;
-    void readQuickChatWeek(visual.date)
+    void readQuickChatWeek(date)
       .then((w) => {
         if (live) setWeek(w);
       })
@@ -63,14 +56,30 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
     return () => {
       live = false;
     };
-  }, [visual.date, seam]);
+  }, [date, seam]);
+  return week;
+}
 
+/**
+ * E-WK: the real week the draft will land in. The draft's day shows that day's own events as busy blocks, and every day says by its dot whether it
+ * has one, from the same read the quick chat's card uses. The open slot breathes until the write lands, then the event takes it.
+ */
+export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'landing' | 'landed' | 'gone' }) {
+  // Option A draws the whole Monday-to-Sunday week and says what is on the day in words (BUILD step 8); today's look keeps five days.
+  const week = useDayWeek(visual.date);
   const start = visual.start ? hoursOf(visual.start) : null;
   const end = visual.end ? hoursOf(visual.end) : null;
   const first = start == null ? 8 : Math.max(0, Math.floor(start) - 1);
   const pct = (h: number) => ((h - first) / SPAN) * 100;
-  const days = fiveDays(visual.date);
+  const days = quickChatWeekDays(visual.date);
   const zone = week?.timeZone ?? 'UTC';
+  // Everything on the day, in the order it happens, for the words under the grid; the grid itself draws only what is in its window.
+  const dayItems = (week?.items ?? [])
+    .map((it) => {
+      const at = clockIn(it.start, zone);
+      return { key: it.start + it.title, title: it.title, at: at.hours + at.minutes / 60 };
+    })
+    .sort((a, b) => a.at - b.at);
   const busy = (week?.items ?? []).flatMap((it) => {
     const at = clockIn(it.start, zone);
     const from = at.hours + at.minutes / 60;
@@ -89,7 +98,7 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
       <div className="wh" aria-hidden="true">
         <i />
         {days.map((d) => (
-          <span key={d} className={d === visual.date ? 'on' : undefined}>
+          <span key={d} className={d === visual.date ? 'on' + (state === 'landing' ? ' is-pulse' : '') : undefined}>
             <small>{dayWord(d, { weekday: 'short' })}</small>
             <b className="ch-num">{Number(d.slice(8))}</b>
             <em className={d === visual.date && state !== 'gone' && state !== 'draft' ? 'is-new' : dot(d)} />
@@ -126,6 +135,18 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
           </div>
         ))}
       </div>
+      <ul className="lg" aria-label="That day">
+          {dayItems.map((b) => (
+            <li key={b.key} className="is-busy">
+              {b.title} <span className="ch-num">{clock12(b.at)} {b.at < 12 ? 'AM' : 'PM'}</span>
+            </li>
+          ))}
+          {start != null && end != null && (
+            <li className={'is-new' + (state === 'draft' ? '' : ' is-set')}>
+              {visual.title} <span className="ch-num">{clock12(start)} to {clock12(end)} {end < 12 ? 'AM' : 'PM'}</span>
+            </li>
+          )}
+        </ul>
     </div>
   );
 }

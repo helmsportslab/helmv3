@@ -62,6 +62,8 @@ vi.mock('@/lib/server-error-logger', () => ({
   logServerError: vi.fn(async () => undefined),
   logServerException: vi.fn(async () => undefined),
 }));
+const grantCoachRole = vi.fn(async (..._args: unknown[]) => true);
+vi.mock('@/lib/auth/grant-coach-role', () => ({ grantCoachRole: (...args: unknown[]) => grantCoachRole(...args) }));
 vi.mock('@/lib/analytics/posthog-server', () => ({ captureServer: vi.fn(async () => undefined) }));
 vi.mock('@/lib/demo/config.server', () => ({ isDemoCoachEmail: () => false }));
 
@@ -78,6 +80,7 @@ describe('signupWithStaffInviteAction — the invite is the authorization', () =
   beforeEach(() => {
     redemption.row = null;
     signUp.mockReset();
+    grantCoachRole.mockClear();
     signUp.mockResolvedValue({
       data: { user: { id: 'user-1' }, session: { access_token: 'tok' } },
       error: null,
@@ -109,6 +112,7 @@ describe('signupWithStaffInviteAction — the invite is the authorization', () =
     const options = signUp.mock.calls[0]![0].options;
     expect(options.data.role).toBe('coach');
     expect(options.data.sport).toBe('golf');
+    expect(grantCoachRole.mock.calls).toEqual([['user-1', 'auth.signupWithStaffInviteAction']]);
   });
 
   it('refuses an invite that was already redeemed, before creating any account', async () => {
@@ -122,6 +126,7 @@ describe('signupWithStaffInviteAction — the invite is the authorization', () =
     expect(result.success).toBe(false);
     expect(result.error).toContain('already been used');
     expect(signUp).not.toHaveBeenCalled();
+    expect(grantCoachRole).not.toHaveBeenCalled();
   });
 
   it('refuses junk instead of creating an account', async () => {

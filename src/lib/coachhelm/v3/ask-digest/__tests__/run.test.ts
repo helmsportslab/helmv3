@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeSupabase } from '@/test/fixtures/fake-supabase';
 import type { DigestBatchClient, DigestBatchRequest, DigestBatchResult } from '../batch';
-import { ASK_PATH, DEFAULT_DAILY_CAP_USD, digestPushMessage, parseDailyCapUsd, runAskDigest, type DigestRunDeps, type DigestSources } from '../run';
+import { ASK_PATH, DEFAULT_DAILY_CAP_USD, digestPushMessage, namedPlayers, parseDailyCapUsd, runAskDigest, type DigestRunDeps, type DigestSources } from '../run';
 import { DIGEST_TABLE } from '../store';
 import { DIGEST_RESERVE_USD } from '../wording';
 import { tournament } from './fixtures';
@@ -13,6 +13,7 @@ const EVENT = { kind: 'tournament' as const, id: '00000000-0000-0000-0000-000000
 function tables(over: { push?: boolean; enabled?: boolean } = {}) {
   return {
     golf_teams: [{ id: TEAM, name: 'State', timezone: 'America/New_York', is_test: false }],
+    golf_team_settings: [{ team_id: TEAM, timezone: 'America/Denver' }],
     golf_team_coachhelm_settings: [{ team_id: TEAM, enabled: over.enabled ?? true, preferences: over.push ? { ask_digest_push: true } : {} }],
     golf_team_coach_staff: [
       { team_id: TEAM, coach_id: 'coach-head' },
@@ -62,6 +63,12 @@ const goodWording = (req: DigestBatchRequest): DigestBatchResult['result'] => {
   } as never;
 };
 
+/** Consent lookups that answer yes for every id except the ones listed (5.1.2(i)). */
+function everyoneConsents(except: { coaches?: string[]; players?: string[] } = {}): DigestRunDeps['consent'] {
+  const answer = (no: string[] = []) => vi.fn(async (ids: readonly string[]) => new Map(ids.map((id) => [id, !no.includes(id)] as const)));
+  return { coaches: answer(except.coaches), players: answer(except.players) };
+}
+
 function deps(sb: unknown, over: Partial<DigestRunDeps> = {}): DigestRunDeps & { pushes: Array<{ userId: string; title: string; body: string; url: string }>; faults: string[] } {
   const pushes: Array<{ userId: string; title: string; body: string; url: string }> = [];
   const faults: string[] = [];
@@ -71,6 +78,7 @@ function deps(sb: unknown, over: Partial<DigestRunDeps> = {}): DigestRunDeps & {
     sources: sources(),
     batch: null,
     dailyCapUsd: 1,
+    consent: everyoneConsents(),
     push: async (userId, m) => {
       pushes.push({ userId, ...m });
     },
@@ -94,6 +102,12 @@ describe('runAskDigest', () => {
       expect(d.faults).toEqual([]);
       expect(d.sources.finishedEvents).not.toHaveBeenCalled();
     }
+  });
+
+  it('reads each team on the clock its coach picked in Settings', async () => {
+    const d = deps(createFakeSupabase({ tables: tables() }));
+    await runAskDigest(d);
+    expect(vi.mocked(d.sources.finishedEvents).mock.calls[0]?.[0]).toMatchObject({ id: TEAM, timezone: 'America/Denver' });
   });
 
   it('writes one digest per coach per event with the template words, and a re-run writes nothing twice', async () => {
@@ -159,6 +173,50 @@ describe('runAskDigest', () => {
     const none = await runAskDigest(deps(zero, { batch: fakeBatch(goodWording).client, dailyCapUsd: 0 }));
     expect(none.sent_to_model).toBe(0);
     expect(none.over_cap).toBe(2);
+  });
+
+  it('sends a digest to the model only when its coach and every player it names have allowed CoachHelm to use Anthropic', async () => {
+    const t = tables();
+    const sb = createFakeSupabase({ tables: t });
+    const batch = fakeBatch(goodWording);
+    // The assistant coach has not said yes: their digest keeps the template, the head coach's is worded.
+    const s = await runAskDigest(deps(sb, { batch: batch.client, consent: everyoneConsents({ coaches: ['coach-asst'] }) }));
+    expect(s.sent_to_model).toBe(1);
+    expect(s.no_consent).toBe(1);
+    expect(batch.sent[0]).toHaveLength(1);
+    const asst = t[DIGEST_TABLE].find((r) => r.coach_id === 'coach-asst')!;
+    expect(asst.wording).toBe('template');
+    expect(asst.cost_usd).toBe(0);
+    // Settled for good: the next tick neither reads it again nor counts it again.
+    expect(asst.wording_requested_at).toBe(NOW.toISOString());
+    const next = await runAskDigest(deps(sb, { batch: batch.client, consent: everyoneConsents({ coaches: ['coach-asst'] }) }));
+    expect(next.no_consent).toBe(0);
+    expect(batch.sent).toHaveLength(1);
+
+    // A player a line names has not said yes: no digest that names them goes to the model, whoever the coach is.
+    const t2 = tables();
+    const sb2 = createFakeSupabase({ tables: t2 });
+    await runAskDigest(deps(sb2));
+    const named = namedPlayers(t2[DIGEST_TABLE][0]!.lines as never)!;
+    expect(named.length).toBeGreaterThan(0);
+    const batch2 = fakeBatch(goodWording);
+    const s2 = await runAskDigest(deps(sb2, { batch: batch2.client, consent: everyoneConsents({ players: [named[0]!] }) }));
+    expect(s2.sent_to_model).toBe(0);
+    expect(s2.no_consent).toBe(2);
+    expect(batch2.sent).toHaveLength(0);
+  });
+
+  it('sends nothing when consent cannot be read (fails closed)', async () => {
+    const t = tables();
+    const sb = createFakeSupabase({ tables: t });
+    const batch = fakeBatch(goodWording);
+    const broken = { coaches: vi.fn(async () => Promise.reject(new Error('down'))), players: vi.fn(async () => new Map<string, boolean>()) };
+    const d = deps(sb, { batch: batch.client, consent: broken });
+    const s = await runAskDigest(d);
+    expect(s.sent_to_model).toBe(0);
+    expect(batch.sent).toHaveLength(0);
+    expect(d.faults).toContain('word.consent:consent_read_failed');
+    expect(t[DIGEST_TABLE].every((r) => r.wording === 'template')).toBe(true);
   });
 
   it('keeps the template without a model key', async () => {
@@ -361,6 +419,16 @@ describe('parseDailyCapUsd', () => {
     expect(DEFAULT_DAILY_CAP_USD).toBe(1);
     expect(parseDailyCapUsd('0')).toBe(0);
     expect(parseDailyCapUsd(' 2.5 ')).toBe(2.5);
+  });
+});
+
+describe('namedPlayers', () => {
+  const line = (over: Record<string, unknown>) => ({ id: 'x', kind: 'above', text: '', question: '', figures: [], ...over }) as never;
+  it('lists every player a line names, once', () => {
+    expect(namedPlayers([line({ playerId: 'p1' }), line({ kind: 'qualifier', playerIds: ['p1', 'p2'] }), line({ kind: 'hole' })])).toEqual(['p1', 'p2']);
+  });
+  it('refuses a squad line that names players without listing them (written before playerIds)', () => {
+    expect(namedPlayers([line({ kind: 'qualifier' })])).toBeNull();
   });
 });
 

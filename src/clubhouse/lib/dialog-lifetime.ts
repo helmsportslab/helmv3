@@ -7,10 +7,13 @@ import { useChMotionMode, useChReducedMotion } from './reduced-motion';
 import { chScrimRest, chSetScrim, chThrownExit, takeSheetFling } from './sheet-drag';
 import { chFocusQuietly } from './focus-quietly';
 import { chGrowFrom } from './dialog-origin';
+import { chDialogSaving } from './dialog-saving';
 
 const EASE = `cubic-bezier(${CH_EASE.join(', ')})`;
 /** The iOS sheet curve (`--ch-ease-sheet`, the motion spec's `--ch-ease-ios`): every tap-initiated enter and exit (S3.1). */
 const SHEET_EASE = `cubic-bezier(${CH_EASE_SHEET.join(', ')})`;
+/** A sheet or drawer closed by its key, Esc or the dim: the release beat on ease-out (below; lib/sheet-title-flight.ts). */
+export const CH_SHEET_LEAVE = { ms: CH_DUR.release * 1000, easing: EASE } as const;
 
 /**
  * F-0012: the control a finger, a click or VoiceOver last pressed, and when. Safari (and the iOS app's WKWebView) focuses
@@ -102,7 +105,8 @@ function reachable(el: Element | null): el is HTMLElement {
  * XVII). The browser sends a click to the <dialog> itself (its ::backdrop) for a press that went down on the dialog's words
  * and came up over the dim, such as a text selection dragged out of a field, and for one that started on the dim; only the
  * second is a tap outside. A press in a portaled child (a menu, a picker, a toast drawn into the dialog) starts on that
- * child, never on the <dialog>, so it is never outside. Spread both handlers on the <dialog>; `dismiss` is its close.
+ * child, never on the <dialog>, so it is never outside. Nor does a press on the dim close one whose key is saving
+ * (lib/dialog-saving.ts). Spread both handlers on the <dialog>; `dismiss` is its close.
  */
 export function useBackdropDismiss(ref: RefObject<HTMLElement | null>, dismiss: () => void) {
   const began = useRef(false);
@@ -113,7 +117,7 @@ export function useBackdropDismiss(ref: RefObject<HTMLElement | null>, dismiss: 
     onClick: (e: ReactMouseEvent<HTMLElement>) => {
       const fromDim = began.current;
       began.current = false;
-      if (fromDim && e.target === ref.current) dismiss();
+      if (fromDim && e.target === ref.current && !chDialogSaving(ref.current)) dismiss();
     },
   };
 }
@@ -165,7 +169,20 @@ export function useDialogLifetime(open: boolean, {
     const release = acquireOverlayScroll();
     // What opened it, to hand focus back to quietly (F-0058): what had focus, or the control a Safari tap pressed (F-0012).
     const opener = chDialogOpener();
+    // Esc while the sheet's key is saving does nothing (lib/dialog-saving.ts). Stopped before the dialog's own onCancel
+    // hears it, and at the key as well: Chrome lets a page refuse one Esc and closes on the next without asking.
+    const holdWhileSaving = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      // A question asked over this sheet answers for itself.
+      if ((e.target as Element).closest('dialog') !== dialog || !chDialogSaving(dialog)) return;
+      e.preventDefault();
+      if (e.type === 'cancel') e.stopImmediatePropagation();
+    };
+    dialog?.addEventListener('cancel', holdWhileSaving, true);
+    dialog?.addEventListener('keydown', holdWhileSaving, true);
     return () => {
+      dialog?.removeEventListener('cancel', holdWhileSaving, true);
+      dialog?.removeEventListener('keydown', holdWhileSaving, true);
       // The browser's own restoration is not quiet: marked first, so a peek target it lands on doesn't open (F-0058).
       if (opener?.isConnected) opener.dataset.chPeekQuiet = '';
       // Native focus restoration must happen while the underlying page is locked,
@@ -272,7 +289,7 @@ export function useDialogLifetime(open: boolean, {
       ? { ms: thrown.ms, easing: thrown.linear }
       : direction === 'center'
         ? pop === 'quick' ? { ms: CH_DUR.press * 1000, easing: EASE } : { ms: CH_DUR.quick * 1000, easing: EASE }
-        : { ms: CH_DUR.release * 1000, easing: EASE };
+        : CH_SHEET_LEAVE;
     const exit = surface.animate([
       { transform: from, opacity: computed.opacity },
       { transform: exitTransform, opacity: direction === 'center' ? 0 : 1 },

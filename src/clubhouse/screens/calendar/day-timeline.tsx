@@ -24,8 +24,8 @@ import { useChClock } from '../../lib/use-clock';
 import type { PeekLift } from '../../ui/Peek';
 import { Button } from '../../ui/Button';
 import { autoScrollStep, clashesAt, clashSummary, draggable, hourAt, movePill, moveTarget, resizePill, resizeTarget, type ChMoveTarget } from './drag-model';
-import { addDays, dayNum, dowOf, fmtHour, layoutLanes, monthName, type ChCalEvent, type ChCalPerson } from './model';
-import { EventBlock, isPastEvent, type ChNow } from './views';
+import { addDays, dayNum, dowOf, fmtHour, isPastEvent, layoutLanes, monthName, type ChCalEvent, type ChCalPerson } from './model';
+import { EventBlock, type ChNow } from './views';
 
 /** The unfolded day's hour (a quarter is 16px, a finger-sized step). */
 export const PHONE_HH = 64;
@@ -171,6 +171,8 @@ export function usePhoneDayDrag(opts: {
     vy: number;
     mt: number;
   } | null>(null);
+  /** The finger that landed first (`Touch.identifier`): the only one that moves the card or drops it (CAL-C24). */
+  const finger = useRef<number | undefined>(undefined);
   const fold = useRef(0);
   /** Block rects taken just before the fold (M11), for the list rows to spring from; and the FLIPs in flight. */
   const foldFrom = useRef<Map<string, DOMRect> | null>(null);
@@ -315,21 +317,34 @@ export function usePhoneDayDrag(opts: {
       const e = s.e;
       const to = s.to;
       const moved = !cancelled && (to.date !== e.date || to.start !== e.start || to.end !== e.end);
-      if (!moved) {
+      if (!moved && live.current.reduced) {
         reset();
         return;
       }
-      // The card springs from the finger to its slot; the move is held for Undo; the day folds after 600ms.
+      // The card springs from the finger to its slot, the new one or, when nothing changed, its own (CAL-C42); a move is
+      // held for Undo and the day folds after 600ms.
       const el = card.current;
       const gridEl = grid.current;
       if (el && gridEl && !live.current.reduced && typeof el.animate === 'function') {
-        const slot = (to.start - boundsRef.current.from) * PHONE_HH;
+        const slot = ((moved ? to.start : e.start!) - boundsRef.current.from) * PHONE_HH;
         const now = el.style.transform;
         // M8: the settle starts at the finger's speed, as a share of the distance left per second.
         const dist = slot - (s.y - s.grabPx - gridEl.getBoundingClientRect().top);
         el.style.transform = `translate3d(0, ${slot}px, 0)`;
         const curve = chSpringCurve('settle', { velocity: Math.abs(dist) > 1 ? s.vy / dist : 0 });
         el.animate([{ transform: now }, { transform: el.style.transform }], { duration: curve.ms, easing: easingOf(curve) });
+      }
+      if (!moved) {
+        g.current = null;
+        setOver(null);
+        setDay(e.date);
+        setDrag({ e, to: { date: e.date, start: e.start!, end: e.end! }, mode: 'drag', kind: 'move', clashes: new Set() });
+        window.clearTimeout(fold.current);
+        fold.current = window.setTimeout(() => {
+          foldFrom.current = rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
+          reset();
+        }, chSpringCurve('settle').ms);
+        return;
       }
       // The card snaps into its new slot (`snap`, haptics v2); the peek's hold already played the pick-up's `lift`, and the
       // write's own outcome follows when it lands.
@@ -354,10 +369,16 @@ export function usePhoneDayDrag(opts: {
   useEffect(() => {
     const root = opts.root.current;
     if (!root) return;
+    const mine = (ev: TouchEvent) => Array.from(ev.touches ?? []).find((t) => t.identifier === finger.current);
+    // On the document, since a second finger can land anywhere: with a card in hand it puts the card back.
+    const onStart = (ev: TouchEvent) => {
+      if (ev.touches.length === 1) finger.current = ev.touches[0]!.identifier;
+      else if (g.current?.started) drop(true);
+    };
     const onMove = (ev: TouchEvent) => {
       const s = g.current;
       if (!s) return;
-      const t = ev.touches[0];
+      const t = mine(ev);
       if (!t || !s.started) return;
       const at = performance.now();
       if (s.mt) s.vy = 0.8 * (((t.clientY - s.y) / Math.max(1, at - s.mt)) * 1000) + 0.2 * s.vy;
@@ -367,12 +388,16 @@ export function usePhoneDayDrag(opts: {
       place();
       reach();
     };
-    const onEnd = () => drop(false);
+    const onEnd = (ev: TouchEvent) => {
+      if (!mine(ev)) drop(false);
+    };
     const onCancel = () => drop(true);
+    document.addEventListener('touchstart', onStart, { passive: true, capture: true });
     root.addEventListener('touchmove', onMove, { passive: true });
     root.addEventListener('touchend', onEnd);
     root.addEventListener('touchcancel', onCancel);
     return () => {
+      document.removeEventListener('touchstart', onStart, { capture: true });
       root.removeEventListener('touchmove', onMove);
       root.removeEventListener('touchend', onEnd);
       root.removeEventListener('touchcancel', onCancel);
@@ -571,10 +596,10 @@ export function DayTimeline({
   const clash = clashSummary(e, drag.clashes, events, people).line;
   const nowVisible = day === now.date && now.hour >= from && now.hour <= to;
   return (
-    <section className={'ch-tl' + (adjusting ? ' is-adjust' : '')} aria-label={`${dowOf(day)} ${dayNum(day)} ${monthName(day)}, by the hour`} style={{ '--ch-tl-rail': `${rail}px` } as CSSProperties}>
+    <section className={'ch-tl' + (adjusting ? ' is-adjust' : '')} aria-label={`${dowOf(day)}, ${monthName(day)} ${dayNum(day)}, by the hour`} style={{ '--ch-tl-rail': `${rail}px` } as CSSProperties}>
       <div className="ch-calm-dayk">
         <h3>
-          {dowOf(day)} {dayNum(day)} {monthName(day)}
+          {dowOf(day)}, {monthName(day)} {dayNum(day)}
         </h3>
       </div>
       <div ref={engine.grid} className="ch-tl__grid" style={{ height: (to - from) * PHONE_HH }}>

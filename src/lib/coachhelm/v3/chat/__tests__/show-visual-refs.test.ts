@@ -4,7 +4,7 @@ vi.mock('server-only', () => ({}));
 
 import type { ToolContext } from '../engine/tool';
 import type { ToolEnvelope } from '../provenance';
-import { showVisual, withBareRefs } from '../readers-direct';
+import { showVisual, toBlockSpecs, withBareRefs } from '../readers-direct';
 
 /**
  * Staging, 12 Nov: the model names a read the way it was cited to it, `read:e1`, and show_visual's reads are keyed `e1`. Two
@@ -38,5 +38,37 @@ describe('show_visual takes a read by either name', () => {
     expect(out.evidenceRefs).toEqual(['e2']);
     expect(out.blocks?.[0]?.refs).toEqual(['e1', 'e3']);
     expect(out.blocks?.[1]?.ref).toBe('xread:e4');
+  });
+});
+
+/** Production, 15 Nov to 18 Dec 2026: five designs came back "invalid input: blocks.0" for one of the slips below, and took the good block with them. */
+describe('show_visual reads a design the way it was meant', () => {
+  it('takes one read or one measure in either field', () => {
+    expect(toBlockSpecs([{ type: 'split', ref: 'e2' }])[0]).toMatchObject({ refs: ['e2'] });
+    expect(toBlockSpecs([{ type: 'trend', refs: ['e1'] }])[0]).toMatchObject({ ref: 'e1' });
+    expect(toBlockSpecs([{ type: 'bars', ref: 'e1', metricIds: ['sg_total'] }])[0]).toMatchObject({ metricId: 'sg_total' });
+    expect(toBlockSpecs([{ type: 'chart', ref: 'e1', mark: 'bar', by: 'player', metricId: 'sg_putting' }])[0]).toMatchObject({ refs: ['e1'], metricIds: ['sg_putting'] });
+    // Two reads for a block that draws one is a real choice, so it is not guessed.
+    expect((toBlockSpecs([{ type: 'trend', refs: ['e1', 'e2'] }])[0] as { ref?: string }).ref).toBeUndefined();
+  });
+
+  it('draws the good block when another is incomplete, and names the one it left out', async () => {
+    const r = (await showVisual.run(ctx, { kind: 'compose', title: 'Putts by distance', blocks: [{ type: 'chart', ref: 'e1' }, { type: 'putt_profile', ref: 'e1' }] })) as { parts?: unknown[]; progress_detail?: string };
+    expect(parts(r)).toEqual(['data-visual-composition']);
+    expect(JSON.stringify(r)).toMatch(/Not drawn: block 1 \(chart\): mark/);
+    expect(r.progress_detail).toBe('1 block not drawn');
+  });
+
+  it('refuses, and says which block and why, when none is complete', async () => {
+    const r = (await showVisual.run(ctx, { kind: 'compose', title: 'Putts by distance', blocks: [{ type: 'chart', ref: 'e1' }] })) as { progress_detail?: string };
+    expect(parts(r)).toEqual([]);
+    expect(r.progress_detail).toMatch(/^invalid input: block 1 \(chart\)/);
+  });
+
+  it('a title with a number costs the number, not the chart, and is not counted as a missing block', async () => {
+    const r = (await showVisual.run(ctx, { kind: 'compose', title: 'Team putting, last 10 rounds', blocks: [{ type: 'putt_profile', ref: 'e1' }] })) as { progress_detail?: string };
+    expect(parts(r)).toEqual(['data-visual-composition']);
+    expect(JSON.stringify(r)).toMatch(/Shown: Team putting \(putt_profile\)\. Drawn with a change: the title held a number/);
+    expect(r.progress_detail).toBeUndefined();
   });
 });

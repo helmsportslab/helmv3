@@ -120,7 +120,8 @@ function describeRefusal(status: number, responseBody: unknown): ChatErrorNotice
 
   if (status === 409) {
     // The same question sent again while the first is still being answered (`reason: 'turn_in_flight'`): a second tab or a network retry. It
-    // is not run twice. A retry would send the same turn key and be refused the same way until the first finishes, so none is offered.
+    // is not run twice. The chat hook does not show this: it waits for the answer that is on its way (`hooks/coachhelm/pick-up.ts`). For any
+    // other caller, a retry would send the same turn key and be refused the same way until the first finishes, so none is offered.
     return { message: CHAT_ERROR_IN_FLIGHT, recovery: 'none' };
   }
 

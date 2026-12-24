@@ -31,7 +31,8 @@ vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoalsForPlayers: r
 vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({ loadPlayersStandingMap: reads.standing }));
 vi.mock('../data/coachhelm-track-record', () => ({ loadCoachTrackRecord: reads.record }));
 
-import { intelligenceTarget, toChCoachBrief } from '../data/coachhelm-coach-brief-shape';
+import { intelligenceTarget } from '@/lib/golf/old-addresses';
+import { toChCoachBrief } from '../data/coachhelm-coach-brief-shape';
 import { loadCoachBrief } from '../data/coachhelm-coach-brief';
 import { PREVIEW_COACH_BRIEF, PREVIEW_COACH_BRIEF_PARTIAL, PREVIEW_COACH_BRIEF_THIN } from '../preview/fixtures-coachhelm-coach-brief';
 import { PREVIEW_TRACK_RECORD } from '../preview/fixtures-coachhelm-track';
@@ -90,7 +91,7 @@ describe('the coach Brief behind /intelligence (par-05): what it says', () => {
     expect(PREVIEW_COACH_BRIEF_PARTIAL.goals).toEqual([]);
     expect(PREVIEW_COACH_BRIEF_PARTIAL.missing).toBe('Goals did not load. The rest of the brief is current; try again.');
     const failed = toChCoachBrief({
-      brief: { team_id: 't', week_start: '2026-10-12', week_end: '2026-10-19', roster_total: 1, with_enough_rounds: 0, rounds_last_week: 0, items: [], counts: { new: 0, cleared: 0, contradicted: 0, out_of_date: 0 }, cleared: [], computed_at: '' },
+      brief: { team_id: 't', week_start: '2026-10-12', week_end: '2026-10-18', roster_total: 1, with_enough_rounds: 0, rounds_last_week: 0, items: [], counts: { new: 0, cleared: 0, contradicted: 0, out_of_date: 0 }, cleared: [], computed_at: '' },
       patterns: null,
       roster: [{ id: 'p', name: 'P' }],
       rounds: [],

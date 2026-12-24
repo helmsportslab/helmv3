@@ -40,11 +40,11 @@ New files (proposed):
 src/clubhouse/screens/stats/ledger/
   LedgerDesk.tsx        // the 12-column body
   LedgerPhone.tsx       // the phone body
-  LedgerHero.tsx        // figure, chips, ring, trend chart with pins
+  LedgerHero.tsx        // figure, chips, sentence, trend chart with pins
   LedgerLegs.tsx        // Where the strokes go
   PillarWidget.tsx      // one pillar, desktop card and phone row variants
   PlayerHeat.tsx        // heat table (desktop) and Players list (phone)
-  LedgerTiles.tsx       // mover, best round, up next
+  LedgerTiles.tsx       // movers, best round, up next
   ledger-pillars.ts     // LEDGER_PILLARS config (DATA-CONTRACT)
 src/clubhouse/data/stats-ledger.ts   // derived fields, pure, unit tested
 src/clubhouse/styles/stats-ledger.css
@@ -76,7 +76,7 @@ The phone keeps today's area detail sheets for `?area=` links from production.
 | Team pillar widget | `?area=game` scrolled to that leg (first build); see OPEN-DECISIONS #6 |
 | Best round tile | the round's page (existing round link) |
 | Up next tile | Tournaments, that event |
-| Biggest mover tile | `?player=<id>&area=<leg area>` |
+| Biggest movers tile, each row | `?player=<id>&area=<leg area>` |
 
 ## Page docs to update in the build
 

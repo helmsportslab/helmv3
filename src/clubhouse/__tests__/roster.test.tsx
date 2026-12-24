@@ -513,7 +513,7 @@ describe('Roster · availability (injured, away)', () => {
     wrap(PREVIEW_ROSTER_AVAILABILITY);
     await user.click(screen.getByRole('button', { name: 'Export' }));
     const lines = (await blob!.text()).split('\n');
-    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round,Handicap');
+    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round (last 10 rounds),Handicap');
     expect(lines.find((l) => l.startsWith('"Ava Lindqvist"'))).toMatch(/^"Ava Lindqvist","Junior","active","Injured","19"/);
     expect(lines.find((l) => l.startsWith('"Luca Ferraro"'))).toContain('"active","Away","2"');
     expect(lines.find((l) => l.startsWith('"Theo Marchetti"'))).toContain('"active","Available","24"');
@@ -614,9 +614,11 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: { id: 'c1' }, player: null } as never);
     vi.mocked(resolveClubhouseTeam).mockResolvedValue({ role: 'coach', teamId: 't1', coachId: 'c1' });
     tables.current = { golf_teams: { data: { name: 'Varsity', join_code: 'X', season: null } }, golf_team_members: { data: [] } };
-    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ data: ChRoster }>;
-    expect(el.type).toBe(Roster);
-    expect(el.props.data.teamName).toBe('Varsity');
+    // Beside it, the question about a new player's coming events (CH-3503).
+    const el = (await ClubhouseRosterRoute()) as React.ReactElement<{ children: [React.ReactElement<{ data: ChRoster }>, React.ReactElement] }>;
+    const [roster] = el.props.children;
+    expect(roster.type).toBe(Roster);
+    expect(roster.props.data.teamName).toBe('Varsity');
   });
 
   it("30802 the loader reads this team's members and this coach's notes only, and never asks for pending or removed members", async () => {
@@ -666,8 +668,9 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     const self = fileURLToPath(import.meta.url);
     const catalog = readFileSync(resolve(dirname(self), '../../../docs/clubhouse/catalog/roster.md'), 'utf8');
     // The player's roster (CH-3210, CH-3211, CH-3307, CH-3308) is tested in its own file, and so are inviting by email (CH-3080,
-    // CH-3180) and the roster limit (F-05: CH-3081, CH-3082, CH-3283).
-    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx')]
+    // CH-3180) and the roster limit (F-05: CH-3081, CH-3082, CH-3283)
+    // and a new player's coming events (CH-3012, CH-3503).
+    const titles = [self, resolve(dirname(self), 'roster-player.test.tsx'), resolve(dirname(self), 'roster-invite-email.test.tsx'), resolve(dirname(self), 'roster-limit.test.tsx'), resolve(dirname(self), '../screens/roster/__tests__/new-player-events.test.tsx')]
       .flatMap((file) => readFileSync(file, 'utf8').split('\n'))
       .filter((line) => /^\s*(it|describe)\(/.test(line))
       .join('\n');
@@ -1043,12 +1046,12 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
 
 });
 
-describe('Roster · the redesigned desktop: filters, the remembered layout and a refreshed page', () => {
+describe('Roster · the redesigned desktop: filters, the one layout and a refreshed page', () => {
   const control = (words: RegExp | string) => {
     const el = screen.getAllByText(words)[0]!;
     return (el.closest('button, [role="radio"], label') ?? el) as HTMLElement;
   };
-  const rowNames = () => [...document.querySelectorAll('.ch-rs-row b, .ch-rs-face b')].map((n) => n.textContent);
+  const rowNames = () => [...document.querySelectorAll('.ch-rs-row b')].map((n) => n.textContent);
 
   it('CH-3303 a status filter with nobody says so and offers Show everyone, which brings the players back', async () => {
     const user = userEvent.setup();
@@ -1061,26 +1064,15 @@ describe('Roster · the redesigned desktop: filters, the remembered layout and a
     expect(screen.getAllByText('Sofia Alvarez').length).toBeGreaterThan(0);
   });
 
-  it('31202 the layout choice is kept on the device and applied when Roster opens again; a device that refuses storage still switches', async () => {
-    const user = userEvent.setup();
-    const first = wrap(roster());
-    // A coach’s desk opens on the table (owner, premium plan 2026-11-19, decision 8: the list is the desk default).
-    expect(document.querySelector('.ch-rs-faces')).toBeNull();
-    expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy();
-    await user.click(screen.getByLabelText('Team view'));
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).not.toBeNull());
-    expect(localStorage.getItem('ch-roster-view')).toBe('faces');
-    first.unmount();
+  it('31202 #2955 the desk has one layout, the table: no layout toggle, and a device that kept the cards opens on the table', () => {
+    // The cards (Team view) are retired: a coach's desk is the table, the one layout, whatever this device once chose.
+    localStorage.setItem('ch-roster-view', 'faces');
     wrap(roster());
-    // The cards, once chosen, are what this device opens on.
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).not.toBeNull());
-    // Storage that throws: the switch still works for this visit.
-    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    await user.click(screen.getByLabelText(/List/));
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).toBeNull());
-    refuse.mockRestore();
+    expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy();
+    expect(document.querySelector('.ch-rs-faces, .ch-rs-face')).toBeNull();
+    expect(screen.queryByLabelText('Team view')).toBeNull();
+    expect(screen.queryByLabelText('List view')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Layout' })).toBeNull();
   });
 
   it('30303 when the server sends the page again, the players and the join requests on screen become the new ones', async () => {
@@ -1105,7 +1097,7 @@ describe('Roster · data truth', () => {
     // 21:00 Eastern on 14 Oct is 01:00 UTC on the 15th: the last round was on the 7th, so 7 team-local days.
     const now = new Date('2026-10-15T01:00:00Z');
     const quiet = summary({ lastRoundDate: '2026-10-07' });
-    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No rounds in 7 days' });
+    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No scoring round in 7 days' });
     // Six days is not quiet.
     expect(attentionFor(summary({ lastRoundDate: '2026-10-08' }), now, 'available', NY)).toBeNull();
     // A day earlier it is 6 team-local days.

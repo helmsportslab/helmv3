@@ -92,6 +92,8 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || process.env.NODE_ENV || 'development',
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
+    // Settings' Version row on the web: the day this release was built. A local build has no release, so no day.
+    NEXT_PUBLIC_BUILD_DAY: sentryRelease ? new Date().toISOString().slice(0, 10) : '',
   },
 
   // Allow images from this project's Supabase public storage only (plus a
@@ -315,6 +317,8 @@ const nextConfig = {
   // ==========================================================================
   async redirects() {
     return [
+      // What people type for the live demo. The query goes along, so an invite's ?ref= still fills in the address.
+      { source: '/demo', destination: '/golf/demo', permanent: false },
       {
         // The legacy GolfHelm admin console. Helm Bridge (`/admin`) is the
         // admin dashboard now, so nothing should land here — a super-admin
@@ -446,25 +450,29 @@ const nextConfig = {
         permanent: true,
       },
       {
-        // Dynamic segment. No literal sibling route exists under
-        // /golf/dashboard/players/ besides the [playerId] dynamic segment
-        // itself (players/[playerId]/game and .../genome are two segments
-        // deeper, so "no nested paths" path matching can't collide with them)
-        // — unlike the genome shim below, no exclusion is needed here.
-        source: '/golf/dashboard/players/:playerId',
-        destination: '/golf/dashboard/players/:playerId/game',
-        permanent: false, // shim used redirect()
+        // A player's old pages (the page, Game, its print view, Genome) are that player's Stats, on Game detail. One hop
+        // for both roles (ALL-C34): Stats shows a player only their own profile and ignores ?player=. It used to go to
+        // /players/:id/game first, whose layout redirected again after the page had begun to stream.
+        source: '/golf/dashboard/players/:playerId/:rest*',
+        destination: '/golf/dashboard/stats?player=:playerId&tab=game',
+        permanent: false,
       },
       {
-        // MUST exclude the literal sibling route
-        // /golf/dashboard/coachhelm/genome/compare (a real static page) — path
-        // matching without a wildcard treats "compare" as just another valid
-        // :playerId value, so without this negative-lookahead the rule would
-        // ALSO fire for `.../genome/compare`, sending it to the nonsensical
-        // `/golf/dashboard/players/compare/genome` and breaking Genome Compare.
-        source: '/golf/dashboard/coachhelm/genome/:playerId((?!compare$)[^/]+)',
-        destination: '/golf/dashboard/players/:playerId/genome',
-        permanent: false, // shim used redirect()
+        // Genome compare is Team stats. Before the rule below, which takes any other :playerId.
+        source: '/golf/dashboard/coachhelm/genome/compare',
+        destination: '/golf/dashboard/stats',
+        permanent: false,
+      },
+      {
+        source: '/golf/dashboard/coachhelm/genome/:playerId',
+        destination: '/golf/dashboard/stats?player=:playerId&tab=game',
+        permanent: false,
+      },
+      {
+        // Courses has no Clubhouse page for either role: both open Home (GAP-R-12).
+        source: '/golf/dashboard/courses',
+        destination: '/golf/dashboard',
+        permanent: false,
       },
 
       // ─── Bridge consolidation: retired /admin routes ────────────────────
@@ -559,10 +567,13 @@ const nextConfig = {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
           },
-          // Permissions policy
+          // Permissions policy. Geolocation is allowed for this origin only: Settings' course location asks for the device's
+          // position once (src/clubhouse/screens/settings/course-location.tsx, locateHere), and `geolocation=()` refused it in
+          // Chromium ("disabled in this document by permissions policy"; checked 2026-12-16). Camera and microphone stay off:
+          // photos and videos come through <input type="file" capture>, which this policy does not govern.
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value: 'camera=(), microphone=(), geolocation=(self)',
           },
           // Enable JS profiling for Sentry
           {

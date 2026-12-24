@@ -4,6 +4,7 @@ import { CH_DESK_QUERY } from '@/clubhouse/lib/phone-query';
 import { useConversationPins } from './use-conversation-pins';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import { useRowMutes } from './use-row-mutes';
+import { useWhoLeft } from './use-who-left';
 import { useTypingByConversation } from './use-typing-by-conversation';
 import { usePrivateTyping } from './typing-channel';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,6 +15,7 @@ import { useMessageAttachments } from '@/hooks/golf/use-message-attachments';
 import { useMessageResponses } from '@/hooks/golf/use-message-responses';
 import { isPollFallbackText, parsePollPayload, pollHitOnlyInFooter, pollSearchSnippet } from '@/lib/golf/message-polls';
 import { addGolfGroupMember, createGolfConversation, createGolfTeamBroadcast, getGolfConversationParticipantIdentities, getGolfGroupAddCandidates, getGolfMessageAttachments, searchGolfMessages } from '@/app/golf/actions/messages';
+import type { MessageSearchResult } from '@/app/actions/messages';
 import { getGolfConversationFiles } from '@/app/golf/actions/message-attachments';
 import { canHideGolfConversations } from '@/app/golf/actions/conversation-hide';
 import { getGolfConversationMute, setGolfConversationMute } from '@/app/golf/actions/message-mute';
@@ -28,13 +30,15 @@ import { useNow } from '../../lib/use-now';
 import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, friendlyReason, isOffline } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
-import type { ChAttachmentRecovery, ChMessagesApi } from './api/types';
+import type { ChAddCandidates, ChAttachmentRecovery, ChMessagesApi } from './api/types';
 import { MessagesView } from './MessagesScreen';
 import type { MessagesApiCtx } from './api/ctx';
 import { useInboxApi } from './api/use-inbox-api';
 import { useThreadApi } from './api/use-thread-api';
 import { useOverlayApi, KEY_BY_EMOJI } from './api/use-overlay-api';
 import { useDetailsApi } from './api/use-details-api';
+import { useSafetyApi } from './api/use-safety-api';
+import { COVERED_TEXT, hiddenForViewer, useMessageSafety, visibilityFor } from './safety';
 import { hasNoMessages, withoutEmptyThreads } from './inbox/model';
 import { DraftStore } from './drafts';
 import { readMarkedUnread, withMark, writeMarkedUnread } from './marked-unread';
@@ -44,7 +48,7 @@ import { seedPollDraft } from './polls';
 import { attachmentKindOf, useAttachmentFacts } from './attachment-facts';
 import { useAnnouncementsRead } from './use-announcements-read';
 import { chAfterArrival } from '../../lib/nav-motion';
-import { directWith, firstName, FORMER_MEMBER, groupLacksPlayer, isDirect, isFormerMember, isGroupRow, isNamedForOneOfTwo, shownAnnouncements, type ChAnnouncementDetail, type ChConv, type ChFile, type ChMember, type ChMsg, type ChMute, type ChReaction, type ChReactionKey } from './model';
+import { directWith, firstName, FORMER_MEMBER, groupLacksPlayer, isDirect, isFormerMember, isGroupRow, isNamedForOneOfTwo, shownAnnouncements, type ChAnnouncementDetail, type ChConv, type ChFile, type ChMember, type ChMsg, type ChMute, type ChReaction, type ChReactionKey, type ChSearchHit } from './model';
 
 const isGroup = isGroupRow;
 
@@ -94,6 +98,11 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const pendingFiles = useRef<File[] | null>(null);
 
   const people = useMemo(() => new Map(data.directory.map((p) => [p.userId, p])), [data.directory]);
+  // App Store 1.2: who the viewer blocked and what they reported; those messages are not drawn for them (safety.ts).
+  const safety = useMessageSafety(data.viewerUserId);
+  /** Covered messages the viewer chose to read, for this visit. */
+  const [uncovered, setUncovered] = useState<ReadonlySet<string>>(() => new Set());
+  const showCovered = useCallback((id: string) => setUncovered((ids) => (ids.has(id) ? ids : new Set(ids).add(id))), []);
   /** Conversations the viewer marked unread on this device (marked-unread.ts, owner decision 14). */
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => readMarkedUnread(data.viewerUserId));
   const mark = useCallback(
@@ -106,6 +115,15 @@ export function Messages({ data }: { data: ChMessagesData }) {
     [data.viewerUserId],
   );
 
+  // Two-person chats with someone the team's list doesn't have: ask whether they left (messages-40).
+  const strangers = useMemo(
+    () =>
+      data.directoryError
+        ? []
+        : conversations.filter((c) => !isGroup(c) && c.other_participant && c.other_participant.type !== 'member' && !people.has(c.other_participant.id)).map((c) => c.id),
+    [conversations, people, data.directoryError],
+  );
+  const whoLeft = useWhoLeft(strangers);
   const loadedConvs: ChConv[] = useMemo(
     () =>
       conversations.map((c) => {
@@ -115,12 +133,12 @@ export function Messages({ data }: { data: ChMessagesData }) {
         // A player's 1:1 with the coach reads as the coach, never "Cole Bennett · 2 members" and the group mark.
         const group = isGroup(c) && !isNamedForOneOfTwo(c, [data.viewerName, dir?.name, other?.name]);
         // Someone with no profile who is not on the team: "Former member", and the thread is read-only (coach audit 13 Nov 2026, §6).
-        const former = isFormerMember({ group, other, known: !!dir });
+        const former = isFormerMember({ group, other, known: !!dir, left: whoLeft.has(c.id) });
         return {
           id: c.id,
           group,
           channel: c.is_team_channel === true,
-          title: former ? FORMER_MEMBER : group ? c.title?.trim() || 'Group' : dir?.name ?? other?.name ?? 'Conversation',
+          title: former && other?.type === 'member' ? FORMER_MEMBER : group ? c.title?.trim() || 'Group' : dir?.name ?? other?.name ?? 'Conversation',
           subtitle: former ? 'No longer on the team' : group ? '' : dir?.subtitle ?? other?.subtitle ?? '',
           ...(former ? { former: true } : {}),
           memberIds: group ? (c.participant_ids ?? []).filter((id) => id !== data.viewerUserId) : otherId ? [otherId] : [],
@@ -130,13 +148,18 @@ export function Messages({ data }: { data: ChMessagesData }) {
           lastAt: c.last_message?.created_at ?? c.updated_at ?? null,
           lastSenderId: c.last_message?.sender_id ?? null,
           // A last message with no words is an attachment sent alone.
-          lastText: railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
+          // A last message from someone the viewer blocked is not quoted in the inbox either.
+          // While nobody can say who that is yet, someone else's words wait too.
+          lastText:
+            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && (safety.state.status !== 'ready' || safety.state.blocked.has(c.last_message.sender_id))
+              ? COVERED_TEXT[safety.state.status === 'ready' ? 'blocked' : 'checking']
+              : railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
           lastIsPoll: isPollFallbackText(decodeMessageContent(c.last_message?.content ?? '')),
           ...(c.last_message_failed && !c.last_message ? { lastFailed: true } : {}),
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked],
+    [conversations, people, whoLeft, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
@@ -477,16 +500,31 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const attachmentIds = useMemo(() => msgs.messages.filter((m) => m.conversation_id === selectedId && m.has_attachments && !m.pending && !m.is_deleted).map((m) => m.id), [msgs.messages, selectedId]);
   const attachmentFacts = useAttachmentFacts(attachmentIds, !!selectedId);
 
-  const chMsgs: ChMsg[] = useMemo(
-    () =>
-      msgs.messages
-        .filter((m) => m.conversation_id === selectedId)
-        .map((m) => ({
+  const inChannel = !!selected?.channel;
+  const chMsgs: ChMsg[] = useMemo(() => {
+    // The block list's first read is out: nothing is drawn yet (msgsLoading says so), so a hidden message never flashes.
+    if (safety.state.status === 'loading') return [];
+    const seen = (m: { id: string; sender_id: string }) =>
+      visibilityFor({ id: m.id, senderId: m.sender_id, mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId) }, safety.state, {
+        channel: inChannel,
+        senderIsCoach: people.get(m.sender_id)?.role === 'coach',
+      });
+    return msgs.messages
+      .filter((m) => m.conversation_id === selectedId)
+      .filter((m) => seen(m) !== 'hidden')
+      .map((m): ChMsg => {
+        const mine = m.sender_id === (msgs.currentUserId ?? data.viewerUserId);
+        const covered = mine || m.is_deleted || uncovered.has(m.id) ? undefined : seen(m) === 'covered' ? 'blocked' : safety.state.status === 'failed' ? 'checking' : undefined;
+        // Nothing of a covered message is carried, so a quote, a preview or the screen reader can't repeat it.
+        if (covered) {
+          return { id: m.id, senderId: m.sender_id, text: COVERED_TEXT[covered], at: m.created_at ?? new Date(0).toISOString(), mine: false, seen: false, failed: null, edited: false, deleted: false, hasAttachments: false, covered };
+        }
+        return {
           id: m.id,
           senderId: m.sender_id,
           text: decodeMessageContent(m.content),
           at: m.created_at ?? new Date(0).toISOString(),
-          mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId),
+          mine,
           seen: !!m.isRead,
           failed: m.sendFailed ? (m.sendOutcome ?? 'refused') : null,
           edited: !!m.edited_at,
@@ -501,9 +539,9 @@ export function Messages({ data }: { data: ChMessagesData }) {
           pending: !!m.pending || !!m.waiting,
           ...(m.waiting ? { waiting: true } : {}),
           ...attachmentFacts.get(m.id),
-        })),
-    [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts],
-  );
+        };
+      });
+  }, [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts, safety.state, inChannel, people, uncovered]);
 
   // Votes on the thread's polls (P-2): one read and one realtime channel for all of them, as reactions do.
   const pollIds = useMemo(() => chMsgs.filter((m) => m.poll && !m.failed).map((m) => m.id), [chMsgs]);
@@ -575,30 +613,51 @@ export function Messages({ data }: { data: ChMessagesData }) {
   );
 
   const convIdsRef = useRef<ReadonlySet<string>>(new Set());
+  const safetyRef = useRef(safety.state);
+  safetyRef.current = safety.state;
+  const safetyStatus = safety.state.status;
   const searchMessages = useCallback(
-    async (q: string) => {
-      const res = await searchGolfMessages(q, data.teamId);
-      if ('error' in res) {
-        chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
-        return null;
+    async (q: string, page?: { conversationId?: string; offset?: number }) => {
+      // Who is blocked isn't known yet, so nobody's words are found. The search runs again when it is: this callback changes
+      // with the status. While the first read is out the search keeps loading; once it failed, it says so (MessageHits).
+      if (safetyStatus === 'loading') return new Promise<never>(() => {});
+      if (safetyStatus === 'failed') return null;
+      const shown = (results: MessageSearchResult[]): ChSearchHit[] =>
+        results
+          .map((r) => ({ r, text: decodeMessageContent(r.content) }))
+          // A poll's hit reads as one line ("Poll: Q · A, B"), and one that matched only its "Vote in GolfHelm." footer is
+          // dropped, so "vote" doesn't find every poll (D24).
+          .filter(({ text }) => !(isPollFallbackText(text) && pollHitOnlyInFooter(text, q)))
+          // Redesign: a hidden conversation isn't in the list, so the hits leave it out too until a newer message brings it back.
+          .filter(({ r }) => convIdsRef.current.has(r.conversationId))
+          // App Store 1.2: a message from someone the viewer blocked, or one they reported, is not found either.
+          .filter(({ r }) => !hiddenForViewer({ id: r.messageId, senderId: r.senderId, mine: r.senderId === data.viewerUserId }, safetyRef.current))
+          .map(({ r, text }) => ({
+            messageId: r.messageId,
+            conversationId: r.conversationId,
+            conversationName: r.conversationName,
+            senderName: r.senderName,
+            text: isPollFallbackText(text) ? pollSearchSnippet(text) : text,
+            at: r.createdAt,
+          }));
+      // A page can hold nothing this viewer may see while an older one does (MSG-C13), so an empty page reads on, a few at most.
+      let offset = page?.offset ?? 0;
+      for (let tries = 0; ; tries++) {
+        const at = offset || page?.conversationId ? { conversationId: page?.conversationId, offset } : undefined;
+        const res = await (at ? searchGolfMessages(q, data.teamId, at) : searchGolfMessages(q, data.teamId));
+        if ('error' in res) {
+          chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
+          return null;
+        }
+        const hits = shown(res.results);
+        const reached = offset + res.results.length;
+        const total = Math.max(res.total ?? reached, reached);
+        const next = res.results.length > 0 && reached < total ? reached : null;
+        if (hits.length || next === null || tries >= 4) return { hits, total, next };
+        offset = next;
       }
-      // A poll's hit reads as one line ("Poll: Q · A, B"), and one that matched only its "Vote in GolfHelm." footer is
-      // dropped, so "vote" doesn't find every poll (D24).
-      return res.results
-        .map((r) => ({ r, text: decodeMessageContent(r.content) }))
-        .filter(({ text }) => !(isPollFallbackText(text) && pollHitOnlyInFooter(text, q)))
-        // Redesign: a hidden conversation isn't in the list, so the hits leave it out too until a newer message brings it back.
-        .filter(({ r }) => convIdsRef.current.has(r.conversationId))
-        .map(({ r, text }) => ({
-          messageId: r.messageId,
-          conversationId: r.conversationId,
-          conversationName: r.conversationName,
-          senderName: r.senderName,
-          text: isPollFallbackText(text) ? pollSearchSnippet(text) : text,
-          at: r.createdAt,
-        }));
     },
-    [data.teamId],
+    [data.teamId, data.viewerUserId, safetyStatus],
   );
 
   // Mute state for the open conversation.
@@ -653,19 +712,22 @@ export function Messages({ data }: { data: ChMessagesData }) {
     });
 
   // Stable, like loadAttachments: the Add sheet and the Files list key their fetch on them.
-  const addCandidates = useCallback(async (): Promise<ChMember[] | null> => {
+  const addCandidates = useCallback(async (): Promise<ChAddCandidates | null> => {
     if (!selectedId) return null;
     const res = await getGolfGroupAddCandidates(selectedId);
     if ('error' in res) {
       chReport(new Error(res.error), { surface: 'messages.addCandidates', severity: 'low' });
       return null;
     }
-    return res.candidates.map((c) => ({
-      userId: c.userId,
-      name: people.get(c.userId)?.name ?? c.name,
-      subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
-      role: c.type,
-    }));
+    return {
+      mayShareLast: res.mayShareLast,
+      people: res.candidates.map((c) => ({
+        userId: c.userId,
+        name: people.get(c.userId)?.name ?? c.name,
+        subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
+        role: c.type,
+      })),
+    };
   }, [selectedId, people]);
   const loadFiles = useCallback(async (conversationId: string): Promise<ChFile[] | null> => {
     const res = await getGolfConversationFiles(conversationId);
@@ -749,6 +811,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
     retryPendingAttachmentSend,
     router,
     rowMutes,
+    safety,
+    showCovered,
     searchMessages,
     select,
     selected,
@@ -776,6 +840,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const threadApi = useThreadApi(ctx);
   const overlayApi = useOverlayApi(ctx);
   const detailsApi = useDetailsApi(ctx);
+  const safetyApi = useSafetyApi(ctx);
   const api: ChMessagesApi = {
     ...(returnToAsk
       ? {
@@ -795,6 +860,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     ...threadApi,
     ...overlayApi,
     ...detailsApi,
+    ...safetyApi,
   };
 
   return <MessagesView api={api} />;

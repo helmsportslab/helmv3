@@ -40,7 +40,8 @@ export interface FailedEmailCounts {
   complained: number;
 }
 
-export async function getFailedEmailCounts(): Promise<FailedEmailCounts> {
+/** Null when the counts couldn't be read: zero would say that nothing has bounced. */
+export async function getFailedEmailCounts(): Promise<FailedEmailCounts | null> {
   let supabase: AnySupabase;
   try {
     supabase = await requireAdmin();
@@ -66,7 +67,7 @@ export async function getFailedEmailCounts(): Promise<FailedEmailCounts> {
       }`,
       { action: 'resend_deliverability.getFailedEmailCounts' }
     );
-    return { bounced: 0, complained: 0 };
+    return null;
   }
 
   return {

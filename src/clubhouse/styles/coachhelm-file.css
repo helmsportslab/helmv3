@@ -39,7 +39,7 @@
 .ch-hf .pv-wrap { display: flex; justify-content: center; padding-bottom: 16px; }
 .ch-hf .ch-hf-rail { display: none; }
 .ch-hf.is-desk .dmain { display: grid; grid-template-columns: minmax(0, 1fr); }
-.ch-hf.is-desk .dfile { padding: 20px 24px 40px; min-width: 0; }
+.ch-hf.is-desk .dfile { padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom); min-width: 0; }
 .ch-hf.is-desk .ch-hf-flow { max-width: var(--ch-measure-reading); }
 .ch-hf.is-desk .dhead { margin-bottom: 20px; }
 @media (min-width: 1024px) {
@@ -70,15 +70,14 @@
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .ch-hl-h { row-gap: 4px; margin-bottom: var(--ch-gap-section); }
 .ch-hf.is-phone .dhead.is-week { margin-top: 20px; display: block; }
 .ch-hf.is-phone .dhead.is-week p { margin-top: 4px; }
+/* What CoachHelm is, under the head of the player's reads (CH-C6): it belongs to the head, so it closes up to it. */
+.ch-hf .ch-hf-ai { margin: -16px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hf .feat { color: var(--ch-hf-a-feat-1); }
 .ch-hf .ch-hf-coachline { margin: 0 -16px; }
 .ch-hf .goal svg .gl { stroke: var(--ch-hf-c-gain); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .ch-hf .goal svg .pl { fill: none; stroke: var(--ch-hf-c-neutral); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ch-hf .goal svg .pt { fill: var(--ch-hf-c-neutral); stroke: var(--ch-hf-a-card); stroke-width: 1.5; }
 .ch-hf .goal svg .pt.hi { fill: var(--ch-hf-c-loss); }
-.ch-hf .goal svg text { font: var(--ch-type-caption); font-weight: var(--ch-fw-400); }
-.ch-hf .goal svg .gt { fill: var(--ch-hf-a-ink-2); }
-.ch-hf .goal svg .gd { fill: var(--ch-hf-a-ink-3); }
 .ch-hf .hs__s.is-loss b { color: var(--ch-chart-loss); font-weight:var(--ch-fw-600); }
 .ch-hf .field__fig.is-behind { color: var(--ch-hf-a-loss); }
 .ch-hf .kv dd.is-note { font-weight:var(--ch-fw-400); }
@@ -132,6 +131,8 @@
 .ch-hf .feat__who b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__k { font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
 .ch-hf :is(.feat__t, .feat__open) { margin: 0; color: var(--ch-on-green-plate); font: var(--ch-type-display);  font-stretch: 88%; letter-spacing: -0.03em; text-wrap: balance; }
+/* On a phone the read is a title, not a display line: a whole sentence at 28 ran to four lines and pushed its evidence down (EAR-C42). */
+.ch-hf.is-phone :is(.feat__t, .feat__open) { font: var(--ch-type-title); font-stretch: 88%; letter-spacing: -0.02em; }
 .ch-hf .feat__open { position: relative; display: block; padding: 0; border: 0; background: none; text-align: start; cursor: pointer; }
 .ch-hf .feat__open::after { position: absolute; inset: -8px 0; content: ''; }
 .ch-hf .feat__open:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; border-radius: var(--ch-radius-sm); }
@@ -152,6 +153,7 @@
 .ch-hf .stat-done { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-feat-gain); }
  /* 8%, not 11%: 4.99:1 light (11% gave 4.78) */
 .ch-hf .rows { display: flex; flex-direction: column; }
+.ch-hf .ch-hf-from { margin: 0; padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-1); font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-ink-2); }
 .ch-hf .r { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; border: 0; background: none; text-align: left; width: 100%; cursor: pointer; color: var(--ch-hf-a-ink); }
 .ch-hf .r + .r::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: var(--ch-hairline-w); background: var(--ch-hf-a-sep); }
 .ch-hf .r { transition: background-color 0s; }
@@ -188,7 +190,11 @@
 .ch-hf .goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: end; margin-top: 16px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
 .ch-hf .goal__t b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .goal__t small { font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
-.ch-hf .goal svg { grid-column: 1 / -1; width: 100%; height: 72px; overflow: visible; }
+.ch-hf .goal__c { grid-column: 1 / -1; display: grid; gap: var(--ch-space-2); min-width: 0; margin-top: var(--ch-space-2); }
+.ch-hf .goal svg { display: block; width: 100%; overflow: visible; }
+.ch-hf .goal__k { display: inline-flex; align-items: center; gap: var(--ch-space-2); font: var(--ch-type-caption); color: var(--ch-hf-a-ink-2); }
+.ch-hf .goal__k i { width: 16px; border-top: 1.5px dashed var(--ch-hf-c-gain); }
+.ch-hf .goal__d { display: flex; justify-content: space-between; gap: var(--ch-space-3); font: var(--ch-type-caption); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-2); }
 .ch-hf .drill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 12px; padding: 12px; border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); }
 .ch-hf .drill .r__ic { background: var(--ch-hf-a-card); }
 .ch-hf .drill b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
@@ -227,7 +233,8 @@
 .ch-hf .kv dd { margin: 0; font-weight:var(--ch-fw-500); }
 .ch-hf .vis { display: inline-flex; align-items: center; gap: 6px; font: var(--ch-type-footnote);  color: var(--ch-hf-a-ink-2); }
 .ch-hf .vis svg { width: 14px; height: 14px; }
-.ch-hf .tr3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ch-hf .tr3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ch-hf.is-phone .tr3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ch-hf .tr3 div { padding: 12px; border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); }
 .ch-hf .tr3 b { display: block; font: var(--ch-type-display); font-weight: var(--ch-fw-500);  font-stretch: 88%; letter-spacing: -0.03em;  }
 .ch-hf .tr3 b.gain { color: var(--ch-hf-a-gain); }
@@ -287,11 +294,12 @@
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
 .ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }
-.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
+.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
 .ch-hf .note::placeholder { color: var(--ch-text-placeholder); }
 .ch-hf .card__h h4 { flex: none; max-width: 70%; }
 .ch-hf .card__h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-hf .r__t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A row's second line wraps: it ends on how firm the read is, the one word a cut would lose (CH-C40). */
+.ch-hf .r__t small { overflow-wrap: anywhere; }
 .ch-hf .r__t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-hf .r__t b.l2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* A row with a stance chip (All reads, What's working, the track record). Chips of different widths started the titles at three
@@ -303,6 +311,16 @@
 .ch-hf .r.r--chip > :first-child { grid-column: 1; grid-row: 2; justify-self: start; }
 .ch-hf .r.r--chip > .r__t > small { grid-column: 2; grid-row: 2; align-self: center; }
 .ch-hf .r.r--chip > .r__e { grid-column: 3; grid-row: 1 / span 2; }
+/* The reads still learning: one closed line at the card's foot, the same disclosure as Standing's "About these numbers". */
+.ch-hf-learn { border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+.card > .ch-hf-learn:first-child { border-top: 0; }
+.ch-hf-learn > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ch-space-3); min-height: 52px; padding: var(--ch-space-2) var(--ch-space-4); cursor: pointer; list-style: none; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-ink-2); }
+.ch-hf-learn > summary::-webkit-details-marker { display: none; }
+.ch-hf-learn > summary svg { color: var(--ch-hf-a-ink-3); transition: rotate var(--ch-dur-quick) var(--ch-ease-out); }
+.ch-hf-learn[open] > summary svg { rotate: 180deg; }
+.ch-hf-learn > summary:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: -2px; border-radius: var(--ch-radius-sm); }
+.ch-hf .r.r--learn { grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+.ch-hf .r.r--learn b { color: var(--ch-hf-a-ink-2); }
 .ch-hf .dhead > div { min-width: 0; }
 .ch-hf .dhead .lt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-hf .grid2.one { grid-template-columns: minmax(0, 640px); }

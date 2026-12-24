@@ -136,11 +136,11 @@ export const PREVIEW_HOME: ChCoachHome = {
   greeting: 'Good morning, Maya',
   teamChatId: 'c-team',
   subline: homeSubline(LEADERS, { roundsError: false, nextCompetition: { title: 'Qualifier · Pinehurst No. 2', when: 'Friday' } }),
-  todayLabel: 'Wednesday 14 October',
+  todayLabel: 'Wednesday, October 14',
   week: {
     error: false,
     days: [
-      // The week of Wednesday 14 October 2026: every weekday is its date's own.
+      // The week of Wednesday, October 14 2026: every weekday is its date's own.
       ['Mon', 12, 2, false],
       ['Tue', 13, 2, false],
       ['Wed', 14, 4, false],
@@ -170,9 +170,9 @@ export const PREVIEW_HOME: ChCoachHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(r1), toPar: total(r1) - 72, holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(r2), toPar: total(r2) - 72, holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
-      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun 11 Oct · Back tees', score: total(r3), toPar: total(r3) - 72, holes: null, gir: '8/18', putts: 31, sg: -1.6 },
+      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r1), toPar: total(r1) - 72, holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r2), toPar: total(r2) - 72, holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
+      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(r3), toPar: total(r3) - 72, holes: null, gir: '8/18', putts: 31, sg: -1.6 },
     ],
   },
   leaderboard: {
@@ -240,7 +240,7 @@ export const PREVIEW_HOME: ChCoachHome = {
   queue: PREVIEW_QUEUE,
 };
 
-/** The preview's frozen clock: Wednesday 14 October, 2:40 PM Eastern, as the phone boards draw it. */
+/** The preview's frozen clock: Wednesday, October 14, 2:40 PM Eastern, as the phone boards draw it. */
 export const PREVIEW_HOME_NOW = '2026-10-14T18:40:00Z';
 
 /** Failure and empty variants, so every state can be seen without breaking anything. */
@@ -288,13 +288,13 @@ export const PREVIEW_HOME_NO_EVENTS: ChCoachHome = {
   phone: { ...PREVIEW_HOME.phone, next: null, today: [], weekNote: null },
 };
 
-/** The four parts with up-and-down missing (CH-2218): its "—" and one notice, strokes gained intact. */
+/** The four parts with up-and-down missing: its "—" and one notice, strokes gained intact. */
 export const PREVIEW_HOME_LEGS_CACHE_FAILED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, cacheError: true, rows: PREVIEW_LEGS.rows.map((r) => (r.key === 'around' ? { ...r, stat: { ...r.stat, value: null } } : r)) },
 };
 
-/** The Tour's marks missing (CH-2219): each stat without its mark, and one notice. */
+/** The Tour's marks missing: each stat without its mark, and one notice. */
 export const PREVIEW_HOME_LEGS_TOUR_FAILED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, tourError: true, rows: PREVIEW_LEGS.rows.map((r) => ({ ...r, stat: { ...r.stat, tour: null } })) },
@@ -303,7 +303,7 @@ export const PREVIEW_HOME_LEGS_TOUR_FAILED: ChCoachHome = {
 /** A part of "Waiting on you" didn't load (CH-2220): the rest still counts, and the row says some didn't load. */
 export const PREVIEW_HOME_QUEUE_FAILED: ChCoachHome = { ...PREVIEW_HOME, queue: { ...PREVIEW_QUEUE, unackedPosts: null } };
 
-/** No round in the last ten with hole scores (CH-2314). */
+/** No round in the last ten with hole scores. */
 export const PREVIEW_HOME_LEGS_NO_HOLES: ChCoachHome = { ...PREVIEW_HOME, legs: { ...PREVIEW_LEGS, holeRounds: 0 } };
 
 /** `?state=early`: the season's first week. One event, every player under three rounds, so nobody has a place yet. */
@@ -357,7 +357,7 @@ export const PREVIEW_HOME_REAL_SHAPE: ChCoachHome = {
   },
   latestRounds: {
     ...PREVIEW_HOME.latestRounds,
-    rounds: PREVIEW_HOME.latestRounds.rounds.map((r) => ({ ...r, playerName: 'Maximilian Featherstonehaugh', meta: 'Carolina Trace Country Club · Sat 31 Oct · Championship tees' })),
+    rounds: PREVIEW_HOME.latestRounds.rounds.map((r) => ({ ...r, playerName: 'Maximilian Featherstonehaugh', meta: 'Carolina Trace Country Club · Sat, Oct 31 · Championship tees' })),
   },
 };
 
@@ -367,7 +367,7 @@ export const PREVIEW_HOME_ONE_DAY: ChCoachHome = {
   phone: { ...PREVIEW_HOME_TOTALS_ONLY.phone, form: { ...PREVIEW_HOME_TOTALS_ONLY.phone.form!, line: [78.6], roundsThisWeek: 0 } },
 };
 
-/** Rounds with holes but nobody with enough of them to rank (CH-2315). */
+/** Rounds with holes but nobody with enough of them to rank. */
 export const PREVIEW_HOME_LEGS_UNRANKED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, ranked: false, rows: PREVIEW_LEGS.rows.map((r) => ({ ...r, sg: null, delta: null, se: null, gains: null, loses: null })) },

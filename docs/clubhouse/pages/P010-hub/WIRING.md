@@ -1,5 +1,12 @@
 # P010 — Team Hub: wiring map
 
+> 2026-12-23 (RD-003, PR 2): the tab well and Home are gone. Team Hub is a
+> board of six tiles that each open a workspace. Where this page says "tab",
+> read "workspace" (opened from its tile; `?tab=` still names it); Home, Waiting
+> on, Your queue, Updates and the latest post card no longer exist. See
+> [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md)
+> and [team-hub/MOTION.md](../../team-hub/MOTION.md) section 8.
+
 <!-- clubhouse:release-audit:start -->
 ## Current ownership audit — 2026-10-06
 
@@ -77,11 +84,14 @@ failure toast carries Retry, which runs the whole action again (101401).
 | ACT-P010-MARK-TRAVEL-SEEN | A player's Travel tab, shown (once a visit) | `travelSeen` effect in TeamHub | `writes.markTravelSeen` → `markTravelSeen`, then the badge reads again | golf_player_notification_state | failure leaves the badge as it was |
 | ACT-P010-POST-ANNOUNCEMENT | Post in New announcement (coach), with the files chosen in Attach from Documents | `ComposeSheet` `submit` → `create.run` | `writes.postAnnouncement` → `createEnrichedAnnouncement` (`documentIds`: the chosen files, in the order chosen) | golf_announcements, golf_announcement_recipients, golf_announcement_documents | fields 100501 · 100502 · sending 100202 · done 100901 · refused 100605 · text and files kept 101201 · page reads again 101501 · files not loaded 100619 · no files yet 100412 · only files players can open are offered CH-10314 · the files didn't attach CH-10012 (an error toast with no Retry: the post exists and is never replayed) |
 | ACT-P010-EDIT-ANNOUNCEMENT | Edit announcement in a post's More menu, then Save changes (coach) | `Announcement` `onEdit` → `ComposeSheet` (edit) `submit` → `save.run(id, input)` | `writes.editAnnouncement` → `updateAnnouncement` (headline, message, acknowledgement; urgency as posted) | golf_announcements | field 100501 · saving 100206 · done 100901 · refused 100618 · words kept 101201 · card shows it at once, then the page reads again 101501 · Retry 101401 |
-| ACT-P010-PLAN-TRIP | Publish in Plan a trip, the board's four steps: Event, Travelers, Logistics, Itinerary, with Back and Next (coach) | `TripSheet` `submit` → `plan.run` (the trip once, kept by id; then the travelers) | `writes.planTrip` → `createGolfTravelItinerary` (with `event_id`); `writes.setTravelers` → `updateGolfEvent` (`addAttendeeIds`, `removeAttendeeIds`) | golf_travel_itineraries, golf_event_attendance | fields 100503 to 100506 · saving 100203 · done 100901 · refused 100606 · text kept 101201 · reads again 101501 · classes during the trip CH-10110, CH-10212, CH-10315, CH-10407 |
+| ACT-P010-PLAN-TRIP | Publish in Plan a trip, the board's four steps: Event, Travelers, Logistics, Itinerary, with Back and Next (coach) | `TripSheet` `submit` → `plan.run` (the trip once, kept by id; then the travelers) | `writes.planTrip` → `createGolfTravelItinerary` (with `event_id`); `writes.setTripTravelers` → `setGolfTripTravelers` (the trip's own list, or the whole team), and for a trip with an event `writes.setTravelers` → `updateGolfEvent` (`addAttendeeIds`, `removeAttendeeIds`) | golf_travel_itineraries, golf_trip_travelers, golf_event_attendance | fields 100503 to 100506 · nobody chosen CH-10111 · saving 100203 · done 100901 · refused 100606 · text kept 101201 · reads again 101501 · classes during the trip CH-10110, CH-10212, CH-10315, CH-10407 |
+| ACT-P010-EDIT-TRAVELERS | Save travelers in Edit travelers, opened by Edit on Travel's Travelers card (coach) | `TripTravelersSheet` `submit` → `save.run` | `writes.setTripTravelers` → `setGolfTripTravelers` | golf_travel_itineraries (`whole_team`), golf_trip_travelers | nobody chosen CH-10111 · refused CH-10014 · choices kept · classes during the trip CH-10110, CH-10212, CH-10315, CH-10407 · reads again |
 | ACT-P010-TRAVELER-CLASSES | The Travelers step and the Itinerary summary of Plan a trip (coach): which chosen travelers have a class during the trip. A read, asked once the travelers settle and again when they or the days change | `TripSheet` → `useClassCheck` (350ms settle, stale answers dropped) → `ClassClashes` | `writes.travelerClasses` → `getTravelerClassConflicts` (travel.ts): coach staffed on the team, every traveler on its active roster, then the availability layer's busy periods of type `class` for each traveler with an account | golf_player_classes (through `getUserBusyPeriodsWithStatus`: synced meetings, unsynced classes, academic exclusions), golf_events (class occurrences), golf_team_members, golf_players | warning CH-10110 · not loaded CH-10212 · none CH-10315 · asking CH-10407 · never blocks Publish |
 | ACT-P010-TRAVELERS-AUDIENCE | "<trip> travelers · N" in New announcement's Send to (coach) | `ComposeSheet` `travel` (the next upcoming trip with known travelers) | `writes.postAnnouncement` with those player ids | golf_announcements | hub.test › next trip's travelers |
 | ACT-P010-ASSIGN-TASK | Assign in Assign a task (coach) | `AssignSheet` `submit` → `give.run` | `writes.assignTask` → `createTask` | golf_tasks, golf_task_assignments | fields 100507 · 100508 · assigning 100204 · done 100901 · refused 100607 · text kept 101201 · reads again 101501 |
-| ACT-P010-UPLOAD-FILE | The drop zone and its file picker (coach; `accept` is Fairway Documents' list) | `onUpload` → `uploadRefusal` (type or over 25 MB: an error toast by name, not sent) → `upload.run` (once per file sent) | `writes.uploadDocument` → `uploadGolfDocument`, then `createGolfDocument` (into the Team folder, visible to players) | storage documents, golf_documents | uploading 100201 · done 100901 · refused 100608, per file · reads again 101501 |
+| ACT-P010-UPLOAD-FILE | The drop zone and its file picker (coach; `accept` is Fairway Documents' list), then Upload in the sheet | `onUpload` → `uploadRefusal` (type or over 25 MB: an error toast by name, not sent) → `UploadSheet` (name, folder, who can open it) → `onSend` → `upload.run` (once per file sent) | `writes.uploadDocument` → `prepareGolfDocumentUpload`, a signed PUT, then `createGolfDocument` | storage documents, golf_documents, golf_document_versions | uploading 100201 · done 100901 · refused 100608, per file · no name 100511, 100512 · reads again 101501 |
+| ACT-P010-EDIT-FILE | Rename, Move, Only coaches and Share with players in a file's menu (coach; not on a practice plan's row) | `FileSheet` `submit`, `readers.run` | `writes.editDocument` → `updateDocument` | golf_documents | done 100901 · refused 100626 · the row changes on success only · reads again 101501 |
+| ACT-P010-REPLACE-FILE | Replace file in a file's menu (coach) | `onReplaceFile` → `uploadRefusal` → `replace.run` | `writes.replaceDocument` → `prepareGolfDocumentUpload`, a signed PUT, then `replaceGolfDocumentFile` | storage documents, golf_document_versions, golf_documents | uploading 100201 · done 100901 · refused 100608 · reads again 101501 |
 | ACT-P010-DELETE | Delete in the confirm dialog (coach) | `onConfirmDelete` → `remove.run` | `writes.deleteAnnouncement` → `deleteAnnouncement`, `writes.deleteTask` → `deleteTask`, `writes.deleteDocument` → `deleteGolfDocument` | golf_announcements, golf_tasks, golf_documents | confirm 101101 · 101102 · 101103 · done 100901 · refused 100609 · row leaves on success only · reads again 101501 |
 | ACT-P010-TRY-AGAIN | Try again on a failed-read notice | `RefreshNotice` → `router.refresh` | the server route, read again | (every read) | recovery 101402 · failed notices 100610 to 100616 |
 
@@ -122,9 +132,10 @@ There are no realtime hooks: the page is read once on the server.
 | respondToEvent | actions/calendar-events.ts (was golf.ts) | Existing (Calendar's reply) | a player's reply |
 | acknowledgeAnnouncement | actions/communication.ts | Existing | Got it |
 | completeTask, uncompleteTask, createTask, deleteTask | actions/tasks.ts | Existing (uncompleteTask new 2026-09-30) | a player's check, a coach's assign and delete |
-| getPreviewUrl, uploadGolfDocument, createGolfDocument, deleteGolfDocument, getDocuments | actions/documents.ts | Existing | the files; the same `getDocuments` read (already in the page's data) is what Attach from Documents lists, so it has no read of its own |
+| getPreviewUrl, prepareGolfDocumentUpload, createGolfDocument, updateDocument, replaceGolfDocumentFile, deleteGolfDocument, getDocuments | actions/documents.ts | Existing | the files; the same `getDocuments` read (already in the page's data) is what Attach from Documents lists, so it has no read of its own |
 | createEnrichedAnnouncement, updateAnnouncement, deleteAnnouncement, getAnnouncementsWithMeta | actions/announcements.ts | Existing (`createEnrichedAnnouncement` returns `attachmentsError` beside the id when the files did not link, 2026-09-30) | a coach's posts (with `documentIds` for the files attached), the fix to a post's wording, and their receipts |
 | createGolfTravelItinerary | actions/travel.ts | Existing | Plan a trip |
+| setGolfTripTravelers | actions/travel.ts | New 2026-12-22 | the whole team or the players on one trip, saved together by `set_golf_trip_travelers`; without that migration it says it can't be kept yet |
 | updateGolfTravelItinerary, deleteGolfTravelItinerary | actions/travel.ts | Existing | Edit a trip (`TripEditSheet`) and delete one (`writes.deleteTrip`, through ACT-P010-DELETE's dialog) |
 | deletePracticePlan | actions/practice-plans.ts | Existing | delete a practice plan listed in Documents (through ACT-P010-DELETE's dialog) |
 | getTravelerClassConflicts | actions/travel.ts | New 2026-09-30 | the trip builder's class check: a coach's read of the chosen travelers' classes that overlap the trip, returning only `{ playerId, title, days, time }` (no name, avatar, instructor, room or other busy time) |
@@ -133,6 +144,7 @@ There are no realtime hooks: the page is read once on the server.
 | getUnifiedNotifications, markNotificationRead | actions/unified-notifications.ts | Existing (the bell's feed and its open) | Updates, and opening one |
 | getAnnouncementDetail | actions/announcements.ts | Existing (production's announcement card) | a post's attachments, listed on request |
 | markTravelSeen | actions/player-notifications.ts | Existing (production's Travel page) | a player's Travel tab clears the travel part of the badge |
+| markAnnouncementsSeen | actions/player-notifications.ts | Existing | a player's Announcements tab clears the posts it showed from the badge |
 
 ## Data resources
 
@@ -164,6 +176,9 @@ action change the owner has not approved (Q-70, Q-71).
   the document actions were shared with Fairway's Calendar, Team Hub and coach
   pages until Fairway's retirement on 2026-11-14; they are still shared with
   Calendar and Messages.
+- A player reads only their own tasks and trips, and published posts sent to them
+  (20261223080200). The aggregate adds the team's other trips by name, place and
+  dates from `golf_team_trips_in_brief`.
 - `getPlayerHubSummaryData` is the player hub's own aggregate; the loader relies
   on its shape, and on it throwing when the events, travel or tasks read fails
   (the loader catches that and flags those three sections). Its trips select no

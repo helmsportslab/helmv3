@@ -17,6 +17,8 @@ type Result = { data: unknown; error: { message: string } | null };
 function fakeClient(results: Record<string, Result>) {
   const calls: Array<{ table: string; method: string; args: unknown[] }> = [];
   const client = {
+    // No one signed in, so the reads come through this same client (`readsClientFor`); own-reads-client.test.ts covers who gets which.
+    auth: { getUser: async () => ({ data: { user: null } }) },
     from(table: string) {
       const builder: Record<string, unknown> = {};
       for (const m of ['select', 'eq', 'not', 'or', 'in', 'neq', 'gt', 'order', 'limit']) {

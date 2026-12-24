@@ -6,9 +6,9 @@
  * player the rounds, shot rounds and date range, then per table the rows to
  * write, remove and leave. With --apply it writes that difference through the
  * generator's database functions (migration 20261115211000) and checks what
- * the database then shows. This script is the only way the demo team is
- * refreshed: the daily cron's refresh, behind `golf_demo_refresh_v1`, was
- * removed with that flag (2026-12-10).
+ * the database then shows. The daily cron does the same, but only once a first
+ * --apply run of this script has written to the database: that run is the
+ * owner's switch.
  *
  * Target: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from
  * .env.local (or the environment). Production is refused, dry run included,

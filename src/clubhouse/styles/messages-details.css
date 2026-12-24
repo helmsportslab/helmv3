@@ -5,15 +5,13 @@
    tokens: radii snap to the four-step scale and spacing off the scale is written as a step plus a nudge. */
 
 /* Off-scale steps the artifact draws (9, 10, 11, 14, 18 px), built from the scale so the spacing gates see steps. */
-[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new) {
+[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new) {
   --ch-msd-s3: calc(var(--ch-space-1) - 1px);
   --ch-msd-s7: calc(var(--ch-space-1_5) + 1px);
   --ch-msd-s9: calc(var(--ch-space-2) + 1px);
   --ch-msd-s10: calc(var(--ch-space-2) + var(--ch-space-0_5));
   --ch-msd-s11: calc(var(--ch-space-3) - 1px);
   --ch-msd-s14: calc(var(--ch-space-3) + var(--ch-space-0_5));
-  --ch-msd-s18: calc(var(--ch-space-4) + var(--ch-space-0_5));
-  --ch-msd-s22: calc(var(--ch-space-5) + var(--ch-space-0_5));
   --ch-msd-neg5: calc(var(--ch-space-1_5) * -1 + 1px);
   --ch-msd-sw-travel: var(--ch-dur-word);
   --ch-msd-sw-track: var(--ch-dur-msg-pill-out);
@@ -501,12 +499,14 @@
 }
 
 /* MSG-505: the Votes sheet. One card per choice (radius 16, hairline), a 3 px accent bar along its foot at the share. */
+/* Its height goes through the dialog's own limit, in dvh: a dialog has no set height, so Safari's engine reads a
+   percentage here as zero and the sheet never showed. */
 .ch-msd-votes .ch-modal__panel {
-  max-height: 78%;
+  --ch-modal-max-h: 78dvh;
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-msd-votes .ch-modal__panel {
-    max-height: 82%;
+    --ch-modal-max-h: 82dvh;
   }
 }
 .ch-msd-vgs {
@@ -684,35 +684,7 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
-   MSG-222 / MSG-702: the hello card, New message (MSG-701's first run is the shared page empty, ui/States). */
-[data-ch-ms-v2] .ch-msd-hello {
-  max-width: none;
-  margin: var(--ch-space-4) 0 var(--ch-space-3);
-  padding: var(--ch-msd-s22) var(--ch-space-4) var(--ch-msd-s18);
-  border-radius: var(--ch-radius-lg);
-}
-[data-ch-ms-v2] .ch-msd-hello > b {
-  font: var(--ch-type-title);
-  font-weight: var(--ch-fw-700);
-  letter-spacing: -0.015em;
-}
-[data-ch-ms-v2] .ch-msd-hello > small {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-tertiary);
-}
-[data-ch-ms-v2] .ch-msd-hello .ch-msv-hello__s {
-  gap: var(--ch-space-1_5);
-  max-width: 320px;
-  margin-top: var(--ch-space-3);
-}
-[data-ch-ms-v2] .ch-msd-hello .ch-msv-hello__s button {
-  background: var(--ch-well-bg-flat);
-  box-shadow: inset 0 var(--ch-hairline-w) 2px rgb(28 25 18 / 0.06);
-  color: var(--ch-text-primary);
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-}
+   MSG-702: New message (MSG-701's first run is the shared page empty, ui/States). */
 /* The To field: min 52, padding 12 16; a token is the face (22) + the name on a 10% tint, accent ink, 600, a pill. */
 [data-ch-ms-v2] .ch-msd-tok {
   display: inline-flex;

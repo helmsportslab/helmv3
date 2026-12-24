@@ -9,6 +9,12 @@ import { ListPresence, PresenceRow } from '../ListPresence';
 const prefs = vi.hoisted(() => ({ showAnimations: true }));
 vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePreferences: () => prefs }));
 
+/**
+ * What a row that starts a fade carries on its first frame. The list declares `opacity: 0`; Motion 15 mounts that as 0.001
+ * (painted and rastered, but not yet seen) and animates up from there. Motion 14 wrote 0.
+ */
+const MOUNT_HIDDEN = '0.001';
+
 const realMatchMedia = window.matchMedia;
 afterEach(() => {
   cleanup();
@@ -72,7 +78,7 @@ describe('ListPresence', () => {
     const { rerender } = render(list(['a', 'c']));
     rerender(list(['a', 'b', 'c']));
     const b = screen.getByText('b');
-    expect(b.style.opacity).toBe('0');
+    expect(b.style.opacity).toBe(MOUNT_HIDDEN);
     expect(b.style.transform).toBe('translateY(8px)');
     expect(b.getAttribute('style') ?? '').not.toMatch(/height|overflow/);
     await waitFor(() => expect(b.style.opacity).toBe(''), { timeout: 3000 });
@@ -103,7 +109,7 @@ describe('ListPresence', () => {
     reduceMotion();
     rerender(list(['a', 'b', 'c']));
     expect(screen.getByText('a')).toBe(before);
-    expect(screen.getByText('c').style.opacity).toBe('0');
+    expect(screen.getByText('c').style.opacity).toBe(MOUNT_HIDDEN);
     expect(screen.getByText('c').getAttribute('style') ?? '').not.toMatch(/transform|height|overflow/);
   });
 
@@ -134,7 +140,7 @@ describe('ListPresence', () => {
     await waitFor(() => expect(screen.queryByText('a')).toBeNull(), { timeout: 500 });
     // The next ordinary insert rises again.
     rerender(swap(['b', 'c', 'd']));
-    expect(screen.getByText('d').style.opacity).toBe('0');
+    expect(screen.getByText('d').style.opacity).toBe(MOUNT_HIDDEN);
     expect(screen.getByText('d').style.transform).toBe('translateY(8px)');
   });
 
@@ -160,7 +166,7 @@ describe('ListPresence', () => {
     );
     const { rerender } = render(flat(['b', 'c']));
     rerender(flat(['a', 'b', 'c']));
-    expect(screen.getByText('a').style.opacity).toBe('0');
+    expect(screen.getByText('a').style.opacity).toBe(MOUNT_HIDDEN);
     expect(screen.getByText('b').style.transform).toBe('');
   });
 

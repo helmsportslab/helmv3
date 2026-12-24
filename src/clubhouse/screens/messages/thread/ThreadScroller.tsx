@@ -3,19 +3,18 @@
 import type { ReactNode, RefObject } from 'react';
 import { clock, firstName, type ChConv, type ChThreadItem } from '../model';
 import type { ChMessagesApi } from '../api/types';
-import { convAvatarId, convYear } from '../shared/conv-ui';
-import { HelloCard } from '../HelloCard';
 import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
 import { EmptyState, Skeleton } from '../../../ui/States';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useBusyReveal } from '../../../lib/use-busy';
+import { KeepPlace, ThreadTop } from './ThreadTop';
 import { useArrivalAnnouncement } from './use-arrival-announcement';
 
 type MsgItem = Extract<ChThreadItem, { kind: 'msg' }>;
 
 /**
  * The scrolling column both threads share (desktop `Thread`, phone `PhoneThread`): the stale and error notices, the
- * loading skeleton, the first-message card, the day markers and bubbles, and the typing dots. A thread passes what
+ * loading skeleton, the empty line, the day markers, the "New" line and bubbles, and the typing dots. A thread passes what
  * differs: the scroller's class, how a bubble is wired, and how the typers draw.
  */
 export function ThreadScroller({
@@ -24,7 +23,6 @@ export function ThreadScroller({
   scroller,
   className,
   items,
-  onStarter,
   renderBubble,
   renderTyping,
 }: {
@@ -33,8 +31,6 @@ export function ThreadScroller({
   scroller: RefObject<HTMLDivElement | null>;
   className: string;
   items: ChThreadItem[];
-  /** A starter chosen on the first-message card lands in the composer. */
-  onStarter: (text: string) => void;
   /** One message's bubble, keyed by `it.key`. */
   renderBubble: (it: MsgItem) => ReactNode;
   /** The typing dots (drawn only while the thread has loaded). */
@@ -44,6 +40,7 @@ export function ThreadScroller({
   // itself still shows at once, without the 150 ms wait (3.9): a search hit's jump (use-focus-message.ts) looks for its row
   // the moment loading ends, so the rows must be in the page then.
   const loading = api.msgsLoading && !api.msgs.length;
+  const { older } = api;
   const reveal = useBusyReveal<HTMLDivElement>(loading && !api.msgsError ? 'skeleton' : 'ready');
   const arrivals = useArrivalAnnouncement(api, conv);
   return (
@@ -55,6 +52,7 @@ export function ThreadScroller({
         // message someone else sends while the thread is open is said, once, by the log below (use-arrival-announcement.ts).
       >
         <div className="ch-ms-msgs" ref={reveal}>
+          <KeepPlace key={conv.id} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
           {api.msgsStale && (
             <InlineNotice
               code="CH-7216"
@@ -63,6 +61,7 @@ export function ThreadScroller({
               onRetry={api.refetchMsgs}
             />
           )}
+          {older && !api.msgsError && !!api.msgs.length && <ThreadTop older={older} />}
           {api.msgsError ? (
             <InlineNotice
               code="CH-7202"
@@ -83,16 +82,20 @@ export function ThreadScroller({
               <Skeleton width="38%" height={40} radius={18} />
             </div>
           ) : !api.msgs.length ? (
-            !conv.group ? (
-              <HelloCard name={conv.title} id={convAvatarId(api, conv)} role={conv.subtitle ?? ""} coach={api.viewer.role === "coach"} year={convYear(api, conv)} onStarter={onStarter} />
-            ) : (
-            <EmptyState compact kind="first-run" code="CH-7304" title="No messages yet" body={`Say hello to ${conv.group ? "the group" : firstName(conv.title)}.`} />
-            )
+            // #2958: one empty for every conversation kind, one quiet line that names who it is with. Nothing canned:
+            // the composer below is ready (and focused on desk, Thread.tsx), and the header already shows the person.
+            <EmptyState
+              compact
+              kind="first-run"
+              code="CH-7304"
+              title={conv.group ? `No messages in ${conv.title} yet` : `No messages with ${firstName(conv.title)} yet`}
+            />
           ) : (
             // B7, 3.5: a deleted message closes in place; one that arrives (yours or theirs) rises 8 px in at its full height,
             // and the thread above it moves up to make room (useThreadMakeRoom). The scroll stays with useThreadAnchor (no
             // FLIP), and another conversation is a new list, whose messages never arrive.
-            <ListPresence key={conv.id} flip={false}>
+            // Older messages going in above are a cut, not arrivals: they are there at once, and the reader's place holds (KeepPlace).
+            <ListPresence key={conv.id} flip={false} view={api.msgs[0]?.id}>
               {items.flatMap<ReactNode>((it) =>
                 it.kind === "day"
                   ? [
@@ -101,6 +104,11 @@ export function ThreadScroller({
                       </PresenceRow>,
                     ]
                   : [
+                      it.startsNew && (
+                        <PresenceRow as="div" key={`new:${it.key}`} className="ch-ms-new" role="separator" aria-label="New messages" data-ch-new="">
+                          <span aria-hidden="true">New</span>
+                        </PresenceRow>
+                      ),
                       renderBubble(it),
                     ],
               )}

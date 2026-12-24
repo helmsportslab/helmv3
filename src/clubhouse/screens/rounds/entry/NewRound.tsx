@@ -19,9 +19,10 @@ import { InProgressConflictDialog } from './InProgressConflictDialog';
 import { useRoundPorts } from './ports';
 import { RecoveryHost, RoundRuntime, type RoundRuntimeRoutes } from './RoundRuntime';
 import { useRoundDoneKey } from './use-done-key';
+import { useOpenRound } from './use-open-round';
 import { ENGINE_ROUTES } from './routes';
 import { roundHeading, trackingRound, type ChRoundSession } from './session';
-import { afterSavedCourseStart, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
+import { afterSavedCourseStart, libraryCourseWithTees, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
 import type { ChCourseGlance } from '../../../data/course-glance';
 import { canvasScrollNow } from '../../../lib/smooth-scroll';
 
@@ -95,6 +96,11 @@ export function NewRound({
     () => ({
       ...SETUP_READ_PORTS,
       start: async (form) => {
+        // A course typed in by hand that the library has, with tees: the round would have no tee, so pick it from the list.
+        const inLibrary = await libraryCourseWithTees(form.pick);
+        if (inLibrary) {
+          return { ok: false, error: `${inLibrary.name} is in the course list with its tees. Choose it there, so your round keeps its tee.`, kind: 'final' };
+        }
         const result = await latest.current.start(toStartForm(form));
         if (result.ok) {
           // A round from one of the player's saved courses: its use is noted, and one with no library course behind it
@@ -146,6 +152,8 @@ export function NewRound({
   }, [conflictAttempt, engine.step]);
 
   const tracking = engine.step === 'tracking' || engine.step === 'submitting';
+  // The saved round's id lives in a ref, current at the next render after the first save.
+  useOpenRound({ playing: tracking && !engine.completedRoundId, roundId: engine.savedRoundIdRef.current, course: engine.setupData.courseName, hole: engine.holes[engine.currentHoleIndex]?.number ?? engine.currentHoleIndex + 1 });
   // The setup kept for this tab is spent once a round is under way (however it started: setup, or the in-progress
   // dialog's Start a new round), and again once it posts.
   const draftKey = useSetupDraftKey(playerId);

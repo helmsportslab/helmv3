@@ -15,15 +15,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ImportModal } from './ImportModal';
 
-if (!Element.prototype.scrollIntoView) {
-  Element.prototype.scrollIntoView = vi.fn();
-}
-
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     from: () => ({
       select: () => ({
-        in: async () => ({ data: [] }),
+        in: async () => ({ data: [], error: null }),
       }),
       insert: vi.fn(async () => ({ error: null })),
     }),
@@ -31,15 +27,9 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 
 describe('ImportModal — Division options + per-row CSV parsing (audit: coaches-list high)', () => {
-  it('offers D1, D2, D3, NAIA, and JUCO in the Default Division select', async () => {
-    const user = userEvent.setup();
+  it('offers D1, D2, D3, NAIA, and JUCO in the Default Division select', () => {
     render(<ImportModal onClose={vi.fn()} onSuccess={vi.fn()} />);
-
-    const divisionField = screen.getByText('Default Division').parentElement as HTMLElement;
-    await user.click(within(divisionField).getByRole('button'));
-
-    const listbox = screen.getByRole('listbox');
-    const optionLabels = within(listbox).getAllByRole('option').map(o => o.textContent);
+    const optionLabels = within(screen.getByLabelText(/^Division, when a row/)).getAllByRole('option').map(o => o.textContent);
 
     expect(optionLabels.some(l => l?.includes('Division I') && !l.includes('Division II'))).toBe(true);
     expect(optionLabels.some(l => l?.includes('Division II'))).toBe(true);
@@ -59,11 +49,11 @@ describe('ImportModal — Division options + per-row CSV parsing (audit: coaches
       'No Division Row,Cara Coach,',
     ].join('\n');
 
-    const textarea = screen.getByLabelText(/Or Paste CSV Data/i);
+    const textarea = screen.getByLabelText('Or paste the rows');
     await user.click(textarea);
     await user.paste(csv);
 
-    await user.click(screen.getByRole('button', { name: /Parse & Preview/i }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
 
     // Preview table now renders a per-row Division column.
     const rows = await screen.findAllByRole('row');

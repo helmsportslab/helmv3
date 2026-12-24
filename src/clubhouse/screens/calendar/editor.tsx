@@ -1,14 +1,15 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Trash2, TriangleAlert, CircleX } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Info, Trash2, TriangleAlert, CircleX } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
+import { readPracticeOnEvent, type PracticeOnEventResult } from '@/app/golf/actions/practice-event';
 import { createRecurringEvent, deleteRecurringEvent, editRecurringEvent } from '@/app/golf/actions/recurring-events';
 import { createCalendarFeed, deleteCalendarFeed, getCalendarFeeds, regenerateCalendarFeed } from '@/app/golf/actions/calendar-feeds';
-import { serializeRecurrenceRule } from '@/lib/golf/recurrence';
+import { generateOccurrences, serializeRecurrenceRule, type RecurrenceRule } from '@/lib/golf/recurrence';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import { Avatar } from '../../ui/Avatar';
 import { AVAILABILITY_WORD } from '../roster/format';
@@ -29,7 +30,11 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
-import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, isPastEvent, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
+import { useFreeDates } from './use-free-dates';
+import type { checkFreeDates } from '../../data/free-dates';
+import { useLinkedTrip } from './extras';
 import { TYPE_ICON } from './views';
 import { tournamentSavedToast, TournamentSaveNotice, TournamentSection, type TrackBlock } from './editor-tournament';
 import { LIVE_WRITES, type ChQWrites } from '../qualifiers/writes';
@@ -41,14 +46,17 @@ import { useLocalDraft } from '../../lib/use-local-draft';
 import { formatClock } from '../../lib/dates';
 
 const EDIT_TYPES: ChCalType[] = ['practice', 'qualifier', 'tournament', 'meeting', 'travel', 'other'];
-const FROM = 7;
-const TO = 20;
 
-const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+/** From whole minutes, so a time off the quarter hour can't come out as 16:60. */
+const toHHMM = (h: number) => {
+  const m = Math.round(h * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
 const fromHHMM = (v: string) => {
   const [h, m] = v.split(':').map(Number);
   return (h ?? 0) + (m ?? 0) / 60;
 };
+/** Quarter hours, for a time placed by dragging. A typed time stays as it was typed (CAL-C49). */
 const snap = (h: number) => Math.round(h * 4) / 4;
 /**
  * The last minute of a day (11:59 PM). A time of day is sent as HH:MM, so an end of 24:00 or later is refused by the
@@ -64,8 +72,9 @@ function shiftWall(date: string, time: string, minutes: number): { date: string;
   const m = ((total % 1440) + 1440) % 1440;
   return { date: addDays(date, days), time: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` };
 }
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 /** Extra days a multi-day all-day event covers after its first: 2 for 16–18 October. */
-const spanDays = (e: ChCalEvent | null | undefined) => (e?.span ? Math.round((Date.parse(`${e.span.to}T12:00:00Z`) - Date.parse(`${e.span.from}T12:00:00Z`)) / 86_400_000) : 0);
+const spanDays = (e: ChCalEvent | null | undefined) => (e?.span ? daysBetween(e.span.from, e.span.to) : 0);
 /** A timed event over several days (the loader gives each day's entry the whole run's start and end): any day's entry edits the run. */
 const timedRun = (e: ChCalEvent | null | undefined): e is ChCalEvent & { span: { from: string; to: string; start: number; end: number } } =>
   !!e && !e.allDay && e.span?.start != null && e.span.end != null;
@@ -78,6 +87,18 @@ function runOf(e: ChCalEvent): { date: string; win: [number, number]; extra: num
 }
 
 type Repeat = 'none' | 'weekly' | 'weekdays';
+/** The rule a repeating event is saved with, and the one its dates are checked with: one definition, so they are the same dates. */
+const repeatRule = (repeat: Exclude<Repeat, 'none'>, date: string, until: string, moreDays: number[]): RecurrenceRule => ({
+  frequency: 'weekly',
+  weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : weeklyDays(date, moreDays),
+  until,
+});
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+/** A weekly event's days, Sunday first: the first date's own day, always, and the ones picked beside it. */
+const weeklyDays = (date: string, moreDays: number[]) => [...new Set([weekdayOf(date), ...moreDays])].sort((a, b) => a - b);
+/** "Tue", "Tue and Thu", "Mon, Wed and Fri". */
+const listDays = (days: number[]) => new Intl.ListFormat('en-GB').format(days.map((d) => WEEKDAYS[d]!.slice(0, 3)));
 
 /** P-5: a tournament made from the editor, for the calendar's optimistic blocks (4.2). */
 export interface ChTournamentSaved {
@@ -131,6 +152,7 @@ function FindTime({
   // The kind of pointer that last pressed a lane. A finger only moves the time once it lifts without scrolling (a click):
   // moved on the touch, a scroll of the sheet that began on a lane carried the event to wherever the finger landed.
   const laneTouch = useRef(false);
+  const [FROM, TO] = useMemo(() => dayWindow(events), [events]);
   const len = win[1] - win[0];
   const pct = (h: number) => ((h - FROM) / (TO - FROM)) * 100;
   const toH = (x: number) => {
@@ -163,8 +185,10 @@ function FindTime({
     move(win[0] + d * (e.shiftKey ? 4 : 1));
   };
   const ticks: number[] = [];
-  for (let h = FROM; h <= TO; h += 2) ticks.push(h);
+  for (let h = FROM; h <= TO; h += 3) ticks.push(h);
   const shown = rows.slice(0, 6);
+  // The band's place as a share of the lane, drawn as a transform (calendar.css), so a new quarter glides (CAL-C63).
+  const bandAt = { '--ch-band-at': pct(win[0]), width: `${pct(win[1]) - pct(win[0])}%` } as CSSProperties;
   return (
     <div className="ch-cal-ft">
       <div className="ch-lanes">
@@ -196,6 +220,7 @@ function FindTime({
               }}
             >
               {busyFor(events, pid, date, ignoreId).map((b) => {
+                const rangeOf = (x: ChCalEvent) => `${fmtHour(x.start!, true, clock)} to ${fmtHour(x.end!, true, clock)}`;
                 const hit = overlaps(win, [b.start!, b.end!]);
                 return (
                   <span
@@ -203,14 +228,17 @@ function FindTime({
                     className={`ch-lane__b ${b.type === 'class' ? 'is-busy' : 'is-ev'}${hit ? ' is-clash' : ''}`}
                     style={{ left: `${pct(Math.max(FROM, b.start!))}%`, width: `${pct(Math.min(TO, b.end!)) - pct(Math.max(FROM, b.start!))}%` }}
                   >
-                    {b.type === 'class' ? 'Class' : b.title}
+                    <span className="ch-lane__t" title={`${b.title}, ${rangeOf(b)}`}>
+                      <span aria-hidden="true">{b.type === 'class' ? 'Class' : b.title}</span>
+                      <span className="ch-sr-only">{`${b.title}, ${rangeOf(b)}`}</span>
+                    </span>
                   </span>
                 );
               })}
               {i === 0 ? (
                 <span data-ctl="CTL-P006-069"
                   className="ch-lane__b is-prop ch-cal-ft__band"
-                  style={{ left: `${pct(win[0])}%`, width: `${pct(win[1]) - pct(win[0])}%` }}
+                  style={bandAt}
                   role="slider"
                   tabIndex={0}
                   aria-label="Event time"
@@ -226,7 +254,7 @@ function FindTime({
                   onKeyDown={onKey}
                 />
               ) : (
-                <span className="ch-lane__b is-prop" style={{ left: `${pct(win[0])}%`, width: `${pct(win[1]) - pct(win[0])}%`, pointerEvents: 'none' }} aria-hidden="true" />
+                <span className="ch-lane__b is-prop" style={bandAt} aria-hidden="true" />
               )}
             </div>
           </div>
@@ -237,15 +265,34 @@ function FindTime({
   );
 }
 
-type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; loc: string; notes: string; invited: string[]; rsvp: boolean };
+type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; moreDays: number[]; loc: string; notes: string; invited: string[]; rsvp: boolean; /** Days after the first. */ extra?: number };
 /** A new event's draft (KB-4): the editor's values, the repeat's end and the run's length. The tournament details are not kept. */
-type EventDraft = EditorValues & { until: string; extraDays: number };
+type EventDraft = Omit<EditorValues, 'moreDays'> & { until: string; extraDays: number; /** Not on drafts kept before the days could be picked. */ moreDays?: number[] };
 
 /** The editor's values as one comparable string, so edits can be told from a look. */
 function snapshot(v: EditorValues): string {
   // A fixed field order, so the same values always make the same string.
-  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp]);
+  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.repeat === 'weekly' ? weeklyDays(v.date, v.moreDays) : [], v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp, v.extra ?? 0]);
 }
+
+/** An event's own values as the editor shows them (an edit opens on these, and a newer version is compared with them). */
+function valuesOf(e: ChCalEvent): Omit<EditorValues, 'repeat' | 'moreDays'> & { extra: number } {
+  const run = runOf(e);
+  return {
+    title: e.title,
+    type: (e.type === 'class' ? 'practice' : e.type) as ChCalType,
+    // Each day of a multi-day event is its own entry; the event starts on the span's first day, not the one clicked.
+    date: run?.date ?? e.span?.from ?? e.date,
+    win: run?.win ?? [e.start ?? 8, e.end ?? 17],
+    allDay: e.allDay,
+    loc: e.location ?? '',
+    notes: e.notes ?? '',
+    invited: e.people,
+    rsvp: e.rsvpRequired,
+    extra: run?.extra ?? spanDays(e),
+  };
+}
+const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
 export function EventEditor({
   seed,
@@ -262,6 +309,9 @@ export function EventEditor({
   courseWrites = LIVE_WRITES,
   onTournamentSaved,
   provisional,
+  range = null,
+  classTerms = null,
+  checkDates,
 }: {
   seed: EditorSeed | null;
   onClose: () => void;
@@ -287,8 +337,20 @@ export function EventEditor({
   courseWrites?: Pick<ChQWrites, 'courses' | 'tees'>;
   /** P-5: a tournament landed: its rounds, for the calendar's optimistic blocks. */
   onTournamentSaved?: (saved: ChTournamentSaved) => void;
+  /** The days `events` holds. A date outside them is asked of the server, never called free (CAL-C09). Null: all of them. */
+  range?: { from: string; to: string } | null;
+  /** The terms each player has classes saved for (CAL-C08); null when the classes didn't load. */
+  classTerms?: ChClassTerms | null;
+  /** The read for later dates; tests pass their own. */
+  checkDates?: typeof checkFreeDates;
 }) {
-  const base = seed?.event ?? null;
+  // calendar-04: once the server refuses a save because the event changed, the version it changed to is what this edit
+  // is of. `caught` belongs to one opening, so the next event never starts from it.
+  const [caught, setCaught] = useState<{ seed: EditorSeed; event: ChCalEvent } | null>(null);
+  const base = (caught && caught.seed === seed ? caught.event : seed?.event) ?? null;
+  /** The refused save: waiting for the newer event, then what it changed, or that it is no longer on these days. */
+  const [behind, setBehind] = useState<{ seed: EditorSeed; events: ChCalEvent[]; changes: string[] | null; gone: boolean } | null>(null);
+  const resent = useRef<EditorSeed | null>(null);
   const open = seed != null;
   const phone = useChPhone();
   const clock = useChClock();
@@ -300,6 +362,8 @@ export function EventEditor({
   const [allDay, setAllDay] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [until, setUntil] = useState(addDays(today, 56));
+  /** A weekly event's days beside the first date's own. */
+  const [moreDays, setMoreDays] = useState<number[]>([]);
   const [loc, setLoc] = useState('');
   const [notes, setNotes] = useState('');
   const [invited, setInvited] = useState<string[]>([]);
@@ -310,6 +374,7 @@ export function EventEditor({
   // A multi-day all-day event keeps its length through an edit, a move or a Duplicate (CAL-06).
   const [extraDays, setExtraDays] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [endPicked, setEndPicked] = useState(false);
   // What the editor opened with, to tell edits from a look (CH-6503).
   const [baseline, setBaseline] = useState('');
   const [discarding, setDiscarding] = useState(false);
@@ -337,18 +402,7 @@ export function EventEditor({
     const c = seed.copyOf;
     const run = e ? runOf(e) : c ? runOf(c) : null;
     const init = e
-      ? {
-          title: e.title,
-          type: (e.type === 'class' ? 'practice' : e.type) as ChCalType,
-          // Each day of a multi-day event is its own entry; the event starts on the span's first day, not the one clicked.
-          date: run?.date ?? e.span?.from ?? e.date,
-          win: (seed.proposal ?? run?.win ?? [e.start ?? 8, e.end ?? 17]) as [number, number],
-          allDay: e.allDay,
-          loc: e.location ?? '',
-          notes: e.notes ?? '',
-          invited: e.people,
-          rsvp: e.rsvpRequired,
-        }
+      ? { ...valuesOf(e), ...(seed.proposal ? { win: seed.proposal } : {}) }
       : c
         ? {
             title: c.title,
@@ -365,12 +419,15 @@ export function EventEditor({
         : (() => {
             const date = seed.date ?? today;
             const invited = seed.invite ? seed.invite.filter((id) => people.some((p) => p.id === id)) : people.map((p) => p.id);
+            const type = seed.type ?? ('practice' as ChCalType);
+            const now = { date: today, hour: nowHour ?? 0 };
             return {
               title: '',
-              type: seed.type ?? ('practice' as ChCalType),
+              type,
               date,
-              // CAL-8: a window drawn on the week is the new event's; otherwise the first free one.
-              win: seed.proposal ?? seedWindow(events, invited, date, { date: today, hour: nowHour ?? 0 }),
+              // CAL-8: a window drawn on the week is the new event's; otherwise a practice takes the last one's times
+              // (CAL-C18), and failing that the first free window.
+              win: seed.proposal ?? (type === 'practice' ? lastPracticeWindow(events, invited, date, now) : null) ?? seedWindow(events, invited, date, now),
               allDay: false,
               loc: '',
               notes: '',
@@ -390,13 +447,15 @@ export function EventEditor({
     // A drag-to-move proposal is already a change worth keeping.
     // A reopened publish (F-0029) is unsaved work: closing it asks first, as before it was sent.
     // A window drawn for a new event (CAL-8) is only where it goes: closing it untouched asks nothing.
-    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none' }));
+    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none', moreDays: [], extra: run?.extra ?? spanDays(e ?? c) }));
     setDiscarding(false);
     setRepeat('none');
+    setMoreDays([]);
     setUntil(addDays(init.date, 56));
     setScope('this');
     setExtraDays(run?.extra ?? spanDays(e ?? c));
     setTouched(false);
+    setEndPicked(false);
     const first = run?.date ?? (e ?? c)?.span?.from ?? init.date;
     const nextTour = initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
     setTour(nextTour);
@@ -404,6 +463,7 @@ export function EventEditor({
     setTrackPref(seed.track ?? null);
     setTourNote(null);
     setSaid('');
+    setBehind(null);
   }, [seed]);
 
   const moved = !!base && !!seed?.proposal && (seed.proposal[0] !== base.start || seed.proposal[1] !== base.end);
@@ -415,6 +475,8 @@ export function EventEditor({
   const overnight = !!base && !isRun && !base.allDay && (base.end ?? 0) >= 24 && !allDay && win[1] >= 24;
   const keepEnd = overnight && date === base!.date;
   const needsEnd = overnight && !keepEnd;
+  /** The event has no end (CAL-C56): `win` holds the hour it is drawn as, which is saved only once the coach picks an end. */
+  const noEnd = !!(base ?? seed?.copyOf)?.noEnd && !endPicked && !allDay && !extraDays;
   /** Timed, over several days: its end is a time on a later day, so it may read earlier than the start. */
   const multiTimed = isRun && !allDay;
   const endDate = (allDay || multiTimed) && extraDays ? addDays(date, extraDays) : date;
@@ -423,7 +485,25 @@ export function EventEditor({
   const baseRun = base ? runOf(base) : null;
   const runKept = multiTimed && !!baseRun && date === baseRun.date && win[0] === baseRun.win[0] && win[1] === baseRun.win[1] && extraDays === baseRun.extra;
   // A run over several days isn't checked against one day's classes, as an all-day event isn't.
-  const clashes = allDay || multiTimed ? [] : invited.filter((pid) => busyFor(events, pid, date, base?.id).some((b) => overlaps(win, [b.start!, b.end!])));
+  const checked = open && !allDay && !multiTimed && invited.length > 0 && win[1] > win[0];
+  const repeating = !base && repeat !== 'none';
+  // Every date a repeating event will land on is checked, by the rule it is saved with; the ones not loaded, on the server.
+  const dates = useMemo(() => (repeating ? generateOccurrences(date, repeatRule(repeat, date, until, moreDays)) : [date]), [repeating, repeat, date, until, moreDays]);
+  const { here, later } = useMemo(() => splitDates(dates, range), [dates, range]);
+  const asked = useFreeDates(checked ? later : [], invited, win, base?.id, checkDates);
+  const checks = [...here.map((d) => freeCheck({ events, terms: classTerms, invited, date: d, win, ignoreId: base?.id })), ...asked.checks];
+  const verify = ((): ChFreeWords => {
+    if (!invited.length) return { tone: 'quiet', text: 'Invite players to check their schedules.' };
+    if (allDay) return { tone: 'quiet', text: 'All-day events aren’t checked against classes.' };
+    if (multiTimed) return { tone: 'quiet', text: 'Events over several days aren’t checked against classes.' };
+    if (!checked) return { tone: 'quiet', text: 'Pick an end after the start to check schedules.' };
+    const classesRead = classTerms != null || !here.length;
+    if (dates.length > 1) return seriesWords(checks, dates.length, { invited: invited.length, classesRead, pending: asked.pending, failed: asked.failed });
+    if (!checks[0]) return { tone: 'quiet', text: asked.failed ? 'Schedules for this date couldn’t be checked.' : dates.length ? 'Checking schedules for this date.' : 'No dates to check. Pick a later end date.' };
+    const words = freeWords(checks[0], invited.length, byId, classesRead);
+    // An edit to more of a series is checked on the date in the form only, so it never reads as clear for the rest.
+    return series && scope !== 'this' ? { tone: words.tone === 'ok' ? 'quiet' : words.tone, text: `${words.text} Only this date was checked.` } : words;
+  })();
   // The coach's own blocked time is part of the check too (only a coach's calendar carries it): it was left out, so an
   // event could be published over a block the coach had set with no word (calendar audit F13).
   const blockedAt = allDay || multiTimed ? [] : coachBlocksOn(events, date, base?.id).filter((b) => overlaps(win, [b.start!, b.end!]));
@@ -435,7 +515,11 @@ export function EventEditor({
   const tourState: ChTourState = { ...tour, name: title };
   const tourErrors: ChTourErrors = tracked ? validate(tourState) : {};
   const orphanRound = tracked && legacyTour ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
-  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Publish event' : moved ? 'Move event' : 'Save changes';
+  // Who this save takes off the event. Until 23 Dec 2026 they weren't told, and found out by turning up: the coach now
+  // picks "Save and tell" or a plain "Save" (CAL-C44). An event that is over has no one to tell.
+  const takenOff = base ? base.people.filter((p) => !invited.includes(p)) : [];
+  const asksToTell = !tracked && takenOff.length > 0 && ((!!base?.seriesId && scope !== 'this') || !isPastEvent({ date: endDate, allDay, end: win[1] }, { date: today, hour: nowHour ?? 0 }));
+  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Add event' : asksToTell ? 'Save' : moved ? 'Move event' : 'Save changes';
   const invalidTitle = !tracked && !title.trim();
   // An end past the day's last minute can't be sent as a time of day (F4). An overnight event left as it was keeps its
   // stored end and sends none (keepEnd), and one moved to another day already asks for a new end (needsEnd).
@@ -444,8 +528,8 @@ export function EventEditor({
   const timeError = (touched && invalidTime) || pastDayEnd;
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
-    ? `${dowOf(date)} ${dayNum(date)} ${monthName(date).slice(0, 3)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)} ${dayNum(endDate)} ${monthName(endDate).slice(0, 3)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)} ${dayNum(date)} ${monthName(date).slice(0, 3)} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -462,7 +546,7 @@ export function EventEditor({
   };
 
   /** The write itself: one event, a repeating series, or an edit of either (with the scope a series asks for). */
-  const send = async () => {
+  const send = async (tell: boolean) => {
     if (tracked && teamId) {
       const payload = toCreatePayload(tourState, timezone, { teamId, requestId: '', fromEventId: base?.id ?? null, description: notes, requiresRsvp: rsvp, attendeeIds: invited });
       const { requestId: _unused, ...signature } = payload;
@@ -477,7 +561,6 @@ export function EventEditor({
     const end = endTime && endDate !== date && tz != null ? shiftWall(endDate, endTime, (offsetMinutesFor(endDate, endTime, timezone) ?? tz) - tz) : { date: endDate, time: endTime };
     if (!base) {
       if (repeat !== 'none') {
-        const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
         const series = {
           title: title.trim(),
           eventType: type,
@@ -487,7 +570,7 @@ export function EventEditor({
           allDay,
           location: loc.trim() || undefined,
           description: notes.trim() || undefined,
-          recurrenceRule: serializeRecurrenceRule({ frequency: 'weekly', weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [weekday], until }),
+          recurrenceRule: serializeRecurrenceRule(repeatRule(repeat, date, until, moreDays)),
           attendeeIds: invited.length ? invited : undefined,
           requiresRsvp: rsvp,
           timezoneOffset: tz,
@@ -502,7 +585,7 @@ export function EventEditor({
         startDate: date,
         endDate: end.date !== date ? end.date : undefined,
         startTime,
-        endTime: end.time,
+        endTime: noEnd ? undefined : end.time,
         allDay,
         location: loc.trim() || undefined,
         description: notes.trim() || undefined,
@@ -512,6 +595,8 @@ export function EventEditor({
       };
       return createGolfEvent({ ...single, requestId: requestIdFor(single) });
     }
+    const add = invited.filter((p) => !base.people.includes(p));
+    const tellRemoved = tell && takenOff.length > 0 ? { tellRemoved: true } : {};
     if (series && scope !== 'this') {
       return editRecurringEvent({
         eventId: base.id,
@@ -519,6 +604,7 @@ export function EventEditor({
         scope,
         timezoneOffset: tz,
         timeZone: timezone,
+        expectedUpdatedAt: base.version ?? undefined,
         // Notes and place are sent even when emptied, so clearing them clears the series (undefined is "leave as is").
         // Notes and place apply literally to every event in scope, so they go only when the coach changed them (an
         // emptied field goes as '', which clears it); untouched, each event keeps its own.
@@ -530,27 +616,32 @@ export function EventEditor({
           ...(loc.trim() !== (base.location ?? '').trim() ? { location: loc.trim() } : {}),
           // Like notes and place, sent only when the coach changed it, so each event keeps its own otherwise.
           ...(rsvp !== base.rsvpRequired ? { requiresRsvp: rsvp } : {}),
+          ...(type !== valuesOf(base).type ? { eventType: type } : {}),
+          // Who was added or taken off here, on every date in scope; each date keeps the rest of its own list.
+          ...(add.length ? { addAttendeeIds: add } : {}),
+          ...(takenOff.length ? { removeAttendeeIds: takenOff, ...tellRemoved } : {}),
           startDate: date,
-          ...(keepEnd || runKept ? {} : { endDate: end.date, endTime: end.time }),
+          ...(keepEnd || runKept || noEnd ? {} : { endDate: end.date, endTime: end.time }),
           startTime,
         },
       });
     }
-    const add = invited.filter((p) => !base.people.includes(p));
-    const remove = base.people.filter((p) => !invited.includes(p));
     return updateGolfEvent(base.id, {
       title: title.trim(),
       eventType: type as never,
       startDate: date,
-      ...(keepEnd || runKept ? {} : { endDate: end.date, endTime: end.time }),
+      ...(keepEnd || runKept || noEnd ? {} : { endDate: end.date, endTime: end.time }),
       startTime,
       allDay,
       location: loc.trim(),
       description: notes.trim(),
       addAttendeeIds: add.length ? add : undefined,
-      removeAttendeeIds: remove.length ? remove : undefined,
+      removeAttendeeIds: takenOff.length ? takenOff : undefined,
+      ...tellRemoved,
       requiresRsvp: rsvp,
       timezoneOffset: tz,
+      // Only over the version this form shows: a newer change is never overwritten unseen (calendar-04).
+      expectedUpdatedAt: base.version ?? undefined,
     } as never);
   };
 
@@ -558,13 +649,20 @@ export function EventEditor({
   // day) is part of the action, not of the button that started it, so the toast's Retry finishes the job too.
   // The event is saved but the server could not write its invitations: "players notified" would be false, so the
   // toast says what happened instead (the editor closes, the event is on the calendar).
-  const invitationsNote = (res: unknown): string | null => {
-    const note = (res as { data?: { invitationsError?: unknown } | null } | null | undefined)?.data?.invitationsError;
+  const noteIn = (res: unknown, key: 'invitationsError' | 'tellError'): string | null => {
+    const note = (res as { data?: Record<string, unknown> | null } | null | undefined)?.data?.[key];
     return typeof note === 'string' && note ? note : null;
   };
-  const save = useAction<[], unknown>(
+  const invitationsNote = (res: unknown) => noteIn(res, 'invitationsError');
+  // The same for a player taken off who should have heard (CAL-C44).
+  const tellNote = (res: unknown) => noteIn(res, 'tellError');
+  const isStale = (res: unknown) => (res as { code?: unknown } | null | undefined)?.code === 'stale';
+  const refusedStale = useRef(false);
+  const [telling, setTelling] = useState(false);
+  // The coach's choice is an argument, so the toast's Retry sends the same one.
+  const save = useAction<[boolean], unknown>(
     'calendar.saveEvent',
-    async () => {
+    async (tell) => {
       // A new one-off event goes on the calendar at once; a series, a run of days, an edit or a tournament waits.
       const draft: ChCalEvent | null =
         provisional && !base && !tracked && repeat === 'none' && extraDays === 0
@@ -572,8 +670,11 @@ export function EventEditor({
           : null;
       const undo = draft ? provisional!.add(draft) : null;
       let res: Awaited<ReturnType<typeof send>> | undefined;
+      refusedStale.current = false;
       try {
-        res = await send();
+        res = await send(tell);
+        // The form says this one itself (the notice above its fields), so the failure toast stays quiet.
+        refusedStale.current = !tracked && isStale(res);
       } finally {
         if (undo && draft && !normalise<unknown>(res).success) {
           undo();
@@ -601,26 +702,33 @@ export function EventEditor({
         }
         return res;
       }
+      if (seed && isStale(res)) {
+        // Read the event as it is now; the effect below brings it into the form.
+        setBehind({ seed, events, changes: null, gone: false });
+        router.refresh();
+        return res;
+      }
       if (normalise<unknown>(res).success) {
         forgetDraft();
         onSaved(date);
         const note = invitationsNote(res);
-        if (note) {
+        const untold = tellNote(res);
+        if (note || untold) {
           // The invitations failed: a failed action is `error` in the haptic map, not `warning`.
           haptic('error');
           toast({
             tone: 'error',
-            title: `${!base ? 'Published' : 'Saved'} · ${title.trim()} · invitations didn’t go out`,
-            body: `${note} Open the event and invite them again.`,
+            title: `${!base ? 'Added' : 'Saved'} · ${title.trim()} · ${note ? 'invitations didn’t go out' : 'not everyone was told'}`,
+            body: [note && `${note} Open the event and invite them again.`, untold].filter(Boolean).join(' '),
           });
         }
       }
       return res;
     },
-    () => ({
+    (tell) => ({
       // Only an event that asks for replies notifies anyone (owner, 2026-10-08).
-      done: !base ? `Published · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : moved ? `Moved · ${title.trim()}` : `Saved · ${title.trim()}`,
-      failed: !base ? `Couldn’t publish ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
+      done: !base ? `Added · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : `${moved ? 'Moved' : 'Saved'} · ${title.trim()}${tell && takenOff.length ? ` · ${plural(takenOff.length, 'player')} told` : ''}`,
+      failed: !base ? `Couldn’t add ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
       hint: 'Your changes are still in the editor. Try again.',
       code: 'CH-6001',
     }),
@@ -628,11 +736,76 @@ export function EventEditor({
     // keeps the same order it had without one: the server's reason, then this hint. Only a save that landed without
     // its invitations is refined: it is quiet here because the action above already said so.
     // A tournament's outcome is drawn by the section (its toast with Open, or its inline notice), so it is quiet here.
-    (result, c) => (tracked ? { ...c, quiet: true } : result.success ? (invitationsNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success ? (invitationsNote(result) || tellNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
 
-  const submit = async () => {
+  /** Puts an event's own values in the form, as opening it would. */
+  const fill = (v: ReturnType<typeof valuesOf>) => {
+    setTitle(v.title);
+    setType(v.type);
+    setDate(v.date);
+    setWin(v.win);
+    setAllDay(v.allDay);
+    setExtraDays(v.extra);
+    setLoc(v.loc);
+    setNotes(v.notes);
+    setInvited(v.invited);
+    setRsvp(v.rsvp);
+  };
+  const waitingOnNewer = behind && behind.seed === seed && !behind.changes && !behind.gone ? behind : null;
+  // The page has re-read since the refused save. What the coach left alone follows the newer event; what they typed
+  // stays, and the notice says what the newer one holds. The next save is then of the version they have been shown.
+  useEffect(() => {
+    if (!waitingOnNewer || !seed || !base || events === waitingOnNewer.events) return;
+    const now = events.find((x) => x.id === base.id);
+    if (!now) {
+      setBehind({ ...waitingOnNewer, gone: true });
+      return;
+    }
+    if (now.version === base.version) return;
+    const was = valuesOf(base);
+    const next = valuesOf(now);
+    const mine = { title, type, date, win, allDay, extra: extraDays, loc, notes, invited, rsvp };
+    const when = (v: typeof was) => [v.date, v.win, v.allDay, v.extra];
+    const keptWhen = !same(when(mine), when(was));
+    fill({
+      ...(keptWhen ? { date, win, allDay, extra: extraDays } : { date: next.date, win: next.win, allDay: next.allDay, extra: next.extra }),
+      title: title === was.title ? next.title : title,
+      type: type === was.type ? next.type : type,
+      loc: loc === was.loc ? next.loc : loc,
+      notes: notes === was.notes ? next.notes : notes,
+      rsvp: rsvp === was.rsvp ? next.rsvp : rsvp,
+      // The coach's own adds and removals, over the newer list.
+      invited: [...next.invited.filter((p) => invited.includes(p) || !was.invited.includes(p)), ...invited.filter((p) => !was.invited.includes(p) && !next.invited.includes(p))],
+    });
+    setBaseline(snapshot({ ...next, repeat: 'none', moreDays: [] }));
+    setCaught({ seed, event: now });
+    const said = (label: string, value: string, kept: boolean) => `${label}: ${value}${kept ? ' (yours is kept if you save)' : ''}`;
+    const quote = (v: string) => (v.trim() ? v.trim() : 'removed');
+    const nowWhen = `${dowOf(next.date)}, ${monthName(next.date).slice(0, 3)} ${dayNum(next.date)} · ${next.allDay ? 'All day' : `${fmtHour(next.win[0], false, clock)} – ${fmtHour(next.win[1], true, clock)}`}`;
+    const changes = [
+      ...(next.title !== was.title ? [said('Title', quote(next.title), title !== was.title)] : []),
+      ...(next.type !== was.type ? [said('Type', TYPE_LABEL[next.type], type !== was.type)] : []),
+      ...(!same(when(next), when(was)) ? [said('When', nowWhen, keptWhen)] : []),
+      ...(next.loc !== was.loc ? [said('Place', quote(next.loc), loc !== was.loc)] : []),
+      ...(next.notes !== was.notes ? [said('Notes', quote(next.notes), notes !== was.notes)] : []),
+      ...(!same([...next.invited].sort(), [...was.invited].sort()) ? [`Invited: ${plural(next.invited.length, 'player')}`] : []),
+      ...(next.rsvp !== was.rsvp ? [`Replies: ${next.rsvp ? 'asked for' : 'not asked for'}`] : []),
+    ];
+    setBehind(changes.length || resent.current === seed ? { ...waitingOnNewer, changes } : null);
+  }, [events]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the page has re-read, with the form as it is then
+  // Nothing in the newer version differs from what the form showed (this coach's own move, just saved): nothing to ask,
+  // so the save goes again, once per opening.
+  const resend = !!caught && caught.seed === seed && !behind && resent.current !== seed;
+  useEffect(() => {
+    if (!resend) return;
+    resent.current = seed;
+    void save.run(telling);
+  }, [resend]); // eslint-disable-line react-hooks/exhaustive-deps -- once, on the render that holds the newer version
+
+  const submit = async (tell = false) => {
     setTouched(true);
+    setTelling(tell);
     if (tracked) {
       // Every error shows at once; focus goes to the first (4.1.10).
       const first = tourErrors.name ? 'ch-ed-title' : tourErrors.days ? 'ch-tfx-days' : tourErrors.course ? 'ch-tfx-course' : tourErrors.rounds ? 'ch-tfx-days' : tourErrors.counting ? 'ch-tfx-counting' : tourErrors.resultsUrl ? 'ch-tfx-results' : null;
@@ -643,7 +816,7 @@ export function EventEditor({
       }
       if (!teamId) return;
       chTrail(`calendar tournament ${base ? 'convert' : 'create'} submit`);
-      await save.run();
+      await save.run(tell);
       return;
     }
     if (invalidTitle || invalidTime) {
@@ -652,12 +825,12 @@ export function EventEditor({
       return;
     }
     chTrail(`calendar ${base ? 'edit' : 'create'} submit`);
-    await save.run();
+    await save.run(tell);
   };
 
   const allOn = invited.length === people.length;
   const tourDirty = tracked && JSON.stringify(tour) !== tourBaseline;
-  const current = snapshot({ title, type, date, win, allDay, repeat, loc, notes, invited, rsvp });
+  const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, extra: extraDays });
   const dirty = open && (current !== baseline || tourDirty);
 
   // KB-4: a plain New event keeps what is typed on this device (lib/use-local-draft.ts), one draft per coach and team,
@@ -679,7 +852,7 @@ export function EventEditor({
     }
     // Typing while a draft is offered answers it: this event is the draft now.
     if (draftFound) dismissDraft();
-    keepDraft({ title, type, date, win, allDay, repeat, loc, notes, invited, rsvp, until, extraDays });
+    keepDraft({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, until, extraDays });
     // `current` stands for the values it is made from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, until, extraDays, baseline, draftable, seededFor, seed]);
@@ -693,6 +866,7 @@ export function EventEditor({
     setWin(d.win);
     setAllDay(d.allDay);
     setRepeat(d.repeat);
+    setMoreDays(d.moreDays ?? []);
     setUntil(d.until);
     setLoc(d.loc);
     setNotes(d.notes);
@@ -733,13 +907,18 @@ export function EventEditor({
         footer={
           <>
             <span className="ch-in__quiet ch-ed__note" style={{ marginRight: 'auto' }}>
-              {invited.length ? (rsvp ? 'Attendees will be notified' : 'No notification sent') : 'No one invited yet'}
+              {asksToTell ? `${plural(takenOff.length, 'player')} ${takenOff.length === 1 ? 'comes' : 'come'} off. Save and tell lets ${takenOff.length === 1 ? 'them' : 'them all'} know.` : invited.length ? (rsvp ? 'Attendees will be notified' : 'No notification sent') : 'No one invited yet'}
             </span>
             <Button data-ctl="CTL-P006-070" variant="ghost" onClick={requestClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending} onClick={() => void submit()}>
-              {save.pending ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Publishing…') : primary}
+            {asksToTell && (
+              <Button data-ctl="CTL-P006-196" className="ch-ed__tell" busy={save.pending && telling} disabled={save.pending} onClick={() => void submit(true)}>
+                {save.pending && telling ? 'Saving…' : 'Save and tell'}
+              </Button>
+            )}
+            <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending && !telling} disabled={save.pending && telling} onClick={() => void submit()}>
+              {save.pending && !telling ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Adding…') : primary}
             </Button>
 
     </>
@@ -756,11 +935,42 @@ export function EventEditor({
           {offering && draftFound && (
             <DraftOffer
               title="Pick up your draft?"
-              body={`${draftFound.value.title.trim() || 'An event with no title yet'}, ${dowOf(draftFound.value.date)} ${dayNum(draftFound.value.date)} ${monthName(draftFound.value.date).slice(0, 3)}. Kept on this device at ${formatClock(draftFound.savedAt)}; nothing has been sent to anyone.`}
+              body={`${draftFound.value.title.trim() || 'An event with no title yet'}, ${dowOf(draftFound.value.date)}, ${monthName(draftFound.value.date).slice(0, 3)} ${dayNum(draftFound.value.date)}. Kept on this device at ${formatClock(draftFound.savedAt)}; nothing has been sent to anyone.`}
               useLabel="Use draft"
               freshLabel="Start fresh"
               onUse={restoreDraft}
               onFresh={forgetDraft}
+            />
+          )}
+          {waitingOnNewer && <p className="ch-in__quiet" role="status">This event changed since you opened it. Checking what’s new…</p>}
+          {behind && behind.seed === seed && (behind.gone || behind.changes) && (
+            <InlineNotice
+              code="CH-6026"
+              title="This event changed while you were editing it."
+              body={
+                behind.gone ? (
+                  'It’s no longer on these days, so nothing was saved. Copy what you need, then find it on its new day.'
+                ) : (
+                  <>
+                    {behind.changes!.map((c) => (
+                      <span key={c} className="ch-ed__newer">{c}</span>
+                    ))}
+                    <span className="ch-ed__newer">What you typed is still here. Save again to keep it.</span>
+                    <Button
+                      data-ctl="CTL-P006-183"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        fill(valuesOf(base!));
+                        setBehind(null);
+                        resent.current = seed;
+                      }}
+                    >
+                      Use the latest
+                    </Button>
+                  </>
+                )
+              }
             />
           )}
           <div>
@@ -843,25 +1053,19 @@ export function EventEditor({
               <DateField label="Date" row value={date} onChange={(v) => v && setDate(v)} />
               {/* A new start keeps the event's length, but never past the day's last minute (F4); an overnight event's end is
                   its own (see `overnight`) and is left as it was. */}
-              <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([snap(fromHHMM(v)), multiTimed ? win[1] : overnight ? snap(fromHHMM(v)) + (win[1] - win[0]) : Math.min(snap(fromHHMM(v)) + (win[1] - win[0]), DAY_END)])} />
-              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => v && setWin([win[0], multiTimed ? snap(fromHHMM(v)) : Math.min(snap(fromHHMM(v)), DAY_END)])} />
+              <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), multiTimed ? win[1] : overnight ? fromHHMM(v) + (win[1] - win[0]) : Math.min(fromHHMM(v) + (win[1] - win[0]), DAY_END)])} />
+              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => {
+                if (!v) return;
+                setWin([win[0], multiTimed ? fromHHMM(v) : Math.min(fromHHMM(v), DAY_END)]);
+                setEndPicked(true);
+              }} />
             </div>
             {/* The clash line sits right under the time it checks ("Jonah is busy at this time"). */}
-            <div className={'ch-verify ' + (allDay || multiTimed || !invited.length ? 'is-quiet' : clashes.length ? 'is-warn' : 'is-ok')} role="status">
+            <div className={`ch-verify is-${verify.tone}`} role="status">
               <span className="ch-verify__ic">
-                <Icon icon={clashes.length ? TriangleAlert : Check} size={14} />
+                <Icon icon={verify.tone === 'warn' ? TriangleAlert : verify.tone === 'ok' ? Check : Info} size={14} />
               </span>
-              <span>
-                {!invited.length
-                  ? 'Invite players to check their schedules.'
-                  : allDay
-                    ? 'All-day events aren’t checked against classes.'
-                    : multiTimed
-                      ? 'Events over several days aren’t checked against classes.'
-                    : clashes.length
-                      ? `${clashes.map((p) => byId.get(p)?.name.split(' ')[0]).join(', ')} ${clashes.length > 1 ? 'are' : 'is'} busy at this time.`
-                      : 'Everyone invited is free. Checked against classes and team events.'}
-              </span>
+              <span>{verify.text}</span>
             </div>
             {blockedAt.length > 0 && (
               <div className="ch-verify is-warn" role="status">
@@ -876,8 +1080,18 @@ export function EventEditor({
             )}
             {!allDay && (
               <p className={'ch-field__help' + (timeError ? ' is-error' : '')} data-ch-code={timeError ? 'CH-6102' : undefined}>
-                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)} ${dayNum(endDate)} ${monthName(endDate).slice(0, 3)}` : `${minutes} min`}
+                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : noEnd ? 'No end time yet. Pick one if you know it.' : `${minutes} min`}
               </p>
+            )}
+            {allDay && (type === 'practice' || type === 'qualifier' || type === 'meeting') && (
+              <p className="ch-field__help">With no times, this adds nothing to practice hours unless you set a standard there.</p>
+            )}
+            {/* CAL-C50: a trip from Friday to Sunday is one event. A date of a series, and a new series, stay one day. */}
+            {allDay && !series && repeat === 'none' && (
+              <div className="ch-field ch-ed__ends">
+                <span className="ch-field__label">Ends</span>
+                <DateField label="Ends" value={endDate} min={date} onChange={(v) => v >= date && setExtraDays(daysBetween(date, v))} />
+              </div>
             )}
             <div className="ch-ed__opts">
               <label className="ch-switch">
@@ -891,13 +1105,43 @@ export function EventEditor({
                   size={phone ? 'lg' : 'md'}
                   label="Repeat"
                   value={repeat}
-                  onChange={setRepeat}
+                  onChange={(r) => {
+                    setRepeat(r);
+                    // A series is one day at a time, so an end date picked before goes with it.
+                    if (r !== 'none') setExtraDays(0);
+                  }}
                   options={[
                     { value: 'none', label: 'Once' },
                     { value: 'weekly', label: 'Weekly' },
                     { value: 'weekdays', label: 'Weekdays' },
                   ]}
                 />
+              )}
+              {!base && repeat === 'weekly' && (
+                <div className="ch-pills ch-ed__days" role="group" aria-label="Repeats on">
+                  {WEEKDAYS.map((name, d) => {
+                    const own = d === weekdayOf(date);
+                    const on = own || moreDays.includes(d);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        data-ctl="CTL-P006-187"
+                        className="ch-pill ch-pill--solid"
+                        aria-label={own ? `${name}, the first date’s day` : name}
+                        aria-pressed={on}
+                        aria-disabled={own || undefined}
+                        onClick={() => {
+                          if (own) return;
+                          haptic('select');
+                          setMoreDays(on ? moreDays.filter((x) => x !== d) : [...moreDays, d]);
+                        }}
+                      >
+                        {name.slice(0, 3)}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
               {!base && repeat !== 'none' && (
                 <div className="ch-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -919,10 +1163,10 @@ export function EventEditor({
                   options={[
                     { value: 'this', label: 'This event' },
                     { value: 'thisAndFuture', label: 'This and following' },
-                    { value: 'all', label: 'All in series' },
+                    { value: 'all', label: 'All upcoming' },
                   ]}
                 />
-                {scope !== 'this' && <p className="ch-field__help">Series changes cover title, time, place and notes. Type, All day and invitees change one event at a time.</p>}
+                {scope !== 'this' && <p className="ch-field__help">Changes go on every date you pick here. Players you add or take off change on each of them. Dates already played stay as they were{scope === 'thisAndFuture' && base && (base.date < today || (base.date === today && (base.start ?? 0) <= (nowHour ?? 0))) ? ', except that a new title, type, time, place or note also goes on this one. Its players and attendance don’t change' : ''}. All day changes one event at a time.</p>}
               </div>
             )}
           </div>
@@ -934,10 +1178,10 @@ export function EventEditor({
             </label>
           )}
           <label className="ch-field">
-            <span className="ch-field__label">Notes · optional</span>
+            <span className="ch-field__label">Notes (optional)</span>
             <Textarea kind="notes" className="ch-textarea" rows={3} placeholder="What to bring, what you’ll work on" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
           </label>
-          <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you publish</DraftKept>
+          <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
         </div>
 
         <div className="ch-ed__col">
@@ -965,7 +1209,7 @@ export function EventEditor({
                     <Avatar name={p.name} size={22} />
                     <span>
                       {p.name}
-                      {clashes.includes(p.id) ? <small>Busy at this time</small> : p.availability && p.availability !== 'available' ? <small>{AVAILABILITY_WORD[p.availability]}</small> : null}
+                      {checked && playerWord(checks, p.id, dates.length) ? <small>{playerWord(checks, p.id, dates.length)}</small> : p.availability && p.availability !== 'available' ? <small>{AVAILABILITY_WORD[p.availability]}</small> : null}
                     </span>
                   </label>
                 ))}
@@ -1029,7 +1273,7 @@ export function EventEditor({
             <dt>Repeats</dt>
             {/* An occurrence of a series still repeats when it is edited on its own; only the series' first row carries the
                 rule, so the others read "Does not repeat" (calendar audit F23). */}
-            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${dowOf(date)} until ${dayNum(until)} ${monthName(until).slice(0, 3)}` : `Every weekday until ${dayNum(until)} ${monthName(until).slice(0, 3)}`}</dd>
+            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${listDays(weeklyDays(date, moreDays))} until ${monthName(until).slice(0, 3)} ${dayNum(until)}` : `Every weekday until ${monthName(until).slice(0, 3)} ${dayNum(until)}`}</dd>
           </dl>
           </>
           )}
@@ -1048,7 +1292,7 @@ export function EventEditor({
       width={420}
       icon={CircleX}
       title={base ? 'Discard your changes?' : 'Discard this event?'}
-      description={`${base ? 'Your edits to this event are lost. The event stays as it was.' : 'Nothing has been published yet. What you entered is lost.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
+      description={`${base ? 'Your edits to this event are lost. The event stays as it was.' : 'Nothing has been added yet. What you entered is lost.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
       footer={
         <>
           <Button data-ctl="CTL-P006-077" variant="ghost" onClick={() => setDiscarding(false)}>
@@ -1076,6 +1320,8 @@ export function EventEditor({
 export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
   const [scope, setScope] = useState<Scope>('this');
   useEffect(() => setScope('this'), [event]);
+  // A series delete takes the practices' plans with it, and the server refuses it when one of them holds players' scores (PRAC-C11).
+  const plansGo = event?.type === 'practice' ? ' Plans on those practices are deleted too. Practices with players’ scores can’t be.' : '';
   // The close and the re-read that follow a landed cancel are part of the action, so the toast's Retry does them too.
   const cancel = useAction(
     'calendar.cancelEvent',
@@ -1095,15 +1341,15 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       icon={CircleX}
       title={`Cancel ${event?.title ?? 'event'}?`}
       description={
-        // One event is a soft cancel. The series scopes go through deleteRecurringEvent, which deletes the rows, so
+        // One event is a soft cancel. The series scopes go through deleteRecurringEvent, which deletes the rows still to come, so
         // the copy must not promise what only the soft cancel does (61101).
         // Only an event that asks for replies notifies anyone of its cancellation (owner, 2026-10-08).
         event?.rsvpRequired
           ? event.seriesId && scope !== 'this'
-            ? 'Everyone invited is notified. These events are removed from the calendar, and their replies and attendance with them.'
+            ? `Everyone invited is notified. Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance.${plansGo}`
             : 'Everyone invited is notified. Replies and attendance are kept, and the event stays on the calendar marked cancelled.'
           : event?.seriesId && scope !== 'this'
-            ? 'No one is notified, since these events don’t ask players to accept. They are removed from the calendar, and their attendance with them.'
+            ? `No one is notified, since these events don’t ask players to accept. Dates still to come are removed from the calendar. Dates already played stay, with their attendance.${plansGo}`
             : 'No one is notified, since this event doesn’t ask players to accept. Attendance is kept, and the event stays on the calendar marked cancelled.'
       }
       footer={
@@ -1129,7 +1375,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           options={[
             { value: 'this', label: 'This event' },
             { value: 'thisAndFuture', label: 'This and following' },
-            { value: 'all', label: 'All in series' },
+            { value: 'all', label: 'All upcoming' },
           ]}
         />
       )}
@@ -1137,12 +1383,48 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
   );
 }
 
+/** What a delete would take with a practice: its plan, and any drill scores players put in it. Null for an event that has none to read. */
+function usePracticeOnEvent(event: ChCalEvent | null, preview?: boolean) {
+  const id = event && !preview && (event.type === 'practice' || event.plan) ? event.id : null;
+  const [answer, setAnswer] = useState<{ id: string; res: PracticeOnEventResult } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setAnswer(null);
+    if (!id) return;
+    const failed = (err: unknown) => {
+      chReport(err, { surface: 'calendar.delete', severity: 'low' });
+      setAnswer({ id, res: { success: false, error: 'Couldn’t check this practice for a plan or scores. Try again.' } });
+    };
+    readPracticeOnEvent(id)
+      .then((res) => {
+        if (live) setAnswer({ id, res });
+      })
+      .catch((err) => {
+        if (live) failed(err);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, attempt]);
+  // An answer for another event, still held for the render before the effect clears it, is not this one's.
+  const res = answer && answer.id === id ? answer.res : null;
+  return { reading: id != null && res == null, res: id ? res : null, retry: () => setAttempt((n) => n + 1) };
+}
+
 /**
  * Delete permanently (a cancelled event's menu, coach), as Fairway's EventActionsMenu offers it: `deleteGolfEventPermanently`,
  * which the server allows only for a cancelled event (or one with no attendance rows), and which erases its replies and
- * attendance. Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
+ * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). A practice's plan goes with it, and one
+ * with players' scores can't be deleted, so both are read before Delete is offered (PRAC-C11). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
-export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
+export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void; preview?: boolean }) {
+  const trip = useLinkedTrip(event?.id ?? null, preview);
+  const tripName = trip?.event_name || trip?.destination;
+  const practice = usePracticeOnEvent(event, preview);
+  const unread = practice.res && !practice.res.success ? practice.res.error : null;
+  const scores = practice.res?.success ? practice.res.scores : 0;
+  const planGoes = practice.res?.success && practice.res.plans > 0;
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.
   const remove = useAction(
     'calendar.deleteEvent',
@@ -1160,16 +1442,28 @@ export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       open={event != null}
       onClose={onClose}
       icon={Trash2}
-      title={`Delete ${event?.title ?? 'this event'} permanently?`}
-      description="Every reply and attendance record for it is erased. This can’t be undone."
+      title={scores > 0 ? `Keep ${event?.title ?? 'this event'}?` : `Delete ${event?.title ?? 'this event'} permanently?`}
+      description={
+        unread
+          ? unread
+          : scores > 0
+            ? `Its plan has ${plural(scores, 'drill score')} from players, so this practice can’t be deleted. It stays cancelled on the calendar.`
+            : `${planGoes ? 'This also deletes its practice plan. ' : ''}Every reply and attendance record for it is erased. ${trip ? `The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it. ` : ''}This can’t be undone.`
+      }
       footer={
         <>
           <Button data-ctl="CTL-P006-081" variant="ghost" onClick={onClose}>
             Keep event
           </Button>
-          <Button data-ctl="CTL-P006-082" variant="danger" busy={remove.pending} onClick={() => void remove.run()}>
-            {remove.pending ? 'Deleting…' : 'Delete permanently'}
-          </Button>
+          {unread ? (
+            <Button data-ctl="CTL-P006-184" onClick={practice.retry}>
+              Try again
+            </Button>
+          ) : scores > 0 ? null : (
+            <Button data-ctl="CTL-P006-082" variant="danger" busy={remove.pending} disabled={practice.reading} onClick={() => void remove.run()}>
+              {remove.pending ? 'Deleting…' : practice.reading ? 'Checking…' : 'Delete permanently'}
+            </Button>
+          )}
         </>
       }
     />
@@ -1320,7 +1614,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     { type: 'personal', name: 'My schedule', desc: role === 'coach' ? 'Events you run and your busy time' : 'Events you’re invited to and your classes' },
   ];
   return (
-    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Add to your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Subscribe in your calendar app" description="One-way: a change in Helm usually shows within a few hours, and Google can take up to a day. For changes on the day, check here. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
       {failed ? (
         <InlineNotice code="CH-6206" title="Your calendar links didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !feeds ? (

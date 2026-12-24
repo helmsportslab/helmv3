@@ -244,6 +244,20 @@ describe('GET /conversations/[id]: messages are paged, newest first, and a delet
     expect(oldest).toMatchObject({ has_more: false, next_before: null });
   });
 
+  it('keeps back the server’s own record of a turn: how it went, who it left out and whose messages it read', async () => {
+    const parts = [
+      { type: 'text', text: 'The van leaves at six.' },
+      { type: 'data-turn-measure', id: 'turn-measure', data: { v: 1 } },
+      { type: 'data-turn-left-out', id: 'turn-left-out', data: { ids: ['player-b'] } },
+      { type: 'data-turn-words-from', id: 'turn-words-from', data: { ids: ['user-coach-2'] } },
+      { type: 'data-turn-meta', id: 'turn-meta', data: { reads: 1 } },
+    ];
+    supabaseFixture = makeSupabase({ golf_coaches: [{ id: 'coach-1', user_id: 'user-1' }], golf_coachhelm_chat_conversations: [conversation()], golf_coachhelm_chat_messages: [{ ...message(2), ui_parts: parts }] });
+    const body = await (await GET(new Request('http://localhost/x'), params(CONV))).json();
+    expect(body.messages[0].ui_parts.map((p: { type: string }) => p.type)).toEqual(['text', 'data-turn-meta']);
+    expect(JSON.stringify(body)).not.toMatch(/player-b|user-coach-2/);
+  });
+
   it('is bounded by default and by its ceiling', async () => {
     supabaseFixture = seed();
     const all = await (await GET(new Request('http://localhost/x'), params(CONV))).json();

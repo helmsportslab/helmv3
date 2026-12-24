@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
  * P-14: while an event's change mark is live, the iCal feed leads its DESCRIPTION with what changed ("Moved from 1:00 PM by
- * Coach Okafor on Wed 14 October."). A mark that is old, unreadable or on an event that has ended adds nothing, and an
+ * Coach Okafor on Wed, October 14."). A mark that is old, unreadable or on an event that has ended adds nothing, and an
  * event without one is exactly what it was.
  */
 
@@ -74,14 +74,14 @@ afterEach(() => {
 describe('iCal feed: the change line', () => {
   it('leads the description of an event with a live mark, ahead of the coach’s own notes', async () => {
     const ics = await feedText();
-    expect(vevent(ics, 'moved')).toContain('DESCRIPTION:Moved from 1:00 PM by Coach Okafor on Wed 14 October.\\nBring rain gear\\; arrive early');
+    expect(vevent(ics, 'moved')).toContain('DESCRIPTION:Moved from 1:00 PM by Coach Okafor on Wed\\, October 14.\\nBring rain gear\\; arrive early');
   });
 
   it('adds a description line even where the event had no description', async () => {
     const withBare = EVENTS.map((e) => (e.id === 'moved' ? { ...e, description: null } : e));
     EVENTS.splice(0, EVENTS.length, ...withBare);
     const ics = await feedText();
-    expect(vevent(ics, 'moved')).toContain('DESCRIPTION:Moved from 1:00 PM by Coach Okafor on Wed 14 October.');
+    expect(vevent(ics, 'moved')).toContain('DESCRIPTION:Moved from 1:00 PM by Coach Okafor on Wed\\, October 14.');
   });
 
   it('leaves an event with no mark, an old mark and a mark it cannot read exactly as it was', async () => {

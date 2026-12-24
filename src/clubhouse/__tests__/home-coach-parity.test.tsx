@@ -21,12 +21,11 @@ vi.mock('../shell/nav', async (importOriginal) => {
 
 import { legPeople } from '../data/home';
 import { overdueTaskCount, rsvpQueue, unackedPostCount } from '../data/hub';
-import { PREVIEW_HOME, PREVIEW_HOME_NOW, PREVIEW_LEGS, PREVIEW_QUEUE } from '../preview/fixtures';
+import { PREVIEW_HOME, PREVIEW_HOME_NOW, PREVIEW_QUEUE } from '../preview/fixtures';
 import { PREVIEW_HUB_COACH } from '../preview/fixtures-hub';
 import { CoachHome } from '../screens/home/CoachHome';
 import { queueParts } from '../screens/home/CoachQueue';
 import { DayCard } from '../screens/home/DayCard';
-import { legChange, legPlayerHref, TeamLegs } from '../screens/home/TeamLegs';
 import { nextReplies, Week } from '../screens/home/Week';
 import type { TeamRankRow } from '../screens/stats/team-rank';
 import { playerPeekActions } from '../ui/PlayerPeek';
@@ -49,32 +48,6 @@ const wrap = (node: ReactNode) =>
     </LazyMotion>,
   );
 
-describe('20105 the four parts’ changes are honest (spec B §1)', () => {
-  it('a change inside two standard errors is plain "No clear change vs previous 10" (stats and charts audit, CH-05)', () => {
-    expect(legChange({ sg: 0.4, delta: 0.2, se: 0.3 })).toEqual({ tone: '', words: 'No clear change vs previous 10' });
-    expect(legChange({ sg: 0.4, delta: 0.5, se: 0.3 })).toEqual({ tone: '', words: 'No clear change vs previous 10' });
-  });
-
-  it('a change that clears two errors is green when better and amber when worse', () => {
-    expect(legChange({ sg: 0.4, delta: 0.7, se: 0.3 })).toEqual({ tone: 'is-gain', words: 'Better than previous 10' });
-    expect(legChange({ sg: -0.4, delta: -0.7, se: 0.3 })).toEqual({ tone: 'is-loss', words: 'Worse than previous 10' });
-  });
-
-  it('no figure under 3 rounds with hole scores, and no change with no earlier ten', () => {
-    expect(legChange({ sg: null, delta: null, se: null }).words).toMatch(/3 rounds with hole scores$/);
-    expect(legChange({ sg: 0.2, delta: null, se: null })).toEqual({ tone: '', words: 'No earlier ten to compare' });
-  });
-
-  it('strokes gained of zero (or one that rounds to it) is plain ink, neither a gain nor a loss', () => {
-    const rows = PREVIEW_LEGS.rows.map((r, i) => ({ ...r, sg: i === 0 ? 0 : i === 1 ? 0.04 : r.sg }));
-    wrap(<TeamLegs legs={{ ...PREVIEW_LEGS, rows }} />);
-    const sg = [...document.querySelectorAll('.ch-h-legs__sg')];
-    expect(sg[0]!.className).not.toMatch(/is-(gain|loss)/);
-    expect(sg[1]!.className).not.toMatch(/is-(gain|loss)/);
-    expect(sg[2]!.className).toMatch(/is-loss/);
-  });
-});
-
 describe('20105 20103 who gains and loses most (Team Stats’ ranking)', () => {
   const row = (id: string, value: number | null, rank: number | null, tied = false): TeamRankRow => ({ id, name: id, short: `${id.toUpperCase()}.`, value, se: 0.2, n: 10, state: 'steady', rank, tied });
 
@@ -89,18 +62,6 @@ describe('20105 20103 who gains and loses most (Team Stats’ ranking)', () => {
     expect(legPeople([row('a', 0.3, 1), row('b', null, null)])).toEqual({ gains: { ids: ['a'], names: ['A.'], value: 0.3 }, loses: null });
     expect(legPeople([row('a', 0.3, 1, true), row('b', 0.2, 1, true)]).loses).toBeNull();
     expect(legPeople([row('b', null, null)])).toEqual({ gains: null, loses: null });
-  });
-
-  it('a name opens that player’s Game tab on Stats, on the same Last 10', () => {
-    expect(legPlayerHref('p1')).toBe('/golf/dashboard/stats?player=p1&tab=game');
-    wrap(<TeamLegs legs={PREVIEW_LEGS} />);
-    expect(screen.getAllByRole('link', { name: 'Theo M.' })[0]!.getAttribute('href')).toBe('/golf/dashboard/stats?player=theo&tab=game');
-    // One ranked player gains most: the Loses most cell stays empty, not "—".
-    const one = { ...PREVIEW_LEGS, rows: PREVIEW_LEGS.rows.map((r) => ({ ...r, loses: null })) };
-    cleanup();
-    wrap(<TeamLegs legs={one} />);
-    const firstRow = within(screen.getByRole('table')).getAllByRole('row')[1]!;
-    expect(within(firstRow).getAllByRole('cell').at(-1)!.textContent).toBe('');
   });
 });
 
@@ -180,10 +141,22 @@ describe('20103 20806 the Week’s Next row says who hasn’t replied, with one 
     expect(desk).toMatch(/^\/golf\/dashboard\/messages\?/);
   });
 
-  it('the coach’s desktop Up next counts down, as the player’s does (lay-01, owner 15 Nov 2026)', () => {
+  it('Up next is where the Nudge lives now: the coach’s card names the going count and Nudges the same prefilled Messages link, never sending', () => {
+    const desk = nextReplies(next, today)!.nudge!.href;
+    const data = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, next } };
+    wrap(<CoachHome data={data} now={PREVIEW_HOME_NOW} />);
+    const up = document.querySelector('.ch-h-up') as HTMLElement;
+    expect(up.querySelector('.ch-h-up__going')!.textContent).toBe('5 of 6 going');
+    expect(up.querySelectorAll('.ch-h-up__coin.is-waiting')).toHaveLength(1);
+    const nudge = within(up).getByRole('link', { name: 'Nudge Eli about Short-game block' });
+    expect(nudge.getAttribute('href')).toBe(desk);
+    expect(nudge.closest('a.ch-h-up')).toBeNull();
+  });
+
+  it('the coach’s Up next counts down, as the player’s does (lay-01, owner 15 Nov 2026)', () => {
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    expect(document.querySelectorAll('.ch-cd')).toHaveLength(1);
-    expect(document.querySelector('.ch-ph-next .ch-cd')).not.toBeNull();
+    expect(document.querySelectorAll('.ch-h-cd')).toHaveLength(1);
+    expect(document.querySelector('.ch-h-up .ch-h-cd')).not.toBeNull();
   });
 });
 

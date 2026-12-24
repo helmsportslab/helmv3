@@ -40,7 +40,7 @@ export const LIVE_COPY = {
   everyone: 'Where everyone is',
   /** CH-16619 */
   emptyTitle: 'No one is on the course right now.',
-  emptyBody: 'Rounds show up here as soon as a player starts one.',
+  emptyBody: 'Qualifier and tournament rounds show up here as soon as a player starts one.',
   /** CH-16620 */
   qualifierSection: (n: number) => `On the course · ${n}`,
   /** CH-16621 */
@@ -91,6 +91,13 @@ export const OWN_COPY = {
   lastSaved: (minutes: number) => `Last saved ${minutes} min ago`,
   /** The primary action of the own card. */
   resume: 'Resume round',
+  /** A round not posted yet (home-02), in Rounds' words: every hole in, or not. */
+  ready: 'Ready to post',
+  post: 'Post round',
+  unfinished: 'Round not finished',
+  continue: 'Continue',
+  openMeta: (day: string, r: { scored: number; holes: number; failed?: boolean }) =>
+    `${day}, ${r.failed ? 'scores didn’t load' : r.scored >= r.holes ? `all ${r.holes} holes scored, not posted yet` : `${r.scored} of ${r.holes} holes scored`}`,
   /** The strokes gained legs of a practice round (4.4). The plan says "Short game"; the glossary (CONS-18) says Around the green. */
   legs: { tee: 'Off the tee', approach: 'Approach', short: TERMS.sgArg.long, putting: 'Putting' },
 } as const;

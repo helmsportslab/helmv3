@@ -24,7 +24,7 @@
              emulator. Keep both: the legacy attribute covers API 24-30, the
              windowSplashScreen* attributes cover 31+. -->
         <item name="android:background">@drawable/splash</item>
-        <item name="android:windowSplashScreenBackground">#E8E3D5</item>
+        <item name="android:windowSplashScreenBackground">#FBF9F4</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

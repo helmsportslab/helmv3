@@ -63,7 +63,7 @@ describe('the coach file and the lens', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} initialLens="player" />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
     expect(text).toContain('As Eli sees it');
-    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', 'Track record', 'Only you']) expect(text).not.toContain(coachOnly);
+    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', '’s track record', 'Only you']) expect(text).not.toContain(coachOnly);
     expect(document.querySelector('.dots')).not.toBeNull();
     expect(teammateDots()).toHaveLength(0);
   });
@@ -71,7 +71,7 @@ describe('the coach file and the lens', () => {
   it('the coach view holds what the lens does not, on the same fixture', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
-    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', 'Track record', 'Only you']) expect(text).toContain(coachOnly);
+    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', '’s track record', 'Only you']) expect(text).toContain(coachOnly);
     expect(teammateDots()).toHaveLength(5);
   });
 
@@ -185,7 +185,7 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
   it('130801 holds no coach plan, no track record, no dismissed read, no More menu and no coach control (Assign, Dismiss, Undo)', () => {
     render(<YourWeek load={{ status: 'ready', data: week('default') }} />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Your week');
+    expect(text).toContain('Your reads');
     expect(text).not.toContain(NOTE);
     expect(text).not.toContain('Fairways hit on par 5s');
     expect(screen.queryByRole('button', { name: /More for/ })).toBeNull();
@@ -199,7 +199,7 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     expect(main.getAttribute('data-canopy')).toBe('');
     const head = main.querySelector('header.ch-hl-h') as HTMLElement;
     expect(head.getAttribute('data-canopy-head')).toBe('tight');
-    const title = within(head).getByRole('heading', { level: 1, name: 'Your week' });
+    const title = within(head).getByRole('heading', { level: 1, name: 'Your reads' });
     expect(main.getAttribute('aria-labelledby')).toBe(title.id);
     expect(head.textContent).toMatch(/21 rounds · refreshed/);
     // The views are not drawn in the head any more: the switch is the route's, mounted once above every view in the same place
@@ -208,6 +208,41 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     expect(screen.queryByRole('radiogroup', { name: 'CoachHelm view' })).toBeNull();
     expect(main.querySelector('.dhead, .aseg')).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('a read still learning sits in a closed line with its number and no title, badge or way in (coachhelm-02)', () => {
+    const base = week('default');
+    const d = base.cards.feat!;
+    const held = { ...d, base: { ...d.base, id: 'learning-1', learning: true, title: 'You leave it short' } };
+    render(<YourWeek load={{ status: 'ready', data: { ...base, cards: { ...base.cards, learning: [held] } } }} />, { wrapper: Wrap });
+    const group = document.querySelector('details[data-ch-hf-learning]') as HTMLDetailsElement;
+    expect(group.open).toBe(false);
+    expect(group.querySelector('summary')!.textContent).toBe('Not enough yet (1)');
+    expect(group.textContent).toContain(d.base.value);
+    expect(group.textContent).not.toContain('You leave it short');
+    expect(group.querySelector('button, .ch-badge')).toBeNull();
+  });
+
+  it('on the coach’s file it leaves the open list for that line, and still opens', () => {
+    const base = previewPlayerFile('default');
+    const [first, ...rest] = base.cards.reads;
+    const held = { ...first!, base: { ...first!.base, learning: true } };
+    render(<PlayerFile load={{ status: 'ready', data: { ...base, cards: { ...base.cards, reads: [held, ...rest] } } }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-anchor="reads"]')!;
+    const inGroup = card.querySelectorAll(`details [data-ch-hf-read="${held.base.id}"]`);
+    expect(inGroup).toHaveLength(1);
+    expect(card.querySelectorAll(`[data-ch-hf-read="${held.base.id}"]`)).toHaveLength(1);
+    expect(inGroup[0]!.tagName).toBe('BUTTON');
+  });
+
+  it('with only reads still learning, the coach sees that line and no empty box above it', () => {
+    const base = previewPlayerFile('default');
+    const reads = base.cards.reads.map((d) => ({ ...d, base: { ...d.base, learning: true } }));
+    render(<PlayerFile load={{ status: 'ready', data: { ...base, cards: { ...base.cards, reads, dismissed: [] } } }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-anchor="reads"]')!;
+    expect(card.querySelector('details[data-ch-hf-learning]')).not.toBeNull();
+    expect([...card.querySelectorAll('.rows')].filter((r) => r.childElementCount === 0)).toHaveLength(0);
+    expect(card.textContent).not.toContain('No reads yet');
   });
 
   it('What’s working says its figure once: the title carries it, and the line under it is the area and how firm the read is', () => {

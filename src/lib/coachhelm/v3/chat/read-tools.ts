@@ -33,11 +33,14 @@ import { loadCoachWeightsForPlayer } from '@/lib/coachhelm/v3/ranking/score';
 import { loadActiveGoals } from '@/lib/coachhelm/v3/goals/loader';
 import { goalsVisibleToCoach } from '@/lib/coachhelm/v3/goals/visibility';
 import { type CoachChatContext, requireRosterPlayer } from './context';
+import { freeWriting } from './ai-left-out';
 import { measuredFacts, storedInsightText } from './stored-text';
 import { getMetricSpec, statsCacheColumns } from './metrics-catalog';
 import { type Measurement, type ToolEnvelope, coverageFor, nowIso, unavailableEnvelope } from './provenance';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { hubEventsSince } from '@/lib/golf/player-hub-events';
 import { todayIsoInZone } from '@/lib/golf/timezone';
+import type { StatsScope } from './screen-loaders';
 
 type Sb = SupabaseClient<Database>;
 type StatsRow = Record<string, unknown>;
@@ -150,7 +153,7 @@ export type PlayerFigures = {
  */
 export const TEAM_FIGURES_KEY = '__team__';
 /** Reads these players' figures for a window, one read for the lot; null when the rounds could not be read. Handed in by the route, which may import Clubhouse. */
-export type PlayerFiguresSource = (playerIds: string[], window: FigureWindow) => Promise<Map<string, PlayerFigures> | null>;
+export type PlayerFiguresSource = (playerIds: string[], window: FigureWindow, scope?: StatsScope) => Promise<Map<string, PlayerFigures> | null>;
 
 /** One player's putts counted into the Stats page's six bands for a window (Clubhouse's `loadPlayerPuttBands`). `label` is the band as Stats names it ("3–5 ft"). */
 export type PuttBandsRead = {
@@ -458,7 +461,8 @@ export async function getFocusAreas(
   if (error) return unavailableEnvelope('Could not read focus areas.', 'The focus-area query failed.');
 
   const nameById = new Map(ctx.roster.map((p) => [p.id, p.name]));
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((f) => ({ ...f, title: writing.title(f.title) }));
   return {
     summary: `${rows.length} active focus area${rows.length === 1 ? '' : 's'}.`,
     measurements: [],
@@ -478,8 +482,8 @@ export async function getFocusAreas(
         last_updated: f.updated_at,
       })),
     },
-    coverage: rows.length === 0 ? 'empty' : 'complete',
-    coverage_note: rows.length === 0 ? 'No active focus areas.' : null,
+    coverage: rows.length === 0 ? 'empty' : writing.note() ? 'partial' : 'complete',
+    coverage_note: rows.length === 0 ? 'No active focus areas.' : writing.note(),
     as_of: nowIso(),
   };
 }
@@ -531,8 +535,9 @@ export async function readUpcomingEventRows(sb: Sb, ctx: CoachChatContext, days:
     // LIMIT fills with one player's semester and CoachHelm tells the coach their
     // week is classes (2026-08-05).
     .neq('event_type', CLASS_EVENT_TYPE)
-    // A day back: an all-day event is stored at UTC midnight, so today's is already "past" by the clock.
-    .gte('start_time', new Date(now.getTime() - 86400_000).toISOString())
+    // Two days back (`hubEventsSince`): an all-day event is stored at UTC midnight, so one day back loses today's at 7 PM Eastern.
+    // The filter below drops the days that are over.
+    .gte('start_time', hubEventsSince(now.getTime()))
     .lte('start_time', until.toISOString())
     .order('start_time', { ascending: true })
     .limit(EVENTS_CAP);
@@ -558,7 +563,9 @@ export async function getOpenTasks(sb: Sb, ctx: CoachChatContext): Promise<ToolE
     .limit(TASKS_CAP);
   if (error) return unavailableEnvelope('Could not read tasks.', 'The tasks query failed.');
 
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((t) => ({ ...t, title: writing.title(t.title) }));
+  const note = [rows.length >= TASKS_CAP ? `Only the first ${TASKS_CAP} open tasks were read, so the counts are at least these.` : null, writing.note()].filter(Boolean).join(' ') || null;
   // The team's calendar day, NOT UTC's. `due_date` is a calendar date, so
   // comparing it against `new Date().toISOString().slice(0, 10)` reported a task
   // due TODAY as overdue from 20:00 EDT onward — the hours a coach is most
@@ -584,8 +591,8 @@ export async function getOpenTasks(sb: Sb, ctx: CoachChatContext): Promise<ToolE
         overdue: Boolean(t.due_date && String(t.due_date).slice(0, 10) < today),
       })),
     },
-    coverage: rows.length === 0 ? 'empty' : rows.length >= TASKS_CAP ? 'partial' : 'complete',
-    coverage_note: rows.length >= TASKS_CAP ? `Only the first ${TASKS_CAP} open tasks were read, so the counts are at least these.` : null,
+    coverage: rows.length === 0 ? 'empty' : note ? 'partial' : 'complete',
+    coverage_note: note,
     as_of: nowIso(),
   };
 }
@@ -610,17 +617,20 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
     .limit(TRIPS_CAP);
   if (error) return unavailableEnvelope('Could not read the team’s trips.', 'The travel query failed.');
 
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((t) => ({ ...t, event_name: writing.title(t.event_name), destination: writing.place(t.destination), departure_location: writing.place(t.departure_location), hotel_name: writing.place(t.hotel_name) }));
   if (rows.length === 0) {
     return { summary: 'No upcoming or recent trips are set up.', measurements: [], series: [], detail: { trips: [] }, coverage: 'empty', coverage_note: null, as_of: nowIso() };
   }
+  const notes = rows.map((t) => writing.said(t.notes));
+  const note = [rows.length >= TRIPS_CAP ? `Only the first ${TRIPS_CAP} trips from two weeks back were read; later ones are not listed.` : null, writing.note()].filter(Boolean).join(' ') || null;
   return {
     summary: `${rows.length} trip${rows.length === 1 ? '' : 's'}.`,
     measurements: [],
     series: [],
     detail: {
       timezone: ctx.timezone,
-      trips: rows.map((t) => ({
+      trips: rows.map((t, i) => ({
         trip_id: t.id,
         event: t.event_name,
         destination: t.destination,
@@ -631,11 +641,11 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
         returns_at: t.return_time,
         transportation: t.transportation_type,
         hotel: t.hotel_name,
-        notes: t.notes,
+        notes: notes[i] ?? null,
       })),
     },
-    coverage: rows.length >= TRIPS_CAP ? 'partial' : 'complete',
-    coverage_note: rows.length >= TRIPS_CAP ? `Only the first ${TRIPS_CAP} trips from two weeks back were read; later ones are not listed.` : null,
+    coverage: note ? 'partial' : 'complete',
+    coverage_note: note,
     as_of: nowIso(),
   };
 }

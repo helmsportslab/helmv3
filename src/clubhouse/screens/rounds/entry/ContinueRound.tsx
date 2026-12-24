@@ -16,6 +16,7 @@ import { roundTypeFailure, ROUND_TYPE_LABEL, sameChoice, savedLine, type ChRound
 import { RoundTypeSheet } from './RoundTypeSheet';
 import { RecoveryHost, RoundRuntime, type RoundRuntimeRoutes } from './RoundRuntime';
 import { useRoundDoneKey } from './use-done-key';
+import { useOpenRound } from './use-open-round';
 import { ENGINE_ROUTES } from './routes';
 import { roundHeading, trackingRound, type ChRoundSession } from './session';
 
@@ -52,6 +53,7 @@ export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRound
   const engine = useContinueRoundSession({ ...props, ports, routes: ENGINE_ROUTES });
   // A Done key over the number pad for the whole round, setup to submit, sheets included (use-done-key.ts).
   useRoundDoneKey();
+  useOpenRound({ playing: !engine.completedRoundId, roundId: props.roundId, course: props.setupData.courseName, hole: engine.holes[engine.currentHoleIndex]?.number ?? engine.currentHoleIndex + 1 });
   // What an action calls is the latest engine, never the one a retrying toast was made under.
   const latest = useRef(engine);
   latest.current = engine;

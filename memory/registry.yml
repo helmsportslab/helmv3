@@ -221,6 +221,8 @@ features:
         - supabase/migrations/*helm_debug_db_table_samples*.sql
         - supabase/migrations/*helm_debug_stat_*.sql
         - supabase/migrations/*helm_debug_jobs_health*.sql
+        - supabase/migrations/*helm_debug_prune_*.sql
+        - supabase/migrations/*helm_debug_db_table_snapshot*.sql
       tests:
         - src/lib/observability/supabase/__tests__/**
         - src/lib/admin/database/__tests__/**
@@ -567,6 +569,7 @@ features:
         - src/app/api/webhooks/resend-inbound/**
         - src/app/api/cron/process-sequences/**
         - src/app/api/cron/ingest-gmail-replies/**
+        - src/app/api/cron/refresh-coach-pages/**
         - src/app/api/cron/refresh-engagement/**
       components:
         - src/app/golf/admin/crm/components/**
@@ -895,6 +898,7 @@ features:
         # exactly the non-baseball files the old glob matched — verified by
         # diffing the matched-file sets before and after the change.
         - supabase/migrations/*event_attendance*.sql
+        - supabase/migrations/*all_day_replies*.sql
         - supabase/migrations/*notification_type_event*.sql
         - supabase/migrations/*insight_event*.sql
         - supabase/migrations/*admin_event*.sql
@@ -1124,6 +1128,12 @@ features:
         # Messages badge's unread count (MSG-6 mute rule).
         - src/lib/golf/message-outbox.ts
         - src/lib/golf/unread-message-count.ts
+        - src/lib/golf/user-blocks.ts
+        - src/lib/moderation/**
+        - src/app/golf/actions/message-safety.ts
+        - src/app/admin/reports/**
+        - src/app/admin/actions/content-reports.ts
+        - src/clubhouse/screens/settings/BlockedPeople.tsx
       db:
         - supabase/migrations/*messag*.sql
         # P-2 polls' held guards (vote guard, payload freeze).
@@ -1146,6 +1156,8 @@ features:
         - supabase/migrations/20261021100000_golf_player_hub_rpcs_staff_gate.sql
         # The bell's rich card data and Keep until tomorrow (docs/clubhouse/notifications; HOLD, see HELD.md).
         - supabase/migrations/20261212150000_golf_bell_card_data_and_keep.sql
+        # App Store 1.2: reports, blocks and a coach's remove (HOLD, see HELD.md).
+        - supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql
         - supabase/migrations/20261105090000_golf_player_hub_events_class_rows.sql
         - supabase/migrations/20261105100000_golf_players_coach_reads_inactive_members.sql
         # Its narrowed body again, for databases that ran the first version (HELD.md).
@@ -1255,6 +1267,10 @@ features:
         # E-mail, phone and GPA private on golf_players / golf_coaches (security review 2026-11-11,
         # finding 1, held; see supabase/migrations/HELD.md), with golf_player_private_fields.
         - supabase/migrations/20261112090000_golf_players_coaches_contact_columns.sql
+        # A trip's own travelers, and what a player reads of tasks, trips and posts
+        # (HUB-C03, HUB-C02).
+        - supabase/migrations/20261223080100_golf_trip_travelers.sql
+        - supabase/migrations/20261223080200_golf_players_read_their_own.sql
       tests:
         - src/app/golf/actions/__tests__/travel.test.ts
         - src/clubhouse/__tests__/home.test.tsx
@@ -1486,10 +1502,13 @@ features:
         - supabase/migrations/*settings*.sql
         - supabase/migrations/*notification*.sql
         - supabase/migrations/*coach_philosophy*.sql
+        - supabase/migrations/*deleted_player_leaves_only_rounds*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
         - supabase/migrations/*avatars*.sql
+        - supabase/migrations/*account_delete_clears_logs*.sql
+        - supabase/migrations/*account_delete_logs_in_two_steps*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx
@@ -1757,7 +1776,6 @@ features:
         # than shot_tracking's, so it does not touch that feature's mapping.
         - supabase/migrations/*helm_debug_agent_runs*.sql
         - supabase/migrations/*admin*.sql
-        - supabase/migrations/*crm*.sql
         - supabase/migrations/*audit*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — Bridge/Engineering-OS infra
@@ -2395,6 +2413,11 @@ systems:
       # 2026-12-09: citext and pg_trgm move to the extensions schema
       # (security advisor extension_in_public).
       - supabase/migrations/*extensions_out_of_public*.sql
+      # 2026-12-23: the default access of new public tables.
+      - supabase/migrations/*new_tables_ask_for_access*.sql
+      # 2026-12-23: one check each for golf messages, golf players and
+      # baseball staff invitations.
+      - supabase/migrations/*three_missing_checks*.sql
     criticality: high
   review_gate:
     docs: .github/branch-protection.md

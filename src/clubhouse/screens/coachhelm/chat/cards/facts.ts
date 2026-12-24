@@ -1,4 +1,5 @@
 import type { ActionProposal, ProposalFact } from '@/lib/coachhelm/v3/chat/action-types';
+import type { ChClock } from '../../../../lib/clock-cookie';
 import { formatWallClock, formatWith } from '../../../../lib/dates';
 import { formatWhole } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
@@ -45,7 +46,7 @@ export function peopleOf(p: ActionProposal, roster: readonly CardPerson[] = [], 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const noon = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 
-/** "Thu 12 Nov" from an ISO day. Anything else comes back as it is: a planner that already wrote words is not rewritten. */
+/** "Thu, Nov 12" from an ISO day. Anything else comes back as it is: a planner that already wrote words is not rewritten. */
 export function dayWords(iso: string | null | undefined, long = false): string {
   if (!iso) return '';
   if (!DAY.test(iso.slice(0, 10))) return iso;
@@ -57,13 +58,13 @@ export function dayParts(iso: string): { weekday: string; day: string; month: st
   return { weekday: formatWith(at, { weekday: 'short', timeZone: 'UTC' }), day: String(at.getUTCDate()), month: formatWith(at, { month: 'short', timeZone: 'UTC' }) };
 }
 /** "3:00 PM" from "15:00". */
-export function clockWords(hhmm: string | null | undefined): string {
-  return hhmm && /^\d{1,2}:\d{2}$/.test(hhmm) ? formatWallClock(hhmm.padStart(5, '0')) : (hhmm ?? '');
+export function clockWords(hhmm: string | null | undefined, clock: ChClock = '12'): string {
+  return hhmm && /^\d{1,2}:\d{2}$/.test(hhmm) ? formatWallClock(hhmm.padStart(5, '0'), clock) : (hhmm ?? '');
 }
 /** "3:00 to 5:30 PM": the meridiem once when both sides share it. */
-export function clockRange(start: string | null | undefined, end: string | null | undefined): string {
-  const a = clockWords(start);
-  const b = clockWords(end);
+export function clockRange(start: string | null | undefined, end: string | null | undefined, clock: ChClock = '12'): string {
+  const a = clockWords(start, clock);
+  const b = clockWords(end, clock);
   if (!a) return '';
   if (!b) return a;
   const [at, am] = a.split(' ');
@@ -74,11 +75,11 @@ export function clockRange(start: string | null | undefined, end: string | null 
 export function daysBetween(first: string, last: string): number {
   return Math.round((noon(last).getTime() - noon(first).getTime()) / 86_400_000) + 1;
 }
-/** "2026-11-14 06:30" or "2026-11-14": the day in words and the time on a 12 hour clock. */
-export function stampWords(value: string | null): string {
+/** "2026-11-14 06:30" or "2026-11-14": the day in words and the time. */
+export function stampWords(value: string | null, clock: ChClock = '12'): string {
   if (!value) return '';
   const [day, time] = value.split(' ');
-  return [dayWords(day), clockWords(time)].filter(Boolean).join(', ');
+  return [dayWords(day), clockWords(time, clock)].filter(Boolean).join(', ');
 }
 
 /** The app's one plural rule and its whole-count formatter, under the names the bodies use. */

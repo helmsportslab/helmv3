@@ -132,7 +132,7 @@ of your own lands and when Try again is pressed. Replies and attendance are not
 on the feed (nor in production): a player's reply shows on the next read.
 Stepping inside the loaded window is instant and rewrites the address without a
 request (60302); going past the window loads the next one and marks the page
-busy, and a save in flight reads Publishing…, Saving…, Cancelling…, Removing… or
+busy, and a save in flight reads Adding…, Saving…, Cancelling…, Removing… or
 Attaching… on a button that cannot be pressed twice (60301). The screen follows
 the server when it sends a different view or day (60303). Not built: pull to
 refresh, and a periodic re-read while the page is open; "Checked" says how old
@@ -178,6 +178,8 @@ the bar carries the title (states audit c1, c4, 2026-10-08).
 | 60408 | CH-6308 | `A_DAY_WITH_NOTHING_ON_IT` | A day with nothing on it (phone Day view) |
 | 60409 | CH-6309 | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | The course picker (tournament section) finds no course for the search |
+| 60411 | CH-6383 | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | Practice hours: a Division III team in season with no one day off for everyone (coach) |
+| 60412 | CH-6384 | `PRACTICE_HOURS_A_DIVISION_I_OR_II` | Practice hours: a Division I or II team with no season dates (coach) |
 | 60480 | CH-6380 | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | Practice hours: nothing on the calendar this week |
@@ -302,6 +304,9 @@ which folds into CH-1209 like the others: never a week without its trips.
 | 60658 | CH-6024 | `OPENING_A_FILE_ATTACHED_TO_AN_EVENT` | Opening a file attached to an event fails (the signed link can't be made, or the file has no stored copy) |
 | 60659 | CH-6214 | `THE_TEAMS_TRIPS_DONT_LOAD` | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
+| 60661 | CH-6026 | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
+| 60662 | CH-6062 | `LINKING_A_TRIP_TO_THE_TOURNAMENT_ON` | Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach) |
+| 60663 | CH-6063 | `A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES` | A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses |
 | 60680 | CH-6080 | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -336,7 +341,7 @@ file stays, and the toast says nothing was changed (60701).
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -423,7 +428,7 @@ enforces.
 | 60804 | — | `PLAYER_IS_NOT_OFFERED_THE_TEAM_LINK` | In Add to calendar app a player is offered only My schedule; the team link is a coach's, because createCalendarFeed refuses it to anyone else. |
 | 60805 | — | `ROUTE_STOPS_WITHOUT_A_SESSION_OR_TEAM` | With no session the route renders nothing (the page sends the visitor to login); a coach or player with no team gets the no-team page (CH-6307) and nothing is read; a coach is loaded as a coach with their own id and a player as that player with no coach id; a player whose team membership cannot be read throws to the route error view and is never told they have no team. |
 | 60806 | — | `SERVER_ACTIONS_ARE_THE_GATE` | Every write is checked again by its server action and by row-level security, whatever the screen shows: creating, editing and cancelling an event and adding or removing busy time are for a coach, attendance for a coach on the event's team, a team calendar link for a coach, a reply for an active member of the event's team, and attaching or detaching a file for the event's team coaches. Read in this pass, not run: no test here forces a refusal. |
-| 60807 | — | `REPLY_IS_FOR_INVITED_PLAYERS` | A player is offered one action, Accept (owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told "Open to the whole team"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event 24 hours after its stored UTC midnight, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads "Accepted" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads "Not accepted". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed). |
+| 60807 | — | `REPLY_IS_FOR_INVITED_PLAYERS` | A player is offered one action, Accept (owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told "Open to the whole team"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event at midnight in the team's time zone after its last day, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads "Accepted" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads "Not accepted". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed). |
 | 60808 | — | `BUSY_TIME_IS_THE_COACHS_OWN` | Busy time is read only for a coach and only their own rows (coach_id is the signed-in coach), and is never read for a player. |
 | 60809 | — | `COPY_A_WEEK_IS_THE_COACHS_OWN_TEAM` | Copy a week's server action (copyGolfEventsToNextWeek) checks the coach and team as a single publish does (a player is refused), reads the source events only on that team, copies only plain events (practice, meeting, other) of the week named that are not cancelled or part of a series, invites only the coach's own invitees still on the active roster, publishes each copy through createGolfEvent's path under a fixed id per team, source and day (a repeat adds nothing), and tells players only when the coach chose to and the event asks for replies. |
 
@@ -471,10 +476,10 @@ Status: DEFINED
 Cancelling an event asks first (61101) and says what happens. One event is a
 soft cancel: everyone invited is told, replies and attendance are kept, and the
 event stays on the calendar marked cancelled. A series asks which events, and
-"This and following" and "All in series" go through `deleteRecurringEvent`,
-which deletes the events (everyone invited is told, and the replies and
-attendance go with them); the question says so, and until 2026-09-30 it promised
-the soft cancel for those scopes too. Removing busy time asks first (61102).
+"This and following" and "All upcoming" go through `deleteRecurringEvent`,
+which deletes the dates still to come (everyone invited is told, and their
+replies go with them) and never a date that has started, so its attendance
+stays (2026-12-22). The question says so. Removing busy time asks first (61102).
 Both fire the warning haptic. Removing a file does not ask: it is undone with
 Undo (61302). Closing the editor with unpublished changes asks before anything
 is lost (61201).
@@ -497,11 +502,12 @@ A publish, save or busy-time add that fails keeps the editor or sheet open with
 everything as typed (61202). Closing the editor with changes asks first (61201).
 A New event keeps its draft on this device as it is typed (KB-4, owner
 2026-12-03), one per coach and team, and says "Draft kept · not sent to anyone
-until you publish"; the next New event offers it back (Use draft, Start fresh).
+until you add it"; the next New event offers it back (Use draft, Start fresh).
 Publishing, Start fresh and Discard forget it, and sign-out removes it. Edits of
 saved events, Duplicates, moved blocks and seeded plans keep no draft. The
 tournament details are not kept.
-Attendance marks that did not save stay Unsaved and the button offers the rest
+An attendance mark saves as it is tapped. One that did not save stays Unsaved,
+is kept while the app is open, Back included, and the button offers the rest
 (61203). The view and the day live in the address (60102); the open event does
 not, so a reload keeps the week and not the panel. The people filter and the
 jump panel are local to the open page and are not kept. Open, not fixed: the
@@ -524,7 +530,8 @@ A player's reply shows the moment it is tapped and goes back to the last
 confirmed answer if the server refuses (61301). Removing a file takes it off the
 list at once and puts it back if the server refuses (61302). Nothing else is
 optimistic: an event waits for its write and the editor stays open until it
-lands, and attendance marks are local until Save.
+lands. An attendance mark saves as it is tapped, and its row says Saving…, Saved
+or Unsaved (2026-12-22).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
@@ -668,7 +675,7 @@ CH-1842, 11825 CH-1816.
 | 61809 | CH-6842 | `ESCAPE_WHILE_THE_TOURNAMENT_IS_BEING_CREATED` | Escape (or the close button) while the tournament is being created: the editor stays open and says "Still creating the tournament." |
 | 61810 | CH-6843 | `A_ROUND_DROPPED_WHERE_IT_WOULD_START` | A round dropped (or moved with Alt and an arrow) where it would start before the round ahead of it, or after the one behind: it snaps back, felt as an error, nothing asked or written. One polite line: "R2 can’t move before R1. Move R1 first." (or "R2 can’t move after R3. Move R3 first.") |
 | 61880 | CH-6880 | `PRACTICE_HOURS_DESKTOP_IS_A_TABLE_A` | Practice hours (desktop) is a table: a row header per player, a column a day, “Week” as “20.5 of 20”, Days off; a cell over a limit carries its warning in words, never colour alone, and the warnings row names each bylaw. On the phone each player is a list item with their days as a list |
-| 61881 | CH-6881 | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week” |
+| 61881 | CH-6881 | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381), “Can’t check this week until your season dates are set” (a player: “until your coach sets the season dates”, CH-6384) or “No warnings this week” |
 
 From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,
 11804 CH-1804, 11805 CH-1805, 11806 CH-1806, 11807 CH-1807, 11808 CH-1808,

@@ -5,10 +5,11 @@ import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { InsightEvidence, InsightUnit } from '@/lib/coachhelm/core/insights/types';
 import { getMetricDirection } from '@/lib/coachhelm/v3/metrics/registry';
 import { confidenceLabel, confidenceTier, type ConfidenceTier } from '@/lib/coachhelm/confidence-label';
+import { isStillLearning, STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { buildInsightUnit, fmtShortDate } from '@/lib/coachhelm/player-hub/buildPlayerHubViewModel';
 import { MINUS } from '../lib/format';
 import { plural } from '../lib/plural';
-import { COLLEGE_NO_TOUR, COLLEGE_SOURCES, dayOf, drawnComparison, kindOf, refreshedDay, staleSince, tourValueFor } from './coachhelm-classify';
+import { COLLEGE_NO_TOUR, COLLEGE_SOURCES, dayOf, drawnComparison, kindOf, staleSince, tourValueFor } from './coachhelm-classify';
 import { isMeasuredZero, withoutZeroImpact } from './coachhelm-strokes';
 import { TOUR_LABEL, type ChHelmAssigned, type ChHelmBar, type ChHelmEvidence, type ChHelmGauge, type ChHelmLifecycle, type ChHelmPri, type ChHelmWeek, type ChInsight, type ChKind, type ChStale, type ChTourBaseline } from './coachhelm-shape';
 import { readTextFor, speak, type ChViewer } from './coachhelm-voice';
@@ -186,17 +187,25 @@ const READ_LEVEL: Record<ConfidenceTier, 1 | 2 | 3> = { solid: 3, early: 2, thin
 /**
  * The confidence read in the canonical words (Solid, Early, Thin read; the sample on a thin one), never the hub's Strong, Fair and
  * Early. Most v3 rows are `factors_measured: false`: their confidence is the sample ramp alone, which is what "Solid read" means
- * everywhere else (confidence-label.ts), so a read here is never stronger than the same row's on any other surface.
+ * everywhere else (confidence-label.ts), so a read here is never stronger than the same row's on any other surface. A read the
+ * support pass rated Not enough yet says that and no sample word, for a coach and a player alike (`lib/coachhelm/read-state.ts`).
  */
 function readFor(ev: InsightEvidence): ChHelmEvidence['read'] {
+  if (isStillLearning(ev)) return { level: 1, word: STILL_LEARNING_WORD };
   const tier = confidenceTier(ev.confidence);
   const word = confidenceLabel(ev.confidence, ev.sample_n);
   return tier && word ? { level: READ_LEVEL[tier], word } : null;
 }
 
-/** "As of Sep 30": the day the read was last refreshed, else the day its window ended (UTC dates, so the server and the browser agree). */
-function asOfFor(ins: EvidenceInsight): string | null {
-  const day = refreshedDay(ins) ?? dayOf(ins.evidence.window_end);
+/**
+ * "As of Sep 17": the newest round behind the read (CH-C30), never the night the row was last saved: the generators save a row again
+ * with no new round in it. The day the read's window ended, or the player's newest round when that is earlier; a read that names no
+ * window end takes the newest round, unless it is out of date and so doesn't hold that round. Neither known: no date.
+ */
+function asOfFor(ins: EvidenceInsight, newestRound: string | null, stale: boolean): string | null {
+  const end = dayOf(ins.evidence.window_end);
+  const newest = dayOf(newestRound);
+  const day = end ? (newest && newest < end ? newest : end) : stale ? null : newest;
   const label = day ? fmtShortDate(day) : null;
   return label ? `As of ${label}` : null;
 }
@@ -213,9 +222,8 @@ export function sentenceCase(label: string): string {
     .join(' ');
 }
 
-function evidenceFor(ins: EvidenceInsight, kind: ChKind, tour: ChTourBaseline | null, say: (text: string) => string): ChHelmEvidence {
+function evidenceFor(ins: EvidenceInsight, kind: ChKind, tour: ChTourBaseline | null, say: (text: string) => string, asOf: string | null): ChHelmEvidence {
   const ev = ins.evidence;
-  const asOf = asOfFor(ins);
   // A note states no finding, so it draws none of the number behind it: the collapsed par card is three standings under one title,
   // and its evidence is the par 3 row's alone.
   if (kind === 'note') return { label: '', bars: null, gauge: null, sample: '', window: null, read: null, asOf };
@@ -250,8 +258,9 @@ function spanFor(ev: InsightEvidence): string | null {
   return since ? `${count} since ${since}` : count;
 }
 
-function weekFor(ins: EvidenceInsight, unit: ReturnType<typeof buildInsightUnit>, drillText: string | null | undefined, say: (text: string) => string, keep: (text: string | null | undefined) => string | null | undefined): ChHelmWeek | null {
-  const drill = ins.drills?.[0];
+function weekFor(ins: EvidenceInsight, kind: ChKind, unit: ReturnType<typeof buildInsightUnit>, drillText: string | null | undefined, say: (text: string) => string, keep: (text: string | null | undefined) => string | null | undefined): ChHelmWeek | null {
+  // A read can turn from a weakness into a strength and still hold its drills: there is nothing left to fix.
+  const drill = kind === 'strength' ? undefined : ins.drills?.[0];
   if (drill) {
     const minutes = num(drill.duration_min);
     const meta = [minutes != null && minutes > 0 ? `${minutes} min` : null, drill.difficulty?.trim() || null].filter(Boolean).join(' · ');
@@ -346,7 +355,7 @@ export function toChInsight(
   // The focus area is saved with the player's own claim whoever assigns it, and the player reads it: never the coach copy, never the guess.
   const playerClaim = playerParts.lede || playerSymptom;
   const ownTitle = playerTitle(ins.title, ev);
-  const evidence = evidenceFor(ins, kind, tour, say);
+  const evidence = evidenceFor(ins, kind, tour, say, asOfFor(ins, extra.newestRound ?? null, !!stale));
   const engine = kind === 'note' ? null : engineFor(ins, evidence, extra.engine, extra.engine?.viewer ?? extra.viewer);
   return {
     id: ins.id,
@@ -380,7 +389,7 @@ export function toChInsight(
       // The generators' Title Case label in the symptom is set in sentence case first, then in the viewer's voice.
       say: (text: string) => say(sentenceCase(text)),
     }),
-    week: kind === 'note' ? null : weekFor(ins, unit, extra.drillText, say, forCoach ? (t) => t : (t) => withoutGuessedCause(t, ev)),
+    week: kind === 'note' ? null : weekFor(ins, kind, unit, extra.drillText, say, forCoach ? (t) => t : (t) => withoutGuessedCause(t, ev)),
     lifecycle: (LIFECYCLES.includes(ins.lifecycle_state) ? ins.lifecycle_state : 'detected') as ChHelmLifecycle,
     metric: ev.metric,
     current: kind === 'note' ? null : you,
@@ -389,6 +398,7 @@ export function toChInsight(
     declined: !extra.assigned && (extra.declined ?? false),
     // Set only when true, so every other card is the shape it was.
     ...(isMeasuredZero(ev) ? { measuredZero: true } : {}),
+    ...(isStillLearning(ev) ? { learning: true } : {}),
     // Absent unless the loader passed engine inputs and the row carries what it draws (coachhelm-engine-shape.ts).
     ...(engine ? { engine } : {}),
   };

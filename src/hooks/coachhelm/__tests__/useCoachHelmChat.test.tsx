@@ -40,9 +40,11 @@ const waitingCard: ChatUIMessage = {
   ],
 };
 
+const onLine = vi.spyOn(window.navigator, 'onLine', 'get');
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  onLine.mockReturnValue(true);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -221,12 +223,48 @@ describe('useCoachHelmChat', () => {
     expect(await kindAfter(() => fetchMock.mockResolvedValueOnce(refusal(429, { error: 'Too many requests. Please slow down.' })), () => result.current.send('Four'))).toBe('rate');
     expect(await kindAfter(() => fetchMock.mockResolvedValueOnce(refusal(401, { error: 'Unauthorized' })), () => result.current.send('Five'))).toBe('signed_out');
     expect(await kindAfter(() => fetchMock.mockResolvedValueOnce(refusal(404, { error: 'Conversation not found', kind: 'gone' })), () => result.current.send('Six'))).toBe('gone');
-    // The connection dropped: an answer that never arrived is `lost`, a Confirm whose response was lost is `card_retry`.
-    expect(await kindAfter(() => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')), () => result.current.send('Seven'))).toBe('lost');
+    // The connection dropped: an answer that never arrived is `lost`, a Confirm whose response was lost is `card_retry`. Changed on purpose
+    // (22 Dec 2026): `lost` is said once the server has none of the answer and a second try of the question has dropped too.
+    const nothingComing = () => refusal(404, { error: 'No answer is coming.', kind: 'lost' });
+    const dropsTwice = () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(nothingComing()).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(nothingComing());
+    expect(await kindAfter(dropsTwice, () => result.current.send('Seven'))).toBe('lost');
     expect(await kindAfter(() => fetchMock.mockRejectedValueOnce(new TypeError('Load failed')), () => result.current.approve(KEY))).toBe('card_retry');
-    const online = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
-    expect(await kindAfter(() => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')), () => result.current.send('Eight'))).toBe('offline');
-    online.mockRestore();
+  });
+
+  // Changed on purpose (22 Dec 2026): a coach's question asked with no connection waits for it (see "an answer this browser stopped
+  // hearing"). `offline` is what is said where no thread is kept, a player's Ask, and there is nothing to wait for.
+  it('where no thread is kept, a dropped line is a failure at once: offline when the device is, lost when it is not', async () => {
+    const { result } = renderHook(() => useCoachHelmChat({ endpoint: '/player', kept: false }));
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    act(() => result.current.send('One'));
+    await waitFor(() => expect(result.current.error?.kind).toBe('lost'));
+    onLine.mockReturnValue(false);
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    act(() => result.current.send('Two'));
+    await waitFor(() => expect(result.current.error?.kind).toBe('offline'));
+    // Two questions, two requests: nothing was looked for and nothing was sent again.
+    expect(fetchMock.mock.calls.map((c) => c[1]!.method)).toEqual(['POST', 'POST']);
+  });
+
+  it('where no thread is kept, a question takes the last messages on the page with it; where one is, it does not (CH-C10)', async () => {
+    const second = (id: string) => sse(answer('Better.').map((e) => (e.type === 'message_start' ? { ...e, message_id: id } : e)));
+    const player = renderHook(() => useCoachHelmChat({ kept: false }));
+    fetchMock.mockResolvedValueOnce(sse(answer('You make 38.4%. [e1]'))).mockResolvedValueOnce(second('a2'));
+    act(() => player.result.current.send('How is my putting?'));
+    await waitFor(() => expect(player.result.current.status).toBe('ready'));
+    act(() => player.result.current.send('What about last month?'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(player.result.current.status).toBe('ready'));
+    expect(bodyOf(0)).not.toHaveProperty('earlier');
+    expect(bodyOf(1).earlier).toEqual([{ role: 'user', text: 'How is my putting?' }, { role: 'assistant', text: 'You make 38.4%.' }]);
+
+    const coach = renderHook(() => useCoachHelmChat({ conversationId: CONVERSATION }));
+    fetchMock.mockResolvedValueOnce(sse(answer('Steady.'))).mockResolvedValueOnce(second('a3'));
+    act(() => coach.result.current.send('How is the putting?'));
+    await waitFor(() => expect(coach.result.current.status).toBe('ready'));
+    act(() => coach.result.current.send('And last month?'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    expect(bodyOf(3)).not.toHaveProperty('earlier');
   });
 
   it('a question about a tapped thing carries the typed reference, keeps what the server accepted, and a retry carries it again', async () => {
@@ -438,12 +476,16 @@ describe('useCoachHelmChat', () => {
     expect(result.current.messages[1]!.parts.at(-1)).toEqual({ type: 'text', text: 'Cole makes 7 of 10.' });
   });
 
-  it('a stream cut off before its last event is a failure, not an answer', async () => {
-    fetchMock.mockResolvedValueOnce(sse([{ type: 'message_start', conversation_id: CONVERSATION, message_id: 'a1', resumed: false }, { type: 'text_delta', delta: 'Avery is' }]));
+  it('a stream cut off before its last event is a failure, not an answer, when the server has no more of it either', async () => {
+    fetchMock
+      .mockResolvedValueOnce(sse([{ type: 'message_start', conversation_id: CONVERSATION, message_id: 'a1', resumed: false }, { type: 'text_delta', delta: 'Avery is' }]))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'No answer is coming.', kind: 'lost' }), { status: 404 }));
     const { result } = renderHook(() => useCoachHelmChat());
     act(() => result.current.send('How is Avery scoring?'));
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(describeChatError(result.current.error).recovery).toBe('retry');
+    // An answer that began and failed is not asked again unasked: that is the coach's to decide.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   describe('what to ask next (the one event that may follow done)', () => {

@@ -6,12 +6,14 @@ import Link from 'next/link';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
+import { chDialogOrigin } from '../lib/dialog-origin';
 import { CH_PEEK_HOLD_MS } from '../lib/gesture-rules';
 import { chSafeAreaInsets } from '../lib/safe-area';
 import { CH_PHONE_QUERY } from '../lib/phone-query';
 import { haptic } from '../lib/haptics';
 import { hapticPrepare } from '../lib/haptic-prepare';
 import { holdIn, type HoldIn } from '../lib/hold-in';
+import { usePeekDrag } from '../lib/peek-drag';
 import { CH_DUR, CH_EASE, CH_EASE_SHEET, chSpring } from '../lib/motion';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
@@ -507,6 +509,7 @@ function PressPeek({
   });
   const panel = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number | null>(null);
+  const [origin, setOrigin] = useState<string | null>(null);
   // The peek opens under a finger that is still down: the lift (and the click it makes) belongs to the hold, so neither
   // the backdrop nor an action under the finger answers until that finger has come up.
   const settled = useRef(false);
@@ -535,12 +538,24 @@ function PressPeek({
     const margin = 16;
     // Under the notch or the status bar, by the real inset (OVL-09), not a fixed 60px.
     const safeTop = chSafeAreaInsets().top + 8;
-    setTop(Math.max(safeTop, Math.min(rect.top, window.innerHeight - h - margin - 24)));
+    const at = Math.max(safeTop, Math.min(rect.top, window.innerHeight - h - margin - 24));
+    setTop(at);
+    // And it grows out of that row (ALL-C17), as a dialog grows out of its key. Measured by its laid-out box, not its
+    // drawn one, which is already scaled for the first frame.
+    const p = panel.current;
+    setOrigin(
+      p && chDialogOrigin(
+        { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+        { cx: p.offsetLeft + p.offsetWidth / 2, cy: at + h / 2, w: p.offsetWidth, h },
+      ),
+    );
   }, [open, rect]);
   // A tap on the dim, begun there, once the finger that opened it has come up; Esc arrives through onCancel.
   const dim = useBackdropDismiss(ref, () => {
     if (settled.current) onClose();
   });
+  // Once that finger is up, the card can be pulled down and away (lib/peek-drag.ts); the dim and Esc stay.
+  const drag = usePeekDrag(panel, { open, ready: () => settled.current, onClose, reduced });
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog data-ctl="CTL-P000-032"
@@ -562,11 +577,12 @@ function PressPeek({
     >
       {retainContent(
         open && (
-          <m.div
+          <m.div data-ctl="CTL-P000-060"
             ref={panel}
             className="ch-peek__panel"
             tabIndex={-1}
-            style={{ top: top ?? undefined }}
+            style={{ top: top ?? undefined, transformOrigin: origin ?? undefined }}
+            onPointerDown={drag.onPointerDown}
             // A transform string, not framer's scale, so the pop runs on the compositor with its opacity (motion audit 2026-10-12).
             initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.94)' }}
             animate={{ opacity: 1, transform: 'scale(1)' }}

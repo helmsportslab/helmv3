@@ -139,7 +139,7 @@ function TapeCell({ it, against, starts }: { it: TapeItem; against: string; star
       </span>
       <b className="ch-tp__v ch-num">
         {/* W12: the scoring average (the par gauge's figure) is a named hero figure and rolls its changed digits (ui/DigitRoll). */}
-        {it.gauge?.kind === 'par' && !none ? <DigitRoll value={it.value} /> : it.value}
+        {it.gauge?.kind === 'par' && !none ? <DigitRoll value={it.value} countIn="stats-team" /> : it.value}
         {it.unit && !none && <small>{it.unit}</small>}
       </b>
       {/* W3: the change settles into place when it changes after mount (settle.tsx); glyph and words say which way. */}

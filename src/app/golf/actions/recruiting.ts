@@ -7,6 +7,7 @@
  * players can't see this table.
  */
 
+import { anyObjectionableLanguage, hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
@@ -98,6 +99,8 @@ const MIN_HS_CLASS = 2020;
 const MAX_HS_CLASS = 2040;
 
 function validateRecruitInput(input: Partial<RecruitInput>): string | null {
+  // Every coach on the staff reads a prospect's row. Notes are checked by each caller: an edit's hold the old ones too.
+  if (anyObjectionableLanguage([input.first_name, input.last_name, input.hometown, input.next_step_label])) return OBJECTIONABLE_LANGUAGE_MESSAGE;
   if (input.first_name !== undefined) {
     const trimmed = input.first_name.trim();
     if (!trimmed) return 'First name cannot be empty';
@@ -245,7 +248,7 @@ async function createRecruitImpl(
   if (!input.first_name?.trim()) {
     return { success: false, error: 'First name is required' };
   }
-  const validationError = validateRecruitInput(input);
+  const validationError = validateRecruitInput(input) ?? (hasObjectionableLanguage(input.notes) ? OBJECTIONABLE_LANGUAGE_MESSAGE : null);
   if (validationError) return { success: false, error: validationError };
   const requestId = opts?.requestId;
   if (requestId !== undefined && !UUID_RE.test(requestId)) {
@@ -359,10 +362,119 @@ export async function createRecruit(
   return observedCreateRecruit(input, opts);
 }
 
+/** What an edit stores: only the fields the caller passed, trimmed, blank as null. */
+function recruitPatch(updates: Partial<RecruitInput>): TablesUpdate<'golf_recruits'> {
+  const patch: TablesUpdate<'golf_recruits'> = {};
+  if (updates.first_name !== undefined) patch.first_name = updates.first_name.trim();
+  if (updates.last_name !== undefined) patch.last_name = updates.last_name?.trim() || null;
+  if (updates.hs_class !== undefined) patch.hs_class = updates.hs_class ?? null;
+  if (updates.email !== undefined) patch.email = updates.email?.trim() || null;
+  if (updates.phone !== undefined) patch.phone = updates.phone?.trim() || null;
+  if (updates.hometown !== undefined) patch.hometown = updates.hometown?.trim() || null;
+  if (updates.state !== undefined) patch.state = updates.state?.trim() || null;
+  if (updates.notes !== undefined) patch.notes = updates.notes?.trim() || null;
+  if (updates.status !== undefined) patch.status = updates.status;
+  return Object.assign(patch, nextStepFields(updates));
+}
+
+/** What `updateRecruit` answers when it was told what the fields held: the prospect as stored, and what clashed. */
+export interface RecruitUpdateResult {
+  recruit: Recruit;
+  /** The fields somebody else changed since the form opened. Nothing was saved while there is one. */
+  clash?: Array<keyof RecruitInput>;
+}
+
+/** One stored value, however it was spaced; blank is nothing. The state's capitals are not a change (the form capitalises it). */
+function sameValue(key: string, a: unknown, b: unknown): boolean {
+  const clean = (v: unknown) => {
+    const t = typeof v === 'string' ? v.trim() : v;
+    return (key === 'state' && typeof t === 'string' ? t.toUpperCase() : t) || null;
+  };
+  return clean(a) === clean(b);
+}
+
+/** The lines a save adds to the notes: a new note goes on top of the old ones, and the whole text is sent. */
+function addedLines(notes: string, stored: string | null): string {
+  const kept = new Set((stored ?? '').split('\n').map((line) => line.trim()));
+  return notes.split('\n').filter((line) => !kept.has(line.trim())).join('\n');
+}
+
+/** Reads again this many times when the prospect keeps changing between the read and the write. */
+const CLASH_READS = 3;
+
+/**
+ * A save from a form that has been open for a while: `was` is what each changed field held when it opened. A field that
+ * holds something else now (and not already what is being saved, which is a repeat of a save that landed) was changed by
+ * somebody else, so nothing is written and the fields are named. The write is conditional on the row not having moved
+ * since it was read, so a change that lands in between is seen too.
+ */
+async function updateRecruitFrom(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  target: { id: string; teamId: string },
+  patch: TablesUpdate<'golf_recruits'>,
+  was: Partial<RecruitInput>,
+): Promise<ActionResult<RecruitUpdateResult>> {
+  const opened = recruitPatch(was) as Record<string, unknown>;
+  const wanted = patch as Record<string, unknown>;
+  for (let read = 0; read < CLASH_READS; read += 1) {
+    const { data: row, error: readError } = await supabase
+      .from('golf_recruits')
+      .select('*')
+      .eq('id', target.id)
+      .eq('team_id', target.teamId)
+      .maybeSingle();
+    if (readError) {
+      await logServerError(`updateRecruit read failed: ${readError.message}`, {
+        action: 'recruiting.updateRecruit',
+        featureArea: 'recruiting',
+        extra: { code: readError.code, id: target.id },
+      });
+      return { success: false, error: 'Failed to update recruit' };
+    }
+    if (!row) return { success: false, error: 'Recruit not found' };
+
+    const now = row as Record<string, unknown>;
+    const clash = Object.keys(wanted).filter(
+      (key) => key in opened && !sameValue(key, now[key], opened[key]) && !sameValue(key, now[key], wanted[key]),
+    ) as Array<keyof RecruitInput>;
+    if (clash.length) {
+      return { success: false, error: 'This prospect changed since you opened them', data: { recruit: toRecruit(row), clash } };
+    }
+
+    const { data: updated, error } = await supabase
+      .from('golf_recruits')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('id', target.id)
+      .eq('team_id', target.teamId)
+      .eq('updated_at', row.updated_at)
+      .select('*');
+    if (error) {
+      await logServerError(`updateRecruit failed: ${error.message}`, {
+        action: 'recruiting.updateRecruit',
+        featureArea: 'recruiting',
+        extra: { code: error.code, id: target.id },
+      });
+      return { success: false, error: 'Failed to update recruit' };
+    }
+    if (updated?.[0]) {
+      revalidatePath('/golf/dashboard/recruiting');
+      return { success: true, data: { recruit: toRecruit(updated[0]) } };
+    }
+    // No row matched: it moved between the read and the write. Read it again.
+  }
+  return { success: false, error: 'Failed to update recruit' };
+}
+
+/**
+ * `opts.was` is what each field in `updates` held when the caller read the prospect. With it, a field somebody else has
+ * changed since is reported in `data.clash` and nothing is written; without it (a stage picked:
+ * one field the coach just chose) the update writes as it always has.
+ */
 async function updateRecruitImpl(
   id: string,
   updates: Partial<RecruitInput>,
-): Promise<ActionResult> {
+  opts?: { was?: Partial<RecruitInput> },
+): Promise<ActionResult<RecruitUpdateResult>> {
   if (!id) return { success: false, error: 'Recruit id required' };
   const validationError = validateRecruitInput(updates);
   if (validationError) return { success: false, error: validationError };
@@ -371,26 +483,36 @@ async function updateRecruitImpl(
     const ctx = await resolveCoachAndTeam();
     if (!ctx.ok) return { success: false, error: ctx.error };
 
-    const patch: TablesUpdate<'golf_recruits'> = {
-      updated_at: new Date().toISOString(),
-    };
-    if (updates.first_name !== undefined) patch.first_name = updates.first_name.trim();
-    if (updates.last_name !== undefined) patch.last_name = updates.last_name?.trim() || null;
-    if (updates.hs_class !== undefined) patch.hs_class = updates.hs_class ?? null;
-    if (updates.email !== undefined) patch.email = updates.email?.trim() || null;
-    if (updates.phone !== undefined) patch.phone = updates.phone?.trim() || null;
-    if (updates.hometown !== undefined) patch.hometown = updates.hometown?.trim() || null;
-    if (updates.state !== undefined) patch.state = updates.state?.trim() || null;
-    if (updates.notes !== undefined) patch.notes = updates.notes?.trim() || null;
-    if (updates.status !== undefined) patch.status = updates.status;
-    Object.assign(patch, nextStepFields(updates));
+    // The language check reads only what this save adds to the notes, against the stored ones (never the caller's `was`),
+    // so an old line it doesn't accept can't stop every note after it. Read only when the whole text trips it.
+    if (updates.notes && hasObjectionableLanguage(updates.notes)) {
+      const { data: stored, error: storedError } = await ctx.supabase
+        .from('golf_recruits')
+        .select('notes')
+        .eq('id', id)
+        .eq('team_id', ctx.teamId)
+        .maybeSingle();
+      if (storedError) {
+        await logServerError(`updateRecruit notes read failed: ${storedError.message}`, {
+          action: 'recruiting.updateRecruit',
+          featureArea: 'recruiting',
+          extra: { code: storedError.code, id },
+        });
+        return { success: false, error: 'Failed to update recruit' };
+      }
+      if (!stored) return { success: false, error: 'Recruit not found' };
+      if (hasObjectionableLanguage(addedLines(updates.notes, stored.notes))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    }
+
+    const patch = recruitPatch(updates);
+    if (opts?.was) return await updateRecruitFrom(ctx.supabase, { id, teamId: ctx.teamId }, patch, opts.was);
 
     // `.select('id')`: an UPDATE that matches no row (a stale id, a recruit
     // already removed, another team's) is not an error, and used to be reported
     // as saved while nothing changed.
     const { data: updated, error } = await ctx.supabase
       .from('golf_recruits')
-      .update(patch)
+      .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('team_id', ctx.teamId)
       .select('id');
@@ -428,8 +550,9 @@ const observedUpdateRecruit = withAdminObserved(
 export async function updateRecruit(
   id: string,
   updates: Partial<RecruitInput>,
-): Promise<ActionResult> {
-  return observedUpdateRecruit(id, updates);
+  opts?: { was?: Partial<RecruitInput> },
+): Promise<ActionResult<RecruitUpdateResult>> {
+  return observedUpdateRecruit(id, updates, opts);
 }
 
 async function deleteRecruitImpl(id: string): Promise<ActionResult> {

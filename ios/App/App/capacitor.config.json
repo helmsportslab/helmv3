@@ -1,6 +1,6 @@
 {
 	"appId": "com.helmsportslabs.golfhelm",
-	"appName": "Helm Sports Labs",
+	"appName": "GolfHelm",
 	"webDir": "public",
 	"server": {
 		"url": "https://helmsportslabs.com/golf/dashboard",
@@ -19,13 +19,13 @@
 		"preferredContentMode": "mobile",
 		"contentInset": "never",
 		"appendUserAgent": "HelmSportsLabsApp",
-		"backgroundColor": "#E8E3D5"
+		"backgroundColor": "#FBF9F4"
 	},
 	"android": {
 		"appendUserAgent": "HelmSportsLabsApp",
 		"allowMixedContent": false,
 		"webContentsDebuggingEnabled": false,
-		"backgroundColor": "#E8E3D5"
+		"backgroundColor": "#FBF9F4"
 	},
 	"plugins": {
 		"Keyboard": {

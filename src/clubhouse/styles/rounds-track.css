@@ -253,6 +253,12 @@ button.ch-rt-strip__h {
   align-self: stretch;
   overflow-x: clip;
 }
+/* On a phone the hole turns with a sideways swipe (RoundTracking, lib/tab-swipe.ts): the page keeps any vertical scroll,
+   and a sideways finger goes to the swipe's pointer events instead of a pan. Keyed on the same predicate that turns the
+   swipe on (`data-ch-hole-swipe`), so the two can never disagree. */
+.ch-rt-body[data-ch-hole-swipe] > .ch-rt-turn {
+  touch-action: pan-y;
+}
 /* The card's words for the shot, or the holed hole's review, turn inside the card (Swap, ShotEntry). The frame passes
    the card's column through. On the phone the result's place takes the card's spare height (the phone block); on the
    desk the panel's spare height goes above the bar instead, so the rows stay together under their heading. */
@@ -1119,13 +1125,11 @@ path.ch-rt-map__shot {
   font: 500 34px/58px var(--ch-font-sans);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  background: var(--ch-ivory-0);
-  box-shadow: 0 0 0 1.5px rgb(21 90 57 / 0.3);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-rt-dist input:focus {
-  box-shadow:
-    0 0 0 2px var(--ch-border-focus),
-    0 0 0 6px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-rt-dist input[aria-invalid='true'] {
   box-shadow: 0 0 0 2px var(--ch-danger-600);
@@ -1474,6 +1478,9 @@ path.ch-rt-map__shot {
 }
 .ch-rt-opts + .ch-rt-opts {
   margin-top: 16px;
+}
+.ch-rt-opts + .ch-rt-drop {
+  margin-top: var(--ch-space-4);
 }
 .ch-rt-opts__k {
   margin: 0 0 2px;
@@ -2165,15 +2172,6 @@ path.ch-rt-map__shot {
   background: #0c1a12;
   box-shadow: 0 0 0 3px var(--ch-on-green-ink);
 }
-:where(html[data-fw-theme='dark']) .ch-rt-dist input {
-  background: var(--ch-bg-inset);
-  box-shadow: 0 0 0 1.5px rgb(107 187 140 / 0.35);
-}
-:where(html[data-fw-theme='dark']) .ch-rt-dist input:focus {
-  box-shadow:
-    0 0 0 2px var(--ch-border-focus),
-    0 0 0 6px var(--ch-focus-halo);
-}
 :where(html[data-fw-theme='dark']) .ch-rt-dist input[aria-invalid='true'] {
   box-shadow: 0 0 0 2px var(--ch-danger-600);
 }
@@ -2357,7 +2355,7 @@ path.ch-rt-map__shot {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 20px calc(20px + env(safe-area-inset-bottom));
-  /* Folded, only the bar shows; tapped or swiped up, the list rises over the map on the smooth spring. */
+  /* Folded, only the bar shows; tapped or dragged up, the list rises over the map. A drag lands on the spring. */
   transform: translateY(calc(100% - var(--ch-rtcv-peek)));
   transition: transform var(--ch-dur-release) var(--ch-ease-ios);
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
@@ -2368,7 +2366,13 @@ path.ch-rt-map__shot {
 .ch-rtcv__sheet.is-open {
   transform: none;
 }
-/* The bar: the grabber, the hole and its shots in a line; the whole bar is the tap and the swipe. */
+/* Dragged to its middle detent, it shows --ch-panel-shown of itself (a third of the view; lib/panel-drag.ts). It is at
+   least that tall, so another hole's shorter list never lifts it off the foot of the screen. */
+.ch-rtcv__sheet.is-medium {
+  min-height: var(--ch-panel-shown, 0px);
+  transform: translateY(calc(100% - var(--ch-panel-shown, 100%)));
+}
+/* The bar: the grabber, the hole and its shots in a line; a tap folds or raises the list, a drag carries it. */
 .ch-rtcv__sh {
   position: relative;
   display: flex;
@@ -3351,8 +3355,8 @@ path.ch-rt-map__shot {
     text-align: left;
     font: 600 28px/52px var(--ch-font-sans);
     font-variant-numeric: tabular-nums;
-    background: var(--ch-ivory-25);
-    box-shadow: inset 0 0 0 1.5px var(--ch-ink-900);
+    background: var(--ch-input-bg);
+    box-shadow: var(--ch-input-ring);
   }
   .ch-rt-dist input:focus {
     box-shadow:

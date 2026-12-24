@@ -19,7 +19,7 @@ import { buildUnsubUrl } from './unsubscribe-token';
 // Defaults match scripts/crm/process-sequence-batch.mjs (FROM / REPLY_TO / UNSUB_MAILTO).
 const FROM_EMAIL = process.env.HELM_FROM_EMAIL ?? 'Helm Sports Labs <admin@helmsportslabs.com>';
 const REPLY_TO = process.env.HELM_REPLY_TO ?? FROM_EMAIL;
-const UNSUB_MAILTO = process.env.HELM_UNSUB_EMAIL ?? 'admin@helmsportslabs.com';
+export const UNSUB_MAILTO = process.env.HELM_UNSUB_EMAIL ?? 'admin@helmsportslabs.com';
 
 /** Resend tags accept [A-Za-z0-9_-] only — sanitize, cap length, drop if empty. */
 function sanitizeTag(value: string | null | undefined): string {

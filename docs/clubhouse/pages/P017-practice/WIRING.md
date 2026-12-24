@@ -28,6 +28,8 @@ contracts that cover them are P013's (CONTRACT.md).
 | --- | --- | --- | --- |
 | ACT-P017-SAVE-PLAN | autosave, Create plan, Run shift | `builder/useAutosave.ts`, `NewPlanSheet`, `PlanRun` | `savePracticePlan` |
 | ACT-P017-PUBLISH | Publish, Republish, shift | `builder/Builder.tsx`, `PlanRun` | `publishPracticePlan` |
+| ACT-P017-PLAYER-STOP | A stop on the player's plan (computer) | `StopsDesk` | none (on the page) |
+| ACT-P017-RAIN-SWITCH | Use the rain plan, Use the dry plan | `RainSwitch` | `switchPracticeVariant` |
 | ACT-P017-TAKE-DOWN | Take down | `CoachPlanBar` | `takeDownPracticePlan` |
 | ACT-P017-DELETE-PLAN | Delete draft | `builder/Builder.tsx` (also Team Hub) | `deletePracticePlan` |
 | ACT-P017-COPY-PLAN | Copy a past practice | `NewPlanSheet` | `copyPlanBody` |

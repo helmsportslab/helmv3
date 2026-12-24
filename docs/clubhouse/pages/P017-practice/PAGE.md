@@ -57,7 +57,8 @@ file's block (CH-13080 and up), so their Bridge IDs are minted under P013
 they are and this page's CONTRACT.md names them from there.
 
 The server actions and shared libraries use a second numbering, the practice
-design's own `CH-17xxx` codes (`design/refresh/prerequisites/N-00-practice-plan-builder.md`,
+design's own `CH-17xxx` codes
+(`design/refresh/prerequisites/N-00-practice-plan-builder.md`,
 its copy table). They are error and log codes (`code: 'CH-17001'`,
 `errorCode: 'CH-17001'`), never a `data-ch-code` on an element. 25 distinct
 codes sit in `src/app/golf/actions/practice-*.ts`,
@@ -148,11 +149,15 @@ and player screens are retired, so this is the whole of that gate now).
 | A plan that is gone | plan page, print, builder | "This plan isn't available" | the plan row or its event did not read |
 | No plan ever made | home | "Plan your first practice" and three starts | `firstRun` (no plan rows) |
 | No practice this week | home | "No practices this week"; earlier plans still list | no event ahead |
+| A practice with no plan yet (player) | Practice home, Home's Today's plan | The practice keeps its day, time and place. The nearest leads the page: "No plan yet. You’ll get an alert when your coach posts it."; one in the next 7 days is a row that opens nothing, "No plan yet"; the week tile says "No plan". One that is over is kept for today only | a practice on the calendar with no live version (`loadPlayerPracticeHome`) |
+| No practice ahead (player) | Practice home | "No practices coming up" | no practice ahead, no live plan |
+| A plan that isn’t up (player) | the plan’s page | "This plan isn’t up right now", the same for a draft and a wrong address | no live plan for this player at that address |
+| In no group (player) | the player’s plan | The Stations block keeps its time and says "You’re not in a group yet. Ask your coach." | the player is in none of the plan’s groups |
 | Draft | home rows, Up next, plan page | "Draft"; on the plan page "Only coaches can see this. Players get it when you publish." | `status = 'draft'` |
 | Published | the same | "Published"; "Players have this plan." | `status = 'published'`, `edited_after_publish = false` |
-| Published, with edits players do not have | the same | "Updated" on the week and row with "Edits not published"; on the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
+| Published, with edits players do not have | the same | "Edits not published" in the warning color ("Edits" on a week tile, the rest read out). Up next draws the plan players have, says "Players have 1 h." and "Your edits: 1 h 30.", and keeps the edits off the page; if the live version did not read it says so and draws no blocks. On the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
 | Ended | home rows, week | "Ended" | the practice's end is past |
-| Saving, saved, offline, failed, stale | builder | "Saving…", "Saved", "Offline · changes kept on this device", "Couldn't save · Try again", "Another coach changed this plan." (or the coach's name, "Coach Lin saved changes.") and "Your changes are kept to re-apply." with Load latest, then Re-apply my changes (RULES R14) | `useAutosave` |
+| Saving, saved, offline, failed, stale | builder | One caption in the bar ("Saving", "Saved", "Offline", "Not saved") and one notice at a time (`pickNotice`): "Didn't save. Your changes are on this phone. Publish waits until they save." with Try again; "You're offline. Edits save on this phone and sync when you're back. Publish needs a connection." ("this computer" on a desk); "Coach Lin saved changes. Yours are kept so you can add them back." (or "Another coach saved changes.") with Load latest (RULES R14) | `useAutosave` |
 | Insights: no published practice in the weeks | insights | "No published practice in these weeks" and Go to Practice | no live version on a practice in the window |
 | Insights: a read failed | insights | "Insights didn't load" with Try again; never zero minutes | the practices, plans, drills or roster read failed |
 | Insights: strokes gained | insights | the figure and its change; "No rounds in this window"; "N rounds in this window; strokes gained needs 3 from a player"; "Strokes gained didn't load" | `sgOver` in `data/practice-insights.ts` |
@@ -183,9 +188,26 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   long. Work on putting and pressure."). The picks travel in `sessionStorage`
   under `ch-prc-ask:<planId>` and are
   taken once.
-- **Publish**. Review's Publish opens a confirm (facts, then the press), then an
-  8 second hold with Undo before
-  anything is written or sent.
+- **The call sheet** (RD-001, `builder/CallSheet.tsx`). The builder is one page:
+  the title and the plan's facts, then one card with the session bar and a row a
+  block, then Add a block. A block opens one editor (`BlockEditor`): a sheet on
+  a phone, the inspector on a desk, where Plan details shows when nothing is
+  selected. Problems show on their rows; Publish with problems shows "Fix N
+  things before publishing" with Show. The desk inspector (A_d_loaded,
+  A_d_edit) has no Inspector/CoachHelm toggle: Plan details is two plain day
+  and time fields, the move switch, Where, Focus, Who's coming as one row a
+  group (a row opens the groups as a page, with Back), and the Rain plan
+  switch. A block shows its name and clock as the heading, a Name field, and
+  its stations as one list (drag a grip or Alt+Arrow to reorder; a row opens
+  that station's fields as a page). CoachHelm takes the inspector's place from
+  "Ask CoachHelm to change it" (or an empty plan's draft link), with Back. The
+  shell's CoachHelm key, bell and gear are hidden on the desk builder.
+- **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring
+  drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
+  written or sent; leaving the page or closing the app inside the hold
+  publishes at once (`/api/golf/practice/publish` when it closes). The coach
+  stays on the builder; the bar reads Publishing until the server answers, then
+  Published, then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a
   published plan: the block under way, each
   group's stop now and next (one clock a row), and two shifts of five minutes
@@ -284,7 +306,8 @@ midnight stays on the day and week it starts ("(next day)" on its end).
 
 - a Team block: its drill's area, else an area written on the block, else
   Unassigned. A drill's area is the one frozen into the version at publish
-  (`drills`, migration 010600), else the team drill's (archived ones keep theirs)
+  (`drills`, migration 010600), else the team drill's (archived ones keep
+  theirs)
   or the GolfHelm library category through `LIBRARY_DRILL_KINDS`. Never guessed
   from a title.
 - a Stations block: its minutes split evenly over its stations (whole minutes
@@ -307,7 +330,8 @@ part, so a dash; the Total row reads the team's total. No rounds, too few
 rounds and a failed read are three different lines above the table, never a
 zero.
 
-**Planned hours.** Each week: day, start, end, minutes and own-work minutes of every
+**Planned hours.** Each week: day, start, end, minutes and own-work minutes of
+every
 published practice, a planned one marked Planned, and the total against 20 h.
 Labelled "Draft for compliance, not a certified record". Export CSV
 (`ExportButton`, `hoursCsv`: one row a practice, figures as numbers, titles
@@ -320,12 +344,17 @@ that name.
 
 `/clubhouse-preview/coachhelm-practice-home` (`empty`, `firstrun`, `new`,
 `player`, `player-empty`), `-builder`
-(`empty`, `blocks`, `sheet`, `ghosts`, `kept`, `groups`, `drills`, `review`,
-`publish`, `stale`), `-run` (`draft`,
+(`loaded`, `empty`, `loading`, `failed`, `notloaded`, `offline`, `long`, `many`,
+`bigtype`, `sent`, `republish`, `stale`, `errors`, `add`, `team`, `stations`,
+`course`,
+`time`, `more`, `rain`, `ghosts`, `kept`; one a picture in the RD-001 package),
+`-run` (`draft`,
 `edited`), `-library` (`tab=drills|drill|groups|templates`,
 `state=empty|library`), `-print` (`norotation`, `nodrills`,
-`draft`, `unread`, `long`, `cards`, `tall`), `-insights` (`default`, `empty`, `error`,
-`hours`, `hours-empty`, `weeks2`, `weeks6`, `sgfailed`, `loading`). Nothing in a preview reaches a server.
+`draft`, `unread`, `long`, `cards`, `tall`), `-insights` (`default`, `empty`,
+`error`,
+`hours`, `hours-empty`, `weeks2`, `weeks6`, `sgfailed`, `loading`). Nothing in a
+preview reaches a server.
 
 ## Rows the catalog does not have yet
 

@@ -85,8 +85,8 @@ function setTime(dlg: HTMLElement, label: string, value: string) {
 
 describe('P-5 round mode', () => {
   it('CH-6041: the toast says where the round went, or that it has no tee time; other edits are the calendar’s Saved', () => {
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri 6 Nov, 8:30 AM' });
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 5 }).title).toBe('R2 moved to Fri 6 Nov, 8:30 AM. Tee times moved with it.');
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri, Nov 6, 8:30 AM' });
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 5 }).title).toBe('R2 moved to Fri, Nov 6, 8:30 AM. Tee times moved with it.');
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: null, moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 has no tee time now' });
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: false, teeTimesShifted: 0 })).toEqual({ code: 'CH-6001', title: 'Saved · R2' });
   });
@@ -115,6 +115,13 @@ describe('P-5 round mode', () => {
     expect(patch.endAt).toMatch(new RegExp(`^${day(1)}T14:30:00`));
     expect(patch).not.toHaveProperty('attendeeIds');
     await waitFor(() => expect(code('CH-6041')?.textContent).toMatch(/R2 moved to .*, 9:30 AM/));
+  });
+
+  it('names each time on the form, and Clear time is not a third one beside them', async () => {
+    const dlg = await openRound();
+    expect(within(dlg).getByText('First tee').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByText('Ends').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByRole('button', { name: 'Clear time' }).closest('.ch-ed__row')).toBeNull();
   });
 
   it('Clear time makes the round all day', async () => {
@@ -151,7 +158,7 @@ describe('P-5 round mode', () => {
   it('a notes-only change is the calendar’s Saved, with no move', async () => {
     t.update.mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
     const dlg = await openRound();
-    fireEvent.change(within(dlg).getByLabelText('Notes · optional'), { target: { value: 'Bus at 6:15.' } });
+    fireEvent.change(within(dlg).getByLabelText('Notes (optional)'), { target: { value: 'Bus at 6:15.' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(t.update).toHaveBeenCalledTimes(1));
     expect(t.update.mock.calls[0]![1]).toEqual({ description: 'Bus at 6:15.' });
@@ -159,7 +166,7 @@ describe('P-5 round mode', () => {
 
   it('closing with changes asks first (CH-6503)', async () => {
     const dlg = await openRound();
-    fireEvent.change(within(dlg).getByLabelText('Notes · optional'), { target: { value: 'Bus at 6:15.' } });
+    fireEvent.change(within(dlg).getByLabelText('Notes (optional)'), { target: { value: 'Bus at 6:15.' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(code('CH-6503')).not.toBeNull());
     expect(screen.getByRole('dialog', { name: 'Discard your changes?' })).toBeTruthy();

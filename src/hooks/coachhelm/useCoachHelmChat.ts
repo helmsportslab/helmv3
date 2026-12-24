@@ -26,26 +26,48 @@
  *     ledger key;
  *   · the consent gate (`coachhelm-consent.ts`): nothing is sent until the
  *     person has allowed CoachHelm to share their data with Anthropic. Not now
- *     sends nothing and leaves a `consent` failure, whose Try again asks again.
+ *     sends nothing and leaves a `consent` failure, whose Try again asks again;
+ *   · the way back to an answer this browser stopped hearing. The server
+ *     finishes a coach's answer whoever is listening, so a dropped line, a
+ *     locked phone or a reload is not a failure: the answer is picked up where
+ *     the server keeps it (`pick-up.ts`). Only Stop ends one, and Stop is said
+ *     to the server outright: closing the connection tells it nothing;
+ *   · Stop while a card is going through is its Undo. The coach has the box
+ *     back at once, and the request is read on for how the card ended.
  * ========================================================================== */
 
 import * as React from 'react';
+import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import {
   pendingDecisionKeys,
   applyChatEvent,
+  CARD_REVISION_PART,
   createChatEventParser,
+  receiptPart,
   suggestionsOf,
+  TURN_INCOMPLETE_PART,
+  TURN_META_PART,
+  TURN_STOPPED_NOTE,
+  undoneReceipt,
   type ChatEvent,
   type ChatMessageMetadata,
   type ChatSuggestion,
   type ChatUIMessage,
 } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { earlierWords } from '@/lib/coachhelm/v3/chat/earlier-words';
 import { CHAT_ERROR_CONSENT, chatErrorKind, type ChatFailureKind } from '@/lib/coachhelm/v3/chat/error-message';
+import { withProspectNames } from '@/lib/coachhelm/v3/chat/prospect-names';
+import type { RestoredQuestion } from '@/lib/coachhelm/v3/chat/restore';
 import { useCoachHelmConsent } from './coachhelm-consent';
+import { endsWith, pause, pickUpTurn, type PickedUp } from './pick-up';
 
 const STREAM_ENDPOINT = '/api/coachhelm/v3/chat/stream';
 /** Re-render the thread at most this often while an answer streams: per-token renders made long answers stutter on an iPhone. */
 const RENDER_INTERVAL_MS = 50;
+/** Away from the app at least this long, and the line may have died without saying so: the server is asked. */
+const AWAY_MS = 3_000;
+/** How long a question waits for the name of the chat it belongs in (a first question stopped before the server had answered). */
+const NAME_WAIT_MS = 4_000;
 
 /**
  * Context the current page contributes to a question.
@@ -73,8 +95,15 @@ export interface UseCoachHelmChatOptions {
    * own team and drops what it cannot use. Left out, nothing is sent.
    */
   screen?: Record<string, unknown> | null;
+  /**
+   * False where the server keeps no thread (a player's Ask): an answer whose line drops has no copy to go back to, so it fails at once
+   * and Try again asks again, and each question takes the last few messages with it. Left out, answers are kept.
+   */
+  kept?: boolean;
   /** Messages restored from durable history, already in UI part form. */
   initialMessages?: ChatUIMessage[];
+  /** The failure that thread was showing, when it was left (`asLeft`) and is opened again. */
+  initialError?: Error;
   /** Chips the host page suggests. The coach may remove any of them. */
   initialContext?: ChatContextChip[];
   /**
@@ -94,9 +123,11 @@ export interface UseCoachHelmChatResult {
   error: (Error & { kind?: ChatFailureKind; action?: string }) | undefined;
   /**
    * `thinking` while the model has been called and nothing of the answer has arrived. The server's word, not a guess.
-   * The hook always sets it; it is optional in the type only so a hand-built result (a preview, a test) need not.
+   * `rejoining` while this browser is not hearing the answer (its line dropped, or the page was opened again part-way) and is waiting
+   * for the server's copy of it. The hook always sets it; it is optional in the type only so a hand-built result (a preview, a test)
+   * need not.
    */
-  phase?: 'thinking' | null;
+  phase?: 'thinking' | 'rejoining' | null;
   /** True while a turn is in flight — drives the composer's stop affordance. */
   busy: boolean;
   conversationId: string | null;
@@ -112,20 +143,29 @@ export interface UseCoachHelmChatResult {
    * chip at this position under the last answer; the server stores that with the question, for measurement only.
    */
   send: (text: string, options?: { about?: { evidence_ref: string; key: string }; chip?: number }) => void;
+  /** End the answer where it is; what arrived stays, marked as stopped. While a card is going through, take the card back: it says so itself. */
   stop: () => void;
   retry: () => void;
   newConversation: () => void;
   /**
-   * Put back a thread that `newConversation` cleared (Ask's Undo, CH-13925): its messages and its conversation, as they stood.
-   * Nothing is sent, and it does nothing once a question in the new chat is on its way. Optional in the type as `revise` is.
+   * Take up a thread as it stood: one that `newConversation` cleared (Ask's Undo, CH-13925), or quick chat's when its run ends on the
+   * Ask page. Its messages, its conversation, and the failure it was showing if any. Nothing is sent, and it does nothing once a
+   * question here is on its way. Optional in the type as `revise` is.
    */
-  restore?: (snapshot: { conversationId: string | null; messages: ChatUIMessage[] }) => void;
+  restore?: (snapshot: { conversationId: string | null; messages: ChatUIMessage[]; error?: Error }) => void;
   /**
    * Older messages of the open thread, read a page at a time (R8, audit 2026-12-02: a long chat opens at its newest page). They go
    * above what is shown; nothing is sent. Does nothing while an answer is on its way, and says so: false means the page was not
    * put in, so the caller keeps its place and reads that page again. Optional in the type as `restore` is.
    */
   prependEarlier?: (messages: ChatUIMessage[]) => boolean;
+  /**
+   * The thread as it stands this instant, in the form `initialMessages` and `initialError` take, for a page that is being left and may
+   * be come back to. A question still being answered is marked as the server marks one, without what had arrived of its answer, so the
+   * next mount waits for it and picks the whole answer up. Where the server keeps no thread, leaving ends the answer, and it says so.
+   * Optional in the type as `restore` is.
+   */
+  asLeft?: () => { messages: ChatUIMessage[]; error?: Error };
 
   /**
    * Answer a waiting card. The argument is the card's approval id
@@ -152,17 +192,21 @@ export interface UseCoachHelmChatResult {
   suggestions?: ChatSuggestion[];
 }
 
-/** A refused request, in the shape `describeChatError` reads (a status and the response body). */
-/** The revision of a card's proposal as the thread holds it; nothing for a card never edited. */
-function revisionSeen(messages: readonly ChatUIMessage[], key: string): { revision?: number } {
+/** A card's proposal as the thread holds it. */
+function proposalOf(messages: readonly ChatUIMessage[], key: string): { revision?: unknown; action?: unknown } | undefined {
   for (const message of messages) {
     const part = message.parts.find((p) => p.type === 'data-action-proposal' && p.id === `proposal-${key}`);
-    const revision = (part?.data as { revision?: unknown } | undefined)?.revision;
-    if (typeof revision === 'number' && revision > 0) return { revision };
+    if (part) return part.data as { revision?: unknown; action?: unknown } | undefined;
   }
-  return {};
+  return undefined;
+}
+/** The revision of a card's proposal as the thread holds it; nothing for a card never edited. */
+function revisionSeen(messages: readonly ChatUIMessage[], key: string): { revision?: number } {
+  const revision = proposalOf(messages, key)?.revision;
+  return typeof revision === 'number' && revision > 0 ? { revision } : {};
 }
 
+/** A refused request, in the shape `describeChatError` reads (a status and the response body). */
 function refusal(status: number, body: string): Error {
   return Object.assign(new Error(body || `Request failed (${status})`), { statusCode: status, responseBody: body });
 }
@@ -175,18 +219,85 @@ type Outgoing =
 /** The card a card request is about (the first of a batch): its message is the one the response folds into. */
 const cardKeyOf = (outgoing: Exclude<Outgoing, { kind: 'message' }>): string => (outgoing.kind === 'approve_all' ? (outgoing.keys[0] ?? '') : outgoing.key);
 
+/** The request the coach is waiting on. */
+interface Flight {
+  outgoing: Outgoing;
+  /** The id it is sent under: what Stop names. */
+  turn: string;
+  /** Ends this browser's side of it. */
+  abort: AbortController;
+  startedAt: number;
+  /** It has left the browser, so the server may be working on it. */
+  sent: boolean;
+  /** The coach stopped it: nothing more of it is drawn, except how a card it was confirming ended. */
+  stopped: boolean;
+  /** The cards of a stopped request that nothing has been said of yet, each with the hold it was given meanwhile. */
+  unsettled: Map<string, ChatEvent | null>;
+  /** Settles once the server has said which chat it is in, or never will. */
+  named: Promise<void>;
+  /** The coach is back after a while, or the connection is: ask the server, in case the line died without a word. */
+  recheck: () => void;
+}
+
+/** The cards a request confirms: what Stop takes back. */
+const confirmedBy = (outgoing: Outgoing): string[] => (outgoing.kind === 'approve_all' ? outgoing.keys : outgoing.kind === 'decision' && outgoing.approved ? [outgoing.key] : []);
+/** The card an event is about; null for everything else in an answer. */
+function cardOf(event: ChatEvent): string | null {
+  if (event.type === 'decision' || event.type === 'decision_reopened') return event.key;
+  if (event.type === 'receipt' || event.type === 'proposal') return event.part.id?.slice(event.type.length + 1) || null;
+  if (event.type === 'part' && event.part.type === CARD_REVISION_PART) return (event.part.data as { key?: string } | undefined)?.key ?? null;
+  return null;
+}
+const isHold = (event: ChatEvent): boolean => event.type === 'receipt' && (event.part.data as ActionReceipt | undefined)?.status === 'held';
+
+const holdsCard = (message: ChatUIMessage, key: string): boolean => message.role === 'assistant' && message.parts.some((p) => (p as { approval?: { id?: unknown } }).approval?.id === key);
+const questionKeyOf = (message: ChatUIMessage | undefined): string | null => {
+  const stored = (message?.metadata as Partial<RestoredQuestion> | undefined)?.client_turn_id;
+  if (typeof stored === 'string' && stored) return stored;
+  return message?.id.startsWith('user-') ? message.id.slice('user-'.length) : null;
+};
+const wordsIn = (message: ChatUIMessage): string => (message.parts ?? []).map((p) => (p.type === 'text' ? p.text : '')).join('').trim();
+/** The last question of a restored thread, when its answer was still being written as the thread was read. */
+export function stillBeingAnswered(messages: readonly ChatUIMessage[]): { text: string; key: string } | null {
+  const last = messages.at(-1);
+  const asked = last?.role === 'user' ? (last.metadata as Partial<RestoredQuestion> | undefined) : undefined;
+  return last && asked?.answering && asked.client_turn_id ? { text: wordsIn(last), key: asked.client_turn_id } : null;
+}
+
+/** What the stored turn says of the cards a request was about: decided and finished, decided and still in hand, or never decided. */
+const cardsAsStored = (keys: readonly string[]) => (events: readonly ChatEvent[]): 'over' | 'going' | 'not_there' => {
+  if (!events.some((e) => e.type === 'decision' && keys.includes(e.key))) return 'not_there';
+  return events.some(isHold) ? 'going' : 'over';
+};
+
+/** A thread whose last question was stopped, as the server stores it: what had arrived, how long it ran, and the mark under it. */
+function withStop(messages: readonly ChatUIMessage[], ranMs: number): ChatUIMessage[] {
+  const last = messages.at(-1);
+  const answer: ChatUIMessage = last?.role === 'assistant' ? last : { id: newKey(), role: 'assistant', parts: [] };
+  const began = (answer.metadata as ChatMessageMetadata | undefined)?.started_at ?? new Date(Date.now() - ranMs).toISOString();
+  const marked = [
+    { type: TURN_META_PART, id: 'turn-meta', data: { started_at: began, duration_ms: Math.round(ranMs), reads: 0 } },
+    { type: TURN_INCOMPLETE_PART, id: 'turn-verdict', data: { note: TURN_STOPPED_NOTE } },
+  ].reduce((message, part) => applyChatEvent(message, { type: 'part', part }), answer);
+  return [...(last === answer ? messages.slice(0, -1) : messages), marked];
+}
+
 export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoachHelmChatResult {
   const [conversationId, setConversationId] = React.useState<string | null>(options.conversationId ?? null);
   const [context, setContext] = React.useState<ChatContextChip[]>(options.initialContext ?? []);
   const [messages, setMessages] = React.useState<ChatUIMessage[]>(options.initialMessages ?? []);
-  const [status, setStatus] = React.useState<UseCoachHelmChatResult['status']>('ready');
-  const [error, setError] = React.useState<Error | undefined>(undefined);
-  const [phase, setPhase] = React.useState<'thinking' | null>(null);
+  // Opened part-way through an answer: the thread is waiting from its first paint, and the answer is picked up below.
+  const [partWay] = React.useState(() => stillBeingAnswered(options.initialMessages ?? []));
+  const [error, setError] = React.useState<Error | undefined>(partWay ? undefined : options.initialError);
+  const [status, setStatus] = React.useState<UseCoachHelmChatResult['status']>(partWay ? 'submitted' : error ? 'error' : 'ready');
+  const [phase, setPhase] = React.useState<NonNullable<UseCoachHelmChatResult['phase']> | null>(partWay ? 'rejoining' : null);
 
   // The thread as of the last event, ahead of what React has drawn: events fold in here and are flushed on a timer.
   const thread = React.useRef<ChatUIMessage[]>(messages);
   const conversation = React.useRef<string | null>(conversationId);
-  const inFlight = React.useRef<AbortController | null>(null);
+  const inFlight = React.useRef<Flight | null>(null);
+  // A first question stopped before the server had named its chat: the name is on its way, and the next question belongs in that chat.
+  const naming = React.useRef<Promise<void> | null>(null);
   // A response whose turn is over (`done` has arrived) but whose stream is still open: the server may send the answer's
   // suggestions after `done`. The coach is no longer waiting on it; anything they do next ends it.
   const tail = React.useRef<AbortController | null>(null);
@@ -199,11 +310,11 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
   const clearedRetry = React.useRef<{ conversationId: string | null; question: typeof lastQuestion.current; decision: typeof lastDecision.current } | null>(null);
   // A Confirm keeps its request open through the Undo window, so a coach with several cards presses the next one while the first
   // is still open. Those presses are kept and sent in the order pressed, one request at a time.
-  const flight = React.useRef<Outgoing | null>(null);
   const cardQueue = React.useRef<Array<Exclude<Outgoing, { kind: 'message' }>>>([]);
   const beginCard = React.useRef<(outgoing: Exclude<Outgoing, { kind: 'message' }>) => void>(() => undefined);
   const endpoint = options.endpoint ?? STREAM_ENDPOINT;
   const surface = options.surface;
+  const kept = options.kept ?? true;
   // Read when a message is sent, so the screen is the one the coach is on at that moment.
   const screen = React.useRef(options.screen ?? null);
   screen.current = options.screen ?? null;
@@ -239,48 +350,91 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     flushTimer.current = setTimeout(flush, RENDER_INTERVAL_MS);
   }, [flush]);
 
-  // Leaving the page stops the answer. The stop is deferred by a tick and called off if the component mounts again at once:
-  // React's StrictMode unmounts and remounts every component in development, and that must not cancel a question just asked.
+  /** An event about a card, put on the message that holds the card, wherever that is in the thread by now. */
+  const onCard = React.useCallback(
+    (key: string, event: ChatEvent) => {
+      thread.current = thread.current.map((m) => (holdsCard(m, key) ? applyChatEvent(m, event) : m));
+      scheduleFlush();
+    },
+    [scheduleFlush],
+  );
+
+  // Leaving the page stops this browser listening (the server finishes a coach's answer; it is there when they come back). The leaving is
+  // deferred by a tick and called off if the component mounts again at once: React's StrictMode unmounts and remounts every component in
+  // development, and that must not cut off a question just asked.
   const leaving = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   React.useEffect(() => {
     if (leaving.current) clearTimeout(leaving.current);
     leaving.current = null;
     return () => {
       leaving.current = setTimeout(() => {
-        inFlight.current?.abort();
+        inFlight.current?.abort.abort();
         tail.current?.abort();
         if (flushTimer.current) clearTimeout(flushTimer.current);
       }, 0);
     };
   }, []);
 
+  // A phone that was locked, or put on another app, comes back to a line that may be dead and has not said so; so does a device
+  // that changed networks.
+  React.useEffect(() => {
+    let left = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') left = Date.now();
+      else if (left > 0 && Date.now() - left >= AWAY_MS) inFlight.current?.recheck();
+    };
+    const onOnline = () => inFlight.current?.recheck();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
   const run = React.useCallback(
-    async (outgoing: Outgoing) => {
-      inFlight.current?.abort();
+    /** `pick_up`: the question was sent before this page was opened, and only its answer is wanted. */
+    async (outgoing: Outgoing, how: 'send' | 'pick_up' = 'send') => {
+      inFlight.current?.abort.abort();
       // The last answer's suggestions, if they have not arrived yet, no longer belong under the last answer.
       tail.current?.abort();
       tail.current = null;
       const abort = new AbortController();
-      inFlight.current = abort;
-      flight.current = outgoing;
+      let settleName: () => void = () => undefined;
+      const flight: Flight = {
+        outgoing,
+        turn: outgoing.kind === 'message' ? outgoing.key : newKey(),
+        abort,
+        startedAt: performance.now(),
+        sent: how === 'pick_up',
+        stopped: false,
+        unsettled: new Map(),
+        named: new Promise((resolve) => (settleName = resolve)),
+        recheck: () => undefined,
+      };
+      inFlight.current = flight;
       setError(undefined);
       // Busy from the press, the consent sheet included: a question with no answer and an idle status reads as one that failed.
       setStatus('submitted');
 
+      const cards = outgoing.kind === 'message' ? [] : outgoing.kind === 'approve_all' ? outgoing.keys : [outgoing.key];
       // The message the response's events fold into: a new assistant message, or the one holding the card being answered.
       let target: string | null = null;
       const fold = (event: ChatEvent) => {
         if (event.type === 'message_start') {
           adoptConversation(event.conversation_id);
-          const cardKey = outgoing.kind !== 'message' ? cardKeyOf(outgoing) : null;
-          const holder = cardKey ? thread.current.find((m) => m.role === 'assistant' && m.parts.some((p) => (p as { approval?: { id?: unknown } }).approval?.id === cardKey)) : undefined;
+          const holder = outgoing.kind === 'message' ? undefined : thread.current.find((m) => holdsCard(m, cardKeyOf(outgoing)));
           if (event.resumed && holder) {
             target = holder.id;
           } else {
             target = event.message_id;
             // When the turn began and the screen the server resolved for it, kept on the message for the thread to draw.
             const metadata: ChatMessageMetadata = { ...(event.started_at ? { started_at: event.started_at } : {}), ...(event.context === undefined ? {} : { context: event.context }), ...(event.about === undefined ? {} : { about: event.about }) };
-            thread.current = [...thread.current, { id: event.message_id, role: 'assistant', parts: [], ...(Object.keys(metadata).length > 0 ? { metadata } : {}) }];
+            // An answer picked up again takes the place of what had arrived of it.
+            const held = thread.current.find((m) => m.id === event.message_id);
+            const known = { ...((held?.metadata as object | undefined) ?? {}), ...metadata };
+            const fresh: ChatUIMessage = { id: event.message_id, role: 'assistant', parts: [], ...(Object.keys(known).length > 0 ? { metadata: known } : {}) };
+            thread.current = held ? thread.current.map((m) => (m === held ? fresh : m)) : [...thread.current, fresh];
           }
           return;
         }
@@ -310,9 +464,8 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
       const release = () => {
         if (released) return;
         released = true;
-        if (inFlight.current !== abort) return;
+        if (inFlight.current !== flight) return;
         inFlight.current = null;
-        flight.current = null;
         setPhase(null);
         flush();
         setStatus(failed ? 'error' : 'ready');
@@ -321,21 +474,85 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
         if (failed) cardQueue.current = [];
         if (next) beginCard.current(next);
       };
-      try {
-        // Nothing leaves the browser until the person has allowed it. Not now is a failure of its own kind: nothing was sent.
-        const gate = consent.current;
-        if (gate && !(await gate.ensure())) throw Object.assign(new Error(CHAT_ERROR_CONSENT), { consentDeclined: true });
-        if (abort.signal.aborted) return;
+
+      // The question whose turn this is: its own, or the one above the message that holds the card. Null: there is nothing to pick up. The
+      // server keeps no thread, the turn is from before questions kept their key, or it is an edit to a card (made again in a moment).
+      const holderAt = outgoing.kind === 'message' ? -1 : thread.current.findIndex((m) => holdsCard(m, cardKeyOf(outgoing)));
+      const asked = !kept || outgoing.kind === 'revise' ? null : outgoing.kind === 'message' ? outgoing.key : questionKeyOf(thread.current.slice(0, Math.max(0, holderAt)).findLast((m) => m.role === 'user'));
+      const look = (signal: AbortSignal) => pickUpTurn({ endpoint, turn: asked!, conversationId: conversation.current, signal, ...(cards.length > 0 ? { reads: cardsAsStored(cards) } : {}) });
+      /** What a look found while the line was still open. It ended the line, so it is not looked for a second time. */
+      let found: PickedUp | Error | null = null;
+      /** Wait for the server's copy of the turn and draw it. */
+      const pickUp = async (): Promise<'drawn' | 'none' | 'refused'> => {
+        if (asked === null) return 'refused';
+        setPhase('rejoining');
+        flush();
+        const already = found;
+        found = null;
+        if (already instanceof Error) throw already;
+        const got = already ?? (await look(abort.signal));
+        if (typeof got === 'string') return got;
+        if (flight.stopped || abort.signal.aborted) return 'none';
+        for (const event of got) fold(event);
+        return 'drawn';
+      };
+      /** The request goes on after Stop only for how its cards end. A hold is not counted down: the server is taking it back. */
+      const afterStop = (event: ChatEvent) => {
+        const key = cardOf(event);
+        if (key === null) return;
+        if (isHold(event)) flight.unsettled.set(key, event);
+        else {
+          if (event.type !== 'decision' || !event.approved) flight.unsettled.delete(key);
+          onCard(key, event);
+        }
+      };
+
+      /** The server has begun to answer this request. */
+      let heard = false;
+      /** Send the request and draw what comes back, to its last event. Throws when it is refused or the line drops first. */
+      const exchange = async () => {
+        const line = endsWith(abort.signal);
+        let check: AbortController | null = null;
+        const endCheck = () => {
+          check?.abort();
+          check = null;
+        };
+        flight.recheck = () => {
+          if (check || finished || asked === null) return;
+          const looking = endsWith(line.signal);
+          check = looking;
+          void look(looking.signal)
+            .catch((err: unknown) => (err instanceof Error ? err : new Error('')))
+            .then((got) => {
+              // Refused is no word on the turn: this browser may not ask (its session has ended), and the line is all it has.
+              if (looking.signal.aborted || got === 'refused') return;
+              // Whatever else the server knows of the turn, a line that has said nothing by now is dead.
+              found = got;
+              line.abort();
+            });
+        };
+        try {
+          await converse(line.signal, endCheck);
+        } finally {
+          // The line is over. A look still out was for it: what that finds must not be taken for word of a later try.
+          endCheck();
+          flight.recheck = () => undefined;
+        }
+      };
+      /** The request itself, on one line. `alive` is called for everything that comes down it. */
+      const converse = async (signal: AbortSignal, alive: () => void) => {
+        // The server has no copy of this thread to read: the last few things said go with the question, from this page alone.
+        const before = kept || outgoing.kind !== 'message' ? [] : earlierWords(thread.current);
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          signal: abort.signal,
+          signal,
           body: JSON.stringify({
             conversation_id: conversation.current,
-            client_turn_id: outgoing.kind === 'message' ? outgoing.key : newKey(),
+            client_turn_id: flight.turn,
             ...(surface ? { surface } : {}),
             ...(outgoing.kind === 'message'
-              ? { message: outgoing.text, ...(screen.current ? { screen: screen.current } : {}), ...(outgoing.about ? { about: outgoing.about } : {}), ...(outgoing.chip === undefined ? {} : { chip: outgoing.chip }) }
+              ? { message: outgoing.text, ...(screen.current ? { screen: screen.current } : {}), ...(outgoing.about ? { about: outgoing.about } : {}), ...(outgoing.chip === undefined ? {} : { chip: outgoing.chip }), ...(before.length > 0 ? { earlier: before } : {}) }
               : // The revision of the card as this browser holds it goes with every answer or edit, so the server never confirms or
                 // edits a card other than the one on screen.
                 outgoing.kind === 'approve_all'
@@ -344,8 +561,12 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
           }),
         });
         const minted = response.headers.get('x-conversation-id');
-        if (minted) adoptConversation(minted);
+        // Stopped before the server had answered: its chat's name was still wanted, unless the coach has started another since.
+        if (minted && (!flight.stopped || naming.current === flight.named)) adoptConversation(minted);
+        settleName();
+        if (flight.stopped && outgoing.kind === 'message') return abort.abort();
         if (!response.ok || !response.body) throw refusal(response.status, await response.text().catch(() => ''));
+        heard = true;
 
         const parse = createChatEventParser();
         const reader = response.body.getReader();
@@ -353,7 +574,12 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
+          alive();
           for (const event of parse(decoder.decode(value, { stream: true }))) {
+            if (flight.stopped) {
+              afterStop(event);
+              continue;
+            }
             // After `done` the only thing that may still come is the answer's suggestions; anything else is not this protocol's.
             if (finished) {
               if (event.type === 'suggestions' && !abort.signal.aborted) fold(event);
@@ -374,10 +600,45 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
           else scheduleFlush();
         }
         // A stream that ends without its last event was cut off: what arrived is a fragment, not an answer.
-        if (!finished && !abort.signal.aborted) throw new Error('');
+        if (!finished) throw new Error('');
+      };
+
+      try {
+        if (how === 'pick_up') {
+          if ((await pickUp()) !== 'drawn' && !abort.signal.aborted) throw new Error('');
+          return;
+        }
+        // Nothing leaves the browser until the person has allowed it. Not now is a failure of its own kind: nothing was sent.
+        const gate = consent.current;
+        if (gate && !(await gate.ensure())) throw Object.assign(new Error(CHAT_ERROR_CONSENT), { consentDeclined: true });
+        if (abort.signal.aborted) return;
+        if (conversation.current === null && naming.current) {
+          const name = naming.current;
+          await Promise.race([name, pause(NAME_WAIT_MS, abort.signal)]);
+          // Not in time: this question starts a chat of its own, and a name that comes later must not pull the page back to the other.
+          if (naming.current === name) naming.current = null;
+        }
+        if (abort.signal.aborted) return;
+        flight.sent = true;
+        for (let first = true; ; first = false) {
+          try {
+            return await exchange();
+          } catch (err) {
+            // A turn that is already over cannot fail: a connection lost while its suggestions were on the way costs only them.
+            if (abort.signal.aborted || flight.stopped || released) return;
+            // A refusal is the server's last word, except the one that says an earlier send of this question is still being answered.
+            const refused = typeof (err as { statusCode?: unknown }).statusCode === 'number';
+            const elsewhere = refused && (err as { statusCode?: number }).statusCode === 409;
+            if (refused && !elsewhere) throw err;
+            const got = await pickUp();
+            if (got === 'drawn' || abort.signal.aborted) return;
+            // None is coming. A question the server never had, or whose earlier try has ended since, is asked once more; an answer that
+            // began here and failed there is not run again unasked, and a card is only ever confirmed by the coach.
+            if (got === 'refused' || outgoing.kind !== 'message' || !first || (heard && !elsewhere)) throw err;
+          }
+        }
       } catch (err) {
-        // A turn that is already over cannot fail: a connection lost while its suggestions were on the way costs only them.
-        if (abort.signal.aborted || released) return;
+        if (abort.signal.aborted || flight.stopped || released) return;
         failed = true;
         const failure = err instanceof Error ? err : new Error('');
         // A refused request carries its kind (the server's, or the status's). Anything else here is a connection that dropped:
@@ -395,12 +656,25 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
         if (kind === 'consent') consent.current?.forget();
         setError(Object.assign(failure, { kind }));
       } finally {
+        settleName();
         if (tail.current === abort) tail.current = null;
         release();
+        // Stopped, and the line ended before saying how these cards did. One that was held follows its own hold; one nothing was heard
+        // of waits for the coach again (its key runs once, so pressing it is safe whatever happened).
+        for (const [key, hold] of flight.unsettled) onCard(key, hold ?? { type: 'decision_reopened', key, reason: 'stopped' });
+        flight.unsettled.clear();
       }
     },
-    [adoptConversation, endpoint, flush, scheduleFlush, surface],
+    [adoptConversation, endpoint, flush, kept, onCard, scheduleFlush, surface],
   );
+
+  const opened = React.useRef(false);
+  React.useEffect(() => {
+    if (opened.current || !partWay) return;
+    opened.current = true;
+    lastQuestion.current = partWay;
+    void run({ kind: 'message', ...partWay }, 'pick_up');
+  }, [partWay, run]);
 
   const send = React.useCallback(
     (text: string, options?: { about?: { evidence_ref: string; key: string }; chip?: number }) => {
@@ -445,10 +719,9 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
       for (let i = thread.current.length - 1; i >= 0; i--) {
         const m = thread.current[i]!;
         if (m.role !== 'user') continue;
-        const text = (m.parts ?? []).map((p) => (p.type === 'text' ? p.text : '')).join('').trim();
+        const text = wordsIn(m);
         if (!text) break;
-        const stored = (m.metadata as { client_turn_id?: unknown } | undefined)?.client_turn_id;
-        question = { text, key: typeof stored === 'string' && stored ? stored : newKey() };
+        question = { text, key: questionKeyOf(m) ?? newKey() };
         at = i;
         break;
       }
@@ -465,21 +738,53 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     cardQueue.current = [];
     tail.current?.abort();
     tail.current = null;
-    inFlight.current?.abort();
+    const flight = inFlight.current;
     inFlight.current = null;
-    flight.current = null;
+    if (flight) {
+      flight.stopped = true;
+      const cards = confirmedBy(flight.outgoing);
+      if (flight.sent) {
+        // Said outright: the server finishes an answer whose browser has only gone away, and a card that is held goes through.
+        void fetch(endpoint, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_turn_id: flight.turn, conversation_id: conversation.current, ...(cards.length > 0 ? { cards } : {}) }), keepalive: true })
+          .then(async (r) => (r.ok ? ((await r.json()) as { undone?: string[] }) : null))
+          .then((said) => {
+            for (const key of said?.undone ?? []) {
+              flight.unsettled.delete(key);
+              onCard(key, { type: 'decision', key, approved: true });
+              onCard(key, { type: 'receipt', part: receiptPart(key, undoneReceipt(String(proposalOf(thread.current, key)?.action ?? ''))) });
+            }
+          })
+          .catch(() => undefined);
+      }
+      if (flight.outgoing.kind === 'message') {
+        thread.current = withStop(thread.current, performance.now() - flight.startedAt);
+        if (flight.sent && conversation.current === null) naming.current = flight.named;
+        else flight.abort.abort();
+      } else {
+        // Not to be sent again by a Try again: the coach has just taken it back.
+        lastDecision.current = null;
+        if (!flight.sent) flight.abort.abort();
+        // A card whose hold has not begun stays on its way, with nothing to press, until the server says how it ended.
+        else
+          for (const key of cards) {
+            if (thread.current.some((m) => m.parts.some((p) => p.type === 'data-action-receipt' && p.id === `receipt-${key}`))) continue;
+            flight.unsettled.set(key, null);
+            onCard(key, { type: 'decision', key, approved: true });
+          }
+      }
+    }
     setPhase(null);
     flush();
     setStatus('ready');
-  }, [flush]);
+  }, [endpoint, flush, onCard]);
 
   const newConversation = React.useCallback(() => {
     cardQueue.current = [];
     tail.current?.abort();
     tail.current = null;
-    inFlight.current?.abort();
+    inFlight.current?.abort.abort();
     inFlight.current = null;
-    flight.current = null;
+    naming.current = null;
     clearedRetry.current = { conversationId: conversation.current, question: lastQuestion.current, decision: lastDecision.current };
     conversation.current = null;
     lastQuestion.current = null;
@@ -494,7 +799,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     setStatus('ready');
   }, []);
 
-  const restore = React.useCallback((snapshot: { conversationId: string | null; messages: ChatUIMessage[] }) => {
+  const restore = React.useCallback((snapshot: { conversationId: string | null; messages: ChatUIMessage[]; error?: Error }) => {
     // A question in the new chat is on its way: that chat is the coach's latest choice, and it stays.
     if (inFlight.current) return;
     const cleared = clearedRetry.current;
@@ -507,9 +812,9 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     thread.current = snapshot.messages;
     setConversationId(snapshot.conversationId);
     setMessages(snapshot.messages);
-    setError(undefined);
+    setError(snapshot.error);
     setPhase(null);
-    setStatus('ready');
+    setStatus(snapshot.error ? 'error' : 'ready');
   }, []);
 
   const addContext = React.useCallback((chip: ChatContextChip) => {
@@ -523,9 +828,10 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
   /** Send a card request now, or keep it until the card request in flight has finished. Ignored while an answer is streaming. */
   const pressCard = React.useCallback(
     (outgoing: Exclude<Outgoing, { kind: 'message' }>) => {
-      const same = (other: Outgoing | null) => Boolean(other) && JSON.stringify(other) === JSON.stringify(outgoing);
+      const same = (other: Outgoing) => JSON.stringify(other) === JSON.stringify(outgoing);
       if (inFlight.current) {
-        if (flight.current?.kind !== 'message' && !same(flight.current) && !cardQueue.current.some(same)) cardQueue.current.push(outgoing);
+        const now = inFlight.current.outgoing;
+        if (now.kind !== 'message' && !same(now) && !cardQueue.current.some(same)) cardQueue.current.push(outgoing);
         return;
       }
       beginCard.current(outgoing);
@@ -579,13 +885,29 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     return true;
   }, []);
 
+  const asLeft = React.useCallback((): { messages: ChatUIMessage[]; error?: Error } => {
+    const flight = inFlight.current;
+    // A card says itself how it ended, and its Try again would be the question's by then.
+    if (flight?.outgoing.kind !== 'message') return { messages: thread.current, ...(error && !lastDecision.current ? { error } : {}) };
+    // Not sent yet: the question stands with no answer, and that is what the thread will say.
+    if (!flight.sent) return { messages: thread.current };
+    if (!kept) return { messages: withStop(thread.current, performance.now() - flight.startedAt) };
+    const at = thread.current.findLastIndex((m) => m.role === 'user');
+    const asked = thread.current[at];
+    const key = questionKeyOf(asked);
+    if (!asked || !key) return { messages: thread.current };
+    return { messages: [...thread.current.slice(0, at), { ...asked, metadata: { ...(asked.metadata as object | undefined), client_turn_id: key, answering: true } }] };
+  }, [error, kept]);
+
   const busy = status === 'submitted' || status === 'streaming';
   // The last answer's, and only while it is the last thing in the thread and nothing is being asked.
-  const last = messages[messages.length - 1];
+  // The thread is kept as it was written, with prospects under their labels; the coach reads it with their names.
+  const drawn = React.useMemo(() => withProspectNames(messages), [messages]);
+  const last = drawn[drawn.length - 1];
   const suggestions = React.useMemo(() => (status === 'ready' && last?.role === 'assistant' ? suggestionsOf(last.parts) : []), [status, last]);
 
   return {
-    messages,
+    messages: drawn,
     status,
     error,
     phase,
@@ -598,6 +920,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     stop,
     retry,
     prependEarlier,
+    asLeft,
     newConversation,
     restore,
     approve,

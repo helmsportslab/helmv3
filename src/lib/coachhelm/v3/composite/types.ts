@@ -123,6 +123,10 @@ export interface ShortGameShot {
   /** Unit of distance_to_hole_after ('feet'|'yards'); the short-side-scrambling
    *  composite converts yards→feet before the proximity gate (CANON: UNITS). */
   distance_unit_after?: string | null;
+  /** Where the shot finished. A leave counts only when the ball is on the green
+   *  (CH-C53); both absent means the finish was not recorded. */
+  result?: string | null;
+  lie_after?: string | null;
 }
 
 /**

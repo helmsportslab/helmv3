@@ -12,6 +12,8 @@
  * This file is imported by the client hook: no server imports here.
  */
 
+import type { ActionReceipt } from '../action-types';
+
 /** One part of a chat message, in the stored `ui_parts` shape. */
 export type ChatUIPart = { type: string; [key: string]: unknown };
 
@@ -227,6 +229,49 @@ export function turnMeasureOf(parts: readonly ChatUIPart[] | null | undefined): 
 }
 
 /**
+ * `data-turn-left-out` (id `turn-left-out`): the ids of the players this turn left out of everything it sent to the model, because
+ * they said no to CoachHelm's AI (`ai-left-out.ts`). Later turns read it to know whether this one may be sent again (`replayable`,
+ * `store.ts`). Written only when there is someone to name. The server's own record: never sent on the stream, restored or drawn.
+ */
+export const TURN_LEFT_OUT_PART = 'data-turn-left-out' as const;
+
+/** The players a stored turn left out: none where it holds no such part. */
+export function turnLeftOutOf(parts: readonly ChatUIPart[] | null | undefined): string[] {
+  const ids = (parts?.find((p) => p.type === TURN_LEFT_OUT_PART)?.data as { ids?: unknown } | undefined)?.ids;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/**
+ * `data-turn-words-from` (id `turn-words-from`): the accounts, the coach's own aside, whose messages, votes or names this turn read out
+ * of Messages. Each of them can take back their yes to CoachHelm's AI later, so they are asked about again before the turn is sent again
+ * (`withWithdrawnWords`, `store.ts`). The server's own record, like `data-turn-left-out`: never sent on the stream, restored or drawn.
+ */
+export const TURN_WORDS_FROM_PART = 'data-turn-words-from' as const;
+
+/** Whose words a stored turn holds: none when it read no thread. Null when it read one and does not say whose (stored before this was kept). */
+export function turnWordsFrom(parts: readonly ChatUIPart[] | null | undefined): string[] | null {
+  const kept = parts?.find((p) => p.type === TURN_WORDS_FROM_PART);
+  if (kept) {
+    const ids = (kept.data as { ids?: unknown } | undefined)?.ids;
+    return Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? ids : null;
+  }
+  const readThread = parts?.some((p) => {
+    const data = p.type === 'data-evidence' ? (p.data as { tool?: unknown; envelope?: { detail?: unknown; coverage?: unknown } } | undefined) : undefined;
+    // A read that failed holds no words.
+    if (data?.tool !== 'get_messages' || data.envelope?.coverage === 'unavailable') return false;
+    // The read's other two answers are the list of threads and who has acknowledged an announcement: nobody's words are in them.
+    const detail = data.envelope?.detail;
+    return !(detail && typeof detail === 'object' && ('threads' in detail || 'announcements' in detail));
+  });
+  return readThread ? null : [];
+}
+
+const SERVER_ONLY_PARTS: ReadonlySet<string> = new Set([TURN_MEASURE_PART, TURN_LEFT_OUT_PART, TURN_WORDS_FROM_PART]);
+
+/** The turn's measurement, who it left out and whose words it read: the server's own record, never sent to a browser. */
+export const isServerOnlyPart = (part: unknown): boolean => SERVER_ONLY_PARTS.has(String((part as { type?: unknown } | null)?.type));
+
+/**
  * `data-ask-source` (id `ask-source`), on a USER row: where the question came from when it was not typed. Only a follow-up chip
  * today (`{ kind: 'chip', index }`). The words are the row's `content` and are not repeated here. Never restored or drawn.
  */
@@ -297,6 +342,49 @@ export function turnMetaOf(parts: readonly ChatUIPart[]): ChatTurnMeta | null {
   return data && typeof data.started_at === 'string' && typeof data.duration_ms === 'number' ? { started_at: data.started_at, duration_ms: data.duration_ms, reads: typeof data.reads === 'number' ? data.reads : 0, ...(typeof data.steps === 'number' ? { steps: data.steps } : {}), ...(typeof data.working_ms === 'number' ? { working_ms: data.working_ms } : {}), ...(data.declined ? { declined: true as const } : {}), ...(data.turn_effort_dropped ? { turn_effort_dropped: true as const } : {}) } : null;
 }
 
+/** How an answer that ended early is marked in its stored parts: a note, and the kind of the failure. One the person stopped has no kind. */
+export const TURN_INCOMPLETE_PART = 'data-turn-incomplete' as const;
+/** The note under an answer the person stopped. */
+export const TURN_STOPPED_NOTE = 'Stopped before it finished.';
+
+/**
+ * Whether a stored turn is one the person stopped: they read what had arrived and chose to end it, so its words stay theirs. Told by
+ * the mark without a kind, on a turn this engine wrote (it carries the turn's meta). Every other turn that ended early was cut off by
+ * something that is not theirs, and its words are not shown again.
+ */
+export function wasStopped(parts: readonly ChatUIPart[] | null | undefined): boolean {
+  const mark = parts?.find((p) => p.type === TURN_INCOMPLETE_PART);
+  return Boolean(mark) && (mark?.data as { kind?: unknown } | undefined)?.kind == null && turnMetaOf(parts ?? []) !== null;
+}
+
+/**
+ * On the stored parts of an answer that failed or was stopped: its question is being asked again, since then. The question already has
+ * an answer row beside it, so without this nothing stored tells a retry in progress from a failure that was left. It goes when the new
+ * answer is stored over the old one.
+ */
+export const TURN_RETRY_PART = 'data-turn-retry' as const;
+export function retryBegan(parts: readonly ChatUIPart[] | null | undefined): string | null {
+  const since = (parts?.find((p) => p.type === TURN_RETRY_PART)?.data as { started_at?: unknown } | undefined)?.started_at;
+  return typeof since === 'string' ? since : null;
+}
+
+/**
+ * On a question's stored parts: Stop was pressed on its answer, then. Left by a Stop that found no such turn in its own process
+ * (`engine/running.ts`): the process that is writing the answer looks for it. Never restored or drawn.
+ */
+export const TURN_STOP_PART = 'data-turn-stop' as const;
+export function stopAskedAt(parts: readonly ChatUIPart[] | null | undefined): number | null {
+  const at = (parts?.find((p) => p.type === TURN_STOP_PART)?.data as { at?: unknown } | undefined)?.at;
+  return typeof at === 'number' ? at : null;
+}
+
+/**
+ * A question with no answer stored is still being answered for this long: the turn's own deadline is 108 s and the function that runs it
+ * is ended at 120 s. After that nothing is coming, and it can be asked again.
+ */
+export const ANSWERING_WINDOW_MS = 115_000;
+export const stillAnswering = (since: string | null | undefined): boolean => typeof since === 'string' && Date.now() - Date.parse(since) < ANSWERING_WINDOW_MS;
+
 export type ChatEvent =
   /** First event of every response. `resumed`: this response continues an assistant message the browser already holds (a decision on its card).
    *  `started_at`: when this request began work (ISO). `context`: the screen the server resolved from the request's `screen`, or null.
@@ -344,7 +432,7 @@ export type ChatEvent =
    * The card for `key` waits for the coach again. It was confirmed as part of an "approve all", an earlier card of that batch
    * failed, and so this one was not run: nothing was written for it. Its held receipt is withdrawn with it.
    */
-  | { type: 'decision_reopened'; key: string; reason: 'batch_stopped' }
+  | { type: 'decision_reopened'; key: string; reason: 'batch_stopped' | /** Written by the browser alone: Stop, and the line ended without a word on the card. */ 'stopped' }
   /**
    * `features_dropped`: sent only when the turn could not run as configured: the request feature groups the API rejected and the
    * turn went on without (`engine/model.ts`, `FEATURE_GROUPS`). For the eval and the log, never drawn.
@@ -422,6 +510,12 @@ function upsertDataPart(parts: ChatUIPart[], part: WireDataPart): ChatUIPart[] {
   }
   return [...parts, next];
 }
+
+/** A card's receipt, as the part that carries it. A later receipt for the same card takes its place. */
+export const receiptPart = (key: string, receipt: unknown): WireDataPart => ({ type: 'data-action-receipt', id: `receipt-${key}`, data: receipt });
+
+/** The receipt of a write the coach undid inside the window: the stored card then says undone, not held. Nothing was written. */
+export const undoneReceipt = (action: string): ActionReceipt => ({ status: 'cancelled', action, summary: 'Undone. Nothing was written.', created: [], notifications: [], partial_failures: [], retryable: false, at: new Date().toISOString() });
 
 /**
  * Fold one event into the assistant message. Pure: returns a new message when something changed and the same one when
@@ -575,8 +669,7 @@ export function eventsForStoredParts(parts: readonly ChatUIPart[]): ChatEvent[] 
       if (items.length > 0) events.push({ type: 'suggestions', items });
       continue;
     }
-    // The turn's measurement is the server's own record: it is never sent to a browser.
-    if (part.type === TURN_MEASURE_PART) continue;
+    if (isServerOnlyPart(part)) continue;
     if (part.type.startsWith('data-') && part.type !== 'data-progress') {
       events.push(eventForPart({ type: part.type as WireDataPart['type'], ...(typeof part.id === 'string' ? { id: part.id } : {}), data: part.data }));
       continue;

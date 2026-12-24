@@ -1,6 +1,16 @@
 REVOKE ALL ON FUNCTION "helm_private"."configure_trace_context"("p_round_data" "jsonb") FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION "helm_private"."email_pattern"("p_email" "text") FROM PUBLIC, "anon", "authenticated";
+
 REVOKE ALL ON FUNCTION "helm_private"."golf_holes_round_live"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget_on_unlink"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_unlink_rules"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_without_notes"("p_items" "jsonb") FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_live_broadcast"("p_topic" "text", "p_event" "text", "p_payload" "jsonb") FROM PUBLIC, "anon", "authenticated";
 
@@ -33,6 +43,18 @@ REVOKE ALL ON FUNCTION "helm_private"."trace_checkpoint"("p_step_key" "text", "p
 REVOKE ALL ON FUNCTION "helm_private"."trace_exception_checkpoint"("p_round_data" "jsonb", "p_step_key" "text", "p_parent_step_key" "text", "p_sqlstate" "text", "p_message" "text") FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "helm_private"."trace_safe_metadata"("p_metadata" "jsonb") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."users_forget_in_logs"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."__admin_rollup_b_gate"() FROM PUBLIC;
 
@@ -185,6 +207,10 @@ GRANT ALL ON FUNCTION "public"."check_rate_limit_atomic"("p_key" "text", "p_wind
 REVOKE ALL ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") FROM PUBLIC, "anon", "authenticated";
+
+GRANT ALL ON FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."coach_id_for_team"("p_team_id" "uuid", "p_user_id" "uuid") FROM PUBLIC;
 
@@ -362,6 +388,18 @@ GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp wit
 
 GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."get_crm_coach_signs"() FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_coach_signs"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") TO "authenticated";
@@ -383,6 +421,24 @@ REVOKE ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") FROM P
 GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "authenticated";
 
 GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."crm_school_key"("name" "text") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_school_key"("name" "text") TO "authenticated";
+
+GRANT ALL ON FUNCTION "public"."crm_school_key"("name" "text") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) TO "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_crm_weekly_kpis"("p_weeks" integer) FROM PUBLIC;
 
@@ -629,6 +685,12 @@ REVOKE ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "authenticated";
 
 GRANT ALL ON FUNCTION "public"."golf_normalize_name"("p" "text") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") FROM PUBLIC, "anon";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "authenticated";
+
+GRANT ALL ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."golf_qualifier_board_rounds"("p_qualifier_ids" "uuid"[]) FROM PUBLIC, "anon";
 
@@ -893,6 +955,10 @@ GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "anon";
 GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "authenticated";
 
 GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."ingest_external_round_atomic"("p_round" "jsonb", "p_holes" "jsonb", "p_shots" "jsonb") FROM PUBLIC;
 
@@ -1864,6 +1930,8 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_demo_marks"("p_table" "text") FROM P
 REVOKE ALL ON FUNCTION "helm_private"."golf_demo_write_guard"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_event_attendance_player_guard"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."golf_demo_begin"("p_team" "uuid", "p_prune" boolean) FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."golf_demo_apply"("p_team" "uuid", "p_table" "text", "p_items" "jsonb", "p_version" integer) FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."golf_demo_remove"("p_team" "uuid", "p_table" "text", "p_keys" "jsonb") FROM PUBLIC, "anon", "authenticated";
@@ -1918,6 +1986,22 @@ REVOKE ALL ON FUNCTION "public"."golf_practice_plans_publish_at_clear"() FROM PU
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_set_publish_at"(uuid, timestamptz) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_set_publish_at"(uuid, timestamptz) TO "authenticated", "service_role";
 
+-- Practice (HELD 20261217200000): a plan's own time (O-2).
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_set_time"(uuid, timestamptz, timestamptz) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_set_time"(uuid, timestamptz, timestamptz) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_windows"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_windows"(uuid[]) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_events_shift_practice_plan_time"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_own_time"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_score_format"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) TO "authenticated", "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_publish_scheduled"(uuid, integer, jsonb, boolean) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_publish_scheduled"(uuid, integer, jsonb, boolean) TO "service_role";
 
@@ -1932,3 +2016,79 @@ GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_scored_drills"(uuid) TO "
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) TO "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) TO "authenticated";
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+REVOKE ALL ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_block_user"("p_blocked" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_block_user"("p_blocked" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_blocked_people"() FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_blocked_people"() TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_messages_removed_guard"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_documents_mark_posts"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_players_server_marks"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_announcements_mark_edited"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_my_seat_starts"() FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_participants_seat_start"() FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_participants_seat_start"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";

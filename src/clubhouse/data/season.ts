@@ -6,6 +6,7 @@ import { isCountableRound } from '@/lib/golf/round-countable';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { getValidTimezone } from '@/lib/calendar/timezone';
 import { chLogServer } from '../lib/track-server';
+import { readTeamTimezone } from './team-timezone';
 import { seasonLabelOf } from '../lib/season-start';
 import { isoDay } from '../lib/dates';
 import { deltaTone, halvesChange, mean } from '../lib/stats-signal';
@@ -111,9 +112,9 @@ export function currentSeasonLabel(now = new Date(), tz: string = SEASON_DEFAULT
  * value that isn't a real zone falls back to the product's default, logged, so a season is never turned on the server's UTC.
  */
 export async function loadTeamZone(supabase: Supabase, teamId: string, surface: string): Promise<string> {
-  const { data, error } = await supabase.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
+  const { data, error } = await readTeamTimezone(supabase, teamId);
   if (error) chLogServer(surface, 'timezone', error);
-  return getValidTimezone((data as { timezone?: string | null } | null)?.timezone ?? null);
+  return getValidTimezone(data?.timezone ?? null);
 }
 
 /** How far back "Last 10" reads (Q-122): a rolling year, which always reaches the season start (1 August is never more than 365 days back). */
@@ -322,7 +323,8 @@ export function classYearLabel(graduationYear: number | null, now = new Date(), 
 }
 
 export function fullName(p: { first_name: string | null; last_name: string | null }): string {
-  return [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unnamed player';
+  // Trimmed: a name saved with a stray space read as two spaces, or ended in one.
+  return [p.first_name?.trim(), p.last_name?.trim()].filter(Boolean).join(' ') || 'Unnamed player';
 }
 
 /**

@@ -2,7 +2,7 @@
 
 /**
  * P-10 class awareness: the coach's two writes, a confirmed term (golf_team_terms) and a team break
- * (golf_class_exceptions, player_id null).
+ * (golf_class_exceptions, player_id null). Each then puts the team's class times back in step with those dates, from today on.
  *
  * Both go through the signed-in user's own client, so the row level security of
  * 20261025070000_golf_class_awareness_tables.sql is the authority: only a coach of the team inserts, updates or
@@ -18,7 +18,10 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { heldTable } from '@/lib/supabase/held-table';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { rebuildTeamClassMeetings } from '@/lib/golf/class-calendar-rebuild';
 
+/** `classesBehind`: the dates saved, but the class times on the calendar could not be brought in line with them. */
+type SavedDates = { id: string; classesBehind?: true };
 type Result<T = undefined> = { success: true; data?: T } | { success: false; error: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,7 +77,23 @@ async function user() {
   return { supabase, user };
 }
 
-async function saveTeamTermImpl(input: z.input<typeof termSchema>): Promise<Result<{ id: string }>> {
+/**
+ * The team's classes, put back in step with its dates from today on (CAL-C04, classes-02). Called only after the database accepted
+ * the coach's write, which is what proves they coach this team. The dates are saved either way: true says the calendar did not
+ * follow, so the screen can say that instead of nothing.
+ */
+async function classesBehind(teamId: string, action: string): Promise<{ classesBehind?: true }> {
+  try {
+    await rebuildTeamClassMeetings(createAdminClient(), teamId);
+    revalidatePath('/golf/dashboard/calendar');
+    return {};
+  } catch (err) {
+    await logServerError(`${action}: classes not rebuilt: ${err instanceof Error ? err.message : String(err)}`, { action: `classes.${action}`, teamId });
+    return { classesBehind: true };
+  }
+}
+
+async function saveTeamTermImpl(input: z.input<typeof termSchema>): Promise<Result<SavedDates>> {
   const parsed = termSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Check the dates' };
   const t = parsed.data;
@@ -94,7 +113,7 @@ async function saveTeamTermImpl(input: z.input<typeof termSchema>): Promise<Resu
     // The same request again: the term it made the first time is the answer.
     if (!t.id && t.requestId && error?.code === '23505') {
       const { data: first } = await heldTable(supabase, 'golf_team_terms').select('id').eq('id', t.requestId).eq('team_id', t.teamId).maybeSingle();
-      if (first) return { success: true, data: { id: String((first as { id: unknown }).id) } };
+      if (first) return { success: true, data: { id: String((first as { id: unknown }).id), ...(await classesBehind(t.teamId, 'saveTeamTerm')) } };
     }
     const said = refusal(error);
     if (said) {
@@ -105,14 +124,14 @@ async function saveTeamTermImpl(input: z.input<typeof termSchema>): Promise<Resu
     }
     if (!data) return { success: false, error: 'Only a coach of this team can do that' };
     revalidatePath('/golf/dashboard');
-    return { success: true, data: { id: String((data as { id: unknown }).id) } };
+    return { success: true, data: { id: String((data as { id: unknown }).id), ...(await classesBehind(t.teamId, 'saveTeamTerm')) } };
   } catch (err) {
     await logServerError(`saveTeamTerm threw: ${err instanceof Error ? err.message : String(err)}`, { action: 'classes.saveTeamTerm', teamId: t.teamId });
     return { success: false, error: 'Could not save. Try again' };
   }
 }
 
-async function addTeamBreakImpl(input: z.input<typeof breakSchema>): Promise<Result<{ id: string }>> {
+async function addTeamBreakImpl(input: z.input<typeof breakSchema>): Promise<Result<SavedDates>> {
   const parsed = breakSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Check the dates' };
   const b = parsed.data;
@@ -129,7 +148,7 @@ async function addTeamBreakImpl(input: z.input<typeof breakSchema>): Promise<Res
     // The same request again: the break it made the first time is the answer.
     if (b.requestId && error?.code === '23505') {
       const { data: first } = await heldTable(supabase, 'golf_class_exceptions').select('id').eq('id', b.requestId).eq('team_id', b.teamId).maybeSingle();
-      if (first) return { success: true, data: { id: String((first as { id: unknown }).id) } };
+      if (first) return { success: true, data: { id: String((first as { id: unknown }).id), ...(await classesBehind(b.teamId, 'addTeamBreak')) } };
     }
     const said = refusal(error);
     if (said) {
@@ -139,14 +158,14 @@ async function addTeamBreakImpl(input: z.input<typeof breakSchema>): Promise<Res
       return { success: false, error: said };
     }
     revalidatePath('/golf/dashboard');
-    return { success: true, data: { id: String((data as { id?: unknown } | null)?.id) } };
+    return { success: true, data: { id: String((data as { id?: unknown } | null)?.id), ...(await classesBehind(b.teamId, 'addTeamBreak')) } };
   } catch (err) {
     await logServerError(`addTeamBreak threw: ${err instanceof Error ? err.message : String(err)}`, { action: 'classes.addTeamBreak', teamId: b.teamId });
     return { success: false, error: 'Could not save. Try again' };
   }
 }
 
-async function removeTeamBreakImpl(input: { id: string; teamId: string }): Promise<Result> {
+async function removeTeamBreakImpl(input: { id: string; teamId: string }): Promise<Result<{ classesBehind?: true }>> {
   const parsed = z.object({ id: uuid, teamId: uuid }).safeParse(input);
   if (!parsed.success) return { success: false, error: 'That break is not available' };
   try {
@@ -168,7 +187,7 @@ async function removeTeamBreakImpl(input: { id: string; teamId: string }): Promi
     }
     if (!Array.isArray(data) || data.length === 0) return { success: false, error: 'That break is already gone' };
     revalidatePath('/golf/dashboard');
-    return { success: true };
+    return { success: true, data: await classesBehind(parsed.data.teamId, 'removeTeamBreak') };
   } catch (err) {
     await logServerError(`removeTeamBreak threw: ${err instanceof Error ? err.message : String(err)}`, { action: 'classes.removeTeamBreak', teamId: parsed.data.teamId });
     return { success: false, error: 'Could not remove it. Try again' };
@@ -213,16 +232,16 @@ const observedAddTeamBreak = withAdminObserved('addTeamBreak', { demoSafe: true,
 const observedRemoveTeamBreak = withAdminObserved('removeTeamBreak', { demoSafe: true, sport: 'golf', feature: 'academics_classes', observeSoftFailures: false, contextFrom: ([i]) => ({ teamId: i.teamId }) }, removeTeamBreakImpl);
 
 /** Confirm this term's dates (insert, or update with `id`). The coach's confirmation is the only way a term exists. */
-export async function saveTeamTerm(input: z.input<typeof termSchema>): Promise<Result<{ id: string }>> {
+export async function saveTeamTerm(input: z.input<typeof termSchema>): Promise<Result<SavedDates>> {
   return observedSaveTeamTerm(input);
 }
 
 /** Mark a team-wide no-class range (at most 21 days). */
-export async function addTeamBreak(input: z.input<typeof breakSchema>): Promise<Result<{ id: string }>> {
+export async function addTeamBreak(input: z.input<typeof breakSchema>): Promise<Result<SavedDates>> {
   return observedAddTeamBreak(input);
 }
 
 /** Remove a team-wide break. The screen asks first. */
-export async function removeTeamBreak(input: { id: string; teamId: string }): Promise<Result> {
+export async function removeTeamBreak(input: { id: string; teamId: string }): Promise<Result<{ classesBehind?: true }>> {
   return observedRemoveTeamBreak(input);
 }

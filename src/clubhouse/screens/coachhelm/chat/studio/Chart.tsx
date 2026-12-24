@@ -1,5 +1,6 @@
 'use client';
 
+import { useSampleSaid } from './sample-said';
 import type { ReactNode } from 'react';
 import { formatValue } from '../../../../data/coachhelm-chat-thread';
 import { ChartTable } from '../../../../ui/charts/ChartTable';
@@ -7,7 +8,7 @@ import { linePath, lineY } from '../../../../ui/charts/Line';
 import { useChartWidth } from '../../../../ui/charts/use-chart-width';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import type { ChartLayout, ChartLine, ChartPanel, ChartRow } from './chart-layout';
-import { ruledSpan } from './drawings';
+import { FewKey, ruledSpan } from './drawings';
 import type { StudioProps } from './types';
 
 /**
@@ -77,14 +78,15 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
     <li className="ch-aks-gc__row" data-open={row.href ? '' : undefined} data-on={row.on ? '' : undefined} data-quiet={quiet && !row.on ? '' : undefined}>
       <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={`Ask about this: ${row.label}, ${unitWords} ${said}`}>
         <span className="ch-aks-gc__label">
-          {row.label}
-          {!shared && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
+          <span>{row.label}</span>
+          {(!shared || row.values[0]!.few) && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
         </span>
         <span className="ch-aks-gc__vals ch-num">
           {row.values.map((v) => (
             <b key={v.key} data-tone={v.tone === 'plain' ? undefined : v.tone} data-dim={dim(v.key)}>
               {groups.length > 1 && <Shape i={gi(v.key)} on={lit.includes(v.key)} />}
               {v.display}
+              {v.few && row.values.length > 1 && v.sample && <small> {v.sample}</small>}
             </b>
           ))}
         </span>
@@ -102,14 +104,14 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
             if (dots) {
               const isLit = lit.includes(v.key);
               return (
-                <svg key={v.key} className="ch-aks-gc__dot" width="24" height="24" viewBox="-12 -12 24 24" data-dim={dim(v.key)} data-lit={isLit ? '' : undefined} data-s={groups.length > 1 ? gi(v.key) % 4 : undefined} data-tone={v.tone === 'plain' || groups.length > 1 ? undefined : v.tone} style={{ left: pct(p) }}>
+                <svg key={v.key} className="ch-aks-gc__dot" data-few={v.few ? '' : undefined} width="24" height="24" viewBox="-12 -12 24 24" data-dim={dim(v.key)} data-lit={isLit ? '' : undefined} data-s={groups.length > 1 ? gi(v.key) % 4 : undefined} data-tone={v.tone === 'plain' || groups.length > 1 ? undefined : v.tone} style={{ left: pct(p) }}>
                   <Glyph shape={SHAPES[gi(v.key) % SHAPES.length]!} r={isLit ? 8 : 6} halo lit={isLit} />
                 </svg>
               );
             }
             const z = zero ?? 0;
             return (
-              <svg key={v.key} className="ch-aks-gc__bar" preserveAspectRatio="none" data-dim={dim(v.key)} data-tone={v.tone === 'plain' ? undefined : v.tone} data-grow={p >= z ? 'left' : 'right'} data-g={row.values.length > 1 ? Math.min(1, gi(v.key)) : undefined} data-s={row.values.length > 1 ? gi(v.key) % 4 : undefined} style={{ left: pct(Math.min(z, p)), width: pct(Math.max(0.6, Math.abs(p - z))) }}>
+              <svg key={v.key} className="ch-aks-gc__bar" data-few={v.few ? '' : undefined} preserveAspectRatio="none" data-dim={dim(v.key)} data-tone={v.tone === 'plain' ? undefined : v.tone} data-grow={p >= z ? 'left' : 'right'} data-g={row.values.length > 1 ? Math.min(1, gi(v.key)) : undefined} data-s={row.values.length > 1 ? gi(v.key) % 4 : undefined} style={{ left: pct(Math.min(z, p)), width: pct(Math.max(0.6, Math.abs(p - z))) }}>
                 <rect width="100%" height="100%" />
               </svg>
             );
@@ -209,10 +211,22 @@ function Lines({ panel, quiet, drawIn }: { panel: ChartPanel; quiet: boolean; dr
               <path className="ch-aks-gc__path" d={linePath(values, (i) => xOf(l, i), y)} {...(drawIn ? { pathLength: 1 } : {})} />
               {l.points.length <= 24 &&
                 l.points.map((p, i) => (
-                  <circle key={`${p.key}-${i}`} className={'ch-aks-gc__pt' + (i === l.points.length - 1 ? ' is-last' : '')} cx={xOf(l, i)} cy={y(p.value)} r={i === l.points.length - 1 ? 4 : 2.75}>
-                    <title>{`${l.label}, ${p.label}: ${p.display}`}</title>
+                  <circle key={`${p.key}-${i}`} className={'ch-aks-gc__pt' + (i === l.points.length - 1 ? ' is-last' : '') + (p.few ? ' is-few' : '')} cx={xOf(l, i)} cy={y(p.value)} r={i === l.points.length - 1 ? 4 : p.few ? 3.5 : 2.75}>
+                    <title>{`${l.label}, ${p.label}: ${p.display}${p.few ? `, ${p.few}` : ''}`}</title>
                   </circle>
                 ))}
+              {/* A point that rests on too few to read prints its count, where the rounds are far enough apart to hold it. */}
+              {!named &&
+                (right - LEFT) / Math.max(1, l.points.length - 1) >= 34 &&
+                l.points.map((p, i) => {
+                  const next = l.points[i + 1] ?? l.points[i - 1];
+                  const prev = l.points[i - 1] ?? next;
+                  return p.few && i < l.points.length - 1 && next && prev ? (
+                    <text key={`n-${p.key}-${i}`} className="ch-num ch-aks-ruled__n" x={xOf(l, i)} y={y(p.value) >= (y(prev.value) + y(next.value)) / 2 ? y(p.value) + 16 : y(p.value) - 8} textAnchor={i === 0 ? 'start' : 'middle'}>
+                      {p.few}
+                    </text>
+                  ) : null;
+                })}
               <text className="ch-num ch-aks-gc__end" x={named ? right + 8 : xOf(l, l.points.length - 1) - 8} y={named ? endY.get(li)! + 4 : soloEndY(y(l.points[l.points.length - 1]!.value))} textAnchor={named ? 'start' : 'end'}>
                 {named ? `${l.label} ${l.points[l.points.length - 1]!.display}` : l.points[l.points.length - 1]!.display}
               </text>
@@ -262,12 +276,18 @@ export function Chart(p: StudioProps<'chart'>) {
   const c = p.data.chart;
   const many = c.panels.length > 1;
   const refs = [...new Set(c.panels.flatMap((pl) => (pl.reference && pl.rows ? [`${pl.reference.label} ${pl.reference.display}`] : [])))];
+  // Two panels a row on a phone have no room for each line's own words, so its name is said once above them. A coach who sees a dashed
+  // line is always told what it is; panels measured against different things each keep their own words, on a line of their own.
+  const names = [...new Set(c.panels.flatMap((pl) => (pl.reference && pl.rows ? [pl.reference.label] : [])))];
+  const dashed = !many ? refs[0] : p.size === 'compact' && names.length === 1 ? names[0] : null;
   // The sample every row shares ("9 rounds"), said once; when the rows differ each says its own (a player on fewer rounds is read loosely).
   const samples = c.panels.flatMap((pl) => (pl.rows ?? []).flatMap((r) => r.values.map((v) => v.sample)));
+  // Said once, by the card's own provenance line when that line names this same sample; otherwise the head keeps it.
+  const said = useSampleSaid();
   const shared = samples.length > 1 && samples[0] && samples.every((x) => x === samples[0]) ? samples[0] : null;
-  const aside: ReactNode = [shared ? `${shared} each` : null, many ? null : refs[0] ? `Dashed: ${refs[0]}` : null, c.lowerBetter ? 'Lower is better' : null].filter(Boolean).join(' · ') || undefined;
+  const aside: ReactNode = [shared && shared !== said ? `${shared} each` : null, dashed ? `Dashed: ${dashed}` : null, c.lowerBetter ? 'Lower is better' : null].filter(Boolean).join(' · ') || undefined;
   return (
-    <div className="ch-aks ch-aks-gc" data-size={p.size} data-mark={c.mark} data-panels={many ? c.panels.length : undefined}>
+    <div className="ch-aks ch-aks-gc" data-size={p.size} data-mark={c.mark} data-panels={many ? c.panels.length : undefined} data-refs={many && names.length > 1 ? names.length : undefined}>
       {c.title ? (
         <p className="ch-aks-title">
           <span>{c.title}</span>
@@ -291,14 +311,18 @@ export function Chart(p: StudioProps<'chart'>) {
           const unitWords = panel.title ?? c.title ?? '';
           return (
             <section key={panel.key} className="ch-aks-gc__panel" aria-label={panel.title ?? c.title ?? 'Chart'}>
-              {many && (
-                <p className="ch-aks-gc__ptitle">
-                  <span>{panel.title}</span>
-                  {panel.reference && panel.rows && <small className="ch-num">{`Dashed: ${panel.reference.label} ${panel.reference.display}`}</small>}
-                  {panel.href && <OpenKey data-ctl="CTL-P013-310" href={panel.href} label={`Open ${panel.title}’s stats`} />}
-                </p>
+              {(many || panel.note) && (
+                <div className="ch-aks-gc__phead">
+                  {many && (
+                    <p className="ch-aks-gc__ptitle">
+                      <span>{panel.title}</span>
+                      {panel.reference && panel.rows && <small className="ch-num">{`Dashed: ${panel.reference.label} ${panel.reference.display}`}</small>}
+                      {panel.href && <OpenKey data-ctl="CTL-P013-310" href={panel.href} label={`Open ${panel.title}’s stats`} />}
+                    </p>
+                  )}
+                  {panel.note && <p className="ch-aks-gc__note is-panel">{panel.note}</p>}
+                </div>
               )}
-              {panel.note && <p className="ch-aks-gc__note is-panel">{panel.note}</p>}
               {panel.rows ? (
                 <ol className="ch-aks-gc__rows">
                   {panel.rows.map((row) => (
@@ -312,6 +336,7 @@ export function Chart(p: StudioProps<'chart'>) {
           );
         })}
       </div>
+      <FewKey found={c.panels.flatMap((pl) => [...(pl.rows ?? []).flatMap((r) => r.values.map((v) => v.few)), ...(pl.lines ?? []).flatMap((l) => l.points.map((pt) => (pt.few ? ('attempts' as const) : null)))])} />
       {c.notes.length > 0 && (
         <ul className="ch-aks-gc__foot">
           {c.notes.map((n) => (

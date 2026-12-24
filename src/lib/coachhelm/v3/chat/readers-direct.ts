@@ -6,6 +6,7 @@
  * These read through the session client, so RLS applies. Each merged reader runs the existing typed reads behind one
  * name; a part that fails is named as failed and the rest still answers.
  */
+import { freeWriting, readWithout } from './ai-left-out';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
@@ -16,8 +17,10 @@ import { METRIC_IDS } from './metrics-catalog';
 import { DraftBoardInput, DraftMessageInput, DraftPollInput, WriteArtifactInput } from './create-tools';
 import { getCalendar, getCourse, getRootCauses } from './engine-reads';
 import { getGolfReference } from './golf-reference';
+import { inputProblems } from './input-problems';
 import { myReads, myUpcomingEvents, inSecondPerson, ownsRound } from './player-reads';
 import { BriefInput, PracticeDraftInput, practiceDraft } from './practice-draft';
+import { getPlanContents } from './plan-contents';
 import { getClassTimes, getDrillBank, getPlanFormat } from './practice-reads';
 import { getDrillOutcomes } from './drill-outcomes';
 import { nowIso, type Measurement, type ToolEnvelope } from './provenance';
@@ -31,7 +34,7 @@ import { describeQueryTables, queryTeamData, TeamQueryInput } from './team-query
 import { getAttendanceSummary, getFocusPractice, getGoals, getTeamSeasonSettings, getTournamentNotes } from './team-reads';
 import { compileVisual } from './visuals/compile';
 import { compileComposition } from './visuals/compile-composition';
-import { CompositionSpecV2 } from './visuals/composition';
+import { CompositionSpecV2, parseBlockSpec } from './visuals/composition';
 import { VisualSpec } from './visuals/schema';
 
 const PlayerId = z.string().uuid();
@@ -115,13 +118,19 @@ export const getRound: ReadTool<{ round_id: string }> = {
     ];
     const where = `${name}, ${r.course} on ${day}`;
     const of = (x: { hit: number; of: number } | null, what: string) => (x ? `${what} ${x.hit} of ${x.of}` : null);
+    // A note on one player's round can name a teammate.
+    const writing = freeWriting(teamOf(ctx));
+    const playerNote = writing.said(r.notes);
+    const coachNote = writing.said(r.coachNote);
+    const cover = r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.';
     const envelope: ToolEnvelope = {
       summary: `${where}${r.holesPlayed === 9 ? ' (9 holes)' : ''}.`,
       measurements,
       series: [],
-      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: r.notes, coach_note: r.coachNote },
-      coverage: r.holesError ? 'partial' : 'complete',
-      coverage_note: r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.',
+      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: playerNote, coach_note: coachNote },
+      // The note reaches the model only on a read that is not complete, and without it a total looks like a round that failed to load.
+      coverage: cover || writing.note() ? 'partial' : 'complete',
+      coverage_note: [cover, writing.note()].filter(Boolean).join(' ') || null,
       as_of: nowIso(),
     };
     return asOwn(
@@ -132,27 +141,27 @@ export const getRound: ReadTool<{ round_id: string }> = {
         sg?.total == null ? null : `${where}, strokes gained ${sgAgainst(ctx, r.sgBaseline)}: total ${say(sg.total, '', 2, true)}${sg.tee == null ? '' : `, off the tee ${say(sg.tee, '', 2, true)}`}${sg.approach == null ? '' : `, approach ${say(sg.approach, '', 2, true)}`}${sg.around == null ? '' : `, around the green ${say(sg.around, '', 2, true)}`}${sg.putting == null ? '' : `, putting ${say(sg.putting, '', 2, true)}`}.`,
         tallies ? `${where}, counted over ${tallies.holes_scored} holes: ${tallies.birdies_or_better} birdies or better, ${tallies.pars} pars, ${tallies.bogeys} bogeys, ${tallies.doubles_or_worse} doubles or worse${tallies.three_putts === null ? '' : `, ${tallies.three_putts} three-putts, ${tallies.one_putts} one-putts`}, ${tallies.penalty_strokes} penalty strokes. To par on the ${tallies.par3.holes} par 3s ${say(tallies.par3.to_par, '', 0, true)}, on the ${tallies.par4.holes} par 4s ${say(tallies.par4.to_par, '', 0, true)}, on the ${tallies.par5.holes} par 5s ${say(tallies.par5.to_par, '', 0, true)}.` : null,
         holes.length ? `Hole by hole (hole, par, score, putts): ${holes.map((h) => `${h.hole_number}: par ${h.par ?? '?'}, ${h.score ?? 'no score'}${h.putts === null ? '' : `, ${h.putts} putts`}`).join('; ')}.` : null,
-        r.notes ? `The player's note on the round: "${r.notes}"` : null,
-        r.coachNote ? `The coach's note on the round: "${r.coachNote}"` : null,
+        playerNote ? `The player's note on the round: "${playerNote}"` : null,
+        coachNote ? `The coach's note on the round: "${coachNote}"` : null,
       ]),
     );
   },
 };
 
-type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; bands?: Array<[number, number]>; since_days: number };
+type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; bands?: Array<[number, number]>; since_days: number; last_rounds?: number };
 export const getShots: ReadTool<ShotsInput> = {
   kind: 'read',
   name: 'get_shots',
-  description: 'Approach shots as logged, for one player or the team over the last N days: where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give. Putting by distance and the Stats page\'s own approach bands are on get_player_stats and get_team_stats.',
-  input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60) }),
+  description: 'Approach shots (chips only for a range inside 50 yards, tee shots only for club_type driver), for a player or the team, over since_days or each player\'s newest last_rounds (use it whenever rounds are named): where misses go, distance left and lies; with bands, the average left in each, misses in, lay-ups out (green hits only: get_distance_report). Putting by distance: get_player_stats, get_team_stats.',
+  input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60), last_rounds: z.number().int().min(1).max(30).optional() }),
   progress: () => 'Reading the logged shots',
   run: async (ctx, input) => {
     const player_id = ownOrOne(ctx, input.player_id);
     const who = teamOf(ctx);
-    if (input.bands?.length) return plain(asOwn(ctx, await getProximityByBand(ctx.sb, who, { player_id, bands: input.bands, since_days: input.since_days })), wordsFor(ctx));
+    if (input.bands?.length) return plain(asOwn(ctx, await getProximityByBand(ctx.sb, who, { player_id, bands: input.bands, since_days: input.since_days, ...(input.last_rounds ? { last_rounds: input.last_rounds } : {}) })), wordsFor(ctx));
     // The Miss Compass (coach only): the shots behind each direction ride on the read for the coach to open.
     const drawer = !playerOf(ctx);
-    return plain(asOwn(ctx, await getShotPattern(ctx.sb, who, { player_id, club_type: input.club_type, from_yards: input.from_yards, to_yards: input.to_yards, since_days: input.since_days, mode: 'approach', ...(drawer ? { drawer } : {}) })), wordsFor(ctx));
+    return plain(asOwn(ctx, await getShotPattern(ctx.sb, who, { player_id, club_type: input.club_type, from_yards: input.from_yards, to_yards: input.to_yards, since_days: input.since_days, ...(input.last_rounds ? { last_rounds: input.last_rounds } : {}), ...(drawer ? { drawer } : {}) })), wordsFor(ctx));
   },
 };
 
@@ -292,24 +301,28 @@ export const getMyCoachHelm: ReadTool<{ what: Array<'reads' | 'focus_areas'> }> 
 // Practice, reference
 // ---------------------------------------------------------------------------------------------------------------------
 
-const PRACTICE_PARTS = ['activity', 'drill_bank', 'plan_format', 'drill_outcomes'] as const;
-type PracticeInput = { what: Array<(typeof PRACTICE_PARTS)[number]>; since_days: number; category?: string; player_id?: string };
+const PRACTICE_PARTS = ['activity', 'plan', 'drill_bank', 'plan_format', 'drill_outcomes'] as const;
+type PracticeInput = { what: Array<(typeof PRACTICE_PARTS)[number]>; since_days: number; plan_id?: string; category?: string; player_id?: string };
 export const getPracticeTool: ReadTool<PracticeInput> = {
   kind: 'read',
   name: 'get_practice',
-  description: 'Practice, by part: activity (practices held, plans draft or published, sessions players logged), drill_bank (team drills and the GolfHelm library, with the refs a plan must use), plan_format (the team\'s plan sections in order; read it before drafting a plan), drill_outcomes (drill scores, and the stat each drill targets before and after the player started it).',
-  input: z.object({ what: z.array(z.enum(PRACTICE_PARTS)).min(1).max(4).default(['activity']), since_days: z.number().int().min(1).max(180).default(30), category: z.string().max(40).optional().describe('Drill bank category.'), player_id: PlayerId.optional() }),
+  description: 'Practice, by part: activity (practices held, plans draft or published, sessions players logged), plan (what is in one saved plan: each block in order with its minutes, drill, stations and who it is for), drill_bank (team drills and the GolfHelm library, with the refs a plan must use), plan_format (the team\'s plan sections in order; read it before drafting a plan), drill_outcomes (drill scores, and the stat each drill targets before and after the player started it).',
+  input: z.object({ what: z.array(z.enum(PRACTICE_PARTS)).min(1).max(5).default(['activity']), since_days: z.number().int().min(1).max(180).default(30), plan_id: PlayerId.optional().describe('For plan: a plan\'s id or its practice event\'s. Left out: the plan open on screen.'), category: z.string().max(40).optional().describe('Drill bank category.'), player_id: PlayerId.optional() }),
   progress: () => 'Reading practice',
   run: async (ctx, input) => {
     const who = teamOf(ctx);
     const parts: Array<readonly [string, ToolEnvelope]> = [];
     for (const what of [...new Set(input.what)]) {
       if (what === 'activity') parts.push(await part('practice', () => getPractice(ctx.sb, who, { since_days: input.since_days })));
+      else if (what === 'plan') parts.push(await part('plan', () => getPlanContents(ctx.sb, who, input.plan_id ?? ctx.open?.plan_id, wordsFor(ctx))));
       else if (what === 'drill_bank') parts.push(await part('drill bank', () => getDrillBank(ctx.sb, who, { category: input.category })));
       else if (what === 'drill_outcomes') {
-        const load = screenLoaders(ctx).playerStats;
-        const player_id = ownOrOne(ctx, input.player_id);
-        parts.push(await part('drill outcomes', () => getDrillOutcomes(ctx.sb, who, { player_id, since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined)));
+        // The one part made of players' rounds: a player who said no to the AI is left out of it (`ai-left-out.ts`).
+        const outcomes = (c: ToolContext) => {
+          const load = screenLoaders(c).playerStats;
+          return getDrillOutcomes(c.sb, teamOf(c), { player_id: ownOrOne(c, input.player_id), since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined);
+        };
+        parts.push(await part('drill outcomes', () => readWithout(ctx, input.player_id ? [input.player_id] : [], outcomes)));
       }
       else parts.push(await part('plan format', () => getPlanFormat(ctx.sb, who)));
     }
@@ -336,12 +349,19 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
       return plain(await getMetricDefinitions(ctx.sb, { metric_ids: input.metric_ids, category: input.category }), wordsFor(ctx));
     case 'standards': {
       if (!input.metric_ids?.length) return failed('the standards', 'Name the metrics to compare.');
-      const source = benchmarkSource(ctx.sb, who.team_id, { ctx: who, figures: screenLoaders(ctx).playerFigures, role: me ? 'player' : 'coach' });
-      const player_id = ownOrOne(ctx, input.player_id);
-      return plain(asOwn(ctx, withoutTeamRow(await getBenchmarks(ctx.sb, who, source, { metric_ids: input.metric_ids, player_id, window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' }))), wordsFor(ctx));
+      const standards = async (c: ToolContext) => {
+        const coach = teamOf(c);
+        const source = benchmarkSource(c.sb, coach.team_id, { ctx: coach, figures: screenLoaders(c).playerFigures, role: me ? 'player' : 'coach' });
+        const read = await getBenchmarks(c.sb, coach, source, { metric_ids: input.metric_ids as string[], player_id: ownOrOne(c, input.player_id), window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' });
+        return plain(asOwn(c, withoutTeamRow(read)), wordsFor(c));
+      };
+      // With no player named this is the Tour's own figures, which leave nobody out.
+      return input.player_id ? readWithout(ctx, [input.player_id], standards) : standards(ctx);
     }
     case 'course':
-      return me || !input.course_id ? failed('the course', 'Give a course id (from a round or the team\'s records).') : plain(await getCourse(ctx.sb, who, { course_id: input.course_id }), wordsFor(ctx));
+      if (me || !input.course_id) return failed('the course', 'Give a course id (from a round or the team\'s records).');
+      // The hole-by-hole scoring is worked out from the team's rounds, so it leaves out a player who said no and says so.
+      return readWithout(ctx, [], async (c) => plain(await getCourse(c.sb, teamOf(c), { course_id: input.course_id as string }), wordsFor(c)));
     case 'documents':
       return me ? failed('Documents', 'This part is the coach\'s.') : plain(await getDocuments(ctx.sb, who, { folder: input.folder, limit: 30 }), wordsFor(ctx));
     case 'team_settings':
@@ -427,7 +447,7 @@ export const summariseDataTool = (player: boolean): ReadTool<z.infer<typeof Summ
   progress: () => (player ? 'Working out your figures' : 'Working out the figures'),
   run: async (ctx, input) => {
     const strict = (player || playerOf(ctx) ? SummariseInputPlayer : SummariseInputCoach).safeParse(input);
-    if (!strict.success) return notice(`Not worked out: ${strict.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}.`, { refused: true });
+    if (!strict.success) return notice(`Not worked out: ${inputProblems(strict.error.issues, 3)}.`, { refused: true });
     return summariseData(teamOf(ctx), strict.data as SummariseInput, { evidence: ctx.reads });
   },
 });
@@ -478,17 +498,29 @@ export function withBareRefs(input: z.infer<typeof ShowVisualModelInput>): z.inf
   };
 }
 
+/** Blocks drawn from one read (`ref`), and blocks drawn from several (`refs`). */
+const ONE_READ = new Set(['kpis', 'trend', 'bars', 'miss_pattern', 'putt_profile', 'season_compare', 'hole_strip']);
+
 /**
  * The flat block, as each block's own strict schema reads it: `bars` takes one highlight (the first named), a chart's
  * single `ref` is its `refs`, and a chart's pinned notes say what they are `on`.
+ *
+ * One read or one measure named in the plural field, or the other way round, means the same thing, so it is read as the block
+ * needs it. In production (15 Nov to 18 Dec 2026) a split that named `ref` and a chart that named `metricId` were each sent
+ * back, and the coach waited while the model asked again.
  */
 export function toBlockSpecs(blocks: NonNullable<z.infer<typeof ShowVisualModelInput>['blocks']>): unknown[] {
-  return blocks.map((b) => {
+  return blocks.map((raw) => {
+    const b = { ...raw };
+    if (ONE_READ.has(b.type)) b.ref = b.ref ?? (b.refs?.length === 1 ? b.refs[0] : undefined);
+    else b.refs = b.refs?.length ? b.refs : b.ref ? [b.ref] : undefined;
+    b.metricId = b.metricId ?? (b.metricIds?.length === 1 ? b.metricIds[0] : undefined);
+    b.metricIds = b.metricIds?.length ? b.metricIds : b.metricId ? [b.metricId] : undefined;
     if (b.type === 'chart') {
-      const { ref, refs, highlight, reference, ...rest } = b;
+      const { ref: _ref, metricId: _metricId, refs, highlight, reference, ...rest } = b;
       // A trend's words for its line, said of a chart: the average a chart can draw is the team's, the benchmark is the Tour.
       const ref2 = reference === 'average' ? 'team' : reference === 'benchmark' ? 'tour' : reference;
-      return { ...rest, refs: refs ?? (ref ? [ref] : []), highlight: highlight ?? [], ...(ref2 ? { reference: ref2 } : {}) };
+      return { ...rest, refs: refs ?? [], highlight: highlight ?? [], ...(ref2 ? { reference: ref2 } : {}) };
     }
     // bars ranks by `order`, said `sort` to the model.
     const { highlight, sort, ...rest } = b;
@@ -519,23 +551,32 @@ export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
   run: async (ctx, raw) => {
     const input = withBareRefs(raw);
     if (input.kind === 'compose') {
-      const parsed = CompositionSpecV2.safeParse({ ...input, blocks: input.blocks ? toBlockSpecs(input.blocks) : input.blocks });
-      if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${parsed.error.issues[0]?.path.join('.') || 'input'}: ${parsed.error.issues[0]?.message ?? 'invalid'}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
+      // Each block is checked on its own, so one bad block costs that block and not the picture.
+      const specs = toBlockSpecs(input.blocks ?? []).map((b) => parseBlockSpec(b));
+      const misshapen = specs.flatMap((s, i) => (s.ok ? [] : [`block ${i + 1} (${input.blocks![i]!.type}): ${s.why}`]));
+      const usable = specs.flatMap((s) => (s.ok ? [s.block] : []));
+      if (specs.length > 0 && usable.length === 0) return { ...notice(`Not drawn: none of the blocks is complete (${misshapen.join('; ')}).`, { refused: true, detail: { reason: 'invalid_blocks', dropped: misshapen } }), progress_detail: `invalid input: ${misshapen[0]}` };
+      const parsed = CompositionSpecV2.safeParse({ ...input, blocks: usable });
+      if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${inputProblems(parsed.error.issues, 1)}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
       const result = compileComposition(parsed.data, ctx.reads);
       // The refusal's reason travels to the step (its `detail`), so a failed "Building the visual" says why in the stored thread.
       if (!result.ok) return { ...notice(`Not drawn: ${result.message}${result.dropped.length ? ` (${result.dropped.join('; ')})` : ''}`, { refused: true, detail: { reason: result.reason, dropped: result.dropped } }), progress_detail: result.dropped[0] ?? result.reason };
       // A block that could not be drawn is named back to the model, so it does not describe a figure the coach cannot see.
-      const notDrawn = result.dropped.length ? ` Not drawn: ${result.dropped.join('; ')}.` : '';
+      const dropped = [...misshapen, ...result.dropped];
+      const notDrawn = dropped.length ? ` Not drawn: ${dropped.join('; ')}.` : '';
+      // What was drawn a little differently from the design is said apart from what is missing, so its words match the picture.
+      const changed = result.adjusted.length ? ` Drawn with a change: ${result.adjusted.join('; ')}.` : '';
+      const missing = specs.length - result.composition.blocks.length;
       return {
-        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn} Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(result.dropped.length ? { detail: { dropped: result.dropped } } : {}) }),
-        ...(result.dropped.length ? { progress_detail: `${result.dropped.length} block${result.dropped.length === 1 ? '' : 's'} not drawn` } : {}),
+        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn}${changed} Say the one figure the answer turns on, not the rest, and add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(dropped.length || result.adjusted.length ? { detail: { ...(dropped.length ? { dropped } : {}), ...(result.adjusted.length ? { adjusted: result.adjusted } : {}) } } : {}) }),
+        ...(missing > 0 ? { progress_detail: `${missing} block${missing === 1 ? '' : 's'} not drawn` } : {}),
       };
     }
     const spec = VisualSpec.safeParse(input);
     if (!spec.success) return notice('Not drawn: sg_anatomy needs the evidence_ref of the strokes gained read.', { refused: true });
     const result = compileVisual(spec.data, ctx.reads);
     if (!result.ok) return { ...notice(`Not drawn: ${result.message}`, { refused: true, detail: { reason: result.reason } }), progress_detail: result.reason };
-    return notice(`Shown: ${result.artifact.title}, for ${result.artifact.entity.label}. Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-artifact', id: `visual-${result.artifact.artifactId}`, data: result.artifact }] });
+    return notice(`Shown: ${result.artifact.title}, for ${result.artifact.entity.label}. Say the one figure the answer turns on, not the rest, and add the one thing it does not say.`, { parts: [{ type: 'data-visual-artifact', id: `visual-${result.artifact.artifactId}`, data: result.artifact }] });
   },
 };
 
@@ -555,8 +596,10 @@ export const findThread: ReadTool<{ title: string }> = {
   run: async (ctx, { title }) => {
     const { data, error } = await ctx.sb.from('golf_conversations').select('id, title, golf_conversation_participants(user_id)').eq('team_id', ctx.who.team_id).ilike('title', title.replace(/[%_]/g, '')).limit(5);
     if (error) return { ...failed('your threads'), evidence: false };
-    const matches = (data ?? []).map((c) => ({ id: c.id, title: c.title, members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
-    return notice(matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.', { detail: { matches } });
+    const writing = freeWriting(ctx.who);
+    const matches = (data ?? []).map((c) => ({ id: c.id, title: writing.title(c.title), members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
+    const found = matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.';
+    return notice([found, writing.note()].filter(Boolean).join(' '), { detail: { matches } });
   },
 };
 
@@ -680,7 +723,7 @@ export const draftPracticePlan: ReadTool<z.infer<typeof PlanDraftModelInput>> = 
   draft: { fields: ['title', 'blocks'] },
   run: async (ctx, input) => {
     const strict = PracticeDraftInput.safeParse(input);
-    if (!strict.success) return notice(`Not drafted: ${strict.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}.`, { refused: true });
+    if (!strict.success) return notice(`Not drafted: ${inputProblems(strict.error.issues, 3)}.`, { refused: true });
     const built = await practiceDraft(teamOf(ctx), strict.data, ctx.reads);
     return built.ok ? notice(built.message, { parts: [{ type: 'data-practice-plan', id: partId('plan'), data: built.card }] }) : notice(built.message, { refused: true });
   },

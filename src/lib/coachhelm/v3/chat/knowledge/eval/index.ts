@@ -26,9 +26,21 @@ export interface EvalQuestion {
   /** The question's own guards, then the writing rules every answer is held to (`global_forbid`). */
   forbid: EvalForbid[];
   note: string;
-  /** Writing limits: an answer longer than `max_sentences` fails. */
-  style?: { max_sentences: number };
+  /** Writing limits. */
+  style?: EvalStyle;
 }
+
+/**
+ * Writing limits for one question. `max_sentences`: a longer answer fails. `judgement`: the question asks for a judgement, so the answer
+ * is held to the prompt's shape for one (`judgementFaults`) and to `JUDGEMENT_MAX_WORDS`.
+ */
+export interface EvalStyle {
+  max_sentences?: number;
+  judgement?: true;
+}
+
+/** The prompt gives the shape (three short parts) and who reads it, not a count to keep to. This fails an answer that ran on. */
+export const JUDGEMENT_MAX_WORDS = 145;
 
 type RawPattern = { re: string; flags: string; why: string };
 const PATTERNS = data.patterns as Record<string, RawPattern>;
@@ -69,6 +81,25 @@ export function sentenceCount(answer: string): number {
     .filter((part) => /[A-Za-z]/.test(part)).length;
 }
 
+/** Words in an answer. A figure is a word; a bullet's dash is not. */
+export const wordCount = (answer: string): number => answer.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+
+/**
+ * What an answer to a judgement question lacks of the shape the prompt asks for: the verdict alone in the first paragraph, as one
+ * sentence; at least one more part after it; at most three bullets; an end that is not a question. Empty when it has the shape.
+ */
+export function judgementFaults(answer: string): string[] {
+  const parts = answer.trim().split(/\n\s*\n/).filter((p) => /[A-Za-z]/.test(p));
+  const faults: string[] = [];
+  if (sentenceCount(parts[0] ?? '') !== 1) faults.push('the verdict is not one sentence on its own');
+  if (parts.length < 2) faults.push('no why or next step after the verdict');
+  if ((answer.match(/^\s*[-\u2022*]\s/gm) ?? []).length > 3) faults.push('more than three bullets');
+  if (/\?["\u201d)]*\s*$/.test(answer.trim())) faults.push('ends on a question');
+  const words = wordCount(answer);
+  if (words > JUDGEMENT_MAX_WORDS) faults.push(`longer than ${JUDGEMENT_MAX_WORDS} words (${words})`);
+  return faults;
+}
+
 /** The questions with their patterns compiled. `names` fills the placeholders; without it they are left as written. */
 export function golfSenseQuestions(
   names: Partial<Record<'player' | 'player2' | 'new_player' | 'no_shots_player' | 'teammate', string>> = {},
@@ -94,6 +125,6 @@ export function golfSenseQuestions(
       return { label: f.label, pattern: f.pattern, re: new RegExp(full, p.flags) };
     }),
     note: q.note,
-    ...('style' in q && q.style ? { style: q.style as { max_sentences: number } } : {}),
+    ...('style' in q && q.style ? { style: q.style as EvalStyle } : {}),
   }));
 }

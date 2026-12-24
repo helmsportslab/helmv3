@@ -159,55 +159,11 @@
   color: var(--ch-chart-loss-on-tint);
 }
 
-.ch-stl-hero__ring {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  align-self: flex-start;
-}
-
-.ch-stl-hero__ringt {
-  display: grid;
-  gap: var(--ch-space-px);
-  max-width: 160px;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
-}
-
-.ch-stl-hero__ringt b {
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
+.ch-stl-hero__said {
+  margin: 0;
+  max-width: 60ch;
+  font: var(--ch-type-subhead);
   color: var(--ch-ink-900);
-}
-
-.ch-stl-ring {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-
-.ch-stl-ring svg {
-  position: absolute;
-  inset: 0;
-}
-
-.ch-stl-ring__track {
-  fill: none;
-  stroke: var(--ch-bg-subtle);
-}
-
-.ch-stl-ring__value {
-  fill: none;
-  stroke: var(--ch-chart-gain-fill);
-  stroke-linecap: round;
-}
-
-.ch-stl-ring__v {
-  position: relative;
-  font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-700);
 }
 
 /* The trend (SPEC 3, Hero). */
@@ -234,7 +190,8 @@
 
 .ch-stl-trend__tick,
 .ch-stl-trend__tour,
-.ch-stl-trend__pin text {
+.ch-stl-trend__pin text,
+.ch-stl-trend__pinname {
   font: var(--ch-type-caption);
   fill: var(--ch-ink-500);
 }
@@ -257,8 +214,16 @@
 }
 
 .ch-stl-trend__pin circle {
+  fill: var(--ch-ink-500);
+}
+
+.ch-stl-trend__usual {
+  fill: color-mix(in srgb, var(--ch-ink-900) 6%, transparent);
+}
+
+.ch-stl-trend__thin {
   fill: var(--ch-bg-surface);
-  stroke: var(--ch-ink-500);
+  stroke: var(--ch-chart-line);
   stroke-width: 1.5;
 }
 
@@ -698,6 +663,65 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   color: var(--ch-chart-loss-on-tint);
 }
 
+.ch-stl-tile__ic.is-quiet {
+  background: var(--ch-bg-subtle);
+  color: var(--ch-ink-500);
+}
+
+/* The movers: one row a player, each its own link. */
+.ch-stl-mrows {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-stl-mrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  border-radius: var(--ch-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ch-stl-mrow:focus-visible {
+  outline: none;
+  box-shadow: var(--ch-focus-halo);
+}
+
+.ch-stl-mrow__who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-ink-500);
+}
+
+.ch-stl-mrow__who b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-900);
+}
+
+.ch-stl-mrow__who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-stl-mrow__v {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  flex: none;
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-700);
+}
+
 .ch-stl-tile__who {
   display: flex;
   align-items: center;
@@ -770,21 +794,78 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   scrollbar-width: none;
 }
 
+/* Phone tiles (owner, 2026-12-16: "make them look a lot better"). The 140-wide tile set the avatar beside a 90px column,
+   so a name and its detail broke a word a line. Now a tile is about three quarters of the screen with the next one
+   showing, and every tile reads the same way: the label on one line, the figure under it, and who or what at the foot on
+   one line each. The children are drawn in that order with `order` (the link's own label already says it all). */
 .ch-stl-tiles.is-phone > div {
   flex: none;
-  width: 140px;
+  width: min(76%, 300px);
   scroll-snap-align: start;
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile {
   height: 100%;
-  padding: var(--ch-space-3);
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-4);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__head {
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-500);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__ic {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__v,
+.ch-stl-tiles.is-phone .ch-stl-tile__count {
+  order: 1;
+  margin-top: var(--ch-space-1);
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__v,
 .ch-stl-tiles.is-phone .ch-stl-tile__count .ch-num {
   font: var(--ch-type-display);
   font-weight: var(--ch-fw-700);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev {
+  order: 2;
+  margin-top: auto;
+  padding-top: var(--ch-space-2);
+  min-width: 0;
+}
+
+/* Up next's practice focus made every phone tile half again as tall, with a hole in the other two; the Five pillars
+   section just below says the same thing. The desk keeps it. */
+.ch-stl-tiles.is-phone .ch-stl-tile__ev + .ch-stl-sub {
+  display: none;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who > span {
+  min-width: 0;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who b,
+.ch-stl-tiles.is-phone .ch-stl-tile__who span span,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev b,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ch-stl-plist {

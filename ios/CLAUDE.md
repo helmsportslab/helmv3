@@ -1,12 +1,12 @@
 # Helm iOS shell
 
 Capacitor 9 shell around the Helm web app. The web app is the product; the shell makes it feel like an Apple app.
-Read `AGENTS.md` at the repo root first: its invariants (no deploys, merges, emails or secret printing unasked) apply here unchanged.
+Read `AGENTS.md` at the repo root first: its Invariants (what goes ahead, what may merge, what needs a yes) apply here unchanged.
 
 ## How the pieces split
 
 - Web (Next.js, `src/`): content, data, forms, charts. Loaded by the shell from `server.url`.
-- Native (`ios/App/App/`): chrome (tab bar, navigation bar), sheets, menus, haptics, notifications, widgets, Live Activities, App Intents, Spotlight. Anything the user touches first or most is native.
+- Native (`ios/App/App/`): chrome, sheets, menus, haptics, notifications, widgets, Live Activities, App Intents, Spotlight. Anything the user touches first or most is native.
 - Bridge (`src/lib/native/`): one typed contract in `helm-bridge.ts`. A feature exists only when `hasNativeCapability()` says the installed build has it.
 
 ## Commands (run from the repo root)
@@ -28,7 +28,7 @@ Artifacts land in `.helm/ios/` (`report.md`, `shots/`, `diffs/`). Open the scree
 
 ## Never
 
-- Run `helm-ios release`, set `HELM_CONFIRM_RELEASE`, or upload to App Store Connect. Tell the person it is ready. Pushing `agent/*` and `chore/*` branches is fine; `main`, force and delete pushes are blocked.
+- Upload to TestFlight unless Nick asked for a build in this conversation; then follow the `ship-testflight` skill. Never submit to App Store review. Pushing `agent/*` branches is fine; never push to `main`, and never force-push or delete a branch that is not yours.
 - Edit `project.pbxproj` by hand. Use Xcode (MCP) or ask.
 - Add a dependency without checking the repo's npm minimum release age and asking first.
 - Put Liquid Glass on content. Glass is for controls and chrome only.

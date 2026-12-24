@@ -8,7 +8,7 @@ import { usePopoverFit } from '../lib/use-popover-fit';
 import { useRef } from 'react';
 import { RecActionSheet } from '../screens/recruiting/RecSheet';
 import './dialog-polyfill';
-vi.mock('../shell/team-switch', () => ({ useTeamSwitch: () => ({ shownId: 'one', pending: false, pick: vi.fn() }) }));
+vi.mock('../shell/team-switch', () => ({ useTeamSwitch: () => ({ shownId: 'one', pending: false, pick: vi.fn() }), useOtherTeamsUnread: () => ({}), unreadCount: () => undefined }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePreferences: () => ({ showAnimations: false }) }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.classList.remove('keyboard-open'); document.documentElement.style.removeProperty('--keyboard-height'); });

@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { encodeChatEvent, type ChatEvent } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { EVAL_GLOBAL_FORBID, golfSenseQuestions as compiled, sentenceCount as sentencesOf } from '@/lib/coachhelm/v3/chat/knowledge/eval';
+import { EVAL_GLOBAL_FORBID, golfSenseQuestions as compiled, judgementFaults as faultsOf, sentenceCount as sentencesOf } from '@/lib/coachhelm/v3/chat/knowledge/eval';
 import senseData from '@/lib/coachhelm/v3/chat/knowledge/eval/golf-sense.json';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
-import { EVERYDAY_WORDS, answerText, applyEvent, captureFixture, citesFromLog, dateRe, eventReader, figuresAt, golfSenseQuestions, newTurnState, rejectionsFromLog, reportLines, score, scoreSense, sentenceCount, verdictOf, writingRules, withoutNames } from '../ask-eval-score.mjs';
+import { EVERYDAY_WORDS, answerText, cardText, scoreCard, applyEvent, captureFixture, citesFromLog, dateRe, eventReader, figuresAt, golfSenseQuestions, judgementFaults, newTurnState, rejectionsFromLog, reportLines, score, scoreSense, sentenceCount, verdictOf, writingRules, withoutNames } from '../ask-eval-score.mjs';
 
 const owen = {
   facts: [
@@ -121,6 +121,27 @@ describe('ask-eval stream reader (the chat wire protocol)', () => {
     expect(card).toMatchObject({ cards: 1, tools: ['create_event'] });
   });
 
+  it('scores a question that should end at a card on the card and its words together, and only when it stopped there', () => {
+    const question = { card: 'create_event', facts: [{ label: 'time', kind: 'phrase', re: /\b8:30\b/ }, { label: 'name', kind: 'text', value: 'Spring Preview' }] };
+    const proposal = { action: 'Create an event', summary: 'Spring Preview, one day', facts: [{ label: 'Starts', value: '8:30 am' }], notifications: [], visual: { dates: ['2027-03-13'] } };
+    expect(cardText(proposal)).toBe('Create an event\nSpring Preview, one day\nStarts: 8:30 am\n2027-03-13');
+    // A repeating practice is drawn with its hours, which only the plan's picture holds.
+    const series = { action: 'Schedule practice', summary: 'Practice', facts: [], notifications: [], visual: { kind: 'series', dates: ['2027-01-12'], start: '15:30', end: '17:30' } };
+    expect(cardText(series)).toBe('Schedule practice\nPractice\n3:30 PM\n5:30 PM\n2027-01-12');
+    expect(cardText({ ...series, visual: { ...series.visual, start: '00:05', end: null } })).toBe('Schedule practice\nPractice\n12:05 AM\n2027-01-12');
+    const stream = (tool: string, end: 'awaiting_decision' | 'complete') => read([
+      { type: 'proposal', part: { type: 'data-action-proposal', id: 'proposal-k', data: proposal } },
+      { type: 'decision_needed', key: 'k', tool, tool_use_id: 't' },
+      { type: 'done', status: end },
+    ]);
+    const stopped = stream('create_event', 'awaiting_decision');
+    expect(scoreCard(question, answerText(stopped), stopped)).toMatchObject({ correct: 3, missing: 0, allRight: true });
+    // Another task's card, or no card at all, is not the answer, whatever the words say.
+    for (const state of [stream('create_task', 'awaiting_decision'), read([{ type: 'text_delta', delta: 'Spring Preview is set for 8:30.' }, { type: 'done', status: 'complete' }])]) {
+      expect(scoreCard(question, answerText(state), state)).toMatchObject({ missing: 1, allRight: false });
+    }
+  });
+
   it('counts a read the model\'s code made, by the read\'s own name', () => {
     const state = read([
       { type: 'read_started', id: 'c1', label: 'Working it out', tool: 'code_execution' },
@@ -203,6 +224,15 @@ describe('ask-eval golf-sense questions', () => {
     expect(bad.writing.pass).toBe(false);
     expect(bad.writing.broken).toEqual(expect.arrayContaining(['abbreviation', 'longer than 2 sentences (4)']));
     expect(bad.reads).toMatchObject({ pass: false, expected: ['get_player_stats'], used: [] });
+  });
+
+  it('holds a judgement to the prompt\'s shape, with the same check as the app\'s own', () => {
+    const judged = { ...question, style: { judgement: true } };
+    const shaped = 'Zero is Tour level, so leave his putting alone.\n\nHe is close to the team.\n\nThis week, work on long approaches.';
+    expect(scoreSense(judged, shaped, ['get_player_stats'], mine[0].writing).writing).toEqual({ pass: true, broken: [] });
+    const flat = 'Zero is Tour level. He is close to the team. Do you want a plan?';
+    expect(scoreSense(judged, flat, ['get_player_stats'], mine[0].writing).writing.broken).toEqual(['the verdict is not one sentence on its own', 'no why or next step after the verdict', 'ends on a question']);
+    for (const text of [shaped, flat, '', `One.\n\n${'- a point\n'.repeat(4)}`, `One.\n\n${'word '.repeat(200)}`]) expect(judgementFaults(text)).toEqual(faultsOf(text));
   });
 
   it('does not call a Tour figure "from memory" when the turn read the reference', () => {

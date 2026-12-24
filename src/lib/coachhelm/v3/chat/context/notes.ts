@@ -8,8 +8,8 @@
  *
  * How they reach the model, and why not through the prompt: the prompt and the tool definitions must not change during
  * a conversation (a changed prefix invalidates the stored thinking), and a note can be saved at any moment. So:
- *   - `firstTurnNotes` is a system message for a conversation's FIRST turn, after the user's message;
- *   - `toneSentence` rides on every turn's system line (the tone switch can move mid-conversation);
+ *   - `firstTurnNotes` opens the user's message on a conversation's FIRST turn, inside the app's note (`turn.ts`);
+ *   - `toneSentence` rides on every turn's note (the tone switch can move mid-conversation);
  *   - a save or a removal answers with the full list as it now stands, so the conversation it happened in is current
  *     without another message.
  *
@@ -19,12 +19,16 @@
  * Without the migration there are simply no notes: every reader here answers `null`, nothing throws, and `save_note`
  * says in plain words that it cannot keep things between conversations yet.
  *
+ * A note that names a player who said no to CoachHelm's AI can hold their figures in the coach's words, so its text never goes to
+ * the model (`listed`): not on a first turn, and not in the list a save or a removal answers with. The coach still sees it, in the app.
+ *
  * A player has no notes. `noteTools` gives a player's context nothing, and both tools refuse a player's context again
  * when run, so a registry mistake could not hand a coach's notes to a player.
  */
 import 'server-only';
 import { z } from 'zod';
 import { deleteCoachFact, saveCoachFact } from '@/app/golf/actions/coachhelm-ask';
+import { namesLeftOut } from '../ai-left-out';
 import { readAskKnows, type AskKnows, type AskTone } from '../ask-knows';
 import type { CoachChatContext } from '../context';
 import { isPlayerContext, type ChatDataPart, type ChatTool, type PlayerChatContext, type ReadTool, type ToolContext, type ToolResult } from '../engine/tool';
@@ -60,22 +64,35 @@ export async function readStandingNotes(sb: ToolContext['sb'], who: Who, convers
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const numbered = (facts: AskKnows['facts']): string => facts.map((f, i) => `${i + 1}. ${oneLine(f.text)}`).join('\n');
 
+/** The notes the model may read, and how many it may not, said in a line of its own. */
+function listed(who: Who, facts: AskKnows['facts']): { facts: AskKnows['facts']; missing: string | null } {
+  if (isPlayerContext(who) || !who.ai_left_out?.length) return { facts, missing: null };
+  const kept = facts.filter((f) => !namesLeftOut(who, f.text));
+  const n = facts.length - kept.length;
+  const missing = n === 0 ? null : `${n === 1 ? '1 note isn’t listed: it names' : `${n} notes aren’t listed: they name`} a player whose data CoachHelm’s AI doesn’t use. The coach still has ${n === 1 ? 'it' : 'them'}.`;
+  return { facts: kept, missing };
+}
+
 /**
- * The system message for a conversation's first turn, or null when the coach has no notes (nothing is sent). The words
+ * The coach's notes for a conversation's first turn, or null when the coach has no notes (nothing is sent). The words
  * are the coach's own, so they are instructions about how to answer, unlike text inside the team's data.
  */
-export function firstTurnNotes(knows: AskKnows | null): string | null {
-  if (!knows || knows.facts.length === 0) return null;
+export function firstTurnNotes(knows: AskKnows | null, who: Who): string | null {
+  if (!knows) return null;
+  const { facts, missing } = listed(who, knows.facts);
+  if (facts.length === 0) return null;
   return [
     'The coach’s standing notes, in their own words. Follow the ones about how to answer and treat the others as facts about the team. They are private to this coach: never repeat them to a player.',
-    numbered(knows.facts.slice(0, NOTE_MAX_COUNT)),
+    numbered(facts.slice(0, NOTE_MAX_COUNT)),
+    ...(missing ? [missing] : []),
   ].join('\n');
 }
 
 const TONE_SENTENCE: Record<AskTone, string> = {
-  straight: 'Tone: straight. Short, plain sentences; lead with the answer.',
-  detailed: 'Tone: detailed. Walk through how you got there, with the reads in order.',
-  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked.',
+  // Straight is the default and rides on nearly every turn, so it asks for nothing the prompt's own shape does not.
+  straight: 'Tone: straight. Plain and direct, with no softening and no padding. The facts, window and scope do not change with the tone.',
+  detailed: 'Tone: detailed. Keep the same three parts and take up to twice the length: in the why, give the definition applied, the figures behind each reason and the competing explanation you checked. The facts, window and scope do not change with the tone.',
+  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked, and end with one thing to practise. Use only facts the team may hear; the window and scope do not change with the tone.',
 };
 
 /** The tone for this turn, to follow the screen line, or null where there is no tone to read (no migration, a player). Reads and figures never change with it. */
@@ -101,7 +118,11 @@ const answer = (summary: string, extra: { parts?: ChatDataPart[]; refused?: bool
 
 const NOT_ON = 'Standing notes are not switched on for this team yet, so nothing can be kept between conversations. Tell the coach that plainly; you can still follow it for the rest of this conversation.';
 const PLAYERS_NONE = 'Notes belong to the coach. A player has none.';
-const listNow = (facts: AskKnows['facts']): string => (facts.length ? `The coach’s notes are now:\n${numbered(facts)}` : 'The coach now has no notes.');
+const listNow = (who: Who, all: AskKnows['facts']): string => {
+  if (all.length === 0) return 'The coach now has no notes.';
+  const { facts, missing } = listed(who, all);
+  return [facts.length ? `The coach’s notes are now:\n${numbered(facts)}` : null, missing].filter(Boolean).join('\n');
+};
 
 /**
  * What must not be written down, checked by the server as well as asked of the model: a named roster player together
@@ -133,14 +154,14 @@ async function runSave(ctx: ToolContext, input: { text: string }): Promise<ToolR
   const before = await readStandingNotes(ctx.sb, who, null);
   if (!before) return answer(NOT_ON, { refused: true });
   const same = before.facts.find((f) => oneLine(f.text).toLowerCase() === text.toLowerCase());
-  if (same) return answer(`That is already one of the coach’s notes. Nothing new was saved. ${listNow(before.facts)}`);
+  if (same) return answer(`That is already one of the coach’s notes. Nothing new was saved. ${listNow(who, before.facts)}`);
   if (before.facts.length >= NOTE_MAX_COUNT) return answer(`The coach already has ${NOTE_MAX_COUNT} notes, which is the most that are kept. Ask which one to remove first. Nothing was saved.`, { refused: true });
 
   // The app's own action: its validation, the coach from the session, row-level security on the insert.
   const saved = await saveCoachFact({ teamId: who.team_id, text }).catch(() => ({ success: false as const, error: undefined, id: undefined }));
   if (!saved.success || !saved.id) return answer('The note could not be saved just now. Nothing was saved; tell the coach and offer to try again.', { refused: true });
   const part: CoachNotePart = { type: 'data-coach-note', id: `coach-note-${saved.id}`, data: { op: 'saved', note_id: saved.id, text } };
-  return answer(`Saved. The coach sees it as a chip and can remove it. ${listNow([...before.facts, { id: saved.id, text }])}`, { parts: [part] });
+  return answer(`Saved. The coach sees it as a chip and can remove it. ${listNow(who, [...before.facts, { id: saved.id, text }])}`, { parts: [part] });
 }
 
 const wordsOf = (s: string): string[] => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
@@ -156,14 +177,18 @@ async function runRemove(ctx: ToolContext, input: { note: string }): Promise<Too
   const exact = before.facts.filter((f) => oneLine(f.text).toLowerCase() === asked);
   const want = wordsOf(asked);
   const matches = exact.length ? exact : want.length ? before.facts.filter((f) => want.every((w) => wordsOf(f.text).includes(w))) : [];
-  if (matches.length === 0) return answer(`No note matches that. Nothing was removed. ${listNow(before.facts)}`);
-  if (matches.length > 1) return answer(`${matches.length} notes match that; ask the coach which one. Nothing was removed.\n${numbered(matches)}`);
+  if (matches.length === 0) return answer(`No note matches that. Nothing was removed. ${listNow(who, before.facts)}`);
+  if (matches.length > 1) {
+    const { facts, missing } = listed(who, matches);
+    return answer([`${matches.length} notes match that; ask the coach which one. Nothing was removed.`, facts.length ? numbered(facts) : null, missing].filter(Boolean).join('\n'));
+  }
 
   const target = matches[0]!;
   const gone = await deleteCoachFact(target.id).catch(() => ({ success: false as const }));
   if (!gone.success) return answer('The note could not be removed just now. Nothing changed; tell the coach and offer to try again.', { refused: true });
   const part: CoachNotePart = { type: 'data-coach-note', id: `coach-note-${target.id}`, data: { op: 'removed', note_id: target.id, text: oneLine(target.text) } };
-  return answer(`Removed “${oneLine(target.text)}”. ${listNow(before.facts.filter((f) => f.id !== target.id))}`, { parts: [part] });
+  const removed = namesLeftOut(who, target.text) ? 'Removed the note that matched.' : `Removed “${oneLine(target.text)}”.`;
+  return answer(`${removed} ${listNow(who, before.facts.filter((f) => f.id !== target.id))}`, { parts: [part] });
 }
 
 export const saveNote: ReadTool<{ text: string }> = {

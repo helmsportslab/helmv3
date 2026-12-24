@@ -90,6 +90,7 @@ no screen draws it, the read is direct through the session client and says so in
 |---|---|---|
 | get_player_stats | get_player_metrics, compare_players, get_player_weakest_areas, get_player_trend, get_recent_rounds, get_round_stats, get_putting_distance_profile, get_proximity_by_band (Stats' bands), get_benchmarks (team and Tour beside each figure), get_shot_pattern mode putting | **screen**: Stats `loadPlayerProfile`, 1 to 6 players, one window. Sections on request: rounds (the window's rounds with per-round figures), putting (bands), approach (bands), holes (toughest, opening hole, pressure). The gaps to the team are computed and ordered. |
 | get_team_stats | get_team_overview, get_team_metric_ranking, get_team_strokes_gained, get_team_putting_profile, the team half of get_season_scoring | **screen**: Team Stats `loadTeamStats`: the team's figures, the per-player grid ranked on the asked column, team putting bands, bests. Putts, greens and fairways per player (no grid column on the screen) come from Stats' own calculation, `loadPlayersFigures`. |
+| get_distance_report | (new, 18 Dec 2026) | **screen**: Stats' strokes to finish by distance and lie. One player: `loadPlayerProfile`'s own table. The team (coach, no `player_id`, 21 Dec 2026): `ScreenLoaders.teamDistance` runs the same calculation (`getDetailedStats`) for each active player and `distance-pool.ts` adds the calculator's counts and sums, so the averages are over the team's shots, with each player's rounds and shots listed. `compare_last_season` reads the same table for last season (`distance-seasons.ts`): a change is steady, tentative or too few shots. |
 | get_rounds | get_team_rounds, the round lists | **screen**: Rounds `loadTeamRounds`: counts and averages per player computed here from the screen's list and its `countable` mark, the season line, and the newest rounds as a list. Filters: players, type, dates. |
 | get_round | get_round_detail | the Round page's `loadRoundReview` (injected as `ScreenLoaders.roundReview`), with the per-par, putts and penalties tallies counted from the page's holes. A player's round is checked as their own before the page is asked. |
 | get_shots | get_shot_pattern (approach), get_proximity_by_band with free bands | direct (`golf_shots`): only what no screen draws. Putting by distance is no longer here. |
@@ -99,7 +100,7 @@ no screen draws it, the read is direct through the session client and says so in
 | get_schedule | get_upcoming_events, get_calendar, get_class_times, get_team_travel, get_attendance_summary | direct: events between two dates with replies, check-ins and class conflicts; trips; attendance totals. |
 | get_coachhelm | get_player_insights, get_root_causes, get_team_patterns, get_focus_areas, get_focus_practice, get_goals, get_open_tasks, (player) get_my_reads | direct. |
 | explain_change | (new, 11 Dec 2026) | **screen**: Stats `loadPlayerProfile` for this window and the one before (`extra.compare`, `extra.sgCompare`). One player: the scoring change split into strokes gained areas and a remainder that sums to it. The team (coach, no player_id): every roster player's page, 4 at a time within 20 s (a page not read by then is named as not read in time), the pooled change split exactly into each player's part, areas pooled by strokes gained rounds with the rest as its own part, Team Stats' own delta beside it (it may differ: it pairs rounds differently). Each part is a Measurement, largest first. |
-| get_practice | get_practice, get_drill_bank, get_plan_format | direct. Part `drill_outcomes` (11 Dec 2026): `golf_practice_drill_results` with each drill's targeted stat (library `impacts_metric_id`, else the drill's area) before and after the player's first scored session, from the season Stats page's rounds (a round on that day counts as after), with attempts; the newest 1,000 results in the window, partial when the cap is hit; at most 6 players a read; says a before and after is not a cause. |
+| get_practice | get_practice, get_drill_bank, get_plan_format | direct. Part `drill_outcomes` (11 Dec 2026): `golf_practice_drill_results` with each drill's targeted stat (library `impacts_metric_id`, else the drill's area) before and after the player's first scored session, from the season Stats page's rounds (a round on that day counts as after), with attempts; the newest 1,000 results in the window, partial when the cap is hit; at most 6 players a read; says a before and after is not a cause. Part `plan` (21 Dec 2026, `plan-contents.ts`): one saved plan block by block, by plan id, by its practice event's id, or the plan open on screen (`ToolContext.open`); the coach's own copy as last autosaved, at the time the plan page shows. |
 | get_reference | get_metric_definitions, get_golf_reference, get_benchmarks (standards), get_course, get_documents, get_team_season_settings | catalogue, reference, direct. |
 | query_team_data | itself | unchanged allowlist, scope and 200-row bound. The column dictionary moves out of the description: `describe: true` returns it. |
 | summarise_data | itself | unchanged. |
@@ -122,6 +123,13 @@ Figures Ask reads from Stats (owner package, 11 Dec 2026):
 
 Dropped with nothing lost: `find_player` (the roster, with ids, is in the team block of the prompt).
 
+Which rounds a Stats read is over (21 Dec 2026, `stats-scope.ts`): `get_player_stats` and `get_team_stats` take `round_type`
+(practice, qualifier, tournament), the window `last_season`, and `from`/`to` days. Left out, nothing changes. A filter goes
+to the screen's own loader as its Stats filter, so rows, places, team average, samples and early reads are all over the
+filtered rounds, and the window's words say it ("last 10 tournament rounds"). A last-N window is each player's last N
+rounds of that type, as on the Stats page. `get_distance_report` takes `round_type` and `last_season`, not a day range. Coach surfaces only: the player's prompt is at
+its size limit, and their `splits` section already answers by round type.
+
 ### Tasks (one tool each; names unchanged, they are in stored conversations and the ledger)
 
 create_event, create_recurring_practice, create_focus_area, create_task, create_team_announcement, create_trip,
@@ -135,8 +143,13 @@ draft_poll, draft_board. Quick chat has no write_artifact, draft_message or draf
 Added 11 Dec 2026 (actions), after every tool above so no definition moves: the tasks update_qualifier,
 confirm_qualifier_selection, publish_lineup, close_poll, unpublish_practice_plan and update_recruit_stage (all deferred:
 found with tool search), and the reads get_messages (threads, a thread's recent messages and polls, announcement
-acknowledgements) and get_recruits (coach only), both loaded. create_trip takes `event_id` and `announce`. Details and
+acknowledgements) and get_recruits (coach only; since 22 Dec 2026 each prospect goes to the model as a label, "Prospect 1",
+and the name is put back in the app: `prospect-names.ts`), both loaded. create_trip takes `event_id` and `announce`. Details and
 sizes: `engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps: `tasks/INVENTORY.md`.
+
+Added 21 Dec 2026 (tournaments), after the tasks above: create_tournament, update_tournament and cancel_tournament (all
+deferred; 573, 381 and 175 tokens, the deferred set 6,607 of 9,000). `create_event` stays one event: its description sends a
+tournament to create_tournament. What each wraps: `tasks/INVENTORY.md`.
 
 Added 11 Dec 2026 (depth), last: get_verified_answer (`verified-answers.ts`,
 coach surfaces only). It takes a catalogue id (and a player id for the two
@@ -144,6 +157,12 @@ player entries), runs the existing read with that entry's fixed input, and
 stamps `verified` on the envelope for the thread's mark. The route names the
 id in the turn note when the question matches; see
 `engine/CONTRACT_NOTES.md`, "2026-12-11 (DEPTH)".
+
+Added 21 Dec 2026 (working a stat out), last of all: work_out_stat (`work-out/`, every surface; a player's has no player to
+name). For a stat no read has. The model says which holes or shots are the chances (`where`), what counts as done (`made`),
+what to measure and how to split it (`by`); the server reads every hole or shot logged and counts. It takes field names from
+one list (`work-out/fields.ts`), never SQL or a formula, and answers an unknown field with the list. About 1,230 tokens.
+Details: `engine/CONTRACT_NOTES.md`, "2026-12-21 (WORK OUT)".
 
 ### Surfaces
 
@@ -197,6 +216,9 @@ in `create-tools.ts`, `practice-draft.ts`, `action-planners.ts` and `practice-pl
 | Send a message to a thread | `send_message` (quick chat only) | `sendGolfMessage` |
 | Set a tournament lineup | `set_lineup` | `setTournamentEntries` |
 | Lock a tournament lineup, no Undo | `lock_lineup` (same flag) | `lockTournamentLineup` |
+| Create a tournament, from a qualifier or not | `create_tournament` | `createTournamentFromCalendar` |
+| Change a tournament or move a round | `update_tournament` | `updateTournament`, `updateTournamentRound` |
+| Cancel or restore a tournament or a round | `cancel_tournament` | `setTournamentCancelled` |
 | Remind players about an event | `send_event_reminder` (CONTEXT's, `tasks/event-tasks.ts`) | `sendEventReminderToPlayers` |
 | Mark who came to an event | `record_attendance` (CONTEXT's, `tasks/event-tasks.ts`) | `markAttendance` |
 

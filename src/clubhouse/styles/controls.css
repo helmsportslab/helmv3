@@ -9,6 +9,11 @@
   padding: var(--ch-seg-inset);
   border-radius: var(--ch-radius-full);
 }
+/* The track is a well too, and a well's own corner is 16 (base.css). The two rules weighed the same, so the sheet that loaded last chose the
+   shape: the dev server, which loads base.css again after this one, drew every toggle as a box (Nick, 22 Dec 2026). The pill wins on weight. */
+.ch-seg.ch-well {
+  border-radius: var(--ch-radius-full);
+}
 .ch-seg__b {
   position: relative;
   height: calc(30 * var(--ch-type-k));
@@ -139,6 +144,20 @@
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--ch-selected-pill-ring);
 }
+/* The solid pill: a picked chip that must read at a glance in a short row of choices (RD-001 block editor and Day and time,
+   "selected chip fill"). Opt-in; every other pill keeps the pale plate above. Ink stays ivory at night (CONS-22). */
+.ch-pill.ch-pill--solid[aria-pressed='true'] {
+  background: var(--ch-selected-strong);
+  box-shadow: none;
+  color: var(--ch-on-fill-50);
+}
+@media (hover: hover) {
+  .ch-pill.ch-pill--solid[aria-pressed='true']:hover {
+    background: var(--ch-selected-strong);
+    box-shadow: none;
+    color: var(--ch-on-fill-50);
+  }
+}
 
 /* Search */
 .ch-search {
@@ -148,15 +167,15 @@
   height: 36px;
   padding: 0 8px 0 12px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-ivory-25);
+  background: var(--ch-input-bg);
   color: var(--ch-text-tertiary);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  box-shadow: var(--ch-input-ring);
   cursor: text;
   /* motion audit F6: no paint-property transition */
 }
 .ch-search:focus-within {
   /* One focus language for every field (depth audit D06): the green edge and halo. */
-  box-shadow: inset 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-search input {
   flex: 1;
@@ -234,10 +253,10 @@
   border: 0;
   border-radius: var(--ch-radius-md);
   outline: 0;
-  background: var(--ch-ivory-25);
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
-  box-shadow: 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  box-shadow: var(--ch-input-ring);
   /* motion audit F6: no paint-property transition */
 }
 .ch-input {
@@ -263,23 +282,24 @@
 @media (hover: hover) {
   .ch-input:hover,
   .ch-textarea:hover {
-    box-shadow: 0 0 0 1px var(--ch-border-strong), inset 0 1px 2px rgb(28 25 18 / 0.06);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-input:focus,
 .ch-textarea:focus {
   /* Design system: forms, green accents (default). */
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 /* A native date or time field a page draws by hand (the Tournaments comparison's range) takes the same focus as the
    kit's field. WebKit moves keyboard focus into the field's own day, month and year parts and never matches
    :focus-visible on the field, so base.css's ring did not draw and nothing but the part's highlight showed (F-0044). */
 .ch-root input:is([type='date'], [type='time'], [type='datetime-local']):not(.ch-input):focus {
   outline: none;
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-input[aria-invalid='true'],
-.ch-textarea[aria-invalid='true'] {
+.ch-textarea[aria-invalid='true'],
+.ch-tfx__course[data-invalid='true'] {
   box-shadow: 0 0 0 1px var(--ch-danger-600), 0 0 0 4px rgb(176 58 46 / 0.1);
 }
 /* Read-only fields sit in the inset well: visibly not for typing. */
@@ -292,9 +312,9 @@
 }
 /* The brief read-only while React hydrates (Settings fields) is not a state to show: the box looks like any other. */
 .ch-input[readonly][data-ch-hydrating]:not(:focus) {
-  background: var(--ch-ivory-25);
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
-  box-shadow: 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  box-shadow: var(--ch-input-ring);
   cursor: text;
 }
 /* A date or time draws its value in WebKit's own part, which globals.css paints a fixed warm-900 for Fairway: in the
@@ -380,6 +400,10 @@
   .ch-menu__item:active {
     background: var(--ch-sel, var(--ch-press-well));
   }
+}
+/* An item that is off is dimmed; its caption says why and keeps its own contrast (PIN-SYNC D7). */
+.ch-menu__item:disabled > :not(small) {
+  opacity: 0.5;
 }
 .ch-menu__item.is-danger,
 .ch-menu__item.is-danger svg {
@@ -689,7 +713,7 @@
      rise's). Only the lift rides: the height cap and the bottom padding change at once, since a transition of either
      would lay the sheet out on every frame (clubhouse/no-layout-motion). The panel, not the dialog: menus and tooltips portal into the dialog at fixed coordinates. */
   .ch-modal__panel {
-    transition: translate var(--ch-dur-reveal) var(--ch-ease-ios);
+    transition: translate var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard);
   }
   body.keyboard-open .ch-modal {
     max-height: calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top) - 8px);
@@ -830,7 +854,8 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  font: var(--ch-type-body);
+  font: var(--ch-type-detail);
+  line-height: var(--ch-lead-tight);
   color: var(--ch-text-primary);
   cursor: pointer;
 }
@@ -880,6 +905,44 @@
   /* The track's inner right edge, where an on thumb rests (the track less its 2px insets each side, before the
      travel): the stretch grows from there, so the thumb leans back toward off. */
   transform-origin: calc(100cqw - 4px) center;
+}
+/* The switch a form draws by hand: one span is the track and its ::after the thumb (Calendar's editor, New message, the
+   tournament form). It lived in calendar.css, so the other two drew no switch until that sheet arrived. */
+.ch-switch:where(:has(> .ch-switch__t)) input {
+  pointer-events: none;
+}
+.ch-switch__t {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-switch-track-bg);
+  box-shadow: var(--ch-switch-track-shadow);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-switch__t::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ch-switch-thumb-bg);
+  box-shadow: var(--ch-switch-thumb-shadow);
+  transition: transform var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-switch input:checked + .ch-switch__t {
+  background: var(--ch-switch-on-bg);
+  box-shadow: var(--ch-switch-on-shadow);
+}
+.ch-switch input:checked + .ch-switch__t::after {
+  transform: translateX(16px);
+}
+.ch-switch input:focus-visible + .ch-switch__t {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
 }
 /* Held, the thumb stretches about a fifth of its width toward where it would travel, as UISwitch's does (CH-1620), and
    settles round as the finger lifts. The scale property composes with the travel's transform, so nothing reflows.
@@ -935,10 +998,10 @@
   border-radius: var(--ch-radius-md);
   outline: 0;
   appearance: none;
-  background: var(--ch-ivory-25);
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
-  box-shadow: 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  box-shadow: var(--ch-input-ring);
   cursor: pointer;
   /* motion audit F6: no paint-property transition */
 }
@@ -951,11 +1014,11 @@
 }
 @media (hover: hover) {
   .ch-select select:hover {
-    box-shadow: 0 0 0 1px var(--ch-border-strong), inset 0 1px 2px rgb(28 25 18 / 0.06);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-select select:focus-visible {
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-select > svg {
   position: absolute;
@@ -1501,10 +1564,11 @@ html[data-fw-theme='dark'] .ch-menu__item[data-ch-pressed] {
 html[data-fw-theme='dark'] .ch-input:focus,
 html[data-fw-theme='dark'] .ch-textarea:focus,
 html[data-fw-theme='dark'] .ch-select select:focus-visible {
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 html[data-fw-theme='dark'] .ch-input[aria-invalid='true'],
-html[data-fw-theme='dark'] .ch-textarea[aria-invalid='true'] {
+html[data-fw-theme='dark'] .ch-textarea[aria-invalid='true'],
+html[data-fw-theme='dark'] .ch-tfx__course[data-invalid='true'] {
   box-shadow: 0 0 0 1px var(--ch-danger-600), 0 0 0 4px rgb(239 133 118 / 0.16);
 }
 html[data-fw-theme='dark'] .ch-menu__sep {
@@ -1646,7 +1710,7 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
 }
 /* OVL-02: as the sheet above, the form sheet's panel rides up with the keys on their beat rather than jumping. */
 .ch-fsheet {
-  transition: translate var(--ch-dur-reveal) var(--ch-ease-ios);
+  transition: translate var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard);
 }
 body.keyboard-open .ch-fsheet {
   translate: 0 calc(-1 * var(--keyboard-height, 0px));
@@ -2015,11 +2079,6 @@ main[data-ch-crh='on'] .ch-modal__titles p {
 main[data-ch-crh='on'] .ch-modal .ch-input,
 main[data-ch-crh='on'] .ch-modal .ch-textarea {
   min-height: 46px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-well-bg-flat);
-  box-shadow: var(--ch-crh-well-shadow);
-  color: var(--ch-text-primary);
   font: var(--ch-type-17); letter-spacing: var(--ch-track-17); }
 main[data-ch-crh='on'] .ch-modal .ch-field__label {
   font: var(--ch-type-footnote);
@@ -2086,35 +2145,6 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   flex: 0 0 auto;
 }
 
-.ch-btn[data-ch-done] {
-  cursor: default;
-}
-/* W1 (motion audit 2026-12-03), GES-17, CB-3: a key wired for a done state stacks its label and its done face in one cell,
-   so it is as wide as the wider face, and crossfades between them on the quick beat (opacity only). Reduce Motion keeps the
-   fade. Done, a press does nothing (ui/Button), so the key drops its pointer cursor. */
-.ch-btn__faces {
-  display: inline-grid;
-  place-items: center;
-  /* One cell, so the gap only carries the key's own spacing down to the label face. */
-  gap: inherit;
-}
-.ch-btn__faces > .ch-btn__face,
-.ch-btn__faces > .ch-btn__done {
-  grid-area: 1 / 1;
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-btn__face {
-  display: inline-flex;
-  align-items: center;
-  gap: inherit;
-}
-.ch-btn__faces > .ch-btn__done,
-.ch-btn__faces[data-done] > .ch-btn__face {
-  opacity: 0;
-}
-.ch-btn__faces[data-done] > .ch-btn__done {
-  opacity: 1;
-}
 
 /* Field (ui/Field.tsx): label, control, then one line of help or the error, with the counter at its end. */
 .ch-field {
@@ -2323,4 +2353,25 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
     opacity: 0.12;
     transition-duration: 0s;
   }
+}
+
+/* A disclosure's chevron turns with what it opens (premium feel pass, 16 Dec 2026): one ChevronDown, marked `.ch-chev`,
+   takes a half turn while the key that holds it says aria-expanded="true" (a menu trigger, a "Because", a "Show earlier
+   days"). Transform only, over the base beat on the iOS curve (it travels). Gated as every Clubhouse transition is: Reduce
+   Motion narrows it to opacity, so the turn lands at once (base.css), and Animations off zeroes the beat (tokens.css).
+   Button marks a ChevronDown on a key with a menu or an `aria.expanded` itself. */
+[aria-expanded] > .ch-chev {
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+[aria-expanded='true'] > .ch-chev {
+  transform: rotate(180deg);
+}
+
+/* A sort header's arrow (ui/DataTable): one ArrowUp that turns over for descending, transform only, over the base beat on
+   the iOS curve. Gated as every Clubhouse transition is (Reduce Motion lands it at once, Animations off zeroes the beat). */
+.ch-dt__arrow > svg {
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+.ch-dt__arrow[data-dir='descending'] > svg {
+  transform: rotate(180deg);
 }

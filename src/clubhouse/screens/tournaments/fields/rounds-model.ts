@@ -39,10 +39,14 @@ export interface ChRoundDraft {
   /** Only when "Same course every round" is off. */
   courseId?: string | null;
   courseLabel?: string | null;
+  /** The tee picked with this round's own course. */
+  teeId?: string | null;
   /** A calendar event this round adopts (convert, or "Set up from calendar" grouping). */
   eventId?: string | null;
   /** Read-side only (a saved tournament's rounds): a cancelled round is ignored by the order rule. */
   cancelled?: boolean;
+  /** Read-side only: the saved round this row is, with the course and tee it was saved on. */
+  saved?: { eventId: string; courseId: string | null; teeId: string | null };
 }
 
 export interface ChTourCourse {
@@ -139,7 +143,7 @@ export function roundsFromRange(first: string, last: string, prev: readonly ChRo
   for (let i = 0; i < n; i += 1) {
     const was = prev[i];
     // A new row's id is free among the rows before it and the ones just made.
-    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}) });
+    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}), ...(was?.saved ? { saved: was.saved } : {}) });
   }
   return out;
 }
@@ -247,10 +251,10 @@ export function lockAt(rounds: readonly Pick<ChRoundDraft, 'date' | 'tee' | 'can
 }
 
 export { rangeText, shortDay };
-/** "Thursday 5 November", for speech. */
+/** "Thursday, November 5", for speech. */
 export function spokenDay(d: string): string {
   const long: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
-  return `${long[dowOf(d)] ?? dowOf(d)} ${dayNum(d)} ${monthName(d)}`;
+  return `${long[dowOf(d)] ?? dowOf(d)}, ${monthName(d)} ${dayNum(d)}`;
 }
 export const teeText = (tee: string, clock: ChClock = '12') => fmtHour(teeMinutes(tee) / 60, true, clock);
 
@@ -424,6 +428,10 @@ export interface ChCreateRound {
   eventId?: string | null;
 }
 
+/** "White tees · 6,812 yds", or "Tees later" for a library course with none chosen yet. */
+export const teeLineText = (name: string | null | undefined, yards?: string | null) =>
+  name ? [/tees$/i.test(name) ? name : `${name} tees`, yards ?? null].filter(Boolean).join(' · ') : 'Tees later';
+
 /** The create action's input (createTournamentFromCalendar's CreateFromCalendarInput), built from the form. */
 export interface ChCreateFromCalendar {
   teamId: string;
@@ -466,7 +474,7 @@ export function toCreatePayload(
       allDay: !r.tee,
       startType: r.startType,
       ...(own ? (r.courseId ? { courseId: r.courseId } : { courseLabel: r.courseLabel ?? undefined }) : {}),
-      ...(s.course?.teeId && !own ? { teeId: s.course.teeId } : {}),
+      ...(own ? (r.courseId && r.teeId ? { teeId: r.teeId } : {}) : s.course?.teeId ? { teeId: s.course.teeId } : {}),
       ...(i === 0 && x.fromEventId ? { eventId: x.fromEventId } : r.eventId ? { eventId: r.eventId } : {}),
     };
   });

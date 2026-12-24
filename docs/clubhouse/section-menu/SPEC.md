@@ -14,6 +14,8 @@ sidebar and is not changed.
 | 5 | **More** row | Folds away the rarely used rows so the list stays short. |
 | 6 | **Dock** (existing `ThumbDock` slot) | The screen's one primary action, Search and Account. |
 
+As built, Search is a field shaped button above Up next, for a coach (SET-C32).
+
 ## 2. Tiles vs list: the rule
 
 A section is a **tile** when all three hold: (a) it has a number or a time that
@@ -50,11 +52,11 @@ ellipsis at the card's edge, never wraps.
 | Slot | Example (coach) | Example (player) | Rule |
 | ------ | ----------------- | ------------------ | ------ |
 | Eyebrow | `Today · Wed 14 Oct` | `Today · Wed 14 Oct` | `Today`, `Tomorrow`, or the weekday, then the date in the team's time zone (`shell.timezone`). |
-| Countdown pill | `in 4:59` | (hidden) | Shows only when the event starts within 60 minutes: `in m:ss` under 10 min, `in 42 min` otherwise. At start it reads `Now` for the event's length, then the card moves to the next event. |
+| Countdown pill | `in 4:59` | (hidden) | Shows only when the event starts within 60 minutes: `in m:ss` under 10 min, `in 42 min` otherwise. At start it reads `Now` for the event's length, then the card moves to the next event. An all-day event has no countdown; a trip counts down to its saved departure and stays until its last day ends. |
 | Kind | `Up next · Practice` | `Up next · Qualifier` | The event's type label from Calendar (Practice, Qualifier, Tournament round, Team meeting, Travel, Class). |
 | Title | `Short-game block` | `Pinehurst No. 2` | The event's title as written. 1 line, ellipsis. |
 | Status chip (player) | | `Accepted` | The player's own RSVP: `Accepted`, `Not answered`, `Declined`. Not answered uses the attention tone. |
-| Meta line 1 | `3:30 – 5:00 PM` | `Fri · 8:42 AM tee time` | Time range; for a tournament or qualifier round, the tee time. |
+| Meta line 1 | `3:30 – 5:00 PM` | `Fri · 8:42 AM tee time` | Time range; for a tournament or qualifier round, the tee time; for an all-day event or a trip, Calendar's label for its days (`All day`, `Fri 16 – Sun 18 Oct`), never a midnight time. |
 | Meta line 2 | `Practice green` | `Bus leaves 6:15 AM` | Place; for an away event with a trip, the trip's first leg time instead. |
 | Waiting chips | `1 join request`, `3 not accepted`, `+2` | `2 to accept`, `1 to acknowledge`, `+1` | Up to two chips, then `+N`. Coach: pending join requests, players who have not answered this event. Player: invites to accept, announcements to acknowledge. Tapping a chip opens the place where it is handled. |
 

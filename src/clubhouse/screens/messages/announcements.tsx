@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, ChevronDown, ChevronLeft, CircleCheck, FileText, Megaphone, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { zoneFormat } from '../../lib/zone-format';
 import { chReport, chTrail } from '../../lib/track';
+import { openPendingTab } from '../../lib/in-app-browser';
 import { clock, dayLabel, needsMyAck, railTime, type ChAnnouncement, type ChAnnouncementDetail } from './model';
 import type { ChMessagesApi } from './MessagesView';
 import { plural, pluralWord } from '../../lib/plural';
@@ -32,15 +33,28 @@ function AnnouncementsWait({ slow }: { slow: boolean }) {
   );
 }
 
+/** Folded open, the newest three; each press of "earlier announcements" shows this many more in the same list (MSG-C18). */
+const FIRST = 3;
+const MORE = 20;
+
 /**
  * The team's announcements, folded under the conversations (owner, 2026-10-16: messages first, announcements folded).
  * One row says how many there are, the newest title and how many wait on your acknowledgement; it opens to the newest
- * three. Search, or an open announcement, unfolds it.
+ * three, and the earlier ones follow in the same list, newest first. Search, or an open announcement, unfolds it.
  */
 export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string }) {
   const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(FIRST);
+  const card = useRef<HTMLDivElement | null>(null);
+  // The first row a press of "earlier" added: focus lands there, since the button it was on moves down or leaves.
+  const landOn = useRef<number | null>(null);
+  useEffect(() => {
+    const at = landOn.current;
+    landOn.current = null;
+    if (at !== null) card.current?.querySelectorAll<HTMLElement>('.ch-ms-row')[at]?.focus();
+  }, [limit]);
   const s = q.trim().toLowerCase();
-  const list = api.announcements.filter((a) => !s || a.title.toLowerCase().includes(s) || a.body.toLowerCase().includes(s)).slice(0, s ? 20 : 3);
+  const list = api.announcements.filter((a) => !s || a.title.toLowerCase().includes(s) || a.body.toLowerCase().includes(s)).slice(0, s ? MORE : limit);
   if (api.annError) {
     return (
       <section className="ch-ms-sec is-ann" aria-label="Announcements">
@@ -63,6 +77,7 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
         onClick={() => {
           haptic('select');
           setOpen(!shown);
+          setLimit(FIRST);
         }}
       >
         {/* The section's own face: always the megaphone in the announcement coin, round like every face in the list.
@@ -87,7 +102,7 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
       </button>
       {shown && (
         <div className="ch-ms-fold__body">
-          <div className="ch-ms-sec__card">
+          <div ref={card} className="ch-ms-sec__card">
             {list.map((a) => {
               const mine = needsMyAck(a, api.viewer.role);
               return (
@@ -124,7 +139,16 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
             })}
           </div>
           {more > 0 && (
-            <button data-ctl="CTL-P007-020" type="button" className="ch-ms-more" onClick={() => api.selectAnn(api.announcements[list.length]!.id)}>
+            <button data-ctl="CTL-P007-020"
+              type="button"
+              className="ch-ms-more"
+              onClick={() => {
+                chTrail('messages earlier announcements');
+                landOn.current = list.length;
+                setOpen(true);
+                setLimit(limit + MORE);
+              }}
+            >
               {more} earlier {pluralWord(more, 'announcement')}
             </button>
           )}
@@ -134,13 +158,13 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
   );
 }
 
-/** The letterhead's date: "Wednesday 14 October", in the team's zone, the year only when it isn't this one. */
+/** The letterhead's date: "Wednesday, October 14", in the team's zone, the year only when it isn't this one. */
 export function letterDate(iso: string, timeZone: string): string {
   const d = new Date(iso);
-  const year = zoneFormat('en-GB', timeZone, 'year', { year: 'numeric' });
+  const year = zoneFormat('en-US', timeZone, 'year', { year: 'numeric' });
   const sameYear = year.format(d) === year.format(new Date());
-  const fmt = sameYear ? zoneFormat('en-GB', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-GB', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return fmt.format(d).replace(',', '');
+  const fmt = sameYear ? zoneFormat('en-US', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-US', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return fmt.format(d);
 }
 
 export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: ChAnnouncement; onBack: () => void }) {
@@ -152,16 +176,17 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
   const load = api.announcementDetail;
   /**
    * An attached document opens through a signed link asked for at the tap (getPreviewUrl), as Fairway's announcement
-   * card and the Team Hub open one: the stored file_url points at the private bucket and never opens (#1259). The tab
-   * opens inside the tap, or Safari blocks it, and the link fills it in.
+   * card and the Team Hub open one: the stored file_url points at the private bucket and never opens (#1259). On the
+   * web the tab opens inside the tap, or Safari blocks it, and the link fills it in; in the iOS app the document opens
+   * in the in-app browser, not Safari.app (openPendingTab).
    */
   const openDoc = async (d: ChAnnouncementDetail['documents'][number]) => {
     const sign = api.openAnnouncementDocument;
     if (!sign) {
-      if (d.url) window.open(d.url, '_blank', 'noopener,noreferrer');
+      if (d.url) openPendingTab().land(d.url);
       return;
     }
-    const win = window.open('', '_blank');
+    const win = openPendingTab();
     setBusy(`doc:${d.id}`);
     const res = await sign(d.id)
       .catch((err: unknown) => {
@@ -172,11 +197,10 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
     const { url } = res;
     const noContent = !!res.noContent;
     if (url) {
-      if (win) win.location.href = url;
-      else window.location.assign(url);
+      win.land(url);
       return;
     }
-    win?.close();
+    win.cancel();
     haptic('error');
     toast({
       tone: 'error',

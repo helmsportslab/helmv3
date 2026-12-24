@@ -6,9 +6,10 @@ import { useState, type ReactNode } from 'react';
 import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { savePracticePlan } from '@/app/golf/actions/practice-plans';
 import { addToPlan, driftLine, trimToFit, type DrillDrift, type Overrun } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
-import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, withActiveLayout, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import { formatWith, isoDay } from '../../lib/dates';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -23,6 +24,8 @@ export interface PlanAlertsData {
   published: boolean;
   /** The coach's draft: Trim and Add change it, and the coach republishes. */
   draft: PlanBodyV2;
+  /** The draft's layout that is on: Trim fits that one and leaves the other as it is. */
+  variant?: 'main' | 'rain';
   eventId: string | null;
   start: Date;
   end: Date | null;
@@ -96,13 +99,17 @@ export function PlanAlerts({ data }: { data: PlanAlertsData }) {
       chReport(err, { surface: 'practice.plan', action, severity: 'high' });
       return { success: false as const, error: 'That didn’t save. The plan is as it was.' };
     });
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'That didn’t save. The plan is as it was.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'That didn’t save. The plan is as it was.' });
+    }
+    haptic('success');
     toast({ title: done });
     router.refresh();
   };
   const trim = async () => {
     setBusy('trim');
-    await save(trimToFit(data.draft, data.draftOver).body, 'practice.trim', data.published ? 'Trimmed. Publish to send players the new times.' : 'Trimmed to fit the practice.');
+    await save(withActiveLayout(data.draft, data.variant, trimToFit(activeBody(data.draft, data.variant), data.draftOver).body), 'practice.trim', data.published ? 'Trimmed. Publish to send players the new times.' : 'Trimmed to fit the practice.');
     setBusy(null);
   };
   const extendTo = data.overrun?.extendTo ?? null;
@@ -119,7 +126,11 @@ export function PlanAlerts({ data }: { data: PlanAlertsData }) {
       return null;
     });
     setBusy(null);
-    if (!res?.success) return toast({ tone: 'error', title: 'Couldn’t extend the practice', body: 'It still ends at the old time.' });
+    if (!res?.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: 'Couldn’t extend the practice', body: 'It still ends at the old time.' });
+    }
+    haptic('success');
     toast({ title: `The practice now ends at ${clock(extendTo)}` });
     router.refresh();
   };
@@ -131,7 +142,7 @@ export function PlanAlerts({ data }: { data: PlanAlertsData }) {
     setBusy(null);
   };
   const drift = driftLine(data.drift);
-  const trimmed = data.overrun && data.draftOver > 0 ? trimLine(data.draft, data.draftOver) : null;
+  const trimmed = data.overrun && data.draftOver > 0 ? trimLine(activeBody(data.draft, data.variant), data.draftOver) : null;
   if (!data.overrun && !out.length && !drift) return null;
   return (
     <div className="ch-prc-alerts">

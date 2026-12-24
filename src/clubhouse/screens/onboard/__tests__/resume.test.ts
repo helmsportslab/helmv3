@@ -187,15 +187,24 @@ describe('a kept draft is used only when both emails are present and equal', () 
 });
 
 describe('a player who could not join says why, and what to do', () => {
-  it('already on another team: keep that team, leave it in Settings or ask the coach', () => {
+  it('already on another team: leave it in Settings first, then join', () => {
     const r = joinReason('You are already on Men’s Golf. Golf players can only be on one team at a time.');
     expect(r.onAnotherTeam).toBe(true);
-    expect(r.sub).toMatch(/leave your current team in Settings|ask your coach to move you/);
+    expect(r.sub).toMatch(/Leave that team in Settings first, then join\./);
   });
   it('a code that no longer matches says to ask for the new one', () => {
     expect(joinReason('Invalid join code').sub).toMatch(/made a new one/);
   });
   it('anything else keeps the earlier wording', () => {
     expect(joinReason(null).sub).toMatch(/Ask your coach to resend it/);
+  });
+  it('the app’s words send the player to the code box on the same step, and say the coach decides', () => {
+    for (const e of ['Invalid join code', 'Team not found', null]) {
+      const r = joinReason(e);
+      expect(r.appSub).toMatch(/Enter a team code to ask your coach to add you\.$/);
+      expect(r.appSub).not.toMatch(/helmsportslabs\.com/);
+    }
+    const other = joinReason('You are already on Men’s Golf.');
+    expect(other.appSub).toBe(other.sub);
   });
 });

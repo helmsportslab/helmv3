@@ -9,7 +9,7 @@
  */
 
 /** Bump on any change that alters generated rows. The writer stores it on every ledger row. */
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 /** The seed every production run uses. A different seed gives a different, equally valid team (tests use several). */
 export const DEFAULT_SEED = 'demo-university-golf-298';
@@ -80,6 +80,8 @@ export interface DemoPlayerStory {
   injuredUntilDay: number | null;
   /** Days from 1 Aug from which the player can be entered in a tournament (a transfer sits out the fall). */
   eventEligibleDay: number;
+  /** The venue the player plays on their own while home on break (a `DemoVenue` key). */
+  breakVenue: string;
 }
 
 const SCRATCH: Skill = {
@@ -117,6 +119,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'lakes',
   },
   {
     key: 'boom_or_bust',
@@ -134,6 +137,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'oaks',
   },
   {
     key: 'improving_freshman',
@@ -153,6 +157,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'links',
   },
   {
     key: 'slumping_senior',
@@ -172,6 +177,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'oaks',
   },
   {
     key: 'bubble',
@@ -189,6 +195,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'dunes',
   },
   {
     key: 'strong_putter',
@@ -206,6 +213,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'oaks',
   },
   {
     key: 'transfer',
@@ -223,6 +231,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 165,
+    breakVenue: 'pines',
   },
   {
     key: 'injured',
@@ -232,7 +241,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     hometown: 'Roanoke',
     state: 'VA',
     jersey: 11,
-    storyLine: 'Out with a wrist injury since 10 Oct; cleared for the spring.',
+    storyLine: 'Out with a wrist injury since Oct 10; cleared for the spring.',
     skill: skill({ drive: 286, fairway: 0.63, approach: 0.2, shortGame: 0.15, putting: 0.15, penaltyRate: 0.022, volatility: 0.3 }),
     shifts: [],
     lineupRegular: false,
@@ -240,6 +249,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: 70,
     injuredUntilDay: 175,
     eventEligibleDay: 0,
+    breakVenue: 'links',
   },
   {
     key: 'walk_on',
@@ -257,6 +267,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     injuredFromDay: null,
     injuredUntilDay: null,
     eventEligibleDay: 0,
+    breakVenue: 'links',
   },
 ];
 

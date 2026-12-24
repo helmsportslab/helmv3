@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * library changes that touched no row fail, publish reads the team's zone from golf_team_settings, a save drops players who left
  * the team, and Discard edits puts the live version back without telling anyone (RULES R13, R16).
  */
-type Result = { data: unknown; error: { message: string; code?: string } | null };
+type Result = { data: unknown; error: { message: string; code?: string } | null; count?: number };
 const answers = new Map<string, Result[]>();
 const calls: Array<{ table: string; op: string }> = [];
 const next = (table: string): Result => answers.get(table)?.shift() ?? { data: null, error: null };
@@ -39,6 +39,7 @@ vi.mock('next/server', () => ({ after: (fn: () => void) => fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/context', () => ({ resolveCoachChatContext: vi.fn() }));
 vi.mock('@/app/actions/messages', () => ({ sendMessage: vi.fn() }));
 
+import { undoPracticePlanDraft } from '../coachhelm-practice-plans';
 import { deletePracticePlan, savePracticePlan } from '../practice-plans';
 import { discardPracticePlanEdits, publishPracticePlan, takeDownPracticePlan } from '../practice-publish';
 import { archiveTeamDrill, deletePracticeTemplate } from '../practice-library';
@@ -68,6 +69,39 @@ describe('deletePracticePlan (RULES R16)', () => {
   it('a draft that is deleted says so', async () => {
     set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
     expect((await deletePracticePlan({ planId: 'pl' })).success).toBe(true);
+  });
+  // A plan taken down is a draft again, and its players' scores still hang off it: the delete would take them with it.
+  it('keeps a taken-down plan that has players’ drill scores, and says how many', async () => {
+    set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: null, count: 3 });
+    const r = await deletePracticePlan({ planId: 'pl' });
+    expect(r).toMatchObject({ success: false, code: 'CH-17008', error: 'Players’ scores are saved in this plan (3 drill scores), so it can’t be deleted.' });
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+  it('deletes nothing when the scores couldn’t be read', async () => {
+    set('golf_practice_plans', { data: { status: 'draft' }, error: null }, { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: { message: 'timeout', code: '57014' } });
+    const r = await deletePracticePlan({ planId: 'pl' });
+    expect(r).toMatchObject({ success: false, error: 'Couldn’t check for players’ practice scores. Nothing was deleted. Try again.' });
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+});
+
+describe('undoPracticePlanDraft (CoachHelm’s Undo on a plan it just saved)', () => {
+  const undo = () => undoPracticePlanDraft({ planId: 'pl', created: true, savedAt: new Date().toISOString() });
+  it('takes the new draft back', async () => {
+    set('golf_practice_plans', { data: [{ id: 'pl' }], error: null });
+    expect(await undo()).toMatchObject({ success: true });
+  });
+  it('keeps a plan that has scores', async () => {
+    set('golf_practice_plans', { data: [{ id: 'pl' }], error: null });
+    set('golf_practice_drill_results', { data: null, error: null, count: 1 });
+    expect((await undo()).success).toBe(false);
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+  it('says so when no draft was there to take back, as when it was published in between', async () => {
+    set('golf_practice_plans', { data: [], error: null });
+    expect((await undo()).success).toBe(false);
   });
 });
 
@@ -99,6 +133,26 @@ describe('publish uses the team’s own zone (golf_team_settings)', () => {
     expect(changes).toMatch(/12:00/);
     expect(changes).not.toMatch(/3:00/);
     expect(calls.some((c) => c.table === 'golf_team_settings')).toBe(true);
+  });
+  // O-2 (Codex review on #3085): the scheduled publish runs on the service role, which golf_practice_plan_windows answers
+  // nothing for, so publish reads the plan's own time from the plan row itself.
+  it('times What changed from the plan’s own start, read from the plan row', async () => {
+    set(
+      'golf_practice_plans',
+      { data: { id: 'pl', title: 'Thursday', body: body([block('w', 60), block('c', 30)], ['p1']), event_id: 'ev', version: 4, published_version: 1 }, error: null },
+      { data: { starts_at: '2026-11-05T21:00:00Z', ends_at: '2026-11-05T23:00:00Z' }, error: null },
+    );
+    set('golf_practice_plan_versions', { data: { body: { v: 2, focus: 'Lag', notes: '', place: 'Lakeside', arrivalBufferMin: 15, bring: [], players: ['p1'], groups: [], blocks: [block('w', 30), block('c', 30)] } }, error: null });
+    set('golf_events', { data: { start_time: '2026-11-05T19:00:00Z', end_time: '2026-11-05T22:00:00Z', team_id: 't1' }, error: null });
+    set('golf_team_settings', { data: { timezone: 'America/Los_Angeles' }, error: null });
+    rpc.mockResolvedValue({ data: [{ published_version: 2, document_id: null, first_publish: false, recipients: [] }], error: null });
+    const r = await publishPracticePlan({ planId: 'pl', expectedVersion: 4, notify: 'now' });
+    expect(r.success).toBe(true);
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(['golf_practice_plan_publish']);
+    const changes = (rpc.mock.calls[0]![1] as { p_changes: string[] }).p_changes.join(' ');
+    // The plan starts at 21:00Z, 1:00 PM in Los Angeles (the event: 11:00 AM). Chipping moves from 1:30 to 2:00.
+    expect(changes).toMatch(/2:00/);
+    expect(changes).not.toMatch(/12:00/);
   });
 });
 

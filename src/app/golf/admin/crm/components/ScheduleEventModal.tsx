@@ -1,17 +1,26 @@
 'use client';
 
 import { describeError } from '@/lib/utils/describe-error';
-import { useState, useEffect, useId, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logError } from '@/lib/error-logging';
-import { cn } from '@/lib/utils';
-import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { linkMeeting } from '@/app/golf/actions/crm-meeting-path';
+import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { format, addDays, addHours, parseISO } from 'date-fns';
 import type { Coach } from '../crm-config';
 import type { CRMEvent, CRMEventType } from './CalendarView';
-import { IconX, IconCalendar, IconVideo, IconPhone, IconMail, IconUsers, IconMapPin, IconTrash } from '@/components/icons';
-import { Button, IconButton } from '@/components/ui/button';
+import { startFor } from './calendar/calendar-items';
+import { useEmailKit } from './email/email-kit';
+import { useLoad } from './results/use-load';
+import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
+import { CRM_DANGER_ACTION_CLASS } from '../page-contracts';
+import { errorText } from './error-text';
+import { CrmDialog, CrmDialogKeys, CrmField } from './shell/CrmDialog';
+import { CoachPicker } from './shell/CoachPicker';
+import { CrmNotice } from './shell/CrmNotice';
 
 // ============================================================================
 // TYPES
@@ -36,16 +45,13 @@ interface FormState {
   coachId: string | null;
 }
 
-// Fairway: the SELECTED chip is the one accent fill (accent-650 is the only
-// green that carries cream copy at AA); the type is carried by its icon +
-// label, never by a per-type hue — so no per-entry colour lives here.
-const EVENT_TYPES: { value: CRMEventType; label: string; icon: typeof IconVideo }[] = [
-  { value: 'demo', label: 'Demo', icon: IconVideo },
-  { value: 'follow_up', label: 'Follow-up', icon: IconPhone },
-  { value: 'call', label: 'Call', icon: IconPhone },
-  { value: 'meeting', label: 'Meeting', icon: IconUsers },
-  { value: 'email_reminder', label: 'Email', icon: IconMail },
-  { value: 'other', label: 'Other', icon: IconMapPin },
+const EVENT_TYPES: { value: CRMEventType; label: string }[] = [
+  { value: 'demo', label: 'Demo' },
+  { value: 'follow_up', label: 'Follow-up' },
+  { value: 'call', label: 'Call' },
+  { value: 'meeting', label: 'Meeting' },
+  { value: 'email_reminder', label: 'Email' },
+  { value: 'other', label: 'Other' },
 ];
 
 const DURATIONS = [
@@ -56,16 +62,26 @@ const DURATIONS = [
   { value: 90, label: '1.5 hours' },
   { value: 120, label: '2 hours' },
 ];
+/** An event that came from Google can be any length, so its own is offered too. */
+const lengths = (current: number) =>
+  DURATIONS.some((d) => d.value === current) ? DURATIONS : [...DURATIONS, { value: current, label: `${current} min` }].sort((a, b) => a.value - b.value);
+
+/** Booking a demo moves someone forward to Engaged, and never back from a later stage. */
+const BEFORE_ENGAGED = ['new_lead', 'contacted', 'nurture'] as const;
 
 const QUICK_TIMES = [
-  { label: 'Tomorrow 10am', getValue: () => ({ date: format(addDays(new Date(), 1), 'yyyy-MM-dd'), time: '10:00' }) },
-  { label: 'Tomorrow 2pm', getValue: () => ({ date: format(addDays(new Date(), 1), 'yyyy-MM-dd'), time: '14:00' }) },
-  { label: 'In 2 days 10am', getValue: () => ({ date: format(addDays(new Date(), 2), 'yyyy-MM-dd'), time: '10:00' }) },
+  { label: 'Tomorrow, 10 am', getValue: () => ({ date: format(addDays(new Date(), 1), 'yyyy-MM-dd'), time: '10:00' }) },
+  { label: 'Tomorrow, 2 pm', getValue: () => ({ date: format(addDays(new Date(), 1), 'yyyy-MM-dd'), time: '14:00' }) },
+  { label: 'In 2 days', getValue: () => ({ date: format(addDays(new Date(), 2), 'yyyy-MM-dd'), time: '10:00' }) },
   { label: 'Next week', getValue: () => ({ date: format(addDays(new Date(), 7), 'yyyy-MM-dd'), time: '10:00' }) },
 ];
 
-const inputClass = 'min-h-0 w-full bg-surface-sunken border border-border-subtle rounded-fw-sm px-4 py-2.5 text-sm transition-colors focus:ring-2 focus:ring-border-focus/30 focus:border-accent-400 outline-hidden';
-const labelClass = 'text-xs font-medium text-text-secondary uppercase tracking-wider mb-1.5 block';
+// The CRM event is saved by now, so a Google failure is a warning, not an error.
+async function mirrorToGoogle(eventId: string): Promise<void> {
+  if (!(await pushEventToGoogle(eventId))) {
+    toast.error('Google Calendar', 'Saved in the CRM, but Google Calendar did not update.');
+  }
+}
 
 // ============================================================================
 // MAIN COMPONENT
@@ -99,12 +115,12 @@ export function ScheduleEventModal({
       };
     }
 
-    const date = initialDate || addDays(new Date(), 1);
+    const start = startFor(initialDate);
     return {
       type: 'demo',
       title: coach ? `Demo with ${coach.school}` : '',
-      date: format(date, 'yyyy-MM-dd'),
-      time: '10:00',
+      date: format(start, 'yyyy-MM-dd'),
+      time: format(start, 'HH:mm'),
       duration: 30,
       location: '',
       meetingUrl: '',
@@ -117,22 +133,25 @@ export function ScheduleEventModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Focus trap + Escape + scroll-lock + focus-restore. Mounted == open.
-  const { modalRef } = useFocusTrap(true, onClose);
+  const [removing, setRemoving] = useState(false);
+  /** Who Google writes to when a booking of theirs changes. */
+  const told = event?.source === 'google' && Date.parse(event.end_time) > Date.now() ? event.coach_name ?? 'whoever booked it' : null;
 
-  // Coach search for FAB flow
-  const [coachSearchQuery, setCoachSearchQuery] = useState('');
-  const [coachSearchResults, setCoachSearchResults] = useState<Coach[]>([]);
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(coach || null);
 
-  // Memoized: createClient() returns a fresh, non-referentially-stable client
-  // on every call (src/lib/supabase/client.ts has no module-level singleton).
-  // The coach-search effect below lists `supabase` as a dependency, so an
-  // unmemoized client here reruns that effect on every render — and since it
-  // unconditionally calls setCoachSearchResults([]) (a new array reference)
-  // whenever the query is empty, that was an infinite render loop on mount
-  // for every "create" open of this modal (no pre-selected coach).
+  const { coaches } = useEmailKit();
   const supabase = useMemo(() => createClient(), []);
+
+  /** What else is on that day, to warn about two things at once. A failed read only loses the warning. */
+  const sameDay = useLoad(useCallback(async () => {
+    const day = new Date(`${form.date}T00:00`);
+    if (Number.isNaN(day.getTime())) return [];
+    const { data, error: failed } = await supabase.rpc('get_crm_events_in_range', { p_start: day.toISOString(), p_end: addDays(day, 1).toISOString() });
+    if (failed) throw failed;
+    return (data ?? []) as CRMEvent[];
+  }, [supabase, form.date]));
+  const from = new Date(`${form.date}T${form.time}`).getTime();
+  const clash = sameDay.data?.find((e) => e.id !== event?.id && !e.all_day && e.status !== 'cancelled' && Date.parse(e.start_time) < from + form.duration * 60_000 && Date.parse(e.end_time) > from);
 
   // Update title when event type changes
   useEffect(() => {
@@ -141,32 +160,6 @@ export function ScheduleEventModal({
       setForm(f => ({ ...f, title: `${typeConfig?.label || 'Event'} with ${selectedCoach.school}` }));
     }
   }, [form.type, selectedCoach, isEditing]);
-
-  // Coach search
-  useEffect(() => {
-    if (!coachSearchQuery.trim()) {
-      setCoachSearchResults([]);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      const { data, error: searchError } = await supabase
-        .from('crm_coaches')
-        .select('*')
-        .or(`name.ilike.%${coachSearchQuery}%,school.ilike.%${coachSearchQuery}%`)
-        .limit(5);
-      if (searchError) {
-        logError(
-          new Error(searchError.message),
-          { component: 'ScheduleEventModal', action: 'search-coaches', sport: 'golf' },
-          'medium'
-        );
-      }
-      setCoachSearchResults((data || []) as Coach[]);
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [coachSearchQuery, supabase]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -195,35 +188,53 @@ export function ScheduleEventModal({
           .eq('id', event.id);
 
         if (updateError) throw updateError;
+        // Their next step was this event, so it moves too. One they were given since stays.
+        if (event.coach_id && event.start_time !== payload.start_time) {
+          const { error: stepError } = await supabase
+            .from('crm_coaches')
+            .update({ next_follow_up_at: payload.start_time })
+            .eq('id', event.coach_id)
+            .eq('next_follow_up_at', new Date(event.start_time).toISOString());
+          if (stepError) toast.error('The event moved', 'The coach’s next step didn’t. Set it from their panel.');
+        }
+        // They booked with an address the CRM doesn't have. Now it knows who, and they are moved on as if it had.
+        if (!event.coach_id && form.coachId) {
+          await linkMeeting(event.id).catch(() => toast.error('The event is saved', 'The coach didn’t move on. Set their stage and next step from their panel.'));
+        }
+        void mirrorToGoogle(event.id);
       } else {
-        const { error: insertError } = await supabase
+        const { data: created, error: insertError } = await supabase
           .from('crm_events')
-          .insert(payload);
+          .insert(payload)
+          .select('id')
+          .single();
 
         if (insertError) throw insertError;
+        void mirrorToGoogle(created.id);
 
-        // Update coach status if scheduling a demo
-        if (form.coachId && form.type === 'demo') {
-          await supabase
-            .from('crm_coaches')
-            .update({
-              status: 'engaged',
-              next_follow_up_at: startTime.toISOString(),
-            })
-            .eq('id', form.coachId);
-        } else if (form.coachId) {
-          await supabase
+        if (form.coachId) {
+          const { error: followError } = await supabase
             .from('crm_coaches')
             .update({ next_follow_up_at: startTime.toISOString() })
             .eq('id', form.coachId);
+          if (followError) toast.error('The event is saved', 'The coach’s next step didn’t change. Set it from their panel.');
+        }
+        if (form.coachId && form.type === 'demo') {
+          const { error: stageError } = await supabase
+            .from('crm_coaches')
+            .update({ status: 'engaged' })
+            .eq('id', form.coachId)
+            .in('status', BEFORE_ENGAGED);
+          if (stageError) toast.error('The event is saved', 'The coach’s stage didn’t change. Move them from their panel.');
         }
       }
 
+      if (!isEditing) toast.success('Scheduled', selectedCoach?.email ? `Open it on the calendar to invite ${selectedCoach.name}.` : undefined);
       onSuccess();
       onClose();
     } catch (err) {
       console.error('Failed to save event:', describeError(err));
-      setError(err instanceof Error ? err.message : 'Failed to save event');
+      setError(errorText(err));
       logError(
         err instanceof Error ? err : new Error(String(err)),
         { component: 'ScheduleEventModal', action: isEditing ? 'update-crm-event' : 'create-crm-event', sport: 'golf', eventId: event?.id, coachId: form.coachId },
@@ -236,10 +247,14 @@ export function ScheduleEventModal({
 
   // Handle delete
   const handleDelete = async () => {
-    if (!event || !confirm('Are you sure you want to delete this event?')) return;
+    if (!event) return;
 
     setSubmitting(true);
     try {
+      // Always asked: `event` can be older than the id Google gave it.
+      if (!(await pushEventToGoogle(event.id, 'delete'))) {
+        toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
+      }
       const { error } = await supabase
         .from('crm_events')
         .delete()
@@ -250,7 +265,7 @@ export function ScheduleEventModal({
       onClose();
     } catch (err) {
       console.error('Failed to delete event:', describeError(err));
-      setError(err instanceof Error ? err.message : 'Failed to delete event');
+      setError(errorText(err));
       logError(
         err instanceof Error ? err : new Error(String(err)),
         { component: 'ScheduleEventModal', action: 'delete-crm-event', sport: 'golf', eventId: event.id },
@@ -261,306 +276,82 @@ export function ScheduleEventModal({
     }
   };
 
-  return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- modal backdrop dismisses on click; Escape is handled by the dialog
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-nav-bg/40 p-4"
-      onClick={onClose}
-    >
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- stopPropagation-only wrapper prevents backdrop click from closing modal */}
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${uid}-title`}
-        className="rounded-card bg-elevated shadow-raise w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+  if (removing && event) {
+    return (
+      <CrmDialog
+        title="Delete this event?"
+        note={`“${event.title}” also comes off your Google calendar${told ? `, and Google emails ${told}` : ''}.`}
+        width="sm"
+        onClose={() => setRemoving(false)}
+        footer={<CrmDialogKeys onCancel={() => setRemoving(false)} save="Delete" busy={submitting} onSave={() => void handleDelete()} />}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <IconCalendar size={16} className="text-text-secondary" />
-            <div>
-              <h2 id={`${uid}-title`} className="text-lg font-semibold text-text-primary">
-                {isEditing ? 'Edit Event' : 'Schedule Event'}
-              </h2>
-              {selectedCoach && (
-                <p className="text-sm text-text-tertiary">{selectedCoach.school}</p>
-              )}
-            </div>
-          </div>
-          <IconButton variant="default"
-            onClick={onClose}
-            aria-label="Close"
-            className="text-text-tertiary hover:text-text-secondary transition-colors"
-          >
-            <IconX size={18} />
-          </IconButton>
-        </div>
+        {error && <CrmNotice tone="danger" title="That didn’t work">{error}</CrmNotice>}
+      </CrmDialog>
+    );
+  }
 
-        {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
-          {error && (
-            <div className="p-3 bg-fw-danger-bg border border-fw-danger/25 rounded-fw-md text-fw-danger-ink text-sm">
-              {error}
-            </div>
-          )}
+  const set = (change: Partial<FormState>) => setForm((f) => ({ ...f, ...change }));
+  return (
+    <CrmDialog
+      title={isEditing ? 'Edit event' : 'Schedule an event'}
+      note={[selectedCoach && `With ${selectedCoach.name}, ${selectedCoach.school}.`, told && `Google emails ${told} when you change the time or the place.`].filter(Boolean).join(' ') || undefined}
+      onClose={onClose}
+      onSubmit={() => void handleSubmit()}
+      start={isEditing && <Button variant="ghost" type="button" onClick={() => setRemoving(true)} className={CRM_DANGER_ACTION_CLASS}>Delete</Button>}
+      footer={<CrmDialogKeys onCancel={onClose} save={isEditing ? 'Save changes' : 'Schedule'} busy={submitting} disabled={!form.title || !form.date || !form.time} />}
+    >
+      {error && <CrmNotice tone="danger" title="That didn’t save">{error}</CrmNotice>}
 
-          {/* Coach Selection (if not pre-selected) */}
-          {!selectedCoach && !isEditing && (
-            <div>
-              <label htmlFor={`${uid}-coach-search`} className={labelClass}>
-                Coach <span className="text-text-tertiary font-normal normal-case tracking-normal">(optional)</span>
-              </label>
-              <div className="relative">
-                <Input
-                  id={`${uid}-coach-search`}
-                  type="text"
-                  value={coachSearchQuery}
-                  onChange={(e) => setCoachSearchQuery(e.target.value)}
-                  placeholder="Search coach or school..."
-                  className={inputClass}
-                />
-                {coachSearchResults.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border-subtle rounded-fw-md shadow-raise z-10 max-h-48 overflow-y-auto">
-                    {coachSearchResults.map((c) => (
-                      <Button variant="ghost"
-                        key={c.id}
-                        onClick={() => {
-                          setSelectedCoach(c);
-                          setForm(f => ({ ...f, coachId: c.id }));
-                          setCoachSearchQuery('');
-                          setCoachSearchResults([]);
-                        }}
-                        className="w-full p-3 text-left hover:bg-surface-sunken transition-colors active:bg-surface-sunken flex items-center gap-3"
-                      >
-                        <span className={cn(
-                          'px-2 py-1 rounded text-xs font-bold',
-                          c.division === 'D2' ? 'bg-surface-sunken text-text-secondary' : 'bg-accent-100 text-fw-success-ink'
-                        )}>
-                          {c.division}
-                        </span>
-                        <div>
-                          <div className="font-medium text-text-primary">{c.school}</div>
-                          <div className="text-xs text-text-tertiary">{c.name}</div>
-                        </div>
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+      {!event?.coach_id && (selectedCoach ? (
+        <Button variant="ghost" type="button" onClick={() => { setSelectedCoach(null); set({ coachId: null }); }} className="crm-plain justify-self-start">{isEditing ? 'Choose someone else' : 'Schedule it with someone else'}</Button>
+      ) : (
+        <CrmField label="Coach" htmlFor={`${uid}-coach-search`} optional>
+          <CoachPicker id={`${uid}-coach-search`} coaches={coaches} onPick={(c) => { setSelectedCoach(coaches.find((x) => x.id === c.id) ?? null); set({ coachId: c.id }); }} />
+        </CrmField>
+      ))}
 
-          {/* Selected Coach Badge */}
-          {selectedCoach && (
-            <div className="flex items-center gap-3 p-3 bg-surface-sunken rounded-fw-md">
-              <span className={cn(
-                'px-2 py-1 rounded text-xs font-bold',
-                selectedCoach.division === 'D2' ? 'bg-surface-sunken text-text-secondary' : 'bg-accent-100 text-fw-success-ink'
-              )}>
-                {selectedCoach.division}
-              </span>
-              <div className="flex-1">
-                <div className="font-medium text-text-primary">{selectedCoach.school}</div>
-                <div className="text-xs text-text-tertiary">{selectedCoach.name}</div>
-              </div>
-              {!isEditing && (
-                <IconButton variant="default" aria-label="Close"
-                  onClick={() => {
-                    setSelectedCoach(null);
-                    setForm(f => ({ ...f, coachId: null }));
-                  }}
-                  className="text-text-tertiary hover:text-text-secondary transition-colors"
-                >
-                  <IconX size={14} />
-                </IconButton>
-              )}
-            </div>
-          )}
-
-          {/* Event Type */}
-          <div>
-            <p className={labelClass}>Event Type</p>
-            <div className="grid grid-cols-3 gap-2">
-              {EVENT_TYPES.map((type) => {
-                const TypeIcon = type.icon;
-                return (
-                  <Button variant="ghost"
-                    key={type.value}
-                    onClick={() => setForm(f => ({ ...f, type: type.value }))}
-                    className={cn(
-                      'p-3 rounded-fw-md text-center transition',
-                      form.type === type.value
-                        ? 'bg-accent-650 text-text-on-accent shadow-flat'
-                        : 'bg-surface-sunken text-text-secondary hover:bg-surface-tint'
-                    )}
-                  >
-                    <span className="flex justify-center mb-1"><TypeIcon size={18} /></span>
-                    <span className="text-xs font-medium">{type.label}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Title */}
-          <div>
-            <label htmlFor={`${uid}-title`} className={labelClass}>Title</label>
-            <Input
-              id={`${uid}-title`}
-              type="text"
-              value={form.title}
-              onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
-              placeholder="Event title"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Quick Time Select */}
-          {!isEditing && (
-            <div>
-              <p className={labelClass}>Quick Select</p>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_TIMES.map((qt) => (
-                  <Button variant="ghost"
-                    key={qt.label}
-                    onClick={() => {
-                      const { date, time } = qt.getValue();
-                      setForm(f => ({ ...f, date, time }));
-                    }}
-                    className="px-3 py-2 bg-surface-sunken hover:bg-surface-sunken rounded-fw-md text-sm font-medium text-text-secondary transition-colors"
-                  >
-                    {qt.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor={`${uid}-date`} className={labelClass}>Date</label>
-              <Input
-                id={`${uid}-date`}
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm(f => ({ ...f, date: e.target.value }))}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label htmlFor={`${uid}-time`} className={labelClass}>Time</label>
-              <Input
-                id={`${uid}-time`}
-                type="time"
-                value={form.time}
-                onChange={(e) => setForm(f => ({ ...f, time: e.target.value }))}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* Duration */}
-          <div>
-            <p className={labelClass}>Duration</p>
-            <div className="flex flex-wrap gap-2">
-              {DURATIONS.map((d) => (
-                <Button variant="primary"
-                  key={d.value}
-                  onClick={() => setForm(f => ({ ...f, duration: d.value }))}
-                  className={cn(
-                    'px-4 py-2 rounded-fw-md text-sm font-medium transition',
-                    form.duration === d.value
-                      ? 'bg-accent-650 text-text-on-accent shadow-soft'
-                      : 'bg-surface-sunken text-text-secondary hover:bg-surface-sunken'
-                  )}
-                >
-                  {d.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Location */}
-          <div>
-            <label htmlFor={`${uid}-location`} className={labelClass}>
-              Location <span className="text-text-tertiary font-normal normal-case tracking-normal">(optional)</span>
-            </label>
-            <Input
-              id={`${uid}-location`}
-              type="text"
-              value={form.location}
-              onChange={(e) => setForm(f => ({ ...f, location: e.target.value }))}
-              placeholder="e.g., Zoom, Phone, Office"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Meeting URL */}
-          <div>
-            <label htmlFor={`${uid}-meeting-url`} className={labelClass}>
-              Meeting Link <span className="text-text-tertiary font-normal normal-case tracking-normal">(optional)</span>
-            </label>
-            <Input
-              id={`${uid}-meeting-url`}
-              type="url"
-              value={form.meetingUrl}
-              onChange={(e) => setForm(f => ({ ...f, meetingUrl: e.target.value }))}
-              placeholder="https://zoom.us/j/..."
-              className={inputClass}
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label htmlFor={`${uid}-description`} className={labelClass}>
-              Notes <span className="text-text-tertiary font-normal normal-case tracking-normal">(optional)</span>
-            </label>
-            <Textarea
-              id={`${uid}-description`}
-              value={form.description}
-              onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
-              placeholder="Add any notes for this event..."
-              rows={3}
-              className={`${inputClass} resize-none min-h-[100px]`}
-            />
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-border-subtle flex items-center justify-between shrink-0">
-          {isEditing ? (
-            <Button variant="danger"
-              onClick={handleDelete}
-              disabled={submitting}
-              className="flex items-center gap-1.5 px-4 py-2 text-fw-danger-ink hover:text-fw-danger-ink font-medium text-sm disabled:opacity-50 transition-colors"
-            >
-              <IconTrash size={14} />
-              Delete
-            </Button>
-          ) : (
-            <div />
-          )}
-
-          <div className="flex items-center gap-3">
-            <Button variant="ghost"
-              onClick={onClose}
-              className="bg-surface border border-border-subtle text-text-secondary rounded-fw-md px-5 py-2.5 text-sm font-medium hover:bg-surface-sunken transition-colors"
-            >
-              Cancel
-            </Button>
-            <Button variant="primary"
-              onClick={handleSubmit}
-              disabled={submitting || !form.title || !form.date || !form.time}
-              className="bg-accent-650 hover:bg-accent-750 text-text-on-accent rounded-fw-md px-5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Schedule'}
-            </Button>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-3">
+        <CrmField label="Kind" htmlFor={`${uid}-type`}>
+          <NativeSelect id={`${uid}-type`} value={form.type} onChange={(e) => set({ type: e.target.value as CRMEventType })} className="crm-select w-full">
+            {EVENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </NativeSelect>
+        </CrmField>
+        <CrmField label="Length" htmlFor={`${uid}-length`}>
+          <NativeSelect id={`${uid}-length`} value={form.duration} onChange={(e) => set({ duration: Number(e.target.value) })} className="crm-select w-full">
+            {lengths(form.duration).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </NativeSelect>
+        </CrmField>
       </div>
-    </div>
+      <CrmField label="Title" htmlFor={`${uid}-title`}>
+        <Input id={`${uid}-title`} type="text" value={form.title} onChange={(e) => set({ title: e.target.value })} />
+      </CrmField>
+      <div>
+        <div className="grid grid-cols-2 gap-3">
+          <CrmField label="Date" htmlFor={`${uid}-date`}>
+            <Input id={`${uid}-date`} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
+          </CrmField>
+          <CrmField label="Time" htmlFor={`${uid}-time`}>
+            <Input id={`${uid}-time`} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
+          </CrmField>
+        </div>
+        {clash && <p role="status" className="mt-2 crm-sub crm-late">You already have “{clash.title}” at {format(parseISO(clash.start_time), 'h:mm a')}.</p>}
+        {!isEditing && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {QUICK_TIMES.map((qt) => (
+              <Button key={qt.label} variant="ghost" type="button" onClick={() => set(qt.getValue())} className="crm-chip">{qt.label}</Button>
+            ))}
+          </div>
+        )}
+      </div>
+      <CrmField label="Meeting link" htmlFor={`${uid}-meeting-url`} optional>
+        <Input id={`${uid}-meeting-url`} type="url" value={form.meetingUrl} onChange={(e) => set({ meetingUrl: e.target.value })} placeholder="https://" />
+      </CrmField>
+      <CrmField label="Place" htmlFor={`${uid}-location`} optional>
+        <Input id={`${uid}-location`} type="text" value={form.location} onChange={(e) => set({ location: e.target.value })} />
+      </CrmField>
+      <CrmField label="Notes" htmlFor={`${uid}-description`} optional>
+        <Textarea id={`${uid}-description`} value={form.description} onChange={(e) => set({ description: e.target.value })} rows={3} />
+      </CrmField>
+    </CrmDialog>
   );
 }

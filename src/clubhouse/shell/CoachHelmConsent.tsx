@@ -6,6 +6,7 @@ import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coac
 import { aiConsentPatch, type AiConsentStatus } from '@/lib/coachhelm/ai-consent';
 import { createClient } from '@/lib/supabase/client';
 import { haptic } from '../lib/haptics';
+import { openInAppBrowser } from '../lib/in-app-browser';
 import { chTrail } from '../lib/track';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -15,18 +16,20 @@ import { Modal } from '../ui/Modal';
  * CoachHelm reads the team, a player's only that player's own data. The other model calls the same grant opens: a
  * player's round recap and review paragraph (`compose()`, which asks the player whose round it is), and the file readers
  * (a practice plan sample, a schedule photo). Change this with them, and raise `AI_CONSENT_VERSION` when a new kind of
- * data is added, so everyone is asked again.
+ * data is added, so everyone is asked again. `__tests__/coachhelm-consent-covers.test.ts` reads the chat's code and fails
+ * when it opens a table the coach's list has no word for.
  */
 export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
   coach: [
     'Your questions and the conversation so far.',
-    'Your team’s roster, rounds, scores, stats, qualifiers, tournaments, schedule and practice plans.',
-    'Team messages, announcements and recruiting notes, when a question needs them.',
+    'Anything your team keeps in GolfHelm that a question needs, except emails, phone numbers and grades. That includes the roster, rounds, shots, scores, stats, goals, focus areas, qualifiers, tournaments, schedule, attendance, travel, practice plans, drills and tasks.',
+    'Team messages, announcements, the names of your documents and recruiting notes, when a question needs them.',
+    'CoachHelm’s own notes on your players, and facts you’ve asked it to remember.',
     'A practice plan or schedule photo you upload for it to read.',
   ],
   player: [
     'Your questions.',
-    'Your own rounds, shots, stats, schedule and CoachHelm notes.',
+    'Your own rounds, shots, stats, goals, schedule, event replies and CoachHelm notes.',
     'A completed round’s course and scores, your season figures and first name, to write its recap and review.',
     'A schedule photo you upload for it to read.',
   ],
@@ -35,11 +38,12 @@ export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
 /** When it is sent, and what Not now leaves, by role (a player's grant also covers their round recaps). */
 const CONSENT_WHEN: Record<'coach' | 'player', string> = {
   coach:
-    'It is sent only when you ask CoachHelm something or upload a file for it to read, and nothing is sent until you allow it. Not now keeps CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
-  // Security review of #2988 (HIGH): a player's Not now does not cover what their coach's CoachHelm reads. The route sends
-  // team data, a player's rounds included, under the coach's grant, so the player is told that plainly.
+    'It is sent only when you ask CoachHelm something or upload a file for it to read, and nothing is sent until you allow it. A player who says no is left out: their rounds, stats and direct messages aren’t sent. Not now keeps CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
+  // Security review of #2988 (HIGH): the player is told plainly what their Not now covers. Nick's pick (22 Dec 2026): it
+  // leaves their rounds, stats and direct messages out of the coach's CoachHelm (`readPlayersWhoDeclinedAi`). Events, practice,
+  // lineups and qualifiers still name everyone.
   player:
-    'Your own questions, uploads and round recaps are sent only if you allow it: when you ask CoachHelm something or upload a file for it to read, and when one of your rounds is opened, to write its recap. Not now keeps those from being sent: your rounds get a standard recap, and the rest of GolfHelm works as before. When your coach uses CoachHelm, it can read your team’s data, including your rounds, under your coach’s permission. You can change your choice any time in Settings, under Account.',
+    'Your own questions, uploads and round recaps are sent only if you allow it: when you ask CoachHelm something or upload a file for it to read, and when one of your rounds is opened, to write its recap. Not now keeps those from being sent: your rounds get a standard recap, and the rest of GolfHelm works as before. Not now also keeps your rounds, stats and direct messages out of your coach’s CoachHelm. It can still read the rest of the team’s data, like events, practice and qualifiers. You can change your choice any time in Settings, under Account.',
 };
 
 /**
@@ -78,9 +82,10 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
           <li key={line}>{line}</li>
         ))}
       </ul>
+      <p className="ch-consent__note">It may pass through Vercel, which hosts GolfHelm, on its way to Anthropic.</p>
       <p className="ch-consent__note">{CONSENT_WHEN[viewer]}</p>
       <p className="ch-consent__note">
-        <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer">
+        <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
           Read the privacy policy
         </a>
       </p>
@@ -93,10 +98,15 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
   );
 }
 
-/** Save the choice to the person's own account (`user_metadata`, lib/coachhelm/ai-consent.ts). False when it did not save. */
-async function saveChoice(status: AiConsentStatus): Promise<boolean> {
+/**
+ * Save the choice to the person's own account (`user_metadata`, lib/coachhelm/ai-consent.ts). False when it did not save. The signed pass
+ * is then renewed, because a page reads the choice from it: a renewal that fails loses nothing, the pass renews itself within the hour.
+ */
+export async function saveChoice(status: AiConsentStatus): Promise<boolean> {
   try {
-    const { error } = await createClient().auth.updateUser({ data: aiConsentPatch(status) });
+    const { auth } = createClient();
+    const { error } = await auth.updateUser({ data: aiConsentPatch(status) });
+    if (!error) void auth.refreshSession().catch(() => undefined);
     return !error;
   } catch {
     return false;

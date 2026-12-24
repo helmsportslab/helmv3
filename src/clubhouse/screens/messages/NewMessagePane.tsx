@@ -1,7 +1,7 @@
 'use client';
 
 import { Megaphone, Users, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { Avatar } from '../../ui/Avatar';
@@ -16,7 +16,7 @@ import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { Input } from '../../ui/Input';
 
 /**
- * Desktop New message, in the thread column (MSG-NEW-02): a glass bar, the To card, Suggested. A name makes a green token, then the
+ * Desktop New message, in the thread column (MSG-NEW-02): a glass bar, the To card, everyone on the team. A name makes a green token, then the
  * conversation opens (MSG-NEW-03). A group and an announcement keep today's dialog, reached from here.
  */
 export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi; onCancel: () => void; onDialog: (mode: 'group' | 'announce') => void }) {
@@ -40,11 +40,12 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
     return () => document.removeEventListener('keydown', onKey);
   }, [onCancel]);
   const term = q.trim().toLowerCase();
-  const direct = useMemo(() => new Set(api.convs.filter((c) => !c.group).map((c) => c.memberIds[0])), [api.convs]);
-  // Today's order, coaches first and then players by name; a search looks through everyone (d64). As you type, the ones that no
+  // Everyone, coaches first and then players by name: a person you already talk to opens that chat (messages-36: with a
+  // chat open with every teammate the list said "No one to message yet."). As you type, the ones that no
   // longer match dim to .35 instead of leaving (MSG-702), so the list never re-lays out under the finger.
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  const people = api.directory.filter((p) => !direct.has(p.userId) || (term && matches(p.name)));
+  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
+  const people = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
   const pick = (id: string) => {
     if (picked) return;
     haptic('select');
@@ -81,10 +82,9 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
         {api.directoryError ? (
           <InlineNotice code="CH-7205" title="Your team list didn’t load" body="Try again." onRetry={api.retryDirectory} />
         ) : (
-          <section className="ch-msp-panel ch-msv-suggest" aria-label="Suggested">
+          <section className="ch-msp-panel ch-msv-suggest" aria-label="People">
             <header className="ch-msv-members__h">
-              <b>Suggested</b>
-              {!term && <span>{coach ? 'Players you haven’t messaged' : 'People you haven’t messaged'}</span>}
+              <b>{api.teamName ?? 'Your team'}</b>
             </header>
             {people.map((p) => (
               <button data-ctl="CTL-P007-012" key={p.userId} type="button" className={'ch-msv-suggest__r ch-msd-sug' + (matches(p.name) ? '' : ' is-dim')} onClick={() => pick(p.userId)}>
@@ -95,7 +95,7 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
                 </span>
               </button>
             ))}
-            {!people.length && <p className="ch-msp-none">{term ? `No one matches “${q.trim()}”.` : 'No one to message yet.'}</p>}
+            {!people.some((p) => matches(p.name)) && <p className="ch-msp-none">{term ? `No one matches “${q.trim()}”.` : 'No one to message yet.'}</p>}
           </section>
         )}
         {coach && !term && (

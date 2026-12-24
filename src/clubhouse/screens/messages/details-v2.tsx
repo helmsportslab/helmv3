@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { MS_BEATS, chSpringCurve, msAnimate } from './motion/messages-motion';
+import { MS_BEATS, chSpringCurve, menuOpenCurve, msAnimate } from './motion/messages-motion';
 import '../../styles/messages-overlays.css';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
+import { IconSwap } from '../../ui/IconSwap';
 import { InlineNotice } from '../../ui/Notices';
 import { SearchField } from '../../ui/SearchField';
 import { Skeleton } from '../../ui/States';
@@ -115,8 +116,8 @@ export function useMuteAction(api: ChMessagesApi) {
 }
 
 /**
- * The mute menu (MSG-410, MOT-DET-3): grows from the key's corner (`scale .8 opacity 0` to rest on `lift`) and leaves on a 160 ms
- * fade. Reduce Motion: the fade alone.
+ * The mute menu (MSG-410, MOT-DET-3): grows from the key's corner as every Messages menu opens (from .96 on `menuOpenCurve`,
+ * messages-47) and leaves on a 160 ms fade. Reduce Motion: the fade alone.
  */
 export function MuteMenu({ onPick, onClose, anchor }: { onPick: (hours: number | null) => void; onClose: () => void; anchor?: { left: number; top: number; above?: boolean } | null }) {
   const reduced = useChReducedMotion();
@@ -126,7 +127,7 @@ export function MuteMenu({ onPick, onClose, anchor }: { onPick: (hours: number |
     const el = menu.current;
     if (!el) return;
     el.style.transformOrigin = anchor?.above ? '0 100%' : '0 0';
-    msAnimate(el, [{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 'settle', { reduced });
+    msAnimate(el, [{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], null, { reduced, timing: menuOpenCurve });
   }, [reduced, anchor]);
   /** Fade out, then say so: the menu never vanishes from under a finger. */
   const leave = (then: () => void) => {
@@ -221,7 +222,7 @@ export function QuickActions({
           mute.setChoosing(true, e.currentTarget);
         }}
       >
-        <Icon icon={mute.muted ? BellOff : Bell} size={20} />
+        <IconSwap on={mute.muted} off={Bell} onIcon={BellOff} size={20} />
         <span>{mute.muted ? 'Muted' : 'Mute'}</span>
       </button>
       <button data-ctl="CTL-P007-028" type="button" className="ch-msp-tile ch-msd-tile" onClick={onSearch}>
@@ -529,7 +530,7 @@ export function useDetailsColumn(open: boolean): boolean {
 export const DETAILS_LEAVING = 'is-leaving';
 const DETAILS_MOTION_ID = 'ch-msd-details';
 /** What the reader can see of the thread that the column's arrival moves: rows and day markers, the composer pill, the bar's keys, the jump key, the date pill. */
-const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
+const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-new, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
 
 /**
  * FLIP the thread across the track change: read each visible piece with the old track, read it again with the new one, and let

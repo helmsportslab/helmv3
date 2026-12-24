@@ -5,11 +5,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Row = { user_id: string; last_read_at: string | null };
+type Row = { user_id: string; last_read_at: string | null; sees_from?: string | null };
 const mock = vi.hoisted(() => ({
   participants: [] as Row[],
   participantsError: null as unknown,
   participantReads: 0,
+  /** What each participant read asked for. */
+  participantColumns: [] as string[],
+  /** False: the database before the held column, which answers 42703 to a read that names it. */
+  startColumn: true,
   messageReads: 0,
   getUser: vi.fn(),
   handlers: [] as Array<{ table?: string; event?: string; fn: (p: { new: unknown }) => void }>,
@@ -22,9 +26,16 @@ vi.mock('@/lib/supabase/client', () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       for (const m of ['select', 'eq', 'in', 'neq', 'not', 'gt', 'is', 'order', 'limit', 'range', 'single', 'maybeSingle']) chain[m] = () => chain;
+      let columns = '';
+      chain.select = (c: string) => {
+        columns = c;
+        return chain;
+      };
       chain.then = (resolve: (v: unknown) => void) => {
         if (table === 'golf_conversation_participants') {
           mock.participantReads++;
+          mock.participantColumns.push(columns);
+          if (!mock.startColumn && columns.includes('sees_from')) return Promise.resolve({ data: null, error: { code: '42703', message: 'column does not exist' } }).then(resolve);
           return Promise.resolve(mock.participantsError ? { data: null, error: mock.participantsError } : { data: mock.participants, error: null }).then(resolve);
         }
         if (table === 'golf_messages') mock.messageReads++;
@@ -69,6 +80,8 @@ const T2 = '2026-10-24T19:00:00.000Z';
 
 beforeEach(() => {
   __resetCachedResourcesForTests();
+  // The reset leaves sessionStorage, where one test's marks would open the next one's thread already "ready".
+  window.sessionStorage.clear();
   mock.participants = [
     { user_id: 'viewer', last_read_at: T2 },
     { user_id: 'ava', last_read_at: T1 },
@@ -76,6 +89,8 @@ beforeEach(() => {
   ];
   mock.participantsError = null;
   mock.participantReads = 0;
+  mock.participantColumns = [];
+  mock.startColumn = true;
   mock.messageReads = 0;
   mock.handlers = [];
   mock.onStatus = null;
@@ -189,6 +204,57 @@ describe('useGolfMessages read marks (P-1 slice 2)', () => {
     const { result } = renderHook(() => useGolfMessages('c1', 'viewer'));
     await waitFor(() => expect(result.current.readMarks.status).toBe('ready'));
     expect(result.current.messages.every((m) => m.isRead === undefined)).toBe(true);
+  });
+});
+
+describe('where a member added later starts reading', () => {
+  const T3 = '2026-10-24T20:00:00.000Z';
+
+  it('keeps each start, and only for the members who have one', async () => {
+    mock.participants = [{ user_id: 'viewer', last_read_at: T2, sees_from: null }, { user_id: 'eli', last_read_at: null, sees_from: T1 }];
+    const { result } = renderHook(() => useGolfMessages('c1', 'viewer'));
+    await waitFor(() => expect(result.current.readMarks.status).toBe('ready'));
+    expect([...result.current.readMarks.startByUser!]).toEqual([['eli', T1]]);
+  });
+
+  it('somebody added while the thread is open brings their start with their first read; a row that says nothing of it changes nothing', async () => {
+    const { result } = renderHook(() => useGolfMessages('c1', 'viewer'));
+    await waitFor(() => expect(result.current.readMarks.status).toBe('ready'));
+    await participantUpdate({ user_id: 'new-member', last_read_at: T3, sees_from: T2 });
+    expect(result.current.readMarks.byUser.get('new-member')).toBe(T3);
+    expect(result.current.readMarks.startByUser!.get('new-member')).toBe(T2);
+    await participantUpdate({ user_id: 'new-member', last_read_at: T3 });
+    expect(result.current.readMarks.startByUser!.get('new-member')).toBe(T2);
+    await participantUpdate({ user_id: 'new-member', last_read_at: T3, sees_from: null });
+    expect(result.current.readMarks.startByUser!.has('new-member')).toBe(false);
+  });
+
+  it('a failed refetch keeps the starts, and a thread opened again has them at once', async () => {
+    mock.participants = [{ user_id: 'viewer', last_read_at: T2 }, { user_id: 'eli', last_read_at: null, sees_from: T1 }];
+    const first = renderHook(() => useGolfMessages('c1', 'viewer'));
+    await waitFor(() => expect(first.result.current.readMarks.status).toBe('ready'));
+    mock.participantsError = { message: 'boom', code: '500' };
+    await act(async () => {
+      await first.result.current.refetchReadMarks();
+    });
+    expect(first.result.current.readMarks.startByUser!.get('eli')).toBe(T1);
+    first.unmount();
+    const again = renderHook(() => useGolfMessages('c1', 'viewer'));
+    expect(again.result.current.readMarks.startByUser?.get('eli')).toBe(T1);
+  });
+
+  // Last: the browser remembers a missing column, so this one outlives its own test.
+  it('before the held column exists the marks still load, and only the first thread pays for finding out', async () => {
+    mock.startColumn = false;
+    const { result, rerender } = renderHook(({ id }) => useGolfMessages(id, 'viewer'), { initialProps: { id: 'c1' } });
+    await waitFor(() => expect(result.current.readMarks.status).toBe('ready'));
+    expect(result.current.readMarks.byUser.get('ava')).toBe(T1);
+    expect(result.current.readMarks.startByUser!.size).toBe(0);
+    mock.participantColumns = [];
+    rerender({ id: 'c2' });
+    await waitFor(() => expect(result.current.readMarks.status).toBe('ready'));
+    expect(mock.participantColumns.length).toBeGreaterThan(0);
+    expect(mock.participantColumns.some((c) => c.includes('sees_from'))).toBe(false);
   });
 });
 

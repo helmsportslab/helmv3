@@ -5,15 +5,14 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pollReminderLine } from '@/lib/golf/message-polls';
 import { chSpringCurve } from '../../../lib/motion';
-import { HelloCard } from '../HelloCard';
 import { MUTE_CHOICES, MuteMenu, detailsLine, forgetSigned, muteToast, signedOnce, tokenBeat, usePopIn } from '../details-v2';
 import { durationLabel, fileSubline, fileTypeLabel } from '../files';
 import { faceOrder, pollHeadWords, soleLeader } from '../polls';
-import { MS_BEATS } from '../motion/messages-motion';
+import { MS_BEATS, menuOpenCurve } from '../motion/messages-motion';
 import { cssValue } from '@/test/css-value';
 
 /**
- * Package D motion and rules: MOT-DET-2/3, MOT-EMP-2/3, MOT-POLL, with Reduce Motion per id. jsdom has no Web Animations, so
+ * Package D motion and rules: MOT-DET-2/3, MOT-EMP-2, MOT-POLL, with Reduce Motion per id. jsdom has no Web Animations, so
  * `Element.prototype.animate` is a spy and the keyframes, length and easing are asserted.
  */
 const reduce = { current: false };
@@ -35,12 +34,12 @@ afterEach(() => {
 const css = readFileSync(resolve(process.cwd(), 'src/clubhouse/styles/messages-details.css'), 'utf8');
 
 describe('MOT-DET-3: the mute menu and the quick action', () => {
-  it('the menu grows 0.8 > 1 with opacity on the settle spring from its corner (3.12: lift retired); Reduce Motion is a fade', () => {
+  it('the menu opens from .96 with opacity on the curve every Messages menu uses (messages-47), from its corner; Reduce Motion is a fade', () => {
     render(<MuteMenu anchor={{ left: 10, top: 20, above: true }} onPick={vi.fn()} onClose={vi.fn()} />);
     const [frames, opts] = animate.mock.calls[0]!;
-    expect(frames).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
-    expect(opts.duration).toBe(chSpringCurve('settle').ms);
-    expect(opts.easing).toBe(chSpringCurve('settle').linear);
+    expect(frames).toEqual([{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }]);
+    expect(opts.duration).toBe(menuOpenCurve.ms);
+    expect(opts.easing).toBe(menuOpenCurve.easing);
     expect(screen.getByRole('menu').style.transformOrigin).toBe(cssValue('transform-origin', '0 100%'));
     cleanup();
     animate.mockClear();
@@ -92,7 +91,7 @@ describe('MOT-DET-3: the mute menu and the quick action', () => {
   });
 });
 
-describe('MOT-EMP-2 / MOT-EMP-3', () => {
+describe('MOT-EMP-2', () => {
   it('a picked token pops 0.8 > 1 with opacity once; the wait is 520 ms, 200 under Reduce Motion', () => {
     const el = document.createElement('button');
     const { result } = renderHook(() => usePopIn());
@@ -102,18 +101,6 @@ describe('MOT-EMP-2 / MOT-EMP-3', () => {
     expect(animate.mock.calls[0]![0]).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
     expect(tokenBeat(false)).toBe(520);
     expect(tokenBeat(true)).toBe(200);
-  });
-
-  it('a starter fills the field and the composer pill does scale .98 > 1; it never sends', async () => {
-    const pill = document.createElement('div');
-    pill.className = 'ch-ms-comp__field';
-    document.body.append(pill);
-    const onStarter = vi.fn();
-    render(<HelloCard {...{ name: 'Eli', role: 'Junior' }} coach onStarter={onStarter} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Nice round. What clicked?' }));
-    expect(onStarter).toHaveBeenCalledWith('Nice round. What clicked?');
-    expect(animate.mock.calls.some((c) => JSON.stringify(c[0]) === JSON.stringify([{ transform: 'scale(0.98)' }, { transform: 'scale(1)' }]))).toBe(true);
-    pill.remove();
   });
 });
 

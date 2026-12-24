@@ -1,0 +1,3 @@
+# Ask option A: errors and offline
+
+The coach's Ask. An error that ends a turn (lost connection, too many questions, a failed answer) is a card in the conversation: an amber mark, what stopped, what is still true ("Nothing was changed."), and one way forward. A question asked while the device is offline now waits in the thread as the coach's own message with "Sends when you’re online", and goes out by itself, once and in order, when the connection is back and nothing else is being answered (`offline-queue.tsx`, held in memory only). With the flag off a send offline is still refused with the shell's toast. The shell's own offline banner is unchanged; Ask adds no second one.

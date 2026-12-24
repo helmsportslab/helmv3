@@ -1,5 +1,5 @@
 // swiftlint:disable file_length
-// One file on purpose: project.pbxproj is never edited by hand, so the shell bridge cannot gain a file of its own.
+// One file on purpose: project.pbxproj is never edited by hand, so the shell bridge, glass and appearance owners stay here.
 import Capacitor
 import EventKit
 import EventKitUI
@@ -70,6 +70,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HelmHapticsPlugin())
         bridge?.registerPluginInstance(HelmAppearancePlugin())
+        bridge?.registerPluginInstance(HelmOpenRoundPlugin())
         bridge?.registerPluginInstance(HelmLaunchPlugin())
         bridge?.registerPluginInstance(HelmLinksPlugin())
 
@@ -77,6 +78,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
         // iOS navigation stack (Capacitor leaves this WKWebView default off).
         webView?.configuration.userContentController.add(
             HelmNavMessageHandler(owner: self), name: Self.navMessageName)
+        installGlass()
         applySwipeBack()
         installShellBridge()
         applyReduceTransparency()
@@ -90,6 +92,13 @@ class GolfBridgeViewController: CAPBridgeViewController {
         powerStateObserver = NotificationCenter.default.addObserver(
             forName: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main
         ) { [weak self] _ in self?.applyKeepAwake() }
+    }
+
+    /// The handler's presence is the page's `liquidGlassV1` capability, so older systems keep the page's own glass.
+    private func installGlass() {
+        guard #available(iOS 26.0, *), let webView = webView else { return }
+        webView.configuration.userContentController.add(
+            HelmGlassMessageHandler(webView: webView), name: HelmGlassMessageHandler.name)
     }
 
     /// Tells the page now, and installs the value for the next page load (a document-start script).
@@ -363,6 +372,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
         loadingObservation?.invalidate()
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: Self.navMessageName)
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: HelmShellMessageHandler.name)
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "helmGlass")
     }
 }
 
@@ -384,6 +394,124 @@ private final class HelmNavMessageHandler: NSObject, WKScriptMessageHandler {
         if let handles = body["webSwipe"] as? Bool {
             owner?.setWebHandlesSwipe(handles)
         }
+    }
+}
+
+/// Apple's Liquid Glass inside the page (src/lib/native/helm-glass.ts). WebKit backs every scrolling element with a
+/// native UIScrollView; the page puts an empty one under a control's words and names it by its content height. A
+/// UIGlassEffect view goes in that scroll view, so the page's words and keys still draw above the glass. Only public
+/// UIKit is used. If WebKit ever stops doing this the layer is not found, the page is never told `on`, and its own
+/// CSS glass stays.
+@available(iOS 26.0, *)
+private final class HelmGlassMessageHandler: NSObject, WKScriptMessageHandler {
+    static let name = "helmGlass"
+    /// The layer reaches this process a frame or more after the message does.
+    private static let attempts = 40
+    private static let attemptGap: TimeInterval = 0.05
+
+    private struct Slot {
+        let height: CGFloat
+        let size: CGSize
+        let radius: CGFloat
+        let dark: Bool
+    }
+
+    private weak var webView: WKWebView?
+    private var slots: [Int: Slot] = [:]
+    private var panes: [Int: HelmGlassPane] = [:]
+
+    init(webView: WKWebView) {
+        self.webView = webView
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any], let id = body["id"] as? Int
+        else { return }
+        guard body["on"] as? Bool == true, let height = body["h"] as? Double, let radius = body["r"] as? Double,
+            let box = body["box"] as? [Double], box.count == 2
+        else {
+            slots[id] = nil
+            panes.removeValue(forKey: id)?.retire()
+            return
+        }
+        slots[id] = Slot(
+            height: height, size: CGSize(width: box[0], height: box[1]), radius: radius,
+            dark: body["dark"] as? Bool ?? false)
+        place(id, attemptsLeft: Self.attempts)
+    }
+
+    private func place(_ id: Int, attemptsLeft: Int) {
+        guard let slot = slots[id], let webView = webView else { return }
+        guard let host = Self.layer(in: webView.scrollView, height: slot.height) else {
+            guard attemptsLeft > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.attemptGap) { [weak self] in
+                self?.place(id, attemptsLeft: attemptsLeft - 1)
+            }
+            return
+        }
+        let pane = panes[id] ?? HelmGlassPane()
+        panes[id] = pane
+        pane.onShown = { [weak self] shown in self?.tell(id, shown: shown) }
+        // The page says its size: WebKit resizes the layer without telling the views inside it.
+        pane.frame = CGRect(origin: .zero, size: slot.size)
+        pane.apply(radius: slot.radius, dark: slot.dark)
+        host.isScrollEnabled = false
+        host.showsVerticalScrollIndicator = false
+        host.showsHorizontalScrollIndicator = false
+        if pane.superview === host {
+            tell(id, shown: pane.window != nil)
+        } else {
+            host.addSubview(pane)
+        }
+    }
+
+    private func tell(_ id: Int, shown: Bool) {
+        let source = "window.dispatchEvent(new CustomEvent('helm:glass', { detail: { id: \(id), on: \(shown) } }));"
+        webView?.evaluateJavaScript(source, completionHandler: nil)
+        // WebKit rebuilt the layer: find the new one.
+        if !shown, panes[id]?.superview == nil {
+            DispatchQueue.main.async { [weak self] in self?.place(id, attemptsLeft: Self.attempts) }
+        }
+    }
+
+    private static func layer(in view: UIView, height: CGFloat) -> UIScrollView? {
+        for child in view.subviews {
+            if let scroll = child as? UIScrollView, abs(scroll.contentSize.height - height) < 0.5 { return scroll }
+            if let found = layer(in: child, height: height) { return found }
+        }
+        return nil
+    }
+}
+
+/// One pane of Apple's glass. It never takes touches: the page's keys above it do.
+@available(iOS 26.0, *)
+private final class HelmGlassPane: UIView {
+    var onShown: ((Bool) -> Void)?
+    private let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        glass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(glass)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func apply(radius: CGFloat, dark: Bool) {
+        glass.cornerConfiguration = .corners(radius: .fixed(radius))
+        overrideUserInterfaceStyle = dark ? .dark : .light
+    }
+
+    func retire() {
+        onShown = nil
+        removeFromSuperview()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        onShown?(window != nil)
     }
 }
 
@@ -750,5 +878,55 @@ public class HelmLinksPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let url = navigationAction.request.url, url.scheme?.lowercased() == "webcal" else { return nil }
         DispatchQueue.main.async { UIApplication.shared.open(url, options: [:], completionHandler: nil) }
         return true
+    }
+}
+
+/// APP-C04: which round and hole were open, so the bundled offline page (public/offline.html) can say the round is saved
+/// and go back to it. That page loads from the app's own local address and can't read the site's storage; this is the
+/// one place both can reach. Kept in UserDefaults on this phone only: a round id, a course name and a hole number, no
+/// scores. Read as nothing after a day. Web bridge: src/lib/native/open-round.ts.
+@objc(HelmOpenRoundPlugin)
+public class HelmOpenRoundPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HelmOpenRoundPlugin"
+    public let jsName = "HelmOpenRound"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "remember", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise)
+    ]
+
+    private static let key = "HelmOpenRound"
+    private static let keepFor: TimeInterval = 24 * 60 * 60
+
+    @objc func remember(_ call: CAPPluginCall) {
+        guard let hole = call.getInt("hole"), (1...18).contains(hole) else {
+            call.reject("hole must be 1 to 18")
+            return
+        }
+        var round: [String: Any] = ["hole": hole, "savedAt": Date().timeIntervalSince1970]
+        if let course = call.getString("course") { round["course"] = String(course.prefix(120)) }
+        if let roundId = call.getString("roundId") { round["roundId"] = roundId }
+        UserDefaults.standard.set(round, forKey: Self.key)
+        call.resolve()
+    }
+
+    @objc func read(_ call: CAPPluginCall) {
+        guard let round = UserDefaults.standard.dictionary(forKey: Self.key),
+              let hole = round["hole"] as? Int,
+              let savedAt = round["savedAt"] as? Double,
+              Date().timeIntervalSince1970 - savedAt < Self.keepFor else {
+            UserDefaults.standard.removeObject(forKey: Self.key)
+            call.resolve([:])
+            return
+        }
+        var result: [String: Any] = ["hole": hole]
+        if let course = round["course"] as? String { result["course"] = course }
+        if let roundId = round["roundId"] as? String { result["roundId"] = roundId }
+        call.resolve(result)
+    }
+
+    @objc func forget(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: Self.key)
+        call.resolve()
     }
 }

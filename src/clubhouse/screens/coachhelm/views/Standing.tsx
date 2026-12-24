@@ -1,7 +1,7 @@
 'use client';
 
 import { FAILURE_COPY } from '../../../ui/Notices';
-import { ArrowRight, ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ladderHeadlineFor, type ChLadderRow } from '../../../data/coachhelm-ladder-shape';
@@ -147,7 +147,6 @@ function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voic
           <span className="ch-num">
             {r.projection.from} to {r.projection.to}
           </span>
-          , typically in about {r.projection.weeks} {pluralWord(r.projection.weeks, 'week')}
           {r.projection.clamped ? '. The projection is capped, so it is a ceiling, not a forecast' : ''}.
         </p>
       )}
@@ -265,7 +264,7 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
             <span className="ch-hs-ld__n ch-num">
               {r.causes.length} {pluralWord(r.causes.length, 'open read')}
             </span>
-            <Icon icon={open ? ChevronUp : ChevronDown} size={15} />
+            <Icon icon={ChevronDown} size={15} className="ch-chev" />
           </button>
           {/* Opens in place on height and opacity (base, --ch-ease; review 7.6); closed, it is out of the reading order. */}
           <div id={`${id}-b`} className="ch-hs-ld__b" data-open={open ? 'true' : 'false'} aria-hidden={open ? undefined : true} inert={!open}>

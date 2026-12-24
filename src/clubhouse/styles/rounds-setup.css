@@ -339,8 +339,8 @@
   letter-spacing: var(--ch-track-15);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
-  background: var(--ch-ivory-0);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.14);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-rsu-in--big {
   height: 50px;
@@ -350,9 +350,7 @@
 /* :focus, not :focus-visible: WebKit never matches :focus-visible on a date field (as .ch-input in controls.css). */
 .ch-rsu-in:focus {
   outline: none;
-  box-shadow:
-    0 0 0 1px var(--ch-border-focus),
-    0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-rsu-in[aria-invalid='true'] {
   box-shadow: 0 0 0 1.5px var(--ch-danger-600);
@@ -526,13 +524,11 @@
   text-align: right;
   font: 500 14px/34px var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
-  background: var(--ch-ivory-0);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.12);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-rsu-yds input:focus-visible {
-  box-shadow:
-    0 0 0 1px var(--ch-border-focus),
-    0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-rsu-yds input[aria-invalid='true'] {
   box-shadow: 0 0 0 1.5px var(--ch-danger-600);
@@ -640,13 +636,11 @@
   padding: 0 12px;
   border-radius: var(--ch-radius-md);
   color: var(--ch-text-tertiary);
-  background: var(--ch-ivory-0);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.14);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-rsu-search:focus-within {
-  box-shadow:
-    0 0 0 1px var(--ch-border-focus),
-    0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-rsu-search input {
   all: unset;
@@ -1369,21 +1363,6 @@ html[data-fw-theme='dark'] .ch-rsu-qsel {
 html[data-fw-theme='dark'] .ch-rsu-qual__ic {
   box-shadow: 0 0 0 1px rgb(107 187 140 / 0.2);
 }
-html[data-fw-theme='dark'] .ch-rsu-in,
-html[data-fw-theme='dark'] .ch-rsu-search,
-html[data-fw-theme='dark'] .ch-rsu-yds input {
-  background: var(--ch-bg-inset);
-  box-shadow: 0 0 0 1px var(--ch-border-control);
-}
-/* The resting rule above outranks the light focus rings, so the ring is restated at its weight (CONS-36); an invalid
-   field's red ring still wins, as in light. */
-html[data-fw-theme='dark'] .ch-rsu-in:focus,
-html[data-fw-theme='dark'] .ch-rsu-search:focus-within,
-html[data-fw-theme='dark'] .ch-rsu-yds input:focus-visible {
-  box-shadow:
-    0 0 0 1px var(--ch-border-focus),
-    0 0 0 4px var(--ch-focus-halo);
-}
 html[data-fw-theme='dark'] .ch-rsu-in[aria-invalid='true'],
 html[data-fw-theme='dark'] .ch-rsu-yds input[aria-invalid='true'] {
   box-shadow: 0 0 0 1.5px var(--ch-danger-600);
@@ -1403,6 +1382,7 @@ html[data-fw-theme='dark'] .ch-rsu-hole {
 html[data-fw-theme='dark'] .ch-rsu-dock {
   background: rgb(27 32 28 / 0.97);
   box-shadow:
+    var(--ch-glass-specular),
     var(--ch-elevation-overlay);
 }
 html[data-fw-theme='dark'] .ch-rsu-tee__bar {
@@ -2042,8 +2022,10 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 
 /* ---- The dock ---- */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  /* The desk's frosted dock catches the glass's specular top edge first (owner 2026-12-16; --ch-glass-specular). */
   .ch-rsu-dock {
     box-shadow:
+      var(--ch-glass-specular),
       0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong),
       var(--ch-elevation-raised);
   }

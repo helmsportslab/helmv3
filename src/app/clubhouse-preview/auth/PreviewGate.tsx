@@ -9,10 +9,11 @@ import { DemoEntry } from '@/clubhouse/screens/auth/DemoEntry';
 import { StaffInvite } from '@/clubhouse/screens/auth/StaffInvite';
 import { JoinCode } from '@/clubhouse/screens/auth/JoinCode';
 import { JoinInvalid, JoinTeam, type JoinStage } from '@/clubhouse/screens/auth/JoinTeam';
+import { ConfirmEmail, type ConfirmEmailStage } from '@/clubhouse/screens/auth/ConfirmEmail';
 import { ResetPassword, type ResetPreview, type ResetStage } from '@/clubhouse/screens/auth/ResetPassword';
 import { FixedClock } from '@/clubhouse/screens/auth/use-hour';
 
-export type GateScreen = 'reset' | 'join' | 'joinconfirm' | 'staff' | 'pending' | 'demo';
+export type GateScreen = 'reset' | 'confirmemail' | 'join' | 'joinconfirm' | 'staff' | 'pending' | 'demo';
 
 const RESET_STAGES: readonly ResetStage[] = ['checking', 'form', 'expired', 'sent', 'saved'];
 
@@ -38,6 +39,10 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
       : undefined;
     body = <ResetPassword writes={writes} initial={initial} navigate={() => router.push('/clubhouse-preview/auth?screen=reset&state=live')} />;
   }
+  if (screen === 'confirmemail') {
+    const stage: ConfirmEmailStage = state === 'checking' || state === 'other' || state === 'expired' ? state : 'done';
+    body = <ConfirmEmail key={stage} initial={{ stage, here: sim === 'here' }} navigate={() => router.push('/clubhouse-preview/auth?screen=signin')} />;
+  }
   if (screen === 'join') {
     const code = state === 'partial' ? 'K7PQ' : state === 'full' ? 'K7PQX4MN' : state === 'long' ? 'K7PQX4MN9' : state === 'problem' ? 'K7' : '';
     body = <JoinCode key={state ?? ''} initialCode={code} initialProblem={state === 'problem' || state === 'empty-problem'} navigate={() => router.push('/clubhouse-preview/auth?screen=joinconfirm')} />;
@@ -49,10 +54,10 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
       body = (
         <JoinTeam
           key={`${state}-${sim}`}
-          data={state === 'long' ? PREVIEW_JOIN_LONG : PREVIEW_JOIN}
+          data={state === 'long' ? PREVIEW_JOIN_LONG : state === 'another' ? { ...PREVIEW_JOIN, currentTeam: 'Duke Women’s Golf' } : PREVIEW_JOIN}
           playerId="player-1"
           writes={previewGateWrites(sim)}
-          initial={{ stage, failure: state === 'another' ? 'You are already on Duke Women’s Golf. Golf players can only be on one team at a time.' : state === 'refused' ? 'Failed to join team. Please try again.' : undefined }}
+          initial={{ stage, failure: state === 'refused' ? 'Failed to join team. Please try again.' : undefined }}
           navigate={() => router.push('/clubhouse-preview/auth?screen=join')}
         />
       );
@@ -81,12 +86,12 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
     body = <CoachPending key={state ?? ''} programName={state === 'noname' ? null : 'Pine Needles University'} refresh={() => {}} signOut={state === 'signoutfail' ? () => Promise.reject(new Error('x')) : async () => {}} initial={{ checked: state === 'checked' || state === 'signoutfail', signOutFailed: state === 'signoutfail' }} />;
   }
   if (screen === 'demo') {
-    const stage = state === 'signedin' ? 'signedin' : state === 'checking' ? 'checking' : state === 'live' ? undefined : 'form';
+    const stage = state === 'signedin' ? 'signedin' : state === 'indemo' ? 'indemo' : state === 'checking' ? 'checking' : state === 'live' ? undefined : state === 'guest' ? 'guest' : 'form';
     body = (
       <DemoEntry
         key={state ?? ''}
-        writes={{ enter: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'refused' ? { success: false as const, error: 'Too many demo requests from this network. Please try again in a few minutes.' } : { success: false as const, error: 'The preview does not open the demo.' }), 700)), signedIn: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'signedin'), 600)) }}
-        initial={{ stage, email: state === 'invite' ? 'coach@university.edu' : undefined, expired: state === 'expired', problem: state === 'problem' ? 'name' : undefined, error: state === 'refused' ? 'Too many demo requests from this network. Please try again in a few minutes.' : undefined, coachhelm: state === 'coachhelm' }}
+        writes={{ enter: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'refused' ? { success: false as const, error: 'Too many demo requests from this network. Please try again in a few minutes.' } : { success: false as const, error: 'The preview does not open the demo.' }), 700)), guest: async () => null, signedIn: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'signedin' ? 'own' : null), 600)) }}
+        initial={{ stage, guest: state === 'guest' ? { id: 'preview', name: 'Coach Rivera', school: 'State University' } : undefined, email: state === 'invite' ? 'coach@university.edu' : undefined, expired: state === 'expired', problem: state === 'problem' ? 'name' : undefined, error: state === 'refused' ? 'Too many demo requests from this network. Please try again in a few minutes.' : undefined, coachhelm: state === 'coachhelm' }}
         navigate={() => router.push('/clubhouse-preview/auth?screen=demo')}
       />
     );

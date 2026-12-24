@@ -37,7 +37,7 @@ afterEach(() => {
   hapticSpy.mockReset();
 });
 
-const PLAYER = { id: 'p-theo', name: 'Theo Marchetti', sub: 'Senior', lastRound: { score: 70, toPar: -2, label: 'Oakmont CC · Sun 12 Oct' }, avg: 70.9, trend: [72, 71, 70], reason: 'No round in 9 days' };
+const PLAYER = { id: 'p-theo', name: 'Theo Marchetti', sub: 'Senior', lastRound: { score: 70, toPar: -2, label: 'Oakmont CC · Sun, Oct 12' }, avg: 70.9, trend: [72, 71, 70], reason: 'No round in 9 days' };
 
 function Harness({ onRow = () => {} }: { onRow?: () => void }) {
   return (
@@ -99,6 +99,21 @@ describe('press-and-hold peek (P003-C1 primitive)', () => {
     expect(onRow).toHaveBeenCalledTimes(1);
   });
 
+  it('the card grows out of the row that was held, not out of its own middle (ALL-C17)', () => {
+    const size = (name: 'offsetWidth' | 'offsetHeight' | 'offsetLeft', v: number) => vi.spyOn(HTMLElement.prototype, name, 'get').mockReturnValue(v);
+    const spies = [size('offsetWidth', 360), size('offsetHeight', 300), size('offsetLeft', 16)];
+    render(<Harness />);
+    const target = row().closest<HTMLElement>('.ch-peek-target')!;
+    for (const el of [target, ...target.children]) el.getBoundingClientRect = () => new DOMRect(16, 200, 360, 60);
+    fireEvent.pointerDown(row(), { pointerType: 'touch', isPrimary: true, clientX: 40, clientY: 210 });
+    act(() => vi.advanceTimersByTime(PEEK_HOLD_MS + 10));
+    const panel = document.querySelector<HTMLElement>('.ch-peek__panel')!;
+    // The row's centre is (196, 230); the card stands at (16, 200).
+    expect(panel.style.top).toBe('200px');
+    expect(panel.style.transformOrigin).toBe('180px 30px');
+    for (const s of spies) s.mockRestore();
+  });
+
   it('CH-1830: a drag past the slop or an early lift is a scroll or a tap, not a hold', () => {
     render(<Harness />);
     fireEvent.pointerDown(row(), { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 });
@@ -145,7 +160,7 @@ describe('the player peek card (CH-1832)', () => {
   it('shows the reason, the last round and the average, and its actions only prefill or open pages', () => {
     render(<PlayerPeekCard p={PLAYER} />);
     expect(screen.getByText('No round in 9 days')).toBeTruthy();
-    expect(screen.getByText('Oakmont CC · Sun 12 Oct')).toBeTruthy();
+    expect(screen.getByText('Oakmont CC · Sun, Oct 12')).toBeTruthy();
     expect(screen.getByText('70.9')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Last 3 scores, coming down' })).toBeTruthy();
     expect(playerPeekActions(PLAYER).map((a) => a.href)).toEqual([

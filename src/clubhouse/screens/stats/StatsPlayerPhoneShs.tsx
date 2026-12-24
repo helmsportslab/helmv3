@@ -1,6 +1,7 @@
 'use client';
 
 import { DigitRoll } from '../../ui/DigitRoll';
+import { HeroCount } from '../../ui/HeroCount';
 import { roundSplit } from '../../lib/shares';
 import { Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -61,6 +62,10 @@ import {
   sgReady,
   sgTone,
   strongestAndLeak,
+  alsoChanged,
+  changeSentence,
+  halvesSentence,
+  measureName,
   windowLabel,
   windowShort,
 } from './shs-figures';
@@ -506,7 +511,7 @@ function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => vo
     >
       <div className="ch-shs-figs">
         <div className="ch-shs-figline">
-          <span className="ch-shs-fig">{round ? round.score : formatFixed(data.win.avg)}</span>
+          <span className="ch-shs-fig">{round ? round.score : <HeroCount value={formatFixed(data.win.avg)} screen="stats-player" />}</span>
           <span className="ch-shs-fig-sub">
             {round ? (
               <>
@@ -549,30 +554,6 @@ function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => vo
 }
 
 /** The sentence (the honest insight, past its error only) and the two bars. Under four rounds it says when it will have something. */
-const measureName = (subject: string) => (subject === 'Scoring avg' ? 'Scoring average' : subject);
-
-/** One change as words: "Putts per round are down 0.8". */
-function changePart(l: { subject: string; figure: string }, lead: boolean): string {
-  const said = measureName(l.subject);
-  const subject = lead ? said : said.charAt(0).toLowerCase() + said.slice(1);
-  const down = /^[−-]/.test(l.figure);
-  return `${subject} ${/^(Greens|Fairways|Putts)/.test(said) ? 'are' : 'is'} ${down ? 'down' : 'up'} ${l.figure.replace(/^[−+-]/, '')}`;
-}
-
-/** The card's headline is one measure, the one its bars draw: "Putts per round are down 0.8, against the previous 10." */
-function changeSentence(lines: ReadonlyArray<{ subject: string; figure: string; words: string }>): string {
-  const lead = lines[0];
-  if (!lead) return '';
-  const against = /than (.*)$/.exec(lead.words)?.[1];
-  return `${changePart(lead, true)}${against ? `, against ${against}` : ''}.`;
-}
-
-/** What else moved past its error, said after the bars so it is never read as their subject. */
-function alsoChanged(lines: ReadonlyArray<{ subject: string; figure: string; words: string }>): string | null {
-  const rest = lines.slice(1);
-  return rest.length ? `Also: ${rest.map((l) => changePart(l, false)).join('; ')}.` : null;
-}
-
 function WhatChanged({ data }: { data: ChPlayerProfile }) {
   const scores = trendRounds(data.rounds, 'score').filter((r) => r.value != null);
   const insightFirst = hasPrevious(data) ? playerInsight(data) : null;
@@ -592,16 +573,13 @@ function WhatChanged({ data }: { data: ChPlayerProfile }) {
         <p className="ch-shs-hl">Nothing has moved past its usual round-to-round spread {insight.against}.</p>
       ) : (
         <p className="ch-shs-hl">
-          {plural(scores.length, 'round')}, averaging {formatFixed(data.win.avg)}. {bars.length === 2 ? `${data.viewer === 'coach' ? `${data.firstName}’s` : 'Your'} ${bars[0]!.label.toLowerCase()} average ${formatFixed(Math.abs(bars[0]!.value - bars[1]!.value))} ${bars[0]!.value < bars[1]!.value ? 'lower' : 'higher'} than the ${bars[1]!.label.toLowerCase()} of this window.` : ''}
+          {plural(scores.length, 'round')}, averaging {formatFixed(data.win.avg)}. {halvesSentence(data)}
         </p>
       )}
       {bars.length > 0 && (
         <div className="ch-shs-cmp" aria-hidden="true" data-ch-stats-changed={bars[0]!.measure}>
-          {/* The bars are one measure and say which; a figure that is not a rate is two dots, and says which way is better (CH-04). */}
-          <div className="ch-shs-cmp-h">
-            {measureName(bars[0]!.measure)}
-            {bars[0]!.width == null && ' · better to the right'}
-          </div>
+          {/* The bars are one measure and say which; a figure that is not a rate is two dots on a scale with its two ends named (CH-04). */}
+          <div className="ch-shs-cmp-h">{measureName(bars[0]!.measure)}</div>
           {bars.map((b) => (
             <div className="ch-shs-cmp-row" key={b.label}>
               <span className="k ch-num">{b.label}</span>
@@ -611,6 +589,12 @@ function WhatChanged({ data }: { data: ChPlayerProfile }) {
               <span className="v">{formatFixed(b.value)}{b.unit}</span>
             </div>
           ))}
+          {bars[0]!.width == null && (
+            <div className="ch-shs-cmp-ends">
+              <span>Worse</span>
+              <span>Better</span>
+            </div>
+          )}
         </div>
       )}
       {insight?.state === 'changes' && alsoChanged(insight.lines) && <p className="ch-shs-also">{alsoChanged(insight.lines)}</p>}
@@ -662,7 +646,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
         <div>
           <span className={`ch-shs-bigv${tone === 'flat' ? '' : ` ch-shs-${tone}`}${ready ? '' : ' ch-shs-none'}`}>
             {/* W12: a player's SG total, a named hero figure, rolls its changed digits on a new window (ui/DigitRoll); another player is a new figure, keyed so it shows still. */}
-            {ready ? <DigitRoll key={data.id} value={formatSigned(data.win.sgPerRound)} /> : <NoData />}
+            {ready ? <DigitRoll key={data.id} value={formatSigned(data.win.sgPerRound)} countIn="stats-player" /> : <NoData />}
             {est && <small>est.</small>}
           </span>
           {/* The card's one caption also says why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
@@ -677,7 +661,8 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
       <MiniDiverging rows={rows} ready={ready} />
       {ready && earlyLegsNote(rows) && <p className="ch-shs-mini-cap">{earlyLegsNote(rows)}</p>}
       {ready && said && (
-        <p className="ch-shs-sumfoot">
+        <p className="ch-shs-sumfoot" data-ch-sg-said={said.early ? 'early' : 'steady'}>
+          {said.early && `Early read from ${plural(Math.round(data.win.sgRounds), 'round')}. `}
           Strongest: <b>{said.strongest}</b>.{said.leak && (
             <>
               {' '}
@@ -965,7 +950,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
     const reading = scoreTrendReading(data);
     before = x.series.score.length > 0 && (
       <ShsCard title="Score by round" meta={par == null ? undefined : 'Par dashed'}>
-        <Ribbon points={x.series.score} lowerIsBetter reference={par == null ? null : { value: par, label: 'Par' }} />
+        <Ribbon firstView="stats-player-scoring" points={x.series.score} lowerIsBetter reference={par == null ? null : { value: par, label: 'Par' }} />
         {reading && <p className="ch-shs-mini-cap">{reading}</p>}
       </ShsCard>
     );
@@ -1184,7 +1169,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
       </ShsCard>
       {sgRounds.some((r) => r.value != null) && (
         <ShsCard title="Strokes gained by round" meta="Per 18 holes">
-          <RoundTrend rounds={sgRounds} kind="sg" tour={data.tour} openHref={(rid) => rebuiltHref(`/golf/dashboard/rounds/${rid}`, role)} label={`Strokes gained in each round of the window, against ${baseline.noun}.`} />
+          <RoundTrend firstView="stats-player-sg" rounds={sgRounds} kind="sg" tour={data.tour} openHref={(rid) => rebuiltHref(`/golf/dashboard/rounds/${rid}`, role)} label={`Strokes gained in each round of the window, against ${baseline.noun}.`} />
         </ShsCard>
       )}
       {how}

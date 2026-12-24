@@ -57,9 +57,14 @@
   --ch-type-au-lockup-say: 600 min(calc(40 * var(--ch-type-k)), 46px)/1.02 var(--ch-font-sans);
   --ch-au-sheet-depth: 0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5);
   --ch-au-sheet-foot: 0 45vh 0 0 var(--ch-bg-page);
+  /* Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?"): the Liquid Glass material (--ch-lg-*) with a
+     body under it, since a whole form is read through this pane. It holds more ivory over the night course, where clear
+     light glass went a flat grey. */
+  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 52%, transparent);
+  --ch-au-pane-night: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 80%, transparent);
+  --ch-au-pane-lift: 0 0 0 0.5px rgb(16 36 24 / 0.3), 0 24px 60px -20px rgb(0 0 0 / 0.5);
   --ch-au-fields-ring: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
   --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
-  --ch-au-autofill: 0 0 0 100px var(--ch-bg-surface) inset;
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
   --ch-au-t-cam: 5200ms;
   --ch-au-t-phone-cam: 2600ms;
@@ -90,8 +95,9 @@
   --ch-au-pw: clamp(400px, 40vw, 540px);
 }
 
-/* Reduced motion (the OS setting, or Settings > Preferences > Animations off): every transition is 1ms, the loops are paused
-   in the scene's own code, the camera stops short, and the hand-off is a fade. */
+/* Reduced motion (the OS setting, or Settings > Preferences > Animations off): every movement is 1ms, the loops are paused
+   in the scene's own code, the camera stops short, and the hand-off is a fade. Under the OS setting what comes and goes
+   still fades, over the app's 180ms: base.css sets it for transitions, auth.css and onboard.css for what animates in. */
 @media (prefers-reduced-motion: reduce) {
   [data-ui='clubhouse'] {
     --ch-au-t-photo: 1ms;
@@ -158,4 +164,21 @@
 /* Sign in's invalid row on the phone (auth.css): its red ring, on the invalid input itself. */
 [data-ui='clubhouse'] [data-invalid='true'] {
   --ch-au-input-invalid: inset 0 0 0 2px var(--ch-danger-600);
+}
+
+/* Sign in's glass in the dark, and solid where glass is not wanted (the rim, light and filter go with --ch-lg-*). */
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 76%, transparent);
+  --ch-au-pane-night: var(--ch-au-pane);
+  --ch-au-pane-lift: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -20px rgb(0 0 0 / 0.6);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(html, html[data-fw-theme='dark']) [data-ui='clubhouse'] {
+    --ch-au-pane: var(--ch-bg-page);
+    --ch-au-pane-night: var(--ch-bg-page);
+  }
+}
+:is(html[data-reduce-transparency], html[data-reduce-transparency][data-fw-theme='dark']) [data-ui='clubhouse'] {
+  --ch-au-pane: var(--ch-bg-page);
+  --ch-au-pane-night: var(--ch-bg-page);
 }

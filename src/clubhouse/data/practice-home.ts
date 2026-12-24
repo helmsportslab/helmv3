@@ -1,3 +1,4 @@
+import { planWindow, readPlanWindows, type PlanWindows } from '@/lib/golf/practice-plan-time';
 import { formatFixed } from '../lib/format';
 import 'server-only';
 import { TERMS } from '../lib/glossary';
@@ -5,9 +6,10 @@ import { createClient } from '@/lib/supabase/server';
 import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { getTeamStrokesGained } from '@/lib/coachhelm/v3/chat/practice-reads';
 import { loadTeamStrokesGained } from './team-sg';
-import { keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, validatePlan, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { activeMemberIds } from '@/lib/golf/practice-roster';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow, type TeamDrillRow } from '@/lib/golf/practice-db';
+import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { readPlayerLive } from '@/lib/golf/practice-player-read';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { profilesById, readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
@@ -16,12 +18,13 @@ import { chLogServer } from '../lib/track-server';
 import { editedAfterPublish, loadPlayerPractice } from './practice-plan';
 import { loadRowFollow } from './practice-home-follow';
 import { loadTeamZone } from './season';
+import { HOME_TRIP_COLUMNS, tripBack, tripTitle, type ChHomeTripRow } from './home-trips';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { blockDaySegs, fmtMinutes, keyOfDrill } from '../screens/practice/builder/builder-model';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { clockAt, clockBare, clockRange } from './practice-home-time';
-import type { ChBankDrill, ChBuilderData, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
+import { clockAt, clockBare, dayAt, dayShort, dayWords, eventDay, practiceOver, span, windowBeside, ymd } from './practice-home-time';
+import type { ChBankDrill, ChBuilderData, ChPlayerComingRow, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 interface EventRow {
@@ -53,34 +56,22 @@ const chunks = <T,>(list: T[], size = IN_CHUNK): T[][] => Array.from({ length: M
 const planHref = (p: Pick<PlanRow, 'id' | 'status'>, ended: boolean) => (p.status === 'draft' && !ended ? `${HREF}${p.id}/edit` : `${HREF}${p.id}`);
 const hhmm = clockBare;
 const clock = clockAt;
-const dayShort = (d: Date, zone: string) => formatWith(d, { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone });
 const dayLong = (d: Date, zone: string) => formatWith(d, { weekday: 'long', month: 'short', day: 'numeric', timeZone: zone });
 /** The team-zone date as yyyy-mm-dd. */
 const dayKey = (d: Date, zone: string) => isoDay(d, zone);
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/**
- * The team-zone date a practice is on. An all-day practice is stored as a UTC-midnight date (or the team's own day edges), so it is
- * read by `eventDaySpan`, the calendar's helper, and never zoned: zoned, a Friday all-day practice sat on Thursday west of UTC (DF-C-09).
- */
-const eventDay = (e: EventRow, zone: string): string => {
-  if (!e.all_day) return dayKey(new Date(e.start_time), zone);
-  const days = eventDaySpan({ start_time: e.start_time, end_time: e.end_time, all_day: true }, zone);
-  return days ? ymd(days.first) : e.start_time.slice(0, 10);
-};
-/** Noon UTC on a practice's date: a stable instant for printing that date in any zone's words. */
-const dayAt = (e: EventRow, zone: string) => new Date(`${eventDay(e, zone)}T12:00:00Z`);
-/** The date in words: a timed practice in the team's zone, an all-day one as the date it was written for. */
-const dayWords = (e: EventRow, zone: string, words: (d: Date, zone: string) => string) => (e.all_day ? words(dayAt(e, zone), 'UTC') : words(new Date(e.start_time), zone));
-/** Whether a practice is over. An all-day practice runs to the end of its last day on the team's calendar. */
-const isOver = (e: EventRow, now: Date, zone: string): boolean => {
-  if (!e.all_day) return (e.end_time ? new Date(e.end_time) : new Date(e.start_time)) < now;
+/** Whether a practice is over. An all-day practice runs to the end of its last day on the team's calendar; one with no end time, by its plan (`practiceOver`). */
+const isOver = (e: EventRow, now: Date, zone: string, plan: PlanBodyV2 | null = null): boolean => {
+  if (!e.all_day) return practiceOver(new Date(e.start_time), e.end_time ? new Date(e.end_time) : null, plan ? bodyMinutes(plan) : null, now, zone);
   const days = eventDaySpan({ start_time: e.start_time, end_time: e.end_time, all_day: true }, zone);
   return (days ? ymd(days.last) : e.start_time.slice(0, 10)) < dayKey(now, zone);
 };
 /** Its minutes, for a week's hours: a timed practice's own length; an all-day practice has none to count (DF-C-09: it added 24 hours). */
 const minutesOf = (e: EventRow): number | null => (!e.all_day && e.end_time ? Math.round((Date.parse(e.end_time) - Date.parse(e.start_time)) / 60_000) : null);
-/** "3:00 to 5:00 PM", "11:00 AM to 1:00 PM" (practice-home-time.ts), or "All day". */
-const span = (e: EventRow, zone: string) => (e.all_day ? 'All day' : clockRange(new Date(e.start_time), e.end_time ? new Date(e.end_time) : null, zone));
+/** A practice at its plan's time, with `onCalendar` when the calendar says another. */
+function placed(event: EventRow, windows: PlanWindows, zone: string): { event: EventRow; onCalendar?: string } {
+  const w = planWindow(event, windows.byEvent.get(event.id));
+  return w.differs ? { event: w.plan, onCalendar: windowBeside(event, w.plan, zone) } : { event: w.plan };
+}
 
 /** The first two blocks in words, each at its time. An all-day practice has no start to time them from, so they are named only. */
 function blockLine(body: PlanBodyV2 | null, start: Date, zone: string, allDay = false): string {
@@ -93,6 +84,9 @@ function blockLine(body: PlanBodyV2 | null, start: Date, zone: string, allDay = 
   }
   return out.join(' · ');
 }
+
+/** A plan's length: its main layout's blocks, end to end. */
+const bodyMinutes = (body: PlanBodyV2): number => body.variants.main.blocks.reduce((n, b) => n + b.len, 0);
 
 function scheduleRows(body: PlanBodyV2, start: Date, zone: string): ChPracticeUpNext['rows'] {
   let at = start.getTime();
@@ -118,7 +112,7 @@ function stateOf(p: PlanRow | undefined, ended: boolean): ChPracticeState {
   if (!p) return 'No plan';
   if (p.status === 'draft') return 'Draft';
   if (ended) return 'Done';
-  return editedAfterPublish(p) ? 'Updated' : 'Published';
+  return editedAfterPublish(p) ? 'Edits not published' : 'Published';
 }
 
 /** Monday to Sunday of the team-zone week holding `now`. */
@@ -133,9 +127,12 @@ function weekDays(now: Date, zone: string): Array<{ key: string; at: Date }> {
   });
 }
 
-function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null }>(items: T[], now: Date, zone: string): ChPracticeTile[] {
+/** `says`: what a player's tile carries for Home beside its time (its plan or none, its title and place). */
+function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null; says?: { hasPlan: boolean; title: string; place: string } }>(items: T[], now: Date, zone: string, trips: ChHomeTripRow[] = []): ChPracticeTile[] {
   const today = dayKey(now, zone);
+  const awayOn = (key: string) => trips.find((t) => t.departure_date && t.departure_date <= key && key <= (tripBack(t) ?? ''));
   return weekDays(now, zone).map(({ key, at }) => ({
+    ...(awayOn(key) ? { away: tripTitle(awayOn(key)!) } : {}),
     key,
     day: formatWith(at, { weekday: 'short', timeZone: 'UTC' }),
     date: formatWith(at, { day: 'numeric', timeZone: 'UTC' }),
@@ -143,8 +140,19 @@ function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: st
     items: items
       .filter((x) => eventDay(x.event, zone) === key)
       .sort((a, b) => a.event.start_time.localeCompare(b.event.start_time))
-      .map((x) => ({ time: x.event.all_day ? 'All day' : clock(new Date(x.event.start_time), zone), state: x.state, href: x.href, eventId: x.eventId })),
+      .map((x) => ({ time: x.event.all_day ? 'All day' : clock(new Date(x.event.start_time), zone), state: x.state, href: x.href, eventId: x.eventId, ...x.says })),
   }));
+}
+
+/** The first day a week holding `now` can start on, whatever the team's zone: trips are read from here before the zone is known. */
+const tripsFrom = (now: Date): string => new Date(now.getTime() - 8 * DAY).toISOString().slice(0, 10);
+
+/** The team's trips not over before this week (EAR-C51), as Home and Team Hub read them: a test trip is never shown. A read that failed is logged and the week draws without them. */
+async function weekTrips(sb: Sb, teamId: string, now: Date): Promise<ChHomeTripRow[]> {
+  const from = tripsFrom(now);
+  const { data, error } = await sb.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', teamId).eq('is_test', false).or(`return_date.gte.${from},and(return_date.is.null,departure_date.gte.${from})`).order('departure_date', { ascending: true }).limit(20);
+  if (error) chLogServer('practice.home', 'trips', error, 'practice_plans');
+  return (data ?? []) as ChHomeTripRow[];
 }
 
 /** The team's name and its clock: the settings zone every Clubhouse loader reads (`loadTeamZone`; DF-C-07, never `golf_teams.timezone`). */
@@ -194,7 +202,8 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const teamRead = started(teamBasics(sb, teamId));
   // New plan offers CoachHelm only when CoachHelm is on for this coach and team, as the builder's helper does (never rejects).
   const helperRead = started(helperGate(sb, teamId));
-  const plansRead = started(db.from('golf_practice_plans').select('id, title, status, event_id, version, published_version, edited_after_publish, updated_at, body, step, team_id', { count: 'exact' }).eq('team_id', teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(HOME_PLAN_CAP));
+  const tripsRead = started(weekTrips(sb, teamId, now));
+  const plansRead = started(db.from('golf_practice_plans').select('id, title, status, event_id, version, published_version, edited_after_publish, updated_at, body, step, team_id, active_variant', { count: 'exact' }).eq('team_id', teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(HOME_PLAN_CAP));
   const windowRead = started(
     Promise.all([
       sb.from('golf_events').select(EVENT_COLUMNS).eq('team_id', teamId).eq('event_type', 'practice').is('cancelled_at', null).gte('start_time', new Date(now.getTime() - 8 * DAY).toISOString()).lte('start_time', new Date(now.getTime() + 21 * DAY).toISOString()).order('start_time').limit(120),
@@ -231,15 +240,38 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     }
     for (const e of older.flatMap((r) => r.data ?? [])) (isCancelled(e) ? calledOff : known).set(e.id, e);
   }
+  // O-2, PRAC-C9: a plan with its own time shows it on its row, in Up next and on the week strip, with the calendar's beside it where
+  // they differ. A practice with no plan has only the calendar's. A failed read shows the calendar's time and is reported.
+  const ownTimes = await readPlanWindows(sb, plans.flatMap((p) => (p.event_id ? [p.event_id] : [])));
+  if (ownTimes.error) chLogServer('practice.home', 'plan times', ownTimes.error, 'practice_plans');
+  // PRAC-C8: a published plan with edits is drawn as players have it, its live version. The plan's own body is then the edits,
+  // which only the coach has. With nothing edited the two are the same, so no version is read.
+  const live = await readLiveBodies(sb, plans.filter(editedAfterPublish));
+  /** The coach's own copy, in the layout that is on: a rain day is drawn and timed from the rain plan (PRAC-C12). */
+  const draftOf = (p: PlanRow): PlanBodyV2 | null => {
+    const draft = parsePlanBody(p.body);
+    return draft && activeBody(draft, p.active_variant);
+  };
+  /** What the page draws for a plan: its body and title, or `unread` when the live version of an edited plan didn't read. */
+  const shownOf = (p: PlanRow): { title: string; body: PlanBodyV2 | null; unread: boolean } => {
+    if (!editedAfterPublish(p)) return { title: p.title ?? '', body: draftOf(p), unread: false };
+    const v = live.get(p.id);
+    return v ? { ...v, unread: !v.body } : { title: p.title ?? '', body: null, unread: true };
+  };
+  /** The plan a practice runs to when the calendar has no end: what players have, or the coach's own copy when that didn't read. */
+  const runsTo = (p: PlanRow | undefined): PlanBodyV2 | null => (p ? (shownOf(p).body ?? draftOf(p)) : null);
   type Row = ChPracticeRow & { at: string; ended: boolean; weekday: number; minutes: number; plainTitle: string };
-  const rowOf = (p: PlanRow, e: EventRow): Row => {
+  const rowOf = (p: PlanRow, event: EventRow): Row => {
+    const { event: e, onCalendar } = placed(event, ownTimes, zone);
     const start = new Date(e.start_time);
-    const ended = isOver(e, now, zone);
-    const body = parsePlanBody(p.body);
+    const ended = isOver(e, now, zone, runsTo(p));
+    const body = draftOf(p);
     const state = stateOf(p, ended);
     const weekday = new Date(`${eventDay(e, zone)}T12:00:00Z`).getUTCDay();
-    const minutes = body ? body.variants.main.blocks.reduce((n, b) => n + b.len, 0) : 0;
-    return { id: p.id, day: dayWords(e, zone, dayShort), title: p.title || e.title, time: span(e, zone), line: blockLine(body, start, zone, !!e.all_day), state, href: planHref(p, ended), edits: !ended && editedAfterPublish(p), at: e.start_time, ended, weekday, minutes, plainTitle: p.title || e.title };
+    // A copy is made from the plan's own body, so its length is that body's.
+    const minutes = body ? bodyMinutes(body) : 0;
+    const shown = shownOf(p);
+    return { id: p.id, day: dayWords(e, zone, dayShort), title: shown.title || e.title, time: span(e, zone), line: blockLine(shown.body, start, zone, !!e.all_day), state, href: planHref(p, ended), at: e.start_time, ended, weekday, minutes, plainTitle: p.title || e.title, ...(onCalendar ? { onCalendar } : {}) };
   };
   const rows = plans.flatMap((p): Row[] => {
     const e = p.event_id ? known.get(p.event_id) : undefined;
@@ -253,59 +285,108 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const soonest = (a: { at: string }, b: { at: string }) => a.at.localeCompare(b.at);
   const drafts = rows.filter((r) => r.state === 'Draft' && !r.ended).sort(soonest).map(bare);
   const published = rows.filter((r) => r.state !== 'Draft' && !r.ended).sort(soonest).map(bare);
+  // PRAC-C10: a called-off practice's plan stays in sight, said as cancelled, until two weeks after its day; its copy stays longer.
+  const calledOffRows = offRows
+    .filter((r) => Date.parse(r.at) >= now.getTime() - CALLED_OFF_DAYS * DAY)
+    .sort(soonest)
+    .map((r): ChPracticeRow => ({ ...bare(r), state: 'Cancelled', href: `${HREF}${r.id}` }));
   const past = rows.filter((r) => r.ended).sort((a, b) => b.at.localeCompare(a.at)).map(bare);
   // PRAC-8: the rows' follow-up line, batched for the team. Started now, read before the page returns; it never fails Home.
   const planById = new Map(plans.map((p) => [p.id, p]));
-  const followRead = started(loadRowFollow(sb, { seen: published.filter((r) => r.state === 'Published' || r.state === 'Updated'), past: past.map((r) => ({ id: r.id, liveVersion: planById.get(r.id)?.published_version ?? null })), roster: new Set(roster.map((r) => r.id)) }));
+  const followRead = started(loadRowFollow(sb, { seen: published.filter((r) => r.state === 'Published' || r.state === 'Edits not published'), past: past.map((r) => ({ id: r.id, liveVersion: planById.get(r.id)?.published_version ?? null })), roster: new Set(roster.map((r) => r.id)) }));
 
   const events = [...known.values()];
   const week = weekTiles(
-    events.map((event) => {
-      const p = byEvent.get(event.id);
-      const ended = isOver(event, now, zone);
+    events.map((onEvent) => {
+      const p = byEvent.get(onEvent.id);
+      const event = p ? placed(onEvent, ownTimes, zone).event : onEvent;
+      const ended = isOver(event, now, zone, runsTo(p));
       // A practice that has ended without a plan opens nothing: New plan plans what is coming, and its sheet lists only that (W15).
       return { event, state: stateOf(p, ended), href: p ? planHref(p, ended) : null, eventId: p || ended ? null : event.id };
     }),
     now,
     zone,
+    await tripsRead,
   );
   const keys = new Set(week.map((t) => t.key));
-  const weekMin = events.filter((e) => keys.has(eventDay(e, zone))).reduce((s, e) => s + (minutesOf(e) ?? 0), 0);
+  // PRAC-C9: the calendar's hours are the practices' own windows; the planned ones are the plans' blocks, on the days they run.
+  const weekMinutes = { calendar: 0, planned: 0 };
+  for (const e of events) {
+    if (keys.has(eventDay(e, zone))) weekMinutes.calendar += minutesOf(e) ?? 0;
+    const body = runsTo(byEvent.get(e.id));
+    if (body && keys.has(eventDay(placed(e, ownTimes, zone).event, zone))) weekMinutes.planned += bodyMinutes(body);
+  }
   const open: ChPracticeEvent[] = events
     .filter((e) => !byEvent.has(e.id) && !isOver(e, now, zone) && Date.parse(e.start_time) <= now.getTime() + 14 * DAY)
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
-    .map((e) => ({ id: e.id, label: dayWords(e, zone, dayLong), detail: [span(e, zone), e.location].filter(Boolean).join(' · '), title: e.title, place: e.location ?? '', allDay: !!e.all_day, minutes: minutesOf(e), date: eventDay(e, zone), clock: e.all_day ? undefined : formatWith(new Date(e.start_time), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }) }));
+    .map((e) => ({ id: e.id, label: dayWords(e, zone, dayLong), detail: [span(e, zone), e.location].filter(Boolean).join(' · '), title: e.title, place: e.location ?? '', allDay: !!e.all_day, ...(e.all_day && e.end_time && e.end_time.slice(0, 10) > e.start_time.slice(0, 10) ? { severalDays: true } : {}), minutes: minutesOf(e), date: eventDay(e, zone), clock: e.all_day ? undefined : formatWith(new Date(e.start_time), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }) }));
 
-  const nextEvent = events.filter((e) => !isOver(e, now, zone) && !e.all_day).sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
+  // Up next is chosen by the time each practice actually runs: a plan's own time (O-2) when it has one, the event's
+  // otherwise.
+  const placedAs = (event: EventRow) => {
+    const { event: planned, onCalendar } = placed(event, ownTimes, zone);
+    return { planned, onCalendar };
+  };
+  const next = events
+    .map((event) => ({ event, ...(byEvent.has(event.id) ? placedAs(event) : { planned: event, onCalendar: undefined }) }))
+    .filter(({ planned }) => !isOver(planned, now, zone, runsTo(byEvent.get(planned.id))) && !planned.all_day)
+    .sort((a, b) => a.planned.start_time.localeCompare(b.planned.start_time))[0];
   let upNext: ChPracticeUpNext | null = null;
-  if (nextEvent) {
+  if (next) {
+    const { event: nextEvent, planned, onCalendar } = next;
     const p = byEvent.get(nextEvent.id);
-    const body = p ? parsePlanBody(p.body) : null;
-    const start = new Date(nextEvent.start_time);
+    const shown = p ? shownOf(p) : null;
+    const body = shown?.body ?? null;
+    const edits = p && editedAfterPublish(p) ? draftOf(p) : null;
+    const start = new Date(planned.start_time);
+    const end = planned.end_time && !planned.all_day ? new Date(planned.end_time) : null;
+    const state = p ? stateOf(p, false) : undefined;
+    // What a coach still builds on: the edits of a published plan, else the plan itself.
+    const working = edits ?? body;
+    const openMin = end && working?.variants.main.blocks.length ? Math.round((end.getTime() - start.getTime()) / 60_000) - bodyMinutes(working) : 0;
     upNext = {
-      title: p?.title || nextEvent.title,
+      title: shown?.title || nextEvent.title,
       // The strip's two ends: the practice's start and where the plan's last block ends (the strip draws the plan, not the calendar's window).
       from: clock(start, zone),
-      to: body ? clock(new Date(start.getTime() + body.variants.main.blocks.reduce((n, b) => n + b.len, 0) * 60_000), zone) : undefined,
-      when: [dayShort(start, zone), span(nextEvent, zone), nextEvent.location].filter(Boolean).join(' · '),
+      to: body ? clock(new Date(start.getTime() + bodyMinutes(body) * 60_000), zone) : undefined,
+      when: [dayShort(start, zone), span(planned, zone), nextEvent.location].filter(Boolean).join(' · '),
+      ...(onCalendar ? { onCalendar } : {}),
       rows: body ? scheduleRows(body, start, zone) : [],
       day: body ? await daySegs(sb, teamId, body) : undefined,
-      state: p ? stateOf(p, false) : undefined,
+      state,
+      ...(state === 'Draft' && body ? { blocks: body.variants.main.blocks.length, errors: validatePlan(body, { eventStart: start, eventEnd: end ?? undefined, zone }).errors.length } : {}),
+      ...(openMin >= OPEN_FROM ? { openMin } : {}),
+      ...(body ? { minutes: bodyMinutes(body) } : {}),
+      ...(edits ? { draftMinutes: bodyMinutes(edits) } : {}),
+      ...(shown?.unread ? { liveUnread: true } : {}),
       planHref: p && p.status === 'published' ? `${HREF}${p.id}` : null,
       editHref: p ? `${HREF}${p.id}/edit` : null,
       eventId: p ? null : nextEvent.id,
+      ...(p && parsePlanBody(p.body)?.variants.rain ? { rain: { planId: p.id, version: p.version, active: p.active_variant === 'rain' ? 'rain' : 'main', published: p.status === 'published', edited: editedAfterPublish(p) } } : {}),
     };
     // PRAC-1: on the day, Up next becomes On now. Read only inside Run's window, and only the live version (R13).
-    const live = p && p.status === 'published' && p.published_version != null && now.getTime() >= start.getTime() - RUN_LEAD_MS ? await readLiveBody(sb, p.id, p.published_version) : null;
-    if (live) upNext.run = { body: live, start: start.toISOString(), zone, serverNow: now.getTime() };
+    const running = p && p.status === 'published' && p.published_version != null && now.getTime() >= start.getTime() - RUN_LEAD_MS ? await readLiveBody(sb, p.id, p.published_version) : null;
+    if (running) upNext.run = { body: running, start: start.toISOString(), zone, serverNow: now.getTime() };
   }
   const follow = await followRead;
   const withFollow = (r: ChPracticeRow): ChPracticeRow => (follow.has(r.id) ? { ...r, follow: follow.get(r.id) } : r);
   return {
     status: 'ready',
-    data: { teamName, week, weekLine: weekMin ? `${fmtMinutes(weekMin)} of practice this week` : null, upNext, drafts, published: published.map(withFollow), past: past.map(withFollow), open, copies: [...rows.filter((r) => r.state !== 'Draft' || r.ended).sort((a, b) => b.at.localeCompare(a.at)).map((r) => ({ id: r.id, label: `${r.title} · ${r.day}`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes })), ...offRows.map((r) => ({ id: r.id, label: `${r.title} · ${r.day} · Cancelled`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes }))].slice(0, 20), roster: byLastName(roster).map((r) => r.id), firstRun: plans.length === 0, zone, plansRead: { shown: plans.length, total: plansRes.count ?? plans.length }, helperOn: (await helperRead).on },
+    data: { teamName, week, weekLine: weekWords(weekMinutes), weekMinutes, upNext, drafts, published: published.map(withFollow), past: past.map(withFollow), calledOff: calledOffRows, open, copies: [...rows.filter((r) => r.state !== 'Draft' || r.ended).sort((a, b) => b.at.localeCompare(a.at)).map((r) => ({ id: r.id, label: `${r.title} · ${r.day}`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes })).slice(0, 20), ...offRows.map((r) => ({ id: r.id, label: `${r.title} · ${r.day} · Cancelled`, title: r.plainTitle, weekday: r.weekday, minutes: r.minutes }))], roster: byLastName(roster).map((r) => r.id), firstRun: plans.length === 0, zone, plansRead: { shown: plans.length, total: plansRes.count ?? plans.length }, helperOn: (await helperRead).on },
   };
 }
+
+/** The week's hours in words: what the calendar holds, and beside it what is planned once anything is (PRAC-C9). */
+function weekWords({ calendar, planned }: { calendar: number; planned: number }): string | null {
+  if (!planned) return calendar ? `${fmtMinutes(calendar)} of practice this week` : null;
+  return calendar ? `${fmtMinutes(calendar)} on the calendar this week · ${fmtMinutes(planned)} planned` : `${fmtMinutes(planned)} planned this week`;
+}
+
+/** PRAC-C34: fewer minutes than this between the last block and the practice's end is a tidy finish, not a gap. */
+const OPEN_FROM = 10;
+
+/** How long after its day a called-off practice's plan keeps its row on Home. */
+const CALLED_OFF_DAYS = 14;
 
 /** Run's window opens this long before the start (PlanRun's runPhase): from then Home's Up next is On now. */
 const RUN_LEAD_MS = 2 * 60 * 60_000;
@@ -320,6 +401,26 @@ async function readLiveBody(sb: Awaited<ReturnType<typeof createClient>>, planId
   return data ? parseVersionBody((data as { body: unknown }).body) : null;
 }
 
+/** Each plan's live version, by plan id: its title and blocks as players have them. A read that failed is logged and left out. */
+async function readLiveBodies(sb: Sb, plans: PlanRow[]): Promise<Map<string, { title: string; body: PlanBodyV2 | null }>> {
+  const versionOf = new Map(plans.flatMap((p) => (p.published_version != null ? [[p.id, p.published_version] as const] : [])));
+  const out = new Map<string, { title: string; body: PlanBodyV2 | null }>();
+  if (!versionOf.size) return out;
+  const reads = await Promise.all(
+    chunks([...versionOf.keys()]).map((ids) =>
+      practiceTables(sb).from('golf_practice_plan_versions').select('plan_id, version, title, body').in('plan_id', ids).in('version', [...new Set(ids.map((id) => versionOf.get(id)!))]),
+    ),
+  );
+  for (const { data, error } of reads) {
+    if (error) chLogServer('practice.home', 'live versions', error, 'practice_plans');
+    for (const v of (error ? [] : (data ?? [])) as Array<Pick<PracticePlanVersionRow, 'plan_id' | 'version' | 'title' | 'body'>>) if (versionOf.get(v.plan_id) === v.version) out.set(v.plan_id, { title: v.title, body: parseVersionBody(v.body) });
+  }
+  return out;
+}
+
+/** How far ahead a player's list names practices with no plan yet. Past a week a missing plan is no news; the nearest practice always shows. */
+const NO_PLAN_AHEAD = 7 * DAY;
+
 /** How many of the newest live plans a player's Practice keeps for Past plans. Coming plans are kept in full, whatever this says. */
 export const PLAYER_PAST_CAP = 60;
 
@@ -328,12 +429,14 @@ export const PLAYER_PAST_CAP = 60;
  * versions table; each body comes back cut to the caller's own group, and a called-off practice's plan is not returned). The next
  * one is drawn as their own path. The coming practices are read first and their plans kept whatever their age, so Thursday's plan
  * is on the page however many plans were published since (audit 1 Dec 2026). Past plans are the newest others, up to PLAYER_PAST_CAP.
+ * A practice on the calendar with no live plan is still theirs (PRAC-C3): it is on its day and in the list with its time and place.
  */
 export async function loadPlayerPracticeHome(teamId: string, playerId: string, now: Date = new Date()): Promise<ChPracticeLoad<ChPlayerPracticeHome>> {
   const sb = await createClient();
   // PMAC-12: none of these needs the team row, so all three start at once. The coming practices start a day back, so one under
   // way today is in; the window's read drops called-off practices, as the coach's does.
   const teamRead = started(teamBasics(sb, teamId));
+  const tripsRead = started(weekTrips(sb, teamId, now));
   const liveRead = started(readPlayerLive(sb, { teamId }, playerId));
   const soonRead = started(sb.from('golf_events').select(EVENT_COLUMNS).eq('team_id', teamId).eq('event_type', 'practice').is('cancelled_at', null).gte('start_time', new Date(now.getTime() - DAY).toISOString()).order('start_time').limit(120));
   const team = await teamRead;
@@ -370,16 +473,27 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
   const eventsRes = { data: [...soonEvents, ...older.flatMap((r) => (r.data ?? []) as EventRow[])] };
   // A practice the coach called off is no practice to a player (DF-P-09): its live plan stays until the coach takes it down, so the
   // read drops it here, as Home and Calendar do, and as the plan page reads it as gone.
-  const eventOf = new Map<string, EventRow>(eventsRes.data.filter((e) => !isCancelled(e)).map((e) => [e.id, e]));
+  // O-2: a published plan with its own time shows it (the windows read answers players once a plan is published).
+  const windows = await readPlanWindows(sb, live.flatMap((v) => (v.event_id ? [v.event_id] : [])));
+  if (windows.error) chLogServer('practice.home', 'plan times', windows.error, 'practice_plans');
+  const eventOf = new Map(eventsRes.data.filter((e) => !isCancelled(e)).map((e) => [e.id, placed(e, windows, zone)]));
   const rows = live.flatMap((v) => {
-    const e = v.event_id ? eventOf.get(v.event_id) : undefined;
-    if (!e) return [];
+    const at = v.event_id ? eventOf.get(v.event_id) : undefined;
+    if (!at) return [];
+    const { event: e, onCalendar } = at;
     const start = new Date(e.start_time);
-    const ended = isOver(e, now, zone);
-    const row: ChPracticeRow = { id: v.plan_id, day: dayWords(e, zone, dayShort), title: v.title || e.title, time: span(e, zone), line: blockLine(parseVersionBody(v.body), start, zone, !!e.all_day), state: ended ? 'Done' : 'Published', href: `${HREF}${v.plan_id}` };
+    const body = parseVersionBody(v.body);
+    const ended = isOver(e, now, zone, body);
+    const row: ChPracticeRow = { id: v.plan_id, day: dayWords(e, zone, dayShort), title: v.title || e.title, time: span(e, zone), line: blockLine(body, start, zone, !!e.all_day), state: ended ? 'Done' : 'Published', href: `${HREF}${v.plan_id}`, ...(onCalendar ? { onCalendar } : {}) };
     return [{ row, event: e, ended }];
   });
   const upcoming = rows.filter((r) => !r.ended).sort((a, b) => a.event.start_time.localeCompare(b.event.start_time));
+  // The calendar's practices no live plan covers. One that is over is kept for today only, so today never reads as a day off.
+  const planned = new Set(rows.map((r) => r.event.id));
+  const bare = soonEvents
+    .filter((e) => !isCancelled(e) && !planned.has(e.id))
+    .map((event) => ({ event, ended: isOver(event, now, zone) }))
+    .filter((r) => !r.ended || eventDay(r.event, zone) === dayKey(now, zone));
   const past = rows.filter((r) => r.ended).sort((a, b) => b.event.start_time.localeCompare(a.event.start_time));
   const first = upcoming[0];
   let next: ChPlayerPracticeHome['next'] = null;
@@ -387,10 +501,30 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     const mine = await loadPlayerPractice(first.row.id, playerId, now);
     // The next practice is the page's lead: a read of it that failed fails the page, never "no practice coming up".
     if (mine.status === 'failed') return { status: 'failed' };
-    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops };
+    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops, startsAt: mine.data.starts?.at, ...(first.row.onCalendar ? { onCalendar: first.row.onCalendar } : {}) };
   }
-  const week = weekTiles(rows.map((r) => ({ event: r.event, state: r.row.state, href: r.row.href, eventId: null })), now, zone);
-  return { status: 'ready', data: { next, week, upcoming: upcoming.slice(1).map((r) => r.row), past: past.map((r) => r.row) } };
+  const bareComing = bare.filter((r) => !r.ended).map((r) => r.event).sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const nearest = bareComing[0];
+  const lead = nearest && (!first || nearest.start_time < first.event.start_time) ? nearest : null;
+  const waiting: ChPlayerPracticeHome['waiting'] = lead
+    ? { id: lead.id, title: lead.title, day: dayWords(lead, zone, (d, z) => formatWith(d, { weekday: 'long', timeZone: z })), date: dayWords(lead, zone, dayShort), time: span(lead, zone), place: lead.location ?? '' }
+    : null;
+  const listed: Array<{ at: string; row: ChPlayerComingRow }> = [
+    ...upcoming.slice(1).map((r) => ({ at: r.event.start_time, row: r.row })),
+    ...bareComing
+      .filter((e) => e !== lead && Date.parse(e.start_time) - now.getTime() <= NO_PLAN_AHEAD)
+      .map((e) => ({ at: e.start_time, row: { id: e.id, day: dayWords(e, zone, dayShort), title: e.title, time: span(e, zone), place: e.location ?? '', line: 'No plan yet', state: 'No plan' as const, href: null } })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const week = weekTiles(
+    [
+      ...rows.map((r) => ({ event: r.event, state: r.row.state, href: r.row.href, eventId: null, says: { hasPlan: true, title: r.row.title, place: r.event.location ?? '' } })),
+      ...bare.map((r) => ({ event: r.event, state: r.ended ? ('Done' as const) : ('No plan' as const), href: null, eventId: null, says: { hasPlan: false, title: r.event.title, place: r.event.location ?? '' } })),
+    ],
+    now,
+    zone,
+    await tripsRead,
+  );
+  return { status: 'ready', data: { next, waiting, week, upcoming: listed.map((r) => r.row), past: past.map((r) => r.row) } };
 }
 
 const LIB_AREA: Record<string, { area: string; kind: ChBankDrill['kind'] }> = {
@@ -500,6 +634,33 @@ async function helperFacts(sb: Sb, teamId: string, after: Date, zone: string, ct
 
 /** A coach's plan, as the builder edits it: its draft body, the Why lines, the event's window, the roster and the bank. RLS answers coaches of the plan's team only. */
 /**
+ * The plan "Start from last {weekday}" copies (RD-001): the newest published plan for this team, other than this one, whose practice started
+ * before this one and fell on the same weekday in the team's zone. Built from the rows Practice home turns into `copies` (a called-off
+ * practice's plan stays copyable there, so it does here). Null when there is none, or when a read fails (logged): the button just doesn't show.
+ */
+async function repeatFromFor(sb: Awaited<ReturnType<typeof createClient>>, plan: Pick<PlanRow, 'id' | 'team_id'>, event: Pick<EventRow, 'start_time' | 'end_time' | 'all_day'>, zone: string): Promise<{ id: string; title: string; weekday: string } | null> {
+  const weekdayOf = (e: Pick<EventRow, 'start_time' | 'end_time' | 'all_day'>) => new Date(`${eventDay(e as EventRow, zone)}T12:00:00Z`).getUTCDay();
+  const { data: plans, error } = await practiceTables(sb).from('golf_practice_plans').select('id, title, event_id').eq('team_id', plan.team_id).eq('status', 'published').neq('id', plan.id).not('event_id', 'is', null);
+  if (error) {
+    if (!isPracticeMissing(error.code)) chLogServer('practice.builder', 'repeat from', error, 'practice_plans');
+    return null;
+  }
+  const byEvent = new Map((Array.isArray(plans) ? plans : []).flatMap((p) => (p.event_id ? [[p.event_id, p] as const] : [])));
+  if (byEvent.size === 0) return null;
+  const reads = await Promise.all(chunks([...byEvent.keys()]).map((ids) => sb.from('golf_events').select(EVENT_COLUMNS).in('id', ids).lt('start_time', event.start_time)));
+  const failed = reads.find((r) => r.error)?.error;
+  if (failed) {
+    chLogServer('practice.builder', 'repeat from events', failed, 'practice_plans');
+    return null;
+  }
+  const day = weekdayOf(event);
+  const newest = reads.flatMap((r) => r.data ?? []).filter((e) => weekdayOf(e) === day).sort((a, b) => b.start_time.localeCompare(a.start_time))[0];
+  const hit = newest ? byEvent.get(newest.id) : undefined;
+  if (!newest || !hit) return null;
+  return { id: hit.id, title: hit.title || newest.title, weekday: formatWith(dayAt(newest, zone), { weekday: 'long', timeZone: 'UTC' }) };
+}
+
+/**
  * `gone` only when the plan (or its event) answered with no row; a read that failed is `failed` (GAP-S-03), so the
  * builder never tells a coach their plan was removed because of a network blip.
  */
@@ -521,7 +682,7 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
   }
   if (!event) return { status: 'gone' };
   // What players have now, for What changed on Republish. A version that won't read leaves the plain sheet.
-  const { data: live, error: liveError } = row.status === 'published' && row.published_version != null ? await practiceTables(sb).from('golf_practice_plan_versions').select('body').eq('plan_id', row.id).eq('version', row.published_version).maybeSingle() : { data: null, error: null };
+  const { body: live, error: liveError } = row.status === 'published' && row.published_version != null ? await readLiveVersion(practiceTables(sb), row.id, row.published_version, body) : { body: null, error: null };
   if (liveError) chLogServer('practice.builder', 'live version', liveError, 'practice_plans');
   const team = await teamBasics(sb, row.team_id);
   const [roster, members] = await Promise.all([activeRoster(sb, row.team_id), activeMemberIds(sb, row.team_id)]);
@@ -534,15 +695,20 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
   // Against the members list, not the roster: a member with no profile row is still on the team.
   const kept = keepActivePlayers(body, members);
   const lifted = liftHelperNotes(kept.body, (row.coach_why ?? {}) as Record<string, PlanWhy>);
-  const start = new Date(event.start_time);
+  // O-2: the plan's own time when it has one (the row carries the columns once 20261217200000 is applied), else its event's.
+  const ownRow = row as PlanRow & { starts_at?: string | null; ends_at?: string | null };
+  const planTimeReady = 'starts_at' in ownRow;
+  const timed = planWindow(event, ownRow.starts_at ? { start: ownRow.starts_at, end: ownRow.ends_at ?? null } : undefined).plan;
+  const start = new Date(timed.start_time);
   const helper = await helperGate(sb, row.team_id);
   const helperOn = helper.on;
-  const [bank, facts, coaches, filed] = await Promise.all([
+  const [bank, facts, coaches, filed, repeatFrom] = await Promise.all([
     drillBank(sb, row.team_id, body),
     helperOn ? helperFacts(sb, row.team_id, start, team.zone, helper.ctx) : Promise.resolve([]),
     team.org ? sb.from('golf_coaches').select('full_name').eq('organization_id', team.org) : Promise.resolve({ data: [] as Array<{ full_name: string | null }>, error: null }),
     // A read that fails leaves the default folder; `practice_plan_id` comes with the held migrations, so the column isn't in the generated types yet.
     practiceTables(sb).from('golf_documents').select('folder').eq('practice_plan_id', row.id).maybeSingle(),
+    repeatFromFor(sb, row, event, team.zone),
   ]);
   if (coaches.error) chLogServer('practice.builder', 'coaches', coaches.error, 'practice_plans');
   // The folder column comes with the held migrations: only a failure other than "not there yet" is reported.
@@ -555,16 +721,18 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
       eventId: row.event_id,
       version: row.version,
       status: row.status,
-      liveBody: live ? parseVersionBody((live as { body: unknown }).body) : null,
+      liveBody: live,
       inSeries: !!event.recurrence_rule || !!event.parent_event_id,
       edited: editedAfterPublish(row),
       // Scheduled publish (RULES F6): the key is on the row only once 20261201100000 is applied; before that Publish at is hidden.
       publishAt: 'publish_at' in row ? (row.publish_at ?? null) : undefined,
       title: row.title ?? event.title,
-      meta: [dayShort(start, team.zone), span(event, team.zone), event.location].filter(Boolean).join(' · '),
+      meta: [dayShort(start, team.zone), span(timed, team.zone), event.location].filter(Boolean).join(' · '),
       dayWord: formatWith(start, { weekday: 'long', timeZone: team.zone }),
-      start: event.start_time,
-      end: event.end_time,
+      start: timed.start_time,
+      end: timed.end_time,
+      ownTime: !!ownRow.starts_at,
+      planTimeReady,
       zone: team.zone,
       team: team.name,
       coaches: (coaches.error ? [] : (coaches.data ?? [])).map((c) => c.full_name).filter((n): n is string => !!n),
@@ -572,6 +740,8 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
       body: lifted.body,
       why: lifted.why,
       repaired: kept.dropped > 0 || lifted.moved > 0,
+      activeVariant: row.active_variant === 'rain' ? 'rain' : 'main',
+      repeatFrom,
       step: row.step === 'groups' || row.step === 'drills' || row.step === 'review' ? row.step : 'blocks',
       drills: bank.drills,
       drillsFailed: bank.failed,

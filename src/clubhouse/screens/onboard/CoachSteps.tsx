@@ -1,16 +1,19 @@
 'use client';
 
-import { ArrowRight, Check, CircleCheck, Copy, Link2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ArrowRight, Check, CircleCheck, Copy, Link2, Share } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { zoneOptions } from '@/lib/golf/team-zone-options';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
+import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { AuthNotice } from '../auth/AuthNotice';
 import { Act, Field, Q, focusField, type StepProps } from './Steps';
-import { COACH_INVITE_PATH, DIVISIONS, cleanCity, cleanState, coachNameProblem, photoProblem, programProblem, slotCount, teamNameFor, type ProgramDetails } from './logic';
+import { COACH_INVITE_PATH, DIVISIONS, cleanCity, cleanState, coachNameProblem, deviceTeamZone, photoProblem, programProblem, slotCount, teamNameFor, type ProgramDetails } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { Input } from '../../ui/Input';
+import { Select } from '../../ui/Select';
 
 /** The words under each division's tile (today's list is the abbreviations alone). */
 const DIVISION_NAME: Record<(typeof DIVISIONS)[number], string> = { D1: 'Division I', D2: 'Division II', D3: 'Division III', NAIA: 'Intercollegiate', NJCAA: 'Junior college', Club: 'Club golf' };
@@ -24,6 +27,10 @@ const DIVISION_NAME: Record<(typeof DIVISIONS)[number], string> = { D1: 'Divisio
 export function CProgram({ d, up, next, back, dir, phone }: StepProps) {
   const p = d.prog;
   const [err, setErr] = useState<{ field: 'org' | 'state'; message: string } | null>(null);
+  // Read after the first paint: the server drawing this page has its own zone, not the coach's.
+  const [device, setDevice] = useState('');
+  useEffect(() => setDevice(deviceTeamZone()), []);
+  const zone = p.timezone || device;
   const set = (patch: Partial<ProgramDetails>) => {
     up({ prog: { ...p, ...patch } });
     if (err) setErr(null);
@@ -143,6 +150,13 @@ export function CProgram({ d, up, next, back, dir, phone }: StepProps) {
           <Field id="ch-ox-cteam" label="Team name" optional help={p.org.trim() ? `Left blank, it’s called “${teamNameFor(p)}”.` : 'For example, Men’s Golf or Women’s Golf.'}>
             <Input kind="text" id="ch-ox-cteam" value={p.team} onChange={(e) => set({ team: e.target.value.slice(0, 200) })} placeholder={p.gender === 'mens' ? 'Men’s Golf' : 'Women’s Golf'} />
           </Field>
+          <div className="ch-ox-field">
+            <label htmlFor="ch-ox-czone">Team timezone</label>
+            <Select id="ch-ox-czone" value={zone} options={zone ? zoneOptions(zone) : [{ value: '', label: 'Your timezone' }]} onChange={(v) => set({ timezone: v })} describedBy="ch-ox-czone-h" />
+            <span className="ch-ox-help" id="ch-ox-czone-h">
+              Sets the time of every event and reminder.
+            </span>
+          </div>
         </div>
       </div>
       <Act phone={phone} />
@@ -304,6 +318,12 @@ export function CDone({ d, finish, dir }: StepProps) {
       haptic('error');
     }
   };
+  // The system share sheet for the invite link where there is one (lib/native-share.ts); Copy invite link stays beside it.
+  const canShare = useCanShare();
+  const share = () => {
+    if (!code) return;
+    void chShareOrCopy({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: `${window.location.origin}${COACH_INVITE_PATH(code)}` }, () => copy('link'));
+  };
   const n = code ? slotCount(code) : 8;
   const chars = (code ?? '').split('');
   const slots: Array<number | 'dash'> = [0, 1, 2, 3, 'dash', ...Array.from({ length: n - 4 }, (_, i) => i + 4)];
@@ -334,12 +354,18 @@ export function CDone({ d, finish, dir }: StepProps) {
               )}
             </div>
             <div className="ch-ox-teamcode__act">
-              <Button data-ctl="CTL-P015-051" size="sm" leftIcon={copied === 'code' ? Check : Copy} onClick={() => void copy('code')}>
-                {copied === 'code' ? 'Copied' : 'Copy code'}
+              {/* The key's own done face crossfades to a check and "Copied" (W1); the live line below says it, so the key doesn't. */}
+              <Button data-ctl="CTL-P015-051" size="sm" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')}>
+                Copy code
               </Button>
-              <Button data-ctl="CTL-P015-052" size="sm" leftIcon={copied === 'link' ? Check : Link2} onClick={() => void copy('link')}>
-                {copied === 'link' ? 'Copied' : 'Copy invite link'}
+              <Button data-ctl="CTL-P015-052" size="sm" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')}>
+                Copy invite link
               </Button>
+              {canShare && (
+                <Button data-ctl="CTL-P015-094" size="sm" leftIcon={Share} onClick={share}>
+                  Share invite link
+                </Button>
+              )}
             </div>
             <span className="ch-au-sr" aria-live="polite">
               {copied ? 'Copied to your clipboard' : ''}

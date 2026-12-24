@@ -61,6 +61,10 @@ const fullyPopulatedFilters: Filters = {
   queueStatus: 'sent',
   overdueFollowUp: true,
   noNextStep: true,
+  interest: 'opened',
+  neverContacted: true,
+  uses: 'clippd-paid-team-product',
+  usesUnsure: true,
 };
 
 describe('saved segment save -> apply round trip (contract)', () => {
@@ -90,5 +94,9 @@ describe('saved segment save -> apply round trip (contract)', () => {
     expect(restored.queueStatus).toBe('all');
     expect(restored.overdueFollowUp).toBe(false);
     expect(restored.noNextStep).toBe(false);
+    expect(restored.interest).toBe('all');
+    expect(restored.neverContacted).toBe(false);
+    expect(restored.uses).toBe('all');
+    expect(restored.usesUnsure).toBe(false);
   });
 });

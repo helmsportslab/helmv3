@@ -96,9 +96,9 @@ an item on Home.
 | --- | --- | --- | --- |
 | 20101 | — | `COACH_HOME_READY` | Coach Home opens with the date, the greeting and the brief, Up next beside the hero, Today and the team's scoring form, the team's four parts and the latest round, all read on the server for the first paint; a team with nothing yet gets the first-run page. The leaderboard and the week are not on Home (Roster, Stats and Calendar). |
 | 20102 | — | `PLAYER_HOME_READY` | Player Home opens with the date and the greeting (no brief line: owner, 2026-10-06), Message coach, the week beside Up next and Your latest round in one sheet, then Scoring and the four parts of the game, all read on the server for the first paint; a new player gets the first-run page (CH-2312), and on a phone the same data is drawn as the phone Home (21901). |
-| 20103 | — | `LINKS_OPEN_WHAT_THEY_NAME` | Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's "Nothing else this week" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's stats link that player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's "Waiting on you" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), a name in the team's four parts that player's Game tab on Stats on the same Last 10 (?player=&tab=game) and Team stats Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds "Team stats" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and "See all in Team Hub" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn. |
-| 20104 | — | `COACH_QUEUE_COUNTS_AS_ITS_SCREEN` | Coach Home's "Waiting on you" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say "not accepted", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220). |
-| 20105 | — | `TEAM_PARTS_ON_THE_FORMS_LAST_10` | Coach Home's four parts (The team's game; under the team's form on desktop, after Team scoring on the phone) read the form's own Last 10 rounds of the active roster, hole-level only (Q-123): strokes gained per round in each part is Team Stats' own team figure (teamStrokesGained): the rounds of the players who have 3 rounds with strokes gained in that window, so a player's first round or two moves it neither here nor on Stats (no player at that floor: none), its change against the same players' previous ten (Q-112) coloured only when it clears its standard error, the part's plain stat (Fairways, Greens, Up and down, Putts) with the Tour's mark from the team's tour, and who gains and loses most from Team Stats' ranking (ties share a place and are named together; one ranked player, or everyone in one place, loses nothing). No other player's round reaches the figures. |
+| 20103 | — | `LINKS_OPEN_WHAT_THEY_NAME` | Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's "Nothing else this week" card the next event or trip it names, a week day on the desk Calendar's day view (?view=day&date=; the phone's card is one link to Calendar), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's "Waiting on you" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds "Team stats" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and "See all in Team Hub" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn. |
+| 20104 | — | `COACH_QUEUE_COUNTS_AS_ITS_SCREEN` | Coach Home's "Waiting on you" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say "not accepted", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220). |
+| 20105 | — | `TEAM_SCORING_ON_THE_FORMS_LAST_10` | Coach Home's Team scoring tile reads the form's own rounds of the active roster, hole-level only (Q-123), for the window the span switch names (each player's newest ten, this season, or all): the average is Team Stats' own team figure, its change against the same players' previous ten (Q-112) is printed only when it clears its standard error, and the line is the team's average on each of its round days. Fewer than two round days draws the designed empty card. No other player's round reaches the figures. |
 
 From the shell (P001): 10101 CH-1904, 10102 SHELL_READY,
 10103 TEAM_SWITCH_READS_EVERY_SCREEN_AGAIN.
@@ -164,7 +164,7 @@ the round pager in range.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 20301 | — | `CLOCK_KEEPS_TIME` | The phone's Up next line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3). |
+| 20301 | — | `CLOCK_KEEPS_TIME` | The Up next card's line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3). |
 
 ## 04 — Empty
 
@@ -196,22 +196,15 @@ the route's decision (20802).
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 20401 | CH-2301 | `NOTHING_IS_ON_THE_CALENDAR_TODAY` | Nothing is on the calendar today |
-| 20402 | CH-2302 | `NO_ROUNDS_THIS_SEASON` | No rounds this season |
 | 20403 | CH-2303 | `THE_NEWEST_ROUND_WAS_POSTED_AS_A` | The newest round was posted as a total |
 | 20404 | CH-2304 | `NO_PLAYERS_ON_THE_ROSTER` | No players on the roster |
 | 20405 | CH-2305 | `PLAYERS_BUT_NO_18_HOLE_ROUNDS` | Players, but no 18-hole rounds |
 | 20406 | CH-2306 | `A_PLAYER_HAS_FEWER_THAN_THREE_ROUNDS` | A player has fewer than three rounds |
 | 20407 | CH-2307 | `A_COACH_WITH_NO_ACTIVE_TEAM` | A coach with no active team (a team read that fails is the route's error view with Try again instead, 20802) |
-| 20408 | CH-2308 | `A_TEAM_WITH_NOTHING_YET_NO_PLAYERS` | A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar) |
 | 20409 | CH-2309 | `NOTHING_ON_THE_CALENDAR_AHEAD` | Nothing on the calendar ahead, this week or after it: no event and no trip, and every read behind that answered (the trips and the events after the week too; else CH-2223) (phone). A player: "Your coach’s practices and events will show here with a countdown.", no quick adds |
-| 20410 | CH-2310 | `FEWER_THAN_TWO_18_HOLE_ROUNDS` | Fewer than two 18-hole rounds (player Home Scoring) |
-| 20411 | CH-2311 | `NO_FAIRWAYS_GREENS_SCRAMBLING_OR_PUTTS_LOGGED` | No fairways, greens, scrambling or putts logged (player Home) |
 | 20412 | CH-2312 | `A_NEW_PLAYER_NO_ROUNDS_NOTHING_ON` | A new player: no rounds, every read answered (v2 first-run, D-71). "No rounds" is the rounds read itself, nines included: a player with only nines has posted (CH-2317) |
 | 20413 | CH-2313 | `A_PLAYER_ON_NO_ACTIVE_TEAM` | A player on no active team |
-| 20414 | CH-2314 | `NO_ROUND_IN_THE_TEAMS_LAST_10` | No round in the team's last 10 has hole scores (coach Home, the team's four parts) |
-| 20415 | CH-2315 | `ROUNDS_WITH_HOLE_SCORES_BUT_NO_PLAYER` | Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts) |
 | 20416 | CH-2370 | `NOBODY_ON_THE_TEAM_HAS_A_CLASS` | Nobody on the team has a class today (the sheet is open) |
-| 20417 | CH-2316 | `NOTHING_LEFT_THIS_WEEK_BUT_AN_EVENT` | Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week) |
 | 20418 | CH-2317 | `THE_PLAYER_HAS_POSTED_ROUNDS_NONE_OF` | The player has posted rounds, none of them 18 holes (nines; player Home) |
 
 ## 05 — Validation
@@ -274,25 +267,17 @@ opens Messages plain (20805).
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 20601 | CH-2201 | `THE_WEEKS_EVENTS_DONT_LOAD` | The week's events don't load |
-| 20602 | CH-2202 | `SEASON_ROUNDS_DONT_LOAD` | Season rounds (or the roster behind them) don't load |
 | 20603 | CH-2203 | `A_ROUND_LOADS_BUT_ITS_HOLE_BY` | A round loads but its hole-by-hole scores don't |
 | 20604 | CH-2204 | `SEASON_ROUNDS_DONT_LOAD_2` | Season rounds don't load (the leaderboard's source) |
 | 20605 | CH-2205 | `THE_WEEK_SECTION_CRASHES_WHILE_DRAWING` | The week section crashes while drawing |
 | 20606 | CH-2206 | `THE_LATEST_ROUND_CRASHES_WHILE_DRAWING` | The latest round crashes while drawing |
 | 20609 | CH-2209 | `EVENT_REPLIES_DONT_LOAD` | Event replies don't load |
 | 20610 | CH-2210 | `THE_TEAMS_TIMEZONE_DOESNT_LOAD` | The team's timezone doesn't load |
-| 20611 | CH-2211 | `THE_TEAMS_FORM_DOESNT_LOAD` | The team's form doesn't load (phone) |
 | 20612 | CH-2212 | `THE_TEAMS_FORM_CRASHES_WHILE_DRAWING` | The team's form crashes while drawing (phone) |
 | 20613 | CH-2213 | `UP_NEXT_CRASHES_WHILE_DRAWING` | Up next crashes while drawing (phone) |
 | 20614 | CH-2214 | `TODAY_CRASHES_WHILE_DRAWING` | Today crashes while drawing (phone) |
-| 20615 | CH-2215 | `A_PLAYERS_OWN_ROUNDS_DONT_LOAD` | A player's own rounds don't load (player Home) |
-| 20616 | CH-2216 | `SCRAMBLING_AND_THREE_PUTTS_DONT_LOAD` | Scrambling and three-putts don't load (player Home) |
-| 20617 | CH-2217 | `THE_PLAYERS_SCORING_OR_PARTS_OF_THE` | The player's scoring or parts of the game crash while drawing |
 | 20618 | — | `UNKNOWN_TIMEZONE_READS_AS_EASTERN` | A stored team timezone that is not a real zone reads like a missing one: the date, greeting and week are read in Eastern time, the bad value is logged as clubhouse.home.timezone, and Home still opens instead of failing the page. |
-| 20619 | CH-2218 | `UP_AND_DOWN_FIGURES_DONT_LOAD` | Up-and-down figures don't load (coach Home, the team's four parts) |
-| 20620 | CH-2219 | `THE_TOURS_MARKS_DONT_LOAD` | The Tour's marks don't load (coach Home, the team's four parts) |
 | 20621 | CH-2220 | `A_PART_OF_WAITING_ON_YOU_DOESNT` | A part of "Waiting on you" doesn't load (join requests, replies, tasks or posts) |
-| 20622 | CH-2221 | `THE_TEAMS_FOUR_PARTS_CRASH_WHILE_DRAWING` | The team's four parts crash while drawing (coach Home, desktop and phone) |
 | 20623 | CH-2070 | `SAVING_THE_TERM_DATES_FAILS` | Saving the term dates fails (class status, P-10) |
 | 20624 | CH-2071 | `SAVING_A_TEAM_NO_CLASS_RANGE_FAILS` | Saving a team no-class range fails |
 | 20625 | CH-2072 | `REMOVING_A_TEAM_NO_CLASS_RANGE_FAILS` | Removing a team no-class range fails |
@@ -302,6 +287,7 @@ opens Messages plain (20805).
 | 20629 | CH-2224 | `THE_SCHEDULE_CHANGES_DONT_LOAD` | The schedule changes don't load ("Since you last looked", phone, both roles) |
 | 20630 | CH-2225 | `WHAT_THE_COACH_IS_WAITING_ON_DOESNT` | What the coach is waiting on doesn't load (player Home, "From your coach") |
 | 20631 | CH-2226 | `THE_PLAYERS_LIVE_READ_FAILS_AND_THIS` | The player's live read fails and this device holds their round in progress (round entry's own copy of unsent shots, saved in the last 12 hours, not one waiting to be submitted) |
+| 20632 | CH-2073 | `THE_TERM_DATES_OR_A_BREAK_SAVED` | The term dates or a break saved, but the classes on the calendar could not be brought in line |
 
 ## 07 — Network / offline
 
@@ -319,7 +305,7 @@ is the browser's, not tested here.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -533,7 +519,7 @@ offline (10704). The shell's grammar is 11701 to 11706.
 | --- | --- | --- | --- |
 | 21701 | CH-2701 | `PAGING_THE_LATEST_ROUND_2` | Paging the latest round |
 | 21702 | CH-2702 | `NEW_EVENT` | New event (button or the N key) |
-| 21703 | — | `TAPS_FOLLOW_THE_GRAMMAR` | Home's taps follow the haptic grammar: a selection tick for paging the latest round, opening a round's card, choosing a quick event type and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic. |
+| 21703 | — | `TAPS_FOLLOW_THE_GRAMMAR` | Home's taps follow the haptic grammar: a selection tick for opening a round's card and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic. |
 
 From the shell (P001): 11701 CH-1701, 11702 CH-1702, 11703 CH-1703,
 11704 CH-1704, 11705 CH-1705, 11706 CH-1706, 11707 CH-1707, 11708 CH-1708,
@@ -597,7 +583,7 @@ under 860px) the two panes stack. The shell's phone chrome is 11901.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 21901 | — | `PHONE_HOME` | At 820px and below both roles get the phone Home, never the desktop page shrunk: a hero with Up next, then for a coach Today, the team's scoring form, This week and Latest rounds, and for a player This week, Today, Your latest round, Scoring and the parts of the game; wider canvases get the desktop Home. |
+| 21901 | — | `PHONE_HOME` | At 820px and below both roles get the phone board, never the desktop page shrunk: one column of tiles in the order Up next, Today's plan, Scoring, Week, Queue (coach) or Latest rounds (player); wider canvases get the twelve-column desktop board. |
 
 From the shell (P001): 11901 PHONE_CHROME.
 
@@ -663,7 +649,7 @@ desktop week.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 22301 | — | `FAILURES_REPORTED` | A section that crashes while drawing is reported through chReport with surface home.<section> (week, latestRound, leaderboard, upNext, today, form, game, legs) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round). |
+| 22301 | — | `FAILURES_REPORTED` | A tile that crashes while drawing is reported through chReport with surface home.<section> (live, upNext, today, form, latestRound, week, queue) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round). |
 
 ## 24 — CI / automated test
 

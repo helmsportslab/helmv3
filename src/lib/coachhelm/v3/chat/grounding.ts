@@ -49,24 +49,44 @@ const NOT_FIGURES: RegExp[] = [
 const SMALL_INTEGER_MAX = 12;
 const FIGURE_PAIR_CAP = 120;
 
+/** The clock part of a stored instant ("2026-12-23T19:14:07.770Z"): when a read was made, never a figure it found. */
+const CLOCK_OF_INSTANT = /(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
+
 const toNumber = (raw: string): number => Number(raw.replace(/,/g, '').replace('−', '-'));
 const decimalsOf = (raw: string): number => (raw.includes('.') ? raw.length - raw.indexOf('.') - 1 : 0);
 
 function numbersInString(text: string, out: number[]): void {
-  for (const m of text.matchAll(NUMBER)) {
+  for (const m of text.replace(CLOCK_OF_INSTANT, '$1').matchAll(NUMBER)) {
     const n = toNumber(m[0]);
     if (Number.isFinite(n)) out.push(Math.abs(n));
   }
 }
 
-/** Every number a value holds, at any depth, including the ones written inside its strings. */
-function collect(value: unknown, out: number[], depth = 0): void {
+/** A distance band as a label or an id writes it: "10 to 20 feet", "125-150 yd", "10_to_20_feet". */
+const BAND = /\b\d+\s*(?:-|–|to)\s*\d+\s*(?:ft|feet|foot|yds?|yards?)\b/gi;
+const BAND_EDGE = /^(?:from|to)_(?:yards|feet)$/;
+
+/** Every number a value holds, at any depth, including the ones written inside its strings; `bands: false` leaves out the edges of its distance bands. */
+function collect(value: unknown, out: number[], bands = true, depth = 0): void {
   if (depth > 8 || value == null) return;
   if (typeof value === 'number') {
     if (Number.isFinite(value)) out.push(Math.abs(value));
-  } else if (typeof value === 'string') numbersInString(value, out);
-  else if (Array.isArray(value)) for (const v of value) collect(v, out, depth + 1);
-  else if (typeof value === 'object') for (const v of Object.values(value as Record<string, unknown>)) collect(v, out, depth + 1);
+  } else if (typeof value === 'string') numbersInString(bands ? value : value.replaceAll('_', ' ').replace(BAND, ' '), out);
+  else if (Array.isArray(value)) for (const v of value) collect(v, out, bands, depth + 1);
+  else if (typeof value === 'object') for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (bands || !BAND_EDGE.test(k)) collect(v, out, bands, depth + 1);
+}
+
+/** All a read says to the model. Its `ui_only` rows (the shots a coach can open) were never shown to the model, so they support no figure (ui-only.ts). */
+const said = (r: Read): Record<string, unknown> => ({ s: r.summary, n: r.coverage_note, m: r.measurements, series: r.series, d: withoutUiOnly(r.detail), t: r.model_text, w: r.window_label });
+
+/**
+ * The numbers a read found, for naming the read behind a sentence (`engine/marks.ts`): all it holds but the edges of its distance bands.
+ * The label "10 to 20 feet" is not a 20, and a drill's "20 in a row" was credited to it.
+ */
+export function numbersFound(read: Read): number[] {
+  const out: number[] = [];
+  collect(said(read), out, false);
+  return out;
 }
 
 /** The figures a difference may be taken between: measured values and what they are compared with, never sample sizes or ids. */
@@ -89,13 +109,11 @@ export function supportedNumbers(reads: readonly Read[]): { all: number[]; gaps:
   const all: number[] = [];
   const figures: number[] = [];
   for (const r of reads) {
-    // A read's `ui_only` rows (the shots a coach can open) were never shown to the model, so they support no figure (ui-only.ts).
-    const d = withoutUiOnly(r.detail);
-    collect({ s: r.summary, n: r.coverage_note, m: r.measurements, series: r.series, d, t: r.model_text, w: r.window_label }, all);
+    collect(said(r), all);
     figures.push(...figuresOf(r));
     // A figure a read states outside its measurements (a team average in its detail) is a decimal there; whole numbers there are mostly counts and ids.
     const stated: number[] = [];
-    collect({ s: r.summary, d, t: r.model_text }, stated);
+    collect({ s: r.summary, d: withoutUiOnly(r.detail), t: r.model_text }, stated);
     figures.push(...stated.filter((n) => !Number.isInteger(n)));
   }
   const capped = figures.slice(0, FIGURE_PAIR_CAP);
@@ -116,17 +134,18 @@ function matches(raw: string, percent: boolean, pool: readonly number[]): boolea
   return false;
 }
 
-/**
- * Compares the answer's numbers with the reads'. `reads` is this turn's envelopes followed by the conversation's earlier ones;
- * the order does not matter.
- */
-export function checkGrounding(text: string, reads: readonly Read[], question = ''): GroundingResult {
+/** One figure an answer states: its digits as written, whether it is a percentage, and how to show it in a list. */
+export interface WrittenFigure {
+  digits: string;
+  percent: boolean;
+  shown: string;
+}
+
+/** The figures a text states, in order: not its dates, times, hole numbers, windows or small counts. */
+export function figuresIn(text: string): WrittenFigure[] {
   let body = text;
   for (const re of NOT_FIGURES) body = body.replace(re, (m) => ' '.repeat(m.length));
-  const { all, gaps } = supportedNumbers(reads);
-  // A number the coach gave ("who is under 75?") is theirs to hear back.
-  numbersInString(question, all);
-  const unmatched: string[] = [];
+  const out: WrittenFigure[] = [];
   for (const m of body.matchAll(NUMBER)) {
     const raw = m[0];
     const at = m.index ?? 0;
@@ -137,9 +156,26 @@ export function checkGrounding(text: string, reads: readonly Read[], question = 
     if (!Number.isFinite(value)) continue;
     const percent = body[at + raw.length] === '%' || /^\s?percent/.test(body.slice(at + raw.length, at + raw.length + 9));
     if (value === 0 || (!digits.includes('.') && !percent && value <= SMALL_INTEGER_MAX)) continue;
-    if (matches(digits, percent, all) || matches(digits, percent, gaps)) continue;
-    const shown = `${written}${percent && body[at + raw.length] === '%' ? '%' : ''}`;
-    if (!unmatched.includes(shown)) unmatched.push(shown);
+    out.push({ digits, percent, shown: `${written}${percent && body[at + raw.length] === '%' ? '%' : ''}` });
+  }
+  return out;
+}
+
+/** True when a pool of numbers holds the figure, to the precision it was written with. */
+export const holdsFigure = (figure: WrittenFigure, pool: readonly number[]): boolean => matches(figure.digits, figure.percent, pool);
+
+/**
+ * Compares the answer's numbers with the reads'. `reads` is this turn's envelopes followed by the conversation's earlier ones;
+ * the order does not matter.
+ */
+export function checkGrounding(text: string, reads: readonly Read[], question = ''): GroundingResult {
+  const { all, gaps } = supportedNumbers(reads);
+  // A number the coach gave ("who is under 75?") is theirs to hear back.
+  numbersInString(question, all);
+  const unmatched: string[] = [];
+  for (const figure of figuresIn(text)) {
+    if (holdsFigure(figure, all) || holdsFigure(figure, gaps)) continue;
+    if (!unmatched.includes(figure.shown)) unmatched.push(figure.shown);
   }
   return { grounded: unmatched.length === 0, unmatched };
 }

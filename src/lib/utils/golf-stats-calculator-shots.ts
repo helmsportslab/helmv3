@@ -110,6 +110,23 @@ export interface ParScoreDistribution {
   avgToPar: number | null; // mean (score - par), null when no holes
 }
 
+/** A count and a sum: the average is `sum / n`, and `n` is the sample the average stands on. */
+export interface ApproachCell {
+  n: number;
+  sum: number;
+  /** Sum of squares, and the smallest and largest value: with `n` and `sum` they give the spread and what one shot does to the average. Absent on the around-the-green cells. */
+  ss?: number;
+  min?: number;
+  max?: number;
+}
+
+/** One hole behind an approach cell: the round (see `approachCellRounds`), the hole, and the strokes to hole out the cell's average was made from. */
+export interface ApproachCellHole {
+  r: string;
+  h: number;
+  s: number;
+}
+
 export interface GolfStats {
   // General
   roundsPlayed: number;
@@ -384,6 +401,18 @@ export interface GolfStats {
   approachEff175_200: { fairway: number | null; rough: number | null; sand: number | null };
   approachEff200_225: { fairway: number | null; rough: number | null; sand: number | null };
   approachEff225Plus: { fairway: number | null; rough: number | null; sand: number | null };
+  /**
+   * The counts and sums behind the approach cells above, by the calculator's own bucket key ('30_75' starts at 50 yards): strokes to
+   * hole out by lie, and the finish on green hits. Read from the same arrays as the averages, so `sum / n` is the displayed average.
+   * Absent for a window with no approaches. Ask and the Stats screen both read it; nothing here changes an average.
+   */
+  approachCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell; greenHit: ApproachCell }>;
+  /** The holes behind each strokes-to-finish cell (the same values `approachCells` counts), so a cell can be opened to the holes that make it. */
+  approachCellHoles?: Record<string, { fairway: ApproachCellHole[]; rough: ApproachCellHole[]; sand: ApproachCellHole[] }>;
+  /** The rounds those holes are from, by id. */
+  approachCellRounds?: Record<string, { date: string; course: string | null }>;
+  /** The count and sum behind each short-game (around the green) strokes-to-finish cell, by distance bucket and lie. */
+  atgCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell }>;
 
   // Scrambling
   scrambleAttempts: number;
@@ -1019,6 +1048,8 @@ interface CalculatedHoleStats {
   approachDistance: number | null;
   approachLie: string | null;
   approachRawLie: string | null; // un-remapped lie (tee NOT folded into fairway) — GIR-by-lie split
+  /** The approach shot itself finished on the green or in the hole; null with no approach shot. Not `greenInRegulation`, which is about the hole. */
+  approachHitGreen: boolean | null;
   approachProximity: number | null; // GREEN-HIT ONLY, feet
   /**
    * Miss twin of `approachProximity`: the GIR-attempt approach's finish
@@ -1084,6 +1115,7 @@ function createHoleStatsFromKnownHole(hole: HoleInfo): CalculatedHoleStats {
     approachDistance: null,
     approachLie: null,
     approachRawLie: null,
+    approachHitGreen: null,
     approachProximity: null,
     approachProximityMiss: null,
     approachMissDirection: null,
@@ -1383,6 +1415,7 @@ export function calculateHoleStatsFromShots(
     approachDistance,
     approachLie,
     approachRawLie: rawLie,
+    approachHitGreen: approachShot ? approachHitGreen : null,
     approachProximity,
     approachProximityMiss,
     approachMissDirection,
@@ -1960,6 +1993,8 @@ function aggregateRoundStats(rounds: Array<{
 
   const approachProxByDistance: Record<string, number[]> = {};
   const approachEffByDistanceLie: Record<string, Record<string, number[]>> = {};
+  const approachCellHoles: Record<string, Record<string, ApproachCellHole[]>> = {};
+  const approachCellRounds: Record<string, { date: string; course: string | null }> = {};
 
   const scrambleFairway = { made: 0, total: 0 };
   const scrambleRough = { made: 0, total: 0 };
@@ -2235,36 +2270,21 @@ function aggregateRoundStats(rounds: Array<{
         if (hole.greenInRegulation) girPar5.made++;
       }
 
-      // GIR by approach distance
-      if (hole.approachDistance !== null) {
-        // Route through the shared bucketer so a given approach yardage lands in
-        // the SAME band as the proximity/efficiency/miss charts on this surface
-        // (single source of band edges — no per-chart boundary drift, and the
-        // 30-50yd shots previously dropped by the inline 50yd floor are kept).
-        const bucket = getApproachDistanceBucket(hole.approachDistance);
+      // Greens hit by distance and by lie: did the approach shot itself finish on the green? (`approachHitGreen`, never
+      // `greenInRegulation`: a full shot onto the green after a punch out or a penalty is a green hit, and read as a miss.) Both
+      // splits cover the same shots: from AROUND_GREEN_THRESHOLD_YARDS out, through the shared bucketer, so a yardage lands in the
+      // same band as the proximity, efficiency and miss charts.
+      const bucket = hole.approachDistance !== null ? getApproachDistanceBucket(hole.approachDistance) : '';
+      if (bucket) {
+        const band = (girByDistance[bucket] ??= { made: 0, total: 0 });
+        band.total++;
+        if (hole.approachHitGreen) band.made++;
 
-        if (bucket) {
-          if (!girByDistance[bucket]) {
-            girByDistance[bucket] = { made: 0, total: 0 };
-          }
-          girByDistance[bucket]!.total++;
-          if (hole.greenInRegulation) {
-            girByDistance[bucket]!.made++;
-          }
-        }
-      }
-
-      // GIR by approach lie — use the UN-remapped lie so par-3 tee shots (which
-      // line 918 folds into 'fairway' for proximity) are NOT counted as fairway
-      // approaches. "GIR from the fairway" must mean an approach genuinely played
-      // from the fairway, else par-3 tee shots inflate the fairway denominator.
-      if (hole.approachRawLie) {
+        // The UN-remapped lie, so par-3 tee shots (folded into 'fairway' for proximity) never count as fairway approaches.
         const girLie = hole.approachRawLie;
         if (girLie === 'fairway' || girLie === 'rough' || girLie === 'sand') {
           girByLie[girLie].total++;
-          if (hole.greenInRegulation) {
-            girByLie[girLie].made++;
-          }
+          if (hole.approachHitGreen) girByLie[girLie].made++;
         }
       }
 
@@ -2499,6 +2519,8 @@ function aggregateRoundStats(rounds: Array<{
           const bucketData = approachEffByDistanceLie[bucket];
           if (bucketData && bucketData[approachEffLie]) {
             bucketData[approachEffLie].push(strokesToHoleOut);
+            ((approachCellHoles[bucket] ??= { fairway: [], rough: [], sand: [] })[approachEffLie] ??= []).push({ r: round.roundInfo.id, h: hole.holeNumber, s: strokesToHoleOut });
+            approachCellRounds[round.roundInfo.id] ??= { date: round.roundInfo.round_date, course: round.roundInfo.course_name };
           }
         }
       }
@@ -3187,6 +3209,33 @@ function aggregateRoundStats(rounds: Array<{
         statsRecord[statsKey] = effData;
       }
     }
+  }
+
+  // The counts behind those cells (same arrays, so they cannot disagree with the averages).
+  {
+    const cell = (v: readonly number[] | undefined): ApproachCell => {
+      const xs = v ?? [];
+      return xs.length
+        ? { n: xs.length, sum: xs.reduce((a, x) => a + x, 0), ss: xs.reduce((a, x) => a + x * x, 0), min: Math.min(...xs), max: Math.max(...xs) }
+        : { n: 0, sum: 0 };
+    };
+    const cells: NonNullable<GolfStats['approachCells']> = {};
+    for (const bucket of new Set([...Object.keys(approachEffByDistanceLie), ...Object.keys(approachProxByDistance)])) {
+      const lies = approachEffByDistanceLie[bucket];
+      cells[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand), greenHit: cell(approachProxByDistance[bucket]) };
+    }
+    if (Object.keys(cells).length) stats.approachCells = cells;
+    if (Object.keys(approachCellHoles).length) {
+      stats.approachCellHoles = approachCellHoles as NonNullable<GolfStats['approachCellHoles']>;
+      stats.approachCellRounds = approachCellRounds;
+    }
+  }
+
+  {
+    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const atg: NonNullable<GolfStats['atgCells']> = {};
+    for (const [bucket, lies] of Object.entries(atgEffByDistanceLie)) atg[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand) };
+    if (Object.keys(atg).length) stats.atgCells = atg;
   }
 
   // Scrambling

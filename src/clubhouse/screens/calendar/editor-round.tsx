@@ -43,7 +43,7 @@ interface Draft {
 const draftOf = (e: ChCalEvent): Draft => ({
   date: e.date,
   tee: e.allDay || e.start == null ? null : toHHMM(e.start),
-  end: e.allDay || e.end == null ? null : toHHMM(e.end),
+  end: e.allDay || e.noEnd || e.end == null ? null : toHHMM(e.end),
   startType: e.round?.startType ?? 'tee_times',
   notes: e.notes ?? '',
   invited: [...e.people].sort(),
@@ -299,22 +299,32 @@ export function RoundEditor({
                 <DateField label="Day" row value={d.date} onChange={(v) => v && set({ date: v })} />
               </div>
               <div>
-                <span className="ch-ed__lbl">First tee</span>
-                <div className="ch-ed__row">
-                  {d.tee ? (
-                    <>
-                      <TimeField label="First tee" stepMinutes={1} value={d.tee} onChange={(v) => v && set({ tee: v, end: d.end && d.tee ? shiftHHMM(d.end, teeMinutes(v) - teeMinutes(d.tee)) : d.end })} />
-                      <TimeField label="Ends" stepMinutes={5} value={d.end ?? shiftHHMM(d.tee, 300)} min={shiftHHMM(d.tee, 15)} onChange={(v) => v && set({ end: v })} />
+                {d.tee ? (
+                  <>
+                    <div className="ch-ed__row">
+                      <div>
+                        <span className="ch-ed__lbl">First tee</span>
+                        <TimeField label="First tee" stepMinutes={1} value={d.tee} onChange={(v) => v && set({ tee: v, end: d.end && d.tee ? shiftHHMM(d.end, teeMinutes(v) - teeMinutes(d.tee)) : d.end })} />
+                      </div>
+                      <div>
+                        <span className="ch-ed__lbl">Ends</span>
+                        <TimeField label="Ends" stepMinutes={5} value={d.end ?? shiftHHMM(d.tee, 300)} min={shiftHHMM(d.tee, 15)} onChange={(v) => v && set({ end: v })} />
+                      </div>
+                    </div>
+                    <div className="ch-ed__opts">
                       <Button data-ctl="CTL-P006-055" size="sm" variant="ghost" onClick={() => set({ tee: null, end: null })}>
                         Clear time
                       </Button>
-                    </>
-                  ) : (
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="ch-ed__lbl">First tee</span>
                     <Button data-ctl="CTL-P006-056" size="sm" variant="ghost" onClick={() => set({ tee: '08:00', end: '13:00' })}>
                       Add time
                     </Button>
-                  )}
-                </div>
+                  </>
+                )}
                 {!d.tee && <p className="ch-field__help">No tee time: it shows as all day.</p>}
               </div>
               {moved && round?.teeSheet && (
@@ -337,7 +347,7 @@ export function RoundEditor({
                     />
                   </div>
                   <label className="ch-field">
-                    <span className="ch-field__label">Notes · optional</span>
+                    <span className="ch-field__label">Notes (optional)</span>
                     <Textarea kind="notes" className="ch-textarea" rows={3} value={d.notes} onChange={(ev) => set({ notes: ev.target.value })} maxLength={5000} />
                   </label>
                 </>
@@ -382,7 +392,7 @@ export function RoundEditor({
             </fieldset>
           )}
           <button data-ctl="CTL-P006-061" type="submit" hidden />
-          <span className="ch-sr-only" role="status" aria-live="polite">
+          <span className="ch-sr-only" role="status" aria-live="polite" data-ch-says-saving="">
             {said}
           </span>
         </form>

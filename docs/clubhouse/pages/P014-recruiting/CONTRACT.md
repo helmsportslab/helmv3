@@ -218,10 +218,11 @@ Try again on a notice while offline says so instead of failing again (10704).
 | 140702 | CH-14915 | `AN_ADD_IS_REPEATED` | An Add is repeated |
 | 140703 | CH-14916 | `AN_UPLOAD_IS_REPEATED` | An upload is repeated |
 | 140704 | CH-14917 | `A_FILE_IS_DRAGGED_OVER_A_PROSPECTS` | A file is dragged over a prospect's documents (desktop) |
+| 140705 | CH-14918 | `ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE` | Another coach changed the same field while this coach had the edit form open |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

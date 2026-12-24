@@ -3,6 +3,7 @@
 import { ChevronDown, Pencil, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { copyPlanBody } from '@/app/golf/actions/practice-plans';
 import { postPracticePlanToChat } from '@/app/golf/actions/coachhelm-practice-plans';
 import { discardPracticePlanEdits, takeDownPracticePlan } from '@/app/golf/actions/practice-publish';
 import { Avatar } from '../../ui/Avatar';
@@ -12,21 +13,30 @@ import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
+import { RainSwitch } from './RainSwitch';
+import { SaveTemplateSheet } from './SaveTemplateSheet';
 import { ScheduledLine } from './ScheduledPublish';
 
 export interface ChPlanStatus {
   planId: string;
+  /** The plan's team, for Save as template. Without it the key isn't drawn. */
+  teamId?: string;
   title: string;
   version: number;
   status: 'draft' | 'published';
   edited: boolean;
+  /** The plan has a rain layout and the practice isn't over: which one is on (PRAC-C12). */
+  rain?: 'main' | 'rain';
   seen: { names: string[]; of: number } | null;
   /** RULES R19: "Published by Coach Lin, Tue, Dec 1, 4:12 PM" (or "Published Tue, …" when the publisher can't be read). */
   publishedLine?: string | null;
   /** A scheduled publish (RULES F6): when, and the team's zone to say it in. */
   schedule?: { at: string; zone: string } | null;
+  /** The coach called the practice off: players can't open its plan, whatever its own state (PRAC-C10). */
+  cancelled?: boolean;
 }
 
 /**
@@ -42,8 +52,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const [tell, setTell] = useState(true);
   const [busy, setBusy] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const base = `/golf/dashboard/practice/plan/${status.planId}`;
-  const published = status.status === 'published';
+  // A called-off practice's plan is with nobody, so nothing here publishes, shares or counts who saw it.
+  const cancelled = !!status.cancelled;
+  const published = status.status === 'published' && !cancelled;
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${base}`);
@@ -58,7 +71,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       chReport(err, { surface: 'practice.plan', action: 'practice.postToChat', severity: 'high' });
       return { success: false as const, error: 'Couldn’t post to team chat.' };
     });
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t post to team chat.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t post to team chat.' });
+    }
+    haptic('success');
     toast({ title: 'Posted in team chat' });
   };
   const takeDown = async () => {
@@ -69,7 +86,12 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
     });
     setBusy(false);
     setDownOpen(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t take the plan down. Players can still see it.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t take the plan down. Players can still see it.' });
+    }
+    // A confirmed destructive write: its one haptic is the warning as it lands (Article XX), so the key plays none.
+    haptic('warning');
     router.refresh();
   };
   // RULES R13: edits after publishing are a draft on top of the live plan, and Discard edits sets the draft back to it.
@@ -81,16 +103,22 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
     });
     setBusy(false);
     setDiscardOpen(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t discard your edits. The plan is as it was.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t discard your edits. The plan is as it was.' });
+    }
+    haptic('warning');
     // A drill changed in the library since the publish: the draft is set back but nothing is republished, and the note says so.
     toast({ title: r.note ?? 'Edits discarded. The plan is what players have.' });
     router.refresh();
   };
-  // Three states that must never be mistaken for each other: who can see the plan, and whether what they see is what the coach has now.
-  const state: { key: 'draft' | 'edited' | 'live'; word: string; tone: BadgeTone; line: string } = !published
+  // Four states that must never be mistaken for each other: who can see the plan, and whether what they see is what the coach has now.
+  const state: { key: 'draft' | 'edited' | 'live' | 'cancelled'; word: string; tone: BadgeTone; line: string } = cancelled
+    ? { key: 'cancelled', word: 'Practice cancelled', tone: 'neutral', line: 'Players can’t open this plan. You can use it for another practice.' }
+    : !published
     ? { key: 'draft', word: 'Draft', tone: 'neutral', line: 'Only coaches can see this. Players get it when you publish.' }
     : status.edited
-      ? { key: 'edited', word: 'Edits not published', tone: 'info', line: 'Players still have the plan as you last published it.' }
+      ? { key: 'edited', word: 'Edits not published', tone: 'warning', line: 'Players still have the plan as you last published it.' }
       : { key: 'live', word: 'Published', tone: 'positive', line: 'Players have this plan.' };
   // Who published it, and when (R19): under the word, on every published state. A draft has no such line.
   const by = published ? (status.publishedLine ?? null) : null;
@@ -101,7 +129,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
         <Badge tone={state.tone} dot>
           {state.word}
         </Badge>
-        {status.seen && (
+        {status.seen && !cancelled && (
           <Button data-ctl="CTL-P017-002" variant="ghost" size="sm" className="ch-num" onClick={() => setSeenOpen(true)}>
             Seen by {status.seen.names.length} of {status.seen.of}
           </Button>
@@ -109,6 +137,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       </div>
       {/* A published plan's line is who sent it; the sentence that repeats "Published" is still read aloud. */}
       <p className={state.key === 'live' ? 'ch-sr-only' : undefined}>{state.line}</p>
+      {status.rain && !cancelled && (status.edited && published ? <p>Publish or discard your edits to use the {status.rain === 'rain' ? 'dry' : 'rain'} plan.</p> : status.rain === 'rain' && <p data-ch="rain-on">The rain plan is on.</p>)}
       {status.schedule && <ScheduledLine planId={status.planId} at={status.schedule.at} zone={status.schedule.zone} />}
       {by && (
         <p className="ch-prc-planbar__by ch-num" data-ch="published-by">
@@ -123,14 +152,22 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const review = `${base}/edit?step=review`;
   const keys = (
     <div className="ch-prc-planbar__a">
-      {state.key !== 'live' && (
+      {cancelled && (
+        <Button data-ctl="CTL-P017-266" variant="primary" href={`/golf/dashboard/practice?new=1&copy=${status.planId}`}>
+          Use for another practice
+        </Button>
+      )}
+      {(state.key === 'draft' || state.key === 'edited') && (
         <Button data-ctl="CTL-P017-144" variant="primary" href={review}>
           {state.key === 'edited' ? 'Publish edits' : 'Review and publish'}
         </Button>
       )}
-      <Button data-ctl="CTL-P017-003" variant="secondary" leftIcon={Pencil} href={`${base}/edit`}>
-        Edit
-      </Button>
+      {!cancelled && (
+        <Button data-ctl="CTL-P017-003" variant="secondary" leftIcon={Pencil} href={`${base}/edit`}>
+          Edit
+        </Button>
+      )}
+      {status.rain && !cancelled && <RainSwitch rain={{ planId: status.planId, version: status.version, active: status.rain, published, edited: status.edited }} />}
       {state.key === 'edited' && (
         <Button data-ctl="CTL-P017-103" variant="ghost" className="ch-prc-danger" onClick={() => setDiscardOpen(true)}>
           Discard edits
@@ -140,6 +177,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       {!phone && (
         <Button data-ctl="CTL-P017-004" leftIcon={Printer} href={`/golf/dashboard/practice/print/${status.planId}`}>
           Print
+        </Button>
+      )}
+      {status.teamId && (
+        <Button data-ctl="CTL-P017-268" variant="ghost" onClick={() => setTemplateOpen(true)}>
+          Save as template
         </Button>
       )}
       {published && (
@@ -169,6 +211,17 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       </section>
       {after}
       {phone && keys}
+      {templateOpen && status.teamId && (
+        <SaveTemplateSheet
+          onClose={() => setTemplateOpen(false)}
+          teamId={status.teamId}
+          name={status.title}
+          plan={async () => {
+            const read = await copyPlanBody({ planId: status.planId });
+            return read.success ? read.body : null;
+          }}
+        />
+      )}
       <Modal open={seenOpen} onClose={() => setSeenOpen(false)} title="Seen by" width={420} detent={0.62}>
         <ul className="ch-prc-seenlist">
           {(status.seen?.names ?? []).map((n) => (
@@ -190,7 +243,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-104" variant="ghost" onClick={() => setDiscardOpen(false)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P017-105" variant="danger" feel="warning" busy={busy} onClick={() => void discard()}>
+            <Button data-ctl="CTL-P017-105" variant="danger" busy={busy} onClick={() => void discard()}>
               Discard edits
             </Button>
           </>
@@ -207,7 +260,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-006" variant="ghost" onClick={() => setDownOpen(false)}>
               Keep it up
             </Button>
-            <Button data-ctl="CTL-P017-007" variant="danger" feel="warning" busy={busy} onClick={() => void takeDown()}>
+            <Button data-ctl="CTL-P017-007" variant="danger" busy={busy} onClick={() => void takeDown()}>
               Take down
             </Button>
           </>

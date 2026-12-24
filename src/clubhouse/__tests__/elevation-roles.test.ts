@@ -97,12 +97,11 @@ describe('named elevations (dsx-07)', () => {
 /** Lines reading a retiring elevation name on 27 Nov 2026 (files other open PRs hold, and modules not live). Only falls. */
 const RETIRING_READS: Record<string, number> = {
   'preview/playground-tokens.ts': 1,
-  'styles/coachhelm-ask-look.css': 1,
   'styles/controls.css': 2,
-  'styles/home.css': 19,
+  'styles/home.css': 15,
   'styles/messages-inbox.css': 2,
   'styles/qualifiers.css': 15,
-  'styles/roster.css': 13,
+  'styles/roster.css': 9,
   'styles/shell.css': 17,
   'styles/stats-redesign.css': 3,
   'styles/stats.css': 13,
@@ -110,13 +109,12 @@ const RETIRING_READS: Record<string, number> = {
 
 /** Surfaces with no forced-colours edge on 27 Nov 2026 (files other open PRs hold, and modules not live). Only falls. */
 const EDGELESS: Record<string, number> = {
-  'styles/coachhelm-ask-look.css': 1,
   'styles/controls.css': 3,
-  'styles/home.css': 14,
+  'styles/home.css': 11,
   'styles/messages-inbox.css': 3,
   'styles/qualifiers.css': 4,
   'styles/recruiting.css': 4,
-  'styles/roster.css': 10,
+  'styles/roster.css': 6,
   'styles/shell.css': 8,
   'styles/stats.css': 3,
 };

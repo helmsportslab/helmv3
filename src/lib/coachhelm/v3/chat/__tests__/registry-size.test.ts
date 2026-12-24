@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { CoachChatContext } from '../context';
 import type { ChatSurface, ChatTool, PlayerChatContext } from '../engine/tool';
 import { policyBlock, rulesBlock } from '../instructions';
+import { modelToolsFor } from '../engine/model';
 import { toolsFor } from '../registry';
 
 vi.mock('server-only', () => ({}));
@@ -52,14 +53,16 @@ describe('the cached prefix: tool definitions and policy', () => {
     ['practice_helper', coach],
     ['quick_chat', coach],
     ['player', player],
-  ] as const)('%s stays under 26,000 tokens, and its own tools and rules under 12,720', (surface, who) => {
+  ] as const)('%s stays under 26,000 tokens, and its own tools and rules under 14,600', (surface, who) => {
     const size = sizeOf(surface, who);
     console.info(`prefix ${surface}: ${size.tools} tools, ${size.toolTokens} tokens of definitions + ${size.policyTokens} of policy (${size.rulesTokens} of rules, the rest golf and the data map) = ${size.total}; own tools and rules ${size.own}; largest ${size.largest.map(([n, t]) => `${n} ${t}`).join(', ')}`);
     // 12,300, the lead's allowance of 11 Nov 2026 (was 12,000, then 12,150), for the rules on how an answer is shaped, dates, bracketed
     // ids and "not tracked", and, after the first full eval run (44 of 99 answers broke a writing rule), the four-sentence limit, no
     // label or bold lead-in, no words before a read, and names as stored. Ask measured 12,285 before Tournaments' three tools
     // (get_tournaments, set_lineup and lock_lineup, about 420 tokens) were always on: the same brake, moved by what they weigh.
-    expect(size.own).toBeLessThan(12_720);
+    // 14,600, 21 Dec 2026, on purpose (was 12,720): `work_out_stat` (about 1,230), which lets Ask count a stat no screen keeps, and the
+    // rules that send it there instead of saying "missing" (about 300), after the reads by round type and the tournament tasks. Measured 14,421.
+    expect(size.own).toBeLessThan(14_600);
     // 26,000 by the lead's decision of 10 Nov 2026 (was 21,000): the knowledge blocks carry what strokes gained means and the writing rules.
     expect(size.total).toBeLessThan(26_000);
   });
@@ -67,7 +70,7 @@ describe('the cached prefix: tool definitions and policy', () => {
   it('a coach\'s Ask and quick chat stay clear of 24,000, where the next step is deferring rarely used tasks behind tool search', () => {
     for (const surface of ['ask', 'quick_chat'] as const) {
       const size = sizeOf(surface, coach);
-      expect(size.own).toBeLessThan(12_720);
+      expect(size.own).toBeLessThan(14_600);
       expect(size.total).toBeLessThan(24_000);
     }
   });
@@ -89,6 +92,23 @@ describe('the cached prefix: tool definitions and policy', () => {
       }
     }
     expect(toolsFor('ask', coach).find((t) => t.name === 'show_visual')?.examples?.length).toBe(3);
+  });
+
+  // The API checks each example against the JSON Schema it is SENT, not against the tool's own zod schema, and refuses the whole
+  // request when one does not match (16 Dec 2026, production: "tools.14.custom: Example at index 0 is invalid", every coach's Ask
+  // turn). The sent schema is the strict shape, where a field that may be absent is required and nullable, so the zod parse above
+  // (which writes the missing nulls itself) passed while the API refused. This reads the sent definitions back as the API does.
+  it('every worked example passes the JSON Schema the API is sent for that tool, on every surface', () => {
+    for (const [surface, who] of [['ask', coach], ['practice_helper', coach], ['quick_chat', coach], ['player', player]] as const) {
+      for (const sent of modelToolsFor(toolsFor(surface, who))) {
+        const examples = (sent as { input_examples?: unknown[] }).input_examples ?? [];
+        if (!examples.length) continue;
+        const schema = z.fromJSONSchema(sent.input_schema as Parameters<typeof z.fromJSONSchema>[0]);
+        examples.forEach((example, i) => expect(schema.safeParse(example).success, `${surface} ${sent.name} example ${i}: ${JSON.stringify(example)}`).toBe(true));
+      }
+    }
+    const visual = modelToolsFor(toolsFor('ask', coach)).find((t) => t.name === 'show_visual') as { input_examples?: unknown[] } | undefined;
+    expect(visual?.input_examples?.length).toBe(3);
   });
 
   it('the Ask tab and the practice helper send the same definitions, so they share one cache entry', () => {

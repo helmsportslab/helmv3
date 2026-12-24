@@ -5,11 +5,9 @@
     "entries": []
   },
   "migration_overlaps": {
-    "total": 4,
+    "total": 2,
     "entries": [
       "admin_platform matches 50% of admin_incidents's own migration files (1/2)",
-      "admin_platform matches 94% of crm_outreach's own migration files (16/17)",
-      "baseball_core matches 43% of settings_preferences's own migration files (6/14)",
       "baseball_core matches 54% of team_access_control's own migration files (7/13)"
     ]
   },

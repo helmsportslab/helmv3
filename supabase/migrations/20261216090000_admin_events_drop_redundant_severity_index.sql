@@ -1,0 +1,60 @@
+-- STATUS: WRITTEN, NOT APPLIED. Written 2026-12-16 (slow-statement sweep,
+-- Sentry issue for pg_stat_statements queryid 8570422190001535602).
+-- Apply from a clean main once merged and reviewed:
+--   node scripts/db/apply.mjs
+-- noqa: disable=LT05
+--   supabase/migrations/20261216090000_admin_events_drop_redundant_severity_index.sql --apply
+-- noqa: enable=LT05
+-- No db:types needed (index only). No deploy needed.
+-- Risk: LOW. Drops one index that is a strict leading prefix of another; no
+-- constraint uses it; no data, policy or function change.
+--
+-- WHY: the pg_cron backstop `purge-admin-event-telemetry` (jobid 1, daily
+-- 04:10 UTC, body from 20260906120000_narrow_admin_event_purge_pg_cron.sql)
+--   DELETE FROM public.admin_events
+--   WHERE severity IN ('info', 'warning')
+--     AND created_at < now() - interval '180 days';
+-- deletes nothing (no info/warning row is older than 2026-09-16) yet took
+-- 3,220 ms mean, 5,270 ms max over 40 runs (pg_stat_statements, production,
+-- 2026-12-16). EXPLAIN ANALYZE of the same predicate on production: Index
+-- Scan using idx_admin_events_severity, the created_at test a Filter, 8,764
+-- rows fetched from the heap and thrown away, 2,276 blocks read from disk,
+-- 1,738 ms, 0 rows. The planner estimates nearly every info/warning row is
+-- older than the cutoff (it multiplies the two selectivities; error rows go
+-- back to March, info/warning rows only to September), so the two-column
+-- idx_admin_events_severity_created looks no cheaper than the one-column
+-- index, and the smaller one wins.
+--
+-- WHAT: drop idx_admin_events_severity (severity). It is a strict leading
+-- prefix of idx_admin_events_severity_created (severity, created_at DESC),
+-- which serves every `severity = ...` / `severity IN (...)` lookup it did and
+-- puts created_at in the Index Cond. Production: 1,616 kB, 169 scans since
+-- the 2026-11-07 stats reset (idx_admin_events_severity_created: 1,491).
+-- Removing it also takes one index off every admin_events write (the table
+-- carries 19). Rehearsed on staging in a rolled-back transaction with a
+-- production-shaped table (see the PR): before, the same Index Scan on
+-- idx_admin_events_severity with the created_at Filter; after, an Index Scan
+-- on idx_admin_events_severity_created with both columns in the Index Cond
+-- and no rows fetched.
+--
+-- Plain DROP INDEX: scripts/db/apply.mjs refuses CONCURRENTLY (the
+-- Management API runs the file in one transaction). The ACCESS EXCLUSIVE
+-- lock on admin_events is held only for the catalog change; lock_timeout
+-- makes the apply fail fast instead of queueing behind admin_events writes.
+--
+-- ROLLBACK: CREATE INDEX IF NOT EXISTS idx_admin_events_severity
+-- ROLLBACK:   ON public.admin_events USING btree (severity);
+--
+-- VERIFY: select 1 where not exists (select 1 from pg_indexes
+-- VERIFY: where schemaname = 'public'
+-- VERIFY: and indexname = 'idx_admin_events_severity')
+-- VERIFY: and exists (select 1 from pg_indexes where schemaname = 'public'
+-- VERIFY: and tablename = 'admin_events'
+-- VERIFY: and indexname = 'idx_admin_events_severity_created');
+
+set local lock_timeout = '3s';
+
+-- A transaction cannot DROP INDEX CONCURRENTLY; the lock is brief and
+-- bounded by lock_timeout (see the note above).
+-- squawk-ignore require-concurrent-index-deletion
+drop index if exists public.idx_admin_events_severity;
