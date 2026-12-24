@@ -2955,7 +2955,7 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-ws-doc__page i {
   flex: none;
   align-self: stretch;
-  height: 1px;
+  height: var(--ch-hairline-w);
   background: var(--ch-hn-line);
 }
 .ch-ws-doc__line {
