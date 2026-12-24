@@ -228,7 +228,7 @@ describe('publish_lineup', () => {
     const { sb, writes } = db();
     const p = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T });
     expect(writes).toEqual([]);
-    expect(fact(p, 'What they get')).toBe('“Lineup posted: Sandhills Invitational”, “Open Tournaments to see if you’re in.”');
+    expect(fact(p, 'What they get')).toBe('“Lineup posted: Sandhills Invitational”, “See if you’re in.”');
     // Only Avery is on the lineup. Blake, left off it, is told too, so the card counts and names both (TRN-C38).
     expect(fact(p, 'Tells')).toBe('2 players, push and bell');
     expect(p.recipients?.map((r) => r.id)).toEqual([AVERY, BLAKE]);
@@ -237,7 +237,7 @@ describe('publish_lineup', () => {
     expect(p.undo?.after).toBe('The app has no unpublish. Publishing again after a change tells the players whose place changed.');
     const chained = await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T, entries: [seat(AVERY, 1), seat(BLAKE, 2)] });
     expect(fact(chained, 'Lineup')).toMatch(/^The lineup on the set_lineup card above \(Avery Lane and Blake Ortiz\)\. It publishes only if that is the lineup saved when this runs/);
-    expect(fact(await publishLineupTool.plan(toolCtx(db({ published: LAST_WEEK }).sb, coachWho()), { tournament_id: T }), 'What they get')).toBe('“Lineup changed: Sandhills Invitational”, “Your coach changed the lineup. Open Tournaments to see if you’re in.”');
+    expect(fact(await publishLineupTool.plan(toolCtx(db({ published: LAST_WEEK }).sb, coachWho()), { tournament_id: T }), 'What they get')).toBe('“Lineup changed: Sandhills Invitational”, “Your coach changed the lineup. See if you’re in.”');
   });
 
   it('publishes nothing when the saved lineup is not the card’s (the set card was cancelled), and publishes once when it is', async () => {

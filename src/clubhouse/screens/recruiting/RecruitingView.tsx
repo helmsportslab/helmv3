@@ -10,11 +10,14 @@ import {
   isSort,
   isStage,
   nextStepSummary,
+  clashOf,
   prospectFrom,
   sharesOf,
   sortsFor,
   stageMeta,
+  toProspect,
   visibleProspects,
+  withChanges,
   type ChDraftField,
   type ChRecruitInput,
   type ChProspect,
@@ -217,30 +220,43 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   }));
 
   // ── Save changes to a prospect (CH-14002) ──────────────────────────────────
-  const saveAction = async (p: ChProspect, input: ChRecruitInput) => {
-    const res = await writes.update(p.id, input);
-    if (normalise(res).success) {
+  // Only what the coach changed is sent, with what those fields held when the form opened, so a save never puts back an
+  // old value over another coach's change (CH-14918). A clash keeps the form open with what was typed, and the form asks.
+  const formOpen = useRef(false);
+  formOpen.current = form?.mode === 'edit';
+  const saveAction = async (p: ChProspect, input: Partial<ChRecruitInput>, was: Partial<ChRecruitInput>) => {
+    const res = await writes.update(p.id, input, was);
+    const r = normalise(res);
+    const clash = r.success ? null : clashOf(r.data);
+    if (r.success) {
       const at = new Date().toISOString();
-      // A next step the form didn't send (read-only, or the columns absent) is kept as it was, not dropped.
-      const sent = 'next_step_label' in input || 'next_step_date' in input;
-      const next = { ...(sent ? {} : { nextStepLabel: p.nextStepLabel, nextStepDate: p.nextStepDate }), ...prospectFrom(p.id, input, { createdAt: p.createdAt, updatedAt: at }) };
-      if (!('nextStepLabel' in p) && !sent) {
-        delete next.nextStepLabel;
-        delete next.nextStepDate;
-      }
+      const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, input, at);
       setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
       reveal(next);
       setForm(null);
       toast({ title: `${next.name} saved`, code: 'CH-14906' });
+    } else if (clash) {
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? clash.now : x)));
+      setForm((f) => (f?.mode === 'edit' && f.prospect?.id === p.id ? { ...f, clash } : f));
     }
     return res;
   };
-  const save = useAction('recruiting.save', saveAction, (p: ChProspect) => ({
-    done: '',
-    failed: `Couldn’t save ${p.name}’s changes`,
-    hint: 'Nothing was changed. Try again.',
-    code: 'CH-14002',
-  }));
+  const save = useAction(
+    'recruiting.save',
+    saveAction,
+    (p: ChProspect) => ({
+      done: '',
+      failed: `Couldn’t save ${p.name}’s changes`,
+      hint: 'Nothing was changed. Try again.',
+      code: 'CH-14002',
+    }),
+    // The open form asks about a clash itself. With the form gone (a Retry after it closed), the toast says it.
+    (r, c) => {
+      if (r.success) return c;
+      if (!clashOf(r.data)) return { ...c, hint: friendlyReason(r.error) ?? c.hint };
+      return formOpen.current ? { ...c, quiet: true } : { ...c, hint: 'Someone changed the same details first. Open Edit to see them.', retry: false };
+    },
+  );
 
   // ── Move a prospect to another stage (CH-14003, optimistic: CH-14909) ──────
   // The prospect moves before the save, and the move is undone inside this action if the save does not land, so the toast's Retry
@@ -364,7 +380,8 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
         saving={add.pending || save.pending}
         onClose={() => setForm(null)}
         onDelete={ctx.askDelete}
-        onSave={(input, f) => void (f.mode === 'add' || !f.prospect ? add.run(input, requestIdFor(f, input)) : save.run(f.prospect, input))}
+        onAdd={(input, f) => void add.run(input, requestIdFor(f, input))}
+        onEdit={(p, input, was) => void save.run(p, input, was)}
       />
       {phone ? (
         <RecActionSheet

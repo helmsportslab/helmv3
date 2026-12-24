@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind } from '../../data/whats-new-shape';
+import { readHref } from '../../data/coachhelm-views-shape';
 import { useChSessionState } from '../../lib/session-state';
 import { useChClockText } from '../../lib/use-clock';
 import { useLastGood } from '../../lib/use-last-good';
@@ -35,9 +36,9 @@ const listOf = (names: string[]) => {
 /** The feed landed: a week worth keeping while a later refresh of it fails (`useLastGood`). */
 const landed = (d: ChWhatsNew) => !d.error;
 
-/** A row opens the player's stats once that screen is rebuilt for the coach (nav.rebuiltHref); a focus area opens their Development tab. */
-export const whatsNewLink = (it: Pick<ChWhatsNewItem, 'playerId' | 'kind'>) =>
-  rebuiltHref(`/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
+/** An insight's row opens that insight; a focus area opens the player's Development tab, a pattern their stats. */
+export const whatsNewLink = (it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'insightId'>) =>
+  rebuiltHref(it.kind === 'insights' && it.insightId ? readHref(it.playerId, it.insightId) : `/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
 
 /**
  * L-065: a body ends at a sentence, never mid-word. The phone keeps the first sentence; the desk keeps whole sentences up to
@@ -128,7 +129,7 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
   // An empty week is claimed only when every kind answered (GAP-S-02): with a kind that failed, the notice says so and
   // the rest of the week draws below it.
   const nothing = !data.error && !data.noTeam && data.total === 0 && data.failed.length === 0;
-  const missing = data.failed.map((k) => KIND_NAME[k]);
+  const missing = data.failed.filter((k): k is ChWhatsNewKind => k !== 'names').map((k) => KIND_NAME[k]);
   const countOf = (k: ChWhatsNewKind) => (data.failed.includes(k) ? '—' : String(c[k]));
 
   return (
@@ -155,11 +156,15 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
         <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights, validated patterns and focus areas for your team show up here as they happen." />
       ) : (
         <SectionBoundary surface="whatsnew.feed" label="What’s new" code="CH-13232">
-          {missing.length > 0 && (
+          {data.failed.length > 0 && (
             <InlineNotice
               code="CH-13285"
               title="Some updates didn’t load"
-              body={`${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`}
+              body={
+                missing.length > 0
+                  ? `${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`
+                  : 'Player names couldn’t be read just now, so these updates say “A player”. Try again.'
+              }
               onRetry={refresh}
               retrying={refreshing}
             />

@@ -10,6 +10,7 @@
     "/golf/signup",
     "/golf/player",
     "/golf/reset-password",
+    "/golf/confirm-email",
     "/golf/coach",
     "/golf/coach/pending",
     "/golf/demo",
@@ -43,6 +44,12 @@
       "audience": "signed-out",
       "name": "Reset password",
       "visitor": "src/clubhouse/screens/auth/ResetPassword.tsx#ResetPassword"
+    },
+    {
+      "route": "/golf/confirm-email",
+      "audience": "signed-out",
+      "name": "Confirm a new email (where the link lands)",
+      "visitor": "src/clubhouse/screens/auth/ConfirmEmail.tsx#ConfirmEmail"
     },
     {
       "route": "/golf/forgot-password",

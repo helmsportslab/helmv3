@@ -2559,6 +2559,28 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_demo_write_guard"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text")
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+    select case
+        when p_start is null then null
+        when p_all_day is not true then p_start
+        else (
+            (
+                (case when p_end > p_start then p_end else p_start end)
+                at time zone 'UTC'
+            )::date + 1
+        )::timestamp at time zone p_time_zone
+    end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") IS 'When an event stops taking replies: a timed one as it starts, an all-day one at midnight in the team''s zone after its last day (HUB-C18). Same rule as src/lib/calendar/reply-lock.ts.';
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_event_attendance_player_guard"()
 returns trigger
 language plpgsql
@@ -2578,7 +2600,8 @@ begin
         return new;
     end if;
 
-    select e.team_id, e.start_time, e.all_day, e.status, e.rsvp_deadline
+    select e.team_id, e.start_time, e.end_time, e.all_day, e.status,
+        e.rsvp_deadline
     into v_event
     from public.golf_events as e
     where e.id = new.event_id;
@@ -2636,11 +2659,15 @@ begin
         raise exception 'golf_event_attendance: the event is cancelled'
             using errcode = '42501';
     end if;
-    v_started := case
-        when v_event.start_time is null then null
-        when v_event.all_day then v_event.start_time + interval '24 hours'
-        else v_event.start_time
-    end;
+    v_started := helm_private.golf_replies_close_at(
+        v_event.start_time,
+        v_event.end_time,
+        v_event.all_day,
+        case
+            when v_event.all_day
+                then public.golf_team_timezone(v_event.team_id)
+        end
+    );
     if v_started is not null and v_started <= now() then
         raise exception 'golf_event_attendance: the event has started'
             using errcode = '42501';
@@ -2884,6 +2911,56 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_players_server_marks"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.is_test IS TRUE OR NEW.anonymized_at IS NOT NULL THEN
+      RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.is_test IS DISTINCT FROM OLD.is_test
+    OR NEW.anonymized_at IS DISTINCT FROM OLD.anonymized_at THEN
+    RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_players_server_marks"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- No signed-in person: the server's own work.
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM auth.users AS u
+    WHERE u.id = auth.uid()
+      AND pg_catalog.lower(pg_catalog.btrim(u.email))
+        = pg_catalog.lower(pg_catalog.btrim(OLD.email))
+  ) THEN
+    RAISE EXCEPTION 'staff_invite_wrong_email' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_messages_sync_bell"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -2944,3 +3021,28 @@ $$;
 ALTER FUNCTION "helm_private"."golf_content_reports_seat_start"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_content_reports_seat_start"() IS 'Before insert on golf_content_reports: a message from before the reporter''s own start in the conversation (sees_from) cannot be reported, so its text is never copied into a report they can read.';
+
+-- An edit follows where the alert's owner starts to read (HELD 20261223221000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = OLD.message_id
+      AND p.user_id = OLD.user_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    NEW.message := OLD.message;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() IS 'Before update of golf_calendar_notifications.message: an alert about a message from before its owner''s own start in the conversation (sees_from) keeps the words it had, so an edit they cannot read never reaches them.';

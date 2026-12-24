@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/app/golf/actions/practice-plans', () => ({ recordPracticePlanOpen: vi.fn() }));
 vi.mock('../PrintPlan', () => ({ printPlan: vi.fn(), sharePlanPdf: vi.fn() }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => true, CH_PHONE_QUERY: '(max-width: 820px)' }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/practice/plan/x' }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), from: '' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: nav.push, back: vi.fn() }), useSearchParams: () => new URLSearchParams(nav.from), usePathname: () => '/golf/dashboard/practice/plan/x' }));
 const bar = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
 vi.mock('../../../../shell/phone-chrome', () => ({ PhoneTop: (p: Record<string, unknown>) => ((bar.props = p), null) }));
 
@@ -36,5 +37,21 @@ describe('G14 the plan page names itself whole on a phone', () => {
     expect(container.querySelectorAll('h1')).toHaveLength(1);
     expect(bar.props?.heading).toBe(false);
     expect(bar.props?.title).toBe('Short game and pressure');
+  });
+});
+
+describe('ALL-C34 Back from a plan opened in CoachHelm', () => {
+  it.each([
+    ['a coach goes back to Ask', null, '/golf/dashboard/coachhelm?view=ask'],
+    ['a player goes back to their CoachHelm', 'plan-1', '/golf/dashboard/coachhelm'],
+  ])('%s, by its own address', (_name, playerPlanId, href) => {
+    nav.from = 'from=coachhelm';
+    render(
+      <ToastProvider>
+        <PlanPageActions plan={plan} playerPlanId={playerPlanId} />
+      </ToastProvider>,
+    );
+    (bar.props?.back as { onBack: () => void }).onBack();
+    expect(nav.push).toHaveBeenLastCalledWith(href);
   });
 });

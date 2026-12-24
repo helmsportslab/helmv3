@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 import { CoachContextError, type CoachChatContext } from './context';
 
 type Sb = SupabaseClient<Database>;
@@ -16,9 +17,12 @@ export async function resolvePlayerChatContext(sb: Sb): Promise<CoachChatContext
   const { data: member, error: memberError } = await sb.from('golf_team_members').select('team_id').eq('player_id', player.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (memberError) throw new Error('Could not read the player context');
   if (!member) throw new CoachContextError('No active team for this player', 404);
-  const { data: team, error: teamError } = await sb.from('golf_teams').select('id, name, timezone, gender').eq('id', member.team_id).maybeSingle();
-  if (teamError) throw new Error('Could not read the player context');
+  const [{ data: team, error: teamError }, zone] = await Promise.all([
+    sb.from('golf_teams').select('id, name, gender').eq('id', member.team_id).maybeSingle(),
+    readTeamZone(sb, member.team_id),
+  ]);
+  if (teamError || zone.error) throw new Error('Could not read the player context');
   if (!team) throw new CoachContextError('Active team not found', 404);
   const name = [player.first_name, player.last_name].filter(Boolean).join(' ') || 'You';
-  return { coach_id: '', user_id: auth.user.id, team_id: team.id, team_name: team.name, timezone: team.timezone, gender: team.gender ?? null, roster: [{ id: player.id, name } as CoachChatContext['roster'][number]], player_id: player.id };
+  return { coach_id: '', user_id: auth.user.id, team_id: team.id, team_name: team.name, timezone: zone.timeZone, gender: team.gender ?? null, roster: [{ id: player.id, name } as CoachChatContext['roster'][number]], player_id: player.id };
 }

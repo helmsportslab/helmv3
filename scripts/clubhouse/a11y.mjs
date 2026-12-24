@@ -155,6 +155,10 @@ export const CH_A11Y_PAGES = [
   ['rounds', '/clubhouse-preview/round?state=coach'],
   ['rounds', '/clubhouse-preview/round?state=noshots'],
   ['rounds', '/clubhouse-preview/round?state=nosg'],
+  ['rounds', '/clubhouse-preview/course-history'],
+  ['rounds', '/clubhouse-preview/course-history?state=coach'],
+  ['rounds', '/clubhouse-preview/round-recover'],
+  ['rounds', '/clubhouse-preview/round-recover?state=empty'],
   ['rounds', '/clubhouse-preview/setup'],
   ['rounds', '/clubhouse-preview/setup?state=failcourses'],
   ['rounds', '/clubhouse-preview/setup?state=loading'],
@@ -345,7 +349,12 @@ async function main() {
       if (!opener) await tab.waitForTimeout(400);
       let res;
       try {
-        res = await new AxeBuilder({ page: tab }).include('.ch-root').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        res = await new AxeBuilder({ page: tab })
+          .include('.ch-root')
+          // Off in axe by default: a spoken name has to hold the words drawn on the control.
+          .options({ rules: { 'label-content-name-mismatch': { enabled: true } } })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
       } catch (e) {
         failed++;
         console.log(`FAIL ${label}\n     did not render a Clubhouse page: ${String(e.message).split('\n')[0]}`);

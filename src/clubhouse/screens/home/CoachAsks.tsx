@@ -14,10 +14,10 @@ import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { rebuiltHref } from '../../shell/nav';
 import { LinkPending } from '../../shell/LinkPending';
 import { useChClockText } from '../../lib/use-clock';
-import { weekdayMonthDay } from '../../lib/dates';
 import { normalise, useAction, type ActionCopy, type ActionResult, type ServerResult } from '../../lib/use-action';
 import { RefreshNotice } from '../../ui/RefreshNotice';
-import { asksParts } from './asks-parts';
+import { asksParts, taskLine } from './asks-parts';
+
 import { AcceptEvent, type ChAcceptWrite } from './UpNextAccept';
 
 
@@ -75,6 +75,8 @@ export function CoachAsks({
   );
 }
 
+export { taskLine };
+
 /** The player's own answer on Up next (`ChHomeEvent.mine`): a positive "Accepted", a warning "To accept" (owner, 3 Dec 2026). */
 export function MineBadge({ mine }: { mine: 'going' | 'needed' | null | undefined }) {
   if (mine === 'going') return <Badge tone="positive">Accepted</Badge>;
@@ -116,12 +118,6 @@ const asEvent = (x: Extract<ChAskItem, { kind: 'event' }>): ChHomeEvent => ({
   going: null,
   conflict: false,
 });
-
-/** "Task · due Fri, Oct 16", "Task · overdue since Thu, Oct 1". `today` is the team's YYYY-MM-DD, when known. */
-export function taskLine(due: string, today: string | null): string {
-  const day = weekdayMonthDay(due);
-  return today && due < today ? `Task · overdue since ${day}` : `Task · due ${day}`;
-}
 
 /**
  * HOME-6 (owner pick A, 3 Dec 2026; the owner approved Home's first writes on the permanent Player Home): "From your coach"

@@ -7,6 +7,7 @@ import type { ComposedInsight, PerformancePrediction, PlayerAnalysis } from '@/l
 import type { InsightType } from '@/lib/coachhelm/insight-types';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
+import { START_INSIGHT_DETAIL } from '@/lib/coachhelm/philosophy-map';
 import { logServerError } from '@/lib/server-error-logger';
 import { verifyPlayerAccess as sharedVerifyPlayerAccess } from '@/lib/auth/verify-player-access';
 import { describeError } from '@/lib/utils/describe-error';
@@ -158,7 +159,7 @@ export async function getCoachPhilosophy(
     alertPar3Issues: false,
     showStrokesGained: true,
     showAdvancedStats: true,
-    insightVerbosity: 'detailed',
+    insightVerbosity: START_INSIGHT_DETAIL,
     // Signal controls (migration 20260725090000). These defaults ARE the
     // engine's prior hard-coded constants, so a coach with no row — or a
     // database where the migration has not landed — behaves exactly as before.

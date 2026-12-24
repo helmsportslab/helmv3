@@ -36,6 +36,7 @@ vi.mock('@/clubhouse/routes/auth', () => ({ ClubhouseSignInRoute: () => <p>The C
 
 import LoginPage from '@/app/golf/(auth)/login/page';
 import WelcomePage from '@/app/golf/(auth)/welcome/page';
+import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { STALE_BUNDLE_RELOAD_KEY } from '@/lib/auth/golf-sign-in-logic';
 import { PREVIEW_AUTH_NOW, PREVIEW_WELCOME_CAUGHT_UP, PREVIEW_WELCOME_COACH, PREVIEW_WELCOME_FAILED, PREVIEW_WELCOME_FIRST, PREVIEW_WELCOME_NO_NAME, PREVIEW_WELCOME_PLAYER } from '../preview/fixtures-auth';
 import { SignIn } from '../screens/auth/SignIn';
@@ -376,6 +377,19 @@ describe('the sign-in screen', () => {
     render(<SignIn signIn={login} />);
     const notice = await screen.findByText('Your session ended. Sign in again.');
     expect(notice.closest('[role="status"]')).toHaveAttribute('data-ch-code', 'CH-15904');
+  });
+
+  it('CH-15904 a link that could not finish says so on sign in (settings-13)', async () => {
+    at('/golf/login?error=auth_failed');
+    render(<SignIn signIn={login} />);
+    const notice = await screen.findByText('That link has expired or was already used. Sign in with your email and password.');
+    expect(notice.closest('[data-ch-code]')).toHaveAttribute('data-ch-code', 'CH-15904');
+    // Said once, like the other notices: a refresh is a plain sign-in.
+    expect(window.location.search).toBe('');
+    cleanup();
+    at('/golf/login?error=something_else');
+    render(<SignIn signIn={login} />);
+    expect(document.querySelector('[data-ch-code="CH-15904"]')).toBeNull();
   });
 
   it('CH-15904 says it once: the key leaves the address, returnTo stays, and a refresh is a plain sign-in', async () => {
@@ -889,9 +903,17 @@ describe('the welcome', () => {
     const { container } = render(ui);
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(container.querySelector('.ch-au-photo')?.hasAttribute('data-fold')).toBe(false);
-    expect(container.querySelector('.ch-root')?.getAttribute('data-motion')).toBe('off');
+    expect(container.querySelector('.ch-root')?.getAttribute('data-motion')).toBe('fade');
     act(() => void vi.advanceTimersByTime(HANDOFF_MS.reducedNavigate));
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('Animations off in Settings turns every auth move off, where Reduce Motion leaves a fade', () => {
+    const prefs = renderHook(() => useAppearancePreferences());
+    act(() => prefs.result.current.updatePreferences({ showAnimations: false }));
+    const { container } = render(welcome().ui);
+    expect(container.querySelector('.ch-root')?.getAttribute('data-motion')).toBe('off');
+    act(() => prefs.result.current.updatePreferences({ showAnimations: true }));
   });
 
   it('prefetches the destination in full, data and all, while the person reads', () => {

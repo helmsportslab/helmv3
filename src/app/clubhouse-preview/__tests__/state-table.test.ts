@@ -15,6 +15,8 @@ const REQUIRED: Record<string, readonly string[]> = {
   hub: ['noteam', 'failed', 'partial', 'loading'],
   'hub-player': ['noteam', 'failed', 'loading'],
   round: ['failed', 'notfound', 'loading'],
+  'course-history': ['failed', 'loading'],
+  'round-recover': ['loading'],
   stats: ['noteam', 'failed', 'partial', 'loading'],
   calendar: ['noteam', 'failed', 'partial', 'planfailed', 'loading'],
   'calendar-player': ['noteam'],

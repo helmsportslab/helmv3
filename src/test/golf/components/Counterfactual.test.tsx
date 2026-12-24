@@ -122,7 +122,7 @@ describe('formatCounterfactualLine', () => {
     })).toBe('');
   });
 
-  it('formats the canonical "Closing this gap → A → B" line', () => {
+  it('formats the "Closing this gap → A → B" line', () => {
     const line = formatCounterfactualLine({
       current_baseline_score: 75.2,
       projected_score_if_closed: 74.5,
@@ -133,15 +133,16 @@ describe('formatCounterfactualLine', () => {
     expect(line).toBe('Closing this gap → 75.2 → 74.5');
   });
 
-  // CH-C29: the weeks came from a hand-typed list, never from what a player did, so no length of time is promised.
-  it.each([0.3, 1, 4, 12])('never says how long it takes (%s weeks on file)', (weeks) => {
-    const line = formatCounterfactualLine({
+  // Nothing we measure says how long a gap takes to close, so the line gives no number of weeks.
+  it.each([0.3, 1, 4, 12])('promises no number of weeks (%s)', (weeks_to_typical_close) => {
+    const gap = {
       current_baseline_score: 75,
       projected_score_if_closed: 74.4,
       strokes_saved_per_round: 0.6,
-      weeks_to_typical_close: weeks,
+      weeks_to_typical_close,
       suppressed: false,
-    });
-    expect(line).toBe('Closing this gap → 75.0 → 74.4');
+    };
+    expect(formatCounterfactualLine(gap)).toBe('Closing this gap → 75.0 → 74.4');
+    expect(formatCounterfactualLine({ ...gap, confidence_band: 'low' })).not.toMatch(/\bwks?\b|week/);
   });
 });

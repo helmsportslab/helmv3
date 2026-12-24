@@ -8,6 +8,7 @@ import { TabHeader } from '../_components/TabHeader';
 import { PanelAllClear, PanelNoData } from '../_components/PanelStates';
 import { LocalTime } from '../_components/LocalTime';
 import { ReportActions } from './ReportActions';
+import { recordReportsReading } from './record-reading';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Reported messages' };
@@ -57,7 +58,7 @@ function age(createdAt: string): string {
 }
 
 export default async function ReportsPage() {
-  await requireSuperAdmin();
+  const admin = await requireSuperAdmin();
   const supabase = loose(await createClient());
   const read = (columns: string) => supabase.from(REPORTS_TABLE).select(columns).eq('status', 'open').order('created_at', { ascending: true }).limit(200);
   let { data, error } = await read(`${COLUMNS}, coachhelm_message_id, snapshot_from_reporter`);
@@ -77,6 +78,15 @@ export default async function ReportsPage() {
   }
 
   const rows = (data ?? []) as unknown as ReportRow[];
+  // Before anything is shown, and before the names and files are fetched.
+  if (rows.length > 0 && !(await recordReportsReading(admin.userId, rows.map((r) => r.id)))) {
+    return (
+      <div className="space-y-6">
+        <TabHeader title="Reported messages" />
+        <PanelNoData label="The reports didn’t load" description="Opening them couldn’t be recorded, so they aren’t shown. Reload to try again." />
+      </div>
+    );
+  }
   const userIds = [...new Set(rows.flatMap((r) => [r.reporter_id, r.reported_user_id].filter((x): x is string => !!x)))];
   const teamIds = [...new Set(rows.map((r) => r.team_id).filter((x): x is string => !!x))];
   const names = new Map<string, string>();

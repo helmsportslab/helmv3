@@ -39,7 +39,7 @@ The boards: Day (week strip, agenda with classes), Event detail (conflict and su
 ## Player
 
 A player has the same three views and the same sheet with their own permissions: the reply on an event they are invited to,
-their own classes, no New event and no editor, and Add to calendar app offering only My schedule (60801, 60804).
+their own classes, no New event and no editor, and Subscribe in your calendar app offering only My schedule (60801, 60804).
 
 ## States
 
@@ -68,4 +68,4 @@ device's own time when it is in another zone (CAL-11), an accept landing on its 
 Take attendance (CAL-5). `docs/clubhouse/pages/P006-calendar/changes/2026-12-03-cal-*.md` has each. The owner then
 replaced the RSVP choice with one Accept across Calendar (`2026-12-03-accept-not-rsvp.md`).
 
-Add to calendar app (NA-5, owner pick 2026-12-03): in Safari on an iPhone, an iPad or a Mac, a link's row leads with Subscribe, which opens the `webcal:` link so Calendar shows its own Subscribe prompt (no haptic: the prompt is the answer); Copy link moves beside New link and keeps its success tick. Elsewhere, and in the app until a native piece hands webcal links to iOS (Capacitor keeps a link on an allowed host, helmsportslabs.com, inside the WebView), Copy link stays the row's action. An event's peek (NA-6) ends with Add to Calendar after Directions: it opens the event as a calendar file, which Safari shows as iOS's event preview with Add. It is offered on the web only, for an event that is not cancelled, not over, not a class, busy time or trip, and when no feed of the person's was read by a calendar app in the last seven days (that calendar already has it). In the app it is hidden until a build ships the native piece (`calendarEventV1`).
+Subscribe in your calendar app (NA-5, owner pick 2026-12-03): in Safari on an iPhone, an iPad or a Mac, a link's row leads with Subscribe, which opens the `webcal:` link so Calendar shows its own Subscribe prompt (no haptic: the prompt is the answer); Copy link moves beside New link and keeps its success tick. Elsewhere, and in the app until a native piece hands webcal links to iOS (Capacitor keeps a link on an allowed host, helmsportslabs.com, inside the WebView), Copy link stays the row's action. An event's peek (NA-6) ends with Add to Calendar after Directions: it opens the event as a calendar file, which Safari shows as iOS's event preview with Add. It is offered on the web only, for an event that is not cancelled, not over, not a class, busy time or trip, and when no feed of the person's was read by a calendar app in the last seven days (that calendar already has it). In the app it is hidden until a build ships the native piece (`calendarEventV1`).

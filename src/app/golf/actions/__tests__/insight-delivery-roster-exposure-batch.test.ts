@@ -59,21 +59,23 @@ function row(id: string, playerId: string, metric: string) {
   };
 }
 
-function makeClient(insightRows: unknown[], tables: Record<string, unknown[]> = {}) {
-  const make = (data: unknown[]) => {
-    const terminal = { data, error: null };
+function makeClient(insightRows: unknown[], tables: Record<string, unknown[]> = {}, failing: readonly string[] = []) {
+  const make = (table: string, rows: unknown[]) => {
+    const error = failing.includes(table) ? { message: 'timeout' } : null;
+    const data = error ? [] : rows;
+    const terminal = { data: error ? null : data, error };
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'not', 'or', 'in', 'eq', 'neq', 'gte', 'lte', 'is', 'order', 'limit', 'range']) {
       b[m] = vi.fn(() => b);
     }
-    b.maybeSingle = vi.fn(async () => ({ data: data[0] ?? null, error: null }));
+    b.maybeSingle = vi.fn(async () => ({ data: data[0] ?? null, error }));
     b.then = (resolve: (v: typeof terminal) => void) => Promise.resolve(resolve(terminal));
     return b;
   };
   return {
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'coach-1' } }, error: null })) },
     // Insights for the sweep; every other table (e.g. calibration) reads empty.
-    from: vi.fn((table: string) => make(table === 'golf_coach_insights' ? insightRows : (tables[table] ?? []))),
+    from: vi.fn((table: string) => make(table, table === 'golf_coach_insights' ? insightRows : (tables[table] ?? []))),
   } as unknown as SupabaseClient;
 }
 
@@ -134,6 +136,14 @@ describe('getTopInsightsForPlayers — exposure ledger is written once per sweep
     expect([...out.keys()].sort()).toEqual(['p-both', 'p-demo', 'p-test']);
     const written = recordInsightExposure.mock.calls[0]?.[0] as Array<{ player_id: string }>;
     expect(written.map((r) => r.player_id)).toEqual(['p-both']);
+  });
+
+  it('still shows the reads and saves the views when who is looking can’t be read: no coach is guessed, every player counts', async () => {
+    const tables = { golf_coaches: [{ id: 'coach-row-1' }], golf_team_members: [{ player_id: 'p-1', team_id: 't-test', golf_teams: { is_test: true } }] };
+    const out = await getTopInsightsForPlayers(['p-1'], {}, makeClient([row('i-1', 'p-1', 'approach_125_175')], tables, ['golf_coaches', 'golf_team_members']));
+    expect(out.get('p-1')?.[0]?.id).toBe('i-1');
+    const written = recordInsightExposure.mock.calls[0]?.[0] as Array<{ player_id: string; coach_id: string | null }>;
+    expect(written.map((r) => [r.player_id, r.coach_id])).toEqual([['p-1', null]]);
   });
 
   it('writes nothing when no player has a visible insight', async () => {

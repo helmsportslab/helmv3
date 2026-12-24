@@ -113,12 +113,12 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         {phone ? (
           <div className="dhead is-week">
             <div>
-              <LargeTitle id="ch-hf-week">Your week</LargeTitle>
+              <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
               <p className="ch-num">{line}</p>
             </div>
           </div>
         ) : (
-          <Head title="Your week" tight>
+          <Head title="Your reads" tight>
             <span className="ch-num">{line}</span>
           </Head>
         )}
@@ -140,7 +140,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
             </section>
           ) : phone ? (
             // GAP-S-10: one boundary for the phone's stack for now; per card once the parts it draws are named (see boxWeek).
-            <SectionBoundary surface="coachhelm.your-week.cards" label="Your week" code="CH-13204">
+            <SectionBoundary surface="coachhelm.your-week.cards" label="Your reads" code="CH-13204">
               {feat}
               <WorkingCard list={cards.working} onOpen={setOpenRead} />
               {planCard}

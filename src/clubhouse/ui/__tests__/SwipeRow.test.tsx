@@ -134,4 +134,22 @@ describe('SwipeRow (C8, owner decision 14)', () => {
     expect(acts('trailing').hasAttribute('inert')).toBe(true);
     expect((root.querySelector('.ch-swipe__c') as HTMLElement).style.translate).toBe('');
   });
+
+  it('another finger lifting, or being taken, leaves the drag with the finger that holds the row (ALL-C4)', () => {
+    const { row, root, del, acts } = mount();
+    const at = (el: Element, kind: 'pointerDown' | 'pointerMove' | 'pointerUp' | 'pointerCancel', t: number, x: number, id = 1) => {
+      const ev = createEvent[kind](el, { ...touch, pointerId: id, isPrimary: id === 1, clientX: x, clientY: 20 });
+      Object.defineProperty(ev, 'timeStamp', { value: t });
+      fireEvent(el, ev);
+    };
+    at(row, 'pointerDown', 1000, 300);
+    at(root, 'pointerMove', 1200, 260);
+    at(root, 'pointerUp', 1250, 40, 2);
+    at(root, 'pointerCancel', 1260, 40, 2);
+    at(root, 'pointerMove', 1400, 220);
+    expect(root.querySelector<HTMLElement>('.ch-swipe__c')!.style.translate).toBe('-80px');
+    at(root, 'pointerUp', 1700, 220);
+    expect(acts('trailing').hasAttribute('inert')).toBe(false);
+    expect(del).not.toHaveBeenCalled();
+  });
 });

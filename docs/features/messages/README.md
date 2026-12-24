@@ -24,7 +24,10 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   reports within 24 hours." and offers to block the sender. Ops gets an email
   with the report id, reason and team only (never the text); the queue is
   `/admin/reports` (super admins: the snapshot and any attachment through a
-  five-minute signed link; Remove message or Dismiss).
+  five-minute signed link; Remove message or Dismiss). Opening it leaves one
+  `audit_log` row (who, when, which reports, never the text); if that can't be
+  written, no message is shown. Held `20261223235000` also stops an admin
+  reading other conversations directly.
 - **Block**: from the same menu, after a confirm, and only for someone the
   blocker shares a conversation with (`golf_block_user`). The blocker stops
   seeing the blocked person's messages in every conversation (read path,
@@ -45,12 +48,20 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - **CoachHelm answers** come to the same queue when someone rates one
   "Offensive or harmful" (`golf_report_coachhelm_answer`, held). The row says
   Sent by CoachHelm and has no sender to block or message to remove.
+- **Seen by**: a member whose reading starts after a message (`sees_from`, from
+  `20261223050000_golf_message_seats.sql`, HELD) is in neither number of "Seen by
+  4 of 11" and not in its list (`src/lib/golf/message-receipts.ts`).
 - **Report limit**: 20 reports per person per hour (each emails ops); the 21st
   gets a friendly refusal.
 - **Where a report can reach**: once `20261223050000_golf_message_seats.sql` and
   `20261223220000_golf_message_report_start.sql` are applied (both HELD), a person
   added to a conversation can only report messages from their start on, the same
   ones they can read.
+- **Edits in the bell**: once `20261223036000_golf_message_bell_rows.sql`,
+  `20261223050000_golf_message_seats.sql` and
+  `20261223221000_golf_message_bell_start.sql` are applied (all HELD), an edit
+  rewrites the alert of everyone who can read the message; someone whose start is
+  after it keeps the words they had.
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses
   slurs, explicit sexual terms and self-harm taunts on whole words in messages,
   edits, polls, group titles and announcements, after dropping accents and

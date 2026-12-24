@@ -21,6 +21,8 @@ vi.mock('@/lib/supabase/admin', () => ({
         admin.calls.push({ table, rows, options });
         return { error: null };
       },
+      // No earlier notice about the event.
+      select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }),
     }),
   }),
 }));

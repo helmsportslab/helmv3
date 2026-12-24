@@ -110,6 +110,29 @@ describe('results import: reading the rows', () => {
     expect(read.players[1]!.rounds[2]).toEqual({ holes: null, total: null, status: 'wd' });
   });
 
+  it('a WD written in the total goes on the first round without a score, never on a finished one', () => {
+    const board = (cells: string[]) => readResults([{ name: 'Individual', rows: [['Player', 'Team', 'R1', 'R2', 'R3', 'Total'], ['Bo Kim', 'Elon', ...cells], ['Kai Ito', 'Elon', '70', '71', '72', '213']] }]);
+    expect(board(['72', '74', '', 'WD']).players[0]!.rounds).toEqual({
+      1: { holes: null, total: 72, status: 'ok' },
+      2: { holes: null, total: 74, status: 'ok' },
+      3: { holes: null, total: null, status: 'wd' },
+    });
+    // Every round has a score: they stay as they are, and the coach is told.
+    const full = board(['72', '74', '75', 'WD']);
+    expect(Object.values(full.players[0]!.rounds).map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(full.warnings.join(' ')).toContain('Bo Kim');
+  });
+
+  it('knows an individual by the mark in the name, the team or the status, and keeps the name clean', () => {
+    const read = readResults([{ name: 'Individual', rows: [['Player', 'Team', 'Status', 'R1'], ['Bo Kim (I)', 'Elon', '', '72'], ['Kai Ito', 'Elon (Ind.)', '', '70'], ['Lu Chen', 'Elon', 'Ind.', '71'], ['Max Roy', 'Elon', '', '74']] }]);
+    expect(read.players.map((p) => [p.name, p.team, p.individual ?? false])).toEqual([
+      ['Bo Kim', 'Elon', true],
+      ['Kai Ito', 'Elon', true],
+      ['Lu Chen', 'Elon', true],
+      ['Max Roy', 'Elon', false],
+    ]);
+  });
+
   it('reads a team leaderboard with no player column as teams', () => {
     const read = readResults([
       {

@@ -5,7 +5,7 @@
 ```text
 Design package: none (root causes CH-C13, C16, C17, C20, C21, C22, C28, C38, C40 to C47, C49)
 PR/commit:      agent/coachhelm-polish
-Contract IDs:   CTL-P013-352, CH-13954
+Contract IDs:   CTL-P013-353, CH-13954
 Actions:        coachhelm-ask (saveCoachFact with an id), insight-delivery (getInsightsForPlayer)
 Data impact:    none
 Held items:     a tone for every chat (needs a place to keep it)

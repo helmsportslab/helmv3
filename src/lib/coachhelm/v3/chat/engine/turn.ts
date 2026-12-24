@@ -14,6 +14,7 @@
  * failed turn because the closing words did not arrive: the receipt is the record.
  */
 import { logServerError } from '@/lib/server-error-logger';
+import { hideProspects, prospectNames, restoreProspects } from '../prospect-names';
 import type { ToolEnvelope } from '../provenance';
 import { stripReadMarkers } from '../read-markers';
 import { aboutLine } from './about';
@@ -282,7 +283,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
         stop,
         messageId,
         usage,
-        text: wordsOf(ui.parts),
+        text: restoreProspects(wordsOf(ui.parts), prospectNames(reads.values())),
         ...grounding,
         firstTextMs,
         totalMs: Date.now() - started,
@@ -318,7 +319,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       return;
     }
     const within = AbortSignal.any([signal, AbortSignal.timeout(SUGGESTIONS_TIMEOUT_MS)]);
-    const asked = await suggestFor(model, within, { question, answer, tools: deps.tools, surface: deps.toolContext.surface });
+    const asked = await suggestFor(model, within, { question: hideProspects(question, prospectNames(reads.values())), answer, tools: deps.tools, surface: deps.toolContext.surface });
     if (asked.usage.calls.length > 0) {
       try {
         await deps.onSuggested?.({ usage: asked.usage, kept: asked.suggestions.length, failed: asked.failed });
@@ -601,7 +602,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       await finish('complete', 'none', null, { grounded: true, unmatched: [] }, before);
       return;
     }
-    state.messages = [...buildHistory(shown, { before: open.row }), ...open.appended, answer];
+    state.messages = [...buildHistory(shown, { before: open.row, who: deps.toolContext.who }), ...open.appended, answer];
     state.appended = [...open.appended, answer];
     state.steps = pending.steps;
     state.container = pending.container ?? null;
@@ -699,7 +700,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   const note = [deps.turnNote?.trim(), tapped?.line, missing ? LEFT_OUT_TURNS_NOTE : null].filter(Boolean).join('\n');
   const opening = [note ? appNote(note) : null, deps.earlier].flatMap((said) => (said ? [{ type: 'text' as const, text: said }] : []));
   const userMessage: ModelMessage = opening.length > 0 ? { role: 'user', content: [...declined, ...opening, words] } : bareQuestion;
-  const history = buildHistory(shown, { withoutTurn: deps.clientTurnId });
+  const history = buildHistory(shown, { withoutTurn: deps.clientTurnId, who: deps.toolContext.who });
   // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.
   sentEffort = turnEffortFor({ why: isWhyQuestion(input.text), profile, features: state.features, history });

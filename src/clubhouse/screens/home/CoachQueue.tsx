@@ -4,7 +4,7 @@ import { CALENDAR } from './event-links';
 
 /** One part of the row: its words, where it opens, and (replies across events) what the link's title says. */
 export interface ChQueuePart {
-  key: 'joins' | 'replies' | 'tasks' | 'posts';
+  key: 'joins' | 'replies' | 'tasks' | 'posts' | `close-${string}`;
   text: string;
   href: string;
   title?: string;
@@ -23,7 +23,8 @@ const words = (count: number, one: string, many: string) => (count === 1 ? one :
 
 /**
  * "1 join request · 3 replies missing · 2 tasks overdue · 1 post awaiting acknowledgement" (spec B §2): only the parts
- * above zero, in that order, each opening the screen that holds it. A part that didn't load (null) is left out and
+ * above zero, in that order, each opening the screen that holds it. After them, one "Close Fall Qualifier" for each
+ * qualifier still open past its last day, opening its page (QUAL-C13). A part that didn't load (null) is left out and
  * `failed` says so; it is never counted as 0. A screen not rebuilt for coaches drops its part.
  */
 export function queueParts(queue: ChCoachQueue | null | undefined): { parts: ChQueuePart[]; failed: boolean } {
@@ -52,6 +53,10 @@ export function queueParts(queue: ChCoachQueue | null | undefined): { parts: ChQ
   }
   if (queue.overdueTasks) add({ key: 'tasks', count: queue.overdueTasks, one: 'task overdue', many: 'tasks overdue', text: n(queue.overdueTasks, 'task overdue', 'tasks overdue'), href: rebuiltHref('/golf/dashboard/team-hub?tab=tasks', 'coach') });
   if (queue.unackedPosts) add({ key: 'posts', count: queue.unackedPosts, one: 'post awaiting acknowledgement', many: 'posts awaiting acknowledgement', text: n(queue.unackedPosts, 'post awaiting acknowledgement', 'posts awaiting acknowledgement'), href: rebuiltHref('/golf/dashboard/team-hub?tab=ann', 'coach') });
-  const failed = queue.joinRequests == null || queue.replies == null || queue.overdueTasks == null || queue.unackedPosts == null;
+  for (const q of queue.endedQualifiers ?? []) {
+    const text = `Close ${q.name}`;
+    add({ key: `close-${q.id}`, count: 1, one: text, many: text, text, href: rebuiltHref(`/golf/dashboard/qualifiers/${q.id}`, 'coach') });
+  }
+  const failed = queue.joinRequests == null || queue.replies == null || queue.overdueTasks == null || queue.unackedPosts == null || queue.endedQualifiers === null;
   return { parts, failed };
 }

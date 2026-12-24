@@ -6,6 +6,7 @@
  */
 
 import type { HoursDivision, HoursRange, HoursSettings } from '@/lib/golf/practice-hours';
+import { addDays } from '../model';
 
 export {
   checkHoursAdjustment,
@@ -43,6 +44,8 @@ export interface ChHoursLimits {
   week: number | null;
   /** Days a week with no countable activity. */
   daysOff: number;
+  /** The day off is one day for the whole team, not a day for each player (Division III). */
+  teamDayOff?: boolean;
   /** A competition day counts as this many hours, whatever it ran. */
   competitionDay: number;
   /** A golf practice round may run past the daily limit; the week's limit still applies. */
@@ -113,6 +116,29 @@ export function segmentOf(settings: Pick<ChHoursSettings, 'fall' | 'spring'>, we
   if (inRange(weekFirstDay, settings.spring)) return { segment: 'championship', assumed: false };
   if (inRange(weekFirstDay, settings.fall)) return { segment: 'nonchampionship', assumed: false };
   return { segment: 'outside', assumed: false };
+}
+
+/** Whether a week's limits can't be known without season dates: Divisions I and II set lower ones outside the season. */
+export function seasonDecides(settings: ChHoursSettings): boolean {
+  return !settings.fall && !settings.spring && (settings.division === 'd1' || settings.division === 'd2');
+}
+
+/**
+ * Season dates to offer a team that has saved none (CAL-C53), from its tournaments: August to December is the fall,
+ * January to July the spring. Each starts with the week of its first tournament, since a week is read on its first day,
+ * and ends on its last tournament's last day. A coach confirms them; nothing is read against them until then.
+ */
+export function suggestSeasons(contests: readonly ChHoursRange[], weekStartsOn: number): { fall: ChHoursRange | null; spring: ChHoursRange | null } | null {
+  const season = (list: ChHoursRange[]): ChHoursRange | null => {
+    if (!list.length) return null;
+    const first = list.reduce((m, c) => (c.from < m ? c.from : m), list[0]!.from);
+    const back = (new Date(`${first}T12:00:00Z`).getUTCDay() - weekStartsOn + 7) % 7;
+    return { from: addDays(first, -back), to: list.reduce((m, c) => (c.to > m ? c.to : m), list[0]!.to) };
+  };
+  const isFall = (c: ChHoursRange) => Number(c.from.slice(5, 7)) >= 8;
+  const fall = season(contests.filter(isFall));
+  const spring = season(contests.filter((c) => !isFall(c)));
+  return fall || spring ? { fall, spring } : null;
 }
 
 const D1 = 'NCAA Division I Manual 2026-27';
@@ -252,6 +278,7 @@ export function limitsFor(settings: ChHoursSettings, weekFirstDay: string): ChHo
           ...base,
           ...none,
           daysOff: 1,
+          teamDayOff: true,
           source: D3,
           bylaws: { dayOff: '17.1.4.1' },
           cites: [{ rule: 'One day off a week in the playing season; Division III sets no hour limit', bylaw: '17.1.4.1' }],

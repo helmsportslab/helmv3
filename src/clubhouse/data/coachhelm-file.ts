@@ -205,7 +205,7 @@ function coachWord(full: string | null | undefined): string | null {
   return last ? `Coach ${last}` : null;
 }
 
-/** Who set each focus. A failed read is logged and answers null, so the names are left out: the outcomes still draw. */
+/** Who set each focus. Null when the read failed (logged): the names are left out and the outcomes still draw. */
 async function coachWords(supabase: Supabase, coachIds: ReadonlyArray<string | null>): Promise<Map<string, string> | null> {
   const ids = [...new Set(coachIds.filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();
@@ -336,8 +336,7 @@ export async function loadFileSgRounds(supabase: Supabase, input: { playerId: st
 
 /**
  * Who dismissed each read last, and when: "Coach Hill, Dec 2" (CH-C28: one row is shared by the whole staff, so an assistant's
- * dismissal looked like the head coach's own). A failed read is logged and answers null, so the line is left out; the rows and
- * their Undo still draw.
+ * dismissal looked like the head coach's own). Null when the read failed (logged): the line is left out, and the rows and their Undo still draw.
  */
 async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly string[], zone: string): Promise<Map<string, string> | null> {
   if (ids.length === 0) return new Map();

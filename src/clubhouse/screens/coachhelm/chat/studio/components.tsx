@@ -20,6 +20,7 @@ import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, legQuestion, 
 import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps, StudioRunSheet } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
+import { useChClockText } from '../../../../lib/use-clock';
 import { MissCompass } from './MissCompass';
 
 /**
@@ -635,6 +636,7 @@ function repliesWords(r: NonNullable<StudioEvent['replies']>): string {
 /** Days with their events: the day set in the margin, each event a ruled row with what it is, its time, its place, the replies in and the class conflicts. An event asks about itself; its arrow opens it on the Calendar. */
 export function Schedule(p: StudioProps<'schedule'>) {
   const t = targetOf('schedule', p);
+  const clockText = useChClockText();
   return (
     <div className="ch-aks ch-aks-sched" data-size={p.size}>
       <Head title={p.data.title} />
@@ -652,9 +654,9 @@ export function Schedule(p: StudioProps<'schedule'>) {
                 {d.events.length === 0 && <li className="ch-aks-none">Nothing on the calendar.</li>}
                 {d.events.map((e) => (
                   <li key={e.id} className="ch-aks-row">
-                    <AskKey target={t} id={e.id} className="ch-aks-sched__event" words={`Ask about this: ${e.title}, ${dayWords(d.date)}${e.time ? `, ${e.time}` : ''}`}>
+                    <AskKey target={t} id={e.id} className="ch-aks-sched__event" words={`Ask about this: ${e.title}, ${dayWords(d.date)}${e.time ? `, ${clockText(e.time)}` : ''}`}>
                       <b>{e.title}</b>
-                      <small className="ch-num">{[e.kindLabel ?? EVENT_WORD[e.kind], e.time ?? 'All day', e.place].filter(Boolean).join('\u00a0· ')}</small>
+                      <small className="ch-num">{[e.kindLabel ?? EVENT_WORD[e.kind], e.time ? clockText(e.time) : 'All day', e.place].filter(Boolean).join('\u00a0· ')}</small>
                       {e.replies && <small className="ch-num">{repliesWords(e.replies)}</small>}
                       {!!e.conflicts && (
                         <small className="ch-aks-sched__clash">

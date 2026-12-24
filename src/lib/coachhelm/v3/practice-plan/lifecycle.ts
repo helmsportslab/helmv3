@@ -2,7 +2,7 @@
  * Practice after publishing (RULES R12, R15, R18): what a published plan froze, what changed under it since, and the fixes a coach
  * can make. Pure functions: no React and no database, so the loaders, the plan page and the tests share them.
  */
-import { extendedEnd, stationsLen, totalMinutes, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout } from './model';
+import { evenTurns, extendedEnd, stationsLen, totalMinutes, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout } from './model';
 
 /**
  * One drill as a publish froze it (`golf_practice_plan_publish`, migration 010600, writes the version body's `drills`, keyed
@@ -19,6 +19,8 @@ export interface DrillCard {
   scoring?: Array<{ label: string; points: number }> | null;
   levels?: { par?: string; birdie?: string; eagle?: string } | null;
   diagram?: string | null;
+  /** How a team drill is scored (`score_format`), null when it isn't. Absent on a version published before scoring was frozen (PRAC-C16). */
+  scoreFormat?: unknown;
 }
 /** "src:id" to its frozen card. */
 export type DrillSnapshot = Record<string, DrillCard>;
@@ -103,7 +105,8 @@ export function drillDrift(frozen: DrillSnapshot, live: ReadonlyMap<string, Dril
     if (!live.has(key)) continue;
     const now = live.get(key);
     if (!now) out.push({ key, name: card.name, why: 'archived' });
-    else if (drillFace(now) !== drillFace(card)) out.push({ key, name: card.name, why: 'changed' });
+    // Scoring counts only where the version froze it: a version from before that is still scored by the bank.
+    else if (drillFace(now) !== drillFace(card) || ('scoreFormat' in card && stable(now.scoreFormat) !== stable(card.scoreFormat))) out.push({ key, name: card.name, why: 'changed' });
   }
   return out;
 }
@@ -124,6 +127,8 @@ export interface TeamDrillFreezeRow {
   tags: unknown;
   media_url: unknown;
   diagram: unknown;
+  /** Read only for a card that froze its scoring (migration 20261223070200). */
+  score_format?: unknown;
 }
 /** A library drill's row: the columns the same publish freezes. */
 export interface LibDrillFreezeRow {
@@ -144,7 +149,7 @@ export interface LibDrillFreezeRow {
 export function freezeDrills(team: readonly TeamDrillFreezeRow[], lib: readonly LibDrillFreezeRow[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const t of team) {
-    out[`team:${t.id}`] = { src: 'team', name: t.name, area: t.area, kind: t.kind, minutes: t.minutes, players: t.players, equipment: t.equipment, setup: t.setup, goal: t.goal, scoring: t.scoring, levels: t.levels, tags: t.tags, mediaUrl: t.media_url, diagram: t.diagram };
+    out[`team:${t.id}`] = { src: 'team', name: t.name, area: t.area, kind: t.kind, minutes: t.minutes, players: t.players, equipment: t.equipment, setup: t.setup, goal: t.goal, scoring: t.scoring, levels: t.levels, tags: t.tags, mediaUrl: t.media_url, diagram: t.diagram, ...('score_format' in t ? { scoreFormat: t.score_format } : {}) };
   }
   for (const g of lib) out[`lib:${g.id}`] = { src: 'lib', name: g.title, category: g.category, minutes: g.duration_min, setup: g.description, tags: g.tags, mediaUrl: g.video_url, diagram: 'auto' };
   return out;
@@ -207,7 +212,7 @@ export function trimToFit(body: PlanBodyV2, minutes: number): { body: PlanBodyV2
         turnMin -= 5;
         need -= 5 * b.turns;
       }
-      if (turnMin !== b.turnMin) next = { ...b, turnMin, len: stationsLen({ ...b, turnMin }) };
+      if (turnMin !== b.turnMin) next = { ...evenTurns(b), turnMin, len: stationsLen({ ...evenTurns(b), turnMin }) };
     } else {
       const cut = Math.min(need, Math.max(0, b.len - FLOOR));
       if (cut > 0) {

@@ -29,10 +29,11 @@ const actions = vi.hoisted(() => ({
   create: vi.fn(),
   detail: vi.fn(),
   travelSeen: vi.fn(),
+  postsSeen: vi.fn(),
   markRead: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/player-hub-data', () => ({ getPlayerHubSummaryData: actions.summary }));
-vi.mock('@/app/golf/actions/player-notifications', () => ({ getPlayerHubAnnouncements: actions.playerAnns, markTravelSeen: actions.travelSeen }));
+vi.mock('@/app/golf/actions/player-notifications', () => ({ getPlayerHubAnnouncements: actions.playerAnns, markTravelSeen: actions.travelSeen, markAnnouncementsSeen: actions.postsSeen }));
 vi.mock('@/app/golf/actions/announcements', () => ({
   getAnnouncementsWithMeta: actions.coachAnns,
   getAnnouncementDetail: actions.detail,
@@ -329,6 +330,9 @@ describe('a player’s writes recount Team Hub’s badge, as production’s hub 
     actions.travelSeen.mockResolvedValue({ success: true });
     await LIVE_HUB_WRITES.markTravelSeen!();
     expect(actions.travelSeen).toHaveBeenCalled();
+    actions.postsSeen.mockResolvedValue({ success: true });
+    await LIVE_HUB_WRITES.markAnnouncementsSeen!('2026-10-20T10:00:00Z');
+    expect(actions.postsSeen).toHaveBeenCalledWith('2026-10-20T10:00:00Z');
     actions.detail.mockResolvedValue({
       success: true,
       data: {
@@ -386,6 +390,72 @@ describe('a post’s attachments open, as production’s announcement card opens
     show(withFiles(), writes(), 'ann');
     expect(screen.queryByRole('button', { name: /1 attachment/ })).toBeNull();
     expect(screen.getAllByText('1 attachment').length).toBeGreaterThan(0);
+  });
+});
+
+describe('posts are marked seen when a player has Announcements on screen, up to the newest one shown', () => {
+  const newest = PREVIEW_HUB_PLAYER.announcements.rows.map((a) => a.createdAt).sort().at(-1)!;
+  const tree = (d: ChTeamHub, w: ChHubWrites, tab: ChHubTab) => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <div className="ch-root" data-ui="clubhouse">
+          <TeamHub data={d} writes={w} initialTab={tab} viewerName="Maya Reyes" />
+        </div>
+      </ToastProvider>
+    </LazyMotion>
+  );
+  it('once a visit, on that tab only, and again when a newer post arrives', async () => {
+    const markAnnouncementsSeen = vi.fn(ok);
+    const w = writes({ markAnnouncementsSeen });
+    const { rerender } = render(tree(PREVIEW_HUB_PLAYER, w, 'home'));
+    const u = userEvent.setup();
+    expect(markAnnouncementsSeen).not.toHaveBeenCalled();
+    for (const name of ['Announcements', 'Travel', 'Announcements']) await openWorkspace(u, name);
+    await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
+    expect(markAnnouncementsSeen.mock.calls).toEqual([[newest]]);
+    const later = new Date(Date.parse(newest) + 60_000).toISOString();
+    const rows = [{ ...PREVIEW_HUB_PLAYER.announcements.rows[0]!, id: 'later', createdAt: later }, ...PREVIEW_HUB_PLAYER.announcements.rows];
+    rerender(tree({ ...PREVIEW_HUB_PLAYER, announcements: { ...PREVIEW_HUB_PLAYER.announcements, rows } }, w, 'home'));
+    await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenLastCalledWith(later));
+  });
+
+  it('never for a coach, posts that failed to load, or a refused mark’s badge', async () => {
+    const markAnnouncementsSeen = vi.fn(() => Promise.resolve({ success: false, error: 'no' }));
+    render(tree(PREVIEW_HUB_COACH, writes({ markAnnouncementsSeen }), 'ann'));
+    cleanup();
+    render(tree({ ...PREVIEW_HUB_PLAYER, announcements: { rows: [], error: true } }, writes({ markAnnouncementsSeen }), 'ann'));
+    cleanup();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(markAnnouncementsSeen).not.toHaveBeenCalled();
+    render(tree(PREVIEW_HUB_PLAYER, writes({ markAnnouncementsSeen }), 'ann'));
+    await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(badges.refetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('a seen mark that fails is tried again the next time the tab opens', () => {
+  const refusedOnce = () => vi.fn(ok).mockImplementationOnce(() => Promise.resolve({ success: false, error: 'no' }) as never);
+
+  it.each([
+    ['Announcements', 'markAnnouncementsSeen'],
+    ['Travel', 'markTravelSeen'],
+  ] as const)('%s: again after a refusal, not after a success', async (name, action) => {
+    const mark = refusedOnce();
+    show(PREVIEW_HUB_PLAYER, writes({ [action]: mark }), 'home');
+    const u = userEvent.setup();
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(badges.refetch).not.toHaveBeenCalled();
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mark).toHaveBeenCalledTimes(2);
   });
 });
 

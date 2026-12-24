@@ -17,6 +17,7 @@ import { useAskKept } from './drafts';
 import { COACHHELM_HREF } from './SubTabs';
 import { Input } from '../../../ui/Input';
 import { MarkedTitle, SwipeRow, whenLabel } from './HistoryA';
+import { useChClock } from '../../../lib/use-clock';
 
 export interface AskHistoryProps {
   conversations: { list: ChAskConversation[]; error: boolean };
@@ -94,6 +95,7 @@ export function conversationHref(id: string): string {
  */
 function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOpen, onRename, onDelete, deleteWaits }: AskHistoryProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
+  const clock = useChClock();
   // Focus is never dropped on the page (review of #2723, item 2): a rename hands it back to that row's Options, and a delete moves
   // it to the next row (the one before it at the end), or to the search when no chat is left. It lands once the list has redrawn.
   const scroll = useRef<HTMLDivElement>(null);
@@ -189,7 +191,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
                               <MarkedTitle title={c.title} query={q} />
                             </span>
                             <time className="ch-aka-hist__when ch-num" dateTime={c.updatedAt}>
-                              {whenLabel(c.updatedAt, nowIso, timezone)}
+                              {whenLabel(c.updatedAt, nowIso, timezone, clock)}
                             </time>
                           </>
                       </Link>

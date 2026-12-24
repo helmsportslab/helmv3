@@ -221,7 +221,7 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
               form
             ) : (
               <>
-                <button data-ctl="CTL-P013-352" type="button" className="ch-ak-knows__f" aria-label={`Change: ${f.text}`} onClick={() => start(f.id, f.text)}>
+                <button data-ctl="CTL-P013-353" type="button" className="ch-ak-knows__f" aria-label={`Change: ${f.text}`} onClick={() => start(f.id, f.text)}>
                   {f.text}
                 </button>
                 <Button data-ctl="CTL-P013-087" variant="ghost" size="sm" aria={{ label: `Remove: ${f.text}` }} onClick={() => remove(f)}>

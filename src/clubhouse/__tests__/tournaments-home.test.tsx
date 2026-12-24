@@ -1,14 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { TournamentsHome } from '../screens/tournaments/TournamentsHome';
 import type { ChTourHomeData, ChTourLoad } from '../screens/tournaments/types';
+import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push, replace: vi.fn() }) }));
 
 afterEach(cleanup);
+
+/** The page inside the phone's chrome, with the bar's own slot, so what a view puts in the bar is drawn. */
+function BarSlot() {
+  const { setSlot } = usePhoneChromeState();
+  return <div ref={setSlot} />;
+}
 
 /**
  * Season home (P016, board `Home` and the phone's `MEvents`). Catalog: CH-16201 (the one read failed), CH-16401 (on its
@@ -44,6 +52,22 @@ describe('Tournaments home, desktop', () => {
     expect(go).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/lineup');
     expect(within(card).getByRole('link', { name: 'Compare lineup options' })).toHaveAttribute('href', '/golf/dashboard/tournaments/compare?event=e34');
     expect(within(card).getByRole('link', { name: 'Pinehurst Intercollegiate' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34');
+  });
+
+  it('an old event nobody closed waits under its own heading and never takes the next event’s place (TRN-C36)', () => {
+    const old = { ...ready.events.find((e) => e.id === 'e34')!, id: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, close: { round: 2, live: true } };
+    for (const phone of [false, true]) {
+      const c = draw({ ...ready, events: [old, ...ready.events] }, { phone });
+      expect(text(c.querySelector('.ch-tour-home-feat'))).toContain('Pinehurst Intercollegiate');
+      const close = within(c as HTMLElement).getByRole('region', { name: '1 event to close out' });
+      expect(within(close).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
+      expect(text(close)).toContain('Needs closing');
+      cleanup();
+    }
+    // With nothing still to come it leads, with the button that closes it.
+    const c = draw({ ...ready, next: null, events: [old] });
+    expect(text(c.querySelector('.ch-tour-home-feat'))).toContain('September Shootout');
+    expect(within(c as HTMLElement).queryByRole('region', { name: /to close out/ })).toBeNull();
   });
 
   it('keeps one primary action: the card’s, with Add event a quiet key in the head', () => {
@@ -137,11 +161,17 @@ describe('Tournaments home, phone', () => {
     expect(c.querySelector('[role="table"]')).toBeNull();
   });
 
-  it('keeps Add event full width under the switch', () => {
-    const c = draw(ready, { phone: true });
+  it('leaves the switch alone over the next event: Add event is the bar’s plus and Link rounds a row under the card', () => {
+    const c = render(<PhoneChromeProvider><BarSlot /><TournamentsHome data={ready} load="ready" phone /></PhoneChromeProvider>).container;
     const actions = c.querySelector('.ch-tour-head__a') as HTMLElement;
     expect(within(actions).getByRole('radiogroup', { name: 'Tournaments view' })).toBeInTheDocument();
-    expect(within(actions).getByRole('link', { name: 'Add event' })).toBeInTheDocument();
+    expect(actions.children).toHaveLength(1);
+    expect(c.querySelector('.ch-intro__brief')).toBeNull();
+    fireEvent.click(within(c).getByRole('button', { name: 'Add event' }));
+    expect(push).toHaveBeenCalledWith('/golf/dashboard/tournaments/new');
+    const row = within(c).getByRole('link', { name: /^Link rounds/ });
+    expect(row).toHaveAttribute('href', '/golf/dashboard/tournaments/links');
+    expect((c.querySelector('.ch-tour-home-feat') as HTMLElement).compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('lists later events under the card as Coming up', () => {

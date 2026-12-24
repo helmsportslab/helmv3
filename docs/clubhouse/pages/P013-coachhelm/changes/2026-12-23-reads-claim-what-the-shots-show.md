@@ -4,8 +4,8 @@ Eleven fixes where a read, a score or a line said more than the data behind it.
 
 - **Short game leaves (CH-C53).** "How close it finished" averages only shots
   that finished on the green, and gives missed greens as a count beside it.
-- **Our own notes (CH-C54)** are out of three reads' words. A test fails if
-  they come back.
+- **Our own notes (CH-C54)** are out of three reads' words. A test fails if they
+  come back.
 - **Downhill putts (CH-C55)** need 30 putts, 8 misses and 15 level putts to
   compare with before a read. The read says the gap is smaller past 6 feet, not
   that there is none.
@@ -30,3 +30,7 @@ Eleven fixes where a read, a score or a line said more than the data behind it.
 Reads already saved keep their old words until
 `scripts/coachhelm/retire-overstated-reads.sql` is run, which needs Nick's yes.
 It leaves alone any read a coach acknowledged, addressed, resolved or dismissed.
+
+When a read asks which way a putt missed, it now asks about the same putts it
+counts: a putt of exactly 10 ft belongs to the 5 to 10 ft read, not the 10 to 15
+ft one.
