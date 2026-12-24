@@ -51,9 +51,10 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
   `npm run test:file -- <paths>`; `npm run typecheck`; `npm run lint`.
 - `npm run build` when a `'use server'` surface changes (minutes: run it in the background to a log).
 - `npm run test:rls` for a migration or policy; `npm run db:types` after a schema change.
-- Never commit `docs/clubhouse/generated/**`, `WORLD_MODEL.*`, the document authority inventory or
-  `component-catalog.json`: only main writes them. `npm run generated:build` refreshes your local copies,
-  `npm run generated:restore` drops them from a branch.
+- Never commit `docs/clubhouse/generated/**`, `WORLD_MODEL.*`, the document
+  authority inventory or `component-catalog.json`: only main writes them. `npm
+  run generated:build` refreshes your local copies, `npm run generated:restore`
+  drops them from a branch.
 - A merge that conflicts only in generated files: `npm run regen:resolve`. After a cleanup trips "lower it"
   ratchet tests: `npm run ratchets:lower` (only ever lowers records).
 - Every script, one line each: `docs/generated/NPM_SCRIPTS.md`.
