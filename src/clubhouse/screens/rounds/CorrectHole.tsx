@@ -8,6 +8,7 @@ import { useDistanceUnits } from '@/hooks/golf/use-distance-units';
 import { useEditShotModal } from '@/hooks/golf/use-edit-shot-modal';
 import { computeInitialState, shotReducer, type EditFormData } from '@/hooks/golf/use-shot-state-machine';
 import { addMissedPenalty, penaltyFits, type MissedPenaltyType } from '@/lib/golf/round-correction/missed-penalty';
+import { keepSavedBreaks } from '@/lib/golf/round-correction/saved-breaks';
 import type { CorrectableHole } from '@/lib/golf/round-correction/types';
 import type { ShotRecord } from '@/lib/types/golf';
 import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
@@ -79,6 +80,10 @@ export function CorrectHole({ roundId, hole, waits }: { roundId: string; hole: n
             close();
             setLoaded(null);
           }}
+          onReload={() => {
+            setLoaded(null);
+            void load();
+          }}
         />
       ) : (
         <Modal open={open} onClose={close} title={`Correct hole ${hole}`} icon={Flag} code="CH-11525">
@@ -97,7 +102,7 @@ export function CorrectHole({ roundId, hole, waits }: { roundId: string; hole: n
   );
 }
 
-function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { roundId: string; hole: CorrectableHole; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void }) {
+function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, onReload }: { roundId: string; hole: CorrectableHole; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void; onReload: () => void }) {
   const router = useRouter();
   const { distancePref } = useDistanceUnits();
   const roundHole = { number: hole.number, par: hole.par, yardage: hole.yardage ?? 0, score: null };
@@ -106,6 +111,8 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
   // The posted shots come without row ids, so these handlers change the sheet's own copy and write nothing.
   const edit = useEditShotModal({ state, dispatch, currentHole: roundHole, currentHoleIndex: hole.number - 1, calculateHoleStats, shotMutationInFlightRef });
   const [penalty, setPenalty] = useState(false);
+  // Another device corrected the hole after this sheet opened: these shots can't be saved over it.
+  const [stale, setStale] = useState(false);
 
   const shots = state.shotHistory;
   const before = hole.score;
@@ -120,14 +127,17 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
   const save = useAction(
     'rounds.review.correctHole',
     async () => {
-      const res = await correctPostedHole({ roundId, holeNumber: hole.number, shots });
+      const res = await correctPostedHole({ roundId, holeNumber: hole.number, shots: keepSavedBreaks(hole.shots, shots), seen: hole.seen });
       if (res.success) {
         onSaved();
         // Rounds, Stats and the qualifier pages held from before still show the old score (A21).
         invalidatePrefetchTabs();
         router.refresh();
+        return { success: true, data: res.status };
       }
-      return res.success ? { success: true, data: res.status } : res;
+      if (!res.changed) return { success: false, error: res.error };
+      setStale(true);
+      return { success: false, error: res.error, data: 'changed' as const };
     },
     {
       done: waits ? `Hole ${hole.number} sent to your coach` : `Hole ${hole.number} corrected`,
@@ -136,7 +146,7 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
       code: 'CH-11024',
     },
     // The database decides who answers, so the words follow what it did; a refusal's own reason is said over the hint.
-    (result, c) => (result.success ? { ...c, done: result.data === 'waiting' ? `Hole ${hole.number} sent to your coach` : `Hole ${hole.number} corrected` } : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    (result, c) => (result.success ? { ...c, done: result.data === 'waiting' ? `Hole ${hole.number} sent to your coach` : `Hole ${hole.number} corrected` } : { ...c, hint: friendlyReason(result.error) ?? c.hint, ...(result.data === 'changed' ? { retry: false as const } : {}) }),
   );
 
   const editOpen = !!(state.showEditModal && state.editingShot && state.editFormData);
@@ -161,9 +171,22 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
             <Button data-ctl="CTL-P011-210" variant="ghost" disabled={save.pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P011-211" variant="primary" busy={save.pending} disabled={!changed || !playedOut || missing > 0} onClick={() => void save.run()}>
-              {save.pending ? 'Saving…' : waits ? 'Send to coach' : 'Save correction'}
-            </Button>
+            {stale ? (
+              <Button
+                data-ctl="CTL-P011-225"
+                variant="primary"
+                onClick={() => {
+                  onReload();
+                  router.refresh();
+                }}
+              >
+                Open the newest
+              </Button>
+            ) : (
+              <Button data-ctl="CTL-P011-211" variant="primary" busy={save.pending} disabled={!changed || !playedOut || missing > 0} onClick={() => void save.run()}>
+                {save.pending ? 'Saving…' : waits ? 'Send to coach' : 'Save correction'}
+              </Button>
+            )}
           </>
         }
       >
@@ -200,7 +223,12 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
             </Button>
           )}
         </div>
-        {changed && !playedOut ? (
+        {stale ? (
+          <p className="ch-rt-note is-warn" role="status" data-ch-code="CH-11949">
+            <Icon icon={TriangleAlert} size={16} />
+            <span>This hole was changed somewhere else after you opened it. Open the newest version and make your change again.</span>
+          </p>
+        ) : changed && !playedOut ? (
           <p className="ch-rt-note is-warn" role="status" data-ch-code="CH-11943">
             <Icon icon={TriangleAlert} size={16} />
             <span>The last shot has to go in the hole before you can save.</span>

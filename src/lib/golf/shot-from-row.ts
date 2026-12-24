@@ -73,7 +73,7 @@ function derivePuttDistanceFeet(shot: GolfShot): number | undefined {
 /** A stored shot as the tracker holds it. The details win over the parts of them packed into the shot row. */
 export function mapShotToRecord(
   shot: GolfShot,
-  puttDetail?: { miss_tags: string[] | null },
+  puttDetail?: { miss_tags: string[] | null; break_direction?: string | null; estimated_break_inches?: number | null },
   approachDetail?: { miss_direction: string | null; lie_type: string | null; distance_from_green_yards: number | null },
 ): ShotRecord {
   const shotType = (shot.shot_type ?? 'approach') as ShotRecord['shotType'];
@@ -129,11 +129,12 @@ export function mapShotToRecord(
     distanceUnitAfter,
     shotDistance: shot.shot_distance ?? 0,
     missDirection: shot.miss_direction ?? undefined,
-    puttBreak: (shot.putt_break ?? undefined) as ShotRecord['puttBreak'],
+    puttBreak: (shot.putt_break ?? puttDetail?.break_direction ?? undefined) as ShotRecord['puttBreak'],
     puttSlope: (shot.putt_slope ?? undefined) as ShotRecord['puttSlope'],
     isPenalty: shot.is_penalty ?? false,
     penaltyType: (shot.penalty_type ?? undefined) as ShotRecord['penaltyType'],
     puttMissTags,
+    ...(puttDetail?.estimated_break_inches != null ? { puttEstimatedBreakInches: puttDetail.estimated_break_inches } : {}),
     puttDistanceFeet: derivePuttDistanceFeet(shot),
     approachMissDirection: approachMissDir,
     approachMissLieType: approachMissLie,

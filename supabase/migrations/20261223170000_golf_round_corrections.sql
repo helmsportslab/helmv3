@@ -12,7 +12,11 @@
 -- What:
 --   golf_round_corrections: one row per corrected hole, with the hole and its
 --     shots as they were and as they should be, and the score either side.
---   request_golf_round_correction(round, hole, after): the round's own player.
+--   request_golf_round_correction(round, hole, after, seen shots, seen
+--     corrections): the round's own player. The last two say which shot rows
+--     and how many corrections of the hole the player was shown. When either
+--     has changed since, the request is refused (hole_changed), so a second
+--     device with an old screen can't put an older hole over a newer one.
 --     A practice round changes at once. A round of a team that is a qualifier
 --     or tournament round by its type, its qualifier or its link to a
 --     tournament round waits for a coach and its score does not move. A second
@@ -77,7 +81,7 @@
 -- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_round_corrections') = 1;
 -- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_round_corrections', 'SELECT');
 -- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_round_corrections', 'INSERT, UPDATE, DELETE');
--- VERIFY: select 1 where not has_function_privilege('anon', 'public.request_golf_round_correction(uuid, integer, jsonb)', 'EXECUTE');
+-- VERIFY: select 1 where not has_function_privilege('anon', 'public.request_golf_round_correction(uuid, integer, jsonb, uuid[], integer)', 'EXECUTE');
 -- VERIFY: select 1 where not has_function_privilege('anon', 'public.decide_golf_round_correction(uuid, boolean)', 'EXECUTE');
 -- VERIFY: select 1 where not has_function_privilege('authenticated', 'helm_private.apply_golf_round_correction(uuid, integer, jsonb)', 'EXECUTE');
 -- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_rounds'::regclass and tgname = 'guard_golf_corrected_round_type' and not tgisinternal;
@@ -498,7 +502,11 @@ revoke all on function helm_private.golf_round_counting_team(uuid)
 from public, anon, authenticated;
 
 create or replace function public.request_golf_round_correction(
-    p_round_id uuid, p_hole_number integer, p_after jsonb
+    p_round_id uuid,
+    p_hole_number integer,
+    p_after jsonb,
+    p_seen_shots uuid[],
+    p_seen_corrections integer
 ) returns jsonb
 language plpgsql
 security definer
@@ -540,6 +548,20 @@ BEGIN
   v_before := helm_private.golf_hole_snapshot(p_round_id, p_hole_number);
   IF v_before IS NULL OR v_before #>> '{hole,score}' IS NULL THEN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'no_shots');
+  END IF;
+  -- The player answers for the hole they were shown. A correction gives every
+  -- shot a new row, and one that waits is a new correction, so a screen opened
+  -- before either would put an older hole over the newer one.
+  IF (
+    SELECT array_agg(s.id ORDER BY s.id) FROM public.golf_shots AS s
+    WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number
+  ) IS DISTINCT FROM (
+    SELECT array_agg(x.id ORDER BY x.id) FROM unnest(p_seen_shots) AS x (id)
+  ) OR (
+    SELECT count(*) FROM public.golf_round_corrections AS c
+    WHERE c.round_id = p_round_id AND c.hole_number = p_hole_number
+  ) IS DISTINCT FROM p_seen_corrections::bigint THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'hole_changed');
   END IF;
   -- recompute_golf_round_totals leaves the score alone on a card that is not
   -- whole, and a hole that moves under a score that does not is worse than none.
@@ -618,13 +640,14 @@ BEGIN
 END;
 $$;
 
-alter function public.request_golf_round_correction(uuid, integer, jsonb)
-owner to postgres;
+alter function public.request_golf_round_correction(
+    uuid, integer, jsonb, uuid [], integer
+) owner to postgres;
 revoke all on function public.request_golf_round_correction(
-    uuid, integer, jsonb
+    uuid, integer, jsonb, uuid [], integer
 ) from public, anon;
 grant execute on function public.request_golf_round_correction(
-    uuid, integer, jsonb
+    uuid, integer, jsonb, uuid [], integer
 ) to authenticated, service_role;
 
 create or replace function public.decide_golf_round_correction(

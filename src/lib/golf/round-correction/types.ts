@@ -20,6 +20,12 @@ export type RoundCorrection = {
   decidedAt: string | null;
 };
 
+/**
+ * What the hole was when the sheet opened: its shot rows and how many corrections it had. A correction gives every shot a new row
+ * and adds one to the count, so a save from a sheet opened before another correction is refused instead of undoing it.
+ */
+export type SeenHole = { shotIds: string[]; corrections: number };
+
 /** A posted hole as the correction sheet opens on it. */
 export type CorrectableHole = {
   number: number;
@@ -28,15 +34,17 @@ export type CorrectableHole = {
   /** The posted score. It can be higher than the saved shots add up to: some old rounds are missing a shot. */
   score: number;
   shots: ShotRecord[];
+  seen: SeenHole;
 };
 
 export type LoadHoleResult = { success: true; hole: CorrectableHole } | { success: false; error: string };
 
-export type CorrectHoleInput = { roundId: string; holeNumber: number; shots: ShotRecord[] };
+export type CorrectHoleInput = { roundId: string; holeNumber: number; shots: ShotRecord[]; seen: SeenHole };
 
 export type CorrectHoleResult =
   | { success: true; status: 'applied' | 'waiting'; scoreBefore: number; scoreAfter: number }
-  | { success: false; error: string };
+  /** `changed`: the hole is no longer the one the sheet opened on, so saving again can't work until it is opened again. */
+  | { success: false; error: string; changed?: true };
 
 export type DecideCorrectionResult =
   | { success: true; status: 'applied' | 'declined' | 'withdrawn' }

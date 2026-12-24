@@ -26,6 +26,7 @@ import { forgetUnknownDistances } from '@/lib/golf/round-correction/unknown-dist
 import { validateHole } from '@/lib/golf/round-entry-validation';
 import { mapShotToRecord } from '@/lib/golf/shot-from-row';
 import { logServerError } from '@/lib/server-error-logger';
+import { heldTable } from '@/lib/supabase/held-table';
 import { createClient } from '@/lib/supabase/server';
 import type { ShotRecord } from '@/lib/types/golf';
 import { calculateHoleStats } from '@/lib/utils/shot-helpers';
@@ -33,7 +34,10 @@ import { comprehensiveShotSchema, humanizeHoleFieldIssue } from './golf-action-s
 import { approachDetailPayload, holeRowPayload, puttDetailPayload, shotGroupPayload } from './round-hole-payload';
 
 const holeSchema = z.object({ roundId: z.string().uuid(), holeNumber: z.number().int().min(1).max(18) });
-const correctSchema = holeSchema.extend({ shots: z.array(comprehensiveShotSchema).min(1).max(20) });
+const correctSchema = holeSchema.extend({
+  shots: z.array(comprehensiveShotSchema.extend({ puttEstimatedBreakInches: z.number().int().min(0).max(120).optional() })).min(1).max(20),
+  seen: z.object({ shotIds: z.array(z.string().uuid()).min(1).max(60), corrections: z.number().int().min(0) }),
+});
 const decideSchema = z.object({ correctionId: z.string().uuid(), approve: z.boolean() });
 
 const FAILED = 'Could not save. Try again';
@@ -50,6 +54,7 @@ const ASK_REFUSED: Record<string, string> = {
   no_shots: NO_SHOTS,
   card_not_whole: 'This round is missing a hole score, so it can’t be corrected here',
   shots_missing: 'This hole has fewer shots saved than its score. Add the missing one first',
+  hole_changed: 'This hole was changed somewhere else after you opened it. Open the newest version to correct it',
   not_whole: 'Every stroke on the hole has to be on the list, and the last one in the hole',
 };
 
@@ -154,6 +159,13 @@ async function loadHoleImpl(input: z.input<typeof holeSchema>): Promise<LoadHole
     const { supabase, user } = await signedIn();
     if (!user) return { success: false, error: SIGNED_OUT };
     if (!(await ownRound(supabase, roundId, user.id))) return { success: false, error: NO_ROUND };
+    // Counted before the shots are read: a correction that lands in between is then one this sheet has not seen.
+    const corrections = await heldTable(supabase, 'golf_round_corrections').select('id').eq('round_id', roundId).eq('hole_number', holeNumber);
+    if (corrections.error) {
+      const why = expected(corrections.error);
+      if (why) return { success: false, error: why };
+      throw corrections.error;
+    }
     const [hole, shots] = await Promise.all([
       postedHole(supabase, roundId, holeNumber),
       supabase.from('golf_shots').select('*').eq('round_id', roundId).eq('hole_number', holeNumber).order('shot_number', { ascending: true }),
@@ -164,7 +176,7 @@ async function loadHoleImpl(input: z.input<typeof holeSchema>): Promise<LoadHole
     if (hole.score == null) return { success: false, error: ASK_REFUSED.card_not_whole! };
     const ids = rows.map((r) => r.id);
     const [putts, approaches] = await Promise.all([
-      supabase.from('putt_details').select('shot_id, miss_tags').in('shot_id', ids),
+      supabase.from('putt_details').select('shot_id, miss_tags, break_direction, estimated_break_inches').in('shot_id', ids),
       supabase.from('approach_miss_details').select('shot_id, miss_direction, lie_type, distance_from_green_yards').in('shot_id', ids),
     ]);
     // A correction replaces the details with the shots, so a detail that was not read would be a detail lost.
@@ -184,6 +196,7 @@ async function loadHoleImpl(input: z.input<typeof holeSchema>): Promise<LoadHole
           const { id: _id, ...shot } = mapShotToRecord(row, puttOf.get(row.id), approachOf.get(row.id));
           return shot;
         }),
+        seen: { shotIds: ids, corrections: corrections.data?.length ?? 0 },
       },
     };
   } catch (err) {
@@ -201,7 +214,7 @@ async function correctHoleImpl(input: CorrectHoleInput): Promise<CorrectHoleResu
     }
     return { success: false, error: ASK_REFUSED.not_whole! };
   }
-  const { roundId, holeNumber } = parsed.data;
+  const { roundId, holeNumber, seen } = parsed.data;
   const shots = parsed.data.shots as ShotRecord[];
   const log = (what: string) => logServerError(`correctPostedHole ${what}`, { action: 'rounds.correctPostedHole', roundId });
   try {
@@ -231,13 +244,17 @@ async function correctHoleImpl(input: CorrectHoleInput): Promise<CorrectHoleResu
         // Only shots that missed the green are here, so a 0 is a distance nobody recorded.
         approach_details: approachDetailPayload(hole).map((d) => ({ ...d, distance_from_green_yards: d.distance_from_green_yards || null })),
       },
+      p_seen_shots: seen.shotIds,
+      p_seen_corrections: seen.corrections,
     });
     if (error) {
       const why = expected(error);
       if (!why) await log(`failed: ${error.message}`);
       return { success: false, error: why ?? FAILED };
     }
-    if (data?.result === 'refused') return { success: false, error: ASK_REFUSED[data.reason ?? ''] ?? FAILED };
+    if (data?.result === 'refused') {
+      return { success: false, error: ASK_REFUSED[data.reason ?? ''] ?? FAILED, ...(data.reason === 'hole_changed' ? { changed: true as const } : {}) };
+    }
     if ((data?.result !== 'applied' && data?.result !== 'waiting') || data.score_before == null || data.score_after == null) {
       await log(`could not read the answer: ${JSON.stringify(data)}`);
       return { success: false, error: FAILED };

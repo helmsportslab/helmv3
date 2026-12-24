@@ -16557,6 +16557,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110743,
+    "page": "P011",
+    "category": 7,
+    "item": 43,
+    "name": "CORRECT_THIS_HOLE_THE_HOLE_WAS_CHANGED",
+    "chCode": "CH-11949",
+    "meaning": "Correct this hole: the hole was changed on another device after this sheet opened (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,
