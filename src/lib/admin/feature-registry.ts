@@ -503,6 +503,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
     app: 'golfhelm',
     actions: {
       'src/app/golf/actions/course-library.ts': 'ALL',
+      'src/app/golf/actions/course-names.ts': 'ALL',
       'src/app/golf/actions/saved-courses.ts': [
         'getPlayerSavedCourses',
         'savePlayerCourse',

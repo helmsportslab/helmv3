@@ -37,6 +37,8 @@ const state = {
   entered: null as Record<string, unknown> | null,
   /** Set when the action deleted an entry it had just created. */
   entryDeleted: false,
+  /** The database's answer to entering the player. */
+  enterError: null as { code: string; message: string } | null,
   clash: null as { id: string } | null,
   /** What the action actually wrote. The point of the whole file. */
   written: null as Record<string, unknown> | null,
@@ -82,7 +84,7 @@ function table(name: string) {
 
   chain.upsert = vi.fn(async (payload: Record<string, unknown>) => {
     if (name === 'golf_qualifier_entries') state.entered = payload;
-    return { error: null };
+    return { error: name === 'golf_qualifier_entries' ? state.enterError : null };
   });
 
   chain.delete = vi.fn(() => {
@@ -173,6 +175,7 @@ beforeEach(() => {
   state.clash = null;
   state.written = null;
   state.updateError = null;
+  state.enterError = null;
   state.roundRead = false;
 });
 
@@ -301,6 +304,32 @@ describe('updateRoundType — guards', () => {
       qualifier_id: 'qual-1',
       qualifier_round_number: 2,
     });
+  });
+
+  it('QUAL-C39 enters nobody into a qualifier whose squad is confirmed, and leaves the round alone', async () => {
+    state.entry = null;
+    state.ownPlayer = null;
+    state.coachRow = { id: 'coach-1' };
+    state.staffRow = { coach_id: 'coach-1' };
+    state.qualifier = { id: 'qual-1', status: 'completed', num_rounds: 3, team_id: 'team-1', selection_state: 'selected' };
+
+    const res = await updateRoundType({ roundId: 'round-1', roundType: 'qualifier', qualifierId: 'qual-1', qualifierRoundNumber: 2 });
+
+    expect(res).toEqual({ success: false, error: 'That qualifier’s squad is confirmed, so nobody can be added to it. Reopen the squad first.' });
+    expect([state.entered, state.written]).toEqual([null, null]);
+  });
+
+  it('QUAL-C39 says the same when the squad is confirmed between the check and the write', async () => {
+    state.entry = null;
+    state.ownPlayer = null;
+    state.coachRow = { id: 'coach-1' };
+    state.staffRow = { coach_id: 'coach-1' };
+    state.enterError = { code: '55000', message: 'The squad is confirmed. Reopen the squad first.' };
+
+    const res = await updateRoundType({ roundId: 'round-1', roundType: 'qualifier', qualifierId: 'qual-1', qualifierRoundNumber: 2 });
+
+    expect(res).toEqual({ success: false, error: 'That qualifier’s squad is confirmed, so nobody can be added to it. Reopen the squad first.' });
+    expect(state.written).toBeNull();
   });
 
   // The page scopes its picker by the ROUND's team, but the picker is a

@@ -81,7 +81,9 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   words it held on the stored turn (`data-turn-words-from`, account ids, never
   sent to the model or the browser). They are asked about again on every later
   turn (`withWithdrawnWords`), and that turn stays out once any of them has said
-  no, on the roster or not. If the roster can't be read, the turn is refused
+  no, on the roster or not. For that every saved row is read, in pages of 300,
+  while only the newest 300 go to the model again (`loadConversation`,
+  `buildHistory`). If the roster can't be read, the turn is refused
   with a 503 before anything is claimed or stored, because nobody's choice was
   read. A player's grant covers the player's own questions, uploads and round
   recaps. The player's sheet says so.

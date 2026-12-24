@@ -129,6 +129,12 @@ export function isQualifierClosedError(message: string | undefined): boolean {
   return normalized.includes('qualifier') && normalized.includes('already been completed');
 }
 
+/** The server already holds this round as finished, so a copy still waiting on the phone has nothing left to send. */
+export function isRoundAlreadyInError(message: string | undefined): boolean {
+  if (typeof message !== 'string' || isQualifierClosedError(message)) return false;
+  return /\bround has already been (submitted|completed)\b/i.test(message);
+}
+
 /** A player-readable sentence for any round-write failure string. */
 export function describeRoundWriteFailure(error: string | undefined): string {
   const trimmed = (error ?? '').trim();

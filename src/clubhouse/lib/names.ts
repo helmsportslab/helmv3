@@ -3,16 +3,22 @@
  * first names wait on the owner); a short name is the first word and the last word's initial ("Theo M."), and a single
  * name stays as it is. Initials are lib/format's.
  */
+import { FORMER_MEMBER } from './person-fallback';
+
 export { initials } from './format';
+
+/** What stands in for a name nobody can read (person-fallback.ts) is said whole: "Former member", never "Former" or "Former M.". */
+const standsIn = (t: string) => t === FORMER_MEMBER;
 
 export function firstName(full: string): string {
   const t = full.trim();
+  if (standsIn(t)) return t;
   return t.split(/\s+/)[0] || t;
 }
 
 export function shortName(full: string): string {
   const parts = full.trim().split(/\s+/);
-  return parts.length < 2 ? full.trim() : `${parts[0]} ${parts[parts.length - 1]!.charAt(0)}.`;
+  return parts.length < 2 || standsIn(full.trim()) ? full.trim() : `${parts[0]} ${parts[parts.length - 1]!.charAt(0)}.`;
 }
 
 /**

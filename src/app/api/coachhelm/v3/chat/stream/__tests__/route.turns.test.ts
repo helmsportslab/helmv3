@@ -1172,6 +1172,28 @@ describe('the coach’s standing notes and the conversation’s tone', () => {
     await post({ message: 'How is Avery scoring?', conversation_id: conversationOf(failed.events), client_turn_id: 'first-try' });
     expect(lastRequestMessages(model)).toEqual([asked('How is Avery scoring?', `NOTES: Lead with the number.\n\n${TODAY} Tone: straight.`)]);
   });
+
+  it('in a long chat they go again when the only turns that may still be sent are older than what the model is sent', async () => {
+    h.notes = { tone: 'straight', facts: [{ id: 'n1', text: 'Lead with the number.' }] };
+    const sayNo = () => h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-b']), unread: new Set() });
+    sayNo();
+    script({ content: [text('Avery is steady.')] });
+    const conversationId = conversationOf((await ask('How is Avery?')).events);
+    const rows = db.tables[MESSAGES]!;
+    const at = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString();
+    rows.forEach((r, i) => Object.assign(r, { created_at: at(i) }));
+    // 151 turns since, run while everyone was read: none of them may be sent now.
+    for (let i = 0; i < 151; i++) {
+      const turn = { conversation_id: conversationId, client_turn_id: `later-${i}` };
+      rows.push({ ...turn, id: `later-q${i}`, role: 'user', content: 'And Blake?', created_at: at(10 + i * 2), status: null, ui_parts: null });
+      rows.push({ ...turn, id: `later-a${i}`, role: 'assistant', content: '74.', created_at: at(11 + i * 2), status: 'complete', ui_parts: [], model_messages: [{ role: 'user', content: 'And Blake?' }, { role: 'assistant', content: '74.' }], pending_decision: null });
+    }
+    sayNo();
+    const model = script({ content: [text('Yes.')] });
+    await ask('Keep going?', conversationId);
+    expect(lastRequestMessages(model)).toHaveLength(1);
+    expect(JSON.stringify(lastRequestMessages(model))).toContain('NOTES: Lead with the number.');
+  });
 });
 
 describe('the model’s code calling the reads (on for a coach, off for a player)', () => {
