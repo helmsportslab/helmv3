@@ -33,7 +33,7 @@ export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl':
     : c.lastText
       ? (c.lastIsPoll ? c.lastText.replace(/^Poll: /, "") : c.lastText)
       : c.lastFailed ? "Last message didn’t load" : "No messages yet";
-  // MSG-9: a busy group says how many messages are new.
+  // MSG-9, messages-34: the row says how many messages are new.
   const fresh = newCountLabel(c);
   // MSG-7: one composed name, so VoiceOver reads who, how many unread, what was said last and by whom, when, and muted.
   // "N unread" already says what the drawn "N new" does, so the label says it once.

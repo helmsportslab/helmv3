@@ -16,5 +16,5 @@ export async function ClubhouseRecruitingRoute() {
   if (!session?.coach) return null;
   const load = await loadRecruiting();
   if (load.kind === 'noTeam') return <RecruitingNoTeam />;
-  return <Recruiting data={load.data} />;
+  return <Recruiting data={{ ...load.data, coachName: session.coach.full_name }} />;
 }

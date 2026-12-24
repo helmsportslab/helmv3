@@ -325,7 +325,7 @@ export function PreviewMessages({ state, view, play, role = 'coach' }: { state?:
   const muteOf = useCallback(async (id: string): Promise<ChMute> => mutes[id] ?? { muted: false, until: null }, [mutes]);
 
   const files = useCallback(async (id: string) => (state === 'files-failed' ? null : design ? (designFiles[id] ?? []) : (previewFiles[id] ?? [])), [state, design]);
-  const addCandidates = useCallback(async () => (state === 'add-failed' ? null : previewCandidates), [state]);
+  const addCandidates = useCallback(async () => (state === 'add-failed' ? null : { people: previewCandidates, mayShareLast: true }), [state]);
 
   const drafts = useRef(new Map<string, string>());
   const members: ChMember[] = useMemo(
@@ -467,7 +467,10 @@ export function PreviewMessages({ state, view, play, role = 'coach' }: { state?:
       toast({ title: `Group created · ${c.title}` });
       return true;
     },
-    searchMessages: (q) => previewSearch(q, cast),
+    searchMessages: async (q, page) => {
+      const hits = (await previewSearch(q, cast)).filter((h) => !page?.conversationId || h.conversationId === page.conversationId);
+      return { hits, total: hits.length, next: null };
+    },
     openHit: (h) => {
       setSelectedId(h.conversationId);
       setAnnId(null);

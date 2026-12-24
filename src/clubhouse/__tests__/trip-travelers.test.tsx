@@ -137,6 +137,8 @@ describe('Plan a trip', () => {
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(w.setTripTravelers).toHaveBeenCalledWith('new-trip', { wholeTeam: false, playerIds: [eli.id] }));
     expect(w.setTravelers).not.toHaveBeenCalled();
+    // The notice goes to the picked players too, not the whole team.
+    expect(w.planTrip).toHaveBeenCalledWith(expect.anything(), { playerIds: [eli.id] });
   });
 
   it('opens on the next tournament with no trip, already filled in, and its invitees become the trip’s own list', async () => {

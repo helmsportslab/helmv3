@@ -42,6 +42,7 @@ import { useCopyText, useInviteShare } from './useCopyText';
 import { availabilityCopy, RosterPeek, type AvailabilityControl } from './RosterPeek';
 import { FirstRunCard, RequestsRow, RequestsSheetCrh, RosterPhoneCrh } from './RosterPhoneCrh';
 import { RosterLeaders } from './RosterLeaders';
+import { RosterQuietLine } from './RosterQuietLine';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, useRosterLimit } from './RosterLimit';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
@@ -317,7 +318,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   );
 
   const exportCsv = async () => {
-    const head = ['Player', 'Class', 'Status', 'Availability', 'Rounds', TERMS.scoringAvg.short, `${TERMS.strokesGained.short} per round`, TERMS.handicap.long];
+    const head = ['Player', 'Class', 'Status', 'Availability', 'Rounds', TERMS.scoringAvg.short, `${TERMS.strokesGained.short} per round (last 10 rounds)`, TERMS.handicap.long];
     const lines = rows.map((p) =>
       [
         asText(p.name),
@@ -586,6 +587,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         />
       ) : (
         <>
+          {!data.statsError && <RosterQuietLine text={data.quietLine} />}
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
             <div className="ch-rs-bar__r">
@@ -808,7 +810,7 @@ function RosterList({
       id: 'sg',
       // Data bug 3 (audit 10 Dec 2026): SG/rd beside Rds read as the same rounds. Strokes gained is each player's last ten
       // counted rounds (F-0005), which can reach back before the season Rds counts, so the header names its window.
-      header: <span title="Strokes gained per round, each player’s last 10 counted rounds">SG/rd</span>,
+      header: <span title="Strokes gained per round, each player’s last 10 counted rounds">SG/rd <span className="ch-rs-sgh">last 10</span></span>,
       headerLabel: 'SG/rd, strokes gained per round over the last 10 counted rounds',
       align: 'end',
       className: (p) => 'ch-num ch-rs-sg ' + changeTone(p.sgPerRound, false, 1),

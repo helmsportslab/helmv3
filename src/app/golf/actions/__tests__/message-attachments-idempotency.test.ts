@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(async () => ({ error: null })),
   notify: vi.fn(),
   after: vi.fn(),
-  loseMessageResponse: false,
+  loseMessageResponse: false, dropsChoice: false,
   loseAttachmentResponse: false,
   attachmentError: null as null | { message: string; code?: string },
   unreadableAttachments: false,
@@ -42,7 +42,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
         if (state.messages.has(String(row.id))) return { data: null, error: { code: '23505', message: 'duplicate message' } };
         state.messages.set(String(row.id), { ...row });
         if (state.loseMessageResponse) { state.loseMessageResponse = false; throw new TypeError('Load failed'); }
-        return { data: { id: row.id }, error: null };
+        return { data: { id: row.id, notify_anyway: row.notify_anyway === true && !state.dropsChoice }, error: null };
       },
       async maybeSingle() { return { data: state.messages.get(String(filters.id)) ?? null, error: null }; },
       async execute() {
@@ -74,7 +74,28 @@ beforeEach(() => {
   state.messages.clear(); state.attachments.clear(); vi.clearAllMocks();
   state.loseMessageResponse = false; state.loseAttachmentResponse = false;
   state.attachmentError = null; state.unreadableAttachments = false; state.pauseAttachmentResponse = null;
-  state.compensationError = false;
+  state.compensationError = false; state.dropsChoice = false;
+});
+
+describe('Notify anyway on a send with files (messages-41)', () => {
+  const sendAnyway = () => sendGolfMessageWithAttachments(CONVERSATION, 'Range at four', [ATTACHMENT], undefined, MESSAGE, undefined, { notifyAnyway: true });
+  const alert = async () => { await state.after.mock.calls[0]![0](); return state.notify.mock.calls[0]![3]; };
+
+  it('is stored on the message and reaches the alerts', async () => {
+    expect(await sendAnyway()).toMatchObject({ success: true });
+    expect(state.messages.get(MESSAGE)).toMatchObject({ notify_anyway: true });
+    expect(await alert()).toMatchObject({ messageId: MESSAGE, notifyAnyway: true });
+  });
+
+  it('goes by what the database kept, and an ordinary send carries nothing', async () => {
+    state.dropsChoice = true;
+    await sendAnyway();
+    expect(await alert()).not.toHaveProperty('notifyAnyway');
+    state.messages.clear(); state.attachments.clear(); vi.clearAllMocks();
+    await send();
+    expect(state.messages.get(MESSAGE)).not.toHaveProperty('notify_anyway');
+    expect(await alert()).not.toHaveProperty('notifyAnyway');
+  });
 });
 
 describe('attachment sends reuse existing message and metadata primary keys', () => {

@@ -23,6 +23,8 @@ import { convAvatarId, convAvatarName } from '../shared/conv-ui';
 import { ThreadClassSub } from '../ThreadClassSub';
 import { Tooltip } from '../../../ui/Tooltip';
 import { ConversationSearch } from '../details-v2';
+import { useThreadHistory } from './use-thread-history';
+import { useUnreadLine } from './use-unread-line';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
 import { Composer } from './Composer';
@@ -93,9 +95,10 @@ export function Thread({
     if (empty && !touchKeyboard()) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus({ preventScroll: true });
   }, [empty, conv.id]);
   const scroller = useRef<HTMLDivElement | null>(null);
+  const newId = useUnreadLine(conv, api.msgs);
   const items = useMemo(
-    () => threadItems(api.msgs, api.now, api.timeZone),
-    [api.msgs, api.now, api.timeZone],
+    () => threadItems(api.msgs, api.now, api.timeZone, newId),
+    [api.msgs, api.now, api.timeZone, newId],
   );
   // Schedule opens Calendar's New event editor (D-47). A direct thread with a
   // player invites that player alone (`with=`, D-52); a group or coach thread none.
@@ -109,13 +112,14 @@ export function Thread({
   // The thread follows its end only while the reader is there (audit T25); see useThreadAnchor. A search hit holds it
   // (useFocusMessage) until the thread has come to the message and its mark has faded.
   const focusing = !!api.focusMessageId || (!!api.foundMessageId && api.msgs.some((m) => m.id === api.foundMessageId));
-  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: api.msgs.length, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing });
+  const history = useThreadHistory(scroller, api, conv.id);
+  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, newId, paused: focusing });
   const reducedMotion = useChReducedMotion();
-  useThreadMakeRoom(scroller, api.msgs.length, true, reducedMotion);
+  useThreadMakeRoom(scroller, history.count, true, reducedMotion);
   // The same send, arrival and jump hooks as the phone (MOT-SEND-7, -12, MOT-JMP-3): the artifact runs them on both devices.
   const jumpToEnd = useSpringToEnd(scroller, anchor.toEnd, reducedMotion);
-  useSendStamps(scroller, api.msgs.length, true);
-  useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
+  useSendStamps(scroller, history.count, true);
+  useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading || history.seeking, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
   // The thread eases like the page does, with a longer glide (a conversation is read down a long column); desktop,
   // wheel only: a trackpad stays native.
   usePanelSmoothScroll(scroller, { duration: THREAD_SCROLL_DUR });
