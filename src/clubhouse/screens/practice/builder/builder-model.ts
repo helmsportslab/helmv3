@@ -52,8 +52,10 @@ export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string 
   if (kind === 'break') return { ...base, kind, len: fit(10), title: KIND_TITLE.break, place: '' };
   if (kind === 'own') return { ...base, kind, len: fit(30), title: KIND_TITLE.own, place, lines: {} };
   if (kind === 'course') return { ...base, kind, len: fit(60), title: 'Holes 1 to 6', holeFrom: 1, holeTo: 6, format: 'stroke', pairings: [], qualifierId: null };
-  const stations = ['Putting green', 'Short game area', 'Range'].map((p) => ({ id: newId('s'), place: p, coach: null, drill: null, note: '' }));
-  const block: StationsBlock = { ...base, kind, len: 0, title: KIND_TITLE.stations, stations, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), turnMin: 20, moveMin: 0, turns: stations.length, grid: null };
+  // A station for every group, so none is left out of the rotation, and shorter turns so more than three still fit about an hour (PRAC-C36).
+  const count = Math.max(3, Math.min(8, body.groups.length));
+  const stations = PLACES.slice(0, count).map((p) => ({ id: newId('s'), place: p, coach: null, drill: null, note: '' }));
+  const block: StationsBlock = { ...base, kind, len: 0, title: KIND_TITLE.stations, stations, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), turnMin: Math.max(10, Math.floor(60 / count / 5) * 5), moveMin: 0, turns: stations.length, grid: null };
   return { ...block, len: stationsLen(block) };
 }
 

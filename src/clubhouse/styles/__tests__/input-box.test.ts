@@ -32,7 +32,7 @@ describe('a box a person types in', () => {
   it.each([
     ['controls.css', '.ch-input'], ['controls.css', '.ch-textarea'], ['controls.css', '.ch-select select'], ['controls.css', '.ch-search'],
     ['calendar.css', '.ch-ed__title'], ['tournament-fields.css', '.ch-tfx__course'], ['tournaments-compare.css', '.ch-tour-cmp-tl__dates input'], ['tournaments-import.css', '.ch-tour-imp-g__in'],
-    ['practice.css', '.ch-prc-step'], ['practice-builder-head.css', '.ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title'], ['quick-chat.css', '.ch-qcs .qc .cmp'], ['messages.css', '.ch-ms-comp__field'], ['messages.css', '.ch-msv-tocard'], ['roster.css', '.ch-rs-em__box'],
+    ['practice-builder-head.css', '.ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title'], ['quick-chat.css', '.ch-qcs .qc .cmp'], ['messages.css', '.ch-ms-comp__field'], ['messages.css', '.ch-msv-tocard'], ['roster.css', '.ch-rs-em__box'],
     ['recruiting.css', '.ch-rec-form.is-phone .ch-rec-f .ch-input'], ['recruiting.css', '.ch-rec-form.is-phone .ch-textarea'], ['rounds-setup.css', '.ch-rsu-in'], ['rounds-setup.css', '.ch-rsu-search'],
     ['rounds-setup.css', '.ch-rsu-yds input'], ['rounds-track.css', '.ch-rt-dist input'], ['coachhelm-ask.css', '.ch-ask-cmp__box'], ['coachhelm-ask-a.css', '.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box'],
     ['coachhelm-plan.css', '.ch-cpv-sheet .ask-in'], ['coachhelm-file.css', '.ch-hf .note'], ['settings.css', '.ch-setm-field__i'], ['auth.css', '.ch-au-input'], ['auth.css', '.ch-au-slot'],

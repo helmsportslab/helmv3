@@ -81,7 +81,7 @@ catalog row covers it yet.
 | CH-17004 | take down failed | practice-publish.ts, practice-errors.ts | no row | The take-down toast has no catalog row |
 | CH-17006 | drill save failed | practice-library.ts | no row | CH-13083 is the success, "Saved to your drill bank" (the design's CH-17016, not used in src) |
 | CH-17008 | delete plan failed | practice-plans.ts | CH-13082 | Same copy ("Couldn't delete the plan") |
-| CH-17009 | make-up create failed | practice-errors.ts | no row | |
+| CH-17009 | make-up create failed (make-ups removed 23 Dec 2026; the database token remains) | practice-errors.ts | no row | |
 | CH-17014 | chat card failed after publish | practice-errors.ts | no row | |
 | CH-17101 | a group at two stations in one turn | model.ts | no row | |
 | CH-17102 | a coach in two places | model.ts | no row | |
@@ -338,7 +338,15 @@ Labelled "Draft for compliance, not a certified record". Export CSV
 guarded). The browser's own print uses the shell's print styles plus
 `practice-insights.css`; there is no Print button. Calendar's Practice hours
 (attendance, division limits) is a different record, and the only page with
-that name.
+that name. Planned hours links to it as "Hours each player attended".
+
+## An open plan during practice
+
+A player's plan and Practice home look once a minute for a newer published
+version, only between the first stop's start and the last stop's end, with the
+page in view and a signal. When there is one the page reads it again and says
+"Your coach changed the plan" (CH-17123). `livePlanVersion` answers with the
+version number only, for a player on that plan's team.
 
 ## Previews
 

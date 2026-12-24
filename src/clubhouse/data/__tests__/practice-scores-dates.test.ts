@@ -24,7 +24,7 @@ vi.mock('@/lib/golf/player-profiles', () => ({ readGolfPlayerProfiles: async () 
 vi.mock('../../lib/track-server', () => ({ chLogServer: (...a: unknown[]) => log(...a) }));
 vi.mock('../season', () => ({ loadTeamZone: async () => 'America/New_York' }));
 
-import { loadDrillScoring, loadPlanScores } from '../practice-scores';
+import { loadDrillScoring, loadPlanScores, type ChPlanScores } from '../practice-scores';
 
 beforeEach(() => {
   log.mockReset();
@@ -37,7 +37,7 @@ describe('a result’s practice date', () => {
     expect(got?.results.map((r) => [r.id, r.when])).toEqual([['week', 'Nov 13'], ['edited', 'Oct 1']]);
   });
   it('a player’s results carry it', async () => {
-    const got = await loadPlanScores('today', { role: 'player', playerId: 'p1' });
+    const got = (await loadPlanScores('today', { role: 'player', playerId: 'p1' })) as ChPlanScores | null;
     expect(got?.results.map((r) => r.practiceAt)).toEqual(['2026-10-01T19:00:00Z', '2026-11-13T20:00:00Z']);
   });
   it('a database without the dates yet still shows the scores, by when they were entered, and logs nothing', async () => {

@@ -26,9 +26,6 @@ Every row is marked `existing`: the code is written by server code outside
 `src/clubhouse`, which `clubhouse:check` holds through the registry's code index
 (every code written anywhere in `src` must be a row here or in another catalog).
 Tests that name a code are listed in How; the other 22 codes have none yet.
-CH-17215 and CH-17216 are the exception: screen codes for a make-up read that
-failed, written and tested in `src/clubhouse` (the design reserves CH-17201 to
-CH-17214).
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
@@ -39,7 +36,7 @@ CH-17214).
 | CH-17006 | Saving or copying a drill fails | "Couldn't save the drill. It wasn't added to the plan." or "Couldn't copy the drill." | `practice-library.ts` | existing |
 | CH-17008 | Deleting a plan fails | "Couldn't delete the plan" (CH-13082) | `practice-plans.ts` | existing |
 | CH-17009 | Creating a make-up fails | "Couldn't create the make-up." | `practice-errors.ts` | existing |
-| CH-17010 | Marking own work or a make-up done fails | "Couldn't mark it done. Try again." (the check goes back) | `practice-makeups.ts` | new |
+| CH-17010 | Marking own work done fails | "Couldn't mark it done. Try again." (the check goes back) | `practice-own-work.ts` | new |
 | CH-17014 | The plan card does not post to team chat after a publish | "Published. The plan card didn't post to team chat." | `practice-errors.ts` | existing |
 | CH-17020 | Setting, changing or cancelling a scheduled publish fails (RULES F6) | Under Publish at, the reason in words ("Pick a time before practice starts.", "Couldn't schedule the publish. Nothing changed."); a failed Cancel is a toast, "Couldn't cancel the scheduled publish. It still goes at its time." | `ScheduledPublish.tsx`, `practice-schedule.ts`, `practice-errors.ts` | practice-scheduled-publish.test |
 | CH-17021 | Moving a practice's start from Run fails (PRAC-2) | A toast in Running late, the server's reason in words ("The start changed since you opened Run. Nothing moved.", "Practice has started. Move the rest of it instead."); the sheet stays open | `practice-schedule.ts#movePracticeStart`, `RunningLate.tsx` | practice-move-start.test, practice-running-late.test |
@@ -59,9 +56,13 @@ CH-17214).
 | CH-17117 | A cancelled practice's plan is published | "This practice was cancelled, so its plan can't be published." | `practice-errors.ts` | existing |
 | CH-17118 | A player at the practice is in no pairing of a Course block | A warning, "Player Two isn’t in a pairing."; publishing still goes | `model.ts#validatePlan` (tests: model.test) | existing |
 | CH-17119 | A plan can't turn over to its other layout | "This plan has no rain plan.", "The rain plan is already on.", "Publish or discard your edits first, then switch.", or, when the switch saved and the publish didn't, "The rain plan is on, but players still have the dry plan. Publish to send it." | `practice-publish.ts#switchPracticeVariant` (tests: practice-rain-switch.test) | existing |
+| CH-17120 | A player is in two of a plan's groups | The player and both groups, by name; publishing is held, since the database refuses it | `model.ts#validatePlan`, `practice-plans.ts` (tests: model.test) | existing |
+| CH-17121 | A rotation has fewer turns than stations | A warning, "Short game: 2 turns for 3 stations. Each group misses 1."; publishing still goes | `model.ts#validatePlan` (tests: model.test) | existing |
+| CH-17122 | A player's scores or own work don't load on their plan | "Your scores and your own work didn’t load" (or the one that didn't), with Try again; never left out as if there were none | `routes/practice.tsx` (tests: practice-plan-part-failed.test) | new |
+| CH-17123 | The coach publishes a change while a player has the plan open during practice | A toast, "Your coach changed the plan", once the new plan is on screen | `PlanChangeWatch.tsx` (tests: plan-change-watch.test) | new |
 | CH-17201 | A plan cannot be read | "This plan was saved in a newer form."; missing Practice tables read as not set up | `practice-publish.ts` | existing |
 | CH-17205 | Home's plan line or the players' notification fan-out fails | Nothing on screen; a warning in the server log (`practice.fanout`) | `practice-fanout.ts` | existing |
 | CH-17206 | A scheduled publish didn't go out (RULES F6) | Nothing on the plan page; the coach who set the time gets "Wednesday's plan didn't publish" with the reason by push and bell, and a warning is logged as `practice.scheduledPublish` (also when a failure will be retried) | `practice-scheduled-publish.ts`, the cron route (tests: practice-scheduled-publish.test) | existing |
-| CH-17215 | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) | Under "Make-ups": "Your make-ups didn’t load" + "Any make-up your coach sent is still there. Try again." + Try again ("Trying again…" while it runs). Before, a failed read drew no make-up section, as if there were none | `MakeupCard.tsx#MakeupCards` (`items` null), `practice-followup.ts#loadMyMakeups` (logged `practice.makeups`) | practice-followup.test › CH-17215 |
-| CH-17216 | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) | The button reads "Make-ups", never "Make-up" or a count; in its sheet: "The make-ups from this plan didn’t load" + "You can still send one. Try again to see the others." + Try again. Send make-up still works | `PlanFollowUp.tsx` (`makeupsError`), `practice-followup.ts#loadPlanFollowUp` (logged `practice.followup`) | practice-followup.test › CH-17216 |
 | CH-17505 | Another coach saved the plan first | "This plan changed somewhere else. Load the latest." with Load latest (CH-13580) | `practice-errors.ts` | existing |
+| CH-17215 | A player's make-ups don't load on Practice home | Retired 23 Dec 2026 with practice make-ups. | none | retired |
+| CH-17216 | A plan's make-ups don't load on the coach's plan page | Retired 23 Dec 2026 with practice make-ups. | none | retired |

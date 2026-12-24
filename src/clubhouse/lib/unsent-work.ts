@@ -12,12 +12,12 @@ import { CH_DRAFT_PREFIX, clearAllLocalDrafts } from './use-local-draft';
  * theirs again when they sign in.
  *
  * Unsent here means messages in the outbox (`golf.outbox:v1:<user>:`) and what Practice kept for want of signal:
- * scores (`ch-kept-scores:v1:<user>:`) and marks on own work and make-ups (`kept-ticks.ts`). Rounds have their own queue and rules (OfflineSync) and are not touched.
+ * scores (`ch-kept-scores:v1:<user>:`) and marks on own work (`kept-ticks.ts`). Rounds have their own queue and rules (OfflineSync) and are not touched.
  */
 export interface Unsent {
   messages: number;
   scores: number;
-  /** Own work and make-ups a player marked. */
+  /** Own work a player marked. */
   marks: number;
   /** How many of them would still send themselves later. The rest were refused and need the person. */
   waiting: number;

@@ -1,5 +1,5 @@
-/* Practice follow-up (RULES F3 own-work completion, F4 make-ups): the player's own-work checks, the coach's lists beside
-   Seen by, and the player's make-up cards on Practice home. Scoped Clubhouse tokens only; every tap target is 44px tall. */
+/* Practice follow-up (RULES F3 own-work completion): the player's own-work checks and the coach's list beside
+   Seen by. Scoped Clubhouse tokens only; every tap target is 44px tall. */
 
 /* Own work, on the player's plan page. */
 .ch-prc-own {
@@ -78,7 +78,7 @@
   margin-left: auto;
 }
 
-/* The coach's lists: who isn't done, and the make-ups made from this plan. */
+/* The coach's list: who isn't done. */
 .ch-prc-fu__list {
   display: grid;
   margin: 0;
@@ -98,87 +98,4 @@
 }
 .ch-prc-fu__list li:first-child {
   border-top: 0;
-}
-.ch-prc-fu__lead {
-  margin: 0;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-14);
-  color: var(--ch-text-secondary);
-}
-
-/* The player's make-ups, on Practice home. */
-.ch-prc-mk {
-  display: grid;
-  gap: var(--ch-space-3);
-}
-.ch-prc-mk__card {
-  display: grid;
-  gap: var(--ch-space-3);
-  padding: var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-prc-mk__h {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--ch-space-3);
-}
-.ch-prc-mk__h h3 {
-  margin: 0;
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-prc-mk__k {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-13);
-  color: var(--ch-accent-ink);
-}
-.ch-prc-mk__card[data-done] .ch-prc-mk__k {
-  color: var(--ch-text-secondary);
-}
-.ch-prc-mk__stops {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-prc-mk__stops li {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: var(--ch-space-2);
-  padding: var(--ch-space-2) 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
-}
-.ch-prc-mk__stops .pl {
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-500);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-prc-mk__stops .dr {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-13);
-  color: var(--ch-text-secondary);
-}
-/* Full width under a thumb; on a desk it sits at the card's start at its own width. */
-.ch-prc-mk__go {
-  justify-self: start;
-}
-.ch-prc-mk.is-phone .ch-prc-mk__go {
-  justify-self: stretch;
-}
-
-/* Forced colours drop shadows: the marking card keeps a visible edge (dsx-07). */
-@media (forced-colors: active) {
-  .ch-prc-mk__card {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
 }
