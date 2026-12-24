@@ -5137,6 +5137,17 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/plan/player/PlanChangeWatch.tsx",
+      "group": "screens",
+      "exports": [
+        "PLAN_CHECK_MS",
+        "PlanChangeWatch"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/plan/player/PlayerPractice.tsx",
       "group": "screens",
       "exports": [
@@ -9332,36 +9343,6 @@
       "fixture": "Contextual module"
     },
     {
-      "file": "src/clubhouse/screens/practice/MakeupCard.tsx",
-      "group": "screens",
-      "exports": [
-        "MakeupCards"
-      ],
-      "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/class-awareness.css",
-        "src/clubhouse/styles/goals.css",
-        "src/clubhouse/styles/home.css",
-        "src/clubhouse/styles/hub.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-inbox.css",
-        "src/clubhouse/styles/messages.css",
-        "src/clubhouse/styles/practice-followup.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/roster.css",
-        "src/clubhouse/styles/stats-ledger.css",
-        "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/team-hub.css",
-        "src/clubhouse/styles/tournaments-desk.css",
-        "src/clubhouse/styles/ui.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
       "file": "src/clubhouse/screens/practice/NewPlanSheet.tsx",
       "group": "screens",
       "exports": [
@@ -10395,7 +10376,6 @@
       "group": "screens",
       "exports": [
         "BankList",
-        "BlockFields",
         "MinutesChips",
         "MinutesField",
         "NAME_HINT",
@@ -10440,6 +10420,7 @@
       "file": "src/clubhouse/screens/practice/builder/TimePopover.tsx",
       "group": "screens",
       "exports": [
+        "TIME_NOT_SAVED",
         "TIME_POPOVER_HOST",
         "TimePopover"
       ],
@@ -10447,6 +10428,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/ui.css"
@@ -28431,15 +28413,8 @@
       "file": "src/clubhouse/styles/practice-followup.css",
       "classes": [
         "ch-check",
-        "ch-prc-fu__lead",
         "ch-prc-fu__list",
         "ch-prc-fu__m",
-        "ch-prc-mk",
-        "ch-prc-mk__card",
-        "ch-prc-mk__go",
-        "ch-prc-mk__h",
-        "ch-prc-mk__k",
-        "ch-prc-mk__stops",
         "ch-prc-own",
         "ch-prc-own__h",
         "ch-prc-own__list",
@@ -28609,7 +28584,6 @@
         "ch-prc-day",
         "ch-prc-day__bar",
         "ch-prc-day__ends",
-        "ch-prc-destructive",
         "ch-prc-dfacts",
         "ch-prc-disc",
         "ch-prc-dpane",
@@ -28632,7 +28606,6 @@
         "ch-prc-feat__go",
         "ch-prc-feat__more",
         "ch-prc-fields",
-        "ch-prc-fields__len",
         "ch-prc-fields__two",
         "ch-prc-find",
         "ch-prc-find__more",
@@ -28766,11 +28739,9 @@
         "ch-prc-slot__t",
         "ch-prc-slot__w",
         "ch-prc-slots",
-        "ch-prc-split",
         "ch-prc-stale",
         "ch-prc-start",
         "ch-prc-starts",
-        "ch-prc-step",
         "ch-prc-strip",
         "ch-prc-strip__a",
         "ch-prc-tabs",

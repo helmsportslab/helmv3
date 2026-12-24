@@ -20918,11 +20918,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/golf/__tests__/practice-followup.test.ts",
-          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/lib/golf/__tests__/putt-ranges-agree.test.ts",
           "anchor": "src/lib/coachhelm/v3/generators/insight-angles/three-putt-chain"
         },
@@ -30821,6 +30816,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/practice-plans.ts",
+          "anchor": "src/lib/auth/session"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/practice-publish.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -31179,11 +31179,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/task-reminders.ts",
           "anchor": "src/lib/coachhelm/v3/notifications/types"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/lib/golf/practice-followup.ts",
-          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         },
         {
           "kind": "import_graph",
