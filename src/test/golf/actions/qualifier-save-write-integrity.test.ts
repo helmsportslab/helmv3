@@ -181,6 +181,33 @@ describe('qualifier saves report failure when the write matched no rows', () => 
     expect(result.success).toBe(true);
   });
 
+  it('QUAL-C39 setQualifierRoundCourses changes no round or course under a confirmed squad', async () => {
+    selectRows.golf_qualifiers = { team_id: 'team-1', num_rounds: 2, selection_state: 'selected' };
+    selectRows.golf_qualifier_round_courses = [{ round_number: 1, course_id: QID, course_name: 'First', tee_id: null }];
+    const refusal = { success: false, error: 'The squad is confirmed. Reopen the squad first.' };
+    const first = { roundNumber: 1, courseId: QID, courseName: 'First', teeId: null };
+
+    expect(await setQualifierRoundCourses(QID, 3, [first])).toEqual(refusal);
+    expect(await setQualifierRoundCourses(QID, 2, [{ ...first, courseId: '22222222-2222-4222-8222-222222222222' }])).toEqual(refusal);
+    expect(await setQualifierRoundCourses(QID, 2, [first, { ...first, roundNumber: 2 }])).toEqual(refusal);
+    expect(await setQualifierRoundCourses(QID, 2, [])).toEqual({ success: true });
+    // The same rounds and courses, sent with a new name or date, go through and write nothing.
+    updateReturns = [];
+    expect(await setQualifierRoundCourses(QID, 2, [first, { roundNumber: 2, courseId: null, courseName: null, teeId: null }])).toEqual({ success: true });
+  });
+
+  it('QUAL-C39 updateGolfQualifierDetails keeps the qualifier’s own course under a confirmed squad, and still saves the rest', async () => {
+    selectRows.golf_qualifiers = { team_id: 'team-1', selection_state: 'selected', course_name: 'Finley GC' };
+    const refusal = { success: false, error: 'The squad is confirmed. Reopen the squad first.' };
+
+    expect(await updateGolfQualifierDetails(QID, { name: 'Fall', courseName: 'Other GC' })).toEqual(refusal);
+    expect(await updateGolfQualifierDetails(QID, { courseName: null })).toEqual(refusal);
+    updateReturns = [{ id: QID }];
+    expect((await updateGolfQualifierDetails(QID, { name: 'Fall', courseName: 'Finley GC' })).success).toBe(true);
+    selectRows.golf_qualifiers = { team_id: 'team-1', selection_state: 'closed', course_name: 'Finley GC' };
+    expect((await updateGolfQualifierDetails(QID, { courseName: 'Other GC' })).success).toBe(true);
+  });
+
   it('setQualifierRoundCourses rejects an invalid cap instead of silently turning it into one round', async () => {
     const result = await setQualifierRoundCourses(QID, 0, []);
 

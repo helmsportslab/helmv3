@@ -67,7 +67,7 @@ export function buildPenaltyShot(
   const distanceToHoleAfter = strokeAndDistance ? offending.distanceToHoleBefore : (drop?.distance ?? state.distanceToHole);
   const distanceUnitAfter = strokeAndDistance ? offending.distanceUnitBefore : (drop?.unit ?? state.distanceUnit);
 
-  return {
+  const row: ShotRecord = {
     shotNumber,
     shotType: 'penalty',
     clubType: 'non_driver',
@@ -80,8 +80,11 @@ export function buildPenaltyShot(
     shotDistance: 0,
     isPenalty: true,
     penaltyType,
-    ...(drop && { strokeAdded: true as const }),
+    ...(drop && { strokeAdded: true }),
   };
+  // The player entered the shot in front. Say so where the two rows alone would read as one entry, so Undo keeps it.
+  // Where only a later edit makes them read that way, `keepEnteredShots` says it then.
+  return origin === 'entered' && endsWithErrantStrokePair([...state.shotHistory, row]) ? { ...row, strokeAdded: false } : row;
 }
 
 /**
@@ -148,21 +151,34 @@ export function buildDroppedStroke(state: ShotTrackingState, currentHole: RoundH
  * A shot the player entered into trouble always says which side it missed on
  * (entry asks for it off the green), and the tap never writes a side. So a
  * stroke with one is the player's own and is never lifted, whatever else it
- * looks like: a duffed shot that gained no ground, or an entered shot left in
- * front of the penalty after the added stroke was deleted.
+ * looks like: a duffed shot that gained no ground. Nor is any shot left in front
+ * of the penalty after the added stroke was deleted, nor one the penalty was put
+ * on by the player (`strokeAdded` is false).
  */
 export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): boolean {
   const penalty = shotHistory[shotHistory.length - 1];
   const errant = shotHistory[shotHistory.length - 2];
-  if (!penalty?.isPenalty || !penalty.penaltyType || !errant) return false;
+  if (!penalty?.isPenalty || !penalty.penaltyType || !errant || penalty.strokeAdded === false) return false;
   if (errant.isPenalty || errant.result !== 'other') return false;
   if (errant.missDirection || errant.approachMissDirection || errant.puttMissTags?.length) return false;
+  if (penalty.strokeAdded === true) return true;
   if (isDropPenalty(penalty.penaltyType)) return endsWithDroppedStroke(errant, penalty);
   return (
     endsWhereItBegan(errant) &&
     penalty.lieBefore === errant.lieBefore &&
     penalty.distanceToHoleAfter === errant.distanceToHoleBefore &&
     penalty.distanceUnitAfter === errant.distanceUnitBefore
+  );
+}
+
+/**
+ * After an edit, an insert or a delete moved a hole's rows: a penalty that did not read as one entry with the stroke in front
+ * of it before, and does now, only came to look that way. The stroke is treated as the player's own: the penalty is marked and
+ * Undo lifts it alone. A penalty known to have been written with its stroke keeps its mark. `wasAt` gives where a row of `after` stood in `before`.
+ */
+export function keepEnteredShots(before: readonly ShotRecord[], after: ShotRecord[], wasAt: (index: number) => number = (i) => i): ShotRecord[] {
+  return after.map((row, i) =>
+    row.strokeAdded !== true && endsWithErrantStrokePair(after.slice(0, i + 1)) && !endsWithErrantStrokePair(before.slice(0, wasAt(i) + 1)) ? { ...row, strokeAdded: false } : row,
   );
 }
 
@@ -178,7 +194,7 @@ function endsWhereItBegan(shot: ShotRecord): boolean {
  * then lifts the penalty alone, and never a shot the player may have entered.
  */
 function endsWithDroppedStroke(errant: ShotRecord, penalty: ShotRecord): boolean {
-  return penalty.strokeAdded === true || penalty.lieBefore !== 'other' || endsWhereItBegan(errant);
+  return penalty.lieBefore !== 'other' || endsWhereItBegan(errant);
 }
 
 interface UsePenaltyHandlerParams {

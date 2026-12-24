@@ -128,3 +128,43 @@ describe('P011 CH-11505 a recorded shot opens before the hole is holed', () => {
     expect(screen.getByRole('button', { name: /^Change shot 1/ })).toBeDisabled();
   });
 });
+
+describe('a forgotten shot goes in before a recorded one (RND-C13)', () => {
+  const SHORT: ShotRecord = { ...TEE, shotNumber: 2, shotType: 'approach', clubType: 'non_driver', lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'rough', distanceToHoleAfter: 20, shotDistance: 130 };
+  const ON: ShotRecord = { ...TEE, shotNumber: 3, shotType: 'around_green', clubType: 'non_driver', lieBefore: 'rough', distanceToHoleBefore: 20, result: 'green', distanceToHoleAfter: 6, distanceUnitAfter: 'feet', shotDistance: 18 };
+  const PUTT: ShotRecord = { ...TEE, shotNumber: 4, shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2, puttDistanceFeet: 6 };
+
+  it('asks for the result, the distance and the miss, then saves the hole one stroke longer', async () => {
+    const onHoleStatsUpdate = vi.fn();
+    const { user, props } = setup({ holes: [{ ...HOLES[0]!, score: 4 }], initialShots: [TEE, SHORT, ON, PUTT], initialShotNumber: 5, onHoleStatsUpdate });
+    await user.click(screen.getByRole('button', { name: /^Change shot 3/ }));
+    await user.click(screen.getByRole('button', { name: 'Add a shot before this' }));
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name: 'Add a shot before shot 3' })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('from Rough, 20 yds');
+    expect(within(sheet).queryByRole('radio', { name: 'Holed' })).toBeNull();
+    const add = () => within(sheet).getByRole('button', { name: 'Add shot' });
+    await user.click(add());
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('Choose where the shot finished.');
+    await user.click(within(sheet).getByRole('radio', { name: 'Rough' }));
+    await user.type(within(sheet).getByLabelText('Distance after'), '8');
+    await user.click(add());
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('Choose a miss direction.');
+    await user.click(within(within(sheet).getByRole('radiogroup', { name: 'Where it missed the green' })).getAllByRole('radio')[0]!);
+    await user.click(add());
+    await waitFor(() => expect(props.onAutoSave).toHaveBeenCalled());
+    const saved = vi.mocked(props.onAutoSave!).mock.calls.at(-1)![0];
+    expect(saved.map((s) => [s.shotNumber, s.distanceToHoleBefore, s.distanceToHoleAfter])).toEqual([[1, 400, 150], [2, 150, 20], [3, 20, 8], [4, 8, 6], [5, 6, 0]]);
+    expect(saved[2]).toMatchObject({ shotType: 'around_green', lieBefore: 'rough', result: 'rough' });
+    expect(saved[2]!.approachMissDirection).toBeTruthy();
+    expect(saved[2]!.missDirection).toBe(saved[2]!.approachMissDirection);
+    expect(onHoleStatsUpdate).toHaveBeenLastCalledWith(0, expect.objectContaining({ score: 5, putts: 1 }));
+  });
+
+  it('is not offered on the shot from the tee', async () => {
+    const { user } = setup({ initialShots: [TEE, SHORT], initialShotNumber: 3 });
+    await user.click(screen.getByRole('button', { name: /2 strokes/ }));
+    await user.click(screen.getByRole('button', { name: /^Change shot 1/ }));
+    expect(screen.queryByRole('button', { name: 'Add a shot before this' })).toBeNull();
+  });
+});

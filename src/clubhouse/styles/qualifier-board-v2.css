@@ -68,6 +68,12 @@
   color: var(--ch-qb-ivory);
   overflow-wrap: anywhere;
 }
+.ch-qv2-about {
+  margin: var(--ch-space-1_5) 0 0;
+  font: var(--ch-type-qb-when);
+  color: var(--ch-qb-ink-soft);
+  overflow-wrap: anywhere;
+}
 .ch-qv2-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

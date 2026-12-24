@@ -118,11 +118,11 @@ const avg = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a,
 
 /**
  * The usual in words, for the caption under each figure ("Usually 44% · 20 rounds"). Null for a figure under its floor,
- * which then shows the round's own value alone.
+ * which then shows the round's own value alone. `practice`: practice rounds are among them, and the words say so.
  */
-export function baselineWords(b: ChBaseline): { bounce: string | null; ppg: string | null; closing: string | null; big: string | null } {
+export function baselineWords(b: ChBaseline, practice = false): { bounce: string | null; ppg: string | null; closing: string | null; big: string | null } {
   if (b.rounds < USUAL_MIN_ROUNDS) return { bounce: null, ppg: null, closing: null, big: null };
-  const of = ` · ${b.rounds} rounds`;
+  const of = ` · ${b.rounds} rounds${practice ? ', practice included' : ''}`;
   const closing = b.closing.length >= USUAL_MIN_ROUNDS ? avg(b.closing) : null;
   return {
     bounce: b.bounce.chances > 0 ? `Usually ${formatPct((b.bounce.made / b.bounce.chances) * 100)}${of}` : null,

@@ -20,6 +20,12 @@
  * before it was deleted (fixtures/shot-entry-fairway-captures.json); each
  * scenario now plays through Clubhouse's controls and must write exactly that.
  * A new scenario has no Fairway recording and asserts its own values.
+ *
+ * One recorded value was corrected (Dec 23, 2026). In "deleting a shot mid-hole, and undoing the last one, renumber the
+ * same way", the first save after the delete held the shot that is left, now played from 150 yards in the fairway, as
+ * "around_green": Fairway moved its start and kept its old type. A shot from 150 yards is an approach on both screens when
+ * it is entered live (the line is 50 yards), and the old type put 0.445 strokes gained under Around the green that belong
+ * to Approach (worked out by hand in shot-chain-relink.test.ts). The recording now says "approach"; nothing else changed.
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';

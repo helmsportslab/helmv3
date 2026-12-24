@@ -45,6 +45,7 @@ function makeInitialState(overrides: Partial<ShotTrackingState> = {}): ShotTrack
     showUndoConfirm: false,
     undoSaving: false,
     editingShot: null,
+    insertingShot: false,
     showEditModal: false,
     showDeleteConfirm: false,
     editFormData: null,
