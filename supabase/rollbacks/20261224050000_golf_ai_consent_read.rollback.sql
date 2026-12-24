@@ -8,4 +8,4 @@
 -- VERIFY:   'public.golf_ai_consent_of(uuid[])') is null
 SET LOCAL lock_timeout = '5s';
 
-DROP FUNCTION IF EXISTS public.golf_ai_consent_of(uuid []);
+DROP FUNCTION IF EXISTS public.golf_ai_consent_of(uuid[]);

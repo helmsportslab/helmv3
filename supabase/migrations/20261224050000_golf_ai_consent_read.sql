@@ -21,7 +21,7 @@
 -- VERIFY:   'public.golf_ai_consent_of(uuid[])', 'execute')
 SET LOCAL lock_timeout = '5s';
 
-CREATE FUNCTION public.golf_ai_consent_of(p_user_ids uuid [])
+CREATE FUNCTION public.golf_ai_consent_of(p_user_ids uuid[])
 RETURNS TABLE (user_id uuid, consent jsonb)
 LANGUAGE sql
 STABLE
@@ -33,7 +33,7 @@ AS $$
   WHERE u.id = ANY (p_user_ids) AND u.deleted_at IS NULL
 $$;
 
-REVOKE ALL ON FUNCTION public.golf_ai_consent_of(uuid []) FROM public,
+REVOKE ALL ON FUNCTION public.golf_ai_consent_of(uuid[]) FROM public,
 anon,
 authenticated;
-GRANT EXECUTE ON FUNCTION public.golf_ai_consent_of(uuid []) TO service_role;
+GRANT EXECUTE ON FUNCTION public.golf_ai_consent_of(uuid[]) TO service_role;
