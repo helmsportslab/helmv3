@@ -871,11 +871,6 @@
   background: var(--ch-feature-bg);
   box-shadow: var(--ch-elevation-feature);
 }
-@media (forced-colors: active) {
-  [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
-    border: 1px solid CanvasText;
-  }
-}
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:
      its surface, corner and edge, with two lines of type, so no card appears out of nothing (RD-011). A real object
@@ -905,6 +900,11 @@
     top: 44px;
     width: min(58%, 400px);
     height: 10px;
+  }
+}
+@media (forced-colors: active) {
+  [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
+    border: 1px solid CanvasText;
   }
 }
 /* The shared shapes a page's skeleton is built from (States.tsx): a line's box with its bar, Ledger rows on their

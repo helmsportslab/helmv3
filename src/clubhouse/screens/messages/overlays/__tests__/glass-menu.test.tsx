@@ -95,7 +95,7 @@ describe('MSG-410 the menu', () => {
     expect(open.spring).toBeNull();
     expect(open.keyframes).toEqual([{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }]);
     expect(open.opts).toMatchObject({ reduced: false, timing: menuOpenCurve });
-    expect(menuOpenCurve.ms).toBe(180);
+    expect(menuOpenCurve.ms).toBe(300);
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Open conversation' }));
   });
 
