@@ -82,7 +82,8 @@ export function LegBars({ rows, baseline, teamName, onOpen }: { rows: LegBarRow[
               {r.value != null && bar != null && (
                 <i
                   className={'ch-lb__bar ' + tone(r.value)}
-                  data-ch-grow={bar >= 0 ? 'left' : 'right'}
+                  data-ch-grow={muted ? undefined : bar >= 0 ? 'left' : 'right'}
+                  data-ch-grow-fade={muted ? '' : undefined}
                   style={{
                     ...(bar >= 0 ? { left: '50%', width: `${bar}%` } : { right: '50%', width: `${-bar}%` }),
                     transform: nBar == null ? undefined : spanTransform('x', [50, 50 + bar], [50, 50 + nBar]),

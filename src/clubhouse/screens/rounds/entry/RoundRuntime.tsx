@@ -21,7 +21,7 @@ import { CourseNudge } from './CourseNudge';
 import { reasonText } from './labels';
 import type { RoundNotices } from './ports';
 import { RecoveryDialog } from './RecoveryDialog';
-import { ReloadBanner, RoundErrorBanner } from './ReloadBanner';
+import { ReloadBanner, RoundErrorBanner, SignInBanner } from './ReloadBanner';
 import { QUALIFIER_CLOSED_REASON, SaveAsPracticeSheet } from './SaveAsPracticeSheet';
 import { cardHoles, outcomeOf, postedScore, recoveryFacts, summaryHoles, type ChRecovery, type ChRoundSession } from './session';
 import { useEntryFailureToast } from './failures';
@@ -333,6 +333,14 @@ export function RoundRuntime({
           window.location.reload();
         }}
       />
+    ) : session.signedOut && !session.submitting ? (
+      <SignInBanner
+        leaving={reloading}
+        onSignIn={() => {
+          setReloading(true);
+          window.location.assign(`/golf/login?returnTo=${encodeURIComponent(s.current.resumeHref ?? window.location.pathname)}`);
+        }}
+      />
     ) : session.error && !errorsHeld && !session.submitting && !exitOpen && running === null ? (
       <RoundErrorBanner message={session.error} onDismiss={() => s.current.setError('')} />
     ) : null;
@@ -353,7 +361,8 @@ export function RoundRuntime({
   // The course nudge (CH-11962) at the round's start and before posting; one view, so a link or a Skip holds in both places.
   const nudge = session.courseNudge ?? null;
   const current = session.holes[session.currentHoleIndex]?.number ?? 1;
-  const shots = (session.pendingFinalStats ?? session.completedHoleStats).reduce((n, h) => n + (h?.shots.length ?? 0), 0);
+  const finishingNine = session.finishingNine ?? null;
+  const shots = (finishingNine?.holes ?? session.pendingFinalStats ?? session.completedHoleStats).reduce((n, h) => n + (h?.shots.length ?? 0), 0);
 
   return (
     <>
@@ -379,6 +388,8 @@ export function RoundRuntime({
         startPrompt={nudge ? <CourseNudge nudge={nudge} ports={SETUP_READ_PORTS} /> : undefined}
         autoSaveInterval={15000}
         autoSaveDisabled={session.autoSaveDisabled}
+        waitingHoles={session.waitingHoles}
+        signedOut={session.signedOut}
         statusSlot={
           banner || ready ? (
             <>
@@ -401,6 +412,17 @@ export function RoundRuntime({
         onDiscard={() => void discard.run('exit')}
         // Rounds is where a discard lands: fetched as the question opens, so the delete is the only wait (F-0045).
         onConfirmOpen={() => router.prefetch(routes.library)}
+        finishNine={
+          session.nineToFinish && session.finishAsNine
+            ? {
+                nine: session.nineToFinish,
+                onFinish: () => {
+                  closeExit();
+                  void s.current.finishAsNine?.();
+                },
+              }
+            : undefined
+        }
         roundType={
           roundType && {
             label: roundType.label,
@@ -427,6 +449,7 @@ export function RoundRuntime({
         heading={session.heading}
         holes={summaryHoles(session.holes, session.pendingFinalStats ?? [])}
         backHole={current}
+        practice={session.round.type === 'practice'}
         notice={nudge ? <CourseNudge nudge={nudge} ports={SETUP_READ_PORTS} sheet /> : undefined}
         onBack={() => s.current.setShowFinishConfirm(false)}
         onSubmit={() => {
@@ -444,7 +467,7 @@ export function RoundRuntime({
           course={course}
           shots={shots}
           coach={null}
-          score={postedScore(card)}
+          score={finishingNine ?? postedScore(card)}
           reviewHref={session.completedRoundId ? `${routes.review(session.completedRoundId)}${JUST_SUBMITTED}` : null}
           error={session.error || null}
           onRetry={() => s.current.submitRetry()}

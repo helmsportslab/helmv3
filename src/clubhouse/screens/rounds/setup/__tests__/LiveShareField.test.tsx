@@ -131,7 +131,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     render(<LiveShareField type="practice" ports={p} flush={flush} />);
     await screen.findByRole('radio', { name: 'Coaches' });
     await waitFor(() => expect(flush.current).not.toBeNull());
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    await expect(flush.current!()).resolves.toEqual({ success: true, share: 'coaches' });
     expect(p.setNext).not.toHaveBeenCalled();
   });
 
@@ -142,7 +142,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await screen.findByRole('radio', { name: 'Not live' });
     expect(p.setNext).not.toHaveBeenCalled();
     await waitFor(() => expect(flush.current).not.toBeNull());
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    await expect(flush.current!()).resolves.toEqual({ success: true, share: 'off' });
     expect(p.setNext).toHaveBeenCalledExactlyOnceWith('off', false);
     // Sent once: a second Start (Retry) sends nothing more.
     await flush.current!();
@@ -176,7 +176,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(done).toBe(false);
     land({ success: true, data: { share: 'coaches', seq: null, clamped: false } });
-    await expect(started).resolves.toEqual({ success: true });
+    await expect(started).resolves.toEqual({ success: true, share: 'coaches' });
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 
@@ -210,7 +210,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await expect(started).resolves.toEqual({ success: false, error: 'Couldn’t change sharing. Try again.' });
     expect(setNext).toHaveBeenCalledTimes(1);
     // The field is back at Not live, which the database already holds, so nothing is sent.
-    await expect(retried).resolves.toEqual({ success: true });
+    await expect(retried).resolves.toEqual({ success: true, share: 'off' });
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 
@@ -233,7 +233,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     land({ success: false, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664', retryable: true });
     await started;
     expect(screen.getByRole('radio', { name: 'Coaches and team' }).getAttribute('aria-checked')).toBe('true');
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    await expect(flush.current!()).resolves.toEqual({ success: true, share: 'off' });
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 
@@ -250,7 +250,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     const now = Date.now();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 21 * 60_000);
     try {
-      await expect(flush.current!()).resolves.toEqual({ success: true });
+      await expect(flush.current!()).resolves.toEqual({ success: true, share: 'team' });
       expect(p.setNext).toHaveBeenCalledTimes(2);
       expect(p.setNext).toHaveBeenLastCalledWith('team', true);
     } finally {
@@ -294,7 +294,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     expect((await flush.current!()).success).toBe(false);
     expect(setNext).toHaveBeenLastCalledWith('off', true);
     // The connection is back: the level lands, and only then does Start go on.
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    await expect(flush.current!()).resolves.toEqual({ success: true, share: 'off' });
     expect(setNext).toHaveBeenCalledTimes(3);
     expect(setNext).toHaveBeenLastCalledWith('off', true);
     // Known again: nothing more to send.
@@ -357,7 +357,7 @@ describe('Round setup: "Use this for future practice rounds" switched off', () =
     await waitFor(() => expect(p.setNext).toHaveBeenCalledTimes(1));
     await user.click(await screen.findByRole('switch', REMEMBER));
     await waitFor(() => expect(setPrefs).toHaveBeenCalledTimes(1));
-    await expect(flush.current!()).resolves.toEqual({ success: true });
+    await expect(flush.current!()).resolves.toEqual({ success: true, share: 'team' });
     expect(setPrefs).toHaveBeenCalledTimes(2);
     expect(setPrefs).toHaveBeenLastCalledWith('off');
     expect(p.setNext).toHaveBeenLastCalledWith('team', false);

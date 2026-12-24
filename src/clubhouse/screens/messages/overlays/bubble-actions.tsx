@@ -1,5 +1,6 @@
 'use client';
 
+import { canEditMessage } from '@/lib/golf/message-rules';
 import { chTween } from '../../../lib/motion';
 import { chMenuMotion } from '../../../lib/menu-motion';
 import { useChangedValue } from '../../../lib/changed-value';
@@ -377,7 +378,8 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
           ...(onReply ? [{ label: "Reply", icon: Reply, onSelect: onReply }] : []),
           ...(m.text ? [{ label: "Copy", icon: Copy, onSelect: () => void copyText() }] : []),
           // An attachment-only message has no text to edit (as the phone's sheet: wave 5 #8).
-          ...(m.text ? [{ label: "Edit", icon: Pencil, onSelect: onEdit }] : []),
+          // Item 38: for 15 minutes after it was sent.
+          ...(m.text && canEditMessage(m.at) ? [{ label: "Edit", icon: Pencil, onSelect: onEdit }] : []),
           ...seenItem,
           { label: "Delete", icon: Trash2, danger: true, onSelect: onDelete },
         ]

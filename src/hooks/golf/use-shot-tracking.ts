@@ -180,7 +180,7 @@ export function useShotTracking(
     approachMissDirection, approachMissLieType, distanceAfterShot, distanceAfterUnit,
     autoSaveStatus, showPenaltyModal, penaltyType,
     showUndoConfirm, undoSaving,
-    editingShot, showEditModal, showDeleteConfirm, editFormData, editSaving, editError,
+    editingShot, insertingShot, showEditModal, showDeleteConfirm, editFormData, editSaving, editError,
     selectedShotNumber,
   } = state;
 
@@ -214,7 +214,7 @@ export function useShotTracking(
     state, dispatch, currentHole: currentHole as RoundHole, onSaveShot: saveShot,
   });
 
-  const { handleEditShot, handleCloseEditModal, handleSaveEditedShot, handleDeleteShot } = useEditShotModal({
+  const { handleEditShot, handleInsertBefore, handleCloseEditModal, handleSaveEditedShot, handleDeleteShot } = useEditShotModal({
     state, dispatch, currentHole: currentHole as RoundHole, currentHoleIndex, onAutoSave, onHoleStatsUpdate, calculateHoleStats, shotMutationInFlightRef,
   });
 
@@ -613,6 +613,7 @@ export function useShotTracking(
     showUndoConfirm,
     undoSaving,
     editingShot,
+    insertingShot,
     showEditModal,
     showDeleteConfirm,
     editFormData,
@@ -624,6 +625,7 @@ export function useShotTracking(
     confirmPenalty,
     handleEditShot,
     handleCloseEditModal,
+    handleInsertBefore,
     handleSaveEditedShot,
     handleDeleteShot,
     handleUndoLastShot,

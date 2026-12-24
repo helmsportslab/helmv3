@@ -1,7 +1,7 @@
 /**
  * The haptic map in the shell (motion audit 2026-12-03, B7): nothing on navigation or on a control that only asks; a
  * confirmed destructive action is the warning; pull to refresh marks its 60 px trigger once with the light `press`,
- * never comes more than 120 px, goes home over 280 ms on the iOS curve on the compositor, and never starts in a form.
+ * never comes more than 120 px, goes home over 300 ms on the iOS curve on the compositor, and never starts in a form.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -127,7 +127,7 @@ describe('pull to refresh (B7)', () => {
     touch(row, 'touchstart', 100);
     for (let i = 1; i <= 30; i++) touch(row, 'touchmove', 100 + i * 30);
     expect(hapticSpy).toHaveBeenCalledTimes(1);
-    expect(hapticSpy).toHaveBeenCalledWith('threshold');
+    expect(hapticSpy).toHaveBeenCalledWith('press');
     // The band's translate is d − PULL_MAX: at the most, it stands at 0. A translate's y defaults to 0, and the CSSOM
     // drops a zero y when it reads the value back (`0 0px` reads `0px`), so a missing y is 0; an unset translate is not.
     const t = band().style.translate;
@@ -137,7 +137,7 @@ describe('pull to refresh (B7)', () => {
     expect(y).toBeGreaterThan(-1);
   });
 
-  it('short of the trigger it goes home over 280 ms on the iOS curve, on the compositor', () => {
+  it('short of the trigger it goes home over 300 ms on the iOS curve, on the compositor', () => {
     app();
     const row = document.querySelector('.row')!;
     touch(row, 'touchstart', 100);
@@ -146,8 +146,8 @@ describe('pull to refresh (B7)', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
     expect(animations.length).toBeGreaterThan(0);
     for (const a of animations) {
-      expect(a.options.duration).toBe(280);
-      expect(a.options.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+      expect(a.options.duration).toBe(300);
+      expect(a.options.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
       expect(a.keyframes.every((k) => Object.keys(k).every((p) => p === 'translate' || p === 'offset'))).toBe(true);
     }
   });

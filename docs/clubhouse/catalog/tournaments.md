@@ -23,7 +23,7 @@ the file ownership):
 | 60–69 | lineup (event form, lineup builder) |
 | 70–89 | live |
 | 90–99 | player |
-| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16688 stay Live rounds’) |
+| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16689 stay Live rounds’) |
 
 The plan's provisional codes (CH-16009 NoTeam, CH-16010 NotFound, CH-16011
 CoachOnly, CH-16400 to 16418, 16420 to 16424, 16460 to 16463 and 16520 to
@@ -180,7 +180,7 @@ sync` mints its Bridge ID.
 ## Live rounds (P-6)
 
 > Rows CH-16600 to CH-16677 (CH-16650 to CH-16653 are the tournaments lanes')
-  and CH-16680 to CH-16688 belong to Clubhouse P-6, Live rounds, which registers
+  and CH-16680 to CH-16689 belong to Clubhouse P-6, Live rounds, which registers
   no page of its own. Plan: handoff 4.34.6; notes in
   `docs/clubhouse/live-rounds/`.
 
@@ -279,3 +279,4 @@ Where things live:
 | CH-16686 | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) | "Ready to post", with Post round as the card's one action. It stays until the round is posted or discarded | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16686 |
 | CH-16687 | Player Home: a round from an earlier day with some holes in, not posted (home-02) | "Round not finished", with Continue | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16687 |
 | CH-16688 | The line under the course on either card (home-02) | "{day}, all {n} holes scored, not posted yet", "{day}, {n} of {total} holes scored", or "{day}, scores didn’t load" when the holes couldn't be read | `OwnLiveCard` | open-round-card.test › CH-16688 |
+| CH-16689 | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) | Toast: "Couldn’t set who sees this round live" · "You chose {level}. Try again, or tap Exit, then Sharing." with Try again; the round is open. Changed too many times: that reason, and no Try again. It leaves when the change lands or the player picks a level in the Sharing sheet. Nothing is said when the round is on nobody’s live view | `useStartShare` | start-share.test › CH-16689, round-entry-wiring.test › CH-16689 |

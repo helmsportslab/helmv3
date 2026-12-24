@@ -93,8 +93,10 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice">
       {planId && data.version != null && <PlanChangeWatch planId={planId} version={data.version} stops={data.stops} />}
-      <LargeTitle>Practice</LargeTitle>
-      <p className="ctx">{data.context}</p>
+      <header className="ch-cpv-h">
+        <LargeTitle>Practice</LargeTitle>
+        <p className="ctx">{data.context}</p>
+      </header>
       <section className="art">
         <header className="art-h">
           <span className="tile">

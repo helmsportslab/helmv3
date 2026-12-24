@@ -27,9 +27,13 @@ export function SkeletonDeskHead() {
       <Line height={46}>
         <Skeleton width={400} height={38} radius={10} />
       </Line>
+      {/* The brief runs to two lines on the coach's head. */}
       {!player && (
-        <Line height={21}>
-          <Skeleton width="60%" height={14} />
+        <Line height={42}>
+          <div style={{ display: 'grid', gap: 'var(--ch-space-2)', width: '100%' }}>
+            <Skeleton width="60%" height={14} />
+            <Skeleton width="42%" height={14} />
+          </div>
         </Line>
       )}
       <div className="ch-h-head__actions">

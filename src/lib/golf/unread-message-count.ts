@@ -26,6 +26,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { heldTable } from '@/lib/supabase/held-table';
 import { HIDDEN_FROM_ME, leaveOutHidden } from './hidden-messages';
 
 type Sb = SupabaseClient<Database>;
@@ -38,6 +39,8 @@ export interface ViewerParticipantRow {
   /** MSG-6: 'muted' with `muted_until` absent or ahead keeps the conversation off the badge. */
   notification_level?: string | null;
   muted_until?: string | null;
+  /** Item 33: the viewer's own "Mark as unread". Absent on a database without the column. */
+  marked_unread_at?: string | null;
 }
 
 /**
@@ -66,10 +69,33 @@ const missingHiddenAt = (error: { code?: string | null; message?: string | null 
   error.code === NO_COLUMN || /hidden_at/.test(error.message ?? '');
 
 /**
+ * The chats the viewer marked unread (item 33). Read beside the seats and never required: on a database without the
+ * column, or when the read fails, nothing is marked and the counts are what they were.
+ */
+async function readMarks(supabase: Sb, viewerId: string): Promise<Set<string>> {
+  try {
+    const { data } = await heldTable(supabase, 'golf_conversation_participants').select('conversation_id, marked_unread_at').eq('user_id', viewerId);
+    // Marks are an extra on the count: a failed read returns no rows, so the counts stay as they were.
+    return new Set((data ?? []).filter((r) => !!r.marked_unread_at).map((r) => r.conversation_id as string));
+  } catch {
+    return new Set();
+  }
+}
+
+/**
  * The viewer's participant rows with their read and hide marks. On a database without `hidden_at` (the column came
  * with a migration that was held until 2026-10-21) the rows are read again without it: nothing can be hidden there.
  */
 export async function readViewerParticipants(
+  supabase: Sb,
+  viewerId: string,
+): Promise<{ data: ViewerParticipantRow[] | null; error: unknown }> {
+  const [seats, marks] = await Promise.all([readSeats(supabase, viewerId), readMarks(supabase, viewerId)]);
+  if (!seats.data || marks.size === 0) return seats;
+  return { ...seats, data: seats.data.map((s) => (marks.has(s.conversation_id) ? { ...s, marked_unread_at: 'set' } : s)) };
+}
+
+async function readSeats(
   supabase: Sb,
   viewerId: string,
 ): Promise<{ data: ViewerParticipantRow[] | null; error: unknown }> {
@@ -137,7 +163,8 @@ export async function countUnreadMessages(
         for (const id of hiddenBy?.messages ?? []) q = q.neq('id', id);
         return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
       });
-      return error ? null : (count ?? 0);
+      // A chat marked unread with nothing new in it still asks to be opened: it counts as 1.
+      return error ? null : (count ?? 0) || (p.marked_unread_at ? 1 : 0);
     }),
   );
   return counts.some((c) => c === null) ? null : counts.reduce((sum: number, c) => sum + (c ?? 0), 0);

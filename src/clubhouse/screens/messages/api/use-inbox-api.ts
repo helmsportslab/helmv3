@@ -15,7 +15,7 @@ import { completeAnnouncementTask, createEnrichedAnnouncement } from '@/app/golf
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
 export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | 'typingByConv' | 'convs' | 'convsLoading' | 'convsError' | 'refetchConvs' | 'selectedId' | 'select' | 'searchMessages' | 'openHit' | 'goToMessage' | 'focusMessageId' | 'foundMessageId' | 'messageFocused' | 'muteOf' | 'muteConversation' | 'setRead' | 'announcements' | 'annLoading' | 'annPending' | 'annSlow' | 'annError' | 'refetchAnns' | 'selectedAnnId' | 'selectAnn' | 'announcementDetail' | 'openAnnouncementDocument' | 'acknowledge' | 'completeTask' | 'createAnnouncement'> {
-  const { data, annError, annLoaded, annSlow, announcementDetail, anns, attempt, badges, conversations, convs, error, focusMessageId, foundMessageId, loadAnns, loading, mark, muteConversation, muteOf, pins, refetch, rowMutes, searchMessages, select, selectedAnnId, selectedId, setAutoOpened, setFocusMessageId, setFoundMessageId, setSelectedAnnId, setSelectedId, shownConvs, toast, typingByConv, safety } = ctx;
+  const { data, annError, annLoaded, annSlow, announcementDetail, anns, attempt, badges, conversations, convs, error, focusMessageId, foundMessageId, loadAnns, loading, mark, muteConversation, muteOf, pins, refetch, rowMutes, saveUnread, searchMessages, select, selectedAnnId, selectedId, setAutoOpened, setFocusMessageId, setFoundMessageId, setSelectedAnnId, setSelectedId, shownConvs, toast, typingByConv, safety } = ctx;
   // App Store 1.2: an inbox row never says someone the viewer blocked is typing.
   const blocked = safety.state.blocked;
   const typingShown = blocked.size === 0 ? typingByConv : new Map([...typingByConv].map(([id, ids]) => [id, ids.filter((u) => !blocked.has(u))] as const).filter(([, ids]) => ids.length > 0));
@@ -52,9 +52,10 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
           },
       setRead: async (id, read) => {
         if (!read) {
-          // Nothing to write: the mark is this device's own (marked-unread.ts).
-          mark(id, true);
-          return true;
+          return attempt('markUnread', { failed: 'Couldn’t mark the conversation unread', hint: 'It still shows as read. Try again.', code: 'CH-7026' }, async () => {
+            if (!(await saveUnread(id))) throw new Error('Mark as unread was not saved');
+            void badges.refetch();
+          });
         }
         const had = convs.find((c) => c.id === id)?.unread ?? 0;
         if (!had) {

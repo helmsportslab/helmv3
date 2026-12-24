@@ -173,6 +173,8 @@ describe.each(counters)('$name: a deleted conversation', ({ unread }) => {
     expect(await unread()).toBe(3);
     expect(db.participantSelects).toEqual([
       'conversation_id, last_read_at, hidden_at, notification_level, muted_until',
+      // The Mark as unread read runs beside the seats (item 33).
+      'conversation_id, marked_unread_at',
       'conversation_id, last_read_at, notification_level, muted_until',
     ]);
   });

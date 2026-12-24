@@ -10,7 +10,7 @@ import { pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
-import { legDetailHref } from '../links';
+import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
 import { LEDGER_LEG_PILLARS } from './ledger-pillars';
 import { daysUntil, focusLine, sgTone, shortDay } from './ledger-model';
@@ -100,7 +100,7 @@ function BestTile({ data }: { data: ChTeamStats }) {
   const b = lowRound(data)!;
   const [score, toPar] = [b.value.replace(/\s*\(.*\)$/, ''), /\(([^)]+)\)/.exec(b.value)?.[1]];
   return (
-    <a data-ctl="CTL-P004-035" href="#ch-stl-bests" className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Best round this season: ${b.name}, ${b.value}, ${b.meta}. Go to Season bests`}>
+    <Link data-ctl="CTL-P004-035" href={b.roundId ? `/golf/dashboard/rounds/${b.roundId}` : teamPlayerHref(b.playerId, data.filter)} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Best round this season: ${b.name}, ${b.value}, ${b.meta}. ${b.roundId ? 'Open the round' : 'Open their stats'}`}>
       <TileHead icon={Medal} title="Best round this season" tone="brass" />
       <span className="ch-stl-tile__who" aria-hidden="true">
         <Avatar name={b.name} id={b.playerId} size="sm" />
@@ -113,7 +113,8 @@ function BestTile({ data }: { data: ChTeamStats }) {
         {score}
         {toPar && <small className={b.under ? 'is-gain' : undefined}> {toPar}</small>}
       </span>
-    </a>
+      <LinkPending />
+    </Link>
   );
 }
 
@@ -129,7 +130,7 @@ function NextTile({ data }: { data: ChTeamStats }) {
     );
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
-    <Link data-ctl="CTL-P004-036" href={`/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
+    <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
       <TileHead icon={CalendarDays} title="Up next" tone="green" />
       {days != null && (
         <span className="ch-stl-tile__count" aria-hidden="true">

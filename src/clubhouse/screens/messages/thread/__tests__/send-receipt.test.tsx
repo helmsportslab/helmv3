@@ -8,15 +8,15 @@ afterEach(() => cleanup());
 
 /** MOT-SEND-8, MOTION-AND-VISUAL 3.5: Delivered is late content, faded in once the bubble's rise has landed, counted from the send. */
 describe('receipt delay (MOT-SEND-8)', () => {
-  it('is the base beat, the insert rise the bubble takes (260 ms)', () => {
+  it('is the base beat, the insert rise the bubble takes (300 ms)', () => {
     expect(receiptDelayAfter(0)).toBe(CH_DUR_MS.base);
-    expect(CH_DUR_MS.base).toBe(260);
+    expect(CH_DUR_MS.base).toBe(300);
   });
   it('counts the wait from the send: a fast confirm waits out the rest, a slow one fades in at once', () => {
-    expect(receiptDelayAfter(100)).toBe(160);
-    expect(receiptDelayAfter(260)).toBe(0);
+    expect(receiptDelayAfter(100)).toBe(200);
+    expect(receiptDelayAfter(300)).toBe(0);
     expect(receiptDelayAfter(2400)).toBe(0);
-    expect(receiptDelayAfter(-50)).toBe(260);
+    expect(receiptDelayAfter(-50)).toBe(300);
   });
   it('fades opacity 0 > 1 over the quick beat after that delay, never moving, and not at all under Reduce Motion', () => {
     const el = document.createElement('span');
@@ -25,7 +25,7 @@ describe('receipt delay (MOT-SEND-8)', () => {
     playReceiptFade(el, receiptDelayAfter(100), false);
     const [frames, timing] = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions];
     expect(frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(timing).toMatchObject({ duration: CH_DUR_MS.quick, delay: 160, fill: 'backwards' });
+    expect(timing).toMatchObject({ duration: CH_DUR_MS.quick, delay: 200, fill: 'backwards' });
     expect(playReceiptFade(el, 0, true)).toBeNull();
   });
 });

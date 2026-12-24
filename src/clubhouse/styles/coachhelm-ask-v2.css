@@ -94,7 +94,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-pane header small { font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-ak-pane .apb, .ch-ak-push .apb { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; }
 .ch-ak-pane .apf, .ch-ak-push .apf { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
-.ch-ak-push { display: flex; flex-direction: column; background: var(--ch-grouped-bg); }
+.ch-ak-push { display: flex; flex-direction: column; background: var(--ch-page-paint); }
 .ch-ak-push .apdock { background: var(--ch-card-bg); padding-bottom: env(safe-area-inset-bottom); }
 /* AK9, AK10: brief card and the allowance */
 .ch-ak-th .qcard { overflow: hidden; border-radius: var(--ch-radius-lg); background: var(--ch-card-bg); box-shadow: var(--ch-ask-shadow-2); }
@@ -720,7 +720,8 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-ak-wlrow { display: flex; align-items: center; min-width: 0; min-height: 28px; }
 .ch-ak-wl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; font: var(--ch-type-subhead); color: var(--ch-text-secondary); letter-spacing: var(--ch-track-15); text-align: left; }
 .ch-ak-wl .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A running line reads in the primary ink, still: no shimmer passes over the words (MOT-14). */
+/* A running line here reads in the primary ink, still (MOT-14). Ask's own thinking line, in the flow, has a passing highlight
+   and a pinging dot (Nick's pick, RD-010, at the end of this file). */
 .ch-ak-wl .t.shim { color: var(--ch-text-primary); }
 .ch-ak-wl.is-sum { position: relative; min-height: 28px; cursor: pointer; }
 .ch-ak-wl.is-sum::after { content: ''; position: absolute; inset: -8px -8px; }
@@ -1433,4 +1434,38 @@ button.ch-ak-src__row[data-ch-pressed] {
 .ch-ak-root .ch-badge--warning,
 .ch-ask .ch-badge--warning {
   color: color-mix(in oklab, var(--ch-warning-600) 55%, var(--ch-text-primary));
+}
+
+/* RD-010, "Thinking": the two loops Nick picked for Ask's thinking line, both on transform and opacity. The highlight is one
+   veil over the words whose gap travels across them (drawn in coachhelm-ask-a.css). Under Reduce Motion and Animations off
+   it rests with the gap off the words; under forced colours it is gone. */
+.ch-ak-isl .hd .t .hl .cp {
+  animation: ch-ask-think var(--ch-ask-dur-think) linear infinite;
+}
+.ch-ak-isl .hd[data-working] > .mk::after {
+  animation: ch-ask-ping var(--ch-ask-dur-ping) var(--ch-ease-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-ak-isl .hd .t .hl .cp {
+    animation: none;
+  }
+  .ch-ak-isl .hd[data-working] > .mk::after {
+    display: none;
+    animation: none;
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl .cp,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl .cp {
+  animation: none;
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd[data-working] > .mk::after,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd[data-working] > .mk::after {
+  display: none;
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ch-ak-isl .hd .t .hl,
+  .ch-ak-isl .hd[data-working] > .mk::after {
+    display: none;
+  }
 }

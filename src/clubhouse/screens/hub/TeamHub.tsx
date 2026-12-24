@@ -28,7 +28,7 @@ import { HubNext, type HubNextProps } from './next/HubNext';
 import { HubBoard } from './board/HubBoard';
 import { CreateMenu, type CreateActions } from './board/CreateMenu';
 import { HubWorkspace, type WorkspaceTab } from './board/HubWorkspace';
-import { uploadRefusal } from './upload-rules';
+import { HUB_UPLOAD_ACCEPT, uploadRefusal } from './upload-rules';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
 import '../../styles/hub.css';
@@ -623,7 +623,6 @@ export function TeamHub({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The board's head has one primary for a coach: a post (hidden when the read of posts failed). The phone's plus holds
   // all four creates, each left out when its read failed.
-  const docsPicker = useRef<(() => void) | null>(null);
   const filePick = useRef<HTMLInputElement>(null);
   const primary = coach && !data.announcements.error ? { label: 'New announcement', icon: Plus, run: openCompose } : null;
   const createActions: CreateActions | null = coach
@@ -639,7 +638,17 @@ export function TeamHub({
   // A coach reaches Plan a trip and Assign a task from their workspace as well as from the phone's Create menu: Home, where Plan a trip
   // lived, is gone, and a desk has no other way to plan a second trip.
   const workspaceAction = (t: WorkspaceTab) =>
-    !coach ? null : t === 'travel' && !data.trips.error ? { label: 'Plan a trip', run: planTrip } : t === 'tasks' && !data.tasks.error ? { label: 'Assign a task', run: () => setAssign(true) } : null;
+    !coach
+      ? null
+      : t === 'travel' && !data.trips.error
+        ? { label: 'Plan a trip', run: planTrip }
+        : t === 'tasks' && !data.tasks.error
+          ? { label: 'Assign a task', run: () => setAssign(true) }
+          : t === 'ann' && !data.announcements.error
+            ? { label: 'New announcement', run: () => setCompose(true) }
+            : t === 'docs' && createActions?.files
+              ? { label: uploading || upload.pending ? 'Uploading…' : 'Add files', run: createActions.files, busy: uploading || upload.pending }
+              : null;
   // A player's queue: what loaded as owed, each row showing this visit's answer (hub-summary queueOf).
   const queue = coach
     ? null
@@ -655,7 +664,6 @@ export function TeamHub({
       });
 
   const next: Omit<HubNextProps, 'tab'> = {
-    rise: false,
     data,
     phone,
     covered,
@@ -705,7 +713,6 @@ export function TeamHub({
     onMoveFile: coach ? (f, folder) => setFileEditing({ file: f, folder, kind: 'move' }) : undefined,
     onFileReaders: coach ? (f, playersCanOpen) => void readers.run(f, playersCanOpen) : undefined,
     onReplaceFile: coach ? (f, next) => void onReplaceFile(f, next) : undefined,
-    docsPicker,
     readUpdates,
     onOpenUpdate,
   };
@@ -754,6 +761,7 @@ export function TeamHub({
           ref={filePick}
           type="file"
           multiple
+          accept={HUB_UPLOAD_ACCEPT}
           hidden
           aria-label="Add files"
           onChange={(e) => {

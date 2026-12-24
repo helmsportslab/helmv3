@@ -112,7 +112,7 @@ describe('Team Hub board', () => {
     const { user } = show({ ...d, tasks: { ...d.tasks, rows: [...d.tasks.rows, gone] } }, 'tasks');
     const board = within(screen.getByRole('region', { name: 'This season’s tasks' }));
     // Four with somebody to do them: three open, one of them late, one complete.
-    expect(board.getByText('Player assignments: 13 of 23 done')).toBeInTheDocument();
+    expect(board.getByText('13').parentElement).toHaveTextContent('13 of 23 done this season');
     const older = within(screen.getByRole('region', { name: 'From last season' }));
     expect(older.getByRole('button', { name: /Return the team rain suit/ })).toHaveTextContent('Was due Jun 5');
     const row = screen.getByRole('button', { name: /Pay locker fee/ });
@@ -173,9 +173,9 @@ describe('Team Hub board', () => {
     expect(within(body()).getByRole('heading', { name: 'Done' })).toBeTruthy();
   });
 
-  it('the coach’s Announcements: Post to the team…, the lead post and its read margin', () => {
+  it('the coach’s Announcements: New announcement in the head, the pinned notice and who has read it', () => {
     show(PREVIEW_HUB_COACH, 'ann');
-    expect(screen.getByRole('button', { name: /Post to the team/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New announcement' })).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Who has acknowledged it' })).toBeTruthy();
   });
 
@@ -185,14 +185,14 @@ describe('Team Hub board', () => {
     expect(screen.getByRole('heading', { name: 'Travelers' })).toBeTruthy();
     cleanupAll();
     show(PREVIEW_HUB_COACH, 'tasks');
-    expect(screen.getByText('overdue')).toBeTruthy();
-    expect(screen.getByText(/Player assignments:/)).toBeTruthy();
+    expect(screen.getAllByText(/^\d+ late$/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/done this season/)).toBeTruthy();
   });
 
   describe('a trip says where it stands (HUB-C14) and what a traveler needs (HUB-C15)', () => {
     const cfi = PREVIEW_HUB_PLAYER.trips.rows[0]!;
     const only = (over: Partial<typeof cfi>) => show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [{ ...cfi, ...over }], error: false } }, 'travel');
-    const stops = () => [...document.querySelectorAll('.ch-hn-rail dt')].map((d) => d.textContent);
+    const stops = () => [...document.querySelectorAll('.ch-ws-facts dt')].slice(0, 3).map((d) => d.textContent);
     const plan = [
       { id: 'a', title: 'Round 1', date: '2026-11-03', label: 'Mon Nov 3', time: '8:10 AM', through: null, location: 'No. 8' },
       { id: 'b', title: 'Round 2', date: '2026-11-04', label: 'Tue Nov 4', time: '9:00 AM', through: null, location: null },
@@ -201,7 +201,7 @@ describe('Team Hub board', () => {
     it('on the road: the day it is on, "Left", and the days behind it', () => {
       only({ phase: 'away', dayOf: [2, 3], inDays: null, toGo: null, plan });
       expect(screen.getByText('On the road · Day 2 of 3')).toBeTruthy();
-      expect(stops()).toEqual(['Left', 'Stays', 'Home']);
+      expect(stops()).toEqual(['Bus left', 'Stays', 'Home']);
       expect(screen.getByText('Round 1')).toBeTruthy();
       expect(screen.getByText('8:10 AM · No. 8')).toBeTruthy();
       expect(screen.getByText('Round 2')).toBeTruthy();
@@ -211,7 +211,7 @@ describe('Team Hub board', () => {
       only({ phase: 'past', upcoming: false, inDays: null, toGo: null, plan });
       expect(screen.getByText('Past trip')).toBeTruthy();
       expect(screen.queryByText('Next trip')).toBeNull();
-      expect(stops()).toEqual(['Left', 'Stayed', 'Back']);
+      expect(stops()).toEqual(['Bus left', 'Stayed', 'Back']);
       expect(screen.getByText('Round 1')).toBeTruthy();
     });
 
@@ -222,12 +222,12 @@ describe('Team Hub board', () => {
 
     it('a van trip says "Van leaves" with a van, and a flight a plane', () => {
       only({ transport: 'van' });
-      expect(screen.getByText(/^Van leaves /)).toBeTruthy();
-      expect(document.querySelector('.ch-hn-facts .lucide-van')).toBeTruthy();
-      expect(document.querySelector('.ch-hn-facts .lucide-bus')).toBeNull();
+      expect([...document.querySelectorAll('.ch-ws-facts dt')].map((d) => d.textContent)).toContain('Van leaves');
+      expect(document.querySelector('.ch-ws-facts .lucide-van')).toBeTruthy();
+      expect(document.querySelector('.ch-ws-facts .lucide-bus')).toBeNull();
       cleanupAll();
       only({ transport: 'flight' });
-      expect(document.querySelector('.ch-hn-facts .lucide-plane')).toBeTruthy();
+      expect(document.querySelector('.ch-ws-facts .lucide-plane')).toBeTruthy();
     });
 
     it('the hotel’s address opens a map and its number calls', () => {
@@ -416,7 +416,7 @@ describe('Team Hub board', () => {
         </ToastProvider>
       </LazyMotion>,
     );
-    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Past Invitational');
+    expect(document.querySelector('.ch-ws-pass h3')?.textContent).toBe('Past Invitational');
     expect(screen.queryByText('That trip isn’t here')).toBeNull();
   });
 
@@ -429,7 +429,7 @@ describe('Team Hub board', () => {
     await user.click(within(tile('travel')).getByRole('button', { name: 'Next trip' }));
     await user.click(within(tile('travel')).getByRole('button', { name: 'Second Invitational, open Travel' }));
     expect(workspace()).not.toBeNull();
-    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Second Invitational');
+    expect(document.querySelector('.ch-ws-pass h3')?.textContent).toBe('Second Invitational');
   });
 });
 

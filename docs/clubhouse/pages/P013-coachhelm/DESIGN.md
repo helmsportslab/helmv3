@@ -169,11 +169,11 @@ flush beneath it, set off by rules, never a card inside a card. The player chips
 and the view chips are drawn with a hairline (the chosen one green), not as
 lifted plates. A view that is empty as a whole (Standing's and the Deep dive's
 first run) is the page's empty state, centred on the parchment like the Board's;
-an empty part of a view stays a line. Ask sits on the same parchment; its bar's
-title is ivory on the green, its suggestions are hairline chips, and a failed
-answer is a flush notice (the danger rule, the message in the danger ink, no
-fill). While CoachHelm works, the shimmering current step is the status: the
-wheel stays still and no clock ticks; the finished line says the time once.
+an empty part of a view stays a line. Ask has its own look since 2026-12-23
+(Daylight, RD-010; `changes/2026-12-23-ask-daylight.md`): a centered first screen
+of mark, greeting and one line over the bar, the questions on tapping the box,
+and, while it works, one status line: a green dot that pings and the current step's words with a darker ink passing
+across them (no step list until the turn is over).
 Streamed text settles in, each new paragraph or list fading in on the base beat
 while the answer streams, and a finished or reloaded answer draws still
 (visual pass, 2026-10-28). Kept as material: the view switch, the chips, the

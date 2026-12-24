@@ -130,7 +130,7 @@ describe('the phone canvas runs to the bottom edge (section-strip.md: no tab bar
     expect(rules(controls, ".ch-input[type='datetime-local']::-webkit-date-and-time-value")[0]).toMatch(/color: inherit;/);
     // Deepened by the 2026-10-29 audit (F-0035) for Lc 60 on every sun tint, and again on 2026-12-09 (owner: readable
     // first, 7:1 on the paint); contrast-tokens.test.ts measures it.
-    expect(tokens).toMatch(/--ch-ledger-eyebrow: #4f4426;/);
+    expect(tokens).toMatch(/--ch-ledger-eyebrow: #413a20;/);
     expect(tokens).toMatch(/--ch-on-green-ink-muted: #ded6be;/);
     // The green bar's title (every tab root's, section-menu redesign) stays on the on-green ink in both themes (ivory-100
     // turns dark in the dark theme).

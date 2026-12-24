@@ -4,6 +4,7 @@
  * renderer relies on: toasts through its port, navigation where it says, and the recovery, qualifier-number and
  * submit-overlay actions living in the engine.
  */
+import { deleteOfflineRound } from '@/lib/offline/indexed-db';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HoleStats } from '@/lib/types/golf';
@@ -189,6 +190,8 @@ describe('routes', () => {
       await hook.result.current.handleRoundSubmit([holeStats]);
     });
     expect(mocks.submitGolfRoundComprehensive.mock.calls.map((call) => call[1])).toEqual(['round-1', 'round-1']);
+    // Nothing is left for the sender to try again and call unsaved.
+    expect(deleteOfflineRound).toHaveBeenCalledWith('round-1');
     expect(mocks.router.replace).toHaveBeenCalledWith(LEGACY_ROUND_ROUTES.round('round-1'));
     expect(hook.result.current.completedRoundId).toBeNull();
     expect(hook.result.current.submitting).toBe(false);

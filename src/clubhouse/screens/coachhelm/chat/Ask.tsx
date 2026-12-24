@@ -4,11 +4,11 @@ import { useQuickChatRun } from '../../../shell/quick-chat/QuickChatProvider';
 import { AnimatePresence } from 'motion/react';
 import { lastTurnIsGeneral, lastTurnWindow, scopeWho } from './ask-scope-window';
 import { AskKnowsPanel, useAskKnows } from './parts/KnowsPanel';
-import { AllowanceMeter, PlayerOut } from './parts/Allowance';
+import { AllowanceMeter, PlayerOut, useAskMore } from './parts/Allowance';
 import { ArtifactBody, ArtifactView } from './parts/Artifact';
 import { askSlashCommands } from '../../../data/coachhelm-slash';
 import type { AskArtifact } from './parts/artifacts';
-import { ChevronDown, MessagesSquare, PanelLeftOpen, Settings2, SquarePen } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Modal } from '../../../ui/Modal';
 import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -31,10 +31,12 @@ import { AskEvidencePanel } from './EvidencePanel';
 import { conversationHref, HistoryDrawer, HistoryPanel } from './History';
 import { cleanChatTitle, deleteChat, readChatTitle, renameChat, restoreChat } from '../../../data/coachhelm-chat-manage';
 import { AskHomeA } from './HomeA';
+import { AskQuestions } from './AskQuestions';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
 import { usePaneExit } from '../pane-exit';
 import { useViewSwitch } from '../use-view-switch';
-import { useAskBack, useAskPageAtRest } from './AskBack';
+import { AskBarTitle, useAskMenuBack, useAskPageAtRest } from './AskBack';
+import { AskChats, AskCompose, AskSide } from './ask-icons';
 import { COACHHELM_HREF } from './SubTabs';
 import { useDockHeight } from './use-dock-height';
 import { AskThread } from './Thread';
@@ -42,6 +44,7 @@ import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gat
 import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
+import '../../../styles/answer-look.css';
 
 import { useJoinedRun } from './joined-run';
 import { useKeepChat, useOpenedChat } from './left-chats';
@@ -73,10 +76,10 @@ const narrowDesktop = () => typeof window !== 'undefined' && window.matchMedia?.
  */
 function AskFrame({ children }: { children: ReactNode }) {
   const phone = useChPhone();
-  const back = useAskBack();
+  useAskMenuBack();
   return (
     <main className={'ch-ask is-plain ch-ask-a' + (phone ? ' is-phone' : '')} aria-label="Ask CoachHelm" data-ch-code="CH-13820">
-      {phone && <PhoneTop back={back} title="CoachHelm" />}
+      {phone && <PhoneTop title={<AskBarTitle>CoachHelm</AskBarTitle>} />}
       <div className="ch-ask-plain">{children}</div>
     </main>
   );
@@ -272,6 +275,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   useKeepChat(() => ({ id: openId, title, ...(chat.asLeft?.() ?? { messages: chat.messages }), ratings: ratings.current, earlier, started, top: scroller.current?.scrollTop ?? null }));
   // `send`, for the composer, is the same without the gate: it already refused offline and blocked sends.
 
+  const askMore = useAskMore();
   const toast = useToast();
   // GAP-H-08: the chat a New chat left, kept for five seconds behind an Undo (CH-13925). A player has no chats list to find it in.
   const undoNew = useRef<AbortController | null>(null);
@@ -412,7 +416,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     // Look A keeps it one key at the foot of the rail, so the rail is the chats; the same sheet opens from the phone's scope chip.
     footer:
       !data.knows || player || phone ? undefined : <button data-ctl="CTL-P013-345" type="button" className="ch-aka-setkey" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-          <Icon icon={Settings2} size={18} />
+          <Icon icon={SlidersHorizontal} size={18} />
           Chat settings
         </button>,
     conversations,
@@ -445,7 +449,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     <SectionBoundary surface="coachhelm.ask.composer" label="The message box" code="CH-13225">
       <AskComposer
         seed={seededQuestion}
-        hint={player ? 'Ask about your game' : 'Ask about your team'}
+        hint={showHome && !online ? 'You’re offline. This picks up when you’re back.' : player ? 'Ask about your game' : 'Ask about your team'}
         // Nothing of a player's is kept, so each question is answered on its own: "a follow-up" would promise that the last one is remembered.
         followHint={player ? 'Ask another question' : undefined}
         waiting={Boolean(pending)}
@@ -469,20 +473,25 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
         fresh={showHome}
         // The unsent text is this coach's, in this chat (the new chat is its own): it comes back when they return to the page.
         draftKey={askDraftKey(data.coachId, openId)}
+        ideas={
+          showHome && !gone && !threadFailed ? (
+            <AskQuestions data={data} phone={phone} scopeLine={scopeLine} onSettings={data.knows && !player ? () => setSettingsOpen(true) : undefined} onAsk={ask} recent={conversations.list} onOpenChat={player ? undefined : chatSw.go} />
+          ) : undefined
+        }
       />
     </SectionBoundary>
   );
 
   // Out of this week's Ask: why, what still opens, and Request more. On option A's home it follows the greeting (the home fills the page,
   // so under it the card was off the screen); in a thread it is the last thing said.
-  const outCard = <PlayerOut live={ranOutLive} from={data.firstName ? `${data.firstName} · ${data.teamName}` : data.teamName} />;
+  const outCard = <PlayerOut live={ranOutLive} from={data.firstName ? `${data.firstName} · ${data.teamName}` : data.teamName} more={askMore} />;
   const body = gone ? (
     <AskUnavailable onNew={newChat} phone={phone} />
   ) : threadFailed ? (
     <AskThreadFailed onNew={newChat} />
   ) : showHome ? (
     // Option A's home: the phone's, and the desk's with the composer in the page (step 10). A player's reads only their own data.
-    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} recent={conversations.list} onOpenChat={player ? undefined : chatSw.go} paused={player && out ? outCard : undefined} />
+    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} offline={!online} paused={player && out ? outCard : undefined} />
   ) : (
     <SectionBoundary surface="coachhelm.ask.thread" label="The conversation" code="CH-13225">
       {/* R8: the loader names where the newest page began when the chat has more before it (`earlier.before`). */}
@@ -546,7 +555,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   useSafariKeyboardFit(askRoot, phone, 'shell');
   useAskPageAtRest(askRoot);
   const dock = useDockHeight();
-  const back = useAskBack();
+  useAskMenuBack();
   const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
   // A desk's panel, kept until it has slid out (CH-C14).
   const { ref: evPane, shown: paneEvidence, leaving: evLeaving } = usePaneExit(!phone && evidenceOpen ? evidence : null);
@@ -570,21 +579,18 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
       {phone && (
         <>
           <PhoneTop
-            back={back}
-            title={
-              <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
-            }
+            title={<AskBarTitle>{showHome && !gone ? 'CoachHelm' : heading}</AskBarTitle>}
             action={
-              <span className="ch-aka-pill">
-                  {!player && (
-                    <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
-                      <Icon icon={MessagesSquare} size={20} />
-                    </button>
-                  )}
-                  <button data-ctl="CTL-P013-014" type="button" className="ch-pbar__icon" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={() => !chat.busy && newChat()}>
-                    <Icon icon={SquarePen} size={20} />
+              <span className="ch-aka-keys">
+                {!player && (
+                  <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
+                    <Icon icon={AskChats} size={22} />
                   </button>
-                </span>
+                )}
+                <button data-ctl="CTL-P013-014" type="button" className="ch-pbar__icon" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={() => !chat.busy && newChat()}>
+                  <Icon icon={AskCompose} size={21} />
+                </button>
+              </span>
             }
           />
           <h1 className="ch-sr-only">Ask CoachHelm</h1>
@@ -612,13 +618,13 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
                   {!player && (
                     <Tooltip>
                       <button data-ctl="CTL-P013-015" type="button" className="ch-ask-head__btn" aria-label="Show chats" onClick={showChats}>
-                        <Icon icon={PanelLeftOpen} size={19} />
+                        <Icon icon={AskSide} size={18} />
                       </button>
                     </Tooltip>
                   )}
                   <Tooltip>
                     <button data-ctl="CTL-P013-016" type="button" className="ch-ask-head__btn is-accent" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={newChat}>
-                      <Icon icon={SquarePen} size={19} />
+                      <Icon icon={AskCompose} size={19} />
                     </button>
                   </Tooltip>
                 </>
@@ -627,25 +633,6 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
               {/* Look A keeps the week's word in the page's own head: in the top bar its card ran under the search field. */}
               {player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
             </header>
-          )}
-          {phone && showHome && !gone && (
-            // The new chat says what the first answer will read. In a thread every answer names its own subject on its leaf.
-            <div className="ch-ak-islhost is-home">
-              {data.knows && !player ? (
-                // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
-                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-                  <span>
-                    Reading <b>{typedScope ?? scopeLine}</b>
-                  </span>
-                  <span className="ch-sr-only">. Chat settings</span>
-                  <Icon icon={ChevronDown} size={14} />
-                </button>
-              ) : (
-                <p className="ch-ak-scope">
-                  Reading <b>{typedScope ?? scopeLine}</b>
-                </p>
-              )}
-            </div>
           )}
           <div ref={scroller} className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !threadFailed ? ' is-thread' : '')}>
             {body}
@@ -657,6 +644,14 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
           </div>
           {docked && (
             <div ref={dock} className="ch-ask-dock">
+              {/* A phone's new chat says what the typed words will read, above the box, so the box never grows a row for it. */}
+              {phone && showHome && typedScope && (
+                <p className="ch-aka-qs__scope is-typed">
+                  <span>
+                    Reading <b>{typedScope}</b>
+                  </span>
+                </p>
+              )}
               {composer('dock')}
               {!phone && <p className="ch-ask-foot">{AI_LINE}</p>}
             </div>
