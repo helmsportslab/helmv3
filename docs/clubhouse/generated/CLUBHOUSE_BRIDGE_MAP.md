@@ -170,7 +170,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 9 | 21 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 8 | 1 | 1 | 1 | — | 1 | 1 | 3 | 104 |
-| P013 | 6 | 13 | — | 34 | 3 | 50 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 239 |
+| P013 | 6 | 13 | — | 34 | 3 | 50 | 74 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 241 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
 | P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 150 |
@@ -2010,6 +2010,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 130768 | CH-13948 | 07 Network / offline | `PLAYER_FILE_THE_DISMISSED_READS_DID_NOT` | implemented | Player file: the dismissed reads did not load (S8) |
 | 130769 | CH-13949 | 07 Network / offline | `ONE_READ_THE_TREND_CACHE_OR_THE` | implemented | One read: the trend cache or the hole scores did not load (S8) |
 | 130770 | CH-13954 | 07 Network / offline | `ASK_A_FACT_IS_REMOVED_FROM_COACHHELM` | implemented | Ask: A fact is removed from CoachHelm knows |
+| 130771 | CH-13974 | 07 Network / offline | `ASK_AN_ANSWER_RATED_DOWN_AS_OFFENSIVE` | implemented | Ask: an answer rated down as offensive or harmful |
+| 130772 | CH-13975 | 07 Network / offline | `ASK_THAT_REPORT_DID_NOT_GO` | implemented | Ask: that report did not go |
 | 130780 | CH-13983 | 07 Network / offline | `COACH_THE_BRIEF_BEHIND_INTELLIGENCE` | deprecated | Retired 2026-11-07 (Dashboard cuts). Coach: the Brief behind /intelligence (`?view=brief`, flag `coachhelm_monday_brief_v1`) |
 | 130781 | CH-13984 | 07 Network / offline | `BRIEF_THIS_WEEKS_OPEN_READS` | reserved | Brief: this week's open reads |
 | 130782 | CH-13985 | 07 Network / offline | `BRIEF_WHAT_PLAYERS_ARE_WORKING_ON` | reserved | Brief: what players are working on |

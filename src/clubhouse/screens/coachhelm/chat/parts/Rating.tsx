@@ -11,18 +11,31 @@ import { useToast } from '../../../../ui/Toast';
  * The two thumbs at the foot of an answer, beside Copy. A thumb is saved on the tap; the reasons for it follow as rows under the
  * answer (the follow-ups' own ruled rows), and one tap on a reason saves it and folds them. The same thumb again takes the rating
  * back. A rating that could not be saved goes back to what it was, and says so; one the server cannot store yet (the table is not
- * there) stays on screen and nothing is said.
+ * there) stays on screen and nothing is said. "Offensive or harmful" also files a report, and the person always hears whether
+ * it went: if it didn't, the thumbs down stays and the reasons come back, so the same tap tries again.
  */
-export function useAnswerRating({ messageId, initial, rate }: { messageId: string; initial: AnswerRatingValue | null; rate: RateAnswer }) {
+export function useAnswerRating({ messageId, initial, rate, answer }: { messageId: string; initial: AnswerRatingValue | null; rate: RateAnswer; answer?: string }) {
   const [value, setValue] = useState<AnswerRatingValue | null>(initial);
   const [asking, setAsking] = useState(false);
   const toast = useToast();
 
   const save = (next: AnswerRatingValue | null, before: AnswerRatingValue | null) => {
     setValue(next);
-    void rate({ messageId, rating: next?.rating ?? null, reason: next?.reason ?? null })
-      .catch(() => 'failed' as const)
+    const harmful = next?.reason === 'harmful';
+    void rate({ messageId, rating: next?.rating ?? null, reason: next?.reason ?? null, ...(harmful ? { answer } : {}) })
+      // A report whose answer never came back may not have gone: say so (sending it again files nothing twice).
+      .catch(() => (harmful ? ('unreported' as const) : ('failed' as const)))
       .then((outcome) => {
+        if (outcome === 'reported') {
+          toast({ title: 'Report sent', code: 'CH-13974' });
+          return;
+        }
+        if (harmful) {
+          setValue(before);
+          setAsking(true);
+          toast({ title: 'The report wasn’t sent', body: 'Try again, or email admin@helmsportslabs.com.', tone: 'error', code: 'CH-13975' });
+          return;
+        }
         if (outcome !== 'failed') return;
         setValue(before);
         setAsking(false);

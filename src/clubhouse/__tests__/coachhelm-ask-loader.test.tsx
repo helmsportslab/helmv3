@@ -32,6 +32,7 @@ vi.mock('../screens/coachhelm/chat/Ask', () => ({ Ask: () => null }));
 
 import { ClubhouseCoachHelmRoute } from '../routes/coachhelm';
 import { underSwitchFrame } from './route-view';
+import { resetSurfaceColumnCheck } from '@/lib/coachhelm/v3/chat/persistence';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
 import { loadCoachCoachHelm, loadPlayerCoachHelm } from '../data/coachhelm';
 
@@ -55,6 +56,7 @@ const pulse = (over: Record<string, unknown> = {}) => ({
 const CONV = '4f6f3b0e-3c5f-4a36-9d4a-0a6d1f2f9e11';
 
 beforeEach(() => {
+  resetSurfaceColumnCheck();
   logServer.mockReset();
   askSpy.mockReset();
   vi.mocked(loadCoachCoachHelm).mockClear();
@@ -88,14 +90,45 @@ beforeEach(() => {
 });
 
 describe('loadAskCoachHelm', () => {
+  it('each chat carries its team, named as the team menu names it, and an opened chat carries its own', async () => {
+    ctxState.ctx = ctx({ gender: 'mens' });
+    tables.current.golf_coachhelm_chat_conversations = (filters) => {
+      if (filters.some(([k]) => k === 'eq')) return { data: { id: CONV, title: 'Putting', team_id: 't2' } };
+      return {
+        data: [
+          { id: CONV, title: 'Putting', updated_at: '2026-09-30T17:30:00Z', team_id: 't2' },
+          { id: 'c2', title: 'Lineup', updated_at: '2026-09-29T17:30:00Z', team_id: 't1' },
+          { id: 'c3', title: 'Old', updated_at: '2026-09-20T17:30:00Z', team_id: null },
+          { id: 'c4', title: 'Left team', updated_at: '2026-09-19T17:30:00Z', team_id: 't3' },
+        ],
+      };
+    };
+    tables.current.golf_teams = { data: [{ id: 't2', name: 'Finley University', gender: 'womens' }] };
+    const res = await load({ conversationId: CONV });
+    if (res.status !== 'ready') throw new Error('ready expected');
+    expect(res.data.team).toEqual({ id: 't1', label: "Men's · Finley University" });
+    expect(res.data.conversations.list.map((c) => c.team?.label ?? null)).toEqual(["Women's · Finley University", "Men's · Finley University", null, null]);
+    expect(res.data.thread?.team).toEqual({ id: 't2', label: "Women's · Finley University" });
+  });
+
+  it('where chats can’t keep a team yet, the chats and the opened one still read, without a team', async () => {
+    const withoutTeam = tables.current.golf_coachhelm_chat_conversations as (f: Array<[string, unknown[]]>) => object;
+    tables.current.golf_coachhelm_chat_conversations = (f) =>
+      String(f.find(([k]) => k === 'select')?.[1][0]).includes('team_id') ? { error: { code: '42703', message: 'column golf_coachhelm_chat_conversations.team_id does not exist' } } : withoutTeam(f);
+    const res = await load({ conversationId: CONV });
+    if (res.status !== 'ready') throw new Error('ready expected');
+    expect(res.data.conversations).toMatchObject({ error: false, list: [{ id: CONV, team: null }, { id: 'c2', team: null }] });
+    expect(res.data.thread).toMatchObject({ id: CONV, team: null });
+  });
+
   it('a deleted (archived) chat is neither listed nor opened, History is bounded, and a thread reads its newest page', async () => {
     const seen: Record<string, Array<[string, unknown[]]>> = {};
     const conv = tables.current.golf_coachhelm_chat_conversations as (f: Array<[string, unknown[]]>) => unknown;
     const msgs = tables.current.golf_coachhelm_chat_messages as (f: Array<[string, unknown[]]>) => unknown;
     tables.current.golf_coachhelm_chat_conversations = (f) => {
       const cols = String(f.find(([k]) => k === 'select')?.[1][0] ?? '');
-      if (cols === 'id, title, updated_at') seen.list = f;
-      else if (cols === 'id, title') seen.one = f;
+      if (cols === 'id, title, updated_at, team_id') seen.list = f;
+      else if (cols === 'id, title, team_id') seen.one = f;
       return conv(f) as never;
     };
     tables.current.golf_coachhelm_chat_messages = (f) => {
@@ -189,8 +222,8 @@ describe('loadAskCoachHelm', () => {
     expect(d.pulse?.asOfLabel?.replace(/\s/g, ' ')).toBe('2:05 PM');
     expect(d.conversations).toEqual({
       list: [
-        { id: CONV, title: 'Putting inside 6 feet', updatedAt: '2026-09-30T17:30:00Z' },
-        { id: 'c2', title: 'Untitled chat', updatedAt: '2026-09-20T17:30:00Z' },
+        { id: CONV, title: 'Putting inside 6 feet', updatedAt: '2026-09-30T17:30:00Z', team: null },
+        { id: 'c2', title: 'Untitled chat', updatedAt: '2026-09-20T17:30:00Z', team: null },
       ],
       error: false,
     });

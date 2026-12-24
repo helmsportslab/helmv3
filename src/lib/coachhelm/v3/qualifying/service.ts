@@ -479,7 +479,7 @@ export async function confirmSelection(
       .maybeSingle();
     if (staffErr) throw new Error(`primary coach lookup: ${describeError(staffErr)}`);
     if (staff) {
-      await pushTravelBriefToChat(briefClient, staff.coach_id, brief);
+      await pushTravelBriefToChat(briefClient, staff.coach_id, brief, workspace.team_id);
     }
   } catch (err) {
     await logServerError(

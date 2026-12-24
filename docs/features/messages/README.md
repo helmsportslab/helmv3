@@ -45,6 +45,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   removed what. A coach of another team who is in the conversation cannot. A
   removed message stays removed: the database refuses a client un-deleting or
   rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
+- **CoachHelm answers** come to the same queue when someone rates one
+  "Offensive or harmful" (`golf_report_coachhelm_answer`, held). The row says
+  Sent by CoachHelm and has no sender to block or message to remove.
 - **Seen by**: a member whose reading starts after a message (`sees_from`, from
   `20261223050000_golf_message_seats.sql`, HELD) is in neither number of "Seen by
   4 of 11" and not in its list (`src/lib/golf/message-receipts.ts`).

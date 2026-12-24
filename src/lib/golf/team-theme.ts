@@ -37,3 +37,10 @@ export function teamAccentVar(gender: TeamGender | null | undefined): string | u
   if (gender === 'womens') return 'var(--fw-color-team-womens)';
   return undefined;
 }
+
+/** What a team is called beside the coach's other teams: its name, with its gender in front where two of them share the name. */
+export function teamLabelAmong(team: { name: string; gender?: string | null }, teams: ReadonlyArray<{ name: string }>): string {
+  const gender = normalizeTeamGender(team.gender);
+  const shared = teams.filter((o) => o.name === team.name).length > 1;
+  return shared && gender ? `${teamGenderLabel(gender)} · ${team.name}` : team.name;
+}

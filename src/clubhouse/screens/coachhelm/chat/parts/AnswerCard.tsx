@@ -281,7 +281,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const worded = !!turn.answerText && (!turn.note || !!turn.stopped);
   const foot = footed && (reads.length > 0 || worded);
   // Thumbs: on a settled answer that finished, once the server has named it.
-  const rated = useAnswerRating({ messageId: turn.id, initial: rating?.initial ?? null, rate: rating?.rate ?? NO_RATE });
+  const rated = useAnswerRating({ messageId: turn.id, initial: rating?.initial ?? null, rate: rating?.rate ?? NO_RATE, answer: turn.answerText });
   const rateable = !!rating && settled && worded && !turn.stopped;
   const copyKey = worded && (
     <>

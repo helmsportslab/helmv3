@@ -53,7 +53,7 @@ describe('thumbs on an answer', () => {
     expect(rate).toHaveBeenLastCalledWith({ messageId: answerId, rating: 'down', reason: null });
     expect(down().getAttribute('aria-pressed')).toBe('true');
     const why = screen.getByRole('list', { name: 'What was wrong' });
-    expect([...why.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Wrong numbers', 'Didn’t answer my question', 'Too long', 'Chart was unclear']);
+    expect([...why.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Wrong numbers', 'Didn’t answer my question', 'Too long', 'Chart was unclear', 'Offensive or harmful']);
     fireEvent.click(screen.getByRole('button', { name: 'Too long' }));
     await settle();
     expect(rate).toHaveBeenLastCalledWith({ messageId: answerId, rating: 'down', reason: 'too_long' });
@@ -82,6 +82,38 @@ describe('thumbs on an answer', () => {
     fireEvent.click(up());
     await settle();
     expect(up().getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('an offensive or harmful answer', () => {
+  const report = async (rate: RateAnswer) => {
+    render(wrap(thread({ rating: { rate, ratings: {} } })));
+    fireEvent.click(down());
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Offensive or harmful' }));
+    await settle();
+  };
+
+  it('CH-13974: goes with the words on screen, and says the report went', async () => {
+    const rate = vi.fn<RateAnswer>(async ({ reason }) => (reason === 'harmful' ? 'reported' : 'saved'));
+    await report(rate);
+    const sent = rate.mock.calls.at(-1)![0];
+    expect(sent).toMatchObject({ messageId: answerId, rating: 'down', reason: 'harmful' });
+    expect(sent.answer?.length).toBeGreaterThan(0);
+    expect(rate.mock.calls[0]![0]).not.toHaveProperty('answer');
+    expect(screen.getByText('Report sent')).toBeTruthy();
+    expect(down().getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('list', { name: 'What was wrong' })).toBeNull();
+  });
+
+  it.each([
+    ['refused', async () => 'unreported' as const],
+    ['lost on the way', async () => { throw new Error('offline'); }],
+  ])('CH-13975: %s, it says the report did not go, keeps the thumbs down and offers the reasons again', async (_how, harmful) => {
+    await report(async ({ reason }) => (reason === 'harmful' ? harmful() : 'saved'));
+    expect(screen.getByText('The report wasn’t sent')).toBeTruthy();
+    expect(down().getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Offensive or harmful' })).toBeTruthy();
   });
 });
 

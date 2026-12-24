@@ -4,10 +4,12 @@ import {
   ASK_RANGES, ASK_STARTERS,
   askSuggestionSub,
   buildAskSuggestions,
+  chatsSpanTeams,
   conversationTitle,
   filterConversations,
   findingCategory,
   groupConversations,
+  groupConversationsByTeam,
   insertMention,
   localDay,
   matchPlayers,
@@ -55,6 +57,27 @@ describe('groupConversations: Today, This week, Earlier, in the team zone', () =
   it('localDay reads the zone', () => {
     expect(localDay('2026-09-30T01:30:00.000Z', ZONE)).toBe('2026-09-29');
     expect(localDay('2026-09-30T01:30:00.000Z', 'UTC')).toBe('2026-09-30');
+  });
+});
+
+describe('chats kept with their team', () => {
+  const MEN = { id: 'men', label: 'Men · Finley' };
+  const WOMEN = { id: 'women', label: 'Women · Finley' };
+  const of = (id: string, team: typeof MEN | null): ChAskConversation => ({ ...conv(id, NOW), team });
+
+  it('two chats from two teams come back in two groups, the newest team first, and a chat with no team is Earlier', () => {
+    const list = [of('w1', WOMEN), of('old', null), of('m1', MEN), of('w2', WOMEN)];
+    expect(chatsSpanTeams(list)).toBe(true);
+    expect(groupConversationsByTeam(list).map((g) => [g.key, g.label, g.items.map((c) => c.id)])).toEqual([
+      ['team:women', 'Women · Finley', ['w1', 'w2']],
+      ['team:men', 'Men · Finley', ['m1']],
+      ['earlier', 'Earlier', ['old']],
+    ]);
+  });
+
+  it('one team, or none, keeps the day groups', () => {
+    expect(chatsSpanTeams([of('m1', MEN), of('m2', MEN), of('old', null)])).toBe(false);
+    expect(chatsSpanTeams([conv('a', NOW)])).toBe(false);
   });
 });
 

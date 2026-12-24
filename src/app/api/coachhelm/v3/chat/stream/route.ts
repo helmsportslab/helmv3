@@ -488,7 +488,7 @@ export async function POST(req: NextRequest) {
       // retry that raced the original, or a second tab. The one that does not create it finds it.
       const wanted = conversationIdForTurn(ctx.coach_id, clientTurnId);
       try {
-        conversationId = (await createConversation(supabase, { id: wanted, coach_id: ctx.coach_id, title: placeholderTitle, surface: surface === 'player' ? null : surface })).id;
+        conversationId = (await createConversation(supabase, { id: wanted, coach_id: ctx.coach_id, team_id: ctx.team_id, title: placeholderTitle, surface: surface === 'player' ? null : surface })).id;
         createdHere = true;
       } catch (err) {
         if (!isUniqueViolation(err)) throw err;

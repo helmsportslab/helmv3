@@ -5,7 +5,7 @@ import { Ellipsis, MessagesSquare, PanelLeftClose, Pencil, SquarePen, Trash2 } f
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CHAT_TITLE_MAX } from '../../../data/coachhelm-chat-manage';
-import { filterConversations, groupConversations, type ChAskConversation } from '../../../data/coachhelm-chat-shape';
+import { chatsSpanTeams, filterConversations, groupConversations, groupConversationsByTeam, type ChAskConversation } from '../../../data/coachhelm-chat-shape';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { useSheetDrag } from '../../../lib/sheet-drag';
 import { Icon } from '../../../ui/Icon';
@@ -90,7 +90,7 @@ export function conversationHref(id: string): string {
 }
 
 /**
- * The chats: a search, then Today, This week and Earlier, each row a real link (so it opens in a new tab and the
+ * The chats: a search, then Today, This week and Earlier (or one group per team, where the chats are about more than one), each row a real link (so it opens in a new tab and the
  * open one is `aria-current`). A failed read is its own notice with Try again, never "No chats yet".
  */
 function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOpen, onRename, onDelete, deleteWaits }: AskHistoryProps) {
@@ -114,7 +114,11 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
   });
   // The search comes back when the coach returns to the page (owner rule 8), restored after mount (`drafts.ts`).
   const [q, setQ] = useAskKept<string>('askHistorySearch', '');
-  const groups = useMemo(() => groupConversations(filterConversations(conversations.list, q), nowIso, timezone), [conversations.list, q, nowIso, timezone]);
+  const groups = useMemo(() => {
+    const found = filterConversations(conversations.list, q);
+    // By the whole list, so a search never changes how the chats are grouped.
+    return chatsSpanTeams(conversations.list) ? groupConversationsByTeam(found) : groupConversations(found, nowIso, timezone);
+  }, [conversations.list, q, nowIso, timezone]);
 
   if (conversations.error) {
     return <RefreshNotice code="CH-13222" title="Your chats didn’t load" body="Nothing is lost. Your past chats are still saved; try again in a moment." />;

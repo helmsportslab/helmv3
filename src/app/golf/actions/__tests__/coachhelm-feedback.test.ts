@@ -19,7 +19,14 @@ const state = vi.hoisted(() => ({
   logServerError: vi.fn(async (..._args: unknown[]) => undefined),
   logServerEvent: vi.fn(async (..._args: unknown[]) => undefined),
   adminUsed: vi.fn(),
+  report: { data: 'report-1', error: null } as { data: unknown; error: { code?: string; message: string } | null },
+  rpc: vi.fn(),
+  alert: vi.fn(async (..._args: unknown[]) => undefined),
 }));
+
+vi.mock('next/server', () => ({ after: (run: () => unknown) => void run() }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/golf/report-alert', () => ({ alertOpsOfReport: state.alert }));
 
 vi.mock('@/lib/admin/observed-action', () => ({
   withAdminObserved: (_name: string, _meta: unknown, fn: (...args: unknown[]) => unknown) => fn,
@@ -29,6 +36,10 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: state.adminUsed }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
+    rpc: async (name: string, args: unknown) => {
+      state.rpc(name, args);
+      return state.report;
+    },
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
       let op = 'select';
@@ -80,12 +91,16 @@ beforeEach(() => {
   state.logServerError.mockClear();
   state.logServerEvent.mockClear();
   state.adminUsed.mockClear();
+  state.report = { data: 'report-1', error: null };
+  state.rpc.mockClear();
+  state.alert.mockClear();
 });
 
 describe('the reasons', () => {
   it('great goes with up, every other reason with down, and no reason fits either', () => {
     expect(REASONS_FOR.up).toEqual(['great']);
-    expect(REASONS_FOR.down).toEqual(['wrong_numbers', 'didnt_answer', 'too_long', 'chart_unclear']);
+    expect(REASONS_FOR.down).toEqual(['wrong_numbers', 'didnt_answer', 'too_long', 'chart_unclear', 'harmful']);
+    expect(reasonFits('up', 'harmful')).toBe(false);
     expect(reasonFits('up', 'great')).toBe(true);
     expect(reasonFits('up', 'too_long')).toBe(false);
     expect(reasonFits('down', 'great')).toBe(false);
@@ -153,5 +168,54 @@ describe('rateAnswer', () => {
     expect(await rateAnswer({ messageId: MESSAGE, rating: 'up', reason: null })).toBe('failed');
     expect(state.logServerError).toHaveBeenCalledTimes(1);
     expect(state.logServerError.mock.calls[0]![2]).toBe('warning');
+  });
+});
+
+describe('an offensive or harmful answer', () => {
+  it('saves the rating as a plain thumbs down and files one report where message reports go', async () => {
+    expect(await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'harmful', answer: 'the words on screen' })).toBe('reported');
+    expect(state.rpc).toHaveBeenCalledTimes(1);
+    expect(state.rpc).toHaveBeenCalledWith('golf_report_coachhelm_answer', { p_message_id: MESSAGE, p_answer: 'the words on screen' });
+    expect(state.writes).toHaveLength(1);
+    // The table's check lists no such reason, so the rating is kept without one.
+    expect(state.writes[0]).toMatchObject({ table: 'golf_coachhelm_chat_feedback', op: 'upsert', payload: { rating: 'down', reason: null } });
+    expect(state.alert).toHaveBeenCalledTimes(1);
+    expect(state.alert).toHaveBeenCalledWith({ reportId: 'report-1', reason: 'offensive or harmful', what: 'answer' });
+  });
+
+  it('no other rating files a report', async () => {
+    await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'wrong_numbers' });
+    await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: null });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.alert).not.toHaveBeenCalled();
+  });
+
+  it('a player’s report carries the words on their screen, cut to what the table keeps', async () => {
+    state.coach = null;
+    state.player = { id: 'player-1' };
+    expect(await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'harmful', answer: 'x'.repeat(7000) })).toBe('reported');
+    expect((state.rpc.mock.calls[0]![1] as { p_answer: string }).p_answer).toHaveLength(6000);
+  });
+
+  it.each([
+    ['before the held migration', { code: 'PGRST202', message: 'Could not find the function public.golf_report_coachhelm_answer' }],
+    ['past the hourly cap', { code: '54000', message: 'Too many reports in the last hour' }],
+  ])('%s: the thumbs down is kept, no one is alerted, and the person is told it was not sent', async (_when, error) => {
+    state.report = { data: null, error };
+    expect(await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'harmful' })).toBe('unreported');
+    expect(state.writes[0]).toMatchObject({ payload: { rating: 'down', reason: null } });
+    expect(state.alert).not.toHaveBeenCalled();
+    expect(state.logServerError).toHaveBeenCalledTimes(1);
+  });
+
+  it('a report that was sent still counts when the rating could not be kept', async () => {
+    state.write = { data: null, error: { code: '42501', message: 'refused' } };
+    expect(await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'harmful' })).toBe('reported');
+  });
+
+  it('an answer that is not theirs files nothing', async () => {
+    state.message = null;
+    expect(await rateAnswer({ messageId: MESSAGE, rating: 'down', reason: 'harmful' })).toBe('failed');
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 });

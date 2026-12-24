@@ -20280,6 +20280,28 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130771,
+    "page": "P013",
+    "category": 7,
+    "item": 71,
+    "name": "ASK_AN_ANSWER_RATED_DOWN_AS_OFFENSIVE",
+    "chCode": "CH-13974",
+    "meaning": "Ask: an answer rated down as offensive or harmful",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
+    "id": 130772,
+    "page": "P013",
+    "category": 7,
+    "item": 72,
+    "name": "ASK_THAT_REPORT_DID_NOT_GO",
+    "chCode": "CH-13975",
+    "meaning": "Ask: that report did not go",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130780,
     "page": "P013",
     "category": 7,
