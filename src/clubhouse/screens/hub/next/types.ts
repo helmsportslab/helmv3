@@ -71,7 +71,6 @@ export interface HubNextProps {
   onMoveFile?: (f: ChHubFile, folder: string) => void;
   onFileReaders?: (f: ChHubFile, playersCanOpen: boolean) => void;
   onReplaceFile?: (f: ChHubFile, next: File) => void;
-  docsPicker: { current: (() => void) | null };
 
   readUpdates: ReadonlySet<string>;
   onOpenUpdate: (n: ChHubUpdate) => void;

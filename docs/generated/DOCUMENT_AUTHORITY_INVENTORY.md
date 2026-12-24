@@ -1238,6 +1238,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-23-team-names-whole.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-23-times-follow-the-clock-choice.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-24-rd011-cards-and-charts.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-24-team-hub-workspaces-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -2566,6 +2567,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-says-what-is-true.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-trip-dates-and-tasks.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-24-workspaces.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |
