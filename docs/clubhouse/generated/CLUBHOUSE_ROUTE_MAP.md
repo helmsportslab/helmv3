@@ -13,7 +13,7 @@ under `src/app/golf` (outside `admin/`) has no label, if a named component does
 not exist, or if a label disagrees with `CH_REBUILT_ROUTES`.
 
 58 page addresses: 24 coach, 6 player, 22 shared, 6 signed out; 10 query views
-that are screens of their own; 12 other addresses below.
+that are screens of their own; 13 other addresses below.
 
 A role that has no screen at an address gets the frame's state instead:
 Clubhouse's coach-only state (CH-1301, or the page's own, such as Qualifiers'
@@ -112,4 +112,5 @@ dashboard's not-found page. A redirect row says where each role lands.
 | `/golf/dashboard/players/[playerId]/game/print` | redirect | **coach** | `/golf/dashboard/stats?player=<id>&tab=game` | `coach-only state (CH-1301)` | — | `src/app/golf/(dashboard)/dashboard/players/[playerId]/layout.tsx` | — |
 | `/golf/dashboard/players/[playerId]/genome` | redirect | **coach** | `/golf/dashboard/stats?player=<id>&tab=game` | `coach-only state (CH-1301)` | — | `src/app/golf/(dashboard)/dashboard/players/[playerId]/layout.tsx` | — |
 | `/golf/dashboard/roster/[id]` | redirect | **shared** | `/golf/dashboard/stats?player=<id>` | `/golf/dashboard/roster` | — | `src/app/golf/(dashboard)/dashboard/roster/[id]/layout.tsx` | — |
+| `/golf/dashboard/rounds/continue` | redirect | **shared** | `/golf/dashboard/rounds` | `/golf/dashboard/rounds/continue/[id] (the unfinished round), else /golf/dashboard/rounds` | `/golf/login` | `src/app/golf/(dashboard)/dashboard/rounds/continue/page.tsx` | — |
 | `/golf/dashboard/team` | redirect | **shared** | `/golf/dashboard/settings?section=team` | `/golf/dashboard/settings?section=golf` | — | `src/app/golf/(dashboard)/dashboard/team/layout.tsx` | — |

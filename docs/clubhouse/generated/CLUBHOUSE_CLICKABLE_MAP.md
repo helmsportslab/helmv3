@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 229 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 230 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -808,35 +808,35 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-119 429 `button` "{title} {playerOverlapWith} · {…" (button, onClick)
 - CTL-P006-120 444 `button` "{{length} not accepted|{To acce…" (button, onClick)
 - CTL-P006-171 597 `Button` "{label}" (button, href)
-- CTL-P006-178 660 `Button` "Accept" (button, onClick)
-- CTL-P006-121 683 `Back` "Today" (onClick)
-- CTL-P006-122 727 `Back` "Today" (onClick)
-- CTL-P006-123 750 `IconButton` "More actions" (button)
-- CTL-P006-124 805 `Button` "Build plan" (button, href)
-- CTL-P006-125 809 `Button` "Open plan" (button, href)
-- CTL-P006-126 818 `Button` "Review" (button, onClick)
-- CTL-P006-127 831 `Button` "Message coach" (button, href)
-- CTL-P006-128 878 `Button` "Set up" (button, onClick)
-- CTL-P006-129 885 `Button` "Open in Tournaments" (button, href)
-- CTL-P006-130 889 `Button` "Edit round" (button, onClick)
-- CTL-P006-131 894 `Button` "Attendance" (button, onClick)
-- CTL-P006-132 902 `Button` "Edit event" (button, onClick)
-- CTL-P006-133 906 `Button` "Attendance" (button, onClick)
-- CTL-P006-134 923 `Back` "Today" (onClick)
-- CTL-P006-135 966 `Button` "Compare schedules" (button, onClick)
-- CTL-P006-136 985 `Back` "Today" (onClick)
-- CTL-P006-137 1004 `TripLink` "(no label)" (link)
-- CTL-P006-186 1031 `Button` "Link them" (button, onClick)
-- CTL-P006-138 1176 `Back` "{title}" (onClick)
-- CTL-P006-139 1197 `Button` "Mark all present" (button, onClick)
-- CTL-P006-140 1226 `Button` "Save attendance · {length}" (button, onClick)
-- CTL-P006-190 1290 `button` "{whole}" (button, onClick)
-- CTL-P006-191 1325 `Back` "{title}" (onClick)
-- CTL-P006-192 1342 `button` "{Your blocked time|{nameOf}} o…" (button, onClick)
-- CTL-P006-141 1379 `Back` "{Overlaps|Today}" (onClick)
-- CTL-P006-142 1394 `Back` "{Overlaps|Today}" (onClick)
-- CTL-P006-143 1446 `Button` "Review new time" (button, onClick)
-- CTL-P006-144 1449 `Button` "Keep as is" (button, onClick)
+- CTL-P006-178 652 `Button` "Accept" (button, onClick)
+- CTL-P006-121 675 `Back` "Today" (onClick)
+- CTL-P006-122 719 `Back` "Today" (onClick)
+- CTL-P006-123 742 `IconButton` "More actions" (button)
+- CTL-P006-124 797 `Button` "Build plan" (button, href)
+- CTL-P006-125 801 `Button` "Open plan" (button, href)
+- CTL-P006-126 810 `Button` "Review" (button, onClick)
+- CTL-P006-127 823 `Button` "Message coach" (button, href)
+- CTL-P006-128 870 `Button` "Set up" (button, onClick)
+- CTL-P006-129 877 `Button` "Open in Tournaments" (button, href)
+- CTL-P006-130 881 `Button` "Edit round" (button, onClick)
+- CTL-P006-131 886 `Button` "Attendance" (button, onClick)
+- CTL-P006-132 894 `Button` "Edit event" (button, onClick)
+- CTL-P006-133 898 `Button` "Attendance" (button, onClick)
+- CTL-P006-134 915 `Back` "Today" (onClick)
+- CTL-P006-135 958 `Button` "Compare schedules" (button, onClick)
+- CTL-P006-136 977 `Back` "Today" (onClick)
+- CTL-P006-137 996 `TripLink` "(no label)" (link)
+- CTL-P006-186 1023 `Button` "Link them" (button, onClick)
+- CTL-P006-138 1168 `Back` "{title}" (onClick)
+- CTL-P006-139 1189 `Button` "Mark all present" (button, onClick)
+- CTL-P006-140 1218 `Button` "Save attendance · {length}" (button, onClick)
+- CTL-P006-190 1282 `button` "{whole}" (button, onClick)
+- CTL-P006-191 1317 `Back` "{title}" (onClick)
+- CTL-P006-192 1334 `button` "{Your blocked time|{nameOf}} o…" (button, onClick)
+- CTL-P006-141 1371 `Back` "{Overlaps|Today}" (onClick)
+- CTL-P006-142 1386 `Back` "{Overlaps|Today}" (onClick)
+- CTL-P006-143 1438 `Button` "Review new time" (button, onClick)
+- CTL-P006-144 1441 `Button` "Keep as is" (button, onClick)
 
 ### `src/clubhouse/screens/calendar/live-events.tsx`
 
@@ -1802,7 +1802,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/entry/RoundRuntime.tsx`
 
-- CTL-P011-077 346 `Button` "Review and post" (button, onClick) CH-11910
+- CTL-P011-077 355 `Button` "Review and post" (button, onClick) CH-11910
 
 ### `src/clubhouse/screens/rounds/entry/RoundTypeSheet.tsx`
 
