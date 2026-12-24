@@ -5,9 +5,14 @@ import { useEffect, useId, useState, type InputHTMLAttributes } from 'react';
 import {
   CH_STAGES,
   NEXT_STEP_SUGGESTIONS,
+  changesFrom,
   checkDraft,
+  clashLines,
   draftOf,
   inputFromDraft,
+  rebaseDraft,
+  takeTheirs,
+  type ChClash,
   type ChDraft,
   type ChDraftField,
   type ChDraftProblem,
@@ -18,6 +23,7 @@ import {
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
+import { DraftOffer } from '../../ui/DraftOffer';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { RecFormSheet } from './RecSheet';
@@ -30,6 +36,8 @@ export interface RecFormState {
   prospect: ChProspect | null;
   focus?: ChDraftField;
   nonce: number;
+  /** CH-14918: the last save met somebody else's newer change to the same fields. Nothing was saved. */
+  clash?: ChClash;
 }
 
 const keyOf = (f: RecFormState | null) => (f ? `${f.mode}:${f.prospect?.id ?? ''}:${f.nonce}` : '');
@@ -45,6 +53,11 @@ interface Held {
   /** The opening the draft was started in. A kept Add saves under it, so its request id (CH-14915) is the same. */
   opening: RecFormState | null;
   draft: ChDraft;
+  /** What the form opened with, or, after a clash, the prospect as they are now: an edit sends only what differs from it. */
+  opened: ChDraft;
+  /** The clash already taken into the draft, and whether the coach still has to answer it. */
+  clash: ChClash | null;
+  asking: boolean;
   problems: ChDraftProblem[];
   open: boolean;
   /** Closed by Cancel, Esc or the backdrop: what was typed waits for the same form to open again. */
@@ -54,7 +67,8 @@ interface Held {
 /**
  * Add and edit, one form (AddProspect board on desktop, PhoneEdit on the phone). Only a first name is required.
  * A refusal is shown beside its field before anything is sent (CH-14101 to CH-14104), and a save that fails leaves
- * the form open with what was typed (CH-14910). The form closes from the save's own action once it has landed. Enter in a
+ * the form open with what was typed (CH-14910). An edit sends only the fields that changed; one that somebody else changed
+ * meanwhile comes back as a question at the top of the form (CH-14918), with what was typed still in it. The form closes from the save's own action once it has landed. Enter in a
  * field saves (CH-14913), and Esc closes the dialog. Cancel, Esc or the backdrop keeps what was typed in Add for the
  * next Add (wave 5 #7, as Team Hub's compose); an Add that lands ends it. An edit is not kept, so closing one with changes
  * asks first (CH-8509).
@@ -64,7 +78,8 @@ export function ProspectForm({
   phone,
   nextStep = false,
   saving,
-  onSave,
+  onAdd,
+  onEdit,
   onClose,
   onDelete,
 }: {
@@ -73,13 +88,15 @@ export function ProspectForm({
   /** C1: the next-step columns exist, so the form shows and sends the next step. */
   nextStep?: boolean;
   saving: boolean;
-  onSave: (input: ChRecruitInput, form: RecFormState) => void;
+  onAdd: (input: ChRecruitInput, form: RecFormState) => void;
+  /** The changed fields, and what each held when the form opened. */
+  onEdit: (p: ChProspect, input: Partial<ChRecruitInput>, was: Partial<ChRecruitInput>) => void;
   onClose: () => void;
   onDelete: (p: ChProspect) => void;
 }) {
   const uid = useId();
   const key = keyOf(form);
-  const [held, setHeld] = useState<Held>({ key: '', slot: '', opening: null, draft: draftOf(null), problems: [], open: false, cancelled: false });
+  const [held, setHeld] = useState<Held>({ key: '', slot: '', opening: null, draft: draftOf(null), opened: draftOf(null), clash: null, asking: false, problems: [], open: false, cancelled: false });
   // Each opening starts from the prospect as it is now, and from nothing for a new one, unless an Add was cancelled
   // with something typed: that comes back.
   if (form && held.key !== key) {
@@ -87,11 +104,13 @@ export function ProspectForm({
     setHeld(
       held.cancelled && held.slot === slot
         ? { ...held, key, problems: [], open: true, cancelled: false }
-        : { key, slot, opening: form, draft: draftOf(form.prospect), problems: [], open: true, cancelled: false },
+        : { key, slot, opening: form, draft: draftOf(form.prospect), opened: draftOf(form.prospect), clash: null, asking: false, problems: [], open: true, cancelled: false },
     );
   } else if (!form && held.open) {
     // Closed without Cancel: the save landed (or the prospect went), so the draft is done with.
     setHeld({ ...held, open: false, slot: held.cancelled ? held.slot : '' });
+  } else if (form?.clash && held.clash !== form.clash) {
+    setHeld({ ...held, ...rebaseDraft(held.opened, held.draft, form.clash), clash: form.clash, asking: true });
   }
   const { draft, problems } = held;
   const close = () => {
@@ -109,6 +128,12 @@ export function ProspectForm({
     return () => cancelAnimationFrame(id);
   }, [form, phone, uid]);
 
+  // The question sits at the top of a form that may be scrolled to its Save.
+  const clashId = `${uid}-clash`;
+  useEffect(() => {
+    if (form?.clash) document.getElementById(clashId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [form?.clash, clashId]);
+
   const submit = () => {
     if (!form || saving) return;
     // CH-14804: each refusal is beside its field (role=alert, aria-invalid, described by it) and focus goes to the first.
@@ -118,14 +143,41 @@ export function ProspectForm({
       requestAnimationFrame(() => document.getElementById(`${uid}-${found[0]!.field}`)?.focus());
       return;
     }
-    onSave(inputFromDraft(draft, { nextStep }), form.mode === 'add' ? (held.opening ?? form) : form);
+    if (form.mode === 'add' || !form.prospect) {
+      onAdd(inputFromDraft(draft, { nextStep }), held.opening ?? form);
+      return;
+    }
+    const { input, was } = changesFrom(held.opened, draft, { nextStep });
+    // Nothing differs from the prospect as they are, so there is nothing to send.
+    if (!Object.keys(input).length) onClose();
+    else onEdit(form.prospect, input, was);
   };
 
   const adding = form?.mode === 'add';
-  const dirty = !!form && !adding && held.key === key && JSON.stringify(draft) !== JSON.stringify(draftOf(form.prospect));
+  const dirty = !!form && !adding && held.key === key && JSON.stringify(draft) !== JSON.stringify(held.opened);
   const guard = useDiscardGuard({ open: !!form && !phone, dirty, busy: saving, onClose: close });
   const fields = (
     <>
+      {held.clash && held.asking && (
+        <div id={clashId} role="alert" data-ch-code="CH-14918">
+          <DraftOffer
+            title={`${held.clash.now.firstName} changed while you were editing`}
+            body={
+              <>
+                {clashLines(held.clash).map((l) => (
+                  <span key={l.label} style={{ display: 'block' }}>
+                    {l.label} is now {l.now}
+                  </span>
+                ))}
+              </>
+            }
+            useLabel="Keep mine"
+            freshLabel="Use theirs"
+            onUse={submit}
+            onFresh={() => setHeld((h) => (h.clash ? { ...h, draft: takeTheirs(h.draft, h.clash), asking: false } : h))}
+          />
+        </div>
+      )}
       <div className="ch-rec-form__grid">
         <div className="ch-rec-form__grp">
           <Field uid={uid} name="first" kind="name" label="First name" draft={draft} problems={problems} onChange={setDraft} autoComplete="off" />

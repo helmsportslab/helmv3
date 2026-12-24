@@ -479,7 +479,7 @@ describe('Shell · sidebar data', () => {
   });
 
   it("a coach's Team Hub badge counts overdue tasks that still have open work; a failed read hides it and is logged; a player's shell never reads it", async () => {
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { count: 3 } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { count: 3 } };
     expect((await loadClubhouseShell('t1', null, 'c1')).overdueTasks).toBe(3);
     expect((await loadClubhouseShell('t1', 'p1', null)).overdueTasks).toBeUndefined();
     const hub = CH_NAV_COACH.find((i) => i.id === 'hub')!;
@@ -488,7 +488,7 @@ describe('Shell · sidebar data', () => {
     expect(screen.getByRole('link', { name: /Team Hub/ }).querySelector('.ch-navitem__count')!.textContent).toMatch(/^3/);
     expect(badgeCount(hub, { messages: 0, announcements: 0, tasks: 0, travel: 0 }, { ...shell, overdueTasks: 0 })).toBeNull();
     logServer.mockClear();
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { error: { message: 'boom' } } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { error: { message: 'boom' } } };
     const failed = await loadClubhouseShell('t1', null, 'c1');
     expect(failed.overdueTasks).toBeNull();
     expect(logServer).toHaveBeenCalledWith('shell', 'overdueTasks', expect.anything(), 'tasks');
@@ -727,7 +727,7 @@ describe('Shell · navigation and accessibility', () => {
       expect(more.getAttribute('aria-expanded')).toBe('true');
       expect(hapticSpy).not.toHaveBeenCalled();
       await drag(head, sheet, 120);
-      expect(hapticSpy).toHaveBeenCalledWith('settle');
+      expect(hapticSpy).toHaveBeenCalledWith('press');
       // Closed; the sheet itself leaves with its exit animation.
       expect(more.getAttribute('aria-expanded')).toBe('false');
     });
@@ -768,7 +768,7 @@ describe('Shell · navigation and accessibility', () => {
         expect(onCloseSpy).not.toHaveBeenCalled();
         await drag(head, dialog, 100);
         expect(onCloseSpy).toHaveBeenCalledTimes(1);
-        expect(hapticSpy).toHaveBeenCalledWith('settle');
+        expect(hapticSpy).toHaveBeenCalledWith('press');
         await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
       } finally {
         window.matchMedia = real;
@@ -795,7 +795,7 @@ describe('Shell · navigation and accessibility', () => {
           head.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientY: 180 }));
           head.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientY: 180 }));
         });
-        expect(hapticSpy).toHaveBeenCalledWith('settle');
+        expect(hapticSpy).toHaveBeenCalledWith('press');
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
       } finally {
         window.matchMedia = real;

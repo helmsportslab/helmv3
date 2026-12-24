@@ -50,23 +50,24 @@ describe('Home loading: the cards stand where the loaded ones will', () => {
       const root = draw(who).querySelector('.is-phone')!;
       return Object.fromEntries(['plan', 'scoring', 'rounds', 'queue'].map((t) => [t, tall(root, t)]));
     };
-    expect(phone('coach')).toEqual({ plan: 201, scoring: 280, rounds: 276, queue: 100 });
+    expect(phone('coach')).toEqual({ plan: 205, scoring: 280, rounds: 258, queue: 120 });
     cleanup();
-    expect(phone('player')).toEqual({ plan: 162, scoring: 236, rounds: 320, queue: 100 });
+    expect(phone('player')).toEqual({ plan: 223, scoring: 236, rounds: 276, queue: 108 });
     cleanup();
     const wide = draw('coach').querySelector('.ch-h-board:not(.is-phone)')!;
-    expect({ scoring: tall(wide, 'scoring'), rounds: tall(wide, 'rounds') }).toEqual({ scoring: 248, rounds: 273 });
+    expect({ scoring: tall(wide, 'scoring'), rounds: tall(wide, 'rounds') }).toEqual({ scoring: 278, rounds: 255 });
     cleanup();
     const desk = draw('player').querySelector('.ch-h-board:not(.is-phone)')!;
-    expect({ plan: tall(desk, 'plan'), scoring: tall(desk, 'scoring'), rounds: tall(desk, 'rounds') }).toEqual({ plan: 162, scoring: 248, rounds: 255 });
+    expect({ plan: tall(desk, 'plan'), scoring: tall(desk, 'scoring'), rounds: tall(desk, 'rounds') }).toEqual({ plan: 205, scoring: 248, rounds: 255 });
   });
 
-  it('a wide screen’s head is the loaded one’s card for both, with one line of brief for the coach', () => {
+  it('a wide screen’s head is the loaded one’s card for both, with the brief held for the coach at the two lines it loads with', () => {
     const head = (who: 'coach' | 'player') => draw(who).querySelector('header.ch-h-head')!;
     const coach = head('coach');
     expect(coach.classList.contains('ch-h-head--card')).toBe(true);
     expect(coach.querySelectorAll(':scope > :not(.ch-h-head__actions)')).toHaveLength(3);
-    expect(coach.querySelectorAll('.ch-skel')).toHaveLength(5);
+    // Date, greeting, two brief lines (they wrap at 1440, WebKit, 2026-12-23) and the two actions.
+    expect(coach.querySelectorAll('.ch-skel')).toHaveLength(6);
     cleanup();
     expect(head('player').classList.contains('ch-h-head--card')).toBe(true);
   });

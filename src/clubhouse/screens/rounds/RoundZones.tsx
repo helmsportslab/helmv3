@@ -123,7 +123,9 @@ export function ScoreFlow({
   const ghostVals = ghost ? ghost.cum.slice(0, n) : [];
   const lo = Math.floor(Math.min(0, ...pts.map((p) => p.cum), ...ghostVals)) - 1;
   const hi = Math.ceil(Math.max(0, ...pts.map((p) => p.cum), ...ghostVals)) + 1;
-  const TOP = 44;
+  // A stretch that turned the round names itself above its band, on a row of its own under Out and In (EAR-C22).
+  const banded = !!turning && turning.to >= turning.from;
+  const TOP = banded ? 58 : 44;
   const H = 150;
   const stepBy = hi - lo > 8 ? 2 : 1;
   const ticks: number[] = [];
@@ -146,7 +148,7 @@ export function ScoreFlow({
   const lastN = pts[pts.length - 1]!.n;
   // The turning band covers its holes' columns; a run that wraps past the last hole is told in words only.
   const half = (X1 - X0) / Math.max(1, n - 1) / 2;
-  const band = turning && turning.to >= turning.from ? { x0: x(turning.from) - half, x1: x(turning.to) + half, loss: turning.sum > 0 } : null;
+  const band = turning && banded ? { x0: x(turning.from) - half, x1: x(turning.to) + half, loss: turning.sum > 0 } : null;
   const bandMid = band ? (band.x0 + band.x1) / 2 : 0;
   const bandAnchor = !band ? 'middle' : bandMid < X0 + 90 ? 'start' : bandMid > X1 - 90 ? 'end' : 'middle';
   const bandLx = !band ? 0 : bandAnchor === 'start' ? Math.max(X0 - 8, band.x0 + 4) : bandAnchor === 'end' ? Math.min(X1 + 10, band.x1 - 4) : bandMid;
@@ -246,7 +248,7 @@ export function ScoreFlow({
         <text className="ch-rzsvg__hint" x={X1 + 10} y={TOP + H + 22} textAnchor="end" fontSize={11} fill="var(--ch-stage-ink-soft)">Worse than par</text>
         {split != null && (
           <g>
-            <line x1={split} y1={28} x2={split} y2={colBase + 28} stroke="var(--ch-stage-rule)" strokeDasharray="4 5" />
+            <line x1={split} y1={banded ? TOP - 6 : 28} x2={split} y2={colBase + 28} stroke="var(--ch-stage-rule)" strokeDasharray="4 5" />
             <text x={(x(1) + x(9)) / 2} y={18} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--ch-stage-ink-soft)">
               Out {outScore ?? NO_DATA} · {formatToPar(outToPar)}
             </text>
@@ -270,7 +272,7 @@ export function ScoreFlow({
         <polyline className="ch-rzline" pathLength={1} points={line} fill="none" stroke="var(--ch-stage-line)" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" filter={`url(#${id}-glow)`} />
         {cur && (
           <g>
-            <line x1={x(cur.n)} y1={30} x2={x(cur.n)} y2={colBase + 20} stroke="var(--ch-stage-ink-soft)" strokeWidth={1.5} />
+            <line x1={x(cur.n)} y1={banded ? TOP - 6 : 30} x2={x(cur.n)} y2={colBase + 20} stroke="var(--ch-stage-ink-soft)" strokeWidth={1.5} />
           </g>
         )}
         <g className="ch-rzdots">

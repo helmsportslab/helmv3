@@ -2,7 +2,7 @@ import { averageArc, COMPARE_MIN_ROUNDS } from './course-history-shape';
 import { groupCourseRounds } from './course-key';
 import { recordMarks, sameTees, type ChMarkRound, type ChRecordMark } from './record-marks';
 import { countsInAverages, isScoreCountable } from './round-scope';
-import { baseline, baselineWords, type ChPlayHole } from './stats-extra';
+import { baseline, baselineWords, USUAL_MIN_ROUNDS, type ChPlayHole } from './stats-extra';
 
 /*
  * P-7: what a round's review says about it against the player's other rounds (the review's stage 3): the usual for the
@@ -25,6 +25,9 @@ export interface ChHistoryRoundRow {
   total_putts: number | null;
   /** The round's type; a practice round never sets or meets a record (DF-C-12). Absent in older fixtures, which then count. */
   round_type?: string | null;
+  /** Which round of a qualifier it was, and when it was started: they order rounds of one date (RND-C26). Absent in older fixtures. */
+  qualifier_round_number?: number | null;
+  created_at?: string | null;
 }
 
 /** The round under review, in the same terms. */
@@ -44,7 +47,7 @@ export interface ChReviewHistory {
     /** Average running score to par after each hole at this course, other 18-hole rounds with every hole, from three. */
     average: number[] | null;
     /** The lowest other 18-hole round here from the same tees with every hole. */
-    best: { cum: number[]; score: number; date: string } | null;
+    best: { cum: number[]; score: number; date: string; /** Played before this round. */ earlier: boolean } | null;
   };
   /** The read failed (GAP-S-27): the review says so once, instead of reading as a player with no history. */
   failed?: true;
@@ -64,8 +67,17 @@ const countable = (r: ChHistoryRoundRow) => isScoreCountable({ holes_played: r.h
  * "Season low" once named a practice round, and a scoring round's low was measured against practice rounds).
  */
 const scoring = (r: ChHistoryRoundRow) => countable(r) && countsInAverages({ round_type: r.round_type ?? null });
-const before = (a: { round_date: string; id: string }, b: { round_date: string; id: string }) =>
-  a.round_date.slice(0, 10) < b.round_date.slice(0, 10) || (a.round_date.slice(0, 10) === b.round_date.slice(0, 10) && a.id < b.id);
+type Placed = Pick<ChHistoryRoundRow, 'round_date' | 'id' | 'qualifier_round_number' | 'created_at'>;
+/** Whether `a` was played before `b`: by date, then round number, then start, then id (RND-C26: ids alone put round 2 before round 1). */
+const before = (a: Placed, b: Placed): boolean => {
+  const [da, db] = [a.round_date.slice(0, 10), b.round_date.slice(0, 10)];
+  if (da !== db) return da < db;
+  const [na, nb] = [a.qualifier_round_number, b.qualifier_round_number];
+  if (na != null && nb != null && na !== nb) return na < nb;
+  const [ta, tb] = [Date.parse(a.created_at ?? ''), Date.parse(b.created_at ?? '')];
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta < tb;
+  return a.id < b.id;
+};
 /** Every hole of an 18-hole round scored. */
 const complete = (holes: readonly ChPlayHole[] | undefined): holes is ChPlayHole[] => !!holes && holes.length === 18 && holes.every((h) => h.score != null);
 
@@ -109,17 +121,18 @@ export function toReviewHistory(input: {
       )
     : [];
 
-  // The usual: the last 20 countable 18-hole rounds with every hole, before this one.
-  const usualRounds = others
-    .filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && before(r, round) && complete(holes.get(r.id)))
-    .sort((a, b) => (before(a, b) ? 1 : -1))
-    .slice(0, USUAL_WINDOW);
+  // The usual: the last 20 countable 18-hole rounds with every hole, before this one. Practice is left out, as every average leaves
+  // it out; a player with too few scoring rounds for a usual gets one from all of them, and the words say so (RND-C26).
+  const earlier = others.filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && before(r, round) && complete(holes.get(r.id))).sort((a, b) => (before(a, b) ? 1 : -1));
+  const counting = earlier.filter(scoring).slice(0, USUAL_WINDOW);
+  const usualRounds = counting.length >= USUAL_MIN_ROUNDS ? counting : earlier.slice(0, USUAL_WINDOW);
   const words = baselineWords(
     baseline(
       usualRounds.map((r) => holes.get(r.id)!),
       // A posted round keeps no start hole (submit clears draft_data), so play order is hole order.
       usualRounds.map(() => null),
     ),
+    !usualRounds.every(scoring),
   );
   // A nine-hole round keeps only the big-numbers usual, worded per round ("usually 1.4 a round"), never halved (P-7 4.5.3).
   const usual = (round.holes_played ?? 18) === 18 ? words : { bounce: null, ppg: null, closing: null, big: words.big };
@@ -156,6 +169,7 @@ export function toReviewHistory(input: {
         })(),
         score: bestRow.total_score as number,
         date: bestRow.round_date.slice(0, 10),
+        earlier: before(bestRow, round),
       }
     : null;
 
@@ -165,12 +179,11 @@ export function toReviewHistory(input: {
 /** The ids whose holes the history needs: the usual's candidates (newest first) and the course's other rounds. */
 export function historyHoleIds(round: ChHistoryRound, list: readonly ChHistoryRoundRow[]): string[] {
   const others = list.filter((r) => r.id !== round.id);
-  const usual = others
-    .filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && before(r, round))
-    .sort((a, b) => (before(a, b) ? 1 : -1))
-    // A few spare in case some of the newest have a gap in their card.
-    .slice(0, USUAL_WINDOW + 10)
-    .map((r) => r.id);
+  const earlier = others.filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && before(r, round)).sort((a, b) => (before(a, b) ? 1 : -1));
+  // A few spare in case some of the newest have a gap in their card. The scoring rounds first; all of them only where those may be too few.
+  const spare = USUAL_WINDOW + 10;
+  const counting = earlier.filter(scoring).slice(0, spare);
+  const usual = [...counting, ...(counting.length < spare ? earlier.slice(0, spare) : [])].map((r) => r.id);
   const groups = groupCourseRounds([round, ...others]);
   const here: string[] = [];
   for (const g of groups.values()) if (g.rounds.some((r) => r.id === round.id)) for (const r of g.rounds) if (r.id !== round.id) here.push(r.id);

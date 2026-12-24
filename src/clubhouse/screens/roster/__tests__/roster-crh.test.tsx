@@ -32,7 +32,10 @@ describe('leaderPicks', () => {
   it('needs three counting rounds, and hides Needs a look with nobody noted', () => {
     expect(leaderPicks([player('a', { rounds: 2 })])).toEqual([]);
     expect(leaderPicks(FIVE).map((l) => l.kind)).toEqual(['low', 'heater']);
-    const noted = player('z', { attention: { tone: 'warning' } as ChRosterPlayer['attention'], sgPerRound: -1.2 });
+    // A quiet spell alone is no verdict on a player's golf (roster-02): only worse scoring takes the card.
+    const quiet = player('y', { attention: { tone: 'warning' } as ChRosterPlayer['attention'], sgPerRound: -2 });
+    expect(leaderPicks([...FIVE, quiet]).map((l) => l.kind)).toEqual(['low', 'heater']);
+    const noted = player('z', { attention: { tone: 'loss' } as ChRosterPlayer['attention'], sgPerRound: -1.2 });
     expect(leaderPicks([...FIVE, noted]).map((l) => l.kind)).toEqual(['low', 'heater', 'look']);
     expect(leaderPicks(FIVE, true)).toEqual([]);
   });

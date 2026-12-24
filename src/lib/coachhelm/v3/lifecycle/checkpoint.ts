@@ -91,7 +91,7 @@ export function familyForMetric(metric: string | null | undefined): ShotFamily |
   if (putt) return putt;
   const approach = /^approach_proximity_(50_125ft|125_175ft|175_plus_ft)$/.exec(metric);
   if (approach) return APPROACH_FAMILY[approach[1]!] ?? null;
-  if (metric === 'sg_ott') return 'tee_shot';
+  if (metric === 'sg_ott' || metric === 'driver_sg_per_shot') return 'tee_shot';
   if (metric === 'scrambling_pct_sand') return 'sand';
   return null;
 }

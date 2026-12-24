@@ -1,4 +1,5 @@
 import 'server-only';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { chLogServer } from '../lib/track-server';
@@ -20,6 +21,8 @@ import { classYearLabel, currentSeasonLabel, displayHandicap, fullName, loadTeam
 export interface ChTeammate {
   id: string;
   name: string;
+  /** As saved, for the list's order (lib/name-order.ts). */
+  lastName?: string | null;
   classYear: string | null;
   /** For ordering by class only: it is not drawn. */
   gradYear: number | null;
@@ -89,6 +92,7 @@ export async function loadPlayerRoster(input: { teamId: string; playerId: string
     .map((p) => ({
       id: p.id,
       name: fullName(p),
+      lastName: p.last_name,
       classYear: classYearLabel(p.graduation_year, now, tz),
       gradYear: p.graduation_year,
       handicap: displayHandicap(p),
@@ -117,4 +121,32 @@ export function coachesOf(rows: Staff[]): ChTeamCoach[] {
     .filter((r): r is Staff & { coach: NonNullable<Staff['coach']> } => !!r.coach?.full_name?.trim())
     .sort((a, b) => head(a) - head(b) || a.coach.full_name!.localeCompare(b.coach.full_name!))
     .map((r) => ({ id: r.coach.id, name: r.coach.full_name!.trim(), role: r.role === 'head_coach' ? 'Head coach' : r.coach.title?.trim() || 'Coach', userId: r.coach.user_id ?? null }));
+}
+
+/** Why a player has no active team: a request a coach hasn't answered, a coach marked them inactive, they were on a team and aren't now, or none of these. */
+export type ChNoTeamReason = 'waiting' | 'inactive' | 'removed' | 'never';
+
+/**
+ * roster-10: why this player has no active team, for the no-team page. Null when a read failed (logged): the page then says nothing
+ * it doesn't know. `playerId` is the session's own player, never the address's.
+ *
+ * The memberships are read on the service-role client because RLS shows a player only their active ones (as `resolveOwnStatsTeam`
+ * does), filtered to this player and to `status` alone. Taking a player off a roster deletes the row, so what is left of it is the
+ * approved request; a player who joined by code and was taken off has neither, and reads "never", whose next step is the same.
+ */
+export async function loadNoTeamReason(playerId: string): Promise<ChNoTeamReason | null> {
+  const supabase = await createClient();
+  const [members, requests] = await Promise.all([
+    createAdminClient().from('golf_team_members').select('status').eq('player_id', playerId),
+    supabase.from('golf_team_join_requests').select('status').eq('player_id', playerId),
+  ]);
+  if (members.error) chLogServer('roster', 'noTeamMemberships', members.error, 'teams');
+  if (requests.error) chLogServer('roster', 'noTeamRequests', requests.error, 'teams');
+  if (members.error || requests.error) return null;
+  const was = new Set((members.data ?? []).map((m) => m.status));
+  const asked = new Set((requests.data ?? []).map((r) => r.status));
+  if (asked.has('pending') || was.has('pending')) return 'waiting';
+  if (was.has('inactive')) return 'inactive';
+  if (was.has('removed') || asked.has('approved')) return 'removed';
+  return 'never';
 }

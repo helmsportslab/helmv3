@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeUpNext } from '../../../data/practice-home-shape';
 import { PP_PLAN_PART } from '../../../preview/fixtures-practice-plan';
@@ -22,7 +22,7 @@ describe('PRAC-7: the lead key is the step the plan is waiting for', () => {
   it('maps the state the way the plan page does', () => {
     expect(upNextKeys(up({ eventId: 'e1' }))).toEqual({ lead: 'build', open: false, edit: false });
     expect(upNextKeys(up({ state: 'Draft', editHref: '/p/1/edit' }))).toEqual({ lead: 'review', open: false, edit: true });
-    expect(upNextKeys(up({ state: 'Updated', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'publishEdits', open: true, edit: false });
+    expect(upNextKeys(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'publishEdits', open: true, edit: false });
     expect(upNextKeys(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'open', open: false, edit: true });
     expect(upNextKeys(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }), 'live')).toEqual({ lead: 'run', open: false, edit: true });
   });
@@ -31,9 +31,41 @@ describe('PRAC-7: the lead key is the step the plan is waiting for', () => {
     expect(keys()).toEqual(['Review and publish (filled)', 'Keep building']);
     expect(screen.getByRole('link', { name: 'Review and publish' }).getAttribute('href')).toBe('/golf/dashboard/practice/p1/edit?step=review');
   });
+  it('a draft with nothing in it leads with Add blocks, one the builder has a problem with leads with Finish the plan (PRAC-C33)', () => {
+    const draft = { state: 'Draft' as const, editHref: '/p/1/edit' };
+    expect(upNextKeys(up({ ...draft, blocks: 0, errors: 1 })).lead).toBe('blocks');
+    expect(upNextKeys(up({ ...draft, blocks: 3, errors: 2 })).lead).toBe('finish');
+    expect(upNextKeys(up({ ...draft, blocks: 3, errors: 0 })).lead).toBe('review');
+    const { unmount } = render(<PracticeHome data={home(up({ ...draft, blocks: 0, errors: 1, rows: [] }))} />);
+    expect(keys()).toEqual(['Add blocks (filled)']);
+    expect(screen.getByRole('link', { name: 'Add blocks' }).getAttribute('href')).toBe('/p/1/edit');
+    unmount();
+    render(<PracticeHome data={home(up({ ...draft, blocks: 3, errors: 2 }))} />);
+    expect(keys()).toEqual(['Finish the plan (filled)']);
+  });
+  it('time left open after the last block is said once, with the way to fill it (PRAC-C34)', () => {
+    const { unmount } = render(<PracticeHome data={home(up({ state: 'Draft', editHref: '/p/1/edit', blocks: 3, errors: 0, openMin: 80 }))} />);
+    expect(screen.getByRole('link', { name: /1 h 20 still open\. Add a block/ }).getAttribute('href')).toBe('/p/1/edit');
+    unmount();
+    render(<PracticeHome data={home(up({ state: 'Draft', editHref: '/p/1/edit', blocks: 3, errors: 0 }))} />);
+    expect(screen.queryByText(/still open/)).toBeNull();
+  });
   it('unpublished edits lead with Publish edits, and Open plan steps down', () => {
-    render(<PracticeHome data={home(up({ state: 'Updated', planHref: '/golf/dashboard/practice/p1', editHref: '/golf/dashboard/practice/p1/edit' }))} />);
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/golf/dashboard/practice/p1', editHref: '/golf/dashboard/practice/p1/edit' }))} />);
     expect(keys()).toEqual(['Publish edits (filled)', 'Open plan']);
+  });
+  it('unpublished edits: the state in the warning tone, what players have, and the edits’ length', () => {
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit', minutes: 60, draftMinutes: 90 }))} />);
+    const chip = screen.getByText('Edits not published');
+    expect(chip.className).toContain('ch-badge--warning');
+    expect(screen.getByText('Players have 1 h.')).toBeTruthy();
+    expect(screen.getByText('Your edits: 1 h 30.')).toBeTruthy();
+    expect(screen.queryByText('Updated')).toBeNull();
+  });
+  it('when the live version did not read, the card says that and not "no blocks"', () => {
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit', rows: [], liveUnread: true, draftMinutes: 90 }))} />);
+    expect(screen.getByText('The plan players have didn’t load. Open the plan to see it.')).toBeTruthy();
+    expect(screen.queryByText('This plan has no blocks yet.')).toBeNull();
   });
   it('a published plan with nothing pending keeps Open plan, and no plan gives Build plan', () => {
     const { unmount } = render(<PracticeHome data={home(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }))} />);
@@ -124,5 +156,41 @@ describe('PRAC-8: a coach row says who has seen it and who did their part', () =
   it('a player’s rows never carry it (R20)', () => {
     render(<PlanRows rows={[row]} label="Coming up" player />);
     expect(document.querySelector('[data-ch="row-follow"]')).toBeNull();
+  });
+});
+
+/** The page keeps a time together with no-break spaces (`wholeFacts`). */
+const plain = (el: HTMLElement) => el.textContent!.replace(/\s+/g, ' ');
+
+describe('PRAC-C3: a player sees a practice that has no plan yet', () => {
+  const waiting = { id: 'e1', title: 'Practice', day: 'Tuesday', date: 'Tue, Nov 17', time: '8:00 to 10:00 PM', place: 'Lakeside' };
+  it('leads with its time and place, and says how they will hear', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting, week: [], upcoming: [], past: [] }} />);
+    const card = plain(screen.getByRole('region', { name: 'Next practice' }));
+    expect(card).toContain('Practice');
+    expect(card).toContain('8:00 to 10:00 PM');
+    expect(card).toContain('Lakeside');
+    expect(card).toContain('No plan yet. You’ll get an alert when your coach posts it.');
+    expect(screen.queryByText('No practices coming up')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Open plan/ })).toBeNull();
+  });
+  it('a later plan under it says its own day, so it isn’t read as tonight’s', () => {
+    render(<PlayerPracticeHome data={{ next: { planHref: '/p/2', planId: 'p2', title: 'Wedges', when: '2:00 to 4:00 PM', context: 'Thursday', group: null, stops: [] }, waiting, week: [], upcoming: [], past: [] }} />);
+    expect(plain(screen.getByRole('region', { name: 'Next plan' }))).toContain('Thursday · 2:00 to 4:00 PM');
+  });
+  it('a row with no plan is not a link; a row with one is', () => {
+    const row = { id: 'e2', day: 'Thu, Nov 19', title: 'Thursday practice', time: '2:00 to 4:00 PM', place: 'Lakeside', line: 'No plan yet', state: 'No plan' as const, href: null };
+    render(<PlayerPracticeHome data={{ next: null, waiting, week: [], upcoming: [row, { ...row, id: 'p3', title: 'Lag day', line: '2:00 Warm-up', state: 'Published', href: '/p/3' }], past: [] }} />);
+    expect(screen.getByText('No plan yet').closest('a')).toBeNull();
+    expect(screen.getByText('Lag day').closest('a')?.getAttribute('href')).toBe('/p/3');
+  });
+});
+
+describe('called-off practices (PRAC-C10)', () => {
+  it('lists their plans under their own heading, said as cancelled', () => {
+    const off = { id: 'p7', day: 'Thu, Nov 19', title: 'Lag and wedges', time: '3:00 to 5:00 PM', line: '', state: 'Cancelled' as const, href: '/golf/dashboard/practice/plan/p7' };
+    render(<PracticeHome data={{ ...home(up({})), calledOff: [off] }} />);
+    expect(screen.getByRole('heading', { name: 'Cancelled' })).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Cancelled' })).getByRole('link', { name: /Lag and wedges/ }).getAttribute('href')).toBe(off.href);
   });
 });

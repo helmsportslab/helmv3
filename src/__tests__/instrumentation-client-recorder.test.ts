@@ -29,6 +29,7 @@ vi.mock('@sentry/nextjs', () => {
     thirdPartyErrorFilterIntegration: part('ThirdPartyErrorsFilter'),
     feedbackIntegration: part('Feedback'),
     captureRouterTransitionStart: vi.fn(),
+    getClient: () => undefined,
   };
 });
 vi.mock('@supabase/supabase-js/tracing', () => ({}));

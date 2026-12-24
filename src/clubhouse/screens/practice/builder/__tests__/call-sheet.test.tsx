@@ -340,7 +340,7 @@ describe('Add a block on the phone', () => {
     const kinds = [
       ['Team drill', 'Everyone on one drill'],
       ['Stations', 'Groups rotate through stations'],
-      ['On the course', 'Holes, format and pairings'],
+      ['On the course', 'Holes and format'],
       ['Break', 'Water, travel or rest'],
       ['Your own', 'Anything else, with your own lines'],
     ];
@@ -387,7 +387,7 @@ describe('Add a block on desktop', () => {
     expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
       'Team drillEveryone on one drill',
       'StationsGroups rotate through stations',
-      'On the courseHoles, format and pairings',
+      'On the courseHoles and format',
       'BreakWater, travel or rest',
       'Your ownAnything else, with your own lines',
     ]);
@@ -502,7 +502,7 @@ describe('reorder by drag', () => {
     expect(row('r0').hasAttribute('data-lifted')).toBe(false);
     act(() => void vi.advanceTimersByTime(2));
     expect(row('r0').hasAttribute('data-lifted')).toBe(true);
-    expect(haptic).toHaveBeenCalledWith('lift');
+    expect(haptic).toHaveBeenCalledWith('commit');
     // The finger moves 230px down: the lifted row's centre is at 280, past the centres of rows 1 and 2 (150, 250), so it would land third.
     moveTo(280);
     expect(row('r0').style.translate).toMatch(/^0(px)? 230px$/);
@@ -511,9 +511,9 @@ describe('reorder by drag', () => {
     expect(row('r2').style.getPropertyValue('--ch-prb-shift')).toBe('-100px');
     expect(row('r3').style.getPropertyValue('--ch-prb-shift')).toBe('0px');
     up(280);
-    // The slot crossed and the drop each snap; a drop is not a shot logged, so it never plays `commit`.
+    // The slot crossed and the drop each snap; the medium `commit` is the pick-up's alone (RD-011's haptics map).
     expect(haptic.mock.calls.filter(([kind]) => kind === 'snap')).toHaveLength(2);
-    expect(haptic).not.toHaveBeenCalledWith('commit');
+    expect(haptic.mock.calls.filter(([kind]) => kind === 'commit')).toHaveLength(1);
     expect(p.onMove).toHaveBeenCalledTimes(1);
     expect(p.onMove).toHaveBeenCalledWith('r0', 2);
     expect(row('r0').hasAttribute('data-lifted')).toBe(false);
@@ -532,7 +532,7 @@ describe('reorder by drag', () => {
     expect(p.onMove).toHaveBeenCalledWith('r3', 1);
   });
 
-  it('a row put back where it started asks for nothing, though it commits', () => {
+  it('a row put back where it started asks for nothing, though it was picked up', () => {
     const { p } = show();
     down(main('r1'), 150);
     act(() => void vi.advanceTimersByTime(400));
@@ -540,7 +540,7 @@ describe('reorder by drag', () => {
     up(160);
     expect(p.onMove).not.toHaveBeenCalled();
     expect(haptic).toHaveBeenCalledWith('snap');
-    expect(haptic).not.toHaveBeenCalledWith('commit');
+    expect(haptic.mock.calls.filter(([kind]) => kind === 'commit')).toHaveLength(1);
   });
 
   it('a finger that moves before 400 ms is a scroll: the row never lifts', () => {
@@ -595,7 +595,7 @@ describe('reorder by drag', () => {
     expect(row('r0').hasAttribute('data-lifted')).toBe(false);
     moveTo(60);
     expect(row('r0').hasAttribute('data-lifted')).toBe(true);
-    expect(haptic).toHaveBeenCalledWith('lift');
+    expect(haptic).toHaveBeenCalledWith('commit');
     moveTo(160);
     up(160);
     expect(p.onMove).toHaveBeenCalledWith('r0', 1);

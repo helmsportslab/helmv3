@@ -153,8 +153,6 @@ export const DATA_DICTIONARY = {
   golf_qualifier_entries: {
     qualifier_id: ID,
     round_id: ID,
-    position: c('count', 'Finishing place in the qualifier, 1 first.', { sign: 'Lower is better.', null_when: 'not scored yet' }),
-    is_tied: c('flag', 'Whether the place is shared.'),
     rounds_completed: c('count', 'Qualifier rounds the player has finished.'),
     score: c('strokes', 'A score for the entry. How it differs from total_score is not documented in the code read.'),
     total_score: c('strokes', 'Total strokes over the qualifier’s rounds.', { sign: 'Lower is better.' }),
@@ -188,7 +186,7 @@ export const DATA_DICTIONARY = {
     status: c('code', 'The player’s reply to the event.', { values: 'pending, accepted, declined, tentative, attending, not_attending, maybe, excused, unexcused' }),
     attendance_status: c('code', 'What happened on the day.', { values: 'present, late, no_show', null_when: 'not marked' }),
     checked_in: c('flag', 'Whether the player checked in.'),
-    checked_in_at: c('time', 'When they checked in.', { null_when: 'no check-in' }),
+    checked_in_at: c('time', 'When they checked in. On an older absent row it is when the absence was marked, not an arrival.', { null_when: 'no check-in' }),
     rsvp_at: c('time', 'When they replied.', { null_when: 'no reply' }),
   },
   golf_team_seasons: {

@@ -47,7 +47,7 @@ describe('where a reversal starts', () => {
     expect(exit.transform[0]).toBe('translateY(-14px)');
     expect(exit.transform[1]).toBe('translateY(-140px)');
     // A tapped close leaves over the release beat on ease-out (things leaving).
-    expect(exit.transition).toEqual({ duration: 0.28, ease: [0.22, 1, 0.36, 1] });
+    expect(exit.transition).toEqual({ duration: 0.3, ease: [0.29, 0.51, 0.03, 1] });
   });
 
   it('already out of sight and not thrown, it goes nowhere at once: no animation at rest', () => {

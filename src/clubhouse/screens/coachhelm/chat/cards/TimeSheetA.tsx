@@ -7,6 +7,7 @@ import { DateField } from '../../../../ui/DateField';
 import { FormSheet } from '../../../../ui/FormSheet';
 import { TimeField } from '../../../../ui/TimeField';
 import { useDayWeek } from '../parts/DraftVisual';
+import { useChClock } from '../../../../lib/use-clock';
 import { clashOf, clockWords, hmOf, keepLength, lengthWords, minutesOf, rangeWords, type DaySlot } from './time-sheet';
 
 /**
@@ -39,6 +40,7 @@ export function TimeSheetA({ open, onClose, initial, name, busy, error, onDone }
   const [vals, setVals] = useState<TimeSheetValues>(initial);
   const [touched, setTouched] = useState<'start' | 'end' | null>(null);
   const [keptClash, setKeptClash] = useState<string | null>(null);
+  const clock = useChClock();
   const week = useDayWeek(vals.date);
   const zone = week?.timeZone ?? 'UTC';
   // The read returns the day's events for the card's own date; another date has not been read, so nothing is said about it.
@@ -73,7 +75,7 @@ export function TimeSheetA({ open, onClose, initial, name, busy, error, onDone }
   return (
     <FormSheet open={open} onClose={onClose} title="Change the time" actionLabel="Done" onAction={() => changed && valid && onDone(patch)} actionDisabled={!changed || !valid} busy={busy} dirty={changed}>
       <div className="ch-aka-ts">
-        <div className="ch-aka-strip" role="img" aria-label={`${name} on the day, ${rangeWords(s, e)}${clash ? `, running into ${clash.slot.title}` : ''}`}>
+        <div className="ch-aka-strip" role="img" aria-label={`${name} on the day, ${rangeWords(s, e, clock)}${clash ? `, running into ${clash.slot.title}` : ''}`}>
           <div className="trk">
             {(slots ?? []).filter((x) => x.to > lo && x.from < hi).map((x) => (
               <i key={x.title + x.from} className="is-busy" style={{ left: pct(x.from), width: wide(x.from, x.to) }}>
@@ -85,7 +87,7 @@ export function TimeSheetA({ open, onClose, initial, name, busy, error, onDone }
           <div className="hrs ch-num" aria-hidden="true">
             {Array.from({ length: (hi - lo) / 120 + 1 }, (_, i) => lo + i * 120).map((m) => (
               <span key={m} style={{ left: pct(m) }} data-edge={m === lo ? 'first' : m === hi ? 'last' : undefined}>
-                {clockWords(m).replace(':00', '')}
+                {clockWords(m, clock).replace(':00', '')}
               </span>
             ))}
           </div>
@@ -117,29 +119,29 @@ export function TimeSheetA({ open, onClose, initial, name, busy, error, onDone }
         {clash && !kept && (
           <div className="ch-aka-ts__note is-warn" role="status">
             <p>
-              <b>{s >= clash.slot.from ? `Starts while ${clash.slot.title} is on` : `Runs into ${clash.slot.title} at ${clockWords(clash.slot.from)}`}.</b>{' '}
-              {`${name} would ${s >= clash.slot.from ? 'run' : 'end'}${s >= clash.slot.from ? ` ${rangeWords(s, e)}` : ` at ${clockWords(e)}`}, so players are booked twice for ${clash.overlap} minutes.`}
+              <b>{s >= clash.slot.from ? `Starts while ${clash.slot.title} is on` : `Runs into ${clash.slot.title} at ${clockWords(clash.slot.from, clock)}`}.</b>{' '}
+              {`${name} would ${s >= clash.slot.from ? 'run' : 'end'}${s >= clash.slot.from ? ` ${rangeWords(s, e, clock)}` : ` at ${clockWords(e, clock)}`}, so players are booked twice for ${clash.overlap} minutes.`}
             </p>
             <div className="keys">
               {s < clash.slot.from && (
                 <Button data-ctl="CTL-P013-323" variant="secondary" size="sm" onClick={() => endAt(hmOf(clash.slot.from))}>
-                  {`End at ${clockWords(clash.slot.from)}`}
+                  {`End at ${clockWords(clash.slot.from, clock)}`}
                 </Button>
               )}
               <Button data-ctl="CTL-P013-324" variant="ghost" size="sm" onClick={() => setKeptClash(clashKey)}>
-                {`Keep ${rangeWords(s, e)}`}
+                {`Keep ${rangeWords(s, e, clock)}`}
               </Button>
             </div>
           </div>
         )}
         {valid && !clash && slots && (
           <p className="ch-aka-ts__note is-ok" role="status">
-            {nextAfter ? `Fits. Ends before ${nextAfter.title} at ${clockWords(nextAfter.from)}.` : 'Fits. Nothing else is on that day then.'}
+            {nextAfter ? `Fits. Ends before ${nextAfter.title} at ${clockWords(nextAfter.from, clock)}.` : 'Fits. Nothing else is on that day then.'}
           </p>
         )}
         {kept && (
           <p className="ch-aka-ts__note" role="status">
-            {`Kept ${rangeWords(s, e)}, running into ${clash?.slot.title}.`}
+            {`Kept ${rangeWords(s, e, clock)}, running into ${clash?.slot.title}.`}
           </p>
         )}
         {valid && !slots && (

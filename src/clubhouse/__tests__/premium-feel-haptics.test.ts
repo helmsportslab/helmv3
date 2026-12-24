@@ -12,7 +12,7 @@ import { code, ROOT } from './_scan';
 const src = (f: string) => code(join(ROOT, f));
 
 describe('premium feel: outcome haptics without a double buzz', () => {
-  it.each(['screens/coachhelm/Proposals.tsx', 'screens/recruiting/ProspectForm.tsx', 'screens/practice/MakeupCard.tsx', 'screens/practice/ScheduledPublish.tsx'])(
+  it.each(['screens/coachhelm/Proposals.tsx', 'screens/recruiting/ProspectForm.tsx', 'screens/practice/ScheduledPublish.tsx'])(
     '%s: its committing key has no feel="press", its write plays the outcome',
     (f) => {
       expect(src(f)).not.toMatch(/feel="press"/);
@@ -21,9 +21,7 @@ describe('premium feel: outcome haptics without a double buzz', () => {
 
   it.each([
     ['screens/practice/PlanAlerts.tsx', 'success'],
-    ['screens/practice/MakeupCard.tsx', 'success'],
     ['screens/practice/ScheduledPublish.tsx', 'success'],
-    ['screens/practice/PlanFollowUp.tsx', 'success'],
     ['screens/practice/LibraryPages.tsx', 'success'],
     ['screens/practice/LibraryPages.tsx', 'warning'],
     ['screens/practice/CoachPlanBar.tsx', 'success'],
@@ -36,7 +34,7 @@ describe('premium feel: outcome haptics without a double buzz', () => {
   });
 
   it('a landed write plays its outcome only after the result is read (never before the server answers)', () => {
-    for (const f of ['screens/practice/PlanAlerts.tsx', 'screens/practice/MakeupCard.tsx', 'screens/practice/ScheduledPublish.tsx', 'screens/practice/PlanFollowUp.tsx', 'screens/practice/CoachPlanBar.tsx']) {
+    for (const f of ['screens/practice/PlanAlerts.tsx', 'screens/practice/ScheduledPublish.tsx', 'screens/practice/CoachPlanBar.tsx']) {
       const s = src(f);
       const firstOutcome = s.search(/haptic\('(?:success|warning)'\)/);
       const firstCheck = s.search(/if \(!r(?:es\?)?\.success\)/);

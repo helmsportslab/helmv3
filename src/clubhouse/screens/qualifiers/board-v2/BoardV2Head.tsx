@@ -8,9 +8,9 @@ import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
 import { formatToPar } from '../../../lib/format';
 import { SerifText } from '../../../ui/SerifText';
-import { plural, shortRange, type ChQStatus } from '../model';
+import { closedNote, isMade, plural, roundsDue, shortRange, type ChQStatus } from '../model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
-import { wonBy } from './derive';
+import { namesOf, wonBy } from './derive';
 import { useRingTween } from './motion';
 import '../../../styles/qualifier-board-v2.css';
 
@@ -49,16 +49,19 @@ export function BoardV2Head({
 }) {
   const [confirm, setConfirm] = useState(false);
   const coach = data.role === 'coach';
+  const closed = closedNote(coach, data.selectionState);
   const b = data.board;
   const done = status === 'completed';
   const pill = pillOf(status, offline, ended);
   const topScore = Math.max(0, data.squad - data.picks);
-  const due = data.entrants * data.numRounds;
+  const due = roundsDue(b, data.entrants, data.numRounds);
   const submitted = b?.submitted ?? 0;
   const share = due > 0 ? Math.min(1, submitted / due) : 0;
-  const winner = done && b ? b.rows[0] : null;
+  // Level in first place is shared: every player in position 1 is named, not the one the list happens to start with.
+  const winners = done && b ? b.rows.filter((r) => r.position === 1 && r.played > 0) : [];
+  const winner = winners[0] ?? null;
   const margin = b ? wonBy(b) : null;
-  const made = done && b ? b.rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick') : [];
+  const made = done && b ? [...b.rows, ...b.unscored].filter(data.selectionState === 'selected' ? isMade : (r) => r.state === 'qualified') : [];
   const entriesOk = !data.entriesError;
   // The progress ring (design option 5): r 13 on a 32 viewBox drawn at 26 pt, stroke 4.
   const C = 2 * Math.PI * 13;
@@ -87,6 +90,7 @@ export function BoardV2Head({
       <h1>
         <SerifText text={data.name} />
       </h1>
+      {data.description && <p className="ch-qv2-about">{data.description}</p>}
 
       {done && winner && (
         <div className="ch-qv2-winner" data-ch-code="CH-09910">
@@ -94,9 +98,9 @@ export function BoardV2Head({
             <Icon icon={Medal} size={22} />
           </span>
           <span className="ch-qv2-winner__t">
-            <small>Winner</small>
-            <b>{winner.name}</b>
-            <span className="ch-num">{[formatToPar(winner.toPar), winner.total, margin ? `by ${plural(margin.shots, 'shot')}` : null].filter((x) => x != null).join(' · ')}</span>
+            <small>{winners.length > 1 ? 'Level in first place' : 'Winner'}</small>
+            <b>{winners.length > 1 ? namesOf(winners) : winner.name}</b>
+            <span className="ch-num">{[formatToPar(winner.toPar), winner.total, margin && winners.length === 1 ? `by ${plural(margin.shots, 'shot')}` : null].filter((x) => x != null).join(' · ')}</span>
           </span>
         </div>
       )}
@@ -112,8 +116,8 @@ export function BoardV2Head({
             ))}
           </span>
           <b className="ch-num">
-            {made.length} of {data.entrants}
-            {data.selectionState === 'selected' ? '' : ' players'}
+            {/* Counted against the places there are to win, never the whole field. */}
+            {made.length} of {data.selectionState === 'selected' ? data.squad : plural(topScore, 'place')}
           </b>
         </div>
       )}
@@ -150,7 +154,7 @@ export function BoardV2Head({
         <div className="ch-qv2-lock" data-ch-code="CH-09901">
           <Icon icon={Lock} size={17} />
           <p>
-            <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b> {coach ? 'Players can’t submit until you reopen it.' : 'These are the final standings.'}
+            <b>{closed.lead}</b> {closed.text}
           </p>
           {coach && (
             <button type="button" className="ch-qv2-reopen" data-ctl="CTL-P009-075" onClick={() => setConfirm(true)}>

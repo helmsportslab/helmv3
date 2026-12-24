@@ -22,9 +22,9 @@ import { resetFirstViews } from '../../../../lib/motion-glide';
 
 describe('the first view', () => {
   it('keeps the numbers the package names for the counts and the workspace', () => {
-    expect(CH_HUB_SLIPS).toMatchObject({ tileStartMs: 150, tileStepMs: 35, countStartMs: 120, stepStartMs: 120, stepGapMs: 40, stepMaxSteps: 8, stepRisePx: 10 });
-    expect(CH_DUR_MS.reveal).toBe(520);
-    expect(CH_POP_BACK_MS).toBe(312);
+    expect(CH_HUB_SLIPS).toMatchObject({ tileStartMs: 0, tileStepMs: 30, countStartMs: 0, stepStartMs: 120, stepGapMs: 40, stepMaxSteps: 8, stepRisePx: 10 });
+    expect(CH_DUR_MS.reveal).toBe(525);
+    expect(CH_POP_BACK_MS).toBe(300);
     expect(CH_FADE_MS).toBe(180);
   });
 
@@ -98,22 +98,22 @@ afterEach(() => {
 });
 
 describe('the workspace opening', () => {
-  it('grows from the tile over 520 ms on the iOS curve: a clip-path from the tile’s box, with the scrim fading over 260 ms', async () => {
+  it('grows from the tile over 525 ms on the one curve: a clip-path from the tile’s box, with the scrim fading over 300 ms', async () => {
     mediaQueries(false);
     stubAnimations();
     show();
     await openWorkspace(userEvent.setup(), 'Tasks');
     const grow = panelCalls()[0]!;
-    expect(grow.options.duration).toBe(520);
-    expect(grow.options.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(grow.options.duration).toBe(525);
+    expect(grow.options.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     expect(String(grow.keyframes[0]!.clipPath)).toMatch(/^inset\(/);
     expect(grow.keyframes[0]!.opacity).toBe(0);
     // The face fades in over the first 180 ms.
-    expect(grow.keyframes[1]).toMatchObject({ opacity: 1, offset: 180 / 520 });
+    expect(grow.keyframes[1]).toMatchObject({ opacity: 1, offset: 180 / 525 });
     expect(scrimCalls()[0]!.options.duration).toBe(CH_DUR_MS.base);
   });
 
-  it('the title and rows rise 10 px from +120 ms, 40 ms apart, 260 ms each, at most eight', async () => {
+  it('the title and rows rise 10 px from +120 ms, 40 ms apart, 300 ms each, at most eight', async () => {
     mediaQueries(false);
     stubAnimations();
     show();
@@ -122,7 +122,7 @@ describe('the workspace opening', () => {
     expect(rises.length).toBeGreaterThan(0);
     expect(rises.length).toBeLessThanOrEqual(8);
     expect(rises.map((c) => c.options.delay)).toEqual(rises.map((_, i) => 120 + i * 40));
-    for (const r of rises) expect(r.options.duration).toBe(260);
+    for (const r of rises) expect(r.options.duration).toBe(300);
   });
 
   it('Reduce Motion: one 180 ms crossfade, no growing, no rising', async () => {
@@ -148,24 +148,24 @@ describe('the workspace opening', () => {
 });
 
 describe('the workspace going back', () => {
-  it('shrinks to the tile over 312 ms, its face fading from the halfway mark, and settles when done', async () => {
+  it('shrinks to the tile over 300 ms, its face fading from the halfway mark, and settles when done', async () => {
     mediaQueries(false);
     stubAnimations();
     const user = userEvent.setup();
     show();
     await openWorkspace(user, 'Tasks');
     // The grow has run its course (the stub's animations never finish by themselves).
-    const growing = calls.find((c) => c.options.duration === 520)!;
+    const growing = calls.find((c) => c.options.duration === 525)!;
     expect(growing).toBeTruthy();
     calls.length = 0;
     await closeWorkspace(user);
-    const back = panelCalls().find((c) => c.options.duration === 312);
+    const back = panelCalls().find((c) => c.options.duration === 300);
     // Back while it is still opening reverses that animation instead of starting a second one.
     if (back) {
       expect(back.options.fill).toBe('forwards');
       expect(back.keyframes[1]).toMatchObject({ offset: 0.5 });
     }
-    expect(scrimCalls().every((c) => c.options.duration === 312)).toBe(true);
+    expect(scrimCalls().every((c) => c.options.duration === 300)).toBe(true);
   });
 
   it('Reduce Motion goes back by one 180 ms fade, and settles', async () => {

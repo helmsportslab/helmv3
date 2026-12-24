@@ -42,6 +42,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createTournamentFromCalendar, setTournamentCancelled, untrackTournament, updateTournamentRound } from '../tournaments-calendar';
 
 const TEAM = '00000000-0000-4000-8000-0000000000aa';
@@ -312,5 +313,22 @@ describe('createTournamentFromCalendar: the lineup lock time (F-05)', () => {
     const res = await createTournamentFromCalendar(input({ lockMinutes: 120 }));
     expect(res).toMatchObject({ success: true, data: { lockFailed: true } });
     expect((res as { data: { tiebreakFailed?: true } }).data.tiebreakFailed).toBeUndefined();
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('the words are checked (messages-06)', () => {
+  it('a tournament’s name, a round’s notes and a cancel’s reason are refused by their own code', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createTournamentFromCalendar(input({ name: BLOCKED }))).toEqual(said);
+    expect(await updateTournamentRound(R1, { description: BLOCKED }, 1)).toEqual(said);
+    expect(await setTournamentCancelled(TID, null, true, BLOCKED, 1)).toEqual(said);
+    expect(m.rpcCalls).toEqual([]);
   });
 });

@@ -22,6 +22,7 @@ import { flyDraftHome } from '../ask-flight';
 import { isOutOfDate, isUnclear } from '../cards/truth';
 import { DateTile, GoalDraft, LineupDraft, NoteDraft, TaskDraft, TripDraft, draftDate, LockPreview, QualDraft, WeekDraft } from './DraftVisual';
 import { failedWords } from './failed-words';
+import { useChClockText } from '../../../../lib/use-clock';
 import { HoldRing } from './HoldRing';
 
 const KIND: Record<string, { icon: LucideIcon; verb: (n: number) => string; busy: string; chip: string }> = {
@@ -435,6 +436,7 @@ function useSecondsLeft(until: string | null, running: boolean): number {
  * where it was. A stored receipt past its window draws the outcome with no ring.
  */
 export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, look, onRetry, onAskAgain, doing = 'Saving…', holdLine, onOpen, undoSignal = 0, quiet = false }: { /** Look A: the card's own word for doing it ("Cancelling…"), which the countdown counts down to. */ doing?: string; /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; /** The coach is at the bar that approved this card with others: this row does not bring itself into view. */ quiet?: boolean; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; /** Where the thing would be, for a card nobody can say went through. */ look?: string; /** Sends the same request again. Offered only when the receipt says that is safe. */ onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Where the write stands, with the final receipt once there is one (this row may have asked for it itself). */ onPhase?: (phase: ReceiptPhase, receipt?: ActionReceipt) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
+  const clockText = useChClockText();
   const held = receipt.status === 'held' && receipt.held_until ? receipt.held_until : null;
   const [phase, setPhase] = useState<Phase>(held ? { kind: 'held' } : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt });
   // The hold this row began with, kept after the server's final receipt replaces the held one (the ring's clock must not restart).
@@ -575,7 +577,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     if (phase.kind === 'held' || phase.kind === 'undoing') {
       const frozen = phase.kind === 'undoing' || closed;
       const when = plural(secs, 'second');
-      const at = scheduled && held ? scheduledWords(held) : null;
+      const at = scheduled && held ? clockText(scheduledWords(held) ?? '') || null : null;
       // Look A's row says what is about to happen, in the card's own word: "Cancelling in 5 seconds", then "Cancelling…". Once the ring
       // has ended the server is at work, so nothing is said about what has or has not happened yet.
       const counting = !scheduled && !late && !undoFailed;

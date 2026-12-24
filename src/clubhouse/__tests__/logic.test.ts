@@ -115,7 +115,7 @@ describe('roster attention', () => {
   // Coach audit 13 Nov 2026 (§8 #6): Home flags a quiet player whether or not the team is posting, and Roster now agrees.
   it('flags a quiet player, as Home does', () => {
     const s = summarizePlayer([round('a', '2026-10-01', 74), round('b', '2026-09-28', 75)]);
-    expect(attentionFor(s, now)).toEqual({ tone: 'warning', text: 'No rounds in 13 days' });
+    expect(attentionFor(s, now)).toEqual({ tone: 'warning', text: 'No scoring round in 13 days' });
   });
   it('flags scoring that is clearly worse: past two standard errors of the change (CH-05)', () => {
     const s = summarizePlayer(['80', '79', '79', '73', '72', '72'].map((x, i) => round(`r${i}`, `2026-10-1${3 - Math.min(i, 3)}`, Number(x))));
@@ -331,7 +331,7 @@ describe('home model', () => {
     ];
     const comp = { title: 'Qualifier · Pinehurst No. 2', when: 'Thursday' };
     expect(H.homeSubline(rows, { roundsError: false, nextCompetition: comp })).toBe(
-      'Jonah is slipping and Eli hasn’t posted a round in 9 days. Qualifier\u00a0· Pinehurst No. 2 is Thursday. The others with enough rounds are on track.',
+      'Jonah is slipping and Eli hasn’t posted a scoring round in 9 days. Qualifier\u00a0· Pinehurst No. 2 is Thursday. The others with enough rounds are on track.',
     );
     expect(H.homeSubline(rows, { roundsError: true, nextCompetition: comp })).toBeNull();
     expect(H.homeSubline([rows[0]!], { roundsError: false, nextCompetition: null })).toBe('The team is on track.');
@@ -339,11 +339,12 @@ describe('home model', () => {
     expect(H.homeSubline([rows[3]!], { roundsError: false, nextCompetition: null })).toBeNull();
     const many = rows.map((r) => ({ ...r, status: 'slipping' as const }));
     // W5: three or more are ranked and capped, never a roll call: the two who need it most, then a count of the rest.
-    expect(H.homeSubline(many, { roundsError: false, nextCompetition: null })).toBe('Eli is slipping and hasn’t posted a round in 9 days and Jonah is slipping. 2 more are slipping.');
+    expect(H.homeSubline(many, { roundsError: false, nextCompetition: null })).toBe('Eli is slipping and hasn’t posted a scoring round in 9 days and Jonah is slipping. 2 more are slipping.');
     const quiet = ['Cole Bennett', 'Mason Diaz', 'Owen Park', 'Ethan Cho'].map((name, i) => ({ name, status: 'steady' as const, quietDays: 15 + i * 5 }));
-    expect(H.homeSubline([...quiet, rows[0]!], { roundsError: false, nextCompetition: null })).toBe('4 players haven’t posted a round in 15+ days, Ethan the longest at 30. The rest of the team is on track.');
+    expect(H.homeSubline([...quiet, rows[0]!], { roundsError: false, nextCompetition: null })).toBe('4 players haven’t posted a scoring round in 15+ days, Ethan the longest at 30. The rest of the team is on track.');
+    // roster-02: when most of the team is quiet the team line says it once; a slipping player still gets their own words.
     const mixed = [{ ...quiet[0]!, status: 'slipping' as const }, ...quiet.slice(1)];
-    expect(H.homeSubline(mixed, { roundsError: false, nextCompetition: null })).toBe('Cole is slipping and hasn’t posted a round in 15 days and Ethan hasn’t posted a round in 30 days. 2 others haven’t posted a round in 20+ days.');
+    expect(H.homeSubline(mixed, { roundsError: false, nextCompetition: null })).toBe('4 players haven’t posted a scoring round in 15+ days, Ethan the longest at 30. Cole is slipping.');
   });
   it('never calls the team on track while an active player has no 18-hole round this season (A2)', () => {
     const on: H.ChSublineRow = { name: 'Theo Marchetti', status: 'improving', quietDays: 2 };
@@ -365,7 +366,7 @@ describe('home model', () => {
     // Only out players: nothing to say, rather than calling no one on track.
     expect(H.homeSubline(rows.slice(1), { roundsError: false, nextCompetition: null })).toBeNull();
     // Available is the same as absent.
-    expect(H.homeSubline([{ ...rows[2]!, availability: 'available' }], { roundsError: false, nextCompetition: null })).toBe('Eli hasn’t posted a round in 9 days.');
+    expect(H.homeSubline([{ ...rows[2]!, availability: 'available' }], { roundsError: false, nextCompetition: null })).toBe('Eli hasn’t posted a scoring round in 9 days.');
   });
 });
 
@@ -448,14 +449,6 @@ describe('settings model', () => {
     expect(SM.remindersValid({ enabled: false, earlyHours: 1, lateMinutes: 600 })).toBe(true);
     expect(SM.hoursLabel(48)).toBe('2 days before');
     expect(SM.minutesLabel(90)).toBe('1 h 30 min before');
-  });
-  it('re-ranks priorities as a 1..5 permutation', () => {
-    const p = { priorityBallStriking: 1, priorityShortGame: 3, priorityPutting: 2, priorityCourseManagement: 4, priorityMentalGame: 5 };
-    const order = SM.priorityOrder(p);
-    expect(order).toEqual(['priorityBallStriking', 'priorityPutting', 'priorityShortGame', 'priorityCourseManagement', 'priorityMentalGame']);
-    const moved = SM.moveOrder(order, 'priorityShortGame', -1);
-    expect(SM.orderToPriorities(moved)).toEqual({ priorityBallStriking: 1, priorityShortGame: 2, priorityPutting: 3, priorityCourseManagement: 4, priorityMentalGame: 5 });
-    expect(SM.moveOrder(order, 'priorityBallStriking', -1)).toBe(order);
   });
   it('fills CoachHelm update defaults per channel', () => {
     expect(SM.channelsFor({}, 'new_insight')).toEqual({ push: false, email: false, in_app: true });

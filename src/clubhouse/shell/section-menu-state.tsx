@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { CH_SWIPE } from '../lib/motion';
 import { haptic } from '../lib/haptics';
@@ -8,6 +8,7 @@ import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import type { ChShellData } from '../data/shell';
 import { getSectionMenuExtra } from '../data/section-menu';
 import { chReport } from '../lib/track';
+import { useChClock } from '../lib/use-clock';
 import { holdLastGood, menuItems, menuRows, menuTiles, menuUpNext, menuWaiting, type MenuExtra, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { phoneSectionsFor, type ChNavItem, type ChRole } from './nav';
 
@@ -38,12 +39,36 @@ export interface ChSectionMenu {
   /** Start the menu's reads now if its copy is stale (the button's press-down, a beat before the open). */
   warm: () => void;
   model: ChSectionMenuModel | null;
+  /** A page's own way back, drawn as the menu's first row (useSectionMenuBack); null on every page that registers none. */
+  back: ChMenuBack | null;
+  setBack: Dispatch<SetStateAction<ChMenuBack | null>>;
 }
 
-const Ctx = createContext<ChSectionMenu>({ enabled: false, role: 'coach', pathname: '', open: false, setOpen: () => {}, toggle: () => {}, warm: () => {}, model: null });
+/** The menu's first row on a page that has a way back of its own: its words ("Back to Team") and what a tap does. */
+export interface ChMenuBack {
+  label: string;
+  onBack: () => void;
+}
+
+const Ctx = createContext<ChSectionMenu>({ enabled: false, role: 'coach', pathname: '', open: false, setOpen: () => {}, toggle: () => {}, warm: () => {}, model: null, back: null, setBack: () => {} });
 
 export function useSectionMenu(): ChSectionMenu {
   return useContext(Ctx);
+}
+
+/**
+ * Put a page's way back at the top of the menu while the page is up (RD-010: the phone's Ask has the menu button where its back
+ * arrow was, and its own address is the CoachHelm page's, so the CoachHelm tile cannot leave it). Cleared when the page unmounts.
+ */
+export function useSectionMenuBack(label: string, onBack: () => void): void {
+  const { setBack } = useSectionMenu();
+  const act = useRef(onBack);
+  act.current = onBack;
+  useEffect(() => {
+    const entry: ChMenuBack = { label, onBack: () => act.current() };
+    setBack(entry);
+    return () => setBack((now) => (now === entry ? null : now));
+  }, [label, setBack]);
 }
 
 /**
@@ -172,20 +197,22 @@ export function SectionMenuProvider({
   // The menu is the phone's section switcher (owner, 13 Dec 2026: no flag); the CSS draws it below 820px only.
   const enabled = true;
   const [open, setOpenState] = useState(false);
+  const [back, setBack] = useState<ChMenuBack | null>(null);
   const setOpen = useCallback((next: boolean) => setOpenState(enabled && next), [enabled]);
   const toggle = useCallback(() => setOpenState((o) => enabled && !o), [enabled]);
   useEffect(() => setOpenState(false), [pathname]);
   const badges = useNotificationBadges();
+  const clock = useChClock();
   const items = useMemo(() => menuItems(phoneSectionsFor(role)), [role]);
   const { extra, warm } = useMenuExtra(`${role}\u0000${teamId ?? ''}`, shell.sectionMenu?.extra, shell.fixture === true, open, loadExtra);
   const model = useMemo<ChSectionMenuModel | null>(() => {
     if (!enabled) return null;
     // The clock is read per open (and per change to what the menu shows), not per frame; the countdown keeps its own.
     const now = new Date();
-    const tiles = menuTiles(role, items, shell, badges, extra, now);
+    const tiles = menuTiles(role, items, shell, badges, extra, now, clock);
     const rows = menuRows(role, items, shell, badges, extra);
-    return { upNext: menuUpNext(role, extra, now, shell.timezone), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
-  }, [enabled, role, items, shell, badges, extra, open]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
-  const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, warm, model }), [enabled, role, pathname, open, setOpen, toggle, warm, model]);
+    return { upNext: menuUpNext(role, extra, now, shell.timezone, clock), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
+  }, [enabled, role, items, shell, badges, extra, open, clock]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
+  const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, warm, model, back, setBack }), [enabled, role, pathname, open, setOpen, toggle, warm, model, back]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

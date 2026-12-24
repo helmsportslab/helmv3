@@ -1,4 +1,5 @@
 import type { ChRoundType, ChTeeColor } from '../../../data/rounds-shape';
+import type { LiveShare } from '../../../live/model';
 
 /**
  * Round setup's neutral contract (docs/clubhouse/ROUNDS_PLAN.md, step 3): what
@@ -56,6 +57,15 @@ export interface ChSetupCourse {
   image?: string | null;
 }
 
+/** The course and tees the coach set for one round of a qualifier. */
+export interface ChSetupPlan {
+  round: number;
+  courseId: string | null;
+  courseName: string;
+  /** Null when no tees were set. */
+  tee: { id: string; name: string; color: ChTeeColor | null; rating: number | null; slope: number | null; yards: number | null } | null;
+}
+
 /** An open qualifier the player can play a round of now. */
 export interface ChSetupQualifier {
   id: string;
@@ -66,9 +76,16 @@ export interface ChSetupQualifier {
   teeName: string | null;
   /** The next round to play, or null with `blocked` saying why. */
   nextRound: number | null;
+  /** Every round the player can still play, `nextRound` among them; left out, only `nextRound`. */
+  openRounds?: number[];
+  /** What the coach set for each round, when they set any; `courseId` to `teeName` above are the next round's. */
+  plans?: ChSetupPlan[];
   rounds: number;
   completed: number;
   blocked: string | null;
+  /** The days it runs (YYYY-MM-DD), so setup can offer the one on the round's day first; no end, it runs on. */
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 /** The course the round is at: from the library (ids), or typed by hand for this round. */
@@ -137,8 +154,11 @@ export interface ChSetupPorts {
   listCourses: () => Promise<ChResult<ChSetupCourse[]>>;
   listTees: (courseId: string) => Promise<ChResult<ChSetupTee[]>>;
   teeHoles: (teeId: string) => Promise<ChResult<ChSetupHole[]>>;
-  /** Creates the round; resolves once it is saved (then the round screen opens tracking). */
-  start: (form: ChSetupForm) => Promise<ChStartResult>;
+  /**
+   * Creates the round; resolves once it is saved (then the round screen opens tracking). `share` is who setup said would
+   * see it live, null where it drew no choice (a qualifier, a tournament, or no live sharing).
+   */
+  start: (form: ChSetupForm, share: LiveShare | null) => Promise<ChStartResult>;
 }
 
 /** The holes this round plays: all of them, or the chosen nine of an 18-hole card. */

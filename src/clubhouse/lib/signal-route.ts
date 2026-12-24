@@ -69,6 +69,7 @@ const TEMPLATES: readonly string[] = [
   '/golf/login',
   '/golf/player',
   '/golf/reset-password',
+  '/golf/confirm-email',
   '/golf/signup',
   '/golf/staff/join/[token]',
   '/golf/welcome',

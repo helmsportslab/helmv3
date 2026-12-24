@@ -19,6 +19,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { isMainOwned, takeMain } from './generated/main-owned.mjs';
 
 /** Each generated output, the command that rebuilds it, and the hand-written inputs it reads that must be resolved first. */
 export const GENERATED = [
@@ -71,7 +72,16 @@ function main(argv) {
     process.stdout.write('regen:resolve: no conflicted files\n');
     return 0;
   }
-  const plan = planResolve(conflicted);
+  // Files only main writes are not regenerated on a branch: take main's copy.
+  const owned = conflicted.filter(isMainOwned);
+  if (owned.length && !dry) takeMain(owned);
+  if (owned.length) process.stdout.write(`regen:resolve: ${dry ? 'would take' : 'took'} main's copy of: ${owned.join(', ')}\n`);
+  const plan = planResolve(conflicted.filter((p) => !isMainOwned(p)));
+  if (owned.length && !plan.generated.length) {
+    if (!plan.other.length) process.stdout.write('regen:resolve: every conflict is resolved; review, then continue the merge or rebase\n');
+    else process.stdout.write(`regen:resolve: still conflicted, resolve by hand: ${plan.other.join(', ')}\n`);
+    return plan.other.length ? 1 : 0;
+  }
   if (!plan.generated.length) {
     process.stdout.write(`regen:resolve: no generated file is conflicted; resolve by hand: ${plan.other.join(', ')}\n`);
     return 1;

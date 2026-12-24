@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * MOTION-AND-VISUAL 3.3: a pushed route page let go by the back swipe finishes from where it is, over 520 ms times the
+ * MOTION-AND-VISUAL 3.3: a pushed route page let go by the back swipe finishes from where it is, over 525 ms times the
  * share of the way still to go with a 35% floor, on the iOS curve: off to the right edge past the mark, home short of it.
  * No haptic marks the swipe, as on iOS (3.3, 3.10).
  */
@@ -82,38 +82,38 @@ const W = () => window.innerWidth;
 const page = () => document.getElementById('ch-content')!;
 
 describe('a pushed route page let go by the back swipe (MOTION-AND-VISUAL 3.3)', () => {
-  it('past half the width it goes off over 520 ms times the width left, on the iOS curve', async () => {
+  it('past half the width it goes off over 525 ms times the width left, on the iOS curve', async () => {
     await setup();
     const at = Math.round(W() * 0.7);
     swipe(at);
     const off = calls.find((c) => c.el === page());
     expect(off).toBeDefined();
     // The page has come the finger's travel from where it landed (8 px in).
-    expect(off!.options.duration).toBe(Math.round(520 * Math.max(0.35, 1 - (at - 8) / W())));
-    expect(off!.options.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(off!.options.duration).toBe(Math.round(525 * Math.max(0.35, 1 - (at - 8) / W())));
+    expect(off!.options.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     // The copy beneath and its dim ride the same timing.
     expect(calls).toHaveLength(3);
     expect(calls.every((c) => c.options.duration === off!.options.duration && c.options.easing === off!.options.easing)).toBe(true);
     expect(haptics.haptic).not.toHaveBeenCalled();
   });
 
-  it('short of half it goes home over 520 ms times the way it had come, 35% floor, on the same curve', async () => {
+  it('short of half it goes home over 525 ms times the way it had come, 35% floor, on the same curve', async () => {
     await setup();
     const at = Math.round(W() * 0.42);
     swipe(at);
     const home = calls.find((c) => c.el === page());
     expect(home).toBeDefined();
     expect(home!.keyframes.at(-1)).toMatchObject({ translate: '0px 0' });
-    expect(home!.options.duration).toBe(Math.round(520 * ((at - 8) / W())));
-    expect(home!.options.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(home!.options.duration).toBe(Math.round(525 * ((at - 8) / W())));
+    expect(home!.options.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     expect(haptics.haptic).not.toHaveBeenCalled();
   });
 
-  it('a short drag home still takes the floor, 182 ms', async () => {
+  it('a short drag home still takes the floor, 184 ms', async () => {
     await setup();
     swipe(Math.round(W() * 0.12));
     const home = calls.find((c) => c.el === page());
-    expect(home!.options.duration).toBe(182);
+    expect(home!.options.duration).toBe(184);
   });
 
   it('a second finger mid swipe brings the page home from where it was, not in one jump (ALL-C19)', async () => {

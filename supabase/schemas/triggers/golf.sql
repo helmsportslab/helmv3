@@ -287,6 +287,8 @@ CREATE OR REPLACE TRIGGER "golf_events_shift_practice_plan_time" AFTER UPDATE OF
 
 CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_own_time" BEFORE INSERT ON "public"."golf_practice_plan_versions" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plan_versions_own_time"();
 
+CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_score_format" BEFORE INSERT ON "public"."golf_practice_plan_versions" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plan_versions_score_format"();
+
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 
 CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_deleted", "content", "payload" ON "public"."golf_messages" FOR EACH ROW WHEN (("old"."is_deleted" IS TRUE)) EXECUTE FUNCTION "public"."golf_messages_removed_guard"();
@@ -306,5 +308,36 @@ CREATE OR REPLACE TRIGGER "golf_calendar_notifications_seat_start" BEFORE UPDATE
 
 CREATE OR REPLACE TRIGGER "golf_participants_seat_start" BEFORE INSERT ON "public"."golf_conversation_participants" FOR EACH ROW EXECUTE FUNCTION "public"."golf_participants_seat_start"();
 
+-- Course names (HELD 20261223160000).
+CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_course_same_names" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
+
+-- Confirmed squad (HELD 20261223200000).
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE OF "qualifier_id", "player_id", "status" ON "public"."golf_qualifier_entries" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'player_id', 'status');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_round_courses" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'round_number', 'course_id', 'course_name', 'tee_id');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER INSERT OR DELETE OR UPDATE ON "public"."golf_qualifier_selections" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"('qualifier_id', 'player_id', 'selection_type', 'coach_reasoning');
+
+CREATE OR REPLACE TRIGGER "golf_confirmed_squad_lock" AFTER UPDATE OF "selection_slots_total", "selection_slots_coach_pick", "num_rounds", "course_id", "course_name" ON "public"."golf_qualifiers" FOR EACH ROW WHEN ((("old"."selection_state" = 'selected'::"text") AND ("new"."selection_state" = 'selected'::"text") AND (("old"."selection_slots_total" IS DISTINCT FROM "new"."selection_slots_total") OR ("old"."selection_slots_coach_pick" IS DISTINCT FROM "new"."selection_slots_coach_pick") OR ("old"."num_rounds" IS DISTINCT FROM "new"."num_rounds") OR ("old"."course_id" IS DISTINCT FROM "new"."course_id") OR ("old"."course_name" IS DISTINCT FROM "new"."course_name")))) EXECUTE FUNCTION "helm_private"."golf_confirmed_squad_lock"();
+
 -- Reports follow the seat (HELD 20261223220000).
 CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE TRIGGER golf_messages_edit_window
+BEFORE UPDATE OF content ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_edit_window();
+
+CREATE TRIGGER golf_messages_keep_history
+AFTER UPDATE OF content, is_deleted ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_keep_history();
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+CREATE TRIGGER golf_participants_clear_departure
+AFTER INSERT ON public.golf_conversation_participants
+FOR EACH ROW EXECUTE FUNCTION public.golf_participants_clear_departure();
+
+-- From 20261223090700_golf_message_rules.sql (HELD)
+CREATE TRIGGER golf_messages_rules
+BEFORE INSERT OR UPDATE OF content ON public.golf_messages
+FOR EACH ROW EXECUTE FUNCTION public.golf_messages_rules();

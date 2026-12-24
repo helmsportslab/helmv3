@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Team Hub "Next up": a figure that counts (owner exception 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; CH_HUB_NEXT
+ * Team Hub "Next up": a figure that counts (owner exception 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4
  * in lib/motion.ts; scripts/clubhouse/check.mjs allows the count in this file alone). 0 to the value over the reveal beat
  * when its tab opens, timed with its card's rise; old to new over the marks beat when it changes in place. Eased on the
  * iOS curve, whole numbers, tabular figures. Reduce Motion and Animations off show the value at once. The final value
  * is the element's name from the first frame; the counting text is hidden from assistive tech.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_HUB_NEXT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
+import { CH_CASCADE, CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
 const ease = chBezier(CH_EASE_IOS);
@@ -40,12 +40,12 @@ export function useHubCountUp(value: number, order = 0, slips?: HubSlipsCount): 
       setShown(value);
       return;
     }
-    const dur = first ? CH_DUR_MS.reveal : CH_DUR_MS.marks;
+    const dur = first ? CH_DUR_MS.standard : CH_DUR_MS.marks;
     const delay = !first
       ? 0
       : slips
         ? CH_HUB_SLIPS.tileStartMs + Math.min(slips.tile, CH_HUB_SLIPS.tileMaxSteps - 1) * CH_HUB_SLIPS.tileStepMs + CH_HUB_SLIPS.countStartMs
-        : CH_HUB_NEXT.riseStartMs + Math.min(order, CH_HUB_NEXT.riseMaxSteps - 1) * CH_HUB_NEXT.riseStepMs;
+        : Math.min(order, CH_CASCADE.maxSteps) * CH_CASCADE.stepMs;
     const curve = first && slips ? easeOut : ease;
     let raf = 0;
     let t0 = 0;

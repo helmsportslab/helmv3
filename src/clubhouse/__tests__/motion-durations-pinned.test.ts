@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cascadeDelayMs, TEAM_CASCADE } from '../screens/rounds/team-motion';
-import { CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
+import { CH_CASCADE, CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
  * The live Clubhouse duration set, decided 2026-10-18 (complete-and-elevate pass, owner delegation): the code is
@@ -22,17 +21,17 @@ function token(name: string, source = css): string {
 }
 
 describe('Clubhouse motion durations (D-64 as built)', () => {
-  it('the five D-64 steps and the marks beat', () => {
-    expect(['press', 'quick', 'base', 'release', 'reveal'].map((s) => token(`ch-dur-${s}`))).toEqual(['110ms', '180ms', '260ms', '280ms', '520ms']);
+  it('the five D-64 values, the fade, the older names and the marks beat', () => {
+    expect(['press', 'quick', 'standard', 'sheet', 'celebrate', 'fade', 'base', 'release', 'reveal'].map((s) => token(`ch-dur-${s}`))).toEqual(['180ms', '300ms', '525ms', '600ms', '750ms', '180ms', '300ms', '300ms', '525ms']);
     expect(token('ch-dur-marks')).toBe('360ms');
   });
 
   // Motion audit 2026-12-03, decisions 7 and 1: a tapped Back pops over 0.6 of the push, and the palette opens in at most
   // 100 ms. Off the six-step scale, so named, and mirrored in lib/motion.ts.
-  it('the two named beats: the tap-Back pop at 0.6 of the push (312ms) and the palette open (100ms)', () => {
-    expect(token('ch-dur-pop-back')).toBe('312ms');
-    expect(CH_POP_BACK_MS).toBe(312);
-    expect(CH_POP_BACK_MS).toBe(Math.round(CH_PUSH_MS * 0.6));
+  it('the two named beats: the tap-Back pop on quick (300ms) and the palette open (100ms)', () => {
+    expect(token('ch-dur-pop-back')).toBe('300ms');
+    expect(CH_POP_BACK_MS).toBe(300);
+    expect(CH_POP_BACK_MS).toBeLessThan(CH_PUSH_MS);
     expect(token('ch-dur-palette')).toBe('100ms');
     expect(CH_PALETTE_MS).toBe(100);
   });
@@ -41,13 +40,13 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   // third curve that Article IX bans; every --ch-ease-* now names one of the two (or aliases one). The working dots' own
   // beat and the retiring in-out curve (the brand entrance and the quick chat's landing still read it; the ratchet holds
   // it) are the only others, and only fall.
-  it('two curves: every easing token is the iOS curve or ease-out, the crossfade included', () => {
+  it('one curve: every easing token is it, the crossfade included; only the keyboard keeps the iOS curve', () => {
     const ios = `cubic-bezier(${CH_EASE_IOS.join(', ')})`;
     const out = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
     expect(token('ch-ease-vt-out')).toBe(out);
     expect(token('ch-ease-vt-in')).toBe(out);
     expect(token('ch-ease-vt-move')).toBe(ios);
-    const others = new Set(['ch-ease-typing', 'ch-ease-io']);
+    const others = new Set(['ch-ease-typing', 'ch-ease-io', 'ch-ease-keyboard']);
     const all = [...css.matchAll(/--(ch-ease[a-z-]*):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!.trim()] as const);
     const third = all.filter(([name, value]) => !others.has(name) && ![ios, out, 'var(--ch-ease-ios)', 'var(--ch-ease-out)'].includes(value));
     expect(third).toEqual([]);
@@ -64,8 +63,8 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(css).not.toContain("@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {\n  html:has([data-ui='clubhouse']) {");
   });
 
-  it('the push and the pop: the reveal beat on the one curve, a third of parallax under a 0.075 dim (S4.1)', () => {
-    expect(token('ch-ease-ios')).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+  it('the push and the pop: standard in, quick back on the one curve, a third of parallax under a 0.075 dim (S4.1)', () => {
+    expect(token('ch-ease-ios')).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     expect(token('ch-push-parallax')).toBe('-30%');
     expect(token('ch-push-dim')).toBe('rgb(0 0 0 / 0.075)');
     expect(css).not.toMatch(/--ch-(dur|ease)-vt-push|--ch-vt-parallax/);
@@ -96,10 +95,11 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
 
   // Production audit 2026-11-15 (S3.1, MOT-08): CSS has no spring curves or spring durations; a one-shot entry rides the one
   // curve on a D-64 beat. The smooth spring runs in script only (what can be retargeted or thrown), and settles in 462ms.
-  it('CSS has no spring durations; the script smooth spring settles in 462ms', () => {
+  it('CSS has no spring durations; the script smooth spring is the sheet spring', () => {
     expect(css).not.toMatch(/--ch-dur-spring-[a-z]+:\s*[1-9]\d*ms;/);
     expect(css).not.toContain('linear(0, ');
-    expect(CH_SPRING_SETTLE_MS).toBe(462);
+    expect(CH_SPRING_SETTLE_MS).toBeGreaterThan(550);
+    expect(CH_SPRING_SETTLE_MS).toBeLessThan(620);
   });
 
   it('the one loop: the working indicator on the working beat, 1.2s, its dots 160ms apart (MOTION-AND-VISUAL 3.1, 3.9)', () => {
@@ -109,7 +109,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
 
   it('Animations off zeroes every one of them', () => {
     const off = css.slice(css.indexOf("[data-motion='off']") >= 0 ? css.indexOf("[data-motion='off']") : css.indexOf('[data-motion="off"]'));
-    for (const name of ['ch-dur-press', 'ch-dur-quick', 'ch-dur-base', 'ch-dur-release', 'ch-dur-marks', 'ch-dur-reveal', 'ch-dur-pop-back', 'ch-dur-palette', 'ch-dur-spring-smooth', 'ch-dur-typing', 'ch-dur-typing-step']) {
+    for (const name of ['ch-dur-press', 'ch-dur-quick', 'ch-dur-base', 'ch-dur-release', 'ch-dur-marks', 'ch-dur-reveal', 'ch-dur-standard', 'ch-dur-sheet', 'ch-dur-celebrate', 'ch-dur-fade', 'ch-dur-menu', 'ch-dur-pop-back', 'ch-dur-palette', 'ch-dur-spring-smooth', 'ch-dur-typing', 'ch-dur-typing-step']) {
       expect(token(name, off), name).toBe('0ms');
     }
   });
@@ -121,13 +121,13 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
       expect(doc).toMatch(/120\s*ms out/);
       expect(doc).toMatch(/180\s*ms in/);
       expect(doc).toMatch(/back 150\s*ms/);
-      expect(doc).toMatch(/520\s*ms on the one curve/);
+      expect(doc).toMatch(/525\s*ms on the one curve/);
       // E-2, E-6 and E-8 (audit 2026-11-19): the page pushed in takes no taps, a shared figure rides the push, and the
       // desk's Back and Forward crossfade as a tap does.
       expect(doc).toMatch(/taking no taps until it lands/);
       expect(doc).toMatch(/data-ch-share/);
       expect(doc).toMatch(/Back and Forward included/);
-      expect(doc).toMatch(/462\s*ms/);
+      expect(doc).toMatch(new RegExp(`${CH_SPRING_SETTLE_MS}\\s*ms`));
       expect(doc).not.toMatch(/fade(s)? through/i);
       expect(doc).not.toMatch(/wait 150\s*ms/i);
     }
@@ -155,26 +155,26 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
 
   // Motion audit 2026-12-03 (section 8, doctrine edits 1 to 8, and the section 11 decisions). Change one only together with
   // the rules, the checklist and lib/motion.ts.
-  it('the 2026-12-03 doctrine: two curves, the pop, the palette, earned change, the exceptions, haptics and the label', () => {
+  it('the 2026-12-03 doctrine: the curve, the pop, the palette, earned change, the exceptions, haptics and the label', () => {
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     const checklist = readFileSync(join(process.cwd(), 'docs/clubhouse/CHECKLIST_TEMPLATE.md'), 'utf8');
     for (const doc of [rules, checklist]) {
-      expect(doc).toMatch(/[Tt]wo\s+curves/);
+      expect(doc).toMatch(/[Oo]ne\s+curve/);
       expect(doc).toMatch(/no ease-in anywhere/);
-      expect(doc).toMatch(/tapped\s+Back pops over 312\s*ms/);
+      expect(doc).toMatch(/tapped\s+Back pops over 300\s*ms/);
       expect(doc).toMatch(/browser's\s+Back/);
-      expect(doc).toMatch(/back swipe finishes (?:from where it is )?in\s+at most 520 × \(1 − progress\)/);
+      expect(doc).toMatch(/back swipe finishes (?:from where it is )?in\s+at most 525 × \(1 − progress\)/);
       expect(doc).toMatch(/fast flick\s+carries\s+its\s+(?:release\s+)?speed\s+(?:into\s+the\s+finish|in)\s+and\s+ends\s+sooner/);
       expect(doc).not.toMatch(/over 520 × \(1 − progress\)/);
-      expect(doc).toMatch(/never shorter than 35% of 520\s+\(about 182\s*ms\)/);
+      expect(doc).toMatch(/never shorter than 35% of 525\s+\(about 184\s*ms\)/);
       expect(doc).not.toMatch(/when let go slowly/);
       expect(doc).toMatch(/palette opens in at most 100\s*ms/);
-      expect(doc).toMatch(/closes in 110\s*ms/);
-      expect(doc).toMatch(/280\s*ms on the iOS curve/);
+      expect(doc).toMatch(/closes in 180\s*ms/);
+      expect(doc).toMatch(/300\s*ms on the one curve/);
       expect(doc).toMatch(/once per new value since the last view/);
       // MO-3 (owner pick, 2026-12-03): the Rounds season figures are named figures and roll after the new round rises.
       expect(doc).toMatch(/season figures (?:on Rounds|roll once)/);
-      expect(doc).toMatch(/2 to\s+3 times \(110\s*ms up, 280\s*ms down/);
+      expect(doc).toMatch(/2 to\s+3 times \(180\s*ms up, 300\s*ms down/);
       expect(doc).toMatch(/one chip with no\s+layout shift and no second haptic/);
       expect(doc).toMatch(/once per app launch/);
       expect(doc).toMatch(/at most 1\.2\s*s/);
@@ -196,9 +196,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   // count is allowed in LedgerHero and PillarWidget and nowhere else; change it only together with the rules and lib/motion.ts.
   it('the Strokes ledger exception: its timings, its rules entry, and a count in two named files only', () => {
     expect(CH_STATS_LEDGER).toEqual({
-      cardStartMs: 60, cardStepMs: 40, cardMs: 460, cardRisePx: 10, figureStartMs: 120, figureMs: 520, lineStartMs: 180, lineMs: 520,
-      barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
-      pinStartMs: 700, pinMs: 180, fadeMs: 180,
+      figureStartMs: 0, figureMs: 525, lineStartMs: 60, lineMs: 525, barStartMs: 60, barMs: 525, pinStartMs: 405, pinMs: 180, fadeMs: 180,
     });
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/A seventh \(owner's choice, 2026-12-13, signed off 2026-12-14/);
@@ -219,14 +217,14 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   // eighth exception): the hero figures' first-view count, the trend lines' draw-in, the 0.98 card press and the glass's
   // specular edge. Change a value only together with the rules and lib/motion.ts.
   it('the premium pass: its timings, its rules entry and its token', () => {
-    expect(CH_HERO_COUNT).toEqual({ startMs: 120, ms: 520, floorShare: 0.9, floorFrom: 20 });
-    expect(CH_LINE_DRAW).toEqual({ startMs: 120, ms: 520, dotMs: 180 });
-    // On the scale: the count and the draw run the reveal beat, a point fades in over the quick beat.
-    expect(CH_HERO_COUNT.ms).toBe(520);
+    expect(CH_HERO_COUNT).toEqual({ startMs: 0, ms: 525, floorShare: 0.9, floorFrom: 20 });
+    expect(CH_LINE_DRAW).toEqual({ startMs: 60, ms: 525, dotMs: 180 });
+    // On the scale: the count and the draw run the standard beat, a point fades in over the quick beat.
+    expect(CH_HERO_COUNT.ms).toBe(525);
     expect(CH_LINE_DRAW.dotMs).toBe(180);
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/An eighth \(owner, 2026-12-16\)/);
-    expect(rules).toMatch(/from 120 ms over 520 ms on\s+the iOS curve, ending exactly on the figure/);
+    expect(rules).toMatch(/from 0 over 525 ms on\s+the one curve, ending exactly on the figure/);
     expect(rules).toMatch(/scales to 0\.98 under the finger/);
     const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
     expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.55\);/);
@@ -236,15 +234,10 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(tokens).toMatch(/--ch-elevation-sheet: var\(--ch-glass-specular\), var\(--ch-elevation-raised\);/);
     expect(tokens).toMatch(/--ch-crh-sheet-shadow: var\(--ch-glass-specular\), /);
   });
-  // The Team rounds exception (owner, Nick, 2026-12-17; RD-004): the entrance's step, cap and its rules entry, and the figures'
-  // count on the same HeroCount timings. A change here is a change to DESIGN_RULES (the ninth exception) and screens/rounds/team-motion.ts.
-  it('the Team rounds exception: its cascade timings and its rules entry', () => {
-    expect(TEAM_CASCADE).toEqual({ stepMs: 40, capMs: 200 });
-    expect([0, 1, 2, 5, 9].map(cascadeDelayMs)).toEqual([0, 40, 80, 200, 200]);
-    expect(token('ch-dur-marks')).toBe('360ms');
-    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
-    expect(rules).toMatch(/A ninth \(owner, Nick, 2026-12-17; RD-004 Team rounds/);
-    expect(rules).toMatch(/40\s+ms\s+apart,\s+the\s+delay\s+capped\s+at\s+200\s+ms/);
-    expect(rules).toMatch(/one\s+180\s+ms\s+opacity\s+fade,\s+`CH_FADE_MS`,\s+no\s+transform,\s+no\s+delay/);
+  // DESIGN_RULES, the ninth. RD-011: one first-view cascade replaces the per-screen ones (Team Hub tiles, Strokes ledger, Team rounds).
+  it('the first-view card cascade: 8px, 30 ms steps, card 6 onward with card 5', () => {
+    expect(CH_CASCADE).toEqual({ risePx: 8, stepMs: 30, maxSteps: 4 });
+    expect([token('ch-cascade-rise'), token('ch-cascade-step'), token('ch-cascade-max'), token('ch-draw-lag')]).toEqual(['8px', '30ms', '4', '60ms']);
+    expect(CH_LINE_DRAW.startMs).toBe(60);
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pathFor, type PlanBlock, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillKey, type DrillSnapshot } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
@@ -50,14 +51,14 @@ export function shiftOffered(phase: RunPhase, now: number, start: Date, totalMin
   return null;
 }
 
-/** The shift itself: the block under way grows or shrinks by `by` (a rotation by whole minutes a turn), which moves everything after it. */
-export function shiftBody(body: PlanBodyV2, index: number, by: number): PlanBodyV2 {
-  return lateBody(body, index, by);
+/** The shift itself: the block under way grows or shrinks by `by` (a rotation only in its turns still to play), which moves everything after it. */
+export function shiftBody(body: PlanBodyV2, index: number, by: number, into = 0): PlanBodyV2 {
+  return lateBody(body, index, by, into);
 }
 
 /** A group's stop now and next as one sentence (PRAC-10): what VoiceOver reads as one element, and the large-type line. */
 export function groupSentence(r: { letter: string | null; name: string; now: { place: string; start: Date; end: Date } | null; next: { place: string } | null }, phase: RunPhase, clock: (d: Date) => string): { who: string; line: string } {
-  const who = r.letter ? `Group ${r.letter}` : r.name;
+  const who = r.letter ? groupLabel(r.letter) : r.name;
   if (!r.now) return { who, line: 'Done for today' };
   const when = phase === 'before' ? `first, from ${clock(r.now.start)}` : `until ${clock(r.now.end)}`;
   return { who, line: `${when}${r.next ? `, then ${r.next.place}` : ''}` };
@@ -177,7 +178,7 @@ export function doneWords(scores: ChPlanScores | null, players: number): string 
  * holds edits players don't have. A shift saves a body and publishes it, and the save would replace those edits (or publish them),
  * so moving the rest is off until the coach publishes or discards them (audit 1 Dec 2026, P1). Every clock is the team's zone.
  */
-export function PlanRun({ planId, title, version, body, draft, start, zone, serverNow, edited = false, drills = null, scores = null, eventEnd = null, userId = null }: { planId: string; title: string; version: number; body: PlanBodyV2; draft?: PlanBodyV2; start: Date; zone: string; serverNow: number; edited?: boolean; drills?: DrillSnapshot | null; /** Practice F5: the plan's scored drills, for the block under way. */ scores?: ChPlanScores | null; /** The practice's calendar end: Running late warns when the plan would run past it (R10). */ eventEnd?: Date | null; /** Who is signed in: scores kept on this phone with no signal are theirs (PRAC-5). */ userId?: string | null }) {
+export function PlanRun({ planId, title, version, body, draft, variant, start, zone, serverNow, edited = false, drills = null, scores = null, eventEnd = null, userId = null }: { planId: string; title: string; version: number; body: PlanBodyV2; draft?: PlanBodyV2; variant?: 'main' | 'rain'; start: Date; zone: string; serverNow: number; edited?: boolean; drills?: DrillSnapshot | null; /** Practice F5: the plan's scored drills, for the block under way. */ scores?: ChPlanScores | null; /** The practice's calendar end: Running late warns when the plan would run past it (R10). */ eventEnd?: Date | null; /** Who is signed in: scores kept on this phone with no signal are theirs (PRAC-5). */ userId?: string | null }) {
   const [now, setNow] = useState(serverNow);
   // Running late's sheet, with the block under way when it opened: a confirm a minute later moves that block.
   // It stays mounted after it closes, so the sheet leaves as sheets do; each opening (`n`) starts it fresh.
@@ -366,7 +367,7 @@ export function PlanRun({ planId, title, version, body, draft, start, zone, serv
             </p>
           </Swap>
         )}
-        {phase === 'live' && scores && <RunScores planId={planId} blockId={blocks[index]?.id} drills={scores.drills} results={scores.results} players={body.players.flatMap((id) => (scores.names[id] ? [{ id, name: scores.names[id]! }] : []))} preview={planId === 'preview'} endsAt={end.getTime()} keptKey={keptKey} />}
+        {phase === 'live' && scores && <RunScores planId={planId} blockId={blocks[index]?.id} drills={scores.drills} results={scores.results} players={body.players.flatMap((id) => (scores.names[id] ? [{ id, name: scores.names[id]! }] : []))} userId={userId} preview={planId === 'preview'} endsAt={end.getTime()} keptKey={keptKey} />}
         {/* PRAC-2: one key that opens Running late. Live, it moves the rest (held while edits are unpublished, R13); before the
             start it moves the start, which saves no plan and so is never held. */}
         {shiftable === 'rest' && (
@@ -413,7 +414,7 @@ export function PlanRun({ planId, title, version, body, draft, start, zone, serv
         )}
       </div>
       {late && (
-        <RunningLate key={late.n} open={late.open} onClose={() => setLate((l) => (l ? { ...l, open: false } : l))} mode={late.mode} planId={planId} title={title} version={version} body={body} draft={draft} start={start} index={late.index} eventEnd={eventEnd} zone={zone} now={now} />
+        <RunningLate key={late.n} open={late.open} onClose={() => setLate((l) => (l ? { ...l, open: false } : l))} mode={late.mode} planId={planId} title={title} version={version} body={body} draft={draft} variant={variant} start={start} index={late.index} eventEnd={eventEnd} zone={zone} now={now} />
       )}
     </section>
   );

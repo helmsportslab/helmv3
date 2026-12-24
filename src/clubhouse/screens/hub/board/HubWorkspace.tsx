@@ -98,7 +98,7 @@ export function HubWorkspace({
   coach: boolean;
   onClose: () => void;
   /** The coach's create action for a workspace (Plan a trip in Travel, Assign a task in Tasks), drawn at its head; none when it has no such action. */
-  action?: (tab: WorkspaceTab) => { label: string; run: () => void } | null | undefined;
+  action?: (tab: WorkspaceTab) => { label: string; run: () => void; busy?: boolean } | null | undefined;
   children: (tab: WorkspaceTab) => ReactNode;
 }) {
   const [shown, setShown] = useState<WorkspaceTab | null>(tab);
@@ -315,7 +315,7 @@ export function HubWorkspace({
   const content = children(shown);
   const act = action?.(shown) ?? null;
   const actButton = act ? (
-    <Button data-ctl="CTL-P010-118" variant="primary" size="sm" onClick={act.run}>
+    <Button data-ctl="CTL-P010-118" variant="primary" size="sm" disabled={act.busy} onClick={act.run}>
       {act.label}
     </Button>
   ) : null;
