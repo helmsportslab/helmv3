@@ -396,13 +396,14 @@
     background: var(--ch-selected-tint);
     color: var(--ch-accent-ink);
   }
-  :where(.ch-ms-msg:hover, .ch-ms-msg:focus-within) .ch-msv-hoverbar {
+  :where(.ch-ms-msg:hover, .ch-ms-msg:has(:focus-visible)) .ch-msv-hoverbar {
     opacity: 1;
     pointer-events: auto;
     transform: none;
   }
 }
-.ch-msv-hoverbar:focus-within {
+/* Keyboard focus only: a mouse press left the row standing open after the pointer had gone. */
+.ch-msv-hoverbar:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
   transform: none;

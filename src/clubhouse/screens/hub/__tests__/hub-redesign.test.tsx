@@ -47,6 +47,8 @@ const writes = (): ChHubWrites =>
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
 
