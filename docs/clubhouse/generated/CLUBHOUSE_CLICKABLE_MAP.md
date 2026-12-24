@@ -180,12 +180,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 
-- CTL-P001-049 336 `button` "{ask} {does}" (button, onClick)
-- CTL-P001-050 432 `button` "Remove" (button, onClick)
-- CTL-P001-051 450 `button` "Add to your question" (button)
-- CTL-P001-052 482 `button` "{Stop dictating|Dictate}" (button, onClick)
-- CTL-P001-053 487 `button` "Stop" (button, onClick)
-- CTL-P001-054 491 `button` "Send" (button, onClick)
+- CTL-P001-049 335 `button` "{ask} {does}" (button, onClick)
+- CTL-P001-050 431 `button` "Remove" (button, onClick)
+- CTL-P001-051 449 `button` "Add to your question" (button)
+- CTL-P001-052 481 `button` "{Stop dictating|Dictate}" (button, onClick)
+- CTL-P001-053 486 `button` "Stop" (button, onClick)
+- CTL-P001-054 490 `button` "Send" (button, onClick)
 
 ## P002 Home
 
@@ -427,7 +427,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/DataTable.tsx`
 
-- CTL-P003-053 113 `button` "{headerLabel}" (button, onClick)
+- CTL-P003-053 110 `button` "{headerLabel}" (button, onClick)
 
 ## P004 Stats (team)
 
@@ -557,7 +557,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/LegBars.tsx`
 
-- CTL-P005-019 122 `button` "See {toLowerCase} in game detail" (button, onClick)
+- CTL-P005-019 121 `button` "See {toLowerCase} in game detail" (button, onClick)
 
 ### `src/clubhouse/screens/stats/PlayerStage.tsx`
 
@@ -2141,11 +2141,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 418 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 586 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 590 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 620 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 626 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-345 417 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 585 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 589 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 619 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 625 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/AskQuestions.tsx`
 
@@ -2471,17 +2471,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/coachhelm/file/cards.tsx`
 
 - CTL-P013-158 85 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
-- CTL-P013-159 106 `button` "Open the read: {title}" (button, onClick)
-- CTL-P013-160 210 `Button` "Message {first}" (button, href)
-- CTL-P013-161 237 `Button` "{Assigning|Assign as focus}" (button, onClick)
-- CTL-P013-162 460 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
-- CTL-P013-163 476 `button` "{word} {title} {join}" (button, onClick)
-- CTL-P013-350 509 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
-- CTL-P013-351 518 `button` "{learningText}" (button, onClick)
-- CTL-P013-164 579 `button` "{Undoing|Undo}" (button, onClick)
-- CTL-P013-165 616 `button` "Working {title} {meta}" (button, onClick)
-- CTL-P013-166 657 `button` "Edit plan" (button, onClick)
-- CTL-P013-167 667 `Button` "Set a plan" (button, onClick)
+- CTL-P013-159 105 `button` "Open the read: {title}" (button, onClick)
+- CTL-P013-160 209 `Button` "Message {first}" (button, href)
+- CTL-P013-161 236 `Button` "{Assigning|Assign as focus}" (button, onClick)
+- CTL-P013-162 459 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
+- CTL-P013-163 475 `button` "{word} {title} {join}" (button, onClick)
+- CTL-P013-350 508 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
+- CTL-P013-351 517 `button` "{learningText}" (button, onClick)
+- CTL-P013-164 578 `button` "{Undoing|Undo}" (button, onClick)
+- CTL-P013-165 615 `button` "Working {title} {meta}" (button, onClick)
+- CTL-P013-166 656 `button` "Edit plan" (button, onClick)
+- CTL-P013-167 666 `Button` "Set a plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/parts.tsx`
 
