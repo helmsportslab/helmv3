@@ -1,19 +1,20 @@
 -- The database holds a message to the rules the app states: not blank, at most
 -- 5,000 characters, sent when the server says, and a chat of two can't be left.
 --
--- Why. These were the app's rules only. A message of spaces passed, the sender's
--- clock could date a message in the past or future, and anyone could delete their
--- own seat in a chat of two or in the Team Channel.
+-- Why. These were the app's rules only. A message of spaces passed, the
+-- sender's clock could date a message in the past or future, and anyone could
+-- delete their own seat in a chat of two or in the Team Channel.
 --
 -- What.
--- 1. A trigger on client writes of golf_messages: the sent time is the server's;
---    words are trimmed; a message with no words and no file is refused; over
---    5,000 characters is refused. Each refusal names itself in HINT for the app
---    to say in plain words. A trigger, not a CHECK: a CHECK would also refuse
---    every later change to an old row that breaks it, marking it read included.
---    Deleting empties the words and passes.
--- 2. A RESTRICTIVE delete rule on seats: your own seat only in a group. Removing
---    someone else keeps its existing rule; the Team Channel follows the roster.
+-- 1. A trigger on client writes of golf_messages: the sent time is the
+--    server's; words are trimmed; a message with no words and no file is
+--    refused; over 5,000 characters is refused. Each refusal names itself in
+--    HINT for the app to say in plain words. A trigger, not a CHECK: a CHECK
+--    would also refuse every later change to an old row that breaks it, marking
+--    it read included. Deleting empties the words and passes.
+-- 2. A RESTRICTIVE delete rule on seats: your own seat only in a group.
+--    Removing someone else keeps its existing rule; the Team Channel follows
+--    the roster.
 --
 -- The service role (the demo data, account deletion) is not held to these.
 --
@@ -62,7 +63,9 @@ CREATE TRIGGER golf_messages_rules
 BEFORE INSERT OR UPDATE OF content ON public.golf_messages
 FOR EACH ROW EXECUTE FUNCTION public.golf_messages_rules();
 
-CREATE OR REPLACE FUNCTION public.golf_conversation_can_leave(p_conversation_id uuid)
+CREATE OR REPLACE FUNCTION public.golf_conversation_can_leave(
+    p_conversation_id uuid
+)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -76,10 +79,19 @@ AS $$
       AND c.is_team_channel IS NOT TRUE
   );
 $$;
-REVOKE EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) TO authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) FROM public,
+anon;
+GRANT EXECUTE ON FUNCTION public.golf_conversation_can_leave(
+    uuid
+) TO authenticated,
+service_role;
 
-DROP POLICY IF EXISTS golf_participants_delete_leavable ON public.golf_conversation_participants;
-CREATE POLICY golf_participants_delete_leavable ON public.golf_conversation_participants
+DROP POLICY IF EXISTS golf_participants_delete_leavable
+ON public.golf_conversation_participants;
+CREATE POLICY golf_participants_delete_leavable
+ON public.golf_conversation_participants
 AS RESTRICTIVE FOR DELETE TO public
-USING (user_id <> (SELECT auth.uid()) OR public.golf_conversation_can_leave(conversation_id));
+USING (
+    user_id <> (SELECT auth.uid())
+    OR public.golf_conversation_can_leave(conversation_id)
+);

@@ -6,10 +6,11 @@
 -- What. Two functions; the conversations table stays closed to direct writes of
 -- title and created_by.
 -- 1. golf_rename_group(chat, name): any coach of the chat's team who is in the
---    group. 1 to 80 characters, trimmed. Not the Team Channel, not a chat of two.
--- 2. golf_hand_over_group(chat, user): the group's maker only, to a coach of the
---    team who is in the group. The new maker may add people; the old one may
---    then leave.
+--    group. 1 to 80 characters, trimmed. Not the Team Channel, not a chat of
+--    two.
+-- 2. golf_hand_over_group(chat, user): the group's maker only, to a coach of
+--    the team who is in the group. The new maker may add people; the old one
+--    may then leave.
 -- 3. golf_group_admin_ready(): true. The app asks it before it offers either
 --    control, so nothing is offered until this is applied.
 --
@@ -28,7 +29,9 @@
 -- VERIFY:   'public.golf_hand_over_group(uuid, uuid)', 'execute')
 SET LOCAL lock_timeout = '5s';
 
-CREATE OR REPLACE FUNCTION public.golf_rename_group(p_conversation_id uuid, p_title text)
+CREATE OR REPLACE FUNCTION public.golf_rename_group(
+    p_conversation_id uuid, p_title text
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -57,7 +60,9 @@ BEGIN
   UPDATE public.golf_conversations SET title = v_title WHERE id = p_conversation_id;
 END $function$;
 
-CREATE OR REPLACE FUNCTION public.golf_hand_over_group(p_conversation_id uuid, p_new_owner uuid)
+CREATE OR REPLACE FUNCTION public.golf_hand_over_group(
+    p_conversation_id uuid, p_new_owner uuid
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -98,8 +103,15 @@ SET search_path TO ''
 AS $$ SELECT true $$;
 
 REVOKE EXECUTE ON FUNCTION public.golf_group_admin_ready() FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.golf_group_admin_ready() TO authenticated, service_role;
-REVOKE EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) FROM public, anon;
-REVOKE EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.golf_group_admin_ready() TO authenticated,
+service_role;
+REVOKE EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) FROM public,
+anon;
+REVOKE EXECUTE ON FUNCTION public.golf_hand_over_group(uuid, uuid) FROM public,
+anon;
+GRANT EXECUTE ON FUNCTION public.golf_rename_group(uuid, text) TO authenticated,
+service_role;
+GRANT EXECUTE ON FUNCTION public.golf_hand_over_group(
+    uuid, uuid
+) TO authenticated,
+service_role;

@@ -4,9 +4,9 @@
 -- and the other devices never saw it, and clearing the browser lost it.
 --
 -- What.
--- 1. golf_conversation_participants.marked_unread_at: set by the person on their
---    own seat (the existing update policy is own rows only); cleared when the
---    chat is read. A marked chat with nothing unread counts as 1.
+-- 1. golf_conversation_participants.marked_unread_at: set by the person on
+--    their own seat (the existing update policy is own rows only); cleared when
+--    the chat is read. A marked chat with nothing unread counts as 1.
 -- 2. A new seat starts unmarked, whoever adds it (the insert guard).
 -- 3. mark_golf_messages_read also clears the caller's mark.
 --
@@ -21,15 +21,19 @@
 -- VERIFY:   'golf_conversation_participants' and column_name =
 -- VERIFY:   'marked_unread_at')
 -- VERIFY:   and has_column_privilege('authenticated',
--- VERIFY:   'public.golf_conversation_participants', 'marked_unread_at', 'update')
+-- VERIFY:   'public.golf_conversation_participants', 'marked_unread_at',
+-- VERIFY:     'update')
 -- VERIFY:   and position('marked_unread_at' in
--- VERIFY:   pg_get_functiondef('public.mark_golf_messages_read(uuid)'::regprocedure)) > 0
+-- VERIFY:   pg_get_functiondef('public.mark_golf_messages_read(uuid)'::regprocedure))
+-- VERIFY:     > 0
 SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE public.golf_conversation_participants
 ADD COLUMN IF NOT EXISTS marked_unread_at timestamptz;
 
-GRANT UPDATE (marked_unread_at) ON public.golf_conversation_participants TO authenticated;
+GRANT UPDATE (
+    marked_unread_at
+) ON public.golf_conversation_participants TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.golf_participants_insert_guard()
 RETURNS trigger
@@ -38,7 +42,8 @@ SET search_path TO ''
 AS $function$
 BEGIN
   -- Only client sessions are held to this. service_role, the table owner and
-  -- SECURITY DEFINER functions run as other roles and insert the row as written.
+  -- SECURITY DEFINER functions run as other roles and insert the row as
+  -- written.
   IF current_user NOT IN ('authenticated', 'anon') THEN
     RETURN NEW;
   END IF;
@@ -53,7 +58,9 @@ BEGIN
   RETURN NEW;
 END $function$;
 
-CREATE OR REPLACE FUNCTION public.mark_golf_messages_read(p_conversation_id uuid)
+CREATE OR REPLACE FUNCTION public.mark_golf_messages_read(
+    p_conversation_id uuid
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER

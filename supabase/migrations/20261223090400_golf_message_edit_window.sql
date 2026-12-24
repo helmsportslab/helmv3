@@ -5,18 +5,20 @@
 -- it. "Edited" said only that something had changed.
 --
 -- What.
--- 1. A client edit of a message's words is refused 15 minutes after it was sent.
---    Deleting is not an edit and has no limit. edited_at is set by the server.
+-- 1. A client edit of a message's words is refused 15 minutes after it was
+--    sent. Deleting is not an edit and has no limit. edited_at is set by the
+--    server.
 -- 2. golf_message_edits keeps the words each edit replaced, written by a
---    trigger. Whoever can read the message can read them. No client writes them.
+--    trigger. Whoever can read the message can read them. No client writes
+--    them.
 -- 3. Deleting a message deletes its earlier words with it.
 --
 -- The app from before this still edits within the window; past it the database
--- refuses. The app after it works without this: it applies the window itself and
--- shows no earlier words until the table exists.
+-- refuses. The app after it works without this: it applies the window itself
+-- and shows no earlier words until the table exists.
 --
--- Rows: a new, empty table. Messages edited before this have no earlier words to
--- show.
+-- Rows: a new, empty table. Messages edited before this have no earlier words
+-- to show.
 --
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
 -- VERIFY: select 1 where (select relrowsecurity from pg_class where oid =
@@ -32,7 +34,9 @@ SET LOCAL lock_timeout = '5s';
 
 CREATE TABLE IF NOT EXISTS public.golf_message_edits (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    message_id uuid NOT NULL REFERENCES public.golf_messages (id) ON DELETE CASCADE,
+    message_id uuid NOT NULL REFERENCES public.golf_messages (
+        id
+    ) ON DELETE CASCADE,
     content text NOT NULL,
     replaced_at timestamptz NOT NULL DEFAULT now()
 );
@@ -48,7 +52,9 @@ GRANT ALL ON public.golf_message_edits TO service_role;
 DROP POLICY IF EXISTS golf_message_edits_select ON public.golf_message_edits;
 CREATE POLICY golf_message_edits_select ON public.golf_message_edits
 FOR SELECT TO authenticated
-USING (EXISTS (SELECT 1 FROM public.golf_messages AS m WHERE m.id = message_id));
+USING (
+    EXISTS (SELECT 1 FROM public.golf_messages AS m WHERE m.id = message_id)
+);
 
 -- Runs as the caller, so current_user says whether a client is editing.
 CREATE OR REPLACE FUNCTION public.golf_messages_edit_window()
@@ -84,7 +90,9 @@ BEGIN
   END IF;
   RETURN NULL;
 END $function$;
-REVOKE EXECUTE ON FUNCTION public.golf_messages_keep_history() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.golf_messages_keep_history() FROM public,
+anon,
+authenticated;
 
 DROP TRIGGER IF EXISTS golf_messages_edit_window ON public.golf_messages;
 CREATE TRIGGER golf_messages_edit_window

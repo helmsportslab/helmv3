@@ -16,17 +16,21 @@
 --
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
 -- VERIFY: select 1 from pg_policies where schemaname = 'public' and tablename =
--- VERIFY:   'golf_conversations' and policyname = 'golf_conversations_select_v2'
+-- VERIFY:   'golf_conversations' and policyname =
+-- VERIFY:     'golf_conversations_select_v2'
 -- VERIFY:   and position('is_team_chat' in qual) = 0
 -- VERIFY:   and position('created_by' in qual) > 0
 SET LOCAL lock_timeout = '5s';
 
 ALTER POLICY golf_conversations_select_v2 ON public.golf_conversations
 USING (
-  id IN (SELECT public.user_conversation_ids((SELECT auth.uid())))
-  OR created_by = (SELECT auth.uid())
-  OR (
-    is_team_channel IS TRUE
-    AND (public.is_golf_team_coach(team_id) OR public.is_golf_team_player(team_id))
-  )
+    id IN (SELECT public.user_conversation_ids((SELECT auth.uid())))
+    OR created_by = (SELECT auth.uid())
+    OR (
+        is_team_channel IS TRUE
+        AND (
+            public.is_golf_team_coach(team_id)
+            OR public.is_golf_team_player(team_id)
+        )
+    )
 );

@@ -85,7 +85,7 @@ Held items:     the migration waits for a yes; until then nothing is offered
 ### Changed
 
 - When someone leaves the team their groups are remembered. Once they are back,
-  the coach who made each group sees "<name> left the team and is back." with
+  the coach who made each group sees `"<name> left the team and is back."` with
   Add back in the group's details.
 
 ### Verification
