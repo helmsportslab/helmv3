@@ -456,7 +456,7 @@ describe('Team Hub · player', () => {
     const w = show(PREVIEW_HUB_PLAYER, writes({ acknowledge: refuse() }));
     const key = () => document.querySelector<HTMLButtonElement>('[data-slips-tab="ann"] button.ch-sl-btn')!;
     await user.click(key());
-    expect(w.acknowledge).toHaveBeenCalledWith('a1');
+    expect(w.acknowledge).toHaveBeenCalledWith('a1', expect.any(String));
     await waitFor(() => expect(key().textContent).toBe('Got it'));
     expect(key()).not.toBeDisabled();
     // Nothing opened: Got it acts on the board.

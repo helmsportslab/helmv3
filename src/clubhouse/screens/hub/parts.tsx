@@ -26,7 +26,7 @@ export function quietBusy(result: ActionResult, copy: ActionCopy): ActionCopy {
 }
 
 // The coach changed the words since the page was read. A retry would send the old ones again; the page is reading the new.
-function readAgain(result: ActionResult, copy: ActionCopy): ActionCopy {
+export function readAgain(result: ActionResult, copy: ActionCopy): ActionCopy {
   if (result.success || result.error !== ANNOUNCEMENT_CHANGED) return quietBusy(result, copy);
   return { ...copy, failed: 'This post changed', hint: 'Read it again, then tap Got it.', retry: false };
 }
