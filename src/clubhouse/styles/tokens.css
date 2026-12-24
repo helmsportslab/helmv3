@@ -1060,6 +1060,9 @@
   --ch-field-edge: var(--ch-border-control);
   /* An unchosen chip's edge, and the part of a slider not yet filled. */
   --ch-chip-edge: rgb(28 25 18 / 0.28);
+  /* The one-line rings of a button that cannot be pressed yet and of a picked control (RD-011). */
+  --ch-btn-off-ring: inset 0 0 0 1.5px var(--ch-btn-off-edge);
+  --ch-action-ring: 0 0 0 2px var(--ch-action);
   --ch-slider-rest: rgb(28 25 18 / 0.18);
   /* The one headline figure of a block, drawn in green. */
   --ch-number-ink: #155a39;
