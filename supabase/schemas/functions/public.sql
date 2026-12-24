@@ -20121,6 +20121,20 @@ BEGIN
   IF NOT helm_private.golf_correction_is_whole(p_hole_number, p_after) THEN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'not_whole');
   END IF;
+  -- Posted with fewer shots than strokes: the score is counted from the shots
+  -- from here on, so a stroke whose shot was never saved must not drop out.
+  -- A shot that ended in a penalty with no penalty of its own counts as two.
+  IF jsonb_array_length(p_after -> 'shots')
+      < (v_before #>> '{hole,score}')::integer
+    AND (
+      SELECT count(*) + greatest(0,
+        count(*) FILTER (WHERE s.shot ->> 'result' = 'penalty'
+          AND (s.shot ->> 'is_penalty')::boolean IS NOT TRUE)
+        - count(*) FILTER (WHERE (s.shot ->> 'is_penalty')::boolean))
+      FROM jsonb_array_elements(v_before -> 'shots') AS s (shot)
+    ) < (v_before #>> '{hole,score}')::integer THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'shots_missing');
+  END IF;
 
   -- With no team anywhere there is nobody to ask and no result to protect.
   v_team := helm_private.golf_round_counting_team(p_round_id);
@@ -20141,13 +20155,14 @@ BEGIN
 
   INSERT INTO public.golf_round_corrections (
     round_id, player_id, team_id, hole_number, status, before, after,
-    score_before, score_after, requested_by, decided_at
+    score_before, score_after, needs_coach, requested_by, decided_at
   ) VALUES (
     p_round_id, v_round.player_id, v_team, p_hole_number,
     CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
     v_before, p_after,
     (v_before #>> '{hole,score}')::integer,
     jsonb_array_length(p_after -> 'shots'),
+    v_waits,
     v_uid,
     CASE WHEN v_waits THEN NULL ELSE now() END
   )

@@ -2976,6 +2976,7 @@ CREATE TABLE "public"."golf_round_corrections" (
     "after" "jsonb" NOT NULL,
     "score_before" integer NOT NULL,
     "score_after" integer NOT NULL,
+    "needs_coach" boolean NOT NULL,
     "requested_by" "uuid",
     "decided_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,

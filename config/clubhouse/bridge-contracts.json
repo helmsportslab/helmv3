@@ -16546,6 +16546,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110742,
+    "page": "P011",
+    "category": 7,
+    "item": 42,
+    "name": "CORRECT_THIS_HOLE_THE_HOLE_WAS_POSTED",
+    "chCode": "CH-11947",
+    "meaning": "Correct this hole: the hole was posted with more strokes than the shots on the list (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,

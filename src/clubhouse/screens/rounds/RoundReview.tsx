@@ -994,7 +994,7 @@ export function RoundReview({
                     onStep={step}
                     onRetry={refresh}
                     retrying={refreshing}
-                    correct={typeEdit?.viewer === 'player' ? { roundId: r.id, waits: !!r.correctionWaits } : null}
+                    correct={typeEdit?.viewer === 'player' && r.correctable ? { roundId: r.id, waits: !!r.correctionWaits } : null}
                     before={(() => {
                       const b = r.history?.hereBefore[hole.n];
                       const c = r.history?.course;

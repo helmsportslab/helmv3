@@ -8,7 +8,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(74);
+SELECT plan(82);
 
 -- Test helpers (rolled back with the transaction).
 -- One round: a par 4 on hole 7 made in 4, and a par 3 on hole 12 made in 3.
@@ -118,7 +118,9 @@ END $f$;
 --   player 04 on team A
 --   rounds: 41 practice, 44 practice with holes missing, 42 and 46 tournament, 43 tournament outside a team
 --   and with no team on the round itself: 47 in team A's qualifier (61), 48 practice linked by the coach to team A's
---   tournament round (81), 49, 4c and 4d practice. 4a and 4b are practice rounds of team A. 62 is team B's qualifier.
+--   tournament round (81), 49, 4c and 4d practice. 4a and 4b are practice rounds of team A.
+--   4e and 4f are practice rounds from before every shot was kept: hole 7 of 4e was posted as a 6 and has four shots, and
+--   hole 7 of 4f as a 5, with a penalty that has no shot of its own. 62 is team B's qualifier.
 DO $$
 BEGIN
   INSERT INTO auth.users (id, email, role) VALUES
@@ -190,6 +192,16 @@ BEGIN
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184b', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'practice', NULL);
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184c', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184d', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184e', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184f', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+  UPDATE public.golf_holes SET score = 6 WHERE round_id = '00000000-0000-0000-0000-0000000c184e' AND hole_number = 7;
+  UPDATE public.golf_holes SET score = 5 WHERE round_id = '00000000-0000-0000-0000-0000000c184f' AND hole_number = 7;
+  UPDATE public.golf_shots SET result = 'penalty'
+  WHERE round_id = '00000000-0000-0000-0000-0000000c184f' AND hole_number = 7 AND shot_number = 1;
+  PERFORM public.recompute_golf_round_totals('00000000-0000-0000-0000-0000000c184e');
+  PERFORM public.recompute_golf_round_totals('00000000-0000-0000-0000-0000000c184f');
+  PERFORM set_config('helm.golf_lifecycle_write', '', true);
   INSERT INTO public.golf_tournament_player_rounds (round_event_id, team_id, player_id, round_id, link_source) VALUES
     ('00000000-0000-0000-0000-0000000c1881', '00000000-0000-0000-0000-0000000c1821', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1848', 'coach');
 END $$;
@@ -517,6 +529,50 @@ SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1801",
 SELECT lives_ok(
   $$SELECT public.reclassify_golf_round('00000000-0000-0000-0000-0000000c1841', 'tournament', NULL, NULL)$$,
   'a coach can count a corrected round in an event'
+);
+
+-- A hole posted with fewer shots than strokes: its score cannot drop for a stroke nobody saved
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1803", "role": "authenticated"}';
+SELECT is(
+  public.grc_ask('00000000-0000-0000-0000-0000000c184e') ->> 'reason',
+  'shots_missing', 'a hole posted as a 6 does not become a 5 because a shot was never saved'
+);
+SELECT is(
+  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184e', 7, public.grc_lost_ball()) - 'correction_id',
+  '{"result":"applied","score_before":6,"score_after":6}'::jsonb,
+  'with the missing strokes on it the hole is corrected'
+);
+SELECT is(
+  (SELECT total_score FROM public.golf_rounds WHERE id = '00000000-0000-0000-0000-0000000c184e'), 9,
+  'and the round''s score has not moved'
+);
+SELECT is(
+  public.request_golf_round_correction(
+    '00000000-0000-0000-0000-0000000c184f', 7, jsonb_set(public.grc_holed_out(), '{shots,1,distance_to_hole_before}', 'null')
+  ) - 'correction_id',
+  '{"result":"applied","score_before":5,"score_after":2}'::jsonb,
+  'a penalty without a shot of its own is not a missing shot, so that hole can go down'
+);
+SELECT is(
+  (SELECT distance_to_hole_before FROM public.golf_shots
+   WHERE round_id = '00000000-0000-0000-0000-0000000c184f' AND hole_number = 7 AND shot_number = 2),
+  NULL, 'and a distance nobody recorded stays unknown'
+);
+
+-- The coach who said yes deletes their account: the round is still one a coach answered for
+RESET ROLE;
+DELETE FROM auth.users WHERE id = '00000000-0000-0000-0000-0000000c1801';
+SELECT is(
+  (SELECT (status, decided_by)::text FROM public.golf_round_corrections WHERE id = current_setting('grc.asked')::uuid),
+  '(applied,)', 'the mark stays without the name of a coach who left'
+);
+SELECT ok(
+  NOT helm_private.golf_round_self_corrected('00000000-0000-0000-0000-0000000c1842'),
+  'and the correction does not turn into the player''s own'
+);
+SELECT ok(
+  helm_private.golf_round_self_corrected('00000000-0000-0000-0000-0000000c1849'),
+  'while one the player made on their own still is'
 );
 
 SELECT * FROM finish();

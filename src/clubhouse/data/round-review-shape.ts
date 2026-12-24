@@ -143,6 +143,8 @@ export interface ChRoundReview {
   history?: ChReviewHistory | null;
   /** RND-C18: holes the player asked to change after posting, oldest first; absent when there are none (or the read failed). */
   corrections?: RoundCorrection[];
+  /** RND-C18: posted holes can be corrected here. Absent for a coach, and until the database has the table (or the read failed). */
+  correctable?: boolean;
   /** A change to this round waits for the coach's yes (it counts in a team's qualifier or tournament). The database decides; this words the button. */
   correctionWaits?: boolean;
 }
@@ -320,6 +322,7 @@ export function toReview(
     /** The round's golf_round_reviews row was read and there is none (a failed read is not "none"). */
     reviewRowMissing?: boolean;
     corrections?: RoundCorrection[];
+    correctable?: boolean;
     correctionWaits?: boolean;
   },
 ): ChRoundReview {
@@ -365,6 +368,7 @@ export function toReview(
     ...(input.playerError ? { playerError: true } : {}),
     ...(input.tourError ? { tourError: true } : {}),
     ...(input.corrections?.length ? { corrections: input.corrections } : {}),
+    ...(input.correctable ? { correctable: true } : {}),
     ...(input.correctionWaits ? { correctionWaits: true } : {}),
   };
 }

@@ -16,7 +16,9 @@
 --     A practice round changes at once. A round of a team that is a qualifier
 --     or tournament round by its type, its qualifier or its link to a
 --     tournament round waits for a coach and its score does not move. A second
---     request for the same hole replaces the one that is waiting.
+--     request for the same hole replaces the one that is waiting. A hole
+--     posted with fewer shots than strokes is refused until the missing ones
+--     are on it, because its score is counted from the shots afterwards.
 --   Which team: the qualifier's, else the linked tournament's, else the
 --     round's own (golf_round_counting_team). Some rounds carry no team and
 --     still count in a team's event, so the round's own team never decides
@@ -63,7 +65,7 @@
 -- Code: src/lib/golf/round-correction/ (shapes and reads),
 --   src/app/golf/actions/round-correction.ts (write). Everything runs WITHOUT
 --   this migration: a missing table reads as no corrections and the player is
---   told corrections are not available yet.
+--   not offered Correct this hole.
 --
 -- ROLLBACK:
 -- supabase/rollbacks/20261223170000_golf_round_corrections.rollback.sql
@@ -94,6 +96,8 @@ create table if not exists public.golf_round_corrections (
         id
     ) on delete cascade,
     team_id uuid references public.golf_teams (id) on delete set null,
+    -- The three below are a hole number and two scores, held small by their checks.
+    -- squawk-ignore prefer-bigint-over-int
     hole_number integer not null check (hole_number between 1 and 18),
     status text not null check (
         status in ('applied', 'waiting', 'declined', 'withdrawn')
@@ -101,8 +105,13 @@ create table if not exists public.golf_round_corrections (
     -- {hole, shots, putt_details, approach_details}, as the round submit sends.
     before jsonb not null,
     after jsonb not null,
+    -- squawk-ignore prefer-bigint-over-int
     score_before integer not null check (score_before between 1 and 30),
+    -- squawk-ignore prefer-bigint-over-int
     score_after integer not null check (score_after between 1 and 20),
+    -- Whether a coach had to answer. decided_by empties when that coach deletes
+    -- their account, so it cannot tell a coach's yes from the player's own word.
+    needs_coach boolean not null,
     requested_by uuid references auth.users (id) on delete set null,
     decided_by uuid references auth.users (id) on delete set null,
     created_at timestamptz not null default now(),
@@ -547,6 +556,20 @@ BEGIN
   IF NOT helm_private.golf_correction_is_whole(p_hole_number, p_after) THEN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'not_whole');
   END IF;
+  -- Posted with fewer shots than strokes: the score is counted from the shots
+  -- from here on, so a stroke whose shot was never saved must not drop out.
+  -- A shot that ended in a penalty with no penalty of its own counts as two.
+  IF jsonb_array_length(p_after -> 'shots')
+      < (v_before #>> '{hole,score}')::integer
+    AND (
+      SELECT count(*) + greatest(0,
+        count(*) FILTER (WHERE s.shot ->> 'result' = 'penalty'
+          AND (s.shot ->> 'is_penalty')::boolean IS NOT TRUE)
+        - count(*) FILTER (WHERE (s.shot ->> 'is_penalty')::boolean))
+      FROM jsonb_array_elements(v_before -> 'shots') AS s (shot)
+    ) < (v_before #>> '{hole,score}')::integer THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'shots_missing');
+  END IF;
 
   -- With no team anywhere there is nobody to ask and no result to protect.
   v_team := helm_private.golf_round_counting_team(p_round_id);
@@ -567,13 +590,14 @@ BEGIN
 
   INSERT INTO public.golf_round_corrections (
     round_id, player_id, team_id, hole_number, status, before, after,
-    score_before, score_after, requested_by, decided_at
+    score_before, score_after, needs_coach, requested_by, decided_at
   ) VALUES (
     p_round_id, v_round.player_id, v_team, p_hole_number,
     CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
     v_before, p_after,
     (v_before #>> '{hole,score}')::integer,
     jsonb_array_length(p_after -> 'shots'),
+    v_waits,
     v_uid,
     CASE WHEN v_waits THEN NULL ELSE now() END
   )
@@ -721,7 +745,7 @@ as $$
     from public.golf_round_corrections as c
     where c.round_id = p_round_id
       and c.status = 'applied'
-      and c.decided_by is null
+      and not c.needs_coach
   )
 $$;
 

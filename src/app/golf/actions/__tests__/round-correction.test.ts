@@ -124,6 +124,23 @@ describe('correctPostedHole', () => {
     expect((db.calls[0]!.args.p_after as { hole: Row }).hole).toMatchObject({ par: 5, yardage: 400 });
   });
 
+  it('keeps a distance nobody recorded unknown, never a real 0', async () => {
+    // As mapShotToRecord hands them over: an empty distance reads 0.
+    const shots = [
+      { ...POSTED[0]!, shotDistance: 0 },
+      { ...POSTED[1]!, result: 'rough' as const, distanceToHoleAfter: 0, distanceUnitAfter: 'yards' as const, shotDistance: 0 },
+      { ...POSTED[2]!, distanceToHoleBefore: 0, shotDistance: 0 },
+      { ...POSTED[3]!, shotDistance: 0 },
+    ];
+    await ask({ shots });
+    const sent = db.calls[0]!.args.p_after as { shots: Row[]; putt_details: Row[]; approach_details: Row[] };
+    expect(sent.shots.map((s) => [s.distance_to_hole_before, s.distance_to_hole_after, s.shot_distance, s.putt_distance_feet])).toEqual([
+      [400, 150, null, null], [150, null, null, null], [null, 2, null, null], [2, 0, 0, 2],
+    ]);
+    expect(sent.putt_details.map((p) => p.distance_feet)).toEqual([null, 2]);
+    expect(sent.approach_details.map((a) => a.distance_from_green_yards)).toEqual([null]);
+  });
+
   it('signs in before it reads anything', async () => {
     db.user = null;
     expect(await ask()).toEqual({ success: false, error: 'You must be signed in' });
@@ -158,6 +175,7 @@ describe('correctPostedHole', () => {
     ['not_finished', 'Finish the round first'],
     ['no_shots', 'This hole has no shots to correct'],
     ['card_not_whole', 'This round is missing a hole score, so it can’t be corrected here'],
+    ['shots_missing', 'This hole has fewer shots saved than its score. Add the missing one first'],
     ['not_whole', 'Every stroke on the hole has to be on the list, and the last one in the hole'],
   ])('says why when the database refuses: %s', async (reason, error) => {
     db.rpc = { data: { result: 'refused', reason }, error: null };
@@ -246,7 +264,7 @@ describe('loadHoleForCorrection', () => {
   it('gives the hole’s own shots, with their details and without their row ids', async () => {
     const res = await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 });
     if (!res.success) throw new Error(res.error);
-    expect(res.hole).toMatchObject({ number: 7, par: 4, yardage: 400 });
+    expect(res.hole).toMatchObject({ number: 7, par: 4, yardage: 400, score: 4 });
     expect(res.hole.shots.map((s) => [s.shotNumber, s.shotType, s.result])).toEqual([[1, 'tee', 'green'], [2, 'putting', 'green'], [3, 'putting', 'hole']]);
     expect(res.hole.shots[1]!.puttMissTags).toEqual(['short']);
     // An id would make the edit sheet write straight to the shot, which a posted round refuses.
@@ -257,6 +275,11 @@ describe('loadHoleForCorrection', () => {
     db.fail = { [table]: { code: '57014', message: 'timeout' } };
     expect(await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 })).toEqual({ success: false, error: 'Could not load the shots. Try again' });
     expect(logServerError).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why a hole posted without a score can’t be corrected', async () => {
+    db.tables.golf_holes![0]!.score = null;
+    expect(await loadHoleForCorrection({ roundId: ROUND, holeNumber: 7 })).toEqual({ success: false, error: 'This round is missing a hole score, so it can’t be corrected here' });
   });
 
   it('has nothing to correct on a hole without shots', async () => {

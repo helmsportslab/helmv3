@@ -387,6 +387,7 @@ load, with Try again (CH-11208 to CH-11210).
 | 110739 | CH-11944 | `ADD_A_MISSED_PENALTY_NO_SHOT_ON` | Add a missed penalty: no shot on the hole can have the kind picked (RND-C18) |
 | 110740 | CH-11945 | `A_POSTED_ROUND_WITH_A_CORRECTED_HOLE` | A posted round with a corrected hole (RND-C18) |
 | 110741 | CH-11946 | `TEAM_ROUNDS_A_PLAYER_ASKED_TO_CORRECT` | Team rounds: a player asked to correct a hole of a posted qualifier or tournament round (RND-C18) |
+| 110742 | CH-11947 | `CORRECT_THIS_HOLE_THE_HOLE_WAS_POSTED` | Correct this hole: the hole was posted with more strokes than the shots on the list (RND-C18) |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

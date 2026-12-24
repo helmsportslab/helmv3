@@ -124,11 +124,12 @@ describe('Round review reads', () => {
   it('RND-C18: the round’s corrections come with it; a database without them reads as none', async () => {
     const player = Promise.resolve({ role: 'player' as const, playerId: 'p1', teamId: 't1' });
     tables.current = { ...reviewTables, golf_round_corrections: { data: [{ id: 'c1', hole_number: 7, status: 'waiting', score_before: 5, score_after: 6, created_at: '2026-12-20T10:00:00Z', decided_at: null }] } };
-    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).toMatchObject({ kind: 'ok', review: { corrections: [{ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6 }] } });
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).toMatchObject({ kind: 'ok', review: { correctable: true, corrections: [{ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6 }] } });
     tables.current = { ...reviewTables, golf_round_corrections: { error: { code: 'PGRST205', message: 'no table' } } };
     const without = await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player);
     expect(without.kind).toBe('ok');
     expect(without).not.toHaveProperty('review.corrections');
+    expect(without).not.toHaveProperty('review.correctable');
   });
 
   it('RND-C18: a practice round linked to a tournament says its correction waits for the coach; one that is not, or can’t be told, does not', async () => {

@@ -10,6 +10,7 @@ import { computeInitialState, shotReducer, type EditFormData } from '@/hooks/gol
 import { addMissedPenalty, penaltyFits, type MissedPenaltyType } from '@/lib/golf/round-correction/missed-penalty';
 import type { CorrectableHole } from '@/lib/golf/round-correction/types';
 import type { ShotRecord } from '@/lib/types/golf';
+import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
 import { calculateHoleStats } from '@/lib/utils/shot-helpers';
 import { friendlyReason, useAction } from '../../lib/use-action';
 import { invalidatePrefetchTabs } from '../../shell/use-prefetch-tabs';
@@ -107,8 +108,12 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
   const [penalty, setPenalty] = useState(false);
 
   const shots = state.shotHistory;
-  const before = calculateHoleStats(hole.shots, roundHole).score;
-  const after = calculateHoleStats(shots, roundHole).score;
+  const before = hole.score;
+  const after = deriveHoleCounts(shots).score;
+  // Posted with fewer shots than strokes: the score is counted from the shots once this saves, so it can't drop for a shot
+  // that was never saved. The database holds the same line.
+  const saved = deriveHoleCounts(hole.shots).score;
+  const missing = saved < before ? Math.max(0, before - after) : 0;
   const changed = JSON.stringify(shots) !== JSON.stringify(hole.shots);
   const playedOut = isPlayedOut(shots);
 
@@ -156,7 +161,7 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
             <Button data-ctl="CTL-P011-210" variant="ghost" disabled={save.pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P011-211" variant="primary" busy={save.pending} disabled={!changed || !playedOut} onClick={() => void save.run()}>
+            <Button data-ctl="CTL-P011-211" variant="primary" busy={save.pending} disabled={!changed || !playedOut || missing > 0} onClick={() => void save.run()}>
               {save.pending ? 'Saving…' : waits ? 'Send to coach' : 'Save correction'}
             </Button>
           </>
@@ -199,6 +204,13 @@ function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved }: { rou
           <p className="ch-rt-note is-warn" role="status" data-ch-code="CH-11943">
             <Icon icon={TriangleAlert} size={16} />
             <span>The last shot has to go in the hole before you can save.</span>
+          </p>
+        ) : missing > 0 ? (
+          <p className="ch-rt-note is-warn" role="status" data-ch-code="CH-11947">
+            <Icon icon={TriangleAlert} size={16} />
+            <span>
+              You posted {before} on this hole, but {before - missing === 1 ? 'only 1 stroke is' : `only ${before - missing} strokes are`} on this list. Add the missing {missing === 1 ? 'one' : missing} before you save.
+            </span>
           </p>
         ) : (
           changed && (

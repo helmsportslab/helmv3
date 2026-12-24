@@ -21,7 +21,14 @@ export type RoundCorrection = {
 };
 
 /** A posted hole as the correction sheet opens on it. */
-export type CorrectableHole = { number: number; par: number; yardage: number | null; shots: ShotRecord[] };
+export type CorrectableHole = {
+  number: number;
+  par: number;
+  yardage: number | null;
+  /** The posted score. It can be higher than the saved shots add up to: some old rounds are missing a shot. */
+  score: number;
+  shots: ShotRecord[];
+};
 
 export type LoadHoleResult = { success: true; hole: CorrectableHole } | { success: false; error: string };
 

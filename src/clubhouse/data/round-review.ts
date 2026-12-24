@@ -136,6 +136,8 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
     // No review row at all: the round's CoachHelm review was never written (Fairway's review page wrote it on open).
     reviewRowMissing: !former && !noteRes.error && !noteRes.data,
     corrections: (correctionsRes.data ?? []).flatMap((c) => toRoundCorrection(c) ?? []),
+    // Only the player corrects a hole, and not before the table is there: Save would have nowhere to go.
+    correctable: viewer.role === 'player' && !correctionsRes.error,
     // A link that couldn't be read claims no wait; what the save answers is right either way.
     correctionWaits: correctionWaitsForCoach({ teamId: row.team_id ?? null, roundType: round.round_type ?? null, qualifierId: row.qualifier_id ?? null, tournamentLink: linkRes.linked && !linkRes.error }),
   });

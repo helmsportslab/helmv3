@@ -92,6 +92,7 @@ export type HeldTables = {
     after: Json;
     score_before: number;
     score_after: number;
+    needs_coach: boolean;
     requested_by: string | null;
     decided_by: string | null;
     created_at: string;

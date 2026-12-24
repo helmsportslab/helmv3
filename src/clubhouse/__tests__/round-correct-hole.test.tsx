@@ -43,7 +43,7 @@ const wrap = (node: React.ReactNode) =>
   );
 const typeEdit = (viewer: 'player' | 'coach'): ChReviewTypeEdit => ({ viewer, current: { type: 'practice', qualifierId: null, roundNumber: null }, options: { qualifiers: [], takenSlots: {} } }) as unknown as ChReviewTypeEdit;
 const show = (over: Partial<ChRoundReview> = {}, viewer: 'player' | 'coach' | null = 'player') =>
-  wrap(<RoundReview review={{ ...(viewer === 'coach' ? PREVIEW_REVIEW_COACH : PREVIEW_REVIEW), ...over }} typeEdit={viewer && typeEdit(viewer)} />);
+  wrap(<RoundReview review={{ ...(viewer === 'coach' ? PREVIEW_REVIEW_COACH : PREVIEW_REVIEW), correctable: true, ...over }} typeEdit={viewer && typeEdit(viewer)} />);
 
 const shot = (over: Partial<ShotRecord>): ShotRecord => ({
   shotNumber: 1, shotType: 'approach', clubType: 'non_driver', lieBefore: 'fairway', distanceToHoleBefore: 150, distanceUnitBefore: 'yards',
@@ -59,15 +59,15 @@ const change = (over: Partial<RoundCorrection> = {}): RoundCorrection => ({ id: 
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const coded = (code: string) => document.querySelector(`[data-ch-code="${code}"]`);
-/** Open the sheet and put a missed water penalty on the approach: a 4 becomes a 5. */
-async function addWater() {
+/** Open the sheet and put a missed water penalty on a shot, the approach unless told: a 4 becomes a 5. */
+async function addWater(on = /Shot 2/) {
   fireEvent.click(button('Correct this hole'));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Add a missed penalty' })).toBeTruthy());
   expect(coded('CH-11525')).not.toBeNull();
   fireEvent.click(button('Add a missed penalty'));
   expect(coded('CH-11526')).not.toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Water hazard/ }));
-  fireEvent.click(screen.getByRole('radio', { name: /Shot 2/ }));
+  fireEvent.click(screen.getByRole('radio', { name: on }));
   fireEvent.click(button('Add penalty'));
 }
 
@@ -75,7 +75,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   router.refresh.mockReset();
-  act.load.mockReset().mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, shots } });
+  act.load.mockReset().mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 4, shots } });
   act.correct.mockReset().mockResolvedValue({ success: true, status: 'applied', scoreBefore: 4, scoreAfter: 5 });
   act.decide.mockReset().mockResolvedValue({ success: true, status: 'applied' });
 });
@@ -89,8 +89,34 @@ describe('Correct this hole', () => {
     const coach = show({}, 'coach');
     expect(screen.queryByRole('button', { name: 'Correct this hole' })).toBeNull();
     coach.unmount();
-    show({ holes: PREVIEW_REVIEW.holes.map((h) => ({ ...h, shots: [] })) });
+    const noShots = show({ holes: PREVIEW_REVIEW.holes.map((h) => ({ ...h, shots: [] })) });
     expect(screen.queryByRole('button', { name: 'Correct this hole' })).toBeNull();
+    noShots.unmount();
+    // Until the database table is live there is nowhere to save one.
+    show({ correctable: undefined });
+    expect(screen.queryByRole('button', { name: 'Correct this hole' })).toBeNull();
+  });
+
+  it('never drops a stroke that was posted without its shot: says so, and saves once it is on the list', async () => {
+    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 6, shots } });
+    show();
+    fireEvent.click(button('Correct this hole'));
+    await waitFor(() => expect(coded('CH-11947')?.textContent).toBe('You posted 6 on this hole, but only 4 strokes are on this list. Add the missing 2 before you save.'));
+    await addWater();
+    expect(coded('CH-11947')?.textContent).toBe('You posted 6 on this hole, but only 5 strokes are on this list. Add the missing one before you save.');
+    expect(button('Save correction').disabled).toBe(true);
+    await addWater(/Shot 1/);
+    expect(coded('CH-11947')).toBeNull();
+    expect(screen.getByText(/Score on this hole/).textContent).toBe('Score on this hole: 6 to 6');
+    expect(button('Save correction').disabled).toBe(false);
+  });
+
+  it('shows the posted score as what the hole was, when more shots are saved than were counted', async () => {
+    act.load.mockResolvedValue({ success: true, hole: { number: 1, par: 4, yardage: 400, score: 3, shots } });
+    show();
+    await addWater();
+    expect(coded('CH-11947')).toBeNull();
+    expect(screen.getByText(/Score on this hole/).textContent).toBe('Score on this hole: 3 to 5');
   });
 
   it('adds a missed penalty, shows the score it makes, and saves the hole', async () => {

@@ -3452,7 +3452,7 @@ CREATE OR REPLACE FUNCTION "helm_private"."golf_round_self_corrected"("p_round_i
     from public.golf_round_corrections as c
     where c.round_id = p_round_id
       and c.status = 'applied'
-      and c.decided_by is null
+      and not c.needs_coach
   )
 $$;
 
