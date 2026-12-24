@@ -1,3 +1,5 @@
+# P014 — Changelog
+
 ## 2026-12-24 — Low-sun cards (RD-011 part 2)
 
 ```text
@@ -10,4 +12,5 @@ Held items:     none
 
 ### Changed
 
-- Cards take the low-sun depth and fill, and a card's title row is a solid green band. Layout and copy are unchanged.
+- Cards take the low-sun depth and fill, and a card's title row is a solid green
+  band. Layout and copy are unchanged.
