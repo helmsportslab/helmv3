@@ -5,7 +5,7 @@
 ```text
 Design package: docs/clubhouse/pages/P003-roster/DESIGN.md
 PR/commit:      agent/people-polish
-Actions:        CTL-P003-066 (a recent round), CTL-P003-067 and CTL-P003-068 (Prep a one-on-one)
+Actions:        CTL-P003-068 (a recent round), CTL-P003-069 and CTL-P003-070 (Prep a one-on-one)
 Data impact:    none; reads one more column (golf_players.is_test)
 Held items:     the day on the coach's own note (its row is saved by CoachHelm's goals too, so it has no day of its own)
 ```

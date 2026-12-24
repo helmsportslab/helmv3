@@ -1,4 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
+import { workspace, workspaceTitleOf } from './hub-board-helpers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,9 +52,9 @@ function hub(data: ChTeamHub, tab: ChHubTab | undefined, focusTask: string | nul
 }
 /** A coach's task row ("Next up" Tasks, SPEC 7). */
 const rowOf = (title: string) => screen.getAllByText(title).map((e) => e.closest('.ch-hn-trow')).find(Boolean) as HTMLElement;
-/** A player's task row, the one the Tasks tab draws (Home's queue draws its own). */
+/** A player's task row, the one the Tasks workspace draws (the tile on the board under it draws its own). */
 const playerRowOf = (title: string) =>
-  screen.getAllByText(title).map((e) => e.closest('.ch-hb-panel .ch-hn-qi')).find(Boolean) as HTMLElement;
+  within(workspace()!).getAllByText(title).map((e) => e.closest('.ch-hn-qi')).find(Boolean) as HTMLElement;
 const opened = (row: HTMLElement) => row.querySelector(':scope > button')!.getAttribute('aria-expanded');
 
 describe('100103 Team Hub · a notification’s task', () => {
@@ -69,7 +70,7 @@ describe('100103 Team Hub · a notification’s task', () => {
 
   it('a player’s ?task= with no tab opens Tasks, and the row is scrolled to', async () => {
     render(hub(PREVIEW_HUB_PLAYER, undefined, 't1'));
-    expect(screen.getByRole('tab', { name: /^Tasks/ }).getAttribute('aria-selected')).toBe('true');
+    expect(workspaceTitleOf()).not.toBeNull();
     await waitFor(() => expect(scrolled).toHaveLength(1));
     expect(scrolled[0]!.el).toBe(playerRowOf('Sign travel waiver'));
   });
@@ -109,5 +110,47 @@ describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&tr
     render(hub(PREVIEW_HUB_PLAYER, 'travel', null, 'not-here'));
     await screen.findAllByText('Carolina Fall Invitational');
     expect(scrolled).toHaveLength(0);
+  });
+});
+
+describe('messages-28 Team Hub · an announcement notification’s post', () => {
+  it('opens Announcements on the post the notification named, in full', () => {
+    const older = PREVIEW_HUB_PLAYER.announcements.rows[1]!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_PLAYER} writes={writes} initialTab="ann" viewerName="Maya Reyes" focusPost={older.id} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    const open = screen.getAllByRole('button', { name: older.title }).find((b) => b.classList.contains('ch-hn-op__open'))!;
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(scrolled.some((s) => s.el.contains(open))).toBe(true);
+  });
+
+  it('another post’s link while Announcements is already open opens that one too', async () => {
+    const [, first, second] = PREVIEW_HUB_PLAYER.announcements.rows;
+    const page = (focusPost: string) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_PLAYER} writes={writes} initialTab="ann" viewerName="Maya Reyes" focusPost={focusPost} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const key = (title: string) => screen.getAllByRole('button', { name: title }).find((b) => b.classList.contains('ch-hn-op__open'))!;
+    const { rerender } = render(page(first!.id));
+    expect(key(second!.title).getAttribute('aria-expanded')).toBe('false');
+    scrolled.length = 0;
+    rerender(page(second!.id));
+    await waitFor(() => expect(key(second!.title).getAttribute('aria-expanded')).toBe('true'));
+    expect(scrolled.some((s) => s.el.contains(key(second!.title)))).toBe(true);
+    // Folding it stays the reader's choice while the address is the same.
+    await userEvent.setup().click(key(second!.title));
+    rerender(page(second!.id));
+    expect(key(second!.title).getAttribute('aria-expanded')).toBe('false');
   });
 });

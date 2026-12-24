@@ -1,4 +1,5 @@
 import { recipientsWhoBlocked } from '@/lib/golf/user-blocks';
+import { whoLeftTeam } from '@/lib/golf/who-left-team';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { heldTable } from '@/lib/supabase/held-table';
@@ -92,8 +93,14 @@ export async function notifyGolfMessageRecipients(
     // App Store 1.2: someone who blocked the sender hears nothing from them (no email, push or bell); the thread hides
     // the message too. Read with the service role (a block is private to its blocker), only for these recipients.
     // `null` is a read that failed (logged in the helper): notify as before rather than drop a message's notifications.
-    const blockedBy = await recipientsWhoBlocked(adminClient, senderId, unmutedUserIds);
-    const recipientUserIds = blockedBy ? unmutedUserIds.filter((id) => !blockedBy.has(id)) : unmutedUserIds;
+    const [blockedBy, { data: conversation, error: conversationError }] = await Promise.all([
+      recipientsWhoBlocked(adminClient, senderId, unmutedUserIds),
+      supabase.from('golf_conversations').select('team_id').eq('id', conversationId).maybeSingle(),
+    ]);
+    // Someone who left the team keeps their seat in its two-person chats. They can still read what was said, and hear
+    // nothing new from it (messages-40). `null` is "can't say": notify as before.
+    const left = !conversationError && conversation?.team_id ? await whoLeftTeam(adminClient, conversation.team_id, unmutedUserIds, senderId) : null;
+    const recipientUserIds = unmutedUserIds.filter((id) => !blockedBy?.has(id) && !left?.has(id));
     if (recipientUserIds.length === 0) return;
 
     // Batch every lookup into ONE round-trip of parallel queries: sender name
@@ -200,7 +207,6 @@ export async function notifyGolfMessageRecipients(
     let hold: HoldSpec | undefined;
     if (opts?.notifyAnyway) hold = 'bypass';
     else {
-      const { data: conversation, error: conversationError } = await supabase.from('golf_conversations').select('team_id').eq('id', conversationId).maybeSingle();
       // A failed read must not become "no team" by accident, but it must never silence a message either: with the answer unknown the push goes now.
       hold = !conversationError && conversation?.team_id
         ? { group: otherParticipants.length > 1 ? 'group' : 'coach_dm', conversationId, ...(opts?.messageId ? { messageId: opts.messageId } : {}) }

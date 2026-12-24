@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chSignalSchema, parseSignalBatch } from '@/lib/admin/clubhouse/signal';
 
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => false }));
-vi.mock('@sentry/nextjs', () => ({ getReplay: () => ({ getReplayId: () => 'b'.repeat(32) }) }));
+vi.mock('@sentry/nextjs', () => ({ getClient: () => ({ getIntegrationByName: () => ({ getReplayId: () => 'b'.repeat(32) }) }) }));
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 
 import { logError } from '@/lib/error-logging';

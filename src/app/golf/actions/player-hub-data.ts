@@ -27,11 +27,53 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
-import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { readTeamZone } from '@/lib/golf/team-timezone';
+import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
-/** Matches `dashboard-data.ts:292` — the team zone used when none is stored. */
-const DEFAULT_TEAM_TIME_ZONE = 'America/New_York';
+/**
+ * The team's trips this player isn't on, by name, place and dates: all the hub shows of them (team-hub-29). Their own are
+ * worth showing without these, so a failed read is logged and answers null, and the caller leaves them out. Until
+ * 20261223080200 is applied the function isn't there and the player's trips read still answers every trip.
+ */
+async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, playerId: string): Promise<TripData[] | null> {
+  type Brief = Pick<TripData, 'id' | 'return_date'> & { event_id: string | null; event_name: string | null; destination: string | null; departure_date: string | null };
+  // Not in the generated types until the migration is applied.
+  const call = supabase as unknown as { rpc: (name: string, args: { p_team_id: string }) => PromiseLike<{ data: Brief[] | null; error: { code?: string } | null }> };
+  const { data, error } = await call.rpc('golf_team_trips_in_brief', { p_team_id: teamId });
+  if (error) {
+    if (error.code !== 'PGRST202' && error.code !== '42883') {
+      await logServerError(
+        `[getPlayerHubSummaryData] the team's other trips failed to load; the player sees their own: ${describeError(error)}`,
+        { action: 'playerHub.summary', featureArea: 'player_hub', playerId, teamId },
+        'warning',
+      );
+    }
+    return null;
+  }
+  return (Array.isArray(data) ? data : []).map((t) => ({
+    id: t.id,
+    event_id: t.event_id,
+    event_name: t.event_name || '',
+    destination: t.destination || '',
+    transportation_type: 'bus',
+    departure_date: t.departure_date || '',
+    departure_time: null,
+    departure_location: null,
+    return_date: t.return_date,
+    return_time: null,
+    hotel_name: null,
+    hotel_address: null,
+    hotel_phone: null,
+    hotel_confirmation: null,
+    uniform_requirements: null,
+    gear_list: null,
+    room_assignments: null,
+    notes: null,
+    flight_info: null,
+    elsewhere: true,
+  }));
+}
 
 export interface PlayerHubSummaryData {
   /**
@@ -107,17 +149,15 @@ async function getPlayerHubSummaryDataImpl(
     throw new Error('Unauthorized: not this player, and not a coach of this team');
   }
 
-  const eventSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const tripsSince = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   // No CoachHelm insight is read here (prod launch-readiness 2026-11-15, DF-P-02): `getTopInsightForPlayer` records what it returns as
   // shown (`hub_signal`), and no screen draws it, so every Team Hub open counted a read nobody saw.
-  const [teamZoneResult, tripsResult, tasksRaw, eventsResult, announcementsResult] = await Promise.all([
+  const [teamZoneResult, tripsResult, tasksRaw, eventsResult, announcementsResult, tripsElsewhere] = await Promise.all([
     // Read for the task-overdue comparison below, not for display. This is a
     // server action, so its ambient clock is the deploy's zone (UTC on Vercel);
-    // "overdue" is a claim about the team's wall-clock day. Same resolution and
-    // same default as `dashboard-data.ts:292`.
-    supabase.from('golf_teams').select('timezone').eq('id', teamId).maybeSingle(),
+    // "overdue" is a claim about the team's wall-clock day: the zone Settings saves.
+    readTeamZone(supabase, teamId),
 
     supabase
       .from('golf_travel_itineraries')
@@ -135,10 +175,13 @@ async function getPlayerHubSummaryDataImpl(
     supabase.rpc('get_player_hub_events', {
       p_team_id: teamId,
       p_player_id: playerId,
-      p_since: eventSince,
+      p_since: hubEventsSince(Date.now()),
     }),
 
     getPlayerHubAnnouncements(teamId, playerId),
+
+    // A coach's trips read answers every trip of the team; a player's answers only their own (20261223080200).
+    viewerIsPlayer ? teamTripsElsewhere(supabase, teamId, playerId) : Promise.resolve([]),
   ]);
 
   // The docstring above states the intended contract: a genuinely empty team
@@ -166,7 +209,7 @@ async function getPlayerHubSummaryDataImpl(
   // failing CI on main. Log it, then carry on with the default.
   if (teamZoneResult.error) {
     void logServerError(
-      `[getPlayerHubSummaryData] team timezone read failed; task-overdue falls back to ${DEFAULT_TEAM_TIME_ZONE}: ${describeError(teamZoneResult.error)}`,
+      `[getPlayerHubSummaryData] team timezone read failed; task-overdue falls back to ${teamZoneResult.timeZone}: ${describeError(teamZoneResult.error)}`,
       { action: 'playerHub.summary', featureArea: 'player_hub', playerId, teamId },
       'warning',
     );
@@ -235,12 +278,17 @@ async function getPlayerHubSummaryDataImpl(
             ? JSON.stringify(item.flight_info)
             : null,
   }));
+  if (!failed.travel) {
+    const own = new Set(trips.map((t) => t.id));
+    trips.push(...(tripsElsewhere ?? []).filter((t) => !own.has(t.id) && t.departure_date >= tripsSince));
+    trips.sort((a, b) => a.departure_date.localeCompare(b.departure_date));
+  }
 
   const rawAssignments = tasksRaw.data ?? [];
   const assignmentMap = new Map(rawAssignments.map((a) => [a.task_id, a]));
   const taskIds = [...new Set(rawAssignments.map((a) => a.task_id))];
 
-  const teamTimeZone = teamZoneResult.data?.timezone || DEFAULT_TEAM_TIME_ZONE;
+  const teamTimeZone = teamZoneResult.timeZone;
 
   let tasks: PlayerTask[] = [];
   if (taskIds.length > 0 && !failed.tasks) {

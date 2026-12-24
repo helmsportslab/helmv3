@@ -36,7 +36,7 @@ export interface ChConv {
   /** The read of the last message failed: it is unknown, so the row never says "No messages yet" (CH-7219). */
   lastFailed?: boolean;
   creatorId: string | null;
-  /** The other person of a direct message has no player or coach profile and is not on the team: "Former member", read-only. */
+  /** The other person of a direct message is no longer on the team: read-only. With no profile left, their name is "Former member". */
   former?: boolean;
   /** Messages redesign: the viewer muted this conversation (the row's glyph). Absent with the flag off or before the read lands. */
   muted?: boolean;
@@ -121,6 +121,8 @@ export interface ChMsg {
 export interface ChReceipts {
   status: 'loading' | 'ready' | 'error';
   marks: ReadonlyMap<string, string | null>;
+  /** When a member added later starts reading. They are not counted on a message from before it. */
+  starts?: ReadonlyMap<string, string>;
   retry: () => void;
 }
 
@@ -313,9 +315,10 @@ export { type ChThreadItem, threadItems, firstUnreadId } from './thread/model';
 export const FORMER_MEMBER = 'Former member';
 
 /**
- * The other person of a direct message is a former member when their account has no player or coach profile (the identities
- * read gives them the bare `member` type) and the team's directory does not have them. A group is never one.
+ * The other person of a direct message is a former member when the team's directory does not have them and either their
+ * account has no player or coach profile (the identities read gives them the bare `member` type) or they left the team the
+ * chat belongs to (messages-40). A group is never one.
  */
-export function isFormerMember({ group, other, known }: { group: boolean; other: { type?: string } | null | undefined; known: boolean }): boolean {
-  return !group && !known && other?.type === 'member';
+export function isFormerMember({ group, other, known, left = false }: { group: boolean; other: { type?: string } | null | undefined; known: boolean; left?: boolean }): boolean {
+  return !group && !known && (other?.type === 'member' || left);
 }

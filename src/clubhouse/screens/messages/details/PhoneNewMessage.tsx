@@ -75,14 +75,13 @@ export function PhoneNewMessage({
   const needsName = group && !name.trim();
   // A coach's group is a team broadcast: with no player in it, it would reach the whole team (groupLacksPlayer).
   const needsPlayer = group && groupLacksPlayer(api.viewer.role, to, api.directory);
-  // The lane's Suggested: people with no direct thread yet; a search looks through everyone (d64).
-  const direct = new Set(api.convs.filter((c) => !c.group).map((c) => c.memberIds[0]));
   // As you type, the ones that no longer match dim to .35 (MSG-702) instead of leaving; a search still reaches everyone.
   const term = q.trim().toLowerCase();
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
   // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
   const offered = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
-  const people = offered.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
+  // Everyone: a person you already talk to opens that chat (messages-36: with a chat open with every teammate, no one was listed).
+  const people = offered;
   const players = offered.filter((p) => p.role === "player");
   const coaches = offered.filter((p) => p.role === "coach");
   // MSG-C16: the whole team already has a conversation, its Team Channel, which follows the roster. A second group with
@@ -156,7 +155,7 @@ export function PhoneNewMessage({
   const who = to.length === 1 ? firstName(personOf(api, to[0]!)?.name ?? "them") : `${to.length} people`;
   const quickGroups = coach && !q ? (
 <>
-              {/* Not in the design (GAP.md "Can't match as drawn"): kept as a second card in the one card style, under Suggested. */}
+              {/* Not in the design (GAP.md "Can't match as drawn"): kept as a second card in the one card style, under the people. */}
               <section className="ch-msp-panel ch-msd-lcard" aria-labelledby="ch-msp-new-quick">
               <header className="ch-msd-lcard__h">
                 <b id="ch-msp-new-quick">Quick groups</b>
@@ -294,8 +293,7 @@ export function PhoneNewMessage({
           ) : !people.length && !q ? null : (
             <section className="ch-msp-panel ch-msd-lcard ch-msd-suggest" aria-labelledby="ch-msp-new-suggested">
               <header className="ch-msd-lcard__h">
-                <b id="ch-msp-new-suggested">Suggested</b>
-                {!term && <small>{coach ? "Players you haven’t messaged" : "People you haven’t messaged"}</small>}
+                <b id="ch-msp-new-suggested">{api.teamName ?? "Your team"}</b>
               </header>
             <div role="listbox" aria-multiselectable={coach} aria-label="People">
               {people.map((p) => {
@@ -315,7 +313,7 @@ export function PhoneNewMessage({
                   </button>
                 );
               })}
-              {!people.length && (q.trim()) && <p className="ch-msp-none">{q.trim() ? `No one matches “${q.trim()}”.` : "No one to message yet."}</p>}
+              {!people.some((p) => matches(p.name)) && q.trim() && <p className="ch-msp-none">{q.trim() ? `No one matches “${q.trim()}”.` : "No one to message yet."}</p>}
             </div>
             </section>
           )}

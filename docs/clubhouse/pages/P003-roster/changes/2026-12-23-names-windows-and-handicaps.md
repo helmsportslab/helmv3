@@ -18,14 +18,17 @@ Held items:     the player page half of the strokes gained window (handed to Sta
   the column head, the phone caption and the export.
 - On a player's phone a teammate with no handicap reads "No handicap". Your own
   row leads to where you add it.
-- A player's card says "Scoring average" and "Strokes gained, a round" in full, and
+- A player's card says "Scoring average" and "Strokes gained, a round" in full,
+  and
   says Season once.
 - Home names two quiet players in one sentence.
 - A player's desktop roster fills the page, and Role stands over Class.
 - On a player's profile the handicap says "Self-reported". It said "Index", but
   the player types the number and nothing checks it.
-- Marking a player inactive while they have a round open now says so and names the
-  round. The database still refuses it on purpose: a player who is not active can
+- Marking a player inactive while they have a round open now says so and names
+  the
+  round. The database still refuses it on purpose: a player who is not active
+  can
   no longer save a round that belongs to the team.
 - A player's profile said "Joined" over the day they came on to GolfHelm, which
   isn't the day they joined the team. It says "On GolfHelm since".

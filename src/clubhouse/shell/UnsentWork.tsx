@@ -8,8 +8,11 @@ import { Modal } from '../ui/Modal';
 import { useToast } from '../ui/Toast';
 
 const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
-const named = ({ messages, scores }: Unsent) =>
-  [messages ? count(messages, 'message', 'messages') : '', scores ? count(scores, 'practice score', 'practice scores') : ''].filter(Boolean).join(' and ');
+const named = ({ messages, scores, marks }: Unsent) =>
+  [messages ? count(messages, 'message', 'messages') : '', scores ? count(scores, 'practice score', 'practice scores') : '', marks ? count(marks, 'practice mark', 'practice marks') : '']
+    .filter(Boolean)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1');
 
 /**
  * What this person wrote and has not sent, looked after by the shell so it does not depend on the page they are on
@@ -95,7 +98,7 @@ function SignOutQuestion({ userId }: { userId: string }) {
   }, [userId, toast]);
 
   if (!left) return null;
-  const total = left.messages + left.scores;
+  const total = left.messages + left.scores + left.marks;
   const it = total === 1 ? 'it' : 'them';
   const later = left.waiting === total ? `Stay signed in and ${total === 1 ? 'it sends' : 'they send'} when you’re back online.` : 'Stay signed in to try again.';
   return (
@@ -108,10 +111,10 @@ function SignOutQuestion({ userId }: { userId: string }) {
       initialFocus="[data-ch-confirm-cancel]"
       footer={
         <>
-          <Button data-ctl="CTL-P001-090" variant="secondary" onClick={() => settle('stay')} data={{ 'data-ch-confirm-cancel': '' }}>
+          <Button data-ctl="CTL-P001-100" variant="secondary" onClick={() => settle('stay')} data={{ 'data-ch-confirm-cancel': '' }}>
             Stay signed in
           </Button>
-          <Button data-ctl="CTL-P001-091" variant="danger" onClick={() => settle('leave')}>
+          <Button data-ctl="CTL-P001-101" variant="danger" onClick={() => settle('leave')}>
             {`Sign out and lose ${it}`}
           </Button>
         </>

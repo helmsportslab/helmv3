@@ -3,6 +3,7 @@
 import { randomInt } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { schoolHasGolfCoach } from '@/lib/golf/coachless-teams';
 import { z } from 'zod';
 import { formatSafeErrorResponse } from '@/lib/validation/server-action-validator';
 import { revalidatePath } from 'next/cache';
@@ -10,6 +11,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { processGolfTeamInvitation } from '@/app/golf/actions/teams';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { getValidTimezone } from '@/lib/calendar/timezone';
 import type { Database } from '@/lib/types/database';
 import { resolveGolfCoachEntry } from '@/lib/golf/coach-entry-path';
 
@@ -28,6 +30,8 @@ const coachOnboardingSchema = z.object({
   teamName: z.string().max(200).optional(),
   season: z.string().max(20).optional(),
   gender: z.enum(['mens', 'womens']).optional().default('mens'),
+  /** The team's timezone. An older app sends none, and the team reads as Eastern until its coach picks one. */
+  timezone: z.string().max(64).optional(),
   // Profile
   fullName: z.string().trim().min(1, 'Full name is required').max(200),
   title: z.string().max(100).optional(),
@@ -61,6 +65,31 @@ export type PlayerOnboardingInput = z.infer<typeof playerOnboardingSchema>;
  * Creates: organization -> team -> coach record
  * Cleans up partial data if any step fails
  */
+/**
+ * Remove what a sign-up made before one of its steps failed, newest first. Only ever pass ids the same call has created.
+ *
+ * As the service role: until the staff row exists the read rule hides the new team from its own coach, so a delete as the
+ * coach matched no row and gave no error, and the half-made team and school stayed behind.
+ */
+async function undoSignUp(made: { teamId?: string | null; coachId?: string | null; orgId?: string | null }) {
+  const action = { action: 'onboarding.completeCoachOnboarding' };
+  try {
+    const admin = createAdminClient();
+    const steps = [
+      ['team', made.teamId, () => admin.from('golf_teams').delete().eq('id', made.teamId!)],
+      ['coach', made.coachId, () => admin.from('golf_coaches').delete().eq('id', made.coachId!)],
+      ['school', made.orgId, () => admin.from('organizations').delete().eq('id', made.orgId!)],
+    ] as const;
+    for (const [what, id, remove] of steps) {
+      if (!id) continue;
+      const { error } = await remove();
+      if (error) await logServerError(`[Onboarding] could not remove the half-made ${what} ${id}: ${describeError(error)}`, action);
+    }
+  } catch (error) {
+    await logServerError(`[Onboarding] could not undo a failed sign-up: ${describeError(error)}`, action);
+  }
+}
+
 async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
   const supabase = await createClient();
 
@@ -126,24 +155,23 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       };
     }
 
-    // Ensure users table record exists with correct role
-    // Note: 'sport' column doesn't exist on users table, role is sufficient
-    const { error: usersError } = await supabase
+    // The server made this account a coach at sign-up, after its code or invite was checked. This reads that and never
+    // writes it: the browser asking to finish coach setup is not a reason to become a coach.
+    const { data: account, error: accountError } = await supabase
       .from('users')
-      .upsert({
-        id: user.id,
-        email: user.email || '',
-        role: 'coach',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      });
-
-    if (usersError) {
-      await logServerError(`[Onboarding] Users upsert warning: ${describeError(usersError)}`, { action: 'onboarding.completeCoachOnboarding' });
-      // Continue - record might exist
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (accountError) {
+      await logServerError(`[Onboarding] role check failed: ${describeError(accountError)}`, { action: 'onboarding.completeCoachOnboarding' });
+      return { success: false, error: 'Could not verify your account. Please try again.' };
+    }
+    if (account?.role !== 'coach') {
+      await logServerError('[Onboarding] refused new-program setup: the account is not a coach', { action: 'onboarding.completeCoachOnboarding' }, 'warning');
+      return {
+        success: false,
+        error: 'This account isn’t set up for a coach. If you signed up as a coach, email admin@helmsportslabs.com and we’ll fix it.',
+      };
     }
 
     // Step 1: Create organization
@@ -184,6 +212,22 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
         // the one that works: go back and enter the team code, which now joins
         // this program as an assistant coach outright. Anyone already stuck
         // reaches the fix by re-running signup with the code.
+        //
+        // Unless there is nobody left to ask: every coach of that school's golf teams has gone (an only coach can delete
+        // their account), or it has no golf team. Then we tell ourselves, and say so. A failed check gives the usual answer.
+        const staffed = await schoolHasGolfCoach(createAdminClient(), orgName);
+        if (staffed.error) {
+          await logServerError(`[Onboarding] Could not check for a coach at an existing school: ${describeError(staffed.error)}`, { action: 'onboarding.completeCoachOnboarding', userId: user.id });
+        } else if (!staffed.data) {
+          await logServerError(
+            `[Onboarding] A coach asked to take over a school with no golf coach on Helm: "${orgName}". Check who they are, then add them to its team.`,
+            { action: 'onboarding.coachTakeoverRequest', userId: user.id },
+          );
+          return {
+            success: false,
+            error: `${orgName} is already set up on Helm, but no golf coach is there now. We’ve been told you’d like to take it over. Email admin@helmsportslabs.com from your school address and we’ll add you.`,
+          };
+        }
         return {
           success: false,
           // A roster code no longer makes a coach (players only, 2026-09-30); the way in for staff is the head coach's
@@ -218,6 +262,9 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     //
     // Both writes are kept because `golf_coaches` has UNIQUE (user_id) (#1250): with an INSERT alone, a coach whose row
     // exists but who never finished setup fails on every attempt and can never leave this screen.
+    //
+    // The first row is added by the server, for the coach checked above and the school this call just made, so the
+    // database can stop taking coach rows from signed-in accounts.
     // The `error` is READ, and this one REFUSES. This value decides whether the
     // rollback paths below may DELETE the coach row (`createdCoachId`). A
     // discarded error made a failed read look like "no pre-existing coach", so
@@ -239,7 +286,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
         `[Onboarding] pre-existing coach check failed for user ${user.id}; refusing rather than risk deleting a real coach profile on rollback: ${describeError(preExistingCoachError)}`,
         { action: 'onboarding.completeCoachOnboarding' },
       );
-      await supabase.from('organizations').delete().eq('id', org.id);
+      await undoSignUp({ orgId: createdOrgId });
       return { success: false, error: 'Could not verify your account. Please try again.' };
     }
 
@@ -253,7 +300,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     let hadCoachRow = !!preExistingCoach;
     let { data: coach, error: coachError } = hadCoachRow
       ? await updateOwnCoach()
-      : await supabase.from('golf_coaches').insert(coachData).select('id').single();
+      : await createAdminClient().from('golf_coaches').insert(coachData).select('id').single();
 
     // A second tab or a retry can save the row between the check above and the insert. That row is this account's own,
     // so finish it the same way as any row that was already there.
@@ -264,8 +311,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
 
     if (coachError || !coach) {
       await logServerError(`[Onboarding] Coach creation failed: ${describeError(coachError)}`, { action: 'onboarding.completeCoachOnboarding' });
-      // Cleanup: Delete the organization we created
-      await supabase.from('organizations').delete().eq('id', org.id);
+      await undoSignUp({ orgId: createdOrgId });
       return { success: false, error: 'Failed to create coach profile. Please try again.' };
     }
 
@@ -308,11 +354,9 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
 
     if (teamError || !team) {
       await logServerError(`[Onboarding] Team creation failed: ${describeError(teamError)}`, { action: 'onboarding.completeCoachOnboarding' });
-      // Cleanup: Delete coach and organization
-      // #1250 — only a row THIS call created; `coach.id` may now be a
+      // #1250 — createdCoachId is only set for a row THIS call created; `coach.id` may be a
       // pre-existing profile that the write above updated.
-      if (createdCoachId) await supabase.from('golf_coaches').delete().eq('id', createdCoachId);
-      await supabase.from('organizations').delete().eq('id', org.id);
+      await undoSignUp({ coachId: createdCoachId, orgId: createdOrgId });
       return { success: false, error: 'Failed to create team. Please try again.' };
     }
 
@@ -336,13 +380,24 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
 
     if (staffError) {
       await logServerError(`[Onboarding] Team staff assignment failed: ${describeError(staffError)}`, { action: 'onboarding.completeCoachOnboarding' });
-      // Cleanup: Delete team, coach, and organization
-      await supabase.from('golf_teams').delete().eq('id', team.id);
-      // #1250 — only a row THIS call created; `coach.id` may now be a
+      // #1250 — createdCoachId is only set for a row THIS call created; `coach.id` may be a
       // pre-existing profile that the write above updated.
-      if (createdCoachId) await supabase.from('golf_coaches').delete().eq('id', createdCoachId);
-      await supabase.from('organizations').delete().eq('id', org.id);
+      await undoSignUp({ teamId: createdTeamId, coachId: createdCoachId, orgId: createdOrgId });
       return { success: false, error: 'Failed to assign coach to team. Please try again.' };
+    }
+
+    // The zone every event, reminder and "today" of the team is read in. A program that starts in the wrong one shows every
+    // time wrong, so a zone that can't be saved stops the sign-up like any other step.
+    // A name this server doesn't know is left out: a new spelling on the phone must not stop a sign-up.
+    if (validatedData.timezone && getValidTimezone(validatedData.timezone) === validatedData.timezone) {
+      const { error: zoneError } = await admin
+        .from('golf_team_settings')
+        .upsert({ team_id: team.id, timezone: validatedData.timezone }, { onConflict: 'team_id' });
+      if (zoneError) {
+        await logServerError(`[Onboarding] Team timezone save failed: ${describeError(zoneError)}`, { action: 'onboarding.completeCoachOnboarding' });
+        await undoSignUp({ teamId: createdTeamId, coachId: createdCoachId, orgId: createdOrgId });
+        return { success: false, error: 'Couldn’t save your team’s timezone. Please try again.' };
+      }
     }
 
     revalidatePath('/golf/dashboard');
@@ -361,15 +416,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     // The inner error handlers already roll back when a known step fails; this
     // outer guard covers a throw between steps (e.g. the staff insert) so we
     // never leak an orphan team/coach/org on an unexpected mid-flow error.
-    if (createdTeamId) {
-      await supabase.from('golf_teams').delete().eq('id', createdTeamId);
-    }
-    if (createdCoachId) {
-      await supabase.from('golf_coaches').delete().eq('id', createdCoachId);
-    }
-    if (createdOrgId) {
-      await supabase.from('organizations').delete().eq('id', createdOrgId);
-    }
+    await undoSignUp({ teamId: createdTeamId, coachId: createdCoachId, orgId: createdOrgId });
 
     await logServerError(`[Onboarding] Unexpected error: ${describeError(error)}`, { action: 'onboarding.completeCoachOnboarding' });
     return formatSafeErrorResponse(error);
@@ -595,7 +642,11 @@ async function completePlayerOnboardingImpl(input: PlayerOnboardingInput, joinCo
     if (email) playerData.email = email;
     if (validatedData.phone) playerData.phone = validatedData.phone;
     if (validatedData.gradYear !== undefined) playerData.graduation_year = validatedData.gradYear;
-    if (validatedData.handicap !== undefined) playerData.handicap = validatedData.handicap;
+    // The index is the number every screen shows; a bare `handicap` of 0 reads as "none", so a scratch player needs it here.
+    if (validatedData.handicap !== undefined) {
+      playerData.handicap = validatedData.handicap;
+      playerData.handicap_index = validatedData.handicap;
+    }
     if (validatedData.hometown) playerData.hometown = validatedData.hometown;
     if (validatedData.state) playerData.state = validatedData.state;
     if (validatedData.gpa !== undefined) playerData.gpa = validatedData.gpa;

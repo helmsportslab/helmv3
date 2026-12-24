@@ -17,7 +17,8 @@ Held items:     none
 - A post still waiting for a player leads their Home and counts in "to do", so
   Home no longer says nothing is asked under it.
 - A queue row names the reply's day, and a task's own words; the task opens.
-- A post that asks for no sign off says how many players it went to. It no longer
+- A post that asks for no sign off says how many players it went to. It no
+  longer
   says who read it: nothing records that.
 - A post is signed with the name of the coach who wrote it. It said "Coach".
 - An earlier post opens in place to all of it; Home's latest post opens it.
@@ -29,15 +30,18 @@ Held items:     none
 - A player whose posts, replies or tasks didn't load reads as unknown.
 - Late tasks are one number on Team Hub, Home and the menu: today's roster, due
   since August 1. Older ones are listed under "From last season".
-- A task whose players have all left says "No one left to do this", offers Delete
+- A task whose players have all left says "No one left to do this", offers
+  Delete
   and no longer hides the summary.
-- Travelers hear about a trip. Planning one, changing a day, time, place, ride or
+- Travelers hear about a trip. Planning one, changing a day, time, place, ride
+  or
   the hotel, and removing one each send them one notice in the app and on their
   phone, naming what changed ("Leaves at 6:15 AM, was 7:00 AM."). No email. The
   coach can switch it off on the form. Edits to anything else, and trips already
   over, send nothing.
 - A trip says where it stands: "Next trip", "On the road · Day 2 of 3" or "Past
-  trip", with Left, Stayed and Back once those have happened. Its plan is read by
+  trip", with Left, Stayed and Back once those have happened. Its plan is read
+  by
   the trip's own dates, so the days already played stay on it, for the coach and
   for every player on the trip. A plan that didn't load says so.
 - Both trip forms take the hotel's address and phone, rooms, uniform, gear and
@@ -47,14 +51,18 @@ Held items:     none
   open it: everyone on the team or only coaches. Then it uploads.
 - A file's menu has Rename, Replace file, Move, Only coaches or Share with
   players, and Delete. Replacing keeps the name, folder and who can open it.
-- Replacing keeps the old file as an earlier version. The menu says so and points
+- Replacing keeps the old file as an earlier version. The menu says so and
+  points
   to Delete, which removes both. GolfHelm now gives a player the current file
   only; the database still lets them reach an older one, which takes a migration
   to close.
 
 ### Verification
 
-- `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `hub-trip-days.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
+- `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`,
+  `hub-trip-days.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
   `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`,
-  `__tests__/hub-trip-manage.test.tsx`, `__tests__/hub-documents.test.tsx`, `src/app/golf/actions/__tests__/documents-coach-only.test.ts`,
-  `src/lib/golf/__tests__/trip-notice.test.ts`, `src/app/golf/actions/__tests__/travel.test.ts`.
+  `__tests__/hub-trip-manage.test.tsx`, `__tests__/hub-documents.test.tsx`,
+  `src/app/golf/actions/__tests__/documents-coach-only.test.ts`,
+  `src/lib/golf/__tests__/trip-notice.test.ts`,
+  `src/app/golf/actions/__tests__/travel.test.ts`.

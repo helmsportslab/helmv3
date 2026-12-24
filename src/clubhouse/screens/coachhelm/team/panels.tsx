@@ -23,6 +23,7 @@ import { Button } from '../../../ui/Button';
 import { toPar } from './CourseCard';
 import { STATION_NAME } from './hole-geometry';
 import { Chevron, Coin, ReadRow, ReadWorthContext, readTitle } from './parts';
+import { stretchWords } from './Cards';
 import { sgMixShort } from '../../../data/stats-sg-mix';
 
 const areaName = (r: ChInsight) => (r.area ? STATION_NAME[r.area] : 'Course and scoring');
@@ -81,6 +82,10 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
   );
 }
 
+const toParText = (v: number) => toPar(v).replace(/\.0$/, '');
+/** "average 3.2 over par", for the spoken sentence. */
+const averageToPar = (v: number) => (Math.abs(v) < 0.05 ? 'average even par' : `average ${formatFixed(Math.abs(v), 1)} ${v > 0 ? 'over' : 'under'} par`);
+
 /** The least range the read's score strip is drawn on, in strokes to par (CH-14). */
 const EVIDENCE_MIN_SPAN = 10;
 
@@ -95,6 +100,12 @@ function ReadEvidence({ deep, penalties, coach }: { deep: ChDeepInsight; penalti
   const strip = counting ? penalties!.map((p) => p.value) : toPar;
   const most = Math.max(1, ...strip);
   const par = counting ? null : parColumns(strip, EVIDENCE_MIN_SPAN);
+  // Said in one sentence for a screen reader, and the newest value printed for everyone: the bars alone were a picture (EAR-C41).
+  const mean = strip.length ? strip.reduce((a, v) => a + v, 0) / strip.length : 0;
+  const newest = strip[strip.length - 1] ?? 0;
+  const spoken = counting
+    ? `Penalties over ${plural(strip.length, 'round')}: average ${formatFixed(mean, 1)} a round, newest round ${newest}.`
+    : `Score to par over ${plural(strip.length, 'round')}: ${averageToPar(mean)}, newest round ${newest === 0 ? 'even par' : toParText(newest)}.`;
   const b = deep.base;
   const meta = [b.evidence.sample, b.evidence.window, deep.firmness, b.evidence.asOf?.toLowerCase()].filter(Boolean).join(' · ');
   return (
@@ -103,8 +114,12 @@ function ReadEvidence({ deep, penalties, coach }: { deep: ChDeepInsight; penalti
         <section className="card">
           <div className="ch">
             <h4>{penalties?.length ? `Penalties in the last ${strip.length} rounds` : `Score to par, last ${strip.length} rounds`}</h4>
-            {par && <span className="meta">Under par above the line</span>}
+            <span className="meta">
+              Newest {counting ? newest : toParText(newest)}
+              {par ? ' · under par above the line' : ''}
+            </span>
           </div>
+          <p className="ch-sr-only">{spoken}</p>
           {par ? (
             <div className="ch-hf-strip is-par" aria-hidden="true">
               <b style={{ top: `${par.zero}%` }} />
@@ -276,7 +291,7 @@ export function ReadPanel({
  */
 export function PlayerPanel({ player, onClose }: { player: ChTeamPlayer; onClose: () => void }) {
   const year = player.classYear ?? 'Player';
-  const line = player.rounds === 0 ? `${yearShort(year)} · no rounds yet this season` : `${yearShort(year)} · ${plural(player.rounds, 'round')} · ${formatSigned(player.total)} a round to Tour · last 10${player.early ? ' · early' : ''}${player.total != null && sgMixShort(player.sgMix) ? ` · ${sgMixShort(player.sgMix)!.toLowerCase()}` : ''}`;
+  const line = player.rounds === 0 ? `${yearShort(year)} · no rounds yet this season` : `${yearShort(year)} · ${stretchWords(player)} · ${formatSigned(player.total)} a round to Tour${player.early ? ' · early' : ''}${player.total != null && sgMixShort(player.sgMix) ? ` · ${sgMixShort(player.sgMix)!.toLowerCase()}` : ''}`;
   return (
     <>
       <Head lead={<Coin player={player} />} name={player.name} line={line} onClose={onClose} />

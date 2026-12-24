@@ -29,6 +29,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { askTables } from '../ask-db';
+import { namesLeftOut } from '../ai-left-out';
 import type { CoachChatContext } from '../context';
 import { isPlayerContext, type PlayerChatContext } from '../engine/tool';
 import { placeForScreen, type AppPlace, type AppRole } from './app-map';
@@ -178,19 +179,21 @@ export async function resolveScreenContext(sb: Sb, who: Who, input: ScreenContex
   const tn = mine(tournament);
   if (input.tournament_id && !tn) dropped.push('tournament_id');
 
+  // A title is typed by a person: one that names a player whose data the AI doesn't use is not repeated. The thing itself is still named.
+  const titled = (raw: string | null): string | null => (raw && !isPlayerContext(who) && namesLeftOut(who, raw) ? null : clean(raw));
   // A thread's title is typed by whoever made the thread. Only the coach's own titles and the team chat are named.
-  const threadTitle = th && !me && th.created_by === who.user_id ? clean(th.title) : null;
+  const threadTitle = th && !me && th.created_by === who.user_id ? titled(th.title) : null;
 
   return {
     screen: input.screen,
     place: placeForScreen(role, input.screen, input.tab ?? null),
     player,
     round: resolvedRound,
-    event: ev ? { id: ev.id, title: clean(ev.title), type: ev.event_type ?? null, start: ev.start_time } : null,
-    qualifier: q ? { id: q.id, name: clean(q.name), start: q.start_date ?? null } : null,
-    plan: pl ? { id: pl.id, title: clean(pl.title), due_on: pl.due_on ?? null } : null,
+    event: ev ? { id: ev.id, title: titled(ev.title), type: ev.event_type ?? null, start: ev.start_time } : null,
+    qualifier: q ? { id: q.id, name: titled(q.name), start: q.start_date ?? null } : null,
+    plan: pl ? { id: pl.id, title: titled(pl.title), due_on: pl.due_on ?? null } : null,
     thread: th ? { id: th.id, title: threadTitle, team_chat: th.is_team_chat === true } : null,
-    tournament: tn ? { id: tn.id, name: clean(tn.name), start: tn.start_date ?? null } : null,
+    tournament: tn ? { id: tn.id, name: titled(tn.name), start: tn.start_date ?? null } : null,
     window: input.window ?? null,
     dropped,
   };

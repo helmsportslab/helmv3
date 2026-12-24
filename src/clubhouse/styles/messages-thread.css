@@ -69,6 +69,26 @@
   font-weight:var(--ch-fw-400);
 }
 
+/* messages-92: the "New" line over the first message that was unread when the conversation opened. The day marker's words
+   in the accent, between two hairlines, so the eye finds it when the thread opens on it. */
+.ch-ms-new {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-4) 0 var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-accent-ink);
+}
+.ch-ms-new::before,
+.ch-ms-new::after {
+  content: "";
+  flex: 1;
+  height: var(--ch-hairline-w);
+  background: currentColor;
+  opacity: .35;
+}
+
 /* MSG-210 Floating date pill: glass-strong, blur 16 / saturate 160, float shadow, 13k/500 ink-2, centred 20 px clear of a marker.
    Its spot (74 under the phone bar, 76 under the desktop bar) is measured through an always-mounted anchor. */
 [data-ch-ms-v2] :is(.ch-ms-thread, .ch-msp-thread) {

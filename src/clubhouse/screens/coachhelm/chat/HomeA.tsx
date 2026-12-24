@@ -13,6 +13,7 @@ import { chatToResume, findingFigure, findingTone, homeStarters, setupRows, step
 import { whenLabel } from './HistoryA';
 import { zoneHour } from './zone-hour';
 import { AllowanceMeter } from './parts/Allowance';
+import { useChClock, useChClockText } from '../../../lib/use-clock';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 
 /**
@@ -28,6 +29,8 @@ import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
  * It never reads the pulse, the digest, the roster or the chats, so nothing about a teammate can be drawn here.
  */
 export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode; /** The coach's chats as they stand now (renamed and deleted ones applied). */ recent?: readonly ChAskConversation[]; onOpenChat?: (id: string) => void; /** A player is out of this week's Ask: the card that says so. Nothing on the page then offers a question, as none would be answered. */ paused?: ReactNode }) {
+  const clock = useChClock();
+  const clockText = useChClockText();
   // On a desk the composer sits in the page.
   const desk = heroComposer !== undefined;
   const player = data.role === 'player';
@@ -64,7 +67,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
               </span>
               {(desk || !leads) && !paused && <span> What should we look at?</span>}
             </h2>
-            {player && <p>I read your rounds and shots. Only you and your coaches see this.</p>}
+            {player && <p>I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.</p>}
             {!player && !leads && <NothingFound data={data} />}
           </>
         )}
@@ -80,7 +83,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
         <section className={'ch-aka-cards' + (desk ? ' is-desk' : '')} aria-labelledby="ch-aka-worth">
           <header>
             <h3 id="ch-aka-worth">{worthLabel(findings.length)}</h3>
-            {data.pulse?.asOfLabel && <small>as of {data.pulse.asOfLabel}</small>}
+            {data.pulse?.asOfLabel && <small>as of {clockText(data.pulse.asOfLabel)}</small>}
           </header>
           <ul>
             {findings.map((f) => {
@@ -187,7 +190,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
                   type="button"
                   className="is-resume"
                   data-ch-code="CH-13820"
-                  aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone)}`}
+                  aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone, clock)}`}
                   onClick={() => {
                     haptic('select');
                     onOpenChat?.(resume.id);
@@ -195,7 +198,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
                 >
                   <Icon icon={History} size={16} />
                   <b>{resume.title}</b>
-                  <small>{whenLabel(resume.updatedAt, data.nowIso, data.timezone)}</small>
+                  <small>{whenLabel(resume.updatedAt, data.nowIso, data.timezone, clock)}</small>
                 </button>
               </li>
             )}
@@ -216,7 +219,8 @@ function Gaps({ data }: { data: ChAskData }) {
 
 /** Nothing to lead with, and why: the pulse did not load, part of it did not, or it all did and nothing stands out. */
 function NothingFound({ data }: { data: ChAskData }) {
+  const clockText = useChClockText();
   if (!data.pulse) return <p>I couldn’t check what’s new just now. You can still ask me anything.</p>;
   if (data.pulse.missing?.length) return <p>{pulseGapsLabel(data.pulse.missing)} didn’t load, so I can’t say what stands out. You can still ask.</p>;
-  return <p>Nothing stands out as of {data.pulse.asOfLabel ?? 'now'}. Pick a question or ask your own.</p>;
+  return <p>Nothing stands out as of {clockText(data.pulse.asOfLabel ?? 'now')}. Pick a question or ask your own.</p>;
 }

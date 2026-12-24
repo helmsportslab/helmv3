@@ -26,7 +26,7 @@ afterEach(() => {
 });
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-const desk = (): ChTourDeskData => ({ now: '2026-10-21T18:00:00Z', teamName: 'Demo University', event: event(), players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} });
+const desk = (): ChTourDeskData => ({ now: '2026-10-21T18:00:00Z', timezone: 'America/New_York', teamName: 'Demo University', event: event(), players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} });
 const dialog = () => screen.getAllByRole('dialog').find((d) => d.hasAttribute('open')) as HTMLElement;
 const cell = (name: string, hole: number) => within(dialog()).getByLabelText(new RegExp(`^${name}, hole ${hole}, par \\d$`)) as HTMLInputElement;
 const grid = () => render(<HoleEntry open onClose={() => {}} data={desk()} round={1} />);

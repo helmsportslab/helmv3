@@ -60,7 +60,7 @@ vi.mock('@/lib/supabase/server', () => ({
           eq: (...args: unknown[]) => (mocks.eqFilters.push(args), (hides ||= args[0] === 'message.hidden_from_me'), chain),
           not: (...args: unknown[]) => (mocks.notFilters.push(args), chain),
           order: () => chain,
-          limit: async () => (hides && mocks.ruleMissing ? { data: null, error: { code: '42703', message: 'column golf_messages_1.hidden_from_me does not exist' } } : mocks.files),
+          range: async (from: number, to: number) => (hides && mocks.ruleMissing ? { data: null, error: { code: '42703', message: 'column golf_messages_1.hidden_from_me does not exist' } } : { ...mocks.files, data: mocks.files.data.slice(from, to + 1) }),
         };
         return { select: () => chain };
       }
@@ -150,9 +150,18 @@ describe('getGolfConversationFiles', () => {
     expect(JSON.stringify(res)).not.toMatch(/storage|team\/conv|signed/i);
   });
 
-  it('leaves deleted messages out in the query, so they take no slots under the cap', async () => {
+  it('leaves deleted messages out in the query, so they take no slots in a page', async () => {
     await getGolfConversationFiles('c-1');
     expect(mocks.notFilters).toEqual([['message.is_deleted', 'is', true]]);
+  });
+
+  it('lists every file of a long chat, past the old 100 and past one page (messages-43)', async () => {
+    for (const count of [120, 500, 1_203]) {
+      mocks.files = { data: Array.from({ length: count }, (_, i) => row(`f${i}`, false)), error: null };
+      const res = await getGolfConversationFiles('c-1');
+      expect(res.files).toHaveLength(count);
+      expect(new Set(res.files?.map((f) => f.id)).size).toBe(count);
+    }
   });
 
   it('reports a failed read as an error, and logs it', async () => {

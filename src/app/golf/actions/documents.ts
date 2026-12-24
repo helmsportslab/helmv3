@@ -797,6 +797,44 @@ export async function deleteDocument(documentId: string): Promise<{ success: boo
   return observedDeleteDocument(documentId);
 }
 
+export type DocumentPostsResult = { success: boolean; data?: { posts: Array<{ id: string; title: string }> }; error?: string };
+
+/**
+ * The announcements a document is attached to, for the question that precedes deleting it: the delete takes the file out
+ * of every one of them. Coach-only, as the delete is; a failed read is a failure, never "attached to nothing".
+ */
+async function getDocumentPostsImpl(documentId: string): Promise<DocumentPostsResult> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: 'Unauthorized' };
+
+    const { data: doc, error: docError } = await supabase.from('golf_documents').select('team_id').eq('id', documentId).single();
+    if (docError) throw docError;
+    if ((await resolveTeamRole(supabase, user.id, doc.team_id)) !== 'coach') {
+      return { success: false, error: 'Only a coach on this team can see where a document is attached' };
+    }
+
+    const { data, error } = await supabase.from('golf_announcement_documents').select('golf_announcements(id, title)').eq('document_id', documentId);
+    if (error) throw error;
+    const posts = (data ?? []).flatMap((row) => (row.golf_announcements ? [{ id: row.golf_announcements.id, title: row.golf_announcements.title }] : []));
+    return { success: true, data: { posts } };
+  } catch (error) {
+    await logServerError(`Unexpected error in getDocumentPosts: ${describeError(error)}`, { action: 'documents.getDocumentPosts', featureArea: 'documents' });
+    return { success: false, error: handleError(error) };
+  }
+}
+
+const observedGetDocumentPosts = withAdminObserved(
+  'getDocumentPosts',
+  { demoSafe: true, sport: 'golf', feature: 'documents' },
+  getDocumentPostsImpl,
+);
+
+export async function getDocumentPosts(documentId: string): Promise<DocumentPostsResult> {
+  return observedGetDocumentPosts(documentId);
+}
+
 // ============================================
 // VERSION MANAGEMENT
 // ============================================

@@ -340,7 +340,7 @@ describe('Add a block on the phone', () => {
     const kinds = [
       ['Team drill', 'Everyone on one drill'],
       ['Stations', 'Groups rotate through stations'],
-      ['On the course', 'Holes, format and pairings'],
+      ['On the course', 'Holes and format'],
       ['Break', 'Water, travel or rest'],
       ['Your own', 'Anything else, with your own lines'],
     ];
@@ -387,7 +387,7 @@ describe('Add a block on desktop', () => {
     expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
       'Team drillEveryone on one drill',
       'StationsGroups rotate through stations',
-      'On the courseHoles, format and pairings',
+      'On the courseHoles and format',
       'BreakWater, travel or rest',
       'Your ownAnything else, with your own lines',
     ]);

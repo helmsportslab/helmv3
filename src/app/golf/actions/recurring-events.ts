@@ -21,6 +21,7 @@
  * heuristic for backward compatibility.
  */
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -112,6 +113,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { withAdminObserved } from '@/lib/admin/observed-action';
+import { refuseScoredDelete } from '@/lib/golf/practice-event-delete';
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -247,6 +249,14 @@ interface EditRecurringEventInput {
     recurrenceRule?: string;
     /** Require RSVP for every event in scope; undefined leaves each event's own setting. */
     requiresRsvp?: boolean;
+    /** A new type for every event in scope (never 'class': class meetings come from a schedule). */
+    eventType?: string;
+    /** Players to invite to every event in scope. Someone already on a date keeps their reply there. */
+    addAttendeeIds?: string[];
+    /** The only way to take players off: each named player leaves every event in scope. */
+    removeAttendeeIds?: string[];
+    /** The coach chose "Save and tell": each player taken off gets one notice for the series (CAL-C44). */
+    tellRemoved?: boolean;
   };
 }
 
@@ -285,7 +295,42 @@ const ID_CHUNK_SIZE = 200;
 const ROW_UPDATE_CONCURRENCY = 20;
 
 /** The columns a series edit writes the same to every row (title, notes, place, reply setting). */
-const EDIT_LITERAL_COLUMNS = ['title', 'description', 'location', 'requires_rsvp'] as const;
+const EDIT_LITERAL_COLUMNS = ['title', 'description', 'location', 'requires_rsvp', 'event_type'] as const;
+
+/** The types a coach can give a series: updateGolfEvent's, less 'class'. */
+const SERIES_EVENT_TYPES: readonly string[] = ['practice', 'tournament', 'qualifier', 'meeting', 'travel', 'other'];
+
+/**
+ * The first moment a series edit or cancel reaches (calendar-03). A date that has started is the record: who came, and
+ * the practice hours. "All" is all upcoming, and "this and following" from a played date skips the played ones after it.
+ */
+function firstOpenStart(from: string | null | undefined, nowIso: string): string {
+  return from && Date.parse(from) >= Date.parse(nowIso) ? from : nowIso;
+}
+
+/** The date a cancellation notice names: the one it was asked on, or the first one cancelled when that one was played. */
+function firstCancelledStart(asked: string | null, fromStart: string, rows: ReadonlyArray<Pick<SeriesRowLite, 'start_time'>>): string | null {
+  if (asked && Date.parse(asked) >= Date.parse(fromStart)) return asked;
+  const starts = rows.flatMap((r) => (r.start_time ? [r.start_time] : [])).sort((a, b) => Date.parse(a) - Date.parse(b));
+  return starts[0] ?? asked;
+}
+
+const ALL_STARTED_DELETE = 'Every date in this series has already started, so there is nothing left to cancel.';
+const ALL_STARTED_EDIT = 'Every date in this series has already started. Open one date to change it by itself.';
+const PLAYERS_ALL_STARTED = 'These dates have already started, so their players stay as they are. Pick This event to change one date by itself.';
+/** Every date to come is open to the whole team (or, for a meeting, is the coach's own), so an added player went on none of them. */
+const noneAddedWords = (meeting: boolean, saved: boolean) =>
+  `${saved ? 'The changes were saved, but no one' : 'No one'} was added: ${meeting ? 'the meetings to come have no players yet. Open the next one and add them there.' : 'the dates to come are already open to the whole team.'}`;
+const PLAYERS_ALL_STARTED_SAVED = 'The changes were saved, but the players stay as they are: every date here has already started.';
+
+/** The dates still to come, soonest first, by their stored start. Only these take a series' player changes: the attendance of a date that has started is the record. */
+function stillToCome(rows: ReadonlyArray<Pick<SeriesRowLite, 'id' | 'start_time'>>, nowIso: string): string[] {
+  const now = Date.parse(nowIso);
+  return rows
+    .flatMap((row) => (row.start_time && Date.parse(row.start_time) >= now ? [{ id: row.id, at: Date.parse(row.start_time) }] : []))
+    .sort((a, b) => a.at - b.at)
+    .map((row) => row.id);
+}
 
 /**
  * Fetch the members of a series, paginated past the PostgREST 1000-row cap.
@@ -302,6 +347,8 @@ async function fetchSeriesRows(
     legacy?: { title: string; eventType: string };
     /** Only rows with `start_time >= fromStart`. */
     fromStart?: string;
+    /** With `fromStart`: this row too, whenever it starts. */
+    alsoId?: string | null;
     /** Only children (excludes the root row itself). */
     childrenOfRootOnly?: boolean;
     /** Also read the fields a series edit writes literally, so a failed edit can put them back (audit F5). */
@@ -319,7 +366,8 @@ async function fetchSeriesRows(
     } else if (opts.legacy) {
       query = query.eq('title', opts.legacy.title).eq('event_type', opts.legacy.eventType);
     }
-    if (opts.fromStart) query = query.gte('start_time', opts.fromStart);
+    if (opts.fromStart && opts.alsoId) query = query.or(`start_time.gte.${opts.fromStart},id.eq.${opts.alsoId}`);
+    else if (opts.fromStart) query = query.gte('start_time', opts.fromStart);
     return query.order('id', { ascending: true }).range(from, to);
   }, undefined, { table: 'golf_events', action: 'recurringEventsSeriesLookup', feature: 'calendar_events', sport: 'golf' });
 }
@@ -419,7 +467,7 @@ function deferRecurringDeleteNotify(opts: {
       // In the team's zone (F-0001): the server runs in UTC.
       const timeZone = await resolveTeamTimeZone(opts.teamId ? [opts.teamId] : [], adminClient, 'recurring_events.deleteNotify');
       const startLabel = formatNoticeWhen(startTime, opts.allDay, timeZone);
-      const scopeLabel = scope === 'all' ? 'The whole series' : 'This and future occurrences';
+      const scopeLabel = scope === 'all' ? 'All upcoming dates' : 'This and future occurrences';
       const detail = `${scopeLabel} cancelled — ${startLabel}${location ? ` at ${location}` : ''}`;
 
       const inAppPromise = (async () => {
@@ -650,7 +698,6 @@ async function applySeriesRuleUpdate(
     return failure;
   }
 
-  // Root row is the template for any appended occurrences.
   const { data: rootRow, error: rootError } = await supabase
     .from('golf_events')
     .select('*')
@@ -671,28 +718,43 @@ async function applySeriesRuleUpdate(
     const lastDate = localParts(timed[timed.length - 1]!.start_time, opts.timezoneOffset).date;
 
     const capacity = Math.max(0, MAX_SERIES_OCCURRENCES - seriesRows.length);
+    // New dates copy the next one to come: the played ones keep the schedule they were played on (calendar-03).
+    const nowMs = Date.now();
+    const next = timed.find((row) => Date.parse(row.start_time) >= nowMs) ?? timed[timed.length - 1]!;
     const newDates = generateOccurrences(anchorDate, newRule)
       .filter((date) => date > lastDate)
       .slice(0, capacity);
 
     if (newDates.length > 0) {
+      let like = rootRow;
+      if (next.id !== opts.rootId) {
+        const { data: nextRow, error: nextError } = await supabase.from('golf_events').select('*').eq('id', next.id).single();
+        if (nextError || !nextRow) {
+          await logServerError(`[applySeriesRuleUpdate next Error]: ${nextError ? describeError(nextError) : 'next date not found'}`, {
+            action: 'recurring_events.applySeriesRuleUpdate',
+            extra: { rootId: opts.rootId },
+          });
+          return failure;
+        }
+        like = nextRow;
+      }
       const tz = opts.timezoneOffset !== undefined ? formatTimezoneOffset(opts.timezoneOffset) : '';
-      const startTime = rootRow.start_time ? localParts(rootRow.start_time, opts.timezoneOffset).time : '00:00:00';
-      const endTime = rootRow.end_time ? localParts(rootRow.end_time, opts.timezoneOffset).time : null;
+      const startTime = like.start_time ? localParts(like.start_time, opts.timezoneOffset).time : '00:00:00';
+      const endTime = like.end_time ? localParts(like.end_time, opts.timezoneOffset).time : null;
 
       const childRows = newDates.map((date) => ({
-        title: rootRow.title,
-        description: rootRow.description ?? null,
-        event_type: rootRow.event_type,
+        title: like.title,
+        description: like.description ?? null,
+        event_type: like.event_type,
         start_time: `${date}T${startTime}${occurrenceTz(date, startTime, opts.timeZone, opts.timezoneOffset) || tz}`,
         end_time: endTime ? `${date}T${endTime}${occurrenceTz(date, endTime, opts.timeZone, opts.timezoneOffset) || tz}` : null,
-        location: rootRow.location ?? null,
-        created_by: rootRow.created_by,
-        team_id: rootRow.team_id,
+        location: like.location ?? null,
+        created_by: like.created_by,
+        team_id: like.team_id,
         status: 'confirmed',
-        requires_rsvp: rootRow.requires_rsvp ?? false,
-        rsvp_deadline: rootRow.rsvp_deadline ?? null,
-        max_attendees: rootRow.max_attendees ?? null,
+        requires_rsvp: like.requires_rsvp ?? false,
+        rsvp_deadline: like.rsvp_deadline ?? null,
+        max_attendees: like.max_attendees ?? null,
         recurrence_rule: null,
         parent_event_id: opts.rootId,
       }));
@@ -740,6 +802,7 @@ async function createRecurringEventImpl(
   if (input.requestId !== undefined && !REQUEST_ID_RE.test(input.requestId)) {
     return { success: false, error: 'Request id must be a UUID' };
   }
+  if (anyObjectionableLanguage([input.title, input.location, input.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1011,12 +1074,9 @@ async function createRecurringEventImpl(
       }
     }
 
-    // Notify every active team member that the series was created — same
-    // unconditional team-wide fan-out (in-app + email + push) that
-    // createGolfEventImpl runs for one-off events (2026-07-10 calendar-travel
-    // audit, P0: previously nobody was ever told a recurring series existed).
-    // Deferred via after() and fired ONCE for the whole series, not once per
-    // occurrence.
+    // Tell the players the coach picked that the series was created (in-app, email and push), as createGolfEventImpl does
+    // for a single event. Nobody picked means the series is open to the team and tells no one (Q-108, CAL-C45).
+    // Deferred via after() and fired ONCE for the whole series, not once per occurrence.
     const fanOutTeamId = teamId;
     const fanOutTitle = input.title;
     const fanOutStartDate = input.startDate;
@@ -1026,6 +1086,8 @@ async function createRecurringEventImpl(
       // Owner, 2026-10-08: RSVPs are off unless the coach turns them on, and players get no notification for an event
       // that doesn't ask for replies.
       if (!fanOutNotifies) return;
+      const invited = new Set(input.attendeeIds ?? []);
+      if (invited.size === 0) return;
       try {
         const adminClient = createAdminClient();
         // Same silent fan-out as createGolfEvent, and worse in scope: this one
@@ -1050,13 +1112,9 @@ async function createRecurringEventImpl(
           return;
         }
 
-        // A series with an invite list (a meeting, a 1:1 series) tells only those invited, as a single event does
-        // (Q-108): the whole roster heard about a private meeting series (audit 2026-10-31).
-        const invited = new Set(input.attendeeIds ?? []);
         const playerIds = (teamMembers ?? [])
           .map((m) => m.player_id)
-          .filter((id): id is string => Boolean(id))
-          .filter((id) => (invited.size > 0 ? invited.has(id) : input.eventType !== 'meeting'));
+          .filter((id): id is string => id !== null && invited.has(id));
         if (playerIds.length === 0) return;
 
         const { data: players, error: playersError } = await adminClient
@@ -1179,9 +1237,107 @@ export async function createRecurringEvent(
 // EDIT RECURRING EVENT
 // ============================================================================
 
+const SERIES_EDIT_INVITATIONS_FAILED = "The changes were saved, but the new invitations didn't go out.";
+
+/**
+ * The dates the coach invited anyone to (`notified_at`; a player's own reply to an open event has none). A date without an
+ * invite list is open to the whole team. Null when the lists can't be read.
+ */
+async function datesWithList(supabase: Awaited<ReturnType<typeof createClient>>, eventIds: string[]): Promise<Set<string> | null> {
+  const listed = new Set<string>();
+  for (const ids of chunkArray(eventIds, ID_CHUNK_SIZE)) {
+    const { data, error } = await fetchAllRowsResult<{ id: string; event_id: string; notified_at: string | null }>(
+      (from, to) => supabase.from('golf_event_attendance').select('id, event_id, notified_at').in('event_id', ids).order('id', { ascending: true }).range(from, to),
+      undefined,
+      { table: 'golf_event_attendance', action: 'recurringEventsInviteLists', feature: 'calendar_events', sport: 'golf' },
+    );
+    if (error) return null;
+    for (const row of data ?? []) if (row.notified_at) listed.add(row.event_id);
+  }
+  return listed;
+}
+
+/**
+ * Adds players to, and takes players off, the dates given (CAL-C12): for a series, only those still to come. Only the
+ * team's active players are added, and one already on a date keeps the reply they gave there. A date open to the whole
+ * team stays open, since a list of one would shut everyone else out, unless the coach starts the list from an open date
+ * still to come (`openedId`; a played one takes no players, so no list starts there). `noneAdded`: there was no date to add them to.
+ * The Bell row goes once for the series, and only when it asks for replies (`notice`).
+ */
+async function syncSeriesPlayers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  opts: { teamId: string | null; openedId: string; eventIds: string[]; addIds: string[]; removeIds: string[]; tellRemoved: boolean; notice: { title: string } | null },
+): Promise<{ invitationsError?: string; tellError?: string; removeFailed?: boolean; noneAdded?: boolean }> {
+  const { teamId, openedId, eventIds, addIds, removeIds, tellRemoved, notice } = opts;
+  let tellError: string | undefined;
+  let invitationsError: string | undefined;
+  let noneAdded = false;
+  const inviteFailed = async (error: unknown) => {
+    invitationsError = SERIES_EDIT_INVITATIONS_FAILED;
+    await logServerError(`[editRecurringEvent invitations Error]: ${describeError(error)}`, {
+      action: 'recurring_events.editRecurringEvent.invitations',
+      featureArea: 'calendar_events',
+      extra: { dates: eventIds.length },
+    });
+  };
+
+  if (addIds.length > 0) {
+    // As on create: who is on the team is read here, and a failed read invites no one.
+    const { data: roster, error: rosterError } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId ?? '').eq('status', 'active');
+    if (rosterError) await inviteFailed(rosterError);
+    const onTeam = new Set((roster ?? []).map((row) => row.player_id));
+    const listed = rosterError ? null : await datesWithList(supabase, [...new Set([openedId, ...eventIds])]);
+    if (!rosterError && !listed) await inviteFailed('the invite lists could not be read');
+    const players = listed ? addIds.filter((id) => onTeam.has(id)) : [];
+    const dates = listed?.has(openedId) || !eventIds.includes(openedId) ? eventIds.filter((id) => listed?.has(id)) : eventIds;
+    noneAdded = players.length > 0 && !dates.length;
+    const firstDate = dates[0];
+    const notifiedAt = new Date().toISOString();
+    const rows = dates.flatMap((eventId) => players.map((playerId) => ({ event_id: eventId, player_id: playerId, status: 'pending' as const, notified_at: notifiedAt })));
+    for (const chunk of chunkArray(rows, ID_CHUNK_SIZE)) {
+      const { error } = await supabase.from('golf_event_attendance').upsert(chunk, { onConflict: 'event_id,player_id', ignoreDuplicates: true });
+      if (error) {
+        await inviteFailed(error);
+        break;
+      }
+    }
+    if (notice && firstDate && players.length > 0 && !invitationsError) {
+      after(async () => {
+        const { data: accounts, error } = await createAdminClient().from('golf_players').select('user_id').in('id', players);
+        const { writeEventInvitationNotices } = await import('@/lib/calendar/rsvp');
+        const userIds = (accounts ?? []).map((p) => p.user_id).filter((id): id is string => Boolean(id));
+        const failed = error ? describeError(error) : (await writeEventInvitationNotices({ eventId: firstDate, title: notice.title, message: dates.length > 1 ? 'Reply for each date.' : 'Reply on the calendar.', userIds })).error;
+        if (failed) await logServerError(`editRecurringEvent invitation notices failed: ${failed}`, { action: 'recurring_events.editRecurringEvent.invitations', featureArea: 'calendar_events' });
+      });
+    }
+  }
+
+  if (removeIds.length > 0) {
+    const removed: { event_id: string; player_id: string }[] = [];
+    for (const ids of chunkArray(eventIds, ID_CHUNK_SIZE)) {
+      const { data, error } = await supabase.from('golf_event_attendance').delete().in('event_id', ids).in('player_id', removeIds).select('event_id, player_id');
+      if (error) {
+        await logServerError(`editRecurringEvent attendee removal failed: ${describeError(error)}`, {
+          action: 'recurring_events.editRecurringEvent.removeAttendees',
+          featureArea: 'calendar_events',
+          extra: { dates: eventIds.length },
+        });
+        return { invitationsError, removeFailed: true };
+      }
+      removed.push(...(data ?? []));
+    }
+    if (tellRemoved) {
+      const { tellRemovedPlayers } = await import('@/lib/calendar/removed-players');
+      tellError = await tellRemovedPlayers({ asked: removeIds, removed });
+    }
+  }
+  return { invitationsError, tellError, noneAdded };
+}
+
 async function editRecurringEventImpl(
   input: EditRecurringEventInput
-): Promise<ActionResult> {
+): Promise<ActionResult<{ invitationsError?: string; tellError?: string }>> {
+  if (anyObjectionableLanguage([input.updates.title, input.updates.location, input.updates.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1250,6 +1406,13 @@ async function editRecurringEventImpl(
     if (input.updates.description !== undefined) literalUpdates.description = input.updates.description || null;
     if (input.updates.location !== undefined) literalUpdates.location = input.updates.location || null;
     if (input.updates.requiresRsvp !== undefined) literalUpdates.requires_rsvp = input.updates.requiresRsvp === true;
+    if (input.updates.eventType !== undefined) {
+      if (!SERIES_EVENT_TYPES.includes(input.updates.eventType)) return { success: false, error: 'Pick a type for this event.' };
+      literalUpdates.event_type = input.updates.eventType;
+    }
+    const addIds = Array.from(new Set(input.updates.addAttendeeIds ?? []));
+    const removeIds = Array.from(new Set(input.updates.removeAttendeeIds ?? []));
+    const changesPlayers = addIds.length > 0 || removeIds.length > 0;
 
     const targetDate = (targetEvent.start_time ?? '').slice(0, 10);
     const oldStartMs = targetEvent.start_time ? Date.parse(targetEvent.start_time) : NaN;
@@ -1320,9 +1483,12 @@ async function editRecurringEventImpl(
     // notifies) and for no-op edits, so the post-switch fan-out below is a
     // no-op unless there's something worth telling an attendee about.
     let notifiedIds: string[] = [];
+    /** The dates whose players change: the one opened, or those of a series still to come. Null when the edit reached none. */
+    let playerDates: string[] | null = null;
 
     switch (input.scope) {
       case 'this': {
+        playerDates = [input.eventId];
         // Edit just this single event — literal semantics are correct here,
         // but unchanged date fields are still omitted.
         const updates: Record<string, unknown> = { ...literalUpdates };
@@ -1385,20 +1551,46 @@ async function editRecurringEventImpl(
 
       case 'thisAndFuture':
       case 'all': {
-        const fromStart = input.scope === 'thisAndFuture' ? input.originalStartDate : undefined;
+        const nowIso = new Date().toISOString();
+        const fromStart = firstOpenStart(input.scope === 'thisAndFuture' ? input.originalStartDate : null, nowIso);
+        // "This and following" includes the date it was asked on, even when that one has been played.
+        const alsoId = input.scope === 'thisAndFuture' && fromStart === nowIso ? input.eventId : null;
         const failMessage =
           input.scope === 'all'
             ? 'Failed to update all event occurrences. Please try again.'
             : 'Failed to update future event occurrences. Please try again.';
         const zeroMessage =
           input.scope === 'all'
-            ? 'No matching events were found to update.'
+            ? ALL_STARTED_EDIT
             : 'No matching future events were found to update.';
+        // A finished series can still be made longer: the new dates are added below.
+        const extending = input.scope === 'all' && !!rootId && input.updates.recurrenceRule !== undefined;
 
         if (!startChanged && !endChanged) {
           // Non-date edit: one batched UPDATE across the series — literal
           // fields apply uniformly, date columns are never touched.
-          if (Object.keys(literalUpdates).length === 0) break; // nothing to change
+          if (Object.keys(literalUpdates).length === 0) {
+            if (!changesPlayers) break; // nothing to change
+            const { data: rows, error: rowsError } = await fetchSeriesRows(supabase, {
+              teamId: targetEvent.team_id,
+              rootId,
+              legacy: rootId ? undefined : { title: targetEvent.title, eventType: targetEvent.event_type },
+              fromStart,
+              alsoId,
+            });
+            if (rowsError) {
+              await logServerError(`[editRecurringEvent fetch Error]: ${describeError(rowsError)}`, {
+                action: 'recurring_events.editRecurringEvent',
+                featureArea: 'calendar_events',
+                extra: { scope: input.scope, eventId: input.eventId, rootId },
+              });
+              return { success: false, error: failMessage };
+            }
+            if (!rows?.length && !extending) return { success: false, error: zeroMessage };
+            playerDates = stillToCome(rows ?? [], nowIso);
+            if (!playerDates.length && !extending) return { success: false, error: PLAYERS_ALL_STARTED };
+            break;
+          }
 
           // The single-event rule (calendar-events.ts `meaningfulChange`): a title, place, type or time change tells the
           // players; notes or the reply setting alone tell no one. A series notes-only edit used to notify every row
@@ -1406,6 +1598,7 @@ async function editRecurringEventImpl(
           // read before the write.
           const seriesMeaningful =
             (literalUpdates.title !== undefined && literalUpdates.title !== targetEvent.title) ||
+            (literalUpdates.event_type !== undefined && literalUpdates.event_type !== targetEvent.event_type) ||
             (literalUpdates.location !== undefined && literalUpdates.location !== (targetEvent.location ?? null));
 
           let query = fromUntyped(supabase, 'golf_events').update(literalUpdates);
@@ -1423,10 +1616,10 @@ async function editRecurringEventImpl(
               .eq('title', targetEvent.title)
               .eq('event_type', targetEvent.event_type);
           }
-          if (fromStart) query = query.gte('start_time', fromStart);
+          query = alsoId ? query.or(`start_time.gte.${fromStart},id.eq.${alsoId}`) : query.gte('start_time', fromStart);
 
           // 2026-05-17: audit Q-NEW-7. Select + count.
-          const { data: affected, error: updateError } = await query.select('id');
+          const { data: affected, error: updateError } = await query.select('id, start_time');
 
           if (updateError) {
             await logServerError(`[editRecurringEvent Error]: ${describeError(updateError)}`, {
@@ -1438,19 +1631,21 @@ async function editRecurringEventImpl(
                 rootId,
                 teamId: targetEvent.team_id,
                 columns: Object.keys(literalUpdates),
-                fromStart: fromStart ?? null,
+                fromStart,
                 legacyFallback: !rootId,
               }),
             });
             return { success: false, error: failMessage };
           }
           if (!affected || affected.length === 0) {
-            await logServerError(`editRecurringEvent.${input.scope} matched 0 rows`, {
+            if (extending) break;
+            if (fromStart !== nowIso) await logServerError(`editRecurringEvent.${input.scope} matched 0 rows`, {
               action: 'recurring_events.editRecurringEvent.zeroRows',
-              extra: { eventId: input.eventId, rootId, fromDate: fromStart ?? null },
+              extra: { eventId: input.eventId, rootId, fromDate: fromStart },
             });
             return { success: false, error: zeroMessage };
           }
+          playerDates = stillToCome(affected, nowIso);
           if (seriesMeaningful) notifiedIds = affected.map((row: { id: string }) => row.id);
           break;
         }
@@ -1463,6 +1658,7 @@ async function editRecurringEventImpl(
           rootId,
           legacy: rootId ? undefined : { title: targetEvent.title, eventType: targetEvent.event_type },
           fromStart,
+          alsoId,
           withEditFields: true,
         });
 
@@ -1475,15 +1671,16 @@ async function editRecurringEventImpl(
               eventId: input.eventId,
               rootId,
               teamId: targetEvent.team_id,
-              fromStart: fromStart ?? null,
+              fromStart,
             }),
           });
           return { success: false, error: failMessage };
         }
         if (!matchedRows || matchedRows.length === 0) {
-          await logServerError(`editRecurringEvent.${input.scope} matched 0 rows`, {
+          if (extending) break;
+          if (fromStart !== nowIso) await logServerError(`editRecurringEvent.${input.scope} matched 0 rows`, {
             action: 'recurring_events.editRecurringEvent.zeroRows',
-            extra: { eventId: input.eventId, rootId, fromDate: fromStart ?? null },
+            extra: { eventId: input.eventId, rootId, fromDate: fromStart },
           });
           return { success: false, error: zeroMessage };
         }
@@ -1501,6 +1698,7 @@ async function editRecurringEventImpl(
         // anchor (or shifted the moved rows twice): the series could not be finished. Now the edited occurrence is written
         // last, and when any write fails the rows already written are put back to their stored times, so the series is
         // whole again and the coach's retry computes the same move from the same starting point.
+        playerDates = stillToCome(matchedRows, nowIso); // by the stored start: moving a played date doesn't reopen its attendance
         const before = new Map(matchedRows.map((r) => [r.id, { ...r }]));
         const anchorRows = matchedRows.filter((r) => r.id === input.eventId);
         const batches = [...chunkArray(matchedRows.filter((r) => r.id !== input.eventId), ROW_UPDATE_CONCURRENCY), ...(anchorRows.length ? [anchorRows] : [])];
@@ -1574,6 +1772,34 @@ async function editRecurringEventImpl(
       }
     }
 
+    let invitationsError: string | undefined;
+    let tellError: string | undefined;
+    if (changesPlayers && playerDates?.length) {
+      const players = await syncSeriesPlayers(supabase, {
+        teamId: targetEvent.team_id,
+        openedId: input.eventId,
+        eventIds: playerDates,
+        addIds,
+        removeIds,
+        tellRemoved: input.updates.tellRemoved === true,
+        notice:
+          (literalUpdates.requires_rsvp ?? targetEvent.requires_rsvp) === true
+            ? { title: `You're invited: ${input.updates.title || targetEvent.title}` }
+            : null,
+      });
+      if (players.removeFailed) return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
+      invitationsError = players.invitationsError;
+      tellError = players.tellError;
+      if (players.noneAdded) {
+        const saved = startChanged || endChanged || removeIds.length > 0 || Object.keys(literalUpdates).length > 0 || input.updates.recurrenceRule !== undefined;
+        const words = noneAddedWords((literalUpdates.event_type ?? targetEvent.event_type) === 'meeting', saved);
+        if (!saved) return { success: false, error: words };
+        invitationsError = words;
+      }
+    } else if (changesPlayers) {
+      invitationsError = PLAYERS_ALL_STARTED_SAVED;
+    }
+
     // Series-wide notify (2026-07-10 calendar-travel audit, P1):
     // 'thisAndFuture'/'all' edits previously never told attendees a
     // reschedule/edit happened at all. Deferred via after() — a series can
@@ -1623,7 +1849,7 @@ async function editRecurringEventImpl(
           timezoneOffset: input.timezoneOffset,
           timeZone: input.timeZone,
         });
-        if (!ruleResult.success) return ruleResult;
+        if (!ruleResult.success) return { success: false, error: ruleResult.error, code: ruleResult.code };
       } else {
         await logServerError(
           `editRecurringEvent: recurrenceRule update ignored for legacy rootless series (eventId=${input.eventId})`,
@@ -1633,7 +1859,7 @@ async function editRecurringEventImpl(
     }
 
     revalidatePath('/golf/dashboard/calendar');
-    return { success: true };
+    return invitationsError || tellError ? { success: true, data: { ...(invitationsError ? { invitationsError } : {}), ...(tellError ? { tellError } : {}) } } : { success: true };
   } catch (error) {
     await logServerError(`[editRecurringEvent Error]: ${describeError(error)}`, {
       action: 'recurring_events.editRecurringEvent',
@@ -1652,7 +1878,7 @@ const observedEditRecurringEvent = withAdminObserved(
 
 export async function editRecurringEvent(
   input: EditRecurringEventInput
-): Promise<ActionResult> {
+): Promise<ActionResult<{ invitationsError?: string; tellError?: string }>> {
   return observedEditRecurringEvent(input);
 }
 
@@ -1731,6 +1957,8 @@ async function deleteRecurringEventImpl(
 
     switch (scope) {
       case 'this': {
+        const scored = await refuseScoredDelete(supabase, [eventId], 'event');
+        if (scored) return { success: false, error: scored };
         // P0 #1: deleting the ROOT row would cascade-wipe every child via
         // the parent_event_id FK. Promote the earliest child to root FIRST;
         // only a childless root is deleted directly.
@@ -1763,11 +1991,18 @@ async function deleteRecurringEventImpl(
         break;
       }
 
-      case 'thisAndFuture': {
-        const fromStart = explicitFromDate ?? targetEvent.start_time;
-        if (!fromStart) {
+      case 'thisAndFuture':
+      case 'all': {
+        const askedFrom = scope === 'thisAndFuture' ? explicitFromDate ?? targetEvent.start_time : null;
+        if (scope === 'thisAndFuture' && !askedFrom) {
           return { success: false, error: 'Could not determine the occurrence date for this delete.' };
         }
+        // A played date is never deleted here: its attendance goes with the row by foreign key (calendar-03).
+        const nowIso = new Date().toISOString();
+        const fromStart = firstOpenStart(askedFrom, nowIso);
+        const failMessage =
+          scope === 'all' ? 'Failed to delete event series. Please try again.' : 'Failed to delete future event occurrences. Please try again.';
+        const zeroMessage = fromStart === nowIso ? ALL_STARTED_DELETE : 'No matching future events were found to delete.';
 
         if (rootId) {
           // Resolve the exact delete set first — if the ROOT falls inside it
@@ -1782,17 +2017,21 @@ async function deleteRecurringEventImpl(
 
           if (matchError) {
             await logServerError(`[deleteRecurringEvent fetch Error]: ${matchError.message}`, { action: 'recurring_events.deleteRecurringEvent' });
-            return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+            return { success: false, error: failMessage };
           }
           if (!matchedRows || matchedRows.length === 0) {
-            await logServerError(`deleteRecurringEvent.thisAndFuture matched 0 rows`, {
+            if (fromStart !== nowIso) await logServerError(`deleteRecurringEvent.${scope} matched 0 rows`, {
               action: 'recurring_events.deleteRecurringEvent.zeroRows',
               extra: { eventId, rootId, fromDate: fromStart },
             });
-            return { success: false, error: 'No matching future events were found to delete.' };
+            return { success: false, error: zeroMessage };
           }
 
           const deleteIds = new Set(matchedRows.map((row) => row.id));
+          const noticeStart = firstCancelledStart(targetEvent.start_time, fromStart, matchedRows);
+          // PRAC-C11: before the root is promoted, so a refused delete changes nothing at all.
+          const scored = await refuseScoredDelete(supabase, [...deleteIds], 'series');
+          if (scored) return { success: false, error: scored };
 
           // MUST run before any DELETE below: golf_event_attendance cascades
           // off golf_events, so attendee ids are unreadable once the rows are
@@ -1817,7 +2056,7 @@ async function deleteRecurringEventImpl(
               deleteIds,
             );
             if (!promo.success) {
-              return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+              return { success: false, error: failMessage };
             }
 
             if (promo.promoted) {
@@ -1835,26 +2074,26 @@ async function deleteRecurringEventImpl(
 
                 if (deleteError) {
                   await logServerError(`[deleteRecurringEvent Error]: ${describeError(deleteError)}`, { action: 'recurring_events.deleteRecurringEvent' });
-                  return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+                  return { success: false, error: failMessage };
                 }
                 affectedCount += affected?.length ?? 0;
               }
               if (affectedCount === 0) {
-                await logServerError(`deleteRecurringEvent.thisAndFuture matched 0 rows`, {
+                if (fromStart !== nowIso) await logServerError(`deleteRecurringEvent.${scope} matched 0 rows`, {
                   action: 'recurring_events.deleteRecurringEvent.zeroRows',
                   extra: { eventId, rootId, fromDate: fromStart },
                 });
-                return { success: false, error: 'No matching future events were found to delete.' };
+                return { success: false, error: zeroMessage };
               }
               deferRecurringDeleteNotify({
                 userIds: attendeeUserIds,
                 eventIds: [...deleteIds],
                 teamId: targetEvent.team_id,
                 title: targetEvent.title,
-                startTime: targetEvent.start_time,
+                startTime: noticeStart,
                 allDay: targetEvent.all_day,
                 location: targetEvent.location,
-                scope: 'thisAndFuture',
+                scope,
                 requiresRsvp: targetEvent.requires_rsvp === true,
               });
               break;
@@ -1874,24 +2113,24 @@ async function deleteRecurringEventImpl(
 
           if (deleteError) {
             await logServerError(`[deleteRecurringEvent Error]: ${describeError(deleteError)}`, { action: 'recurring_events.deleteRecurringEvent' });
-            return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+            return { success: false, error: failMessage };
           }
           if (!affected || affected.length === 0) {
-            await logServerError(`deleteRecurringEvent.thisAndFuture matched 0 rows`, {
+            if (fromStart !== nowIso) await logServerError(`deleteRecurringEvent.${scope} matched 0 rows`, {
               action: 'recurring_events.deleteRecurringEvent.zeroRows',
               extra: { eventId, rootId, fromDate: fromStart },
             });
-            return { success: false, error: 'No matching future events were found to delete.' };
+            return { success: false, error: zeroMessage };
           }
           deferRecurringDeleteNotify({
             userIds: attendeeUserIds,
             eventIds: [...deleteIds],
             teamId: targetEvent.team_id,
             title: targetEvent.title,
-            startTime: targetEvent.start_time,
+            startTime: noticeStart,
             allDay: targetEvent.all_day,
             location: targetEvent.location,
-            scope: 'thisAndFuture',
+            scope,
             requiresRsvp: targetEvent.requires_rsvp === true,
           });
           break;
@@ -1907,9 +2146,12 @@ async function deleteRecurringEventImpl(
         });
         if (legacyMatchError) {
           await logServerError(`[deleteRecurringEvent fetch Error]: ${legacyMatchError.message}`, { action: 'recurring_events.deleteRecurringEvent' });
-          return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+          return { success: false, error: failMessage };
         }
         const legacyIds = (legacyMatchedRows ?? []).map((row) => row.id);
+        const noticeStart = firstCancelledStart(targetEvent.start_time, fromStart, legacyMatchedRows ?? []);
+        const scored = await refuseScoredDelete(supabase, legacyIds, 'series');
+        if (scored) return { success: false, error: scored };
         const legacyAttendeeUserIds = await fetchSeriesAttendeeUserIds(supabase, legacyIds, targetEvent.team_id);
 
         const { data: affected, error: deleteError } = await supabase
@@ -1923,84 +2165,29 @@ async function deleteRecurringEventImpl(
 
         if (deleteError) {
           await logServerError(`[deleteRecurringEvent Error]: ${describeError(deleteError)}`, { action: 'recurring_events.deleteRecurringEvent' });
-          return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
+          return { success: false, error: failMessage };
         }
         if (!affected || affected.length === 0) {
-          await logServerError(`deleteRecurringEvent.thisAndFuture matched 0 rows`, {
+          if (fromStart !== nowIso) await logServerError(`deleteRecurringEvent.${scope} matched 0 rows`, {
             action: 'recurring_events.deleteRecurringEvent.zeroRows',
             extra: { eventId, rootId, fromDate: fromStart },
           });
-          return { success: false, error: 'No matching future events were found to delete.' };
+          return { success: false, error: zeroMessage };
         }
         deferRecurringDeleteNotify({
           userIds: legacyAttendeeUserIds,
           eventIds: affected.map((row) => row.id),
           teamId: targetEvent.team_id,
           title: targetEvent.title,
-          startTime: targetEvent.start_time,
+          startTime: noticeStart,
           allDay: targetEvent.all_day,
           location: targetEvent.location,
-          scope: 'thisAndFuture',
+          scope,
           requiresRsvp: targetEvent.requires_rsvp === true,
         });
         break;
       }
 
-      case 'all': {
-        // Resolve the delete set + its attendees BEFORE deleting: the FK
-        // cascade from golf_events → golf_event_attendance makes attendee
-        // ids unreadable once the rows are gone (2026-07-10 calendar-travel
-        // audit, P1 — this scope previously never notified anyone).
-        const { data: allMatchedRows, error: allMatchError } = await fetchSeriesRows(supabase, {
-          teamId: targetEvent.team_id,
-          rootId,
-          legacy: rootId ? undefined : { title: targetEvent.title, eventType: targetEvent.event_type },
-        });
-        if (allMatchError) {
-          await logServerError(`[deleteRecurringEvent fetch Error]: ${allMatchError.message}`, { action: 'recurring_events.deleteRecurringEvent' });
-          return { success: false, error: 'Failed to delete event series. Please try again.' };
-        }
-        const allIds = (allMatchedRows ?? []).map((row) => row.id);
-        const allAttendeeUserIds = await fetchSeriesAttendeeUserIds(supabase, allIds, targetEvent.team_id);
-
-        let query = supabase.from('golf_events').delete();
-        if (rootId) {
-          query = query
-            .eq('team_id', targetEvent.team_id)
-            .or(`parent_event_id.eq.${rootId},id.eq.${rootId}`);
-        } else {
-          query = query
-            .eq('team_id', targetEvent.team_id)
-            .eq('title', targetEvent.title)
-            .eq('event_type', targetEvent.event_type);
-        }
-        // 2026-05-17: audit Q-NEW-7. Select + count.
-        const { data: affected, error: deleteError } = await query.select('id');
-
-        if (deleteError) {
-          await logServerError(`[deleteRecurringEvent Error]: ${describeError(deleteError)}`, { action: 'recurring_events.deleteRecurringEvent' });
-          return { success: false, error: 'Failed to delete event series. Please try again.' };
-        }
-        if (!affected || affected.length === 0) {
-          await logServerError(`deleteRecurringEvent.all matched 0 rows`, {
-            action: 'recurring_events.deleteRecurringEvent.zeroRows',
-            extra: { eventId, rootId },
-          });
-          return { success: false, error: 'No matching events were found to delete.' };
-        }
-        deferRecurringDeleteNotify({
-          userIds: allAttendeeUserIds,
-          eventIds: affected.map((row) => row.id),
-          teamId: targetEvent.team_id,
-          title: targetEvent.title,
-          startTime: targetEvent.start_time,
-          allDay: targetEvent.all_day,
-          location: targetEvent.location,
-          scope: 'all',
-          requiresRsvp: targetEvent.requires_rsvp === true,
-        });
-        break;
-      }
     }
 
     revalidatePath('/golf/dashboard/calendar');

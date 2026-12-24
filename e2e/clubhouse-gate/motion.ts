@@ -35,8 +35,25 @@ export const LAYOUT_PROPS = new Set([
   'margin', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'margin-block', 'margin-inline',
   'padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'padding-block', 'padding-inline',
   'grid-template-rows', 'grid-template-columns', 'font-size', 'line-height', 'border-width', 'flex-basis', 'gap',
-  'row-gap', 'column-gap', 'letter-spacing',
+  'row-gap', 'column-gap', 'letter-spacing', 'flex-grow',
 ]);
+
+/**
+ * Properties the browser repaints on every frame (transform and opacity are the only two it does not): a filter's blur, a
+ * backdrop's, a clip's edge.
+ */
+export const PAINT_PROPS = new Set(['filter', 'backdrop-filter', '-webkit-backdrop-filter', 'clip-path']);
+
+/**
+ * The approved designs that repaint as they move, each on its own element and property only. Anything else that animates a
+ * paint property is a break. The list may only shrink.
+ */
+export const PAINT_APPROVED: readonly { where: RegExp; prop: string; why: string }[] = [
+  { where: /\.ch-bf-x__panel\b/, prop: 'clip-path', why: 'the bell card grows from its own height (bell-focus.css)' },
+  { where: /\.ch-frame-route\b/, prop: 'filter', why: 'the page dims behind the section menu (docs/clubhouse/section-menu)' },
+  { where: /\.ch-app\b/, prop: 'filter', why: 'the page blurs behind the glass (docs/clubhouse/top-bar/MOTION.md)' },
+  { where: /^svg/, prop: 'clip-path', why: 'the Ribbon wipes in on its first view (DESIGN_RULES, data-ch-draw-wipe)' },
+];
 
 /** The six durations of the motion vocabulary (MOTION-AND-VISUAL 3.2): press, quick, base, release, marks, reveal. */
 export const VOCABULARY = ['press', 'quick', 'base', 'release', 'marks', 'reveal'] as const;
@@ -135,6 +152,8 @@ export function judgeMotion(
     const moves = r.duration != null && r.duration > INSTANT_MS;
     const layout = r.props.filter((p) => LAYOUT_PROPS.has(p));
     if (layout.length) out.add(`layout: ${where} animates ${layout.join(', ')}`);
+    const paint = moves ? r.props.filter((p) => PAINT_PROPS.has(p) && !PAINT_APPROVED.some((a) => a.prop === p && a.where.test(target))) : [];
+    if (paint.length) out.add(`paint: ${where} animates ${paint.join(', ')}`);
     // A CSS keyframe animation runs on the --ch-dur-* scale. Two kinds are not judged here: a JS spring (a Web Animation
     // from lib/motion.ts) runs as long as its physics takes (CH_SPRINGS, pinned by its own tests), and a CSS transition
     // that is interrupted and reversed (a hover, a press) is shortened by the browser to the distance left, so its length

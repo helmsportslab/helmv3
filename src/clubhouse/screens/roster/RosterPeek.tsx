@@ -198,7 +198,7 @@ function PeekBody({
       {(profileHref || prepHref) && (
         <div className="ch-rs-peek__foot">
           {prepHref && (
-            <Button data-ctl="CTL-P003-067" leftIcon={Sparkles} href={prepHref}>
+            <Button data-ctl="CTL-P003-069" leftIcon={Sparkles} href={prepHref}>
               Prep a one-on-one
             </Button>
           )}

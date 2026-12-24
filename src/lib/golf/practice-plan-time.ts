@@ -43,6 +43,19 @@ export async function readPlanWindows(sb: SupabaseClient<Database>, eventIds: re
   return { byEvent, ready: true, error: null };
 }
 
+/** Two instants that are the same moment, however each is written; an end nobody gave matches anything. */
+const sameInstant = (a: string | null, b: string | null): boolean => a == null || b == null || Date.parse(a) === Date.parse(b);
+
+/**
+ * A practice at the time its plan runs, and whether the calendar says another (PRAC-C9). Every Practice reader places and times a plan
+ * by `plan`; the calendar keeps the event's own time and says so where `differs`. A plan with its own time has a time, so it is
+ * never all day, whatever its event is.
+ */
+export function planWindow<E extends { start_time: string; end_time: string | null; all_day?: boolean | null }>(event: E, own: PlanWindow | undefined): { plan: E; differs: boolean } {
+  if (!own) return { plan: event, differs: false };
+  return { plan: { ...event, start_time: own.start, end_time: own.end, all_day: false }, differs: !!event.all_day || !sameInstant(own.start, event.start_time) || !sameInstant(own.end, event.end_time) };
+}
+
 /** The time a plan-facing read shows: the plan's own when it has one, else its event's. */
 export function planTimeOf(event: { start_time: string; end_time: string | null }, own: PlanWindow | undefined): { start_time: string; end_time: string | null; own: boolean } {
   return own ? { start_time: own.start, end_time: own.end, own: true } : { start_time: event.start_time, end_time: event.end_time, own: false };

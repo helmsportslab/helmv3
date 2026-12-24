@@ -1,5 +1,6 @@
+import { groupLabel } from '@/lib/golf/group-label';
 import { Fragment } from 'react';
-import type { PlanSheetModel, PlanSheetSection } from './plan-sheet-model';
+import type { PlanSheetModel, PlanSheetSection, SheetStation } from './plan-sheet-model';
 
 const DEFAULT_ORDER: Array<{ key: PlanSheetSection; name: string }> = [
   { key: 'groups', name: '' },
@@ -41,7 +42,7 @@ export function PracticePlanSheet({ plan, density = 'phone', part = 'all', draft
               <div key={g.letter} className={`pp-g g-${g.letter}`}>
                 <span className="gh">
                   <Gd letter={g.letter} />
-                  Group {g.letter}
+                  {groupLabel(g.letter)}
                 </span>
                 <ul>
                   {g.names.map((n, i) => (
@@ -138,6 +139,9 @@ export function PracticePlanSheet({ plan, density = 'phone', part = 'all', draft
 }
 
 
+/** What is run and by whom, in one line: "Lag ladder · Coach AR". */
+const runLine = (r: { coach?: string; drill?: string; note?: string }) => [r.drill, r.note, r.coach && `Coach ${r.coach}`].filter(Boolean).join(' · ');
+
 function Schedule({ plan, title }: { plan: PlanSheetModel; title: string }) {
   return (
       <section>
@@ -155,6 +159,16 @@ function Schedule({ plan, title }: { plan: PlanSheetModel; title: string }) {
               <div>
                 <div className="pn">{r.title}</div>
                 {r.detail && <div className="pd">{r.detail}</div>}
+                {runLine(r) && <div className="pd">{runLine(r)}</div>}
+                {r.lines && (
+                  <ul className="pp-own">
+                    {r.lines.map((l, i) => (
+                      <li key={i}>
+                        {plan.copy === 'coach' && <b>{l.name}</b>} {l.line}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {r.rotation ? (
                   <div className="pp-rot" style={{ ['--ch-pp-turns' as string]: r.rotation.turns.length }}>
                     <span className="h">Station</span>
@@ -166,14 +180,14 @@ function Schedule({ plan, title }: { plan: PlanSheetModel; title: string }) {
                       </span>
                     ))}
                     {r.rotation.rows.map((s, i) => (
-                      <RotRow key={`station-${i}`} place={s.place} note={s.note} cells={s.cells} />
+                      <RotRow key={`station-${i}`} station={s} />
                     ))}
                   </div>
                 ) : r.who === 'all' ? (
                   <div className="pp-who">
                     <span className="all">Everyone</span>
                   </div>
-                ) : (
+                ) : r.who.length === 0 ? null : (
                   <div className="pp-who">
                     {r.who.map((w) => (
                       <span key={w.letter + w.text} className={`ch-num g-${w.letter}`}>
@@ -223,14 +237,15 @@ function WhyLine({ text }: { text: string }) {
   );
 }
 
-function RotRow({ place, note, cells }: { place: string; note: string; cells: string[] }) {
+function RotRow({ station }: { station: SheetStation }) {
+  const line = runLine(station);
   return (
     <>
       <span className="s">
-        <b>{place}</b>
-        {note && <span>{note}</span>}
+        <b>{station.place}</b>
+        {line && <span>{line}</span>}
       </span>
-      {cells.map((c, i) => (
+      {station.cells.map((c, i) => (
         <span key={i} className={`c g-${c}`}>
           {c && <Gd letter={c} />}
         </span>

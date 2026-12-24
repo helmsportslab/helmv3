@@ -9,7 +9,8 @@ import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
 import { normalise, useAction } from '../../lib/use-action';
-import { Field, TRANSPORTS } from './sheets';
+import { Field } from './field';
+import { TRANSPORTS } from './sheets';
 import { changedDetails, detailsOf, HotelDetails, PackDetails } from './trip-details';
 import type { ChHubWrites, ChTripDetails, ChTripEdit, ChTripInput } from './writes';
 import { Input, Textarea } from '../../ui/Input';
@@ -34,7 +35,7 @@ const draftOf = (t: ChHubTrip | null): Draft => ({
 
 /**
  * Edit a trip (the coach's): the same fields as Plan a trip, over the trip as saved, dates and times included, so a
- * wrong day or hour can be fixed. Who travels comes from the trip's calendar event and is changed in Calendar, not here.
+ * wrong day or hour can be fixed. Who travels is its own sheet (trip-travelers.tsx).
  * A save that fails keeps what was typed; the sheet closes only when the save lands.
  */
 export function TripEditSheet({
