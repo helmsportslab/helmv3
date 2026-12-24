@@ -147,7 +147,8 @@ describe('get_messages: a sender who has not allowed the AI', () => {
       allowed.add(YES);
       const out = await run([COACH, YES], about, [], BLAIR).result;
       expect(JSON.stringify(out)).toContain('I can drive');
-      expect(JSON.stringify(out)).not.toMatch(/Blair|82/);
+      // The time it was read is left out: its milliseconds can hold an 82 (…:53.882Z).
+      expect(JSON.stringify({ ...out, as_of: null })).not.toMatch(/Blair|82/);
       expect(out.summary).toBe('1 recent messages in Travel.');
       expect(out.coverage).toBe('partial');
       expect(out.coverage_note).toContain('2 pieces of writing aren’t included: they name a player whose data CoachHelm’s AI doesn’t use.');

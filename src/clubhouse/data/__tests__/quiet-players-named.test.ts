@@ -71,9 +71,9 @@ describe('the quietest players are named (DF-C-04)', () => {
   it('Roster: Needs a look flags a player with no round this season, one whose last was before it, and one with only nines', async () => {
     const data = await loadRoster({ teamId: 't1', coachId: 'c1' });
     const flag = (id: string) => data.players.find((p) => p.id === id)!.attention;
-    expect(flag('none')).toEqual({ tone: 'warning', text: 'No rounds this season' });
-    expect(flag('old')).toEqual({ tone: 'warning', text: 'No rounds in 179 days' });
-    expect(flag('nines')).toEqual({ tone: 'warning', text: 'No rounds in 30 days' });
+    expect(flag('none')).toEqual({ tone: 'warning', text: 'No scoring round this season' });
+    expect(flag('old')).toEqual({ tone: 'warning', text: 'No scoring round in 179 days' });
+    expect(flag('nines')).toEqual({ tone: 'warning', text: 'No scoring round in 30 days' });
     // Joined three days ago, or posting this week: nothing to look at.
     expect(flag('new')).toBeNull();
     expect(flag('on')).toBeNull();
@@ -81,6 +81,6 @@ describe('the quietest players are named (DF-C-04)', () => {
 
   it('Home: the brief names them as Roster does', async () => {
     const home = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' });
-    expect(home.subline).toBe('2 players haven’t posted a round in 30+ days. Ava hasn’t posted one this season. The others with enough rounds are on track.');
+    expect(home.subline).toBe('2 players haven’t posted a scoring round in 30+ days. Ava hasn’t posted one this season. The others with enough rounds are on track.');
   });
 });

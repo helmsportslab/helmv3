@@ -12,6 +12,7 @@ import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { isClubhouseFor } from '@/clubhouse/gate';
 import { CommonSchemas } from '@/lib/validation/server-action-validator';
 import { hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { HIDDEN_FROM_ME, leaveOutHidden } from '@/lib/golf/hidden-messages';
 
 /**
  * Attachment data from upload
@@ -84,6 +85,11 @@ function buildAttachmentPreview(content: string, attachments: AttachmentUploadDa
  * This action saves the message and attachment metadata to the database.
  * SEMGREP-ALLOW: realtime-subscribed messages UI; revalidate would cause reload loop
  */
+/** The coach's choice to interrupt someone in class (P-10), as a text send carries it (messages-41). */
+interface AttachmentSendOptions {
+  notifyAnyway?: boolean;
+}
+
 async function sendGolfMessageWithAttachmentsImpl(
   conversationId: string,
   content: string,
@@ -91,6 +97,7 @@ async function sendGolfMessageWithAttachmentsImpl(
   replyToId?: string | null,
   clientMessageId?: string,
   expectedSenderId?: string,
+  sendOptions?: AttachmentSendOptions,
 ): Promise<AttachmentSendResult> {
   let writesStarted = false;
   try {
@@ -150,8 +157,9 @@ async function sendGolfMessageWithAttachmentsImpl(
         read: false,
         has_attachments: hasAttachments,
         ...(reply.replyToId ? { reply_to_id: reply.replyToId } : {}),
+        ...(sendOptions?.notifyAnyway === true ? { notify_anyway: true } : {}),
       })
-      .select('id')
+      .select('id, notify_anyway')
       .single();
 
     let message = insertedMessage;
@@ -160,7 +168,7 @@ async function sendGolfMessageWithAttachmentsImpl(
       // A lost INSERT response and a concurrent replay are the same question:
       // is this exact sender/conversation/payload already stored under our ID?
       const { data: existing, error: lookupError } = await supabase.from('golf_messages')
-        .select('id, conversation_id, sender_id, content, reply_to_id, has_attachments')
+        .select('id, conversation_id, sender_id, content, reply_to_id, has_attachments, notify_anyway')
         .eq('id', clientMessageId).eq('conversation_id', conversationId).maybeSingle();
       if (lookupError) return unknownSend(clientMessageId);
       if (existing) {
@@ -172,7 +180,7 @@ async function sendGolfMessageWithAttachmentsImpl(
           return { success: true, messageId: existing.id, attachmentsFailed: true,
             error: 'Your message was sent, but the attachments could not be saved.' };
         }
-        message = { id: existing.id };
+        message = { id: existing.id, notify_anyway: existing.notify_anyway };
         replayedMessage = true;
       } else if (!definiteDatabaseRefusal(messageError)) {
         return unknownSend(clientMessageId);
@@ -305,8 +313,13 @@ async function sendGolfMessageWithAttachmentsImpl(
     // submit path fixed; same after() idiom golf.ts documents for it. The
     // fan-out has its own internal try/catch and never throws.
     const fanoutPreview = buildAttachmentPreview(content, attachments);
+    // A resend of a text that had landed. With files, a resend gets this far only when the first try stopped before its files were saved, so
+    // before anyone was alerted.
+    const duplicate = replayedMessage && !hasAttachments;
+    // As the database kept it: it resets the choice for anyone but a coach of the conversation's team (as sendMessageCore).
+    const notifyAnyway = message.notify_anyway === true;
     after(async () => {
-      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview);
+      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview, { messageId: message.id, ...(notifyAnyway ? { notifyAnyway } : {}), ...(duplicate ? { duplicate } : {}) });
     });
 
     if (attachmentsFailed) {
@@ -343,8 +356,9 @@ export async function sendGolfMessageWithAttachments(
   replyToId?: string | null,
   clientMessageId?: string,
   expectedSenderId?: string,
+  sendOptions?: AttachmentSendOptions,
 ): Promise<AttachmentSendResult> {
-  return observedSendGolfMessageWithAttachments(conversationId, content, attachments, replyToId, clientMessageId, expectedSenderId);
+  return observedSendGolfMessageWithAttachments(conversationId, content, attachments, replyToId, clientMessageId, expectedSenderId, sendOptions);
 }
 
 /**
@@ -377,8 +391,9 @@ async function getGolfMessageAttachmentsImpl(messageId: string): Promise<{
       return { error: 'Unauthorized' };
     }
 
-    // A deleted message shows no files. The storage objects stay (the sender can still be audited), but nobody
-    // gets a signed URL for them any more. A failed read here falls through: RLS still scopes the attachment rows.
+    // A deleted message shows no files. They leave storage just after the delete (after-message-delete.ts; a reported
+    // message's stay for the admin), and nobody gets a signed URL for them either way. A failed read here falls
+    // through: RLS still scopes the attachment rows.
     const { data: parent, error: parentError } = await supabase
       .from('golf_messages')
       .select('is_deleted')
@@ -466,6 +481,10 @@ export async function getGolfMessageAttachments(messageId: string): Promise<{
  * server capability, so it answers only where the Clubhouse UI is on for the
  * caller, and refuses everywhere else until the owner releases it.
  */
+/** Files read at a time, and a stop well past any real chat (10,000 files) so a bad answer can never loop for long. */
+const FILES_PAGE = 500;
+const FILES_PAGES = 20;
+
 async function getGolfConversationFilesImpl(conversationId: string): Promise<{
   files?: Array<{
     id: string;
@@ -509,14 +528,28 @@ async function getGolfConversationFilesImpl(conversationId: string): Promise<{
       return { error: 'Not a participant in this conversation' };
     }
 
-    const { data, error } = await supabase
-      .from('golf_message_attachments')
-      .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)')
-      .eq('message.conversation_id', conversationId)
-      // In the query, so files on deleted messages don't take slots under the cap.
-      .not('message.is_deleted', 'is', true)
-      .order('created_at', { ascending: false })
-      .limit(100);
+    // Every file, a page at a time: it stopped at the newest 100 and said nothing about the rest (messages-43).
+    const page = (from: number) => leaveOutHidden((hide) => {
+      const q = supabase
+        .from('golf_message_attachments')
+        .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)')
+        .eq('message.conversation_id', conversationId)
+        // In the query, so files on deleted messages don't take slots in a page. Files from someone the reader
+        // blocked, or on a message they reported, are left out the same way.
+        .not('message.is_deleted', 'is', true);
+      return (hide ? q.eq(`message.${HIDDEN_FROM_ME}` as never, false as never) : q).order('created_at', { ascending: false }).order('id').range(from, from + FILES_PAGE - 1);
+    });
+    const data: unknown[] = [];
+    let error: unknown = null;
+    for (let from = 0; from < FILES_PAGE * FILES_PAGES; from += FILES_PAGE) {
+      const read = await page(from);
+      if (read.error) {
+        error = read.error;
+        break;
+      }
+      data.push(...(read.data ?? []));
+      if ((read.data ?? []).length < FILES_PAGE) break;
+    }
 
     if (error) {
       await logServerError(`[Attachments] Failed to list conversation files: ${describeError(error)}`, { action: 'message_attachments.getGolfConversationFiles' });
@@ -532,7 +565,7 @@ async function getGolfConversationFilesImpl(conversationId: string): Promise<{
       created_at: string | null;
       message: { conversation_id: string; sender_id: string; is_deleted: boolean | null } | null;
     };
-    const files = ((data ?? []) as unknown as Row[])
+    const files = (data as Row[])
       .filter((row) => row.message && !row.message.is_deleted)
       .map((row) => ({
         id: row.id,

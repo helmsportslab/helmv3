@@ -151,10 +151,10 @@ describe('Player roster · what the loader reads (30805)', () => {
     const json = JSON.stringify(data);
     for (const leaked of ['theo@school.edu', 'ava@school.edu', '555-0100', 'JOINME', 'private']) expect(json).not.toContain(leaked);
     expect(data.players).toEqual([
-      { id: 'p1', name: 'Theo Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
-      { id: 'p2', name: 'Ava Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
+      { id: 'p1', name: 'Theo Marchetti', lastName: 'Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
+      { id: 'p2', name: 'Ava Lindqvist', lastName: 'Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
     ]);
-    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'name']);
+    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'lastName', 'name']);
     expect(data.teamName).toBe('Varsity');
     // From 1 August in the team's zone, never the row's 'Fall 2026' (F-0002).
     expect(data.season).toMatch(/^\d{4}–\d{2}$/);
