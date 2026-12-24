@@ -2718,6 +2718,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-season-board-is-the-qualifiers-own.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-start-after-refused-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-undo-after-a-deleted-stroke.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-24-round-opens-at-chosen-level.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |

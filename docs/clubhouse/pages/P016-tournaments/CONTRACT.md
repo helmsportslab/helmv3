@@ -340,6 +340,7 @@ lanes whose Counting chip flipped and the team line's "n of m counting in", and 
 | 161605 | CH-16686 | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
 | 161606 | CH-16687 | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | The line under the course on either card (home-02) |
+| 161608 | CH-16689 | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
 11604 CH-1604, 11605 CH-1605, 11606 CH-1606, 11607 CH-1607, 11608 CH-1608,
