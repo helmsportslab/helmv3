@@ -62,13 +62,14 @@ function run(members: string[], messages: unknown[], votes: unknown[] = [], left
   return { touched, result: getMessages.run(ctx, { thread_id: THREAD, announcements: false }) };
 }
 
-// A read says when it was made. On the real clock its milliseconds held a "68" or an "82" now and then, which some tests below look for.
-beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00.000Z') }));
-afterEach(() => void vi.useRealTimers());
-
+// The answer carries the time it was read. On a running clock that time can hold the very digits a test looks for ("82" in …:00.482Z).
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00.000Z') });
   allowed.clear();
   readAiConsentForUsers.mockClear();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('get_messages: a sender who has not allowed the AI', () => {
@@ -158,8 +159,7 @@ describe('get_messages: a sender who has not allowed the AI', () => {
       const named = { ...poll, question: 'Who played best?', options: [{ id: 'o1', label: 'Blair, 68' }, { id: 'o2', label: 'Avery' }] };
       const out = await run([COACH, YES], [message('m5', COACH, '', 5, { kind: 'poll', payload: named }), message('m4', COACH, '', 4, { kind: 'poll', payload: poll })], [], BLAIR).result;
       expect(JSON.stringify(out)).toContain('Van or cars?');
-      // A whole 68: `as_of` is the clock, and its milliseconds can hold these digits (…:00.868Z).
-      expect(JSON.stringify(out)).not.toMatch(/Blair|\b68\b|played best/);
+      expect(JSON.stringify(out)).not.toMatch(/Blair|68|played best/);
       expect(out.coverage_note).toContain('1 piece of writing isn’t included');
     });
 

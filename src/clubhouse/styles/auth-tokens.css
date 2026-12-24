@@ -95,8 +95,9 @@
   --ch-au-pw: clamp(400px, 40vw, 540px);
 }
 
-/* Reduced motion (the OS setting, or Settings > Preferences > Animations off): every transition is 1ms, the loops are paused
-   in the scene's own code, the camera stops short, and the hand-off is a fade. */
+/* Reduced motion (the OS setting, or Settings > Preferences > Animations off): every movement is 1ms, the loops are paused
+   in the scene's own code, the camera stops short, and the hand-off is a fade. Under the OS setting what comes and goes
+   still fades, over the app's 180ms: base.css sets it for transitions, auth.css and onboard.css for what animates in. */
 @media (prefers-reduced-motion: reduce) {
   [data-ui='clubhouse'] {
     --ch-au-t-photo: 1ms;

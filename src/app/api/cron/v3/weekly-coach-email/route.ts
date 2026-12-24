@@ -42,6 +42,7 @@ import { requireCronAuth } from '@/lib/cron/auth';
 import { buildWeeklyRecap } from '@/lib/coachhelm/v3/recap/builder';
 import { buildWeeklyRecapHtml } from '@/lib/coachhelm/v3/recap/template';
 import { sendEmail } from '@/lib/coachhelm/v3/foundation/email';
+import { wantsWeeklyTeamEmail } from '@/lib/coachhelm/weekly-team-email';
 import { recordJobRun } from '@/lib/admin/job-log';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { describeError } from '@/lib/utils/describe-error';
@@ -156,41 +157,21 @@ async function handle(): Promise<NextResponse> {
         continue;
       }
 
-      // Opt-out gate: there is no dedicated `email_weekly_recap` preference
-      // column, so this recap (a CoachHelm digest email, same as the daily
-      // coach-morning-digest cron) is gated on the CLOSEST existing coach
-      // preference — `golf_coach_philosophy.email_digest_enabled` — the same
-      // column /api/cron/coach-morning-digest already honors. Missing row →
-      // opted-in by default (mirrors that cron's convention: the flag only
-      // records explicit opt-outs).
+      // Opt-in gate: the coach's "Weekly team email" switch in Settings, read
+      // the way Settings and the Monday brief read it (`weekly-team-email.ts`,
+      // SET-C10). Only a coach who turned it on is mailed; no row, a null, a
+      // false or a failed read sends nothing. The column starts as true, but
+      // only the switch writes true.
       //
-      // ── PRECONDITION BEFORE RE-SCHEDULING THIS ROUTE ────────────────────
-      // c34eae2a7 unscheduled this cron on owner instruction (2026-07-30:
-      // "stop the automated emails coaches receive") and describes re-enabling
-      // as "a four-line revert". Re-adding the vercel.json entry ALONE is not
-      // enough — it would mail coaches the owner asked to stop mailing.
-      //
-      // Measured 2026-08-16: `golf_coach_philosophy.email_digest_enabled` has
-      // column DEFAULT `true`, NOT NULL. Combined with the opt-OUT gate below,
-      // BOTH uncovered paths send:
-      //   - a new coach's row is created from the default (true)  -> sends
-      //   - a coach with no philosophy row at all                 -> sends
-      //     (the `philosophyRow &&` guard falls through; asserted deliberately
-      //      by the test "sends when the philosophy row is missing")
-      // Today that is inert only because the schedule is gone and all 14
-      // existing rows happen to be false — the same data coincidence
-      // c34eae2a7 called out, still one INSERT from mattering.
-      //
-      // So re-enabling requires a DECISION first, not just a revert: either
-      // flip the column default to false, or invert this gate to send only on
-      // an explicit `=== true`. Both are fail-closed; which one is right is a
-      // product call about opt-in vs opt-out, deliberately left to the owner.
+      // This route has had no schedule since c34eae2a7 (owner, 2026-07-30:
+      // "stop the automated emails coaches receive"). Putting it back on one
+      // is the owner's decision.
       const { data: philosophyRow } = await sb
         .from('golf_coach_philosophy')
         .select('email_digest_enabled')
         .eq('coach_id', staff.coach_id)
         .maybeSingle();
-      if (philosophyRow && philosophyRow.email_digest_enabled === false) {
+      if (!wantsWeeklyTeamEmail(philosophyRow)) {
         summary.skipped_opted_out += 1;
         continue;
       }

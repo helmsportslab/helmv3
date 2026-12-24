@@ -11,6 +11,7 @@
  * one helper: no I/O of its own.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Json } from '@/lib/types/database';
 
 export const TOUR_TABLES = [
   'golf_tournaments',
@@ -255,7 +256,8 @@ export type TourDatabase = {
   __InternalSupabase: { PostgrestVersion: '14.15' };
   public: {
     Tables: {
-      golf_tournaments: HeldTable<TourRow>;
+      /** `lineup_published_entries`: the lineup as players read it since `lineup_published_at`, stored by `golf_tournament_publish`. */
+      golf_tournaments: HeldTable<TourRow & { lineup_published_entries: Json | null }>;
       golf_tournament_rounds: HeldTable<TourRoundRow>;
       golf_tournament_entries: HeldTable<TourEntryRow>;
       golf_tournament_round_lineups: HeldTable<TourRoundLineupRow>;

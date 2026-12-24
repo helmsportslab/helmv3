@@ -71,7 +71,9 @@ import {
   type Narrowing,
 } from './context-narrowing';
 import { getMetricRenderConfig } from '../standing/metric-config';
+import { comparisonNumber } from './comparison-number';
 import { proportionDiffInterval } from '../stats/intervals';
+import { firstPuttRangeOf, puttLeaveRangeOf } from '@/lib/golf/putt-make';
 import type {
   Diagnosis,
   DiagnosisBasis,
@@ -94,6 +96,15 @@ import type {
  *  tee-strategy's "sharp" variant), else derived from the values. */
 export type InsightFraming = 'leak' | 'strength' | 'neutral';
 
+/** Which way is better for this read's number, or null when nothing trustworthy says. */
+export function resolveInsightDirection(
+  evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity'>,
+): 'higher_better' | 'lower_better' | null {
+  if (evidence.polarity) return evidence.polarity;
+  const cfg = getMetricRenderConfig(evidence.metric);
+  return cfg && cfg.unit === evidence.unit ? cfg.direction : null;
+}
+
 /**
  * Resolve the framing. A generator-declared framing wins outright — values
  * alone mislead (the "Driver is performing" row sits 0.6pp under its own
@@ -111,11 +122,7 @@ export function resolveInsightFraming(
   evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity' | 'your_value' | 'comparison_value'>,
 ): InsightFraming {
   if (declared) return declared;
-  let direction: 'higher_better' | 'lower_better' | null = evidence.polarity ?? null;
-  if (!direction) {
-    const cfg = getMetricRenderConfig(evidence.metric);
-    if (cfg && cfg.unit === evidence.unit) direction = cfg.direction;
-  }
+  const direction = resolveInsightDirection(evidence);
   if (!direction) return 'leak';
   const you = Number(evidence.your_value);
   const ref = Number(evidence.comparison_value);
@@ -145,7 +152,7 @@ export interface SequenceTarget {
   rollup: SequenceEventKind | 'coverage';
   /** approach: the `bandOf` band. */
   band?: string;
-  /** putt: first-putt distance range in feet, `[min, max)`; max null = open. */
+  /** putt: first-putt distance range in feet, `(min, max]` as in putt-make; max null = open. */
   puttRange?: readonly [number, number | null];
   /** par: which par. */
   par?: number;
@@ -170,7 +177,7 @@ const BAND_LABEL: Record<string, string> = {
  *  `null` for metrics no shot sequence describes (practice-vs-tournament
  *  delta, putt break bias, …) — those always take the hypothesis branch. */
 export function sequenceTargetFor(metric: string): SequenceTarget | null {
-  if (metric === 'sg_ott') {
+  if (metric === 'sg_ott' || metric === 'driver_sg_per_shot') {
     return {
       family: 'tee',
       rollup: 'tee_to_next',
@@ -305,8 +312,8 @@ function fmtDir(dir: string | null): string {
  *  is not recorded: an unrecorded step is not a path (review S1). */
 function recoveryLeave(feet: number | null): string | null {
   if (feet === null) return null;
-  if (feet < 6) return 'inside 6 ft';
-  if (feet < 20) return '6–20 ft';
+  if (feet <= 6) return 'inside 6 ft';
+  if (feet <= 20) return '6–20 ft';
   return '20+ ft';
 }
 
@@ -324,12 +331,9 @@ function lieWord(lie: string | null): string {
  *  the leave is not recorded (the putt family's data gap names it). */
 function leaveBucket(feet: number | null): string | null {
   if (feet === null) return null;
-  if (feet < 3) return 'inside 3 ft';
-  if (feet < 6) return '3–6 ft';
-  if (feet < 10) return '6–10 ft';
-  if (feet < 20) return '10–20 ft';
-  if (feet < 35) return '20–35 ft';
-  return '35+ ft';
+  // Fine up to 10 ft, then the first-putt ranges: one set of edges and words.
+  const leave = puttLeaveRangeOf(feet);
+  return leave.hi === null ? firstPuttRangeOf(feet).label : leave.label;
 }
 
 function isHoled(s: ShotFact): boolean {
@@ -475,7 +479,7 @@ function holeOccurrences(
       const first = shots[idx]!;
       const d = first.distance_to_hole_before_feet;
       const [min, max] = target.puttRange!;
-      if (d === null || d < min || (max !== null && d >= max)) return out;
+      if (d === null || (min > 0 && d <= min) || (max !== null && d > max)) return out;
       const failed = !isHoled(first);
       const ev = eventFor(events, first.shot_number);
       let pattern: string | null = null;
@@ -780,7 +784,7 @@ const LABEL_RANK: Record<DiagnosisHypothesisLabel, number> = { corroborated: 2, 
  * when no A5 family speaks to it. Only families whose domain matches the
  * metric are considered: `par5_opportunity_loss` for par-5 scoring (fed by
  * the real A3 `computeParOpportunities` rows), the approach families
- * (`short_bias`/`rough_gap`/`insufficient`) for green-hit bands.
+ * (`short_bias`/`rough_gap`/`insufficient`) for approach bands.
  */
 export function relevantHypothesis(
   target: SequenceTarget | null,
@@ -962,7 +966,7 @@ function metricDriver(evidence: DiagnosisEvidence, metricId: string): DiagnosisD
 function symptomOf(evidence: DiagnosisEvidence): string {
   return (
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${evidence.comparison_value}`
+    `vs ${evidence.comparison_label} ${comparisonNumber(evidence.comparison_value, evidence.unit)}`
   );
 }
 

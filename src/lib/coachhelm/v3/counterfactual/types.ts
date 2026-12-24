@@ -2,7 +2,7 @@
  * v3 counterfactual types.
  *
  * Master plan Part X: secondary line under standing bars + insight cards
- * that says "Closing this gap → 75.2 → 74.5 (≈4 wks)". Auto-suppressed
+ * that says "Closing this gap → 75.2 → 74.5". Auto-suppressed
  * when projected per-round impact < 0.3 strokes (the stat-noise floor).
  */
 

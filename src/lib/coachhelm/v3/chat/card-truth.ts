@@ -21,6 +21,7 @@ import type { Database } from '@/lib/types/database';
 import { checkGoalTarget, GOAL_RULE_MESSAGES, PRE_START_BASELINE_DAYS, preStartBaseline } from '@/lib/coachhelm/v3/goals/goal-rules';
 import { loadPlayerWindowRounds } from '@/lib/coachhelm/v3/goals/window-metric';
 import { getMetricRenderConfig } from '@/lib/coachhelm/v3/standing/metric-config';
+import { goalNoticeName } from '@/lib/coachhelm/v3/notifications/goal-name';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { tourTable } from '@/lib/golf/tournaments-tables';
@@ -140,7 +141,7 @@ export function qualifierDelivery(name: string, startDate: string): CardDelivery
 export const goalTitleOf = (label: string, days: number): string => `${label}, ${days}-day goal`;
 /** A coach-assigned goal (`notifyCoachAssignedGoal`, v3/notifications/notify.ts). */
 export function goalDelivery(goalTitle: string): CardDelivery {
-  return { channels: ['in_app', 'push'], title: 'New goal from your coach', body: goalTitle, note: SETTINGS_NOTE };
+  return { channels: ['in_app', 'push'], title: 'New goal from your coach', body: goalNoticeName(goalTitle), note: SETTINGS_NOTE };
 }
 
 /** A proposed focus area (`notifyDevPlanAssigned`, lib/notifications/index.ts). `coachName` is the coach's own name on file, or "Your Coach". */

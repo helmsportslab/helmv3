@@ -306,7 +306,7 @@ export class PressureGapGenerator extends BaseGenerator<PressureGapAggregate> {
           ? ` Most of that gap is ${v.your} ${lead.label}: +${lead.val.toFixed(1)} strokes per round vs practice.`
           : ` Most of that gap is ${lead.label}: +${lead.val.toFixed(1)} per 18 holes vs practice.`
         : '';
-    const anchorSentence = ` The ${agg.tour_label} gap is ~${agg.tour_gap} strokes.`;
+    const tourClause = `; the ${agg.tour_label} gap is ~${agg.tour_gap} strokes`;
     const noise = typeof agg.noise_band === 'number' && agg.noise_band > 0
       ? ` (95% noise band ±${agg.noise_band.toFixed(1)})`
       : '';
@@ -316,8 +316,8 @@ export class PressureGapGenerator extends BaseGenerator<PressureGapAggregate> {
       content:
         `Across the last 90 days ${v.player} averaged ${competitiveDisp} in ` +
         `${agg.competitive_count} competitive rounds vs ${practiceDisp} in ` +
-        `${agg.practice_count} practice rounds, a ${absDelta}-stroke gap${noise}. ` +
-        `${v.You} play ${direction} when it counts.` + driverClause(v) + anchorSentence,
+        `${agg.practice_count} practice rounds, a ${absDelta}-stroke gap${noise}${tourClause}. ` +
+        `${v.You} play ${direction} when it counts.` + driverClause(v),
     }));
 
     return {

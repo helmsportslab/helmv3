@@ -20,12 +20,17 @@ import { ListPresence } from '../../ui/ListPresence';
 export function StaffCards({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
   const invite = useStaffInvite(writes.staff);
-  const { members, requests, requestsFailed } = staff;
+  const { members, membersFailed, requests, requestsFailed } = staff;
   const deciding = staff.approve.pending || staff.decline.pending;
   // Decline sits beside Approve, so it asks first (CH-8511); Approve does not.
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
   return (
     <>
+      {!members && membersFailed && (
+        <Card id="set-staff" title="Coaching staff" description="Everyone with coaching access to this team.">
+          <InlineNotice code="CH-8215" title="The coaching staff didn’t load." body="Nothing was changed. Try again." onRetry={staff.retry} />
+        </Card>
+      )}
       {members && members.length > 0 && (
         <Card id="set-staff" title="Coaching staff" description="Everyone with coaching access to this team.">
           {members.map((m) => {

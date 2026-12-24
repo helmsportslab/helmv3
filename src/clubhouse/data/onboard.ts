@@ -2,8 +2,9 @@ import 'server-only';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/supabase-rate-limit';
-import { pickGolfDashboardRole, type GolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
+import { declaredGolfRole, pickGolfDashboardRole, type GolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { chLogServer } from '../lib/track-server';
+import { displayHandicap } from './season';
 import { CODE_MIN, cleanCode } from '../screens/onboard/logic';
 
 const SURFACE = 'auth';
@@ -42,7 +43,7 @@ export type PlayerOnboardLoad =
  *
  * A read that fails is `failed` (GAP-S-04): it is not evidence that this is a new player, so a coach or an onboarded
  * player whose read blipped is never handed the blank player form. The role is the layout's own rule
- * (`pickGolfDashboardRole`, users.role deciding when both profiles exist and neither is finished), so an account with an
+ * (`pickGolfDashboardRole`, the declared role deciding when both profiles exist and neither is finished), so an account with an
  * unfinished coach row and an unfinished player row is not bounced between here and the dashboard (GAP-R-04).
  */
 export async function loadPlayerOnboard(joinCode?: string | null): Promise<PlayerOnboardLoad> {
@@ -59,7 +60,7 @@ export async function loadPlayerOnboard(joinCode?: string | null): Promise<Playe
   if (coach.error || player.error) return { kind: 'failed' };
   const p = player.data;
 
-  // The layout's slow path: with both profiles and neither finished, the declared role (users.role) decides.
+  // The layout's slow path: with both profiles and neither finished, the declared role decides.
   let declared: GolfDashboardRole | null | undefined;
   if (coach.data && p && !coach.data.onboarding_completed && !p.onboarding_completed) {
     const role = await supabase.from('users').select('role').eq('id', user.id).maybeSingle();
@@ -67,8 +68,8 @@ export async function loadPlayerOnboard(joinCode?: string | null): Promise<Playe
       chLogServer(SURFACE, 'onboard.role', role.error, AREA);
       return { kind: 'failed' };
     }
-    const r = (role.data as { role?: string } | null)?.role;
-    declared = r === 'coach' || r === 'player' ? r : null;
+    // No role on the users row (or no row yet): the role chosen at sign-up, as the layout reads it (EAR-C63).
+    declared = declaredGolfRole((role.data as { role?: unknown } | null)?.role, (user.user_metadata as { role?: unknown } | null)?.role);
   }
   if (coach.data && pickGolfDashboardRole({ coach: coach.data, player: p }, declared) === 'coach') return { kind: 'coach' };
   if (p?.onboarding_completed) return { kind: 'onboarded' };
@@ -81,7 +82,7 @@ export async function loadPlayerOnboard(joinCode?: string | null): Promise<Playe
   const code = cleanCode(joinCode || (typeof meta.join_code === 'string' ? meta.join_code : ''));
   const team = code.length >= CODE_MIN ? await resolveTeamName(supabase, code, user.id) : undefined;
 
-  const hcp = (p?.handicap ?? p?.handicap_index ?? null) as number | null;
+  const hcp = displayHandicap(p as { handicap: number | null; handicap_index: number | null } | null);
   return {
     kind: 'ready',
     seed: {

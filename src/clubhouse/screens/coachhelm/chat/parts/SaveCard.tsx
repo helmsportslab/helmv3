@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowUpRight, Check, ChevronDown, FileText, FolderClosed } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { askArtifactFolders, saveAskArtifact, undoAskArtifact } from '@/app/golf/actions/coachhelm-ask-artifacts';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
@@ -38,6 +39,8 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
   const [phase, setPhase] = useState<Phase>({ k: 'draft' });
   const [undoing, setUndoing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The page's flight into the folder. The folder's mark stays on the saved card until it lands. */
+  const [flying, setFlying] = useState(false);
   const page = useRef<HTMLSpanElement>(null);
   const icon = useRef<HTMLSpanElement>(null);
 
@@ -60,6 +63,23 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
     };
   }, []);
 
+  useEffect(() => {
+    const from = page.current;
+    const to = icon.current;
+    if (!flying || !from || !to) return undefined;
+    let live = true;
+    // Motion only: a flight that cannot run leaves the save as it is.
+    void flyPageToFolder(from, to, reduced)
+      .then(() => squashFolder(to, reduced))
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setFlying(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [flying, reduced]);
+
   const list = folders ?? [];
   const clean = name.trim().slice(0, FIELD_MAX);
   const dupe = naming && list.some((f) => f.name.toLowerCase() === clean.toLowerCase());
@@ -81,15 +101,14 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
     }
     // Saved with a note means the folder step failed and the draft is in Documents itself: say where it is.
     const landed = r.folder ?? (r.error ? ROOT : folder);
-    if (landed && page.current && icon.current) {
-      // Motion only: a flight that cannot run leaves the save as it is.
-      await flyPageToFolder(page.current, icon.current, reduced).catch(() => undefined);
+    if (landed) {
       setFolders((l) => {
         const cur = l ?? [];
         return cur.some((f) => f.name === landed) ? cur.map((f) => (f.name === landed ? { ...f, count: f.count + 1 } : f)) : [{ name: landed, count: 1 }, ...cur];
       });
-      await squashFolder(icon.current, reduced).catch(() => undefined);
+      setFlying(true);
     }
+    // The save is done: the card says so now, and the page's flight plays beside the words, never before them.
     setPhase({ k: 'saved', id: r.id ?? null, savedAt: r.savedAt ?? new Date().toISOString(), folder: landed || ROOT, until: new Date(Date.now() + 8000).toISOString(), note: r.error ?? null });
   };
 
@@ -231,17 +250,23 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
       )}
       {phase.k === 'saved' && (
         <div className="receipt in" role="status">
-          <span className="ck">
-            <Icon icon={Check} size={13} />
-          </span>
+          {flying ? (
+            <span ref={icon} className="fi" aria-hidden="true">
+              <Icon icon={FolderClosed} size={18} />
+            </span>
+          ) : (
+            <span className="ck">
+              <Icon icon={Check} size={13} />
+            </span>
+          )}
           <div>
             <b>Draft saved · Documents{phase.folder ? ` · ${phase.folder}` : ''}</b>
             <span className="sub">{problem ?? phase.note ?? 'Only you can see it. Players are told when you publish.'}</span>
           </div>
-          <a data-ctl="CTL-P013-102" className="lk" href="/golf/dashboard/documents">
+          <Link data-ctl="CTL-P013-102" className="lk" href="/golf/dashboard/team-hub?tab=docs">
             Open
             <Icon icon={ArrowUpRight} size={14} />
-          </a>
+          </Link>
           {phase.id && undoOpen && (
             <button data-ctl="CTL-P013-103" type="button" className="lk undo" data-ch-ask-undo="" disabled={undoing} aria-label="Undo, 8 seconds" onClick={undo}>
               <svg viewBox="0 0 24 24" fill="none" strokeWidth="2.4" aria-hidden="true">

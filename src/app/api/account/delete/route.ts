@@ -7,6 +7,8 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { observeAuthResult } from '@/lib/observability/supabase/observe-auth';
 import { observeStorageResult } from '@/lib/observability/supabase/observe-storage';
+import { teamsOnlyCoachedBy } from '@/lib/golf/coachless-teams';
+import { soleCoachLine } from '@/lib/golf/sole-coach';
 import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
 // =============================================================================
@@ -38,6 +40,9 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 // THE SHARED DEMO ACCOUNTS are refused with 403 before anything runs: every
 // visitor of the public demo gates signs into the same account, so one visitor
 // deleting it would end the demo for everyone.
+//
+// The only coach of a team with players gets one 409 naming the team, and deletes
+// anyway with `?anyway=1` (5.1.1(v): it is a question, never a refusal).
 //
 // BEFORE THE DELETE, the files this person sent in GolfHelm chats. Only the
 // attachment rows say whose they are, and those rows go with the account, so
@@ -113,7 +118,8 @@ type ChatFiles = { paths: string[]; kept: number; error: unknown };
  * The files this person sent in GolfHelm chats, and only the ones that are safe to remove.
  *
  * The sender's own browser writes a file's path on the row, so the row proves who sent the message, not whose file it
- * is. A path outside the message's own chat folder, or one that somebody else's message also names, is left alone.
+ * is. A path outside the message's own chat folder, or one that somebody else's message also names, is left alone. So is
+ * one the second read doesn't come back with: nothing then says it is only theirs.
  * `kept` counts those; the account still goes.
  */
 async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<ChatFiles> {
@@ -132,21 +138,23 @@ async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, user
       .map((row) => row.storage_path),
   );
 
-  const paths = new Set(own);
+  const paths = new Set<string>();
   for (const batch of pathBatches([...own])) {
     const naming = await fetchAllRowsResult<ChatFileRow>((from, to) =>
       rows().in('storage_path', batch).order('id', { ascending: true }).range(from, to),
     );
     if (naming.error) return { paths: [], kept: 0, error: naming.error };
     // Compared here, not with `.neq`: a message whose sender has left holds no sender, and `.neq` would skip it.
-    for (const row of naming.data ?? []) {
-      if (row.golf_messages.sender_id !== userId) paths.delete(row.storage_path);
+    const rowsBack = naming.data ?? [];
+    const alsoNamedBySomebodyElse = new Set(rowsBack.filter((row) => row.golf_messages.sender_id !== userId).map((row) => row.storage_path));
+    for (const row of rowsBack) {
+      if (!alsoNamedBySomebodyElse.has(row.storage_path)) paths.add(row.storage_path);
     }
   }
   return { paths: [...paths], kept: named.size - paths.size, error: null };
 }
 
-export async function DELETE() {
+export async function DELETE(request?: Request) {
   try {
     const supabase = await createClient();
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -167,6 +175,23 @@ export async function DELETE() {
         { error: 'Account deletion is not configured' },
         { status: 500 }
       );
+    }
+
+    // The only coach of a team with players is told so once, before anything is removed: nobody could run that team
+    // afterwards. `?anyway=1` is their answer to it, and the delete goes ahead: an account can always be deleted.
+    const anyway = !!request && new URL(request.url).searchParams.get('anyway') === '1';
+    if (!anyway) {
+      const sole = await teamsOnlyCoachedBy(admin, user.id);
+      if (sole.error) {
+        await logServerError(
+          `Account deletion stopped: could not check for teams left without a coach: ${describeError(sole.error)}`,
+          { action: 'route.DELETE', userId: user.id },
+        );
+        return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
+      }
+      if (sole.data.length > 0) {
+        return NextResponse.json({ error: soleCoachLine(sole.data), soleCoachOf: sole.data }, { status: 409 });
+      }
     }
 
     // Labels go back to the client; details stay in the server log.

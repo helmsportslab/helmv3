@@ -633,6 +633,33 @@ export async function runSuggestionWriter(
   return result;
 }
 
+/**
+ * How many goals CoachHelm suggested to each player in the week up to `now` that still wait on them, for the weekly notice.
+ * The writer runs every night so suggestions stay current; the player hears about them once a week.
+ */
+export async function weeklySuggestionCounts(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  now: Date,
+): Promise<Map<string, number>> {
+  const PAGE = 1000;
+  const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+  const counts = new Map<string, number>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('golf_goal_suggestions')
+      .select('id, player_id')
+      .eq('state', 'pending')
+      .gte('suggested_at', weekAgo)
+      .order('id')
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`weekly suggestions: ${error.message}`);
+    const rows = (data ?? []) as Array<{ player_id: string }>;
+    for (const row of rows) counts.set(row.player_id, (counts.get(row.player_id) ?? 0) + 1);
+    if (rows.length < PAGE) return counts;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Evaluator
 // ---------------------------------------------------------------------------

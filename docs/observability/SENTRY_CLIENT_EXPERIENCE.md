@@ -98,6 +98,15 @@ profiling above). Default **0.1 production, 0 development**.
 `replaysOnErrorSampleRate` stays pinned at `1.0` — **not** env-configurable,
 by design (every session with an error should always be captured).
 
+**Needs the person's yes:** visits, page and tap timings, and profiles reach
+Sentry only while "Share how I use the app" is on (Settings, Account,
+Privacy). `src/lib/observability/sentry-usage-gate.ts` leaves them out of
+everything the browser sends; errors, logs, metrics and feedback pass as they
+are. The SDK therefore starts with a session rate of 0, and the gate draws the
+rate above once the person has said yes. A crash keeps its masked last minute
+either way. So browser traces, web vitals and session replays now describe
+only the people who said yes; the server's own traces are unchanged.
+
 **Raise replay for a reproduction window:**
 `NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE=1`. Revert the same way as
 profiling.

@@ -170,6 +170,19 @@ describe('LineupBuilder', () => {
     expect(setEntries.mock.invocationCallOrder[0]).toBeLessThan(publish.mock.invocationCallOrder[0]!);
   });
 
+  it.each([
+    ['team', 'Lineup published. The team is told'],
+    ['changed', 'Lineup published. Players whose place changed are told'],
+    ['unchanged', 'Lineup published. No place changed, so nobody is told'],
+  ])('says who the publish told: %s', async (told, title) => {
+    setEntries.mockResolvedValue({ success: true, data: { version: 9 } });
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', told } });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title })));
+  });
+
   it('publish, swap a player, save: the save goes at the version the publish left, so it is not refused as changed', async () => {
     setEntries.mockResolvedValueOnce({ success: true, data: { version: 9 } });
     publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', version: { was: 9, now: 10 } } });

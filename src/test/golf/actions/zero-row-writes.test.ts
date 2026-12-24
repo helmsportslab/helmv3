@@ -31,6 +31,7 @@ function nothingMatched() {
   Object.assign(n, {
     eq: () => n,
     in: () => n,
+    is: () => n,
     select: () => n,
     then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
   });
