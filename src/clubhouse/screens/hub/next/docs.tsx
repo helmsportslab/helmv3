@@ -1,98 +1,32 @@
 'use client';
 
 /**
- * Team Hub "Next up", Documents (docs/clubhouse/team-hub SPEC 6): the coach's drop zone, then each folder's files. Upload,
+ * Team Hub, Documents (RD-003 PR 3): each folder a grid of pages, with who can open the file, its date and size under it.
+ * Add files is the workspace head's button; on a desktop, files can also be dropped onto the folders. Upload,
  * open, change and delete are TeamHub's own (upload.ts, upload-rules.ts, file-sheets.tsx).
  */
-import { Download, Ellipsis, FileSpreadsheet, FileText, FileType, Folder, FolderInput, Image as ImageIcon, Lock, Pencil, Replace, Trash2, Upload, Users } from 'lucide-react';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Ellipsis, Folder, FolderInput, Lock, Pencil, Replace, Trash2, Users } from 'lucide-react';
+import { useRef, useState, type DragEvent } from 'react';
 import type { ChHubFile } from '../../../data/hub';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
 import { Menu, type MenuItem } from '../../../ui/Menu';
 import { plural } from '../../../lib/plural';
 import { HUB_UPLOAD_ACCEPT } from '../upload-rules';
-import { HubCard, HubFailed, HubStep } from './cards';
+import { HubFailed } from './cards';
 import type { HubNextProps } from './types';
 
-const FILE_ICON: Record<string, typeof FileText> = {
-  PDF: FileText,
-  DOC: FileType,
-  XLS: FileSpreadsheet,
-  IMG: ImageIcon,
-};
 const FOLDER_ORDER = ['Travel', 'Team', 'Policies'];
 
-/** Coach: who sees it and when; player: the date (SPEC 6). */
-function fileLine(f: ChHubFile, coach: boolean): { text: string; draft: boolean } {
+/**
+ * Who can open it is said only when it isn't everyone. The label carries the type, date and that; the visible line under the
+ * page leaves the type out, because the page itself already says it.
+ */
+function fileLine(f: ChHubFile, coach: boolean): { label: string; text: string; draft: boolean } {
   const kind = [f.type, f.date].filter(Boolean).join(' · ');
-  // Who can open it is said only when it isn't everyone: a coach's list is mostly files the team can see.
-  if (!coach || f.isPublic) return { text: kind, draft: false };
-  return { text: [f.planId ? 'Draft · Only coaches' : 'Only coaches', kind].filter(Boolean).join(' · '), draft: true };
-}
-
-function DropZone({ p }: { p: HubNextProps }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const { docsPicker, uploading } = p;
-  useEffect(() => {
-    docsPicker.current = () => {
-      if (!uploading) input.current?.click();
-    };
-    return () => {
-      docsPicker.current = null;
-    };
-  }, [docsPicker, uploading]);
-  const drop = (e: DragEvent) => {
-    e.preventDefault();
-    setOver(false);
-    const files = [...e.dataTransfer.files];
-    if (files.length) p.onUpload(files);
-  };
-  return (
-    <>
-      <button
-        data-ctl="CTL-P010-076"
-
-        type="button"
-        className="ch-hn-drop"
-        data-over={over || undefined}
-        onClick={() => input.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={drop}
-        disabled={uploading}
-        data-ch-code={uploading ? 'CH-10401' : undefined}
-      >
-        <Icon icon={Upload} size={20} />
-        <b>{uploading ? 'Uploading…' : p.phone ? 'Tap to add files' : 'Drop files to share with the team'}</b>
-        {uploading ? (
-          <span className="ch-hn-prog" aria-hidden="true">
-            <i />
-          </span>
-        ) : (
-          <em>PDF, Office files, images, video or zip, up to 25 MB</em>
-        )}
-      </button>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={HUB_UPLOAD_ACCEPT}
-        hidden
-        aria-hidden="true"
-        tabIndex={-1}
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = '';
-          if (files.length) p.onUpload(files);
-        }}
-      />
-    </>
-  );
+  if (!coach || f.isPublic) return { label: kind, text: f.date ?? '', draft: false };
+  const who = f.planId ? 'Draft · Only coaches' : 'Only coaches';
+  return { label: [who, kind].filter(Boolean).join(' · '), text: [who, f.date].filter(Boolean).join(' · '), draft: true };
 }
 
 /** A coach's menu on one file. A practice plan's row has no file behind it: it is changed on its plan page, so only Delete. */
@@ -118,43 +52,99 @@ function fileMenu(p: HubNextProps, d: ChHubFile, folder: string, pickReplacement
   ];
 }
 
+function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p: HubNextProps; onReplace: (f: ChHubFile) => void }) {
+  const coach = p.data.role === 'coach';
+  const line = fileLine(d, coach);
+  return (
+    <li className="ch-ws-doc">
+      <button
+        data-ctl="CTL-P010-077"
+        type="button"
+        className="ch-ws-doc__b"
+        onClick={() => p.onOpen(d)}
+        disabled={p.opening === d.id}
+        aria-label={`Open ${d.title}, ${line.label}`}
+      >
+        <span className="ch-ws-doc__page">
+          <em>{d.type}</em>
+          <b>{d.title}</b>
+          <i aria-hidden="true" />
+          <i aria-hidden="true" />
+          <i aria-hidden="true" />
+        </span>
+        <span className={'ch-ws-doc__line ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
+      </button>
+      {coach && p.onDeleteFile ? (
+        <Menu
+          label={`More for ${d.title}`}
+          align="end"
+          items={fileMenu(p, d, folder, onReplace)}
+          trigger={(t) => (
+            <button data-ctl="CTL-P010-078" type="button" className="ch-ws-doc__more" aria-label={`More for ${d.title}`} {...t}>
+              <Icon icon={Ellipsis} size={18} />
+            </button>
+          )}
+        />
+      ) : null}
+    </li>
+  );
+}
+
 export function HubDocs({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
+  const [over, setOver] = useState(false);
   const replacement = useRef<HTMLInputElement>(null);
   const replacing = useRef<ChHubFile | null>(null);
   const pickReplacement = (f: ChHubFile) => {
     replacing.current = f;
     replacement.current?.click();
   };
+  if (p.data.documents.error) return <HubFailed title="Documents" id="ch-hn-docs" code="CH-10204" what="documents" covered={p.covered} />;
   const folders = [...p.docs.folders].sort((a, b) => {
     const ia = FOLDER_ORDER.indexOf(a.name);
     const ib = FOLDER_ORDER.indexOf(b.name);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name);
   });
+  const drop = coach
+    ? {
+        onDragOver: (e: DragEvent) => {
+          e.preventDefault();
+          setOver(true);
+        },
+        onDragLeave: () => setOver(false),
+        onDrop: (e: DragEvent) => {
+          e.preventDefault();
+          setOver(false);
+          const files = [...e.dataTransfer.files];
+          // A batch in flight takes no second one, as the Add files button does: the write gate would drop it without a word.
+          if (files.length && !p.uploading) p.onUpload(files);
+        },
+      }
+    : {};
   return (
-    <div className="ch-hn-stack">
-      {coach && !p.data.documents.error ? (
-        <HubStep order={0}>
-          <DropZone p={p} />
-          <input
-            ref={replacement}
-            type="file"
-            data-ch-replace=""
-            accept={HUB_UPLOAD_ACCEPT}
-            hidden
-            aria-hidden="true"
-            tabIndex={-1}
-            onChange={(e) => {
-              const next = e.target.files?.[0];
-              e.target.value = '';
-              if (next && replacing.current) p.onReplaceFile?.(replacing.current, next);
-            }}
-          />
-        </HubStep>
+    <div className="ch-hn-stack ch-ws-docs" data-over={over || undefined} data-testid="hub-docs" {...drop}>
+      {coach ? (
+        <input
+          ref={replacement}
+          type="file"
+          data-ch-replace=""
+          accept={HUB_UPLOAD_ACCEPT}
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(e) => {
+            const next = e.target.files?.[0];
+            e.target.value = '';
+            if (next && replacing.current) p.onReplaceFile?.(replacing.current, next);
+          }}
+        />
       ) : null}
-      {p.data.documents.error ? (
-        <HubFailed title="Documents" id="ch-hn-docs" code="CH-10204" what="documents" covered={p.covered} />
-      ) : !folders.length ? (
+      {p.uploading ? (
+        <p className="ch-ws-note" role="status" data-ch-code="CH-10401">
+          Uploading…
+        </p>
+      ) : null}
+      {!folders.length ? (
         <EmptyState
           size="page"
           icon={Folder}
@@ -162,56 +152,23 @@ export function HubDocs({ p }: { p: HubNextProps }) {
           code="CH-10304"
           shape="rows"
           shapeCount={3}
-          title="No documents yet"
+          title="No files yet"
           body={coach ? 'Files you share show here in folders.' : 'Files your coaches share show here.'}
         />
       ) : (
-        <div className={p.phone ? 'ch-hn-stack' : 'ch-hn-two'}>
-          {folders.map((f, i) => (
-            <HubStep key={f.name} order={i + 1}>
-              <HubCard title={f.name} id={`ch-hn-folder-${i}`} aside={<span className="ch-hn-aside ch-num">{plural(f.files.length, 'file')}</span>}>
-                <ul className="ch-hn-rows">
-                  {f.files.map((d) => {
-                    const line = fileLine(d, coach);
-                    return (
-                      <li key={d.id} className="ch-hn-file">
-                        <button
-                          data-ctl="CTL-P010-077"
-                          type="button"
-                          className="ch-hn-row"
-                          onClick={() => p.onOpen(d)}
-                          disabled={p.opening === d.id}
-                          aria-label={`Open ${d.title}, ${line.text}`}
-                        >
-                          <span className="ch-hn-sq is-soft" aria-hidden="true">
-                            <Icon icon={FILE_ICON[d.type] ?? FileText} size={16} />
-                          </span>
-                          <span className="ch-hn-row__b">
-                            <b>{d.title}</b>
-                            <span className={'ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
-                          </span>
-                          <Icon icon={Download} size={15} className="ch-hn-cv" />
-                        </button>
-                        {coach && p.onDeleteFile ? (
-                          <Menu
-                            label={`More for ${d.title}`}
-                            align="end"
-                            items={fileMenu(p, d, f.name, pickReplacement)}
-                            trigger={(t) => (
-                              <button data-ctl="CTL-P010-078" type="button" className="ch-hn-ibtn" aria-label={`More for ${d.title}`} {...t}>
-                                <Icon icon={Ellipsis} size={18} />
-                              </button>
-                            )}
-                          />
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </HubCard>
-            </HubStep>
-          ))}
-        </div>
+        folders.map((f, i) => (
+          <section key={f.name} className="ch-ws-section" aria-labelledby={`ch-hn-folder-${i}`}>
+            <div className="ch-ws-section__h">
+              <h3 id={`ch-hn-folder-${i}`}>{f.name}</h3>
+              <span className="ch-hn-aside ch-num">{plural(f.files.length, 'file')}</span>
+            </div>
+            <ul className="ch-ws-pages">
+              {f.files.map((d) => (
+                <FilePage key={d.id} d={d} folder={f.name} p={p} onReplace={pickReplacement} />
+              ))}
+            </ul>
+          </section>
+        ))
       )}
     </div>
   );

@@ -292,11 +292,31 @@ describe('112401 Rounds library, on screen', () => {
   it('CH-11803 the ribbon is one labelled image of the season, oldest to newest, with the average', () => {
     show(PREVIEW_ROUNDS_IDLE);
     // The ribbon draws the rounds the average reads: the four that are not practice.
-    const rib = screen.getByRole('img', { name: 'Strokes over par for your last 4 rounds, oldest to newest; average +1.3' });
+    const rib = screen.getByRole('img', { name: 'Strokes over par for your last 4 rounds, oldest to newest; season average +1.3' });
     expect(rib.querySelectorAll('rect.is-under, rect.is-even, rect.is-over, rect.is-q')).toHaveLength(4);
     expect(rib.querySelectorAll('rect.is-under')).toHaveLength(1);
     expect([...rib.querySelectorAll('title')].map((t) => t.textContent)[0]).toBe('Aug 18 · 69 (−3) · Qualifier');
     expect(screen.getByText('Under par')).toBeTruthy();
+  });
+
+  it('RND-C20 says how many of the season’s rounds count, and marks a practice row as out of the average', () => {
+    const s = { ...PREVIEW_ROUNDS_IDLE.season, listed: PREVIEW_ROUNDS_IDLE.season.rounds + 3 };
+    const { container, unmount } = render(<SeasonCard season={s} phone={false} />);
+    expect(container.querySelector('.ch-rd-season__of')!.textContent).toBe(`${s.rounds} of ${s.listed} rounds count`);
+    unmount();
+    cleanup();
+    const all = render(<SeasonCard season={{ ...s, listed: s.rounds }} phone={false} />);
+    expect(all.container.querySelector('.ch-rd-season__of')).toBeNull();
+    cleanup();
+    show(PREVIEW_ROUNDS_IDLE);
+    expect(screen.getAllByText('Not in average').length).toBeGreaterThan(0);
+  });
+
+  it('RND-C20 the range beside Best runs over every counted round, not only the ones the ribbon draws', () => {
+    const list = Array.from({ length: 25 }, (_, i) => ({ id: 'y' + i, date: '2026-09-01', score: i === 0 ? 66 : 74, toPar: i === 0 ? -6 : 2, type: null }));
+    const season = { ...PREVIEW_ROUNDS_IDLE.season, best: { ...PREVIEW_ROUNDS_IDLE.season.best!, score: 66 }, rounds: 25, ribbon: list.slice(-10), scores: list.map(({ id, score }) => ({ id, score })) };
+    const { container } = render(<SeasonCard season={season} phone={false} />);
+    expect([...container.querySelectorAll('.ch-rd-range__ends span')].map((t) => t.textContent)).toEqual(['66', '74']);
   });
 
   it('111902 on the phone the ribbon draws the last ten rounds, on a narrower canvas', () => {

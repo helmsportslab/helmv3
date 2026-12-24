@@ -1842,10 +1842,12 @@ END $$;
 ALTER FUNCTION "helm_private"."golf_ensure_team_channel"("p_team_id" "uuid") OWNER TO "postgres";
 
 -- Leaving a team (HELD 20261110090400): a person with no live link to the team leaves its channel and team chats
-CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS integer
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
+CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"(p_team_id uuid, p_user_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
 DECLARE
   v_removed integer := 0;
 BEGIN
@@ -1877,6 +1879,23 @@ BEGIN
     RETURN 0;
   END IF;
 
+  -- Remember the groups (not the Team Channel, which follows the roster by
+  -- itself). Its own block: a failure here must never keep someone's seat.
+  BEGIN
+    INSERT INTO public.golf_conversation_departures (conversation_id, user_id, left_at)
+    SELECT cp.conversation_id, cp.user_id, now()
+    FROM public.golf_conversation_participants AS cp
+    INNER JOIN public.golf_conversations AS c ON c.id = cp.conversation_id
+    WHERE cp.user_id = p_user_id
+      AND c.team_id = p_team_id
+      AND c.is_team_chat IS TRUE
+      AND c.is_team_channel IS NOT TRUE
+    ON CONFLICT (conversation_id, user_id) DO UPDATE SET left_at = excluded.left_at;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'golf group departure not recorded for team % user %: % (%)',
+      p_team_id, p_user_id, SQLERRM, SQLSTATE;
+  END;
+
   DELETE FROM public.golf_conversation_participants AS cp
   USING public.golf_conversations AS c
   WHERE cp.conversation_id = c.id
@@ -1885,7 +1904,7 @@ BEGIN
     AND (c.is_team_channel OR c.is_team_chat);
   GET DIAGNOSTICS v_removed = ROW_COUNT;
   RETURN v_removed;
-END $$;
+END $function$;
 
 ALTER FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") OWNER TO "postgres";
 
@@ -2995,6 +3014,85 @@ $$;
 ALTER FUNCTION "helm_private"."golf_messages_sync_bell"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_messages_sync_bell"() IS 'Keeps the bell true to its message: a delete removes the message''s bell rows, an edit rewrites their text for people still in the conversation.';
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_confirmed_squad_lock"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_rows jsonb[];
+  v_row jsonb;
+  v_state text;
+  v_changed boolean := false;
+BEGIN
+  -- Service role, migrations and the SQL editor carry no user.
+  IF auth.uid() IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  -- The qualifier's own row: the trigger's WHEN already says it was and stays
+  -- confirmed, and that its size, rounds or course changed.
+  IF TG_TABLE_NAME = 'golf_qualifiers' THEN
+    v_rows := ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)];
+    -- Its course is being deleted, which clears course_id and nothing else.
+    IF v_rows[2]->>'course_id' IS NULL
+      AND (v_rows[1] - 'course_id' - 'updated_at') = (v_rows[2] - 'course_id' - 'updated_at')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.golf_courses AS c WHERE c.id = (v_rows[1]->>'course_id')::uuid
+      ) THEN
+      RETURN NULL;
+    END IF;
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END IF;
+
+  v_rows := CASE TG_OP
+    WHEN 'INSERT' THEN ARRAY[pg_catalog.to_jsonb(NEW)]
+    WHEN 'DELETE' THEN ARRAY[pg_catalog.to_jsonb(OLD)]
+    ELSE ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)]
+  END;
+
+  -- An update counts only when a column named by the trigger really changes, so
+  -- saving a form with nothing new in it goes through.
+  IF TG_OP = 'UPDATE' THEN
+    FOR i IN 0 .. TG_NARGS - 1 LOOP
+      v_changed := v_changed
+        OR (v_rows[1]->TG_ARGV[i]) IS DISTINCT FROM (v_rows[2]->TG_ARGV[i]);
+    END LOOP;
+    IF NOT v_changed THEN
+      RETURN NULL;
+    END IF;
+  END IF;
+
+  -- A place on score is written by the confirm itself, just after the state.
+  IF TG_TABLE_NAME = 'golf_qualifier_selections'
+    AND v_rows[1]->>'selection_type' <> 'coach_pick'
+    AND v_rows[pg_catalog.cardinality(v_rows)]->>'selection_type' <> 'coach_pick' THEN
+    RETURN NULL;
+  END IF;
+
+  FOREACH v_row IN ARRAY v_rows LOOP
+    -- FOR SHARE waits for a confirm or a reopen that is under way, then reads
+    -- the state it left. No row: the qualifier is being deleted.
+    SELECT q.selection_state INTO v_state
+      FROM public.golf_qualifiers AS q
+     WHERE q.id = (v_row->>'qualifier_id')::uuid
+       FOR SHARE;
+    CONTINUE WHEN v_state IS DISTINCT FROM 'selected';
+
+    -- The player's own row is gone: their account is being deleted.
+    CONTINUE WHEN TG_OP = 'DELETE' AND v_row ? 'player_id' AND NOT EXISTS (
+      SELECT 1 FROM public.golf_players AS p WHERE p.id = (v_row->>'player_id')::uuid
+    );
+
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_confirmed_squad_lock"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() IS 'Refuses a change to who is entered, the courses, the coach''s picks, the rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way to change them.';
 
 -- Reports follow the seat (HELD 20261223220000).
 CREATE OR REPLACE FUNCTION "helm_private"."golf_content_reports_seat_start"() RETURNS "trigger"

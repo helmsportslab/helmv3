@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { escapeLikePattern } from '@/lib/utils/escape-like';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { EDIT_CLOSED_MESSAGE, MESSAGE_MAX, TOO_LONG_MESSAGE, canEditMessage, messageRuleText } from '@/lib/golf/message-rules';
 import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { revalidatePath } from 'next/cache';
 import {
@@ -286,6 +287,8 @@ async function sendMessageCore({
         sport,
         userId: user.id,
       });
+      const rule = sport === 'golf' ? messageRuleText(messageError) : null;
+      if (rule) throw new ServerActionError(rule, 'VALIDATION');
       throw new Error(`Failed to send message: ${messageError.message}`);
     }
 
@@ -1308,8 +1311,8 @@ export async function updateMessage({
       throw new Error('Message content cannot be empty');
     }
 
-    if (content.length > 5000) {
-      throw new Error('Message content is too long');
+    if (content.trim().length > MESSAGE_MAX) {
+      throw new ServerActionError(TOO_LONG_MESSAGE, 'VALIDATION');
     }
 
     // React's text interpolation auto-escapes on render — store raw user text.
@@ -1324,9 +1327,9 @@ export async function updateMessage({
     // Verify user owns this message
     const { data: existingMessage, error: fetchError } = await supabase
       .from(messagesTable as any)
-      .select('id, sender_id, conversation_id')
+      .select('id, sender_id, conversation_id, created_at')
       .eq('id', messageId)
-      .single() as { data: { id: string; sender_id: string; conversation_id: string } | null; error: SupabaseError | null };
+      .single() as { data: { id: string; sender_id: string; conversation_id: string; created_at: string } | null; error: SupabaseError | null };
 
     if (fetchError || !existingMessage) {
       throw new Error('Message not found');
@@ -1348,6 +1351,8 @@ export async function updateMessage({
       const { data: live, error: liveError } = await supabase.from('golf_messages').select('is_deleted').eq('id', messageId).maybeSingle();
       if (liveError || !live) throw new Error('Message not found');
       if (live.is_deleted) throw new ServerActionError('This message was removed and can’t be edited.', 'VALIDATION');
+      // Item 38: 15 minutes. The database holds it too (golf_messages_edit_window).
+      if (!canEditMessage(existingMessage.created_at)) throw new ServerActionError(EDIT_CLOSED_MESSAGE, 'VALIDATION');
     }
 
     // Log security event
@@ -1369,6 +1374,8 @@ export async function updateMessage({
       .eq('sender_id', user.id); // Extra safety check
 
     if (updateError) {
+      const rule = messageRuleText(updateError);
+      if (rule) throw new ServerActionError(rule, 'VALIDATION');
       await logServerError(`[Messages] Failed to update message: ${describeError(updateError)}`, { action: 'messages.updateMessage' });
       throw new Error('Failed to update message');
     }
@@ -2299,6 +2306,17 @@ async function leaveGolfGroupImpl(
     if (!user) {
       throw new Error('Unauthorized');
     }
+
+    // Item 45: only a group can be left. A chat of two keeps both seats (it can be deleted from the list), and the Team
+    // Channel follows the roster. The database holds it too (golf_participants_delete_leavable).
+    const { data: chat, error: chatError } = await supabase
+      .from('golf_conversations')
+      .select('is_team_chat, is_team_channel')
+      .eq('id', conversationId)
+      .maybeSingle();
+    if (chatError || !chat) throw new Error('Could not leave that group');
+    if (chat.is_team_channel) throw new ServerActionError('The Team Channel follows the roster, so it can’t be left.', 'VALIDATION');
+    if (!chat.is_team_chat) throw new ServerActionError('A chat between two people can’t be left. You can delete it from your list.', 'VALIDATION');
 
     const { error } = await supabase
       .from('golf_conversation_participants')

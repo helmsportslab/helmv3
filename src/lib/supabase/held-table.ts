@@ -49,12 +49,29 @@ export type HeldTables = {
     hold_pushes: boolean;
     updated_at: string;
   };
+  /** Names of one course on a team's rounds (20261223160000): `from_*` is shown under `to_*`, or kept apart when `same_course` is false. */
+  golf_course_same_names: {
+    id: string;
+    team_id: string;
+    from_key: string;
+    from_name: string;
+    to_key: string;
+    to_name: string;
+    same_course: boolean;
+    created_by: string | null;
+    created_at: string;
+  };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
+  /** Who left a group by leaving the team (20261223090500). */
+  golf_conversation_departures: { conversation_id: string; user_id: string; left_at: string };
+  /** What a message said before each edit (20261223090400). */
+  golf_message_edits: { id: string; message_id: string; content: string; replaced_at: string };
   /** The generated row plus the column 20261223036000 adds: the message a bell row is about. */
   golf_calendar_notifications: Rows['golf_calendar_notifications']['Row'] & { message_id: string | null };
-  /** The generated row plus the column 20261223050000 adds: the oldest message this seat can read. Null reads everything. */
-  golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null };
+  /** The generated row plus `sees_from` (20261223050000: the oldest message this seat can read; null reads everything)
+   *  and `marked_unread_at` (20261223090200: the holder's Mark as unread). */
+  golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null; marked_unread_at: string | null };
   /** The generated row plus the columns 20261223080000 adds. */
   golf_announcements: Rows['golf_announcements']['Row'] & { edited_at: string | null; removed_attachments: number };
   /** The generated row plus the column 20261223080100 adds. */

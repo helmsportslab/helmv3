@@ -25,10 +25,14 @@ function decls(file: string): Decl[] {
 }
 
 describe('no gradient-filled type (#2917)', () => {
-  it('no Clubhouse stylesheet clips a background to text', () => {
+  // One exception, the owner's pick (RD-010, 23 Dec 2026): the light passing over Ask's thinking words. The type is solid
+  // ink when it stands still.
+  const SHIMMER = 'coachhelm-ask-a.css: .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t';
+
+  it('no Clubhouse stylesheet clips a background to text, bar Ask’s thinking words', () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith('.css'));
     const hits = files.flatMap((f) => decls(f).filter((d) => /background-clip$/.test(d.prop) && d.value === 'text').map((d) => `${f}: ${d.sel}`));
-    expect(hits).toEqual([]);
+    expect(hits.filter((h) => h !== SHIMMER)).toEqual([]);
   });
 
   it('the big zone figure is solid ink', () => {
@@ -89,6 +93,6 @@ describe('zone heads carry no ornament (#2925)', () => {
   it('no coloured edge bar on a zone (an inset 0 Npx 0 shadow) and one paper for every zone', () => {
     const bars = zone.filter((d) => d.prop === 'box-shadow' && /inset\s+0\s+-?\d+(?:\.\d+)?px\s+0\s+(?!0)/.test(d.value) && /^\.ch-zn(?:\s*\+\s*\.ch-zn)?$/.test(d.sel));
     expect(bars).toEqual([]);
-    expect(zone.filter((d) => d.sel === '.ch-zn' && d.prop === 'background').map((d) => d.value)).toEqual(['var(--ch-ivory-25)']);
+    expect(zone.filter((d) => d.sel === '.ch-zn' && d.prop === 'background').map((d) => d.value)).toEqual(['transparent']);
   });
 });

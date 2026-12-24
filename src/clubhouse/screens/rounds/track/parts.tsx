@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, Flag, Pencil } from 'lucide-react';
+import { animate } from 'motion/react';
 import type { DistancePreference } from '@/lib/golf/distance-units';
 import { playedBefore } from '@/lib/golf/round-session/play-order';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
@@ -12,7 +13,7 @@ import { Icon } from '../../../ui/Icon';
 import { ScoreMark } from '../../../ui/ScoreMark';
 import { Swap } from '../../../ui/Swap';
 import { centerLine, holeShape, plotShots, pointAlong, ringRadius, shotPath, type ChHoleFrame } from './hole-geometry';
-import { CH_DUR, CH_DUR_MS, CH_EASE_IOS_CSS, CH_FADE_MS } from '../../../lib/motion';
+import { CH_DUR, CH_DUR_MS, CH_EASE_IOS_CSS, CH_FADE_MS, CH_MOTION } from '../../../lib/motion';
 import { useSlidePlate } from '../../../lib/slide-plate';
 import { holeCanJump } from './hole-swipe';
 import { distanceText, roundSoFar, shotFinish, shotLine, shotTitle } from './labels';
@@ -135,7 +136,8 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
   }, [current]);
   useSlidePlate(stripRef, '.ch-rt-strip__plate', String(current), { reduced: reduced || !ahead, tween: 'thumb' });
   // MO-2: a hole's score settles into its cell when it lands (no score, then one, after first paint): its mark scales
-  // 0.8 to 1 and fades in over the release beat on the iOS curve. Under Reduce Motion it fades in over the quick beat;
+  // 0.8 to 1 and fades in over the release beat on the iOS curve. A birdie or better pops instead, on the celebrate
+  // spring, the one motion that overshoots (RD-011). Under Reduce Motion it fades in over the quick beat;
   // with Animations off it is simply there. A round resumed with its scores in place moves nothing.
   const motion = useChMotionMode();
   const shownScores = useRef<ReadonlyArray<number | null> | null>(null);
@@ -151,6 +153,7 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
       const mark = (strip.children[i] as HTMLElement | undefined)?.querySelector<HTMLElement>('.ch-score');
       if (typeof mark?.animate !== 'function') return;
       if (motion === 'fade') mark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: CH_EASE_IOS_CSS });
+      else if (score < holes[i]!.par) animate(mark, { opacity: [0, 1], scale: [0.8, 1] }, { type: 'spring', duration: CH_MOTION.celebrate.spring, bounce: CH_MOTION.celebrate.bounce });
       else mark.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: CH_DUR_MS.release, easing: CH_EASE_IOS_CSS });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when a score changes; `scores` is that render's

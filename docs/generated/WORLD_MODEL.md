@@ -106,7 +106,7 @@ Calendar And Events · active · criticality high · owner product
 
 Clubhouse UI (the coach and player UI) · active · criticality medium · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `golf_class_exceptions`, `golf_class_hold_dirty`, `golf_player_class_settings`, `golf_push_hold_heartbeat`, `golf_push_holds`, `golf_saved_comparisons`, `golf_team_seasons`, `golf_team_terms`, `golf_tournament_advice_givers`, `golf_tournament_coach_presence`, `golf_tournament_entries`, `golf_tournament_entry_notes`, `golf_tournament_field_scores`, `golf_tournament_field_teams`, `golf_tournament_link_dismissals`, `golf_tournament_player_notes`, `golf_tournament_player_rounds`, `golf_tournament_reflections`, `golf_tournament_result_marks`, `golf_tournament_reviews`, `golf_tournament_round_lineups`, `golf_tournament_rounds`, `golf_tournament_score_notes`, `golf_tournaments`
 - **RPCs:** `golf_coachhelm_shown_reads`, `golf_event_attendance_counts`, `golf_round_putts`, `golf_round_tracked_holes`, `golf_team_by_join_code`, `golf_tournament_link_candidates`, `golf_tournament_my_lineup`, `sg_scale_for_player`
 - **Test surfaces:** 2
@@ -166,9 +166,9 @@ Feature Awareness System · active · criticality high · owner platform
 
 Golf Round Lifecycle · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 30 import-graph-only (weak)
-- **Tables:** `golf_course_edit_history`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
-- **RPCs:** `get_player_hub_events`, `golf_deleted_message_files`, `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
+- **Relations:** 2 doc/structurally-evidenced, 31 import-graph-only (weak)
+- **Tables:** `golf_course_edit_history`, `golf_course_same_names`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
+- **RPCs:** `golf_deleted_message_files`, `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `course_library`, `round_tracking`
 
@@ -228,7 +228,7 @@ Player Hub · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 8 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `get_coach_today_schedule`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
+- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
 - **Sentry/admin_events signals:** `player_hub`
 
@@ -239,7 +239,7 @@ Qualifiers · active · criticality high · owner product
 - **Relations:** 1 doc/structurally-evidenced, 8 import-graph-only (weak)
 - **Tables:** `golf_qualifier_entry_reasons`, `golf_qualifier_exemptions`, `golf_qualifier_round_courses`, `golf_qualifier_rules`, `golf_qualifier_score_corrections`
 - **RPCs:** `golf_qualifier_selection_reasons`, `golf_set_qualifier_entry_status`
-- **Test surfaces:** 8
+- **Test surfaces:** 9
 - **Sentry/admin_events signals:** `my_qualifiers`, `qualifiers`
 
 ### `recruiting`
@@ -318,7 +318,7 @@ Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 12 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`, `golf_trip_travelers`
-- **RPCs:** `golf_practice_plan_windows`
+- **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
 
@@ -470,6 +470,7 @@ Team Operations · active · criticality high · owner product
 | `golf_round_lifecycle` | `admin_platform` | import_graph (weak) |
 | `golf_round_lifecycle` | `auth_onboarding_join` | import_graph (weak) |
 | `golf_round_lifecycle` | `calendar_events` | import_graph (weak) |
+| `golf_round_lifecycle` | `clubhouse` | import_graph (weak) |
 | `golf_round_lifecycle` | `coach_intelligence_triage` | import_graph (weak) |
 | `golf_round_lifecycle` | `coachhelm_ai` | import_graph (weak) |
 | `golf_round_lifecycle` | `email_outbound` | import_graph (weak) |

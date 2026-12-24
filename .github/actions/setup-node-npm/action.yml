@@ -48,6 +48,12 @@ runs:
       shell: bash
       run: npm ci --prefer-offline --no-audit --no-fund
 
+    # A branch never commits these (scripts/generated/main-owned.mjs), so the committed copies lag its sources.
+    # Every job that installs builds them first, and then checks, tests and builds against fresh ones.
+    - name: Build the generated files main owns
+      shell: bash
+      run: node scripts/generated/main-owned.mjs build --skip-world-model
+
     - name: Save npm cache (main only)
       if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0

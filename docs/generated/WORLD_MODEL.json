@@ -1207,6 +1207,11 @@
         "category": "actions"
       },
       {
+        "id": "actions:src/app/golf/actions/course-names.ts",
+        "pattern": "src/app/golf/actions/course-names.ts",
+        "category": "actions"
+      },
+      {
         "id": "actions:src/app/golf/actions/crm-*.ts",
         "pattern": "src/app/golf/actions/crm-*.ts",
         "category": "actions"
@@ -2841,6 +2846,11 @@
         "category": "tests"
       },
       {
+        "id": "tests:supabase/tests/rls/golf_confirmed_squad_lock.sql",
+        "pattern": "supabase/tests/rls/golf_confirmed_squad_lock.sql",
+        "category": "tests"
+      },
+      {
         "id": "tests:supabase/tests/rls/golf_demo_*.sql",
         "pattern": "supabase/tests/rls/golf_demo_*.sql",
         "category": "tests"
@@ -3532,6 +3542,12 @@
         "id": "golf_course_edit_history",
         "definedIn": [
           "supabase/migrations/20260613160000_course_library_phase1.sql"
+        ]
+      },
+      {
+        "id": "golf_course_same_names",
+        "definedIn": [
+          "supabase/migrations/20261223160000_golf_course_same_names.sql"
         ]
       },
       {
@@ -14859,6 +14875,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/admin/observed-action"
         }
@@ -14927,6 +14948,21 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments-player.ts",
+          "anchor": "src/lib/auth/get-golf-dashboard-role"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/auth/session"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
           "anchor": "src/lib/auth/get-golf-dashboard-role"
         },
         {
@@ -15191,6 +15227,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/golf/dashboard-request-cache"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
         },
@@ -15346,6 +15387,16 @@
       "target": "golf_tournament_link_candidates",
       "kind": "feature_rpc",
       "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/data/team-rounds.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
         {
           "kind": "rpc_call",
           "path": "src/clubhouse/data/tournaments.ts",
@@ -19648,6 +19699,18 @@
     },
     {
       "source": "golf_round_lifecycle",
+      "target": "actions:src/app/golf/actions/course-names.ts",
+      "kind": "feature_action",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/golf/actions/course-names.ts"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
       "target": "actions:src/app/golf/actions/golf-action-shared.ts",
       "kind": "feature_action",
       "evidence": [
@@ -19749,6 +19812,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/course-library.ts",
           "anchor": "src/lib/admin/super-admin-shared"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/admin/observed-action"
         },
         {
           "kind": "import_graph",
@@ -19968,6 +20036,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/course-names.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/golf-action-shared.ts",
           "anchor": "src/lib/supabase/untyped"
         },
@@ -20123,6 +20201,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/course-same-names.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/dashboard-request-cache.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -20272,6 +20355,18 @@
     },
     {
       "source": "golf_round_lifecycle",
+      "target": "clubhouse",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-submit.ts",
+          "anchor": "src/lib/golf/tournaments/round-link"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
       "target": "coach_intelligence_triage",
       "kind": "feature_relation",
       "evidence": [
@@ -20415,6 +20510,17 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260613160000_course_library_phase1.sql"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "golf_course_same_names",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223160000_golf_course_same_names.sql"
         }
       ]
     },
@@ -21043,6 +21149,11 @@
       "target": "shot_tracking",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-partial.ts",
+          "anchor": "src/lib/golf/round-session/missed-saves"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/data-prompts/recovery.ts",
@@ -23353,6 +23464,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/engine-reads.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/engine/store.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         },
         {
@@ -26432,6 +26548,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/qualifier-actions.ts",
+          "anchor": "src/lib/golf/qualifier-round-plan"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/qualifier-actions.ts",
           "anchor": "src/lib/golf/player-profiles"
         },
         {
@@ -26648,6 +26769,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/test/coachhelm/v3/qualifying.test.ts"
+        }
+      ]
+    },
+    {
+      "source": "qualifiers",
+      "target": "tests:supabase/tests/rls/golf_confirmed_squad_lock.sql",
+      "kind": "feature_test",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "supabase/tests/rls/golf_confirmed_squad_lock.sql"
         }
       ]
     },
@@ -28023,6 +28156,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/round-session/__tests__/use-new-round-session.preservation.test.tsx",
           "anchor": "src/app/golf/actions/round-submit"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/round-session/point-write.ts",
+          "anchor": "src/app/golf/actions/golf-action-shared"
         },
         {
           "kind": "import_graph",

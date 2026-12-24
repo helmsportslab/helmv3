@@ -8,7 +8,7 @@ import type { ChHoursFlag } from '../model';
 /**
  * MO-17 (motion 3 Dec 2026): changing whether an event counts clears its warning visibly. The cleared flag leaves through
  * ListPresence (the one that cleared, never the one beside it), the day cell and the event's line take the changed-wash
- * (held 520 ms, then faded as opacity on a layer), and nothing is washed on first paint. Animations off: the flag goes at
+ * (held 525 ms, then faded as opacity on a layer), and nothing is washed on first paint. Animations off: the flag goes at
  * once and the washes still hold.
  */
 const prefs = vi.hoisted(() => ({ showAnimations: true }));
@@ -65,7 +65,7 @@ describe('MO-17: a cleared warning leaves, and what changed is washed', () => {
     expect(monday().className).toContain('is-warn');
   });
 
-  it('the Monday flag leaves (and only it), Monday’s cell and the line are washed, and the wash lets go after 520 ms', () => {
+  it('the Monday flag leaves (and only it), Monday’s cell and the line are washed, and the wash lets go after 525 ms', () => {
     const { rerender } = render(view(PREVIEW_HOURS));
     const week = flag(/this week, over/);
     rerender(view(cleared));
@@ -80,7 +80,7 @@ describe('MO-17: a cleared warning leaves, and what changed is washed', () => {
     expect(line('Short game with Theo').textContent).toContain('Doesn’t count');
     // Only what changed: Theo's other days and the other lines stay still.
     expect(within(theoGroup()).getAllByRole('cell').filter((c) => c.hasAttribute('data-changed'))).toEqual([monday()]);
-    act(() => vi.advanceTimersByTime(520));
+    act(() => vi.advanceTimersByTime(525));
     expect(monday()).not.toHaveAttribute('data-changed');
     expect(line('Short game with Theo')).not.toHaveAttribute('data-changed');
   });

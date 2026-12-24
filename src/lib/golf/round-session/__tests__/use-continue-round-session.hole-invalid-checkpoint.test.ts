@@ -54,7 +54,7 @@ describe('Continue Round — hole_invalid on the checkpoint and autosave paths (
 
     const holeInvalidBranch = checkpoint.slice(holeInvalidIdx, genericBreakIdx);
     expect(holeInvalidBranch).toContain('describeRoundWriteResult(result)');
-    expect(holeInvalidBranch).toMatch(/return false/);
+    expect(holeInvalidBranch).toMatch(/return 'refused'/);
   });
 
   it('handleAutoSave surfaces the specific message instead of throwing into the circuit breaker', () => {

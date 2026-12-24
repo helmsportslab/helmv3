@@ -24,7 +24,7 @@ export function myAnswer(
 
 /**
  * CAL-12: rows whose player answer changed since the last render (a reply confirmed by the re-read), mapped to the answer
- * they had before, for the reveal's 520 ms (`CH_DUR.reveal`), then empty again. Never on first paint, and only for the
+ * they had before, for the reveal's 525 ms (`CH_DUR.reveal`), then empty again. Never on first paint, and only for the
  * keys given (the viewer's own answers), so other players' replies arriving on the same read never land. The hold is a
  * timer, as the changed wash's: under Reduce Motion and Animations off the swap still shows; only its fade goes.
  */

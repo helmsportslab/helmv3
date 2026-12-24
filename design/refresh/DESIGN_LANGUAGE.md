@@ -64,36 +64,36 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | On the page, light | On the page, dark |
 |---|---|---|---|---|---|
-| `--ch-workspace` | `#fbf9f4` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
-| `--ch-bg-page` | `#fbf9f4` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
-| `--ch-card-bg` | `#fefdf9` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.03 | 1.22 |
-| `--ch-bg-surface` | `#fefdf9` | `#212722` | Same card | 1.03 | 1.22 |
-| `--ch-bg-elevated` | `#fffefb` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.04 | 1.42 |
-| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.11 | 1.09 |
-| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.21 | 1.42 |
-| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 12.12 | 1.53 |
+| `--ch-workspace` | `#c9c2b1` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
+| `--ch-bg-page` | `#c9c2b1` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
+| `--ch-card-bg` | `#fefdf9` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.74 | 1.22 |
+| `--ch-bg-surface` | `#fefdf9` | `#212722` | Same card | 1.74 | 1.22 |
+| `--ch-bg-elevated` | `#fffefb` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.76 | 1.42 |
+| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.52 | 1.09 |
+| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.40 | 1.42 |
+| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 7.19 | 1.53 |
 
 #### Ink
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 16.37 on workspace | 12.92 on card-bg, 15.75 on workspace |
-| `--ch-text-secondary` | `#3a3833` | `#e2dccd` | Meta, notes, row subtitles | 11.50 on card-bg, 11.13 on workspace | 11.14 on card-bg, 13.58 on workspace |
-| `--ch-text-tertiary` | `#46433d` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 9.68 on card-bg, 9.37 on workspace | 9.24 on card-bg, 11.26 on workspace |
-| `--ch-ink-500` | `#55524b` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 7.66 on card-bg, 7.41 on workspace | 8.15 on card-bg, 9.94 on workspace |
-| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 7.82 on workspace | 7.62 on card-bg, 9.29 on workspace |
+| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 9.71 on workspace | 12.92 on card-bg, 15.75 on workspace |
+| `--ch-text-secondary` | `#2b2925` | `#e2dccd` | Meta, notes, row subtitles | 14.26 on card-bg, 8.18 on workspace | 11.14 on card-bg, 13.58 on workspace |
+| `--ch-text-tertiary` | `#35332e` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 12.40 on card-bg, 7.11 on workspace | 9.24 on card-bg, 11.26 on workspace |
+| `--ch-ink-500` | `#514e47` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 8.15 on card-bg, 4.68 on workspace | 8.15 on card-bg, 9.94 on workspace |
+| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 4.63 on workspace | 7.62 on card-bg, 9.29 on workspace |
 | `--ch-on-green-ink` | `#f4eedd` | `#f4eedd` | Text on the green frame and feature card | 11.01 on feature-bg | 10.50 on feature-bg |
-| `--ch-text-on-accent` | `#ffffff` | `#f4eedd` | Text on a primary key | 12.76 on primary-bg | 4.98 on primary-bg |
+| `--ch-text-on-accent` | `#ffffff` | `#f4eedd` | Text on a primary key | 6.47 on primary-bg | 2.12 on primary-bg |
 
 #### Edges
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.20 on workspace |
+| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.16 on workspace | 1.25 on card-bg, 1.20 on workspace |
 | `--ch-separator` | `rgb(28 27 24 / 0.1)` | `rgb(241 236 223 / 0.1)` | Row hairlines, inset 16 from the leading edge | 1.22 on card-bg | 1.33 on card-bg |
-| `--ch-input-edge` | `#4f8a64` | `#5fa57a` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 4.00 on card-bg, 3.87 on workspace, 3.68 on input-bg | 5.19 on card-bg, 6.33 on workspace, 5.50 on input-bg |
-| `--ch-border-control` | `#7d7972` | `#807b6e` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.25 on card-bg, 4.12 on workspace | 3.61 on card-bg, 4.40 on workspace |
-| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 6.15 on workspace | 6.19 on card-bg, 7.55 on workspace |
+| `--ch-input-edge` | `#66625a` | `#807b6e` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 5.96 on card-bg, 3.42 on workspace, 5.57 on input-bg | 3.61 on card-bg, 4.40 on workspace, 4.05 on input-bg |
+| `--ch-border-control` | `#66625a` | `#807b6e` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 5.96 on card-bg, 3.42 on workspace | 3.61 on card-bg, 4.40 on workspace |
+| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 3.64 on workspace | 6.19 on card-bg, 7.55 on workspace |
 
 #### Data marks
 
@@ -113,18 +113,18 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-score-under` | `#0f5233` | `#a9e0c0` | Under par, text and rings: the gain (MOTION-AND-VISUAL 4.7) | 9.07 on card-bg | 10.24 on card-bg |
 | `--ch-score-under-fill` | `#0b3a25` | `#c2f2d3` | A filled under-par mark or hole chip, under `--ch-score-fill-ink` (4.7) | 12.53 on card-bg, 11.92 on score-fill-ink | 12.29 on card-bg, 12.45 on score-fill-ink |
 | `--ch-score-birdie-fill` | `#2a7d53` | `#5fa57a` | The scoring mix and live beads: birdie, a step lighter than eagle or better | 4.96 on card-bg, 2.53 on score-eagle-fill | 5.19 on card-bg, 2.37 on score-eagle-fill |
-| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.22 on card-bg, 5.21 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
+| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.22 on card-bg, 7.74 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
 | `--ch-chart-flag` | `#b03a2e` | `#ef8576` | The pin flag, drawn as on the course | 5.91 on card-bg | 6.01 on card-bg |
-| `--ch-flag` | `#b3261e` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 6.42 on card-bg | 6.36 on card-bg |
+| `--ch-flag` | `#8f1f18` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 8.68 on card-bg | 6.36 on card-bg |
 
 #### Keys
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-primary-bg` | `#0b3a25` | `#25734d` | Primary key, solid (no gradient) | 12.53 on card-bg | 2.64 on card-bg |
-| `--ch-primary-bg-hover` | `#124b2e` | `#2c7a52` | Primary key, hover | 9.96 on card-bg | 2.91 on card-bg |
-| `--ch-primary-bg-press` | `#08301e` | `#17543a` | Primary key, pressed | 14.21 on card-bg | 1.72 on card-bg |
-| `--ch-btn-secondary-bg` | `#fffefb` | `#2c322d` | Secondary key | 1.01 on card-bg | 1.16 on card-bg |
+| `--ch-primary-bg` | `#1f6b45` | `#6db488` | Primary key, solid (no gradient) | 6.35 on card-bg | 6.19 on card-bg |
+| `--ch-primary-bg-hover` | `#1a5c3b` | `#7cc095` | Primary key, hover | 7.82 on card-bg | 7.13 on card-bg |
+| `--ch-primary-bg-press` | `#0f4a2f` | `#5ea67a` | Primary key, pressed | 10.11 on card-bg | 5.23 on card-bg |
+| `--ch-btn-secondary-bg` | `#fefdf9` | `transparent` | Secondary key | 1.00 on card-bg | — |
 
 #### The one toggle
 
@@ -132,9 +132,9 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 |---|---|---|---|
 | `--ch-well-bg` | `#ddd8ca` | `#0d110e` | The toggle well (recessed linen) |
 | `--ch-well-shadow` | `inset 0 2px 3px rgb(28 25 18 / 0.2), inset 0 4px 10px -2px rgb(28 25 18 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(28 25 18 / 0.13), 0 1px 0 #fff, 0 0 0 1px rgb(255 255 255 / 0.35)` | `inset 0 2px 3px rgb(0 0 0 / 0.5), inset 0 4px 10px -2px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.05)` | Its inset |
-| `--ch-seg-on-bg` | `linear-gradient(180deg, var(--ch-green-fill-500) 0%, var(--ch-green-fill-700) 100%)` | `linear-gradient(180deg, var(--ch-green-fill-600) 0%, var(--ch-green-fill-700) 100%)` | The raised green pill |
-| `--ch-seg-on-shadow` | `inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(11 58 37 / 0.35), 0 3px 8px -2px rgb(11 58 37 / 0.3)` | `inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 8px -2px rgb(0 0 0 / 0.45)` | Its soft drop shadow |
-| `--ch-seg-on-ink` | `#f9f7f1` | same | The pill label |
+| `--ch-seg-on-bg` | `#1f6b45` | `#6db488` | The raised green pill |
+| `--ch-seg-on-shadow` | `none` | same | Its soft drop shadow |
+| `--ch-seg-on-ink` | `#ffffff` | `#082b1c` | The pill label |
 
 #### The four named elevations
 
@@ -150,13 +150,13 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--ch-motion-press-in` | `110ms cubic-bezier(0.22, 1, 0.36, 1)` | same | A press going down |
-| `--ch-motion-press-out` | `280ms cubic-bezier(0.32, 0.72, 0, 1)` | same | A press let go |
-| `--ch-motion-popup-in` | `180ms cubic-bezier(0.32, 0.72, 0, 1)` | same | A menu, popover or toast arriving |
-| `--ch-motion-popup-out` | `110ms cubic-bezier(0.22, 1, 0.36, 1)` | same | One leaving |
-| `--ch-motion-sheet-in` | `520ms cubic-bezier(0.32, 0.72, 0, 1)` | same | A sheet or pushed panel rising |
-| `--ch-motion-sheet-out` | `280ms cubic-bezier(0.22, 1, 0.36, 1)` | same | One leaving |
-| `--ch-motion-page` | `520ms cubic-bezier(0.32, 0.72, 0, 1)` | same | A push or a pop |
+| `--ch-motion-press-in` | `180ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | A press going down |
+| `--ch-motion-press-out` | `300ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | A press let go |
+| `--ch-motion-popup-in` | `600ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | A menu, popover or toast arriving |
+| `--ch-motion-popup-out` | `300ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | One leaving |
+| `--ch-motion-sheet-in` | `600ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | A sheet or pushed panel rising |
+| `--ch-motion-sheet-out` | `300ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | One leaving |
+| `--ch-motion-page` | `525ms cubic-bezier(0.29, 0.51, 0.03, 1)` | same | A push or a pop |
 
 #### Radii
 
@@ -171,6 +171,9 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-bubble` | `18px` |
 | `--ch-radius-tail` | `6px` |
 | `--ch-radius-sample` | `2px` |
+| `--ch-radius-composer` | `26px` |
+| `--ch-radius-panel` | `22px` |
+| `--ch-radius-sheet` | `30px` |
 
 #### Type roles
 

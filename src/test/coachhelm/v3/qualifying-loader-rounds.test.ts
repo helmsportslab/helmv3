@@ -15,7 +15,7 @@ const { loadQualifyingWorkspace } = await import('@/lib/coachhelm/v3/qualifying/
 type Row = Record<string, unknown>;
 
 /** A chainable stand-in for the three reads the loader makes; `rounds` may be an error. */
-function fakeSupabase(opts: { entries: Row[]; rounds: Row[] | { error: string } }) {
+function fakeSupabase(opts: { entries: Row[]; rounds: Row[] | { error: string }; qualifier?: Row; rules?: Row }) {
   const qualifier = {
     id: 'q1',
     team_id: 't1',
@@ -28,12 +28,13 @@ function fakeSupabase(opts: { entries: Row[]; rounds: Row[] | { error: string } 
     selection_slots_coach_pick: 0,
     target_tournament_id: null,
     entries: opts.entries,
+    ...opts.qualifier,
   };
   const from = (table: string) => {
     const q: Record<string, unknown> = {};
     const chain = () => q;
     for (const m of ['select', 'eq', 'order']) q[m] = chain;
-    q.maybeSingle = async () => ({ data: table === 'golf_qualifiers' ? qualifier : null, error: null });
+    q.maybeSingle = async () => ({ data: table === 'golf_qualifiers' ? qualifier : table === 'golf_qualifier_rules' ? (opts.rules ?? null) : null, error: null });
     q.range = async () =>
       'error' in (opts.rounds as object)
         ? { data: null, error: { message: (opts.rounds as { error: string }).error } }
@@ -74,6 +75,26 @@ describe('loadQualifyingWorkspace ranks from the rounds (swap audit §11)', () =
     expect(a).toMatchObject({ rounds_completed: 3, total_score: 230, total_to_par: 14 });
     // On the stale aggregate Ann (+10) led Ben (+12); on the rounds Ben (+12) leads Ann (+14).
     expect(ws!.candidates.filter((c) => c.leaderboard_rank != null).sort((x, y) => x.leaderboard_rank! - y.leaderboard_rank!).map((c) => c.player_id)).toEqual(['b', 'a']);
+  });
+
+  it('in a nine-hole qualifier on best 2, a stray 18-hole round never costs the leader, whatever a withdrawn player played', async () => {
+    const none = { n: 0, total: 0, toPar: 0 };
+    const round = (player_id: string, n: number, toPar: number, holes_played = 9) => ({ player_id, qualifier_round_number: n, total_score: holes_played * 4 + toPar, score_to_par: toPar, holes_played });
+    const ws = await loadQualifyingWorkspace(
+      fakeSupabase({
+        qualifier: { status: 'completed', selection_state: 'closed', num_rounds: 9 },
+        rules: { tie_rule: 'coach', count_best: 2 },
+        entries: [entry('a', 'Ann', none), entry('b', 'Ben', none), entry('c', 'Cy', none), { ...entry('d', 'Dee', none), status: 'withdrawn' }],
+        rounds: [
+          round('a', 1, 0), round('a', 2, 0), round('a', 3, 8, 18),
+          ...[1, 2, 3].flatMap((n) => [round('b', n, 2), round('c', n, 3)]),
+          ...Array.from({ length: 9 }, (_, i) => round('d', i + 1, 0, 18)),
+        ],
+      }),
+      'q1',
+    );
+    const placed = ws!.candidates.filter((c) => c.leaderboard_rank != null).sort((x, y) => x.leaderboard_rank! - y.leaderboard_rank!);
+    expect(placed.map((c) => [c.player_id, c.total_to_par])).toEqual([['a', 0], ['b', 4], ['c', 6]]);
   });
 
   it('a player with no scored round is unranked, whatever the stored aggregate says; a round without a total does not count', async () => {

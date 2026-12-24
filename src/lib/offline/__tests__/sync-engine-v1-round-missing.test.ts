@@ -95,6 +95,23 @@ describe('SyncEngine v1 drain — a terminal submission whose round is gone', ()
     expect(legacy.failures).toEqual([]);
   });
 
+  it('counts a round the server already holds as sent, instead of saying it could not be saved', async () => {
+    const { submitGolfRoundComprehensive } = await import('@/app/golf/actions/round-submit');
+    vi.mocked(submitGolfRoundComprehensive).mockResolvedValueOnce({ success: false, error: 'This round has already been submitted. It cannot be submitted again.' });
+    const result = await (getSyncEngine() as unknown as { syncV1Rounds: () => Promise<{ errors: string[] }> }).syncV1Rounds();
+    expect(result.errors).toEqual([]);
+    expect(legacy.synced).toEqual([['v1-local-id', DEAD_ROUND]]);
+    expect(legacy.failures).toEqual([]);
+  });
+
+  it('still reports a qualifier the coach has closed', async () => {
+    const { submitGolfRoundComprehensive } = await import('@/app/golf/actions/round-submit');
+    vi.mocked(submitGolfRoundComprehensive).mockResolvedValueOnce({ success: false, error: 'This qualifier has already been completed. Rounds can no longer be submitted.' });
+    await (getSyncEngine() as unknown as { syncV1Rounds: () => Promise<unknown> }).syncV1Rounds();
+    expect(legacy.synced).toEqual([]);
+    expect(legacy.failures).toHaveLength(1);
+  });
+
   it("never submits another account's queued scorecard, and leaves it queued (security review of R-5)", async () => {
     setSyncSessionPlayer('player-2');
     const result = await (getSyncEngine() as unknown as {

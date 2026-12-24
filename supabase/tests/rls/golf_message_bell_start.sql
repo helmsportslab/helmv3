@@ -49,10 +49,10 @@ BEGIN
     (g, '00000000-0000-0000-0000-0000000c7001'),
     (g, '00000000-0000-0000-0000-0000000c7002');
 
-  -- Five lines from the coach, one an hour, the last an hour ago.
+  -- Five lines from the coach, one a minute, the last a minute ago: recent enough to still be edited (15 minutes).
   INSERT INTO public.golf_messages (id, conversation_id, sender_id, content, created_at)
   SELECT ('00000000-0000-0000-0000-0000000c760' || n)::uuid, g,
-         '00000000-0000-0000-0000-0000000c7001', 'Early line ' || n, now() - make_interval(hours => 6 - n)
+         '00000000-0000-0000-0000-0000000c7001', 'Early line ' || n, now() - make_interval(mins => 6 - n)
   FROM generate_series(1, 5) AS n;
 END $$;
 
@@ -82,7 +82,7 @@ INSERT INTO public.golf_conversation_participants (conversation_id, user_id) VAL
   ('00000000-0000-0000-0000-0000000c7502', '00000000-0000-0000-0000-0000000c7002');
 RESET ROLE;
 -- Another reads from line 4 on, exactly.
-UPDATE public.golf_conversation_participants SET sees_from = now() - interval '2 hours'
+UPDATE public.golf_conversation_participants SET sees_from = now() - interval '2 minutes'
 WHERE conversation_id = '00000000-0000-0000-0000-0000000c7502' AND user_id = '00000000-0000-0000-0000-0000000c7004';
 
 SET LOCAL ROLE authenticated;
