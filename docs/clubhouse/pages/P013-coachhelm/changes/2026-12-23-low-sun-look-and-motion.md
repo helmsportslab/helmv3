@@ -13,12 +13,16 @@ Held items:      part 2 (card and chart looks)
 
 ### Changed
 
-- The page takes the RD-011 page light and controls: one action green, pill text buttons, stone fields and one blocked look.
-- Press, quick, standard and sheet motion follow the RD-011 motion values on one curve.
-- The loading placeholder stands at the loaded heights, so cards do not move when content lands.
+- The page takes the RD-011 page light and controls: one action green, pill text
+  buttons, stone fields and one blocked look.
+- Press, quick, standard and sheet motion follow the RD-011 motion values on one
+  curve.
+- The loading placeholder stands at the loaded heights, so cards do not move
+  when content lands.
 - CoachHelm Ask is not restyled; shared tokens reach its buttons and fields.
 
 ### Verification
 
 - Token, style and motion tests in `src/clubhouse`.
-- Playwright WebKit screenshots at 390 px and 1440 px of preview routes. Not tried on a phone.
+- Playwright WebKit screenshots at 390 px and 1440 px of preview routes. Not
+  tried on a phone.
