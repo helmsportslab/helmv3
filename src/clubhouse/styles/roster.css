@@ -557,6 +557,27 @@ a.ch-rs-peek__dev:focus-visible {
   display: flex;
   gap: 8px;
 }
+/* Invites nobody has joined from yet (InvitesWaiting.tsx): the address, then when it went, then its two buttons. */
+.ch-rs-wait__b {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-rs-wait__b > b {
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-rs-wait__b > span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-rs-wait.ch-group__row {
+  gap: 4px;
+  padding-inline: 0;
+}
 /* A long link opens scrolled to its end (Roster.tsx InviteModal), so the team code stays in view (wave 10). Not
    direction: rtl: a right-to-left field reorders a URL's digits, dots and slashes ("…in/FINLEY-26/127.0.0.1:3100"). */
 .ch-rs-inv__link .ch-input {

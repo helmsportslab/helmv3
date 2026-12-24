@@ -1650,6 +1650,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-close-ended-qualifier.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-home-words-and-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-loading-stands-still.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-23-redshirts-are-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -1748,6 +1749,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-names-windows-and-handicaps.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-new-player-coming-events.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-23-one-count-shared-leads-and-notes-on-the-desk.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-23-redshirts-and-waiting-invites.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P004-stats-team/DESIGN.md` | current | - | - | - | - |
@@ -3171,6 +3173,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-lineup-tells-the-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-link-round-holes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-one-switch.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-redshirts-in-the-lineup.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-scores-lineups-and-trips.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-23-smaller-fixes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CHANGELOG.md` | current | - | - | - | - |

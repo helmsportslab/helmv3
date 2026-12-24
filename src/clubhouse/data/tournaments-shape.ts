@@ -98,7 +98,7 @@ export interface TourPlayerInput {
   graduationYear: number | null;
   /** `golf_team_members.status`; anything but active is alumni (kept with the events they played). */
   status: string | null;
-  /** `golf_team_members.availability`. */
+  /** `golf_team_members.availability`, or `redshirt` when that column says so. */
   availability: string | null;
 }
 
@@ -113,6 +113,7 @@ export function classYear(graduationYear: number | null, seasonEndYear: number):
 function availabilityOf(value: string | null): ChTourAvailability {
   if (value === 'injured') return 'injured';
   if (value === 'away') return 'not_travelling';
+  if (value === 'redshirt') return 'redshirt';
   return 'available';
 }
 

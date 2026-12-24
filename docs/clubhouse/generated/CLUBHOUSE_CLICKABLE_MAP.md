@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2086 controls in 471 files; 23 forward their caller's id.
+2088 controls in 472 files; 23 forward their caller's id.
 
 ## P001 Shell
 
@@ -326,12 +326,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P003 Roster
 
-64 controls.
+66 controls.
 
 ### `src/clubhouse/screens/roster/InviteByEmail.tsx`
 
-- CTL-P003-001 156 `button` "Remove {text}" (button, onClick)
-- CTL-P003-002 184 `Button` "{Send {count} invites|Send invi…" (button, onClick)
+- CTL-P003-001 158 `button` "Remove {text}" (button, onClick)
+- CTL-P003-002 186 `Button` "{Send {count} invites|Send invi…" (button, onClick)
+
+### `src/clubhouse/screens/roster/InvitesWaiting.tsx`
+
+- CTL-P003-071 44 `Button` "Resend the invite to {email}" (button, onClick)
+- CTL-P003-072 48 `Button` "Remove the invite to {email}" (button, onClick)
 
 ### `src/clubhouse/screens/roster/NewPlayerEvents.tsx`
 
@@ -340,20 +345,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/roster/Roster.tsx`
 
-- CTL-P003-003 425 `Button` "{Keep {firstName}|Keep …" (button, onClick) CH-3501
-- CTL-P003-004 428 `Button` "{Removing…|Remove playe…" (button, onClick) CH-3501
-- CTL-P003-005 520 `Button` "Export" (button, onClick)
-- CTL-P003-006 526 `Button` "Invite players" (button, onClick)
-- CTL-P003-007 585 `Button` "Invite players" (button, onClick) CH-3301
-- CTL-P003-009 617 `Button` "{Sort: }" (button)
-- CTL-P003-010 760 `button` "{name}" (button, onClick)
-- CTL-P003-011 838 `IconButton` "{Actions for }" (button)
-- CTL-P003-012 850 `Button` "Show everyone" (button, onClick)
-- CTL-P003-014 927 `Button` "Done" (button, onClick)
-- CTL-P003-015 934 `Button` "Copy" (button, onClick)
-- CTL-P003-016 955 `Button` "Share" (button, onClick)
-- CTL-P003-017 959 `Button` "Copy" (button, onClick)
-- CTL-P003-018 982 `Button` "Open team settings" (button, href) CH-3304
+- CTL-P003-003 431 `Button` "{Keep {firstName}|Keep …" (button, onClick) CH-3501
+- CTL-P003-004 434 `Button` "{Removing…|Remove playe…" (button, onClick) CH-3501
+- CTL-P003-005 526 `Button` "Export" (button, onClick)
+- CTL-P003-006 532 `Button` "Invite players" (button, onClick)
+- CTL-P003-007 591 `Button` "Invite players" (button, onClick) CH-3301
+- CTL-P003-009 623 `Button` "{Sort: }" (button)
+- CTL-P003-010 766 `button` "{name}" (button, onClick)
+- CTL-P003-011 844 `IconButton` "{Actions for }" (button)
+- CTL-P003-012 856 `Button` "Show everyone" (button, onClick)
+- CTL-P003-014 936 `Button` "Done" (button, onClick)
+- CTL-P003-015 943 `Button` "Copy" (button, onClick)
+- CTL-P003-016 964 `Button` "Share" (button, onClick)
+- CTL-P003-017 968 `Button` "Copy" (button, onClick)
+- CTL-P003-018 992 `Button` "Open team settings" (button, href) CH-3304
 
 ### `src/clubhouse/screens/roster/RosterLeaders.tsx`
 
@@ -375,29 +380,29 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P003-069 201 `Button` "Prep a one-on-one" (button, href)
 - CTL-P003-028 206 `Button` "Open full profile" (button, href)
 - CTL-P003-029 241 `Link` "View insights" (link, href)
-- CTL-P003-054 469 `Button` "Still injured" (button, onClick)
-- CTL-P003-055 472 `Button` "{firstName}’s available" (button, onClick)
+- CTL-P003-054 472 `Button` "Still injured" (button, onClick)
+- CTL-P003-055 475 `Button` "{firstName}’s available" (button, onClick)
 
 ### `src/clubhouse/screens/roster/RosterPhoneCrh.tsx`
 
 - CTL-P003-030 200 `PhoneIconAction` "Invite players" (onClick)
 - CTL-P003-032 237 `Button` "Invite players" (button, onClick) CH-3301
 - CTL-P003-034 349 `PhoneIconAction` "Player actions" (onClick)
-- CTL-P003-035 425 `Button` "Keep editing" (button, onClick)
-- CTL-P003-036 426 `Button` "Discard" (button, onClick)
-- CTL-P003-056 513 `button` "Actions for {name}" (button, onClick)
-- CTL-P003-037 583 `button` "{label} {{|{|{…}}}|}" (button, onClick) CH-3806
-- CTL-P003-038 664 `button` "{pluralWord} {who}. {n} join {p…" (button, onClick)
-- CTL-P003-039 714 `Button` "{Approving…|Approve all {n}}" (button, onClick)
-- CTL-P003-040 731 `Button` "Decline" (button, onClick)
-- CTL-P003-041 735 `Button` "Approve" (button, onClick)
-- CTL-P003-042 753 `Button` "Copy" (button, onClick)
-- CTL-P003-057 786 `Button` "Decline {name}" (button, onClick)
-- CTL-P003-058 789 `Button` "Approve {name}" (button, onClick)
-- CTL-P003-059 815 `Button` "Share invite link" (button, onClick) CH-3301
-- CTL-P003-060 819 `Button` "Copy invite link" (button, onClick) CH-3301
-- CTL-P003-061 823 `Button` "Copy code" (button, onClick) CH-3301
-- CTL-P003-062 841 `Button` "Email players instead" (button, onClick) CH-3301
+- CTL-P003-035 426 `Button` "Keep editing" (button, onClick)
+- CTL-P003-036 427 `Button` "Discard" (button, onClick)
+- CTL-P003-056 516 `button` "Actions for {name}" (button, onClick)
+- CTL-P003-037 586 `button` "{label} {{|{|{…}}}|}" (button, onClick) CH-3806
+- CTL-P003-038 667 `button` "{pluralWord} {who}. {n} join {p…" (button, onClick)
+- CTL-P003-039 717 `Button` "{Approving…|Approve all {n}}" (button, onClick)
+- CTL-P003-040 734 `Button` "Decline" (button, onClick)
+- CTL-P003-041 738 `Button` "Approve" (button, onClick)
+- CTL-P003-042 756 `Button` "Copy" (button, onClick)
+- CTL-P003-057 789 `Button` "Decline {name}" (button, onClick)
+- CTL-P003-058 792 `Button` "Approve {name}" (button, onClick)
+- CTL-P003-059 818 `Button` "Share invite link" (button, onClick) CH-3301
+- CTL-P003-060 822 `Button` "Copy invite link" (button, onClick) CH-3301
+- CTL-P003-061 826 `Button` "Copy code" (button, onClick) CH-3301
+- CTL-P003-062 844 `Button` "Email players instead" (button, onClick) CH-3301
 
 ### `src/clubhouse/screens/roster/RosterProfileCrh.tsx`
 

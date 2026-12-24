@@ -1522,3 +1522,11 @@ CREATE POLICY "golf_trip_travelers_insert_coach" ON "public"."golf_trip_traveler
 CREATE POLICY "golf_trip_travelers_delete_coach" ON "public"."golf_trip_travelers" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."golf_travel_itineraries" "t"
   WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))));
+
+CREATE POLICY "golf_player_invites_select" ON "public"."golf_player_invites" FOR SELECT TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));
+
+CREATE POLICY "golf_player_invites_insert" ON "public"."golf_player_invites" FOR INSERT TO "authenticated" WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("invited_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+CREATE POLICY "golf_player_invites_update" ON "public"."golf_player_invites" FOR UPDATE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("invited_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+CREATE POLICY "golf_player_invites_delete" ON "public"."golf_player_invites" FOR DELETE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));

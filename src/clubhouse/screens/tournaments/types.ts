@@ -85,7 +85,7 @@ export type ChRoundShow = 'upcoming' | 'today' | 'live' | 'needs_closing' | 'fin
 export type ChTourCount = 'counted' | 'dropped' | 'tie' | 'individual' | 'none';
 export type ChTourDivision = 'd1' | 'd2' | 'd3' | 'naia' | 'njcaa';
 export type ChTourGender = 'mens' | 'womens';
-export type ChTourAvailability = 'available' | 'injured' | 'academic' | 'not_travelling';
+export type ChTourAvailability = 'available' | 'injured' | 'academic' | 'not_travelling' | 'redshirt';
 /** Why a round is left out of a figure (5.13). */
 export type ChTourExclusion = 'nine-holes' | 'individual' | 'wd' | 'dq' | 'no-shot-data' | 'totals-only' | 'coach-excluded';
 

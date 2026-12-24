@@ -23,6 +23,7 @@ import { getCoachTeamId } from './golf-action-shared';
 import { isOpenRoundHold, openRoundReason } from '@/lib/golf/open-round-hold';
 import { readTeamRemovalSubject, tellPlayerOffTeam } from '@/lib/golf/team-removal-notice';
 import { fromUntyped } from '@/lib/supabase/untyped';
+import { readPlayerPrivateFields } from '@/lib/golf/player-private-fields';
 import type { ActionResult } from './golf-action-shared';
 
 const announcementSchema = z.object({
@@ -205,12 +206,14 @@ const inviteEmailsSchema = z.array(z.string().max(320)).min(1).max(MAX_INVITE_EM
 /**
  * Emails the team's join link and code to players the coach names (Clubhouse › Roster › Invite players). The coach's own
  * team (the cookie-aware resolver, as the other roster actions), never one the client names. Nothing about the addresses
- * is revealed back: it does not say whether one already has an account. The send is the owner-gated customer email
+ * is revealed back: it does not say whether one already has an account. A player already on this team is not mailed and
+ * is named back (`already`): the coach can see them on Roster. What went is kept in golf_player_invites, for the waiting
+ * list (data/invites.ts); a record that can't be kept never makes a sent invite read as failed. The send is the owner-gated customer email
  * (src/lib/golf/player-invite-email.ts), so with email paused it says so and sends nothing.
  */
 async function emailPlayerInvitesImpl(
   emails: string[]
-): Promise<ActionResult<{ sent: number; failed: string[] }>> {
+): Promise<ActionResult<{ sent: number; failed: string[]; already?: string[] }>> {
   try {
     const parsed = inviteEmailsSchema.safeParse(emails);
     if (!parsed.success) {
@@ -262,8 +265,17 @@ async function emailPlayerInvitesImpl(
       return { success: false, error: 'This team has no code yet. Make one in Settings, then invite players.', code: 'no_code' };
     }
 
+    const own = await teamPlayerEmails(supabase, teamId);
+    // Whoever has joined is off the waiting list on screen already; this drops the address too. Best effort.
+    if (own.size > 0) await fromUntyped(supabase, 'golf_player_invites').delete().eq('team_id', teamId).in('email', [...own]);
+    const already = addresses.filter((e) => own.has(e));
+    const toSend = addresses.filter((e) => !own.has(e));
+    if (toSend.length === 0) {
+      return { success: true, data: { sent: 0, failed: [], already } };
+    }
+
     const result = await sendGolfPlayerInviteEmails({
-      emails: addresses,
+      emails: toSend,
       coachName: coach.full_name,
       teamId,
       teamName: team.name ?? 'your team',
@@ -272,10 +284,33 @@ async function emailPlayerInvitesImpl(
     if (result.status !== 'done') {
       return { success: false, error: 'Email invites are off right now. Share the team code or link instead.', code: 'email_off' };
     }
-    return { success: true, data: { sent: result.sent, failed: result.failed } };
+    const failed = new Set(result.failed);
+    const went = toSend.filter((e) => !failed.has(e));
+    if (went.length > 0) {
+      const { error: keepError } = await fromUntyped(supabase, 'golf_player_invites').upsert(
+        went.map((email) => ({ team_id: teamId, email, invited_by: user.id, sent_at: new Date().toISOString() })),
+        { onConflict: 'team_id,email' },
+      );
+      // Counts only: never an address. The table is a held migration, so its absence is not news.
+      if (keepError && !NOTE_TABLE_MISSING.has(String(keepError.code))) {
+        await logServerError(`emailPlayerInvites could not keep ${went.length} sent: ${keepError.message}`, { action: 'roster.emailPlayerInvites', teamId });
+      }
+      revalidatePath('/golf/dashboard/roster');
+    }
+    return { success: true, data: { sent: result.sent, failed: result.failed, ...(already.length > 0 ? { already } : {}) } };
   } catch (error) {
     return formatSafeErrorResponse(error);
   }
+}
+/** The addresses of the players already on this team. Empty when they can't be read: the invite still goes. */
+async function teamPlayerEmails(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<Set<string>> {
+  const { data: members, error: membersError } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).in('status', ['active', 'inactive']);
+  const read = membersError ? null : await readPlayerPrivateFields(supabase, (members ?? []).map((m) => m.player_id));
+  const error = membersError ?? read?.error;
+  if (error) {
+    await logServerError(`emailPlayerInvites could not read the team's players: ${error.message}`, { action: 'roster.emailPlayerInvites', teamId });
+  }
+  return new Set([...(read?.data.values() ?? [])].flatMap((p) => (p.email ? [normalizeInviteEmail(p.email)] : [])));
 }
 const observedEmailPlayerInvites = withAdminObserved(
   'emailPlayerInvites',
@@ -284,8 +319,51 @@ const observedEmailPlayerInvites = withAdminObserved(
 );
 export async function emailPlayerInvites(
   emails: string[]
-): Promise<ActionResult<{ sent: number; failed: string[] }>> {
+): Promise<ActionResult<{ sent: number; failed: string[]; already?: string[] }>> {
   return observedEmailPlayerInvites(emails);
+}
+
+/**
+ * Takes one address off the waiting invites (Roster › Invite players). It emails nobody, and the team's link and code still
+ * work for anyone who has them. An address that is already gone counts as removed.
+ */
+async function removePlayerInviteImpl(email: string): Promise<ActionResult> {
+  try {
+    if (typeof email !== 'string' || !isInviteEmail(email)) {
+      return { success: false, error: 'Check the email address and try again.' };
+    }
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { success: false, error: 'You must be signed in to manage invites' };
+    }
+    const { data: coach, error: coachError } = await supabase.from('golf_coaches').select('id, organization_id').eq('user_id', user.id).maybeSingle();
+    if (coachError) throw coachError;
+    if (!coach) {
+      return { success: false, error: 'Coach profile not found' };
+    }
+    const teamId = await getCoachTeamId(supabase, coach.organization_id, coach.id);
+    if (!teamId) {
+      return { success: false, error: 'Coach not assigned to a team' };
+    }
+    const { error } = await fromUntyped(supabase, 'golf_player_invites').delete().eq('team_id', teamId).eq('email', normalizeInviteEmail(email));
+    if (error) {
+      await logServerError(`removePlayerInvite failed: ${error.message}`, { action: 'roster.removePlayerInvite', teamId });
+      return { success: false, error: 'Failed to remove the invite' };
+    }
+    revalidatePath('/golf/dashboard/roster');
+    return { success: true, data: undefined };
+  } catch (error) {
+    return formatSafeErrorResponse(error);
+  }
+}
+const observedRemovePlayerInvite = withAdminObserved(
+  'removePlayerInvite',
+  { sport: 'golf', feature: 'roster_management' },
+  removePlayerInviteImpl,
+);
+export async function removePlayerInvite(email: string): Promise<ActionResult> {
+  return observedRemovePlayerInvite(email);
 }
 async function updatePlayerStatusImpl(
   playerId: string,
@@ -397,8 +475,9 @@ export async function updatePlayerStatus(
 // ============================================================================
 
 /**
- * Whether a player can play right now: available, injured or away. Display only, on the coach's roster: it never changes
- * team access (that is `status`, Mark inactive). golf_team_members.availability is CHECKed to these three values; the
+ * Whether a player can play right now: available, injured, away or a redshirt. Display only, on the coach's roster: it never
+ * changes team access (that is `status`, Mark inactive). golf_team_members.availability is CHECKed to the first three; a
+ * redshirt is golf_team_members.redshirt (a held migration: until it is applied, the choice is refused and not offered). The
  * write policy is golf_team_members_update_coach (head or assistant coach of the team). Players have no UPDATE policy,
  * so there is no self-report.
  *
@@ -406,8 +485,8 @@ export async function updatePlayerStatus(
  * reason (health-adjacent) cannot live in availability_note until a coach-only store exists (a held migration;
  * docs/clubhouse/held/data/roster-availability.md). This action never reads or writes that column, and refuses a note.
  */
-export type PlayerAvailability = 'available' | 'injured' | 'away';
-const AVAILABILITY_VALUES: readonly PlayerAvailability[] = ['available', 'injured', 'away'];
+export type PlayerAvailability = 'available' | 'injured' | 'away' | 'redshirt';
+const AVAILABILITY_VALUES: readonly PlayerAvailability[] = ['available', 'injured', 'away', 'redshirt'];
 
 async function setPlayerAvailabilityImpl(input: {
   playerId: string;
@@ -450,7 +529,7 @@ async function setPlayerAvailabilityImpl(input: {
     }
 
     if (!AVAILABILITY_VALUES.includes(input.availability)) {
-      return { success: false, error: 'Choose available, injured or away' };
+      return { success: false, error: 'Choose available, injured, away or redshirt' };
     }
 
     const { data: membership, error: membershipError } = await supabase
@@ -472,12 +551,26 @@ async function setPlayerAvailabilityImpl(input: {
       return { success: false, error: 'Player is not on your team' };
     }
 
+    // The redshirt year is a column of its own, so one word stays one word: choosing another ends it. Read first, so the
+    // three other words still save before the held migration adds the column.
+    const { data: year, error: yearError } = await fromUntyped(supabase, 'golf_team_members').select('redshirt').eq('id', membership.id).maybeSingle();
+    const redshirtMissing = !!yearError && COLUMN_MISSING.has(String(yearError.code));
+    if ((yearError && !redshirtMissing) || (redshirtMissing && input.availability === 'redshirt')) {
+      await logServerError(`setPlayerAvailability redshirt read failed: ${yearError.message}`, {
+        action: 'roster.setPlayerAvailability',
+        playerId: input.playerId,
+        teamId,
+      });
+      return { success: false, error: 'Failed to update player availability' };
+    }
+    const isRedshirt = input.availability === 'redshirt';
+
     const now = new Date().toISOString();
-    const { error, count } = await supabase
-      .from('golf_team_members')
+    const { error, count } = await fromUntyped(supabase, 'golf_team_members')
       .update(
         {
-          availability: input.availability,
+          availability: isRedshirt ? 'available' : input.availability,
+          ...(isRedshirt || year?.redshirt === true ? { redshirt: isRedshirt } : {}),
           availability_updated_at: now,
           updated_at: now,
         },
@@ -549,6 +642,8 @@ const observedSetPlayerAvailability = withAdminObserved(
  */
 const AVAILABILITY_NOTE_MAX = 280; // same as data/availability.ts; a 'use server' file exports only async functions
 const NOTE_TABLE_MISSING = new Set(['42P01', 'PGRST205']);
+/** "That column is not there": the held redshirt migration has not been applied yet. */
+const COLUMN_MISSING = new Set(['42703', 'PGRST204']);
 
 async function setPlayerAvailabilityCoachNoteImpl(input: {
   playerId: string;

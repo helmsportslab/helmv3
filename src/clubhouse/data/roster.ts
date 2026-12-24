@@ -8,6 +8,8 @@ import { countReads, type ChReadCount } from './coachhelm-classify';
 import { canEmailPlayerInvites } from '@/lib/golf/player-invite-email';
 import { relativeAgo } from '../screens/roster/format';
 import { NOTE_TABLE_MISSING_CODES, parseAvailability, type ChAvailability } from './availability';
+import { loadRedshirts } from './redshirts';
+import { loadWaitingInvites, type ChWaitingInvite } from './invites';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { readRosterLimit, type RosterExemptReason, type RosterLimit } from '@/lib/golf/roster-limit';
 import {
@@ -135,6 +137,8 @@ export interface ChRoster {
    * invite sheet then offers "Email invites"; without it the sheet says email is off and keeps the code and link. Absent reads as false.
    */
   emailInvites?: boolean;
+  /** Emailed invites nobody has joined from yet (roster-23). Absent or empty: nothing is listed. */
+  invites?: ChWaitingInvite[];
   players: ChRosterPlayer[];
   playersError: boolean;
   /** This coach's notes didn't load: note fields are locked so a blank field can't overwrite one. */
@@ -145,6 +149,11 @@ export interface ChRoster {
    * can never overwrite a note that could not be read. Absent reads as false.
    */
   availabilityCoachNotes?: boolean;
+  /**
+   * A player can be marked a redshirt (golf_team_members.redshirt exists and answered). False until its held migration is
+   * applied, or when the read failed: the choice is then not offered. Absent reads as false.
+   */
+  redshirts?: boolean;
   statsError: boolean;
   /** S10: the read that tells measured strokes gained from estimated failed, so the strokes gained column's basis is unknown. Absent: known. */
   sgBasisUnknown?: true;
@@ -212,7 +221,7 @@ function quietDaysFrom(roundDate: string, now: Date, tz: string) {
  *               `practiced` is a practice round newer than that, named so the row never reads as "hasn't played" (roster-07).
  *               `inTeamLine`: the team's line already says it, so there is no note here (roster-02).
  *   hot       - the last four rounds all under their season average
- * A player who is injured or away is not asked about: the coach already knows why (their availability says so).
+ * A player who is injured, away or a redshirt is not asked about: the coach already knows why (their availability says so).
  */
 export function attentionFor(
   s: ReturnType<typeof summarizePlayer>,
@@ -242,7 +251,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
   const supabase = await createClient();
   const now = new Date();
 
-  const [teamRes, membersRes, requestsRes, tz] = await Promise.all([
+  const [teamRes, membersRes, requestsRes, tz, redshirts] = await Promise.all([
     supabase.from('golf_teams').select(`name, join_code, ${TEAM_TOUR_COLUMNS}`).eq('id', input.teamId).maybeSingle(),
     supabase
       .from('golf_team_members')
@@ -251,6 +260,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
       .in('status', ['active', 'inactive']),
     getTeamJoinRequests().catch((e: unknown) => ({ success: false as const, error: e instanceof Error ? e.message : String(e), data: undefined })),
     loadTeamZone(supabase, input.teamId, 'roster'),
+    loadRedshirts(supabase, input.teamId, 'roster'),
   ]);
 
   if (teamRes.error) chLogServer('roster', 'team', teamRes.error, 'teams');
@@ -283,7 +293,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
   const ids = members.map((m) => m.player.id);
 
   // Rounds, focus areas, goals, this coach's notes and CoachHelm's counts, in parallel.
-  const [wide, focus, goals, notes, helm, availNotes, limitRead] = await Promise.all([
+  const [wide, focus, goals, notes, helm, availNotes, limitRead, invites] = await Promise.all([
     // Strokes gained follows the one estimate policy (stats-sg-mix.ts, S2), applied as the rounds load, so a player's figure is Stats'.
     ids.length
       ? loadSgRounds(supabase, ids, { surface: 'roster', since: lastTenFloor(now) /* the legs' last ten can start before the season */ })
@@ -297,6 +307,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     loadHelm(supabase, input, ids),
     loadAvailabilityNotes(supabase, input.teamId),
     readRosterLimit(supabase, input.teamId, { withExemptions: true }),
+    loadWaitingInvites(supabase, { teamId: input.teamId, playerIds: ids, now, tz }),
   ]);
   if (limitRead.error) chLogServer('roster', 'rosterLimit', 'roster limit read failed', 'teams');
   // The season turns in the team's zone (owner decision 9); strokes gained reads the last ten across it (QA-1).
@@ -329,7 +340,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
           .filter((m) => m.status !== 'inactive')
           .map((m) => {
             const quiet = quietFor(m);
-            return { name: fullName(m.player), status: 'early' as const, quietDays: quiet.days, none: quiet.none, joined: quiet.joined, availability: parseAvailability(m.availability) };
+            return { name: fullName(m.player), status: 'early' as const, quietDays: quiet.days, none: quiet.none, joined: quiet.joined, availability: parseAvailability(m.availability, redshirts.ids.has(m.player.id)) };
           }),
       );
 
@@ -341,7 +352,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     const latest = [...(everyRound.get(p.id) ?? [])].sort(newestFirst);
     const sg = playerStrokesGained(wideByPlayer.get(p.id) ?? []);
     const status = m.status === 'inactive' ? 'inactive' : 'active';
-    const availability: ChAvailability = parseAvailability(m.availability);
+    const availability: ChAvailability = parseAvailability(m.availability, redshirts.ids.has(p.id));
     const practice = lastPractice.get(p.id) ?? null;
     // The team's line counts only players who can play, so only they leave their own note to it.
     const inTeamLine = quietLine != null && availability === 'available';
@@ -427,10 +438,12 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     joinCode: teamRes.data?.join_code ?? null,
     teamError: !!teamRes.error,
     emailInvites: canEmailPlayerInvites(),
+    invites,
     players,
     playersError: !!membersRes.error,
     notesError: notes.error,
     availabilityCoachNotes: availNotes.ready,
+    redshirts: redshirts.ready,
     statsError: season.error,
     ...(wide.sgUnknown ? { sgBasisUnknown: true as const } : {}),
     teamAvg,

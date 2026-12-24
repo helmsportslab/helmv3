@@ -374,3 +374,7 @@ COMMENT ON COLUMN "public"."golf_announcements"."edited_at" IS 'When the title o
 COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the whole team travels. False: the players in golf_trip_travelers. Null: never chosen.';
 
 COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';
+
+COMMENT ON TABLE "public"."golf_player_invites" IS 'Clubhouse Roster, Invite players: the addresses a coach emailed an invite to and when it last went. Coaches of the team only.';
+
+COMMENT ON COLUMN "public"."golf_team_members"."redshirt" IS 'The player is taking a redshirt year. Set by a coach on Roster; read as out in the counts and the lineup. Never changes status or access.';

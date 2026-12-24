@@ -1,7 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
-import { Bandage, ChartColumn, ChevronDown, CircleCheck, Copy, Download, Ellipsis, MessageSquare, Plane, Share, Sparkles, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
+import { Bandage, ChartColumn, ChevronDown, CircleCheck, Copy, Download, Ellipsis, MessageSquare, Plane, Share, Shirt, Sparkles, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useChSessionState } from '../../lib/session-state';
 import { useRouter } from 'next/navigation';
@@ -36,6 +36,7 @@ import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned, NO_DATA } 
 import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { rebuiltHref } from '../../shell/nav';
 import { InviteByEmail } from './InviteByEmail';
+import { InvitesWaiting } from './InvitesWaiting';
 import { RosterRequests } from './RosterRequests';
 import { useJoinRequests } from './useJoinRequests';
 import { useCopyText, useInviteShare } from './useCopyText';
@@ -294,7 +295,7 @@ export function Roster({ data }: { data: ChRoster; }) {
       setPlayers((ps) =>
         ps.map((x) =>
           x.id === p.id
-            ? // Injured or away drops a Needs a look reason (the coach already knows why); available brings back what the server would show.
+            ? // Injured, away or a redshirt drops a Needs a look reason (the coach already knows why); available brings back what the server would show.
               { ...x, availability: to, availabilityUpdated: stamp, attention: to === 'available' ? (x.attentionIfAvailable ?? x.attention) : null, availabilityCoachNote: to === 'available' ? null : x.availabilityCoachNote }
             : x,
         ),
@@ -313,8 +314,8 @@ export function Roster({ data }: { data: ChRoster; }) {
   );
   const notesOn = !!data.availabilityCoachNotes;
   const availability: AvailabilityControl = useMemo(
-    () => ({ set: (p, to) => void runAvailability(p, to), pending: setAvailability.pending, note: notesOn ? { onSaved: reasonSaved } : undefined }),
-    [runAvailability, setAvailability.pending, notesOn, reasonSaved],
+    () => ({ set: (p, to) => void runAvailability(p, to), pending: setAvailability.pending, note: notesOn ? { onSaved: reasonSaved } : undefined, redshirt: data.redshirts }),
+    [runAvailability, setAvailability.pending, notesOn, reasonSaved, data.redshirts],
   );
 
   const exportCsv = async () => {
@@ -374,12 +375,16 @@ export function Roster({ data }: { data: ChRoster; }) {
     const messagesHref = rebuiltHref(`/golf/dashboard/messages?player=${encodeURIComponent(p.id)}`);
     if (messagesHref) items.push({ label: 'Message', icon: MessageSquare, href: messagesHref });
     if (items.length) items.push({ kind: 'separator' });
-    // Availability: the two states the player is not in, written at once with no confirm (it never changes team access).
+    // Availability: the states the player is not in, written at once with no confirm (it never changes team access).
     const markAvailable: MenuItem = { label: 'Mark available', icon: CircleCheck, onSelect: () => void setAvailability.run(p, 'available') };
     const markInjured: MenuItem = { label: 'Mark injured', icon: Bandage, onSelect: () => void setAvailability.run(p, 'injured') };
     const markAway: MenuItem = { label: 'Mark away', icon: Plane, onSelect: () => void setAvailability.run(p, 'away') };
     const now = p.availability ?? 'available';
-    items.push(...(now === 'available' ? [markInjured, markAway] : now === 'injured' ? [markAvailable, markAway] : [markAvailable, markInjured]));
+    const markRedshirt: MenuItem = { label: 'Mark redshirt', icon: Shirt, onSelect: () => void setAvailability.run(p, 'redshirt') };
+    if (now !== 'available') items.push(markAvailable);
+    if (now !== 'injured') items.push(markInjured);
+    if (now !== 'away') items.push(markAway);
+    if (now !== 'redshirt' && data.redshirts) items.push(markRedshirt);
     items.push({ kind: 'separator' });
     const limitItems = limit.menuItems(p);
     if (limitItems.length) items.push(...limitItems, { kind: 'separator' });
@@ -410,6 +415,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         code={data.joinCode}
         codeFailed={data.teamError}
         emailInvites={data.emailInvites === true}
+        invites={data.invites}
         onRetry={() => router.refresh()}
       />
       <Modal
@@ -600,7 +606,7 @@ export function Roster({ data }: { data: ChRoster; }) {
                 onChange={setShow}
                 options={[
                   { value: 'active', label: `Active · ${active.length}` },
-                  // ROS-8: who is injured or away, in one click; they stay in Active too (availability never changes status).
+                  // ROS-8: who is injured, away or a redshirt, in one click; they stay in Active too (availability never changes status).
                   { value: 'out', label: `Out · ${outCount}` },
                   { value: 'inactive', label: `Inactive · ${inactiveCount}` },
                   { value: 'all', label: 'All' },
@@ -668,7 +674,7 @@ const SHOW_NONE: Record<Show, string> = {
 };
 
 /**
- * ROS-8: one row's availability on the desk: a dash, Injured (amber) or Away (plain) with since when, or Inactive. CH-3809:
+ * ROS-8: one row's availability on the desk: a dash, Injured (amber), Away or Redshirt (plain) with since when, or Inactive. CH-3809:
  * the word, never a colour alone.
  */
 function AvailabilityCell({ p, clock }: { p: ChRosterPlayer; clock?: RosterClock }) {
@@ -892,6 +898,7 @@ function InviteModal({
   code,
   codeFailed,
   emailInvites,
+  invites = [],
   onRetry,
   atRest = false,
 }: {
@@ -903,6 +910,8 @@ function InviteModal({
   codeFailed: boolean;
   /** An invite email can go out now (ChRoster.emailInvites). */
   emailInvites: boolean;
+  /** Emailed invites nobody has joined from yet (ChRoster.invites). */
+  invites?: ChRoster['invites'];
   onRetry: () => void;
 }) {
   const copy = useCopyText();
@@ -964,6 +973,7 @@ function InviteModal({
             </div>
           )}
           <InviteByEmail enabled={emailInvites} />
+          <InvitesWaiting invites={invites} emailOn={emailInvites} />
         </div>
       ) : codeFailed ? (
         <InlineNotice

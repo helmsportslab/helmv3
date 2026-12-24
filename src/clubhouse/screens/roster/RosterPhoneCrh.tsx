@@ -1,6 +1,6 @@
 'use client';
 
-import { Bandage, ChartColumn, Check, ChevronRight, CircleAlert, CircleCheck, Copy, Ellipsis, Mail, MessageSquare, Plane, Share, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
+import { Bandage, ChartColumn, Check, ChevronRight, CircleAlert, CircleCheck, Copy, Ellipsis, Mail, MessageSquare, Plane, Share, Shirt, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { DocumentTitle } from '../../lib/document-title';
@@ -375,6 +375,7 @@ export function RosterPhoneCrh({
       <PlayerActionsCrh
         p={acting ? open : undefined}
         messageHref={messageHref}
+        redshirt={availability.redshirt}
         onMark={(p, to) => {
           setActing(false);
           swipe.mark(p, to);
@@ -408,7 +409,7 @@ export function RosterPhoneCrh({
             ? rowMenu(rowActing, messageHref(rowActing), (to) => {
                 setRowActing(null);
                 swipe.mark(rowActing, to);
-              })
+              }, availability.redshirt)
             : []
         } onClose={() => setRowActing(null)} />
       <SheetGuard>
@@ -463,14 +464,14 @@ export interface RowSwipe {
   actions: (p: ChRosterPlayer) => void;
 }
 
-/** The availability states a player is not in, in the desk menu's order (Roster.tsx menuFor): what a left swipe offers. */
+/** Two availability states a player is not in, in the desk menu's order (Roster.tsx menuFor): what a left swipe offers. Redshirt is in the menus only. */
 export function otherAvailability(now: ChAvailability | undefined): ChAvailability[] {
   const at = now ?? 'available';
   return at === 'available' ? ['injured', 'away'] : at === 'injured' ? ['available', 'away'] : ['available', 'injured'];
 }
 
-const AVAILABILITY_ICON = { available: CircleCheck, injured: Bandage, away: Plane } as const;
-const AVAILABILITY_TONE = { available: 'accent', injured: 'warn', away: 'plain' } as const;
+const AVAILABILITY_ICON = { available: CircleCheck, injured: Bandage, away: Plane, redshirt: Shirt } as const;
+const AVAILABILITY_TONE = { available: 'accent', injured: 'warn', away: 'plain', redshirt: 'plain' } as const;
 
 /**
  * ROS-2: a row's swipe actions. Right (leading) is Message; left (trailing) is the two availability states the player is not
@@ -484,11 +485,13 @@ export function rowSwipeActions(p: ChRosterPlayer, swipe: RowSwipe): { leading: 
   };
 }
 
-/** The same actions as a menu (a row's Actions sheet): Message, then Mark … for the two states the player is not in. */
-export function rowMenu(p: ChRosterPlayer, messageHref: string | null, mark: (to: ChAvailability) => void): MenuItem[] {
+/** The same actions as a menu (a row's Actions sheet): Message, then Mark … for every state the player is not in. */
+export function rowMenu(p: ChRosterPlayer, messageHref: string | null, mark: (to: ChAvailability) => void, redshirt = false): MenuItem[] {
+  const at = p.availability ?? 'available';
+  const states = (['available', 'injured', 'away', ...(redshirt ? (['redshirt'] as const) : [])] as const).filter((to) => to !== at);
   return [
     ...(messageHref ? [{ label: 'Message', icon: MessageSquare, href: messageHref } satisfies MenuItem] : []),
-    ...(p.status === 'active' ? otherAvailability(p.availability).map((to) => ({ label: `Mark ${AVAILABILITY_WORD[to].toLowerCase()}`, icon: AVAILABILITY_ICON[to], onSelect: () => mark(to) }) satisfies MenuItem) : []),
+    ...(p.status === 'active' ? states.map((to) => ({ label: `Mark ${AVAILABILITY_WORD[to].toLowerCase()}`, icon: AVAILABILITY_ICON[to], onSelect: () => mark(to) }) satisfies MenuItem) : []),
   ];
 }
 
@@ -871,6 +874,7 @@ class SheetGuard extends Component<{ children: ReactNode }, { failed: boolean }>
 function PlayerActionsCrh({
   p,
   messageHref,
+  redshirt,
   onMark,
   onClose,
   onRemove,
@@ -879,6 +883,7 @@ function PlayerActionsCrh({
 }: {
   p: ChRosterPlayer | undefined;
   messageHref: (p: ChRosterPlayer) => string | null;
+  redshirt?: boolean;
   onMark: (p: ChRosterPlayer, to: ChAvailability) => void;
   onClose: () => void;
   onRemove: (p: ChRosterPlayer) => void;
@@ -892,7 +897,7 @@ function PlayerActionsCrh({
     ? []
     : [
         ...(statsHref ? [{ label: 'View stats', icon: ChartColumn, href: statsHref } satisfies MenuItem] : []),
-        ...rowMenu(p, messageHref(p), (to) => onMark(p, to)),
+        ...rowMenu(p, messageHref(p), (to) => onMark(p, to), redshirt),
         ...(extra?.(p) ?? []),
         { label: p.status === 'active' ? 'Mark inactive' : 'Mark active', icon: p.status === 'active' ? UserX : UserCheck, onSelect: () => onStatus(p) },
         { label: 'Remove from team', icon: UserMinus, danger: true, onSelect: () => onRemove(p) },

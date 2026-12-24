@@ -428,6 +428,12 @@ GRANT ALL ON TABLE "public"."golf_player_genome" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."golf_player_genome" TO "service_role";
 
+REVOKE ALL ON TABLE "public"."golf_player_invites" FROM PUBLIC, "anon", "authenticated";
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."golf_player_invites" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."golf_player_invites" TO "service_role";
+
 GRANT ALL ON TABLE "public"."golf_player_notification_state" TO "anon";
 
 GRANT ALL ON TABLE "public"."golf_player_notification_state" TO "authenticated";

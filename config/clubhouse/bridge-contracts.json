@@ -3132,7 +3132,7 @@
     "item": 20,
     "name": "MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY",
     "chCode": "CH-3009",
-    "meaning": "Marking a player available, injured or away fails (row menu, the panel's or phone profile's Availability control)",
+    "meaning": "Marking a player available, injured, away or a redshirt fails (row menu, the panel's or phone profile's Availability control)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3177,6 +3177,17 @@
     "name": "ADDING_A_NEW_PLAYER_TO_THE_COMING",
     "chCode": "CH-3012",
     "meaning": "Adding a new player to the coming events fails (Add all)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/roster.md"
+  },
+  {
+    "id": 30625,
+    "page": "P003",
+    "category": 6,
+    "item": 25,
+    "name": "REMOVING_A_WAITING_INVITE_FAILS",
+    "chCode": "CH-3013",
+    "meaning": "Removing a waiting invite fails (Invite players › Waiting to join › Remove)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },

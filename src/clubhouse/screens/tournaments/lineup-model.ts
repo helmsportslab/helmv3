@@ -216,7 +216,7 @@ export function bCount(d: LineupDraft): { set: number; of: number } | null {
 /** A lineup can be changed until it locks; a locked one changes by substitution only. */
 export const isEditable = (status: ChTourEvent['lineup']['status']) => status !== 'locked';
 
-const AVAILABILITY_WORDS: Record<ChTourAvailability, string> = { available: '', injured: 'marked injured', academic: 'out for academics', not_travelling: 'not travelling' };
+const AVAILABILITY_WORDS: Record<ChTourAvailability, string> = { available: '', injured: 'marked injured', academic: 'out for academics', not_travelling: 'not travelling', redshirt: 'a redshirt' };
 
 export interface LineupNote {
   playerId: string;

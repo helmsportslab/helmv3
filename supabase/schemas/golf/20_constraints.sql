@@ -292,6 +292,9 @@ ALTER TABLE ONLY "public"."golf_player_focus_areas"
 ALTER TABLE ONLY "public"."golf_player_genome"
     ADD CONSTRAINT "golf_player_genome_pkey" PRIMARY KEY ("player_id");
 
+ALTER TABLE ONLY "public"."golf_player_invites"
+    ADD CONSTRAINT "golf_player_invites_pkey" PRIMARY KEY ("team_id", "email");
+
 ALTER TABLE ONLY "public"."golf_player_notification_state"
     ADD CONSTRAINT "golf_player_notification_state_pkey" PRIMARY KEY ("id");
 
@@ -913,6 +916,12 @@ ALTER TABLE ONLY "public"."golf_player_focus_areas"
 
 ALTER TABLE ONLY "public"."golf_player_genome"
     ADD CONSTRAINT "golf_player_genome_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_player_invites"
+    ADD CONSTRAINT "golf_player_invites_invited_by_fkey" FOREIGN KEY ("invited_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_player_invites"
+    ADD CONSTRAINT "golf_player_invites_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_player_notification_state"
     ADD CONSTRAINT "golf_player_notification_state_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
