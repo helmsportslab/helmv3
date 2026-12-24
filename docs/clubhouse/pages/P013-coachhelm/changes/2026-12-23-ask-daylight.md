@@ -25,6 +25,9 @@ tasks, data, actions, prompts and answers are as they were.
   sources and follow-ups.
 - **Blocked and loading.** A blocked button is ink-3 and keeps its place; the
   thread skeleton is a question, three lines, a chart and the dock.
+- **Haptics.** Opening the home line's sheet is silent. A finger scrubbing the
+  trend chart ticks once at each new point (a mouse never does). The rest are
+  today's.
 
 This replaces what `DESIGN.md` said about Ask sitting on the Ledger parchment,
 with hairline chips for suggestions and a still wheel while it works.

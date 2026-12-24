@@ -3,7 +3,6 @@
 import { ChevronRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ChAskData } from '../../../data/coachhelm-chat-shape';
-import { haptic } from '../../../lib/haptics';
 import { Icon } from '../../../ui/Icon';
 import { CoachMark } from './CoachMark';
 import { AskCount } from './parts/AskCount';
@@ -58,13 +57,8 @@ export function AskHomeA({ data, onAsk, heroComposer, offline = false, paused }:
         </div>
       )}
 
-      <HomeLine
-        line={line}
-        onOpen={() => {
-          haptic('select');
-          setOpen(true);
-        }}
-      />
+      {/* Opening a sheet is silent (RD-010, haptics): no tick on the line. */}
+      <HomeLine line={line} onOpen={() => setOpen(true)} />
       {line.opens && <HomeSheet open={open} onClose={() => setOpen(false)} data={data} opens={line.opens} onAsk={onAsk} outCard={paused} />}
     </div>
   );
