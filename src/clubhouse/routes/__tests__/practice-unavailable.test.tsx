@@ -74,6 +74,21 @@ describe('a plan that really is gone still says so', () => {
   });
 });
 
+describe('a player at a plan they can’t open (PRAC-C46)', () => {
+  // A draft, a plan taken down and an address that was never one read the same: the page tells a player nothing about which.
+  it.each([['a draft, or a plan taken down', PLAN, 'gone'], ['a malformed address', 'nope', 'gone']])('%s: the same plain page, with the way back', async (_name, id, status) => {
+    state.role = 'player';
+    state.player = { status };
+    await show(PracticePlanRoute({ planId: id }));
+    expect(screen.getByText('This plan isn’t up right now')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to Practice' }).getAttribute('href')).toBe('/golf/dashboard/practice');
+    expect(screen.queryByText(/deleted|draft/i)).toBeNull();
+  });
+  it('a coach at a malformed address is still the section’s not-found page', async () => {
+    await expect(PracticePlanRoute({ planId: 'nope' })).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
 describe('a plan whose read failed (GAP-S-06)', () => {
   // The route writes FAILURE_COPY.page out (a server route can't read a value from the client Notices module): this
   // keeps the two the same words.
@@ -82,5 +97,13 @@ describe('a plan whose read failed (GAP-S-06)', () => {
     await show(PracticePlanRoute({ planId: PLAN }));
     expect(screen.getByText('This plan didn’t load')).toBeTruthy();
     expect(screen.getByText(FAILURE_COPY.page)).toBeTruthy();
+  });
+  // CH-C42: the failure names its page itself, not only in the notice.
+  it('keeps the page’s own title over the notice', async () => {
+    const { practiceFailed } = await import('../practice');
+    const { rerender } = render(practiceFailed('Practice'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice');
+    rerender(practiceFailed('Drills'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Drills');
   });
 });

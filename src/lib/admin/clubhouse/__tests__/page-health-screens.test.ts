@@ -7,7 +7,7 @@ import { NOW, h } from './fixtures-live';
 
 /**
  * Screen coverage on the Pages view: every route the app router serves is a screen the Bridge counts, so silence is
- * counted against the real 67, not against 17 pages.
+ * counted against the real 68, not against 17 pages.
  */
 
 const rounds: GraphScreen[] = [
@@ -63,22 +63,22 @@ describe('coverage over the real graph', () => {
   const graph = graphJson as unknown as BridgeGraph;
   const allKeys = new Set(Object.values(graph.pages).flatMap((p) => pageRouteKeys(p.screens)));
 
-  it('counts 67 screens across 17 pages: the denominator is every route, not every page', () => {
+  it('counts 68 screens across 17 pages: the denominator is every route, not every page', () => {
     expect(Object.keys(graph.pages)).toHaveLength(17);
-    expect(allKeys.size).toBe(67);
+    expect(allKeys.size).toBe(68);
     const c = coverageOf(pageHealth([], graph, { w: '7d', now: NOW }), graph);
-    expect(c).toMatchObject({ heard: 0, total: 17, screensHeard: 0, screensTotal: 67, untold: [] });
+    expect(c).toMatchObject({ heard: 0, total: 17, screensHeard: 0, screensTotal: 68, untold: [] });
     // Every screen is listed once, under the first page that has it.
-    expect(c.silentScreens.reduce((a, g) => a + g.screens.length, 0)).toBe(67);
+    expect(c.silentScreens.reduce((a, g) => a + g.screens.length, 0)).toBe(68);
     expect(c.silentScreens.every((g) => g.pageSilent)).toBe(true);
   });
 
-  it('reads today: Home and Messages report as a coach, so 2 of 17 pages and 2 of 67 screens', () => {
+  it('reads today: Home and Messages report as a coach, so 2 of 17 pages and 2 of 68 screens', () => {
     const rows = [h({ page_id: 'P002', kind: 'view', outcome: '', role: 'coach' }), h({ page_id: 'P007', kind: 'view', outcome: '', role: 'coach' })];
     const c = coverageOf(pageHealth(rows, graph, { w: '7d', now: NOW }), graph);
-    expect(coverageWords(c)).toBe('Heard from 2 of 17 pages and 2 of 67 screens');
+    expect(coverageWords(c)).toBe('Heard from 2 of 17 pages and 2 of 68 screens');
     expect(c.silentScreens.map((g) => g.page)).not.toContain('P002');
-    expect(c.silentScreens.reduce((a, g) => a + g.screens.length, 0)).toBe(65);
+    expect(c.silentScreens.reduce((a, g) => a + g.screens.length, 0)).toBe(66);
   });
 
   it('a screen two pages share counts once: a player on My stats also covers the coach route it shares', () => {
@@ -95,7 +95,7 @@ describe('coverage over the real graph', () => {
       return h({ page_id: page, route: key, kind: 'view', outcome: '' });
     });
     const c = coverageOf(pageHealth(rows, graph, { w: '7d', now: NOW }), graph);
-    expect(coverageWords(c)).toBe('Heard from all 17 pages and all 67 screens');
+    expect(coverageWords(c)).toBe('Heard from all 17 pages and all 68 screens');
     expect(c.silentScreens).toEqual([]);
   });
 });

@@ -108,7 +108,9 @@ describe('option A home for a player: only their own data', () => {
     const { onAsk, text } = home(hostile);
     fireEvent.click(screen.getByRole('button', { name: 'Approach from 125 to 150' }));
     expect(onAsk).toHaveBeenCalledWith('How is my approach from 125 to 150 doing?');
-    expect(text()).toContain('Only you and your coaches see this.');
+    // CH-C22: a player's chat is kept nowhere and no coach can open it, so the page never says either.
+    expect(text()).toContain('This chat isn’t saved');
+    expect(text()).not.toMatch(/coaches see this|your program/);
     expect(text()).toContain('Plenty left');
   });
 

@@ -32,6 +32,51 @@ const notificationPreferencesSchema = z.object({
 
 type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
 
+const SAVE_TRIES = 4;
+
+/**
+ * Merges `changes` into the saved switches. The whole object is one column, so two saves that start from the same copy (a phone
+ * and a laptop, or two quick taps) used to end with the second one undoing the first. The write now lands only if the column
+ * still holds what was read; if it moved, the newer copy is read and the change goes on top of that. Logs its own failures.
+ */
+async function saveMerged(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  changes: NotificationPreferencesInput,
+): Promise<boolean> {
+  const action = 'notification_preferences.updateNotificationPreferences';
+  for (let attempt = 0; attempt < SAVE_TRIES; attempt += 1) {
+    const { data: row, error: readError } = await supabase
+      .from('users')
+      .select('notification_preferences')
+      .eq('id', userId)
+      .maybeSingle();
+
+    // A failed read is not "no preferences yet": merging onto `{}` would replace every other saved switch.
+    if (readError) {
+      await logServerError(`Failed to read notification preferences before saving: ${describeError(readError)}`, { action });
+      return false;
+    }
+    if (!row) break;
+
+    const before = row.notification_preferences;
+    const merged = { ...((before as Record<string, unknown> | null) ?? {}), ...changes };
+    const write = supabase.from('users').update({ notification_preferences: merged }).eq('id', userId);
+    // `.select('id')`: an UPDATE that matches no row raises no error, and used to answer success while nothing was saved.
+    const { data: saved, error } = await (
+      before === null ? write.is('notification_preferences', null) : write.eq('notification_preferences', JSON.stringify(before))
+    ).select('id');
+
+    if (error) {
+      await logServerError(`Failed to update notification preferences: ${describeError(error)}`, { action });
+      return false;
+    }
+    if (saved && saved.length > 0) return true;
+  }
+  await logServerError(`Notification preferences update matched no users row for ${userId}`, { action }, 'warning');
+  return false;
+}
+
 export async function updateNotificationPreferences(
   preferences: NotificationPreferencesInput
 ): Promise<{ success: boolean; error?: string }> {
@@ -45,43 +90,8 @@ export async function updateNotificationPreferences(
 
     const validatedPrefs = notificationPreferencesSchema.parse(preferences);
 
-    // .maybeSingle() so an orphaned auth.users (no public.users row) returns
-    // {data:null} instead of throwing PGRST116 — the merge below then writes the
-    // first prefs row cleanly. Matches the read in getNotificationPreferences.
-    const { data: currentUser, error: currentError } = await supabase
-      .from('users')
-      .select('notification_preferences')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    // A failed read is not "no preferences yet". The merge below writes the WHOLE
-    // object back, so merging onto `{}` after a failed read replaced every other
-    // saved preference with just the switch that was flipped.
-    if (currentError) {
-      await logServerError(`Failed to read notification preferences before saving: ${describeError(currentError)}`, { action: 'notification_preferences.updateNotificationPreferences' });
-      return { success: false, error: 'Failed to update notification preferences' };
-    }
-
-    const currentPrefs = (currentUser?.notification_preferences as Record<string, unknown>) || {};
-    const mergedPrefs = { ...currentPrefs, ...validatedPrefs };
-
-    // `.select('id')`: an UPDATE that matches no row (no public.users row for an
-    // orphaned auth user, or a policy that hides it) raises no error, and used to
-    // answer success while nothing was saved.
-    const { data: saved, error } = await supabase
-      .from('users')
-      .update({ notification_preferences: mergedPrefs })
-      .eq('id', user.id)
-      .select('id');
-
-    if (error) {
-      await logServerError(`Failed to update notification preferences: ${describeError(error)}`, { action: 'notification_preferences.updateNotificationPreferences' });
-      return { success: false, error: 'Failed to update notification preferences' };
-    }
-    if (!saved || saved.length === 0) {
-      await logServerError(`Notification preferences update matched no users row for ${user.id}`, { action: 'notification_preferences.updateNotificationPreferences' }, 'warning');
-      return { success: false, error: 'Failed to update notification preferences' };
-    }
+    const saved = await saveMerged(supabase, user.id, validatedPrefs);
+    if (!saved) return { success: false, error: 'Failed to update notification preferences' };
 
     revalidatePath('/baseball/dashboard/settings');
     revalidatePath('/golf/dashboard/settings');

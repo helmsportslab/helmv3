@@ -117,6 +117,13 @@ describe('P-5 round mode', () => {
     await waitFor(() => expect(code('CH-6041')?.textContent).toMatch(/R2 moved to .*, 9:30 AM/));
   });
 
+  it('names each time on the form, and Clear time is not a third one beside them', async () => {
+    const dlg = await openRound();
+    expect(within(dlg).getByText('First tee').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByText('Ends').closest('div')!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
+    expect(within(dlg).getByRole('button', { name: 'Clear time' }).closest('.ch-ed__row')).toBeNull();
+  });
+
   it('Clear time makes the round all day', async () => {
     t.update.mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
     const dlg = await openRound();
@@ -151,7 +158,7 @@ describe('P-5 round mode', () => {
   it('a notes-only change is the calendar’s Saved, with no move', async () => {
     t.update.mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
     const dlg = await openRound();
-    fireEvent.change(within(dlg).getByLabelText('Notes · optional'), { target: { value: 'Bus at 6:15.' } });
+    fireEvent.change(within(dlg).getByLabelText('Notes (optional)'), { target: { value: 'Bus at 6:15.' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(t.update).toHaveBeenCalledTimes(1));
     expect(t.update.mock.calls[0]![1]).toEqual({ description: 'Bus at 6:15.' });
@@ -159,7 +166,7 @@ describe('P-5 round mode', () => {
 
   it('closing with changes asks first (CH-6503)', async () => {
     const dlg = await openRound();
-    fireEvent.change(within(dlg).getByLabelText('Notes · optional'), { target: { value: 'Bus at 6:15.' } });
+    fireEvent.change(within(dlg).getByLabelText('Notes (optional)'), { target: { value: 'Bus at 6:15.' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(code('CH-6503')).not.toBeNull());
     expect(screen.getByRole('dialog', { name: 'Discard your changes?' })).toBeTruthy();

@@ -66,7 +66,9 @@ describe('getProgramPulse, with a read failed', () => {
 
   it('each other read is named in turn: events, attendance, tasks, focus areas and the signals (rows or the count)', async () => {
     expect((await getProgramPulse(sbWith({ golf_events: { error: boom } }), ctx)).failed).toEqual(['events']);
-    expect((await getProgramPulse(sbWith({ golf_event_attendance: { error: boom } }), ctx)).failed).toEqual(['attendance']);
+    // Replies are read for the events that ask for one, so there has to be such an event for the read to fail.
+    const dinner = { id: 'e1', title: 'Team dinner', start_time: '2026-10-22T22:30:00Z', event_type: 'meeting', requires_rsvp: true, status: 'confirmed' };
+    expect((await getProgramPulse(sbWith({ golf_events: { data: [dinner] }, golf_event_attendance: { error: boom } }), ctx)).failed).toEqual(['attendance']);
     expect((await getProgramPulse(sbWith({ golf_tasks: { error: boom } }), ctx)).failed).toEqual(['tasks']);
     expect((await getProgramPulse(sbWith({ golf_player_focus_areas: { error: boom } }), ctx)).failed).toEqual(['focus']);
     expect((await getProgramPulse(sbWith({ golf_coach_insights: { error: boom } }), ctx)).failed).toEqual(['signals']);

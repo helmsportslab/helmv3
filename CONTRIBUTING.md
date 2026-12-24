@@ -2,7 +2,7 @@
 
 This is the private/commercial monorepo for Helm Sports Labs
 (GolfHelm · CoachHelm · BaseballHelm). The canonical engineering conventions
-live in [`CLAUDE.md`](./CLAUDE.md) and [`AGENTS.md`](./AGENTS.md) — read those
+live in [`AGENTS.md`](./AGENTS.md) — read it
 first; this file is just the workflow summary.
 
 ## Workflow

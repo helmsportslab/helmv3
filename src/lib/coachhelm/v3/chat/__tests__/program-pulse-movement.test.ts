@@ -2,7 +2,7 @@
  * The movement rows say which way the scores went in words and give each mover's change a unit (wave 6 review): "scoring higher
  * than their previous three rounds · Jonah +2.1" read a decline as a gain and left the number unnamed. A higher score is worse.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramPulse } from '@/lib/coachhelm/v3/chat/program-pulse';
 import type { CoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 
@@ -50,14 +50,25 @@ const six = (player: string, recent: number, prior: number) =>
 
 const movement = async (rounds: unknown[]) => (await getProgramPulse(sbWith({ golf_rounds: { data: rounds } }), ctx)).items.find((i) => i.id.startsWith('movement-'));
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-05T15:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 describe('getProgramPulse, the movement rows', () => {
   it('a decline is "scoring worse", and each mover is in strokes', async () => {
     const m = await movement([...six('p1', 6, 4), ...six('p2', 5, 4)]);
-    expect(m).toMatchObject({ id: 'movement-decline', headline: '2 players are scoring worse over their last three rounds', evidence: 'Jonah Okafor +2.0 strokes · Eli Brandt +1.0 strokes' });
+    expect(m).toMatchObject({ id: 'movement-decline', headline: '2 players are scoring worse over their last three rounds', evidence: 'Jonah Okafor +2.0 strokes (Sep 26 to Sep 28) · Eli Brandt +1.0 strokes (Sep 26 to Sep 28)' });
   });
 
   it('an improvement is "scoring better", with a true minus', async () => {
     const m = await movement([...six('p1', 2, 4), ...six('p2', 3, 5)]);
-    expect(m).toMatchObject({ id: 'movement-improve', headline: '2 players are scoring better over their last three rounds', evidence: 'Jonah Okafor −2.0 strokes · Eli Brandt −2.0 strokes' });
+    expect(m).toMatchObject({ id: 'movement-improve', headline: '2 players are scoring better over their last three rounds', evidence: 'Jonah Okafor −2.0 strokes (Sep 26 to Sep 28) · Eli Brandt −2.0 strokes (Sep 26 to Sep 28)' });
+  });
+
+  it('CH-C8: players whose newest round is two months old have not moved lately, so nothing is said of them', async () => {
+    vi.setSystemTime(new Date('2026-12-01T15:00:00Z'));
+    expect(await movement([...six('p1', 6, 4), ...six('p2', 5, 4)])).toBeUndefined();
   });
 });

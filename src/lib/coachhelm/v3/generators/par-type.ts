@@ -23,6 +23,8 @@ import { lifetimeSpanDays, staleDataSuffix } from '@/lib/coachhelm/v3/engine/win
 import { inBothVoices, type Voice } from '@/lib/coachhelm/v3/engine/coach-voice';
 import { loadStandingForMetric } from '@/lib/coachhelm/v3/standing/loader';
 import { loadPlayerCohort } from '@/lib/coachhelm/v3/counterfactual/player-cohort-loader';
+import { cohortAnchorLabel, cohortAnchorSource, type CohortGender } from '@/lib/coachhelm/v3/counterfactual/cohort-baselines';
+import { TOUR_STANDARDS, tourFor } from '@/lib/golf/benchmarks/tour';
 import { measuredStrokesImpact } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
 import type {
   ComposedContent,
@@ -67,6 +69,8 @@ interface ParTypeAggregate extends GeneratorAggregate {
    * when the player has no scored holes.
    */
   holes_per_round: number;
+  /** Which Tour the read is compared with. */
+  cohort_gender: CohortGender;
   /** First contributing round (lifetime window start); null when unknown. */
   first_round_date?: string | null;
   /**
@@ -161,6 +165,7 @@ export class ParTypeGenerator extends BaseGenerator<ParTypeAggregate> {
       sampleN: roundsPlayed,
       playerValue: value,
       par: this.par,
+      cohort_gender: cohort.gender,
       rounds_played: roundsPlayed,
       birdie_rate: pct(birdie),
       par_rate: pct(par),
@@ -207,6 +212,12 @@ export class ParTypeGenerator extends BaseGenerator<ParTypeAggregate> {
     const valueDisp = agg.playerValue.toFixed(2);
     const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
+    // The Tour's own average on these holes leads the read. Par is the card's number, not a player's (CH-C59).
+    const tour = tourFor(agg.cohort_gender);
+    const { par3, par4, par5 } = TOUR_STANDARDS[tour].parScoring;
+    const tourAvg = { 3: par3, 4: par4, 5: par5 }[agg.par];
+    const tourName = agg.cohort_gender === 'womens' ? 'LPGA Tour' : 'PGA Tour';
+
     const title = `Par ${agg.par} scoring: ${valueDisp} (${vsParDisp} vs par)`;
 
     // Name the DRIVER of the over-par average. Bad-tail leaks (bogeys + doubles)
@@ -242,7 +253,10 @@ export class ParTypeGenerator extends BaseGenerator<ParTypeAggregate> {
         return (
           `That's driven by ${r1(agg.double_plus_rate)}% doubles + ${r1(agg.bogey_rate)}% bogeys, ` +
           `not a birdie problem (${v.you} birdie ${r1(agg.birdie_rate)}% of these). ` +
-          `Cutting the doubles is the fastest stroke back.`
+          // A double is two strokes over, so the line holds only when the doubles cost more than the bogeys (CH-C60).
+          (2 * agg.double_plus_rate > agg.bogey_rate
+            ? `Cutting the doubles is the fastest stroke back.`
+            : `The bogeys cost more than the doubles here.`)
         );
       }
       if (vsPar > 0) {
@@ -261,7 +275,7 @@ export class ParTypeGenerator extends BaseGenerator<ParTypeAggregate> {
       title,
       content:
         `Across ${v.players} last ${agg.rounds_played} rounds${agg.spanDays && agg.spanDays > 0 ? ` (${agg.spanDays} days)` : ''} ` +
-        `${v.you} average ${valueDisp} on ${agg.holes_scored} par ${agg.par}s (${vsParDisp} vs par). ${driverClause(v)}` +
+        `${v.you} average ${valueDisp} on ${agg.holes_scored} par ${agg.par}s (${vsParDisp} vs par); the ${tourName} averages ${tourAvg.toFixed(2)}. ${driverClause(v)}` +
         staleDataSuffix(agg.last_round_date),
     }));
 
@@ -275,9 +289,9 @@ export class ParTypeGenerator extends BaseGenerator<ParTypeAggregate> {
         unit: 'strokes',
         your_value: agg.playerValue,
         your_value_display: valueDisp,
-        comparison_value: agg.par,
-        comparison_label: `Par ${agg.par}`,
-        comparison_source: 'absolute_target',
+        comparison_value: tourAvg,
+        comparison_label: cohortAnchorLabel(agg.cohort_gender, `par ${agg.par}`),
+        comparison_source: cohortAnchorSource(agg.cohort_gender),
         // ROUNDS, matching the prose and every "n rounds" reader (audit row
         // 13: this was the hole count, 51 holes shown as "51 rounds"). The
         // hole count lives in detail.holes_scored.

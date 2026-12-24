@@ -289,6 +289,35 @@ describe('submitGolfRoundComprehensive — busy carve-out (existing round path)'
   });
 });
 
+describe('submitGolfRoundComprehensive: the coach closed the tournament round (existing and new round)', () => {
+  // The database refuses the holes of a card linked to a finished tournament round (guard_tournament_linked_holes,
+  // 20261202130000). It is the coach's decision, not a fault: no fallback, no incident, and a sentence the player can use.
+  it.each([
+    ['round_closed', ROUND_ID],
+    ['official', ROUND_ID],
+    ['round_closed', undefined],
+  ])('%s on round %s says who can reopen it, and rewrites nothing', async (message, roundId) => {
+    tables = {
+      golf_players: [{ id: 'player-1', user_id: 'u-p1' }],
+      golf_team_members: [],
+      golf_rounds: roundId ? [{ id: ROUND_ID, player_id: 'player-1', status: 'in_progress', draft_data: null, total_score: HOLE_COUNT * 4 }] : [],
+      golf_holes: roundId ? [{ id: 'hole-1', round_id: ROUND_ID, hole_number: 1, par: 4, score: 4, putts: 2 }] : [],
+      golf_shots: [],
+    };
+    fake = createFakeSupabase({
+      user: { id: 'u-p1' },
+      tables,
+      rpc: { submit_round_atomic: async () => ({ data: null, error: { code: 'P0001', message } }) },
+    });
+
+    const result = await submitGolfRoundComprehensive(makeRoundInput(), roundId);
+
+    expect(result.success === false && result.error).toBe('Your coach closed this round. Your card is kept, ask them to reopen it.');
+    for (const [, , severity] of vi.mocked(logServerError).mock.calls) expect(severity).toBe('warning');
+    if (roundId) expect(tables.golf_holes).toEqual([{ id: 'hole-1', round_id: ROUND_ID, hole_number: 1, par: 4, score: 4, putts: 2 }]);
+  });
+});
+
 describe('submitGolfRoundComprehensive — busy carve-out (new round / draft path)', () => {
   it('returns a friendly message and logs at warning, not error, severity', async () => {
     tables = {

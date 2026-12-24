@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PulseItem } from '@/lib/coachhelm/v3/chat/program-pulse';
 import {
-  ASK_STARTERS,
+  ASK_RANGES, ASK_STARTERS,
   askSuggestionSub,
   buildAskSuggestions,
   conversationTitle,
@@ -161,8 +161,8 @@ describe('the composer steps', () => {
   });
 
   it('the plus menu has the seven starters, and each seeds text that does not end the question', () => {
-    expect(ASK_STARTERS.map((s) => s.label)).toEqual(['Add player', 'Compare players', 'Add date range', 'Create practice', 'Create focus area', 'Assign task', 'Draft team update']);
-    for (const s of ASK_STARTERS) expect(s.seed === '' || /[ ,]$/.test(s.seed)).toBe(true);
+    expect(ASK_STARTERS.map((s) => s.label)).toEqual(['Ask about a player', 'Compare players', 'Choose dates', 'Ask for a weekly practice', 'Ask for a focus area', 'Ask for a task', 'Ask for a team update']);
+    for (const s of [...ASK_STARTERS, ...ASK_RANGES]) expect(s.seed === '' || /[ ,]$/.test(s.seed)).toBe(true);
   });
 });
 

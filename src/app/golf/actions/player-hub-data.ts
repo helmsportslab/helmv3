@@ -27,6 +27,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 import { readPlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
@@ -73,9 +74,6 @@ async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClie
     elsewhere: true,
   }));
 }
-
-/** Matches `dashboard-data.ts:292` — the team zone used when none is stored. */
-const DEFAULT_TEAM_TIME_ZONE = 'America/New_York';
 
 export interface PlayerHubSummaryData {
   /**
@@ -158,9 +156,8 @@ async function getPlayerHubSummaryDataImpl(
   const [teamZoneResult, tripsResult, tasksRaw, eventsResult, announcementsResult, tripsElsewhere] = await Promise.all([
     // Read for the task-overdue comparison below, not for display. This is a
     // server action, so its ambient clock is the deploy's zone (UTC on Vercel);
-    // "overdue" is a claim about the team's wall-clock day. Same resolution and
-    // same default as `dashboard-data.ts:292`.
-    supabase.from('golf_teams').select('timezone').eq('id', teamId).maybeSingle(),
+    // "overdue" is a claim about the team's wall-clock day: the zone Settings saves.
+    readTeamZone(supabase, teamId),
 
     supabase
       .from('golf_travel_itineraries')
@@ -207,7 +204,7 @@ async function getPlayerHubSummaryDataImpl(
   // failing CI on main. Log it, then carry on with the default.
   if (teamZoneResult.error) {
     void logServerError(
-      `[getPlayerHubSummaryData] team timezone read failed; task-overdue falls back to ${DEFAULT_TEAM_TIME_ZONE}: ${describeError(teamZoneResult.error)}`,
+      `[getPlayerHubSummaryData] team timezone read failed; task-overdue falls back to ${teamZoneResult.timeZone}: ${describeError(teamZoneResult.error)}`,
       { action: 'playerHub.summary', featureArea: 'player_hub', playerId, teamId },
       'warning',
     );
@@ -283,7 +280,7 @@ async function getPlayerHubSummaryDataImpl(
   const assignmentMap = new Map(rawAssignments.map((a) => [a.task_id, a]));
   const taskIds = [...new Set(rawAssignments.map((a) => a.task_id))];
 
-  const teamTimeZone = teamZoneResult.data?.timezone || DEFAULT_TEAM_TIME_ZONE;
+  const teamTimeZone = teamZoneResult.timeZone;
 
   let tasks: PlayerTask[] = [];
   if (taskIds.length > 0 && !failed.tasks) {

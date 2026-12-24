@@ -3,6 +3,7 @@
 import type { AskBriefData, AskHandoffData } from '../../../../data/coachhelm-chat-thread';
 import { formatWith } from '../../../../lib/dates';
 import { Bubble, People, Quote, Thing } from './kit';
+import { useChClockText } from '../../../../lib/use-clock';
 import type { CardDensity, CardPerson } from './types';
 
 /**
@@ -34,6 +35,7 @@ function closesWords(iso: string | undefined, timeZone?: string): string {
 
 /** B4 to B6: a message, a poll or a board that opens in Messages. `tiles`: the board's figures, already drawn in this answer. */
 export function HandoffBody({ handoff, roster = [], density, tiles, timeZone }: { handoff: AskHandoffData; roster?: readonly CardPerson[]; density: CardDensity; tiles?: ReadonlyArray<{ label: string; value: string }>; /** The team's zone, for a poll's closing time. */ timeZone?: string }) {
+  const clockText = useChClockText();
   const people = handoff.players.map((id) => roster.find((r) => r.id === id)).filter((p): p is CardPerson => !!p);
   const to = handoff.thread ?? handoff.title.replace(/^(Draft|Poll) for /, '');
   return (
@@ -59,7 +61,7 @@ export function HandoffBody({ handoff, roster = [], density, tiles, timeZone }: 
           </ul>
           {/* Without a zone the time is the viewer's own clock, which a server cannot know. */}
           <p className="ch-akc-meta" suppressHydrationWarning>
-            {closesWords(handoff.poll.closes, timeZone)} · Names show on votes
+            {clockText(closesWords(handoff.poll.closes, timeZone))} · Names show on votes
           </p>
         </div>
       )}

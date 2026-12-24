@@ -14,6 +14,8 @@ vi.mock('@/lib/golf/client-resource-cache', () => ({ clearAllCachedResources: ()
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { signOut: async () => ({ error: null }) } }) }));
 vi.mock('../track', () => ({ chReport: () => {} }));
 
+import { keepScore, keptKey, readKept } from '../kept-scores';
+import { keepTick, readTicks, tickKey } from '../kept-ticks';
 import { CH_PUSH_TEARDOWN_WAIT_MS, chSignOut } from '../sign-out';
 
 let replace: ReturnType<typeof vi.fn>;
@@ -73,5 +75,16 @@ describe('chEndSession', () => {
     // Both deletes landed before the jump to login, which would cut them off.
     expect(steps.order.at(-1)).toBe('login loaded');
     expect(steps.order.filter((s) => s.startsWith('deleted'))).toHaveLength(2);
+  });
+
+  it('sweeps the scores and ticks kept on the phone, so the next person on it sends none', async () => {
+    steps.teardownMs = 0;
+    keepScore(keptKey('u1', 'p1'), { blockId: 'b', drillId: 'd', playerId: 'x', value: 7 });
+    keepTick(tickKey('u1'), { kind: 'own', planId: 'p1', blockId: 'b', done: true });
+    const done = chSignOut();
+    await vi.advanceTimersByTimeAsync(10);
+    await done;
+    expect(readKept(keptKey('u1', 'p1'))).toEqual([]);
+    expect(readTicks(tickKey('u1'))).toEqual([]);
   });
 });

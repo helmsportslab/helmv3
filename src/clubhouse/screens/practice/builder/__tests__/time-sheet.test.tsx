@@ -148,7 +148,7 @@ describe('Day and time', () => {
     fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
     expect(bar('Save').disabled).toBe(false);
     expect(win(sheet())).not.toContain('can only change with the calendar');
-    expect(win(sheet())).toContain('The calendar event keeps its time. Players see the new time on the plan.');
+    expect(win(sheet())).toContain('The calendar event keeps its time. Players see the new time on the plan, and get an alert if it’s published.');
     await act(async () => {
       fireEvent.click(bar('Save'));
     });

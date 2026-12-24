@@ -14,6 +14,7 @@
  * failed turn because the closing words did not arrive: the receipt is the record.
  */
 import { logServerError } from '@/lib/server-error-logger';
+import { hideProspects, prospectNames, restoreProspects } from '../prospect-names';
 import type { ToolEnvelope } from '../provenance';
 import { stripReadMarkers } from '../read-markers';
 import { aboutLine } from './about';
@@ -113,6 +114,11 @@ export interface TurnDeps {
   clientTurnId: string;
   describeError: (error: unknown) => { message: string; action: ChatErrorAction; kind?: ChatErrorKind };
   checkGrounding?: GroundingCheck;
+  /**
+   * What was said before in a chat that is not stored (`earlier-words.ts`): the browser's own copy, so it stands in the person's
+   * message as text they sent, apart from the app's note, and backs no figure. Left out where the server has the thread.
+   */
+  earlier?: string | null;
   /** Parts to send before anything else (the player's allowance). Not stored. */
   preface?: WireDataPart[];
   /** Bookkeeping after the turn is stored: cost, logs. Its failure never costs the coach the answer. */
@@ -277,7 +283,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
         stop,
         messageId,
         usage,
-        text: wordsOf(ui.parts),
+        text: restoreProspects(wordsOf(ui.parts), prospectNames(reads.values())),
         ...grounding,
         firstTextMs,
         totalMs: Date.now() - started,
@@ -313,7 +319,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       return;
     }
     const within = AbortSignal.any([signal, AbortSignal.timeout(SUGGESTIONS_TIMEOUT_MS)]);
-    const asked = await suggestFor(model, within, { question, answer, tools: deps.tools, surface: deps.toolContext.surface });
+    const asked = await suggestFor(model, within, { question: hideProspects(question, prospectNames(reads.values())), answer, tools: deps.tools, surface: deps.toolContext.surface });
     if (asked.usage.calls.length > 0) {
       try {
         await deps.onSuggested?.({ usage: asked.usage, kept: asked.suggestions.length, failed: asked.failed });
@@ -692,7 +698,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   // The turn being tried again is never replayed, so it is not something missing.
   const missing = loaded.rows.some((r) => r.client_turn_id !== deps.clientTurnId && !shown.rows.includes(r));
   const note = [deps.turnNote?.trim(), tapped?.line, missing ? LEFT_OUT_TURNS_NOTE : null].filter(Boolean).join('\n');
-  const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
+  const opening = [note ? appNote(note) : null, deps.earlier].flatMap((said) => (said ? [{ type: 'text' as const, text: said }] : []));
+  const userMessage: ModelMessage = opening.length > 0 ? { role: 'user', content: [...declined, ...opening, words] } : bareQuestion;
   const history = buildHistory(shown, { withoutTurn: deps.clientTurnId, who: deps.toolContext.who });
   // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.

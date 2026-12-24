@@ -105,9 +105,10 @@ export function TopBar({
           // S4: a crumb that names one of the role's pages links to it (nav.ts crumbHref); the open page is the current one.
           const href = i === crumbs.length - 1 ? null : crumbHref(c, role ?? 'coach', pathname);
           // With the Team switcher the Team section's crumb reads the team's name ("Varsity"), as the sidebar does.
-          const shown = rail && i === 0 && c === 'Team' && crumbs.length > 1 && teamName ? teamName : c;
+          const namesTeam = !!(rail && i === 0 && c === 'Team' && crumbs.length > 1 && teamName);
+          const shown = namesTeam ? teamName : c;
           return (
-            <span key={c} className="ch-topbar__crumb">
+            <span key={c} className={'ch-topbar__crumb' + (namesTeam ? ' is-team' : '')}>
               {i > 0 && <Icon icon={ChevronRight} size={13} />}
               {i === crumbs.length - 1 ? (
                 <b aria-current="page">{shown}</b>

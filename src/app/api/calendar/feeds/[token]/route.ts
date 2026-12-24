@@ -8,6 +8,7 @@ import { logServerError, logServerException } from '@/lib/server-error-logger';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { isMeetingEvent } from '@/lib/calendar/meeting-visibility';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
+import { loadPersonalFeed } from './personal-feed';
 import { vercelWaitUntil } from '@/lib/observability/vercel-wait-until';
 
 /**
@@ -326,6 +327,16 @@ async function recordFeedSync(
   }
 }
 
+function calendarResponse(ical: string): NextResponse {
+  return new NextResponse(ical, {
+    headers: {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': `attachment; filename="helm-golf-calendar.ics"`,
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    },
+  });
+}
+
 // ============================================================================
 // ROUTE HANDLER
 // ============================================================================
@@ -383,25 +394,21 @@ export async function GET(
     // "fetch failed" (Sentry rel:cd27d9ac). recordFeedSync never rejects.
     vercelWaitUntil(recordFeedSync(supabase, typedFeed));
 
-    // All feed types must be scoped to a team for security
-    if (!typedFeed.team_id) {
-      // No team_id means we can't scope events — return empty calendar
-      const emptyContent = generateICal([], typedFeed.name || 'Helm Golf Calendar', DEFAULT_TIMEZONE);
-      return new NextResponse(emptyContent, {
-        headers: {
-          'Content-Type': 'text/calendar; charset=utf-8',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-        },
-      });
-    }
-    const teamId = typedFeed.team_id;
-
     // Windowed (past 90d → future 400d), ordered ASC on a stable key, and
     // paginated within the window so the PostgREST 1000-row cap can't
     // silently truncate upcoming events.
     const now = Date.now();
     const windowStart = new Date(now - FEED_PAST_WINDOW_MS).toISOString();
     const windowEnd = new Date(now + FEED_FUTURE_WINDOW_MS).toISOString();
+
+    // "My schedule" is saved with no team: it holds its owner's own events (personal-feed.ts), scoped by their own place
+    // on a team. A failed read throws to the 500 below, never a shorter calendar.
+    if (!typedFeed.team_id) {
+      const personal = await loadPersonalFeed(supabase, typedFeed.user_id, { start: windowStart, end: windowEnd });
+      const changeLines = feedChangeLines(personal.events, { timeZone: personal.timezone, nowMs: now });
+      return calendarResponse(generateICal(personal.events, typedFeed.name || 'Helm Golf Calendar', personal.timezone, changeLines));
+    }
+    const teamId = typedFeed.team_id;
 
     const { data: events, error: eventsError } = await fetchAllRowsResult((from, to) => {
       let eventsQuery = supabase
@@ -465,13 +472,7 @@ export async function GET(
     const changeLines = feedChangeLines(feedEvents, { timeZone: feedTimezone, nowMs: now });
     const icalContent = generateICal(feedEvents, feedName, feedTimezone, changeLines);
 
-    return new NextResponse(icalContent, {
-      headers: {
-        'Content-Type': 'text/calendar; charset=utf-8',
-        'Content-Disposition': `attachment; filename="helm-golf-calendar.ics"`,
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-    });
+    return calendarResponse(icalContent);
   } catch (error) {
     await logServerException(error, {
       action: 'calendarFeedApi.get',

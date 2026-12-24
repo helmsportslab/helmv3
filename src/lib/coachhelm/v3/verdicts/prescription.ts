@@ -63,7 +63,7 @@ export function buildPrescriptionFromRead(input: BuildPrescriptionInput): Prescr
   if (evidence.unit !== 'percent') return none('not_a_percent');
 
   // A producer that declares the headline the other way round (approach_miss
-  // keeps a feet metric id over a green-hit percent) is not this metric.
+  // rows written before Dec 2026 hold a green-hit percent under a feet id) is not this metric.
   const polarity = evidence.polarity;
   const declared = polarity === 'higher_better' ? 'higher' : polarity === 'lower_better' ? 'lower' : null;
   if (declared && declared !== def.direction) return none('polarity_mismatch');
