@@ -161,6 +161,21 @@ jobs:
       # (inherited) or when two PRs each regenerated the same block and the
       # merge describes neither tree (skew). Both of those went red on every
       # open PR whenever main moved; Docs Regen now regenerates after merge.
+      # A branch that commits a generated file main owns makes every other open branch conflict after it merges.
+      - name: Generated files are left to main
+        id: generated_left_to_main
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          # Only the Docs Regen branch of this repository commits them.
+          if [ "$EVENT_NAME" != "pull_request" ] || { [ "$HEAD_REF" = "docs/auto-regen" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; }; then
+            exit 0
+          fi
+          node scripts/generated/main-owned.mjs check --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+
       - name: Generated inventory is current
         id: inventory
         continue-on-error: true
@@ -541,12 +556,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read  # dorny/paths-filter lists the PR's files via the API
-    env:
-      # Read by scripts/github/pr-drift-gate.mjs: on a pull_request, a failing
-      # drift check is re-run on the base (main) and the PR head to tell
-      # "introduced by this PR" from "inherited from main". Empty elsewhere.
-      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -581,9 +590,12 @@ jobs:
         if: steps.knowledge_gate.outputs.run == 'true'
         uses: ./.github/actions/setup-node-npm
 
-      - name: World Model graph is current
+      # A branch never commits docs/generated/WORLD_MODEL.* (scripts/generated/main-owned.mjs), so there is no
+      # committed copy to compare on a PR. Building it proves the generator still works on these sources; Docs
+      # Regen keeps main's copy current.
+      - name: World Model graph builds
         if: steps.knowledge_gate.outputs.run == 'true'
-        run: node scripts/github/pr-drift-gate.mjs --allow-merge-skew -- npm run knowledge:world-model:check
+        run: npm run knowledge:world-model
 
   # TypeScript and Lint are two PARALLEL jobs again (2026-10-07, plan 5.6).
   # They were folded into one on 2026-09-23 to save a runner slot and an
