@@ -330,8 +330,8 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs, .ch-h-dash')).toBeNull();
   });
 
-  it('CH-2802 each day opens the calendar on that day, and its link says the date and how many events it has', () => {
-    wrap(<WeekTile days={PREVIEW_HOME.week.days} note={null} fail={false} />);
+  it('CH-2802 on the desk each day opens the calendar on that day, and its link says the date and how many events it has', () => {
+    wrap(<WeekTile desk days={PREVIEW_HOME.week.days} note={null} fail={false} />);
     const days = [...document.querySelectorAll('.ch-h-wk > li')];
     expect(days).toHaveLength(7);
     // The letters are the only visible day names; the words are for a screen reader.
@@ -344,6 +344,15 @@ describe('Home · loading, motion, haptics, accessibility', () => {
       expect(said(days[i]!)).toContain(n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`);
       expect(said(days[i]!).includes('a competition or trip')).toBe(d.hasCompetition || !!d.trip);
     }
+  });
+
+  it('CH-2802 on the phone the days are too narrow to press, so the card is the one link and each day still says its words', () => {
+    wrap(<WeekTile days={PREVIEW_HOME.week.days} note={null} fail={false} />);
+    const card = document.querySelector('[data-tile="week"]')!;
+    expect([...card.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/calendar']);
+    const words = [...card.querySelectorAll('.ch-h-wk > li .ch-sr-only')].map((w) => w.textContent);
+    expect(words).toHaveLength(7);
+    expect(words.find((w) => w!.includes('today'))).toMatch(/^Wednesday, [A-Z][a-z]{2} \d{1,2}, today: 4 events/);
   });
 
   it('CH-2803 the leaderboard and scorecard are tables: every cell sits in a row with headers', () => {
@@ -978,7 +987,7 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('ready');
     expect(week.querySelectorAll('.ch-h-wk__dot.is-ring')).toHaveLength(3);
-    expect(within(week).getAllByRole('link', { name: /a competition or trip/ })).toHaveLength(3);
+    expect(within(week).getAllByText(/a competition or trip/)).toHaveLength(3);
   });
 });
 

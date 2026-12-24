@@ -15,6 +15,7 @@ import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
 import { anyObjectionableLanguage } from '@/lib/moderation/word-filter';
 import { tourTable, type TourPlayerRoundRow } from '@/lib/golf/tournaments-tables';
+import { lineupAudience, publishedSeats, type LineupPublished, type LineupSeat } from '@/lib/golf/lineup-audience';
 import { fanOutTournamentLineup } from '@/lib/golf/tournament-fanout';
 import type { ActionResult } from './golf-action-shared';
 
@@ -25,8 +26,9 @@ import type { ActionResult } from './golf-action-shared';
  *   - is coach only (the player's writes, a reflection or a link of their own round, are held file 4's);
  *   - returns `{ success: false, error, code }` on a refusal, where `code` is a `TourRefusalCode`
  *     (`src/lib/golf/tournament-refusals.ts`: stale, round_order, round_started, not_set_up, …) and `error` its copy;
- *   - tells a player only on publish: an immediate publish (or re-publish) of the lineup notifies the travelling squad
- *     (bell and push, `tournament-fanout.ts`); nothing else sends anything.
+ *   - tells a player only on publish: an immediate publish of the lineup notifies every active player on the event's own team,
+ *     and publishing again notifies only the players whose place changed (bell and push, `lineup-audience.ts`,
+ *     `tournament-fanout.ts`); nothing else sends anything.
  */
 
 const ROUTE = '/golf/dashboard/tournaments';
@@ -252,47 +254,86 @@ async function markTournamentImpl(id: string, state: 'official' | 'reopened', re
   return asCoach((c) => rpc(c, 'markTournament', 'golf_tournament_mark', { p_id: id, p_state: state, p_reason: reason }, () => null));
 }
 
+/** Who the publish told, so the page and CoachHelm's receipt say what is true: nobody when no place changed. */
+export type LineupTold = 'team' | 'changed' | 'unchanged' | 'later';
 /** `version`: the event's version just before and just after the publish, null when it couldn't be read. */
-export type TourPublished = { publishedAt: string; version: { was: number; now: number } | null };
+export type TourPublished = { publishedAt: string; told: LineupTold; version: { was: number; now: number } | null };
+/** Read before the publish: with any of it missing the lineup is not published, so pressing again still tells everyone it should. */
+interface LineupReaders {
+  /** Each active player's sign-in id (null with no account). A test player is left out, as on the roster CoachHelm's card counts. */
+  accounts: Map<string, string | null>;
+  /** The lineup about to be published. */
+  seats: LineupSeat[];
+}
 
 async function publishTournamentLineupImpl(id: string, at: string | null = null): Promise<ActionResult<TourPublished>> {
   if (!uuid.safeParse(id).success || (at != null && !instant.safeParse(at).success)) return refuse('invalid');
   return asCoach(async (c) => {
-    const before = await tourTable(c.supabase, 'golf_tournaments').select('name, lineup_published_at, version').eq('id', id).maybeSingle();
+    const before = await tourTable(c.supabase, 'golf_tournaments').select('team_id, name, lineup_published_at, lineup_published_entries, version').eq('id', id).maybeSingle();
     if (before.error) return refused('publishTournamentLineup', before.error);
     if (!before.data) return refuse('not_found');
-    const prior = before.data as { name: string; lineup_published_at: string | null; version?: number };
-    const res = await rpc(c, 'publishTournamentLineup', 'golf_tournament_publish', { p_id: id, p_at: at }, (d): TourPublished => ({ publishedAt: String(d), version: null }));
-    if (res.success && prior.version != null) {
-      // Publishing raises the version too: the open lineup takes it, or its next save would read as someone else's change.
-      const after = await tourTable(c.supabase, 'golf_tournaments').select('version').eq('id', id).maybeSingle();
-      const now = (after.data as { version?: number } | null)?.version;
-      if (!after.error && now != null) res.data.version = { was: prior.version, now };
-    }
+    const prior = before.data as { team_id: string; name: string; version?: number } & LineupPublished;
     // A scheduled reveal (a time later than now) tells nobody now: the players can't see it yet.
-    if (res.success && (at == null || Date.parse(at) <= Date.now())) {
-      const userIds = await squadUserIds(c, id);
-      if (userIds) after(() => fanOutTournamentLineup(id, userIds, prior.name, prior.lineup_published_at == null));
-    }
-    return res;
+    const readers = at == null || Date.parse(at) <= Date.now() ? await lineupReaders(c, id, prior.team_id) : null;
+    if (readers && !readers.success) return readers;
+    // The RPC refuses `not_coach` unless this person coaches the event's own team, so nobody is told before that check passes.
+    const res = await rpc(c, 'publishTournamentLineup', 'golf_tournament_publish', { p_id: id, p_at: at }, (d) => ({ publishedAt: String(d) }));
+    if (!res.success) return res;
+    const version = await versionLeft(c, id, prior.version);
+    const told = readers?.data ? await tellLineup(c, id, prior, readers.data) : 'later';
+    return { success: true, data: { ...res.data, told, version } };
   });
 }
 
-/** The travelling squad's sign-in ids (every entry: lineup, alternate, individual). A failed read is logged and tells nobody. */
-async function squadUserIds(c: Coach, id: string): Promise<string[] | null> {
-  const entries = await tourTable(c.supabase, 'golf_tournament_entries').select('player_id').eq('tournament_id', id);
-  if (entries.error) {
-    await logServerError(`[tournaments] publish notice: entries read failed: ${describeError(entries.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
-    return null;
+/** Publishing raises the version too: the open lineup takes it, or its next save would read as someone else's change. */
+async function versionLeft(c: Coach, id: string, was: number | undefined): Promise<TourPublished['version']> {
+  if (was == null) return null;
+  const after = await tourTable(c.supabase, 'golf_tournaments').select('version').eq('id', id).maybeSingle();
+  const now = (after.data as { version?: number } | null)?.version;
+  return after.error || now == null ? null : { was, now };
+}
+
+/**
+ * The event's own team, never the team the coach has open: a page left open can belong to their other one. Everyone active
+ * on it, on the lineup or left off it: a player left off otherwise hears nothing and has to guess (TRN-C38).
+ */
+async function lineupReaders(c: Coach, id: string, teamId: string): Promise<ActionResult<LineupReaders>> {
+  const [members, entries] = await Promise.all([
+    c.supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'active'),
+    tourTable(c.supabase, 'golf_tournament_entries').select('player_id, role, slot').eq('tournament_id', id),
+  ]);
+  const unread = members.error ?? entries.error;
+  if (unread) return rosterUnread(unread);
+  const playerIds = (members.data ?? []).map((m) => m.player_id).filter((p): p is string => !!p);
+  const accounts = new Map<string, string | null>();
+  if (playerIds.length) {
+    const players = await c.supabase.from('golf_players').select('id, user_id, is_test').in('id', playerIds);
+    if (players.error) return rosterUnread(players.error);
+    for (const p of players.data ?? []) if (p.is_test !== true) accounts.set(p.id, p.user_id);
   }
-  const playerIds = ((entries.data as Array<{ player_id: string }> | null) ?? []).map((e) => e.player_id);
-  if (!playerIds.length) return [];
-  const players = await c.supabase.from('golf_players').select('user_id').in('id', playerIds);
-  if (players.error) {
-    await logServerError(`[tournaments] publish notice: players read failed: ${describeError(players.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
-    return null;
-  }
-  return (players.data ?? []).map((p) => p.user_id).filter((u): u is string => !!u);
+  return { success: true, data: { accounts, seats: (entries.data ?? []) as LineupSeat[] } };
+}
+
+/** Nothing was published, in words that say why ("It didn’t save" would be about the lineup, which did). */
+async function rosterUnread(error: Parameters<typeof refused>[1]): Promise<ActionResult<LineupReaders>> {
+  const res = await refused<LineupReaders>('publishTournamentLineup', error);
+  return res.success ? res : { ...res, error: 'The roster couldn’t be read. Try again.' };
+}
+
+async function tellLineup(c: Coach, id: string, prior: { name: string } & LineupPublished, readers: LineupReaders): Promise<LineupTold> {
+  const { first, changed } = lineupAudience(prior, await publishedNow(c, id, prior, readers.seats));
+  if (changed?.length === 0) return 'unchanged';
+  const userIds = [...readers.accounts].filter(([player]) => !changed || changed.includes(player)).map(([, user]) => user).filter((u): u is string => !!u);
+  after(() => fanOutTournamentLineup(id, [...new Set(userIds)], prior.name, first));
+  return changed ? 'changed' : 'team';
+}
+
+/** The lineup the publish itself stored, so an edit saved in between counts as it was published. If that can't be read, the one read just before. */
+async function publishedNow(c: Coach, id: string, prior: LineupPublished, seats: LineupSeat[]): Promise<LineupSeat[]> {
+  if (!lineupAudience(prior, seats).changed) return seats;
+  const now = await tourTable(c.supabase, 'golf_tournaments').select('lineup_published_entries').eq('id', id).maybeSingle();
+  if (now.error) await logServerError(`[tournaments] publish notice: published lineup read failed: ${describeError(now.error)}`, { action: 'publishTournamentLineup', featureArea: 'calendar_events' }, 'warning');
+  return publishedSeats((now.data as LineupPublished | null)?.lineup_published_entries) ?? seats;
 }
 
 // ── Plain writes the 100100 policies allow a coach ──────────────────────────────────────────────────────────────

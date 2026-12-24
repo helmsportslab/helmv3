@@ -12,10 +12,12 @@
  * the tagged subset is self-selected, and the one-tap capture prompt for
  * the missing tags is Slice 8a's (#2233), not this row's.
  *
- * WHAT: low misses of side-tagged misses against an even split (exact
- * one-sided binomial via its normal z ≥ 1.645, `02` §7 #6: binomial vs 50%
- * for high/low), with the split by break direction beside it and, when the
- * team pool clears its floors, the teammates' pooled low share as context.
+ * WHAT: low misses of side-tagged misses against the teammates' pooled low
+ * share (one-sided two-proportion z ≥ 1.645), with the split by break
+ * direction beside it. Most putts miss low for most players, so more low than
+ * high is not a weakness by itself (CH-C32). The misses must also be clearly
+ * more low than high (one-sided binomial against 50%, `02` §7 #6), and
+ * without enough teammates there is no read.
  *
  * Unsized (`impact_kind: 'unsized'`): the tags count which side a putt
  * missed on, not what it cost, so the row carries no strokes and the support
@@ -48,6 +50,7 @@ import {
 } from './angle-data';
 import { AngleGenerator } from './angle-generator';
 import { inBothVoices } from '@/lib/coachhelm/v3/engine/coach-voice';
+import { lowerShareZ } from './lag-leave';
 import { TEAM_POOL_MIN_ATTEMPTS, extractPutts, poolTeammates, recordOf, type BreakingMiss, type TeamShotData } from './counted-shots';
 
 /** `01` row 5 / `04` §2: side-tagged share of misses before the tags can speak. */
@@ -70,6 +73,7 @@ export interface UnderReadingResult {
   by_break: { left_to_right: SideCounts; right_to_left: SideCounts };
   /** Side-tagged share of breaking-putt misses, 0–1. */
   coverage: number;
+  /** The player's low share against the teammates'. */
   z: number | null;
   team: (SideCounts & { players: number }) | null;
   examples: ReceiptExample[];
@@ -91,7 +95,7 @@ export function computeUnderReading(data: AngleData, team: TeamShotData | null):
   if (misses.length === 0) return null;
   const all = sideCounts(misses);
   const coverage = all.tagged / all.misses;
-  const z = all.tagged > 0 ? (all.low / all.tagged - 0.5) / Math.sqrt(0.25 / all.tagged) : null;
+  const zEven = all.tagged > 0 ? (all.low / all.tagged - 0.5) / Math.sqrt(0.25 / all.tagged) : null;
   const dataGap = coverage < TAG_COVERAGE_MIN || all.tagged < UNDER_READ_MIN_TAGGED;
 
   const per = poolTeammates(team, data.playerId).map((t) =>
@@ -100,9 +104,16 @@ export function computeUnderReading(data: AngleData, team: TeamShotData | null):
   const withTags = per.filter((xs) => xs.some((x) => x.side !== null));
   const pooled = sideCounts(withTags.flat());
   const teamLine = withTags.length >= PEER_MIN_PLAYERS && pooled.tagged >= TEAM_POOL_MIN_ATTEMPTS ? { ...pooled, players: withTags.length } : null;
+  // Positive when the teammates' share is the lower one.
+  const z = teamLine ? lowerShareZ(teamLine.low, teamLine.tagged, all.low, all.tagged) : null;
 
   const qualifies =
-    !dataGap && data.rounds.length >= ANGLE_FAMILIES.under_reading.round_floor && z !== null && z >= ANGLE_MIN_Z;
+    !dataGap &&
+    data.rounds.length >= ANGLE_FAMILIES.under_reading.round_floor &&
+    zEven !== null &&
+    zEven >= ANGLE_MIN_Z &&
+    z !== null &&
+    z >= ANGLE_MIN_Z;
 
   return {
     window: windowOf(data.rounds),
@@ -137,17 +148,19 @@ export interface UnderReadingAggregate extends GeneratorAggregate {
 }
 
 export function toUnderReadingAggregate(r: UnderReadingResult | null): UnderReadingAggregate | null {
-  if (!r || !r.qualifies) return null;
+  if (!r || !r.qualifies || !r.team) return null;
   return { result: r, sampleN: r.all.tagged, playerValue: r.all.low_pct ?? 0, windowRoundIds: r.round_ids };
 }
 
-export function underReadingGapInput(r: UnderReadingResult): AngleGapInput {
-  return { kind: 'proportion', k: r.all.low, n: r.all.tagged, benchmark: 0.5, polarity: 'lower_better' };
+export function underReadingGapInput(r: UnderReadingResult): AngleGapInput | null {
+  if (!r.team || r.team.low === 0 || r.team.high === 0) return null;
+  return { kind: 'proportion', k: r.all.low, n: r.all.tagged, benchmark: Math.round((r.team.low / r.team.tagged) * 10000) / 10000, polarity: 'lower_better' };
 }
 
 export const UNDER_READING_DEFINITION =
   'Low share = misses tagged low (any tag containing "low") ÷ misses tagged low or high, on putts recorded as breaking left-to-right or right-to-left. ' +
-  'Read only when 60%+ of those misses (and 20+) carry a low/high tag; tested against an even split (50%).';
+  'Read only when 60%+ of those misses (and 20+) carry a low/high tag; compared with the pooled misses of teammates, ' +
+  `${PEER_MIN_PLAYERS}+ teammates and ${TEAM_POOL_MIN_ATTEMPTS}+ tagged misses.`;
 
 function breakText(label: string, c: SideCounts): string {
   return c.tagged ? `${label} ${c.low} of ${c.tagged} low (${c.low_pct}%)` : `${label} no side-tagged misses`;
@@ -156,29 +169,29 @@ function breakText(label: string, c: SideCounts): string {
 export function composeUnderReading(agg: UnderReadingAggregate): ComposedContent & { category: InsightCategory } {
   const r = agg.result;
   const a = r.all;
-  const primary: ComparisonLine = { source: 'self_other', label: 'An even split of low and high misses', value: 50, n: null };
-  const lines: ComparisonLine[] = r.team
-    ? [{ source: 'team_pool', label: `Teammates' pooled low share (${r.team.tagged} tagged misses from ${r.team.players} players)`, value: r.team.low_pct ?? 0, n: r.team.tagged }]
-    : [];
+  const team = r.team as NonNullable<UnderReadingResult['team']>;
+  const teamPct = team.low_pct ?? 0;
+  const teamLabel = `Teammates' pooled low share (${team.tagged} tagged misses from ${team.players} players)`;
+  const primary: ComparisonLine = { source: 'team_pool', label: teamLabel, value: teamPct, n: team.tagged };
   const covPct = round1(100 * r.coverage);
   const receipts: AngleReceipts = {
     window: r.window,
     definition: UNDER_READING_DEFINITION,
-    samples: { rounds: r.rounds, breaking_putt_misses: a.misses, side_tagged_misses: a.tagged, low: a.low, high: a.high },
+    samples: { rounds: r.rounds, breaking_putt_misses: a.misses, side_tagged_misses: a.tagged, low: a.low, high: a.high, team_side_tagged_misses: team.tagged, teammates: team.players },
     exclusions: { misses_without_a_low_or_high_tag: a.misses - a.tagged },
     examples: r.examples,
   };
   const evidence: AngleEvidence = {
-    ...angleReadFields('under_reading', r.round_ids, primary, lines),
+    ...angleReadFields('under_reading', r.round_ids, primary, []),
     metric: ANGLE_FAMILIES.under_reading.metric,
     metric_label: 'Breaking-putt misses on the low side',
     unit: 'percent',
     polarity: 'lower_better',
     your_value: a.low_pct ?? 0,
     your_value_display: `${a.low} of ${a.tagged} low (${a.low_pct}%)`,
-    comparison_value: 50,
-    comparison_label: 'An even split of low and high misses',
-    comparison_source: 'your_baseline',
+    comparison_value: teamPct,
+    comparison_label: teamLabel,
+    comparison_source: 'team_avg',
     sample_n: a.tagged,
     window_days: r.window.window_days,
     window_start: r.window.window_start,
@@ -201,7 +214,7 @@ export function composeUnderReading(agg: UnderReadingAggregate): ComposedContent
       rounds: r.rounds,
     },
     diagnosis: {
-      symptom: `${a.low} of ${a.tagged} side-tagged breaking-putt misses finished low (${a.low_pct}%)`,
+      symptom: `${a.low} of ${a.tagged} side-tagged breaking-putt misses finished low (${a.low_pct}%; teammates ${teamPct}%)`,
       root_cause: 'A low miss comes from playing too little break or hitting it too softly; the tags do not say which.',
       causality_level: 'inferred_hypothesis',
       drivers: [
@@ -216,9 +229,8 @@ export function composeUnderReading(agg: UnderReadingAggregate): ComposedContent
     ...inBothVoices((v) => ({
       title: 'Breaking putts are missing on the low side',
       content:
-        `Of the ${a.tagged} misses on breaking putts ${v.player} tagged with a side (${covPct}% of ${a.misses} misses), ${a.low} finished low (${a.low_pct}%) and ${a.high} high. ` +
+        `Of the ${a.tagged} misses on breaking putts ${v.player} tagged with a side (${covPct}% of ${a.misses} misses), ${a.low} finished low (${a.low_pct}%) and ${a.high} high; ${v.your} teammates' were ${teamPct}% low. ` +
         `${breakText('Left-to-right:', r.by_break.left_to_right)}; ${breakText('right-to-left:', r.by_break.right_to_left)}.` +
-        (r.team ? ` ${v.Your} teammates' tagged misses were ${r.team.low_pct}% low.` : '') +
         ' A low miss comes from too little break or too soft a pace; the tags do not say which.',
     })),
     priority: 'low',

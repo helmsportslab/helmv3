@@ -39,9 +39,10 @@ function buildClient(label: string, sink: string[], seed: Record<string, unknown
       else sink.push(`${label}:select:${table}`);
       return chain;
     });
-    for (const m of ['update', 'upsert', 'delete', 'eq', 'in', 'order', 'limit']) {
+    for (const m of ['update', 'delete', 'eq', 'in', 'order', 'limit']) {
       chain[m] = vi.fn(() => chain);
     }
+    chain.upsert = vi.fn((row: unknown) => { sink.push(`${label}:upsert:${table}:${JSON.stringify(row)}`); return chain; });
     chain.single = vi.fn(async () => result());
     chain.maybeSingle = vi.fn(async () => result());
     chain.then = vi.fn((ok: (v: unknown) => void) => { void Promise.resolve(result()).then(ok); });
@@ -123,6 +124,17 @@ describe('addSecondTeam — team creation must not use RETURNING', () => {
     const idx = calls.indexOf('user:insert:golf_teams');
     const readback = calls.findIndex((c) => c === 'admin:select:golf_teams');
     expect(readback).toBeGreaterThan(idx);
+  });
+
+  it.each([
+    ['keeps the clock the program’s other team keeps', { timezone: 'America/Denver' }, ['admin:upsert:golf_team_settings:{"team_id":"team-womens","timezone":"America/Denver"}']],
+    ['fills nothing in when the other team has picked none', null, []],
+  ])('%s', async (_what, settings, upserts) => {
+    serverSeed.golf_team_coach_staff = [{ id: 'staff-primary', team_id: 'team-mens', is_primary: true }];
+    serverSeed.golf_teams = [{ id: 'team-mens', gender: 'mens' }];
+    serverSeed.golf_team_settings = settings;
+    expect((await addSecondTeam("Shenandoah University Women's Golf", 'womens')).success).toBe(true);
+    expect(calls.filter((c) => c.includes(':upsert:'))).toEqual(upserts);
   });
 
   it('still grants the head-coach staff row on the new team', async () => {

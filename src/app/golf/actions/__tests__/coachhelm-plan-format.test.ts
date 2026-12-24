@@ -76,7 +76,7 @@ describe('setPlanFormat', () => {
 
     const res = await setPlanFormat(INPUT);
 
-    expect(res).toEqual({ success: false, error: 'Comes with the Practice tab.' });
+    expect(res).toEqual({ success: false, error: 'Practice plans can’t be saved right now.' });
     expect(state.upserts).toEqual([]);
     // Unavailable, not broken: nothing to page anyone about.
     expect(state.logServerError).not.toHaveBeenCalled();

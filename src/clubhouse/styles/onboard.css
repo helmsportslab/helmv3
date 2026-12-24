@@ -1424,6 +1424,29 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+/* The store link is a row like the others, so its words keep the rows' ink and take no underline. */
+.ch-ox .ch-ox-list a.ch-ox-nextstep {
+  color: var(--ch-text-tertiary);
+  text-decoration: none;
+}
+/* The app's code beside its words. It is ink on white paper in light and dark, with the quiet edge a camera needs. */
+.ch-ox-getapp {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ch-space-3);
+  padding: var(--ch-space-3);
+}
+.ch-ox-getapp__code {
+  box-sizing: border-box;
+  width: 112px;
+  height: 112px;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-print-paper);
+  fill: var(--ch-print-ink);
+  forced-color-adjust: none;
+}
 .ch-ox-sum {
   margin-top: 24px;
   max-width: 440px;
@@ -2173,6 +2196,28 @@
 @media (prefers-reduced-motion: reduce) {
   .ch-ox-code[data-focus] .ch-ox-slot[data-cur]::after {
     animation: none;
+  }
+  /* What arrives only fades, over the app's 180ms (base.css's opt-in): the step, its pane, a line, a card. The opt-in is
+     inherited, so what is inside each goes back to the floor first: a key's press or a shake never gets the longer time. */
+  .ch-ox-stage > *,
+  .ch-ox-side > *,
+  .ch-ox-q > *,
+  .ch-ox-team > *,
+  .ch-ox-seal > * {
+    --ch-rm-animation: initial;
+  }
+  .ch-ox-stage,
+  .ch-ox-q,
+  .ch-ox-q[data-dir='back'],
+  .ch-ox-hello > span,
+  .ch-ox-side__cap span,
+  .ch-ox-error,
+  .ch-ox-seal,
+  .ch-ox-team,
+  .ch-ox-drop__in img,
+  .ch-ox[data-moved].ch-ox--full .ch-ox-side:not([data-issued]) {
+    --ch-rm-animation: var(--ch-dur-quick);
+    animation-name: chOxFade;
   }
 }
 

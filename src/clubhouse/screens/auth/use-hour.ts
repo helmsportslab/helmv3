@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 import { lightPlace } from '../../lib/light';
 import { sunAt } from '../../lib/sun';
+import { useChClockText } from '../../lib/use-clock';
 import { formatLastHere, formatWelcomeDate } from '../../data/welcome-shape';
 import { hourOfMinutes, noonAltitude, solarSkyHour } from './scene-sky';
 
@@ -84,7 +85,9 @@ export function useLocalDateLabel(): string | null {
 /** When the person was last here, worded against their own clock ("Sunday at 9:12 pm"), or null (no record, the server, hydration). */
 export function useLastHereLabel(lastSeenAt: string | null): string | null {
   const now = useNowSnapshot();
-  return useSyncExternalStore(subscribe, () => (lastSeenAt ? formatLastHere(lastSeenAt, now()) : null), () => null);
+  const clockText = useChClockText();
+  const label = useSyncExternalStore(subscribe, () => (lastSeenAt ? formatLastHere(lastSeenAt, now()) : null), () => null);
+  return label && clockText(label);
 }
 
 /**

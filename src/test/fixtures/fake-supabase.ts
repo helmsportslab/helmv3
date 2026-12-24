@@ -248,8 +248,12 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
     private readonly idFactory?: () => string,
   ) {}
 
+  // A jsonb column is compared by its contents: PostgREST casts the text sent to jsonb.
   eq(col: string, value: unknown): this {
-    this.filters.push((row) => row[col] === value);
+    this.filters.push((row) => {
+      const held = row[col];
+      return held !== null && typeof held === 'object' && typeof value === 'string' ? JSON.stringify(held) === value : held === value;
+    });
     return this;
   }
   in(col: string, values: unknown[]): this {
