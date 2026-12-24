@@ -1909,6 +1909,11 @@
         "category": "services"
       },
       {
+        "id": "services:src/app/admin/actions/__tests__/content-reports-suspend.test.ts",
+        "pattern": "src/app/admin/actions/__tests__/content-reports-suspend.test.ts",
+        "category": "services"
+      },
+      {
         "id": "services:src/app/admin/actions/content-reports.ts",
         "pattern": "src/app/admin/actions/content-reports.ts",
         "category": "services"
@@ -30044,6 +30049,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/app/golf/(dashboard)/dashboard/messages/**"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/app/admin/actions/__tests__/content-reports-suspend.test.ts",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/admin/actions/__tests__/content-reports-suspend.test.ts"
         }
       ]
     },
