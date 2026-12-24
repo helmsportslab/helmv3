@@ -17,6 +17,14 @@ const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
+// The service-role client reads only the player's own membership statuses: the filters it was given are kept to prove it.
+const adminReads = vi.hoisted(() => ({ filters: [] as Array<[string, unknown[]]>, answer: { data: [] as unknown, error: null as unknown } }));
+vi.mock('@/lib/supabase/admin', async () => {
+  const { fakeServer } = await import('./supabase-fake');
+  const { createClient } = fakeServer({ current: { golf_team_members: (f) => ((adminReads.filters = f), adminReads.answer) } });
+  const client = await createClient();
+  return { createAdminClient: () => client };
+});
 const teamActions = vi.hoisted(() => ({ requests: vi.fn(), accept: vi.fn(), reject: vi.fn() }));
 vi.mock('@/app/golf/actions/teams', () => ({ getTeamJoinRequests: teamActions.requests, acceptJoinRequest: teamActions.accept, rejectJoinRequest: teamActions.reject }));
 vi.mock('@/app/golf/actions/roster', () => ({ removePlayerFromTeam: vi.fn() }));
@@ -143,10 +151,10 @@ describe('Player roster · what the loader reads (30805)', () => {
     const json = JSON.stringify(data);
     for (const leaked of ['theo@school.edu', 'ava@school.edu', '555-0100', 'JOINME', 'private']) expect(json).not.toContain(leaked);
     expect(data.players).toEqual([
-      { id: 'p1', name: 'Theo Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
-      { id: 'p2', name: 'Ava Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
+      { id: 'p1', name: 'Theo Marchetti', lastName: 'Marchetti', classYear: expect.any(String), gradYear: 2027, handicap: -0.8, isYou: true },
+      { id: 'p2', name: 'Ava Lindqvist', lastName: 'Lindqvist', classYear: expect.any(String), gradYear: 2028, handicap: 2.4, isYou: false },
     ]);
-    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'name']);
+    expect(Object.keys(data.players[0]!).sort()).toEqual(['classYear', 'gradYear', 'handicap', 'id', 'isYou', 'lastName', 'name']);
     expect(data.teamName).toBe('Varsity');
     // From 1 August in the team's zone, never the row's 'Fall 2026' (F-0002).
     expect(data.season).toMatch(/^\d{4}–\d{2}$/);
@@ -205,16 +213,35 @@ describe('Player roster · who gets it (30804)', () => {
     expect(await ClubhouseRosterRoute()).toBeNull();
   });
 
-  it('CH-3308 a player with no team gets the page that says so, in their words', () => {
-    render(
-      <div className="ch-root" data-ui="clubhouse">
-        <RosterNoTeam viewer="player" />
-      </div>,
-    );
-    expect(code('CH-3308')!.textContent).toMatch(/You aren’t on a team yet/);
-    expect(code('CH-3308')!.textContent).toMatch(/Your teammates appear here once your coach approves your request to join\./);
+  // roster-10: four made-up players, one per reason, each told their own.
+  it.each([
+    ['waiting', [], [{ status: 'pending' }], 'You aren’t on a team yet', 'Your request to join is waiting for the coach. Your teammates appear here once it’s approved.', true],
+    ['inactive', [{ status: 'inactive' }], [{ status: 'approved' }], 'You aren’t on a team right now', 'Your coach has marked you inactive. Ask your coach to make you active to see your teammates again.', false],
+    ['removed', [], [{ status: 'approved' }], 'You aren’t on a team right now', 'You’re no longer on your last team’s roster. To join a team, enter its code in Golf profile.', true],
+    ['never', [], [], 'You aren’t on a team yet', 'Ask your coach for the team code, then enter it in Golf profile. Your teammates appear here once you’re on the team.', true],
+  ])('CH-3308 a player with no team is told why: %s', async (_why, members, requests, title, body, button) => {
+    tables.current = { golf_team_join_requests: { data: requests } };
+    adminReads.answer = { data: members, error: null };
+    vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: null, player: { id: 'p1' } } as never);
+    vi.mocked(resolveClubhouseTeam).mockResolvedValue(null);
+    render(<div className="ch-root" data-ui="clubhouse">{await ClubhouseRosterRoute()}</div>);
+    expect(code('CH-3308')!.textContent).toContain(title);
+    expect(code('CH-3308')!.textContent).toContain(body);
+    // Only this player's own statuses are read with the service-role client.
+    expect(adminReads.filters).toEqual([['select', ['status']], ['eq', ['player_id', 'p1']]]);
     // A player joins a team from Golf profile (CH-8302).
-    expect(screen.getByRole('link', { name: 'Open team settings' }).getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
+    const link = screen.queryByRole('link', { name: 'Open team settings' });
+    expect(link?.getAttribute('href') ?? null).toBe(button ? '/golf/dashboard/settings?section=golf' : null);
+  });
+
+  it('CH-3308 a reason that does not load is logged, and the page says only what it knows', async () => {
+    tables.current = { golf_team_join_requests: { data: [] } };
+    adminReads.answer = { data: null, error: { message: 'boom' } };
+    vi.mocked(getGolfSessionProfile).mockResolvedValue({ coach: null, player: { id: 'p1' } } as never);
+    vi.mocked(resolveClubhouseTeam).mockResolvedValue(null);
+    render(<div className="ch-root" data-ui="clubhouse">{await ClubhouseRosterRoute()}</div>);
+    expect(code('CH-3308')!.textContent).toContain('Your teammates appear here while you’re on a team.');
+    expect(logServer).toHaveBeenCalledWith('roster', 'noTeamMemberships', expect.anything(), 'teams');
   });
 
   it('the Roster is rebuilt for players: a sidebar entry under Team and a row in the phone More sheet, not a tab', () => {

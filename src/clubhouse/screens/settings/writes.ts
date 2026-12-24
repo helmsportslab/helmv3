@@ -1,5 +1,6 @@
 'use client';
 
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { createClient } from '@/lib/supabase/client';
 import { updateNotificationPreferences } from '@/app/actions/notification-preferences';
 import { setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
@@ -10,6 +11,8 @@ import {
   createStaffInvite,
   createTeamJoinRequest,
   declinePendingAssistantCoach,
+  haveILeftGolfTeam,
+  leaveGolfTeam,
   listPendingAssistantCoaches,
   listTeamCoachingStaff,
   regenerateJoinCode,
@@ -17,10 +20,11 @@ import {
 import { updateTeamCoachHelmSettings } from '@/app/golf/actions/insights-coachhelm';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
 import { tsToDb } from '@/lib/coachhelm/philosophy-map';
+import { WEEKLY_TEAM_EMAIL_OFF } from '@/lib/coachhelm/weekly-team-email';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
-import { parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
+import { HEAD_COACH_ONLY, parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
 
 /**
  * The live writes. Each keeps the table, columns and server action the
@@ -36,6 +40,16 @@ const res = <T = unknown,>(error: { message?: string } | null | undefined): ChRe
  */
 const changed = <T = unknown,>(error: { message?: string } | null | undefined, count: number | null, what: string): ChResult<T> =>
   error ? res<T>(error) : count === 0 ? { success: false, error: `Nothing was saved. ${what} was not found, or you are not allowed to change it.` } : { success: true };
+/** The team's name and school are the head coach's to change, so a save that changed no row says that. */
+const headCoachChange = (error: { message?: string } | null | undefined, count: number | null): ChResult =>
+  !error && count === 0 ? { success: false, error: HEAD_COACH_ONLY } : res(error);
+/** The columns that differ from what the page showed: null when none do, all of them when what it showed isn't known. So two people
+ * saving different fields both keep theirs (settings-44). */
+const onlyChanged = <R extends Record<string, unknown>>(next: R, was: R | undefined): Partial<R> | null => {
+  if (!was) return next;
+  const cols = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== was[k])) as Partial<R>;
+  return Object.keys(cols).length > 0 ? cols : null;
+};
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 
 /**
@@ -77,6 +91,17 @@ export function createLiveWrites(ctx: {
   refresh: () => void;
 }): ChSettingsWrites {
   const sb = createClient();
+  /**
+   * Whether the player's place is gone. The server answers: a player's own access hides a place a coach made inactive, so
+   * from here it would look gone. An answer that doesn't arrive is never taken for having left.
+   */
+  const offTheTeam = async (): Promise<boolean> => {
+    try {
+      return await haveILeftGolfTeam(ctx.teamId!);
+    } catch {
+      return false;
+    }
+  };
   return {
     refresh: ctx.refresh,
     staff: staffWrites(ctx),
@@ -104,11 +129,11 @@ export function createLiveWrites(ctx: {
     },
 
     async changeEmail(email) {
-      // The confirmation link comes back through the app's own callback (which finishes the sign-in and routes by role),
-      // not to Supabase's default site address.
+      // The link is checked by Supabase, then lands on our own page, which says what happened on any device. The sign-in
+      // callback can only finish in the browser that asked (settings-13).
       const { error } = await sb.auth.updateUser(
         { email: email.trim() },
-        typeof window !== 'undefined' ? { emailRedirectTo: `${window.location.origin}/auth/callback?next=/golf/dashboard` } : undefined,
+        typeof window !== 'undefined' ? { emailRedirectTo: `${window.location.origin}/golf/confirm-email` } : undefined,
       );
       if (error && (error as { code?: string }).code === 'email_exists') return { success: false, error: 'That email is already on another GolfHelm account.' };
       return res(error);
@@ -144,46 +169,54 @@ export function createLiveWrites(ctx: {
     setRoutingAll: (prefs) => setAllChannels(prefs),
     setRoutingQuiet: (on) => setQuietMode(on),
 
-    async saveScoring(s) {
-      const { error } = await sb.from('golf_team_settings').upsert(
-        { team_id: ctx.teamId!, scoring_format: s.scoringFormat, handicap_system: s.handicapSystem, default_tees: s.defaultTees, timezone: s.timezone, updated_at: new Date().toISOString() },
-        { onConflict: 'team_id' },
-      );
+    async saveScoring(s, was) {
+      const row = (x: typeof s) => ({ default_tees: x.defaultTees, timezone: x.timezone });
+      const cols = onlyChanged(row(s), was && row(was));
+      if (!cols) return { success: true };
+      const { error } = await sb.from('golf_team_settings').upsert({ team_id: ctx.teamId!, ...cols, updated_at: new Date().toISOString() }, { onConflict: 'team_id' });
       return res(error);
     },
 
-    async saveReminders(r) {
-      const { error } = await sb.from('golf_team_settings').upsert(
-        {
-          team_id: ctx.teamId!,
-          event_reminders_enabled: r.enabled,
-          event_reminder_early_hours: r.earlyHours,
-          event_reminder_late_minutes: r.lateMinutes,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'team_id' },
-      );
+    async comingEvents() {
+      const { data, count, error } = await sb
+        .from('golf_events')
+        .select('start_time', { count: 'exact' })
+        .eq('team_id', ctx.teamId!)
+        .is('cancelled_at', null)
+        .or('all_day.is.null,all_day.eq.false')
+        .gt('start_time', new Date().toISOString())
+        .order('start_time')
+        .limit(1);
+      return error || count === null ? { success: false, error: error?.message || 'The coming events did not load.' } : { success: true, data: { count, next: data?.[0]?.start_time ?? null } };
+    },
+
+    async saveReminders(r, was) {
+      const row = (x: typeof r) => ({ event_reminders_enabled: x.enabled, event_reminder_early_hours: x.earlyHours, event_reminder_late_minutes: x.lateMinutes });
+      const cols = onlyChanged(row(r), was && row(was));
+      if (!cols) return { success: true };
+      const { error } = await sb.from('golf_team_settings').upsert({ team_id: ctx.teamId!, ...cols, updated_at: new Date().toISOString() }, { onConflict: 'team_id' });
       return res(error);
     },
 
-    async saveTeam(t) {
+    async saveTeam(t, was) {
       const at = new Date().toISOString();
       if (t.org && !t.org.name.trim()) return { success: false, error: 'The school needs a name.' };
-      if (t.org) {
-        // Blank clears the field (the current page couldn't clear one once set).
-        const blank = (v: string) => (v.trim() === '' ? null : v.trim());
-        const { error, count } = await sb
-          .from('organizations')
-          .update(
-            { name: t.org.name.trim(), location_city: blank(t.org.city), location_state: blank(t.org.state), division: blank(t.org.division), conference: blank(t.org.conference), updated_at: at },
-            { count: 'exact' },
-          )
-          .eq('id', t.org.id);
-        const school = changed(error, count, 'The school');
+      // Blank clears the field (the current page couldn't clear one once set).
+      const blank = (v: string) => (v.trim() === '' ? null : v.trim());
+      const orgRow = (o: NonNullable<typeof t.org>) => ({ name: o.name.trim(), location_city: blank(o.city), location_state: blank(o.state), division: blank(o.division), conference: blank(o.conference) });
+      const teamRow = (x: typeof t) => ({ name: x.name.trim(), season: x.season.trim() || null });
+      const org = t.org && onlyChanged(orgRow(t.org), was?.org ? orgRow(was.org) : undefined);
+      const team = onlyChanged(teamRow(t), was && teamRow(was));
+      if (t.org && org) {
+        const { error, count } = await sb.from('organizations').update({ ...org, updated_at: at }, { count: 'exact' }).eq('id', t.org.id);
+        const school = headCoachChange(error, count);
         if (!school.success) return school;
       }
-      const { error, count } = await sb.from('golf_teams').update({ name: t.name.trim(), season: t.season.trim() || null, updated_at: at }, { count: 'exact' }).eq('id', t.id);
-      return changed(error, count, 'The team');
+      if (!team) return { success: true };
+      const { error, count } = await sb.from('golf_teams').update({ ...team, updated_at: at }, { count: 'exact' }).eq('id', t.id);
+      const name = headCoachChange(error, count);
+      // The school is its own save and already kept: say which half is left, never that nothing was saved (settings-43).
+      return name.success || !org ? name : { success: false, error: 'Your school details were saved, but the team name wasn’t. Try again.' };
     },
 
     regenerateCode: () => regenerateJoinCode(ctx.teamId!),
@@ -209,25 +242,22 @@ export function createLiveWrites(ctx: {
     },
 
     async leaveTeam() {
-      // RLS "Players can leave teams": player_id = the caller's own player.
-      const { error, count } = await sb
-        .from('golf_team_members')
-        .delete({ count: 'exact' })
-        .eq('player_id', ctx.playerId!)
-        .eq('team_id', ctx.teamId!);
-      if (error) return res(error);
-      return count === 0 ? { success: false, error: 'You are not on that team.' } : { success: true };
+      try {
+        const r = await leaveGolfTeam(ctx.teamId!);
+        return { success: r.success, error: r.error, openRoundId: r.data?.roundId ?? undefined };
+      } catch (lost) {
+        // The answer never arrived, which says nothing about whether they left. The team does.
+        if (await offTheTeam()) return { success: true };
+        throw lost;
+      }
     },
 
     requestJoin: (code, message) => createTeamJoinRequest(code.trim().toUpperCase(), ctx.playerId!, message.trim() || undefined),
     cancelRequest: (id) => cancelJoinRequest(id),
 
     async setCoachHelmCoach(patch) {
-      const cols: { enabled?: boolean; auto_insights?: boolean; weekly_summary?: boolean; trend_alerts?: boolean } = {};
+      const cols: { enabled?: boolean } = {};
       if (patch.enabled !== undefined) cols.enabled = patch.enabled;
-      if (patch.showInsights !== undefined) cols.auto_insights = patch.showInsights;
-      if (patch.showPredictions !== undefined) cols.weekly_summary = patch.showPredictions;
-      if (patch.showPatterns !== undefined) cols.trend_alerts = patch.showPatterns;
       const { data, error } = await sb.from('golf_coachhelm_settings').update(cols).eq('coach_id', ctx.coachId!).select('id');
       if (error) return res(error);
       if (data && data.length) return { success: true };
@@ -255,6 +285,7 @@ export function createLiveWrites(ctx: {
           priority_putting: PHILOSOPHY_DEFAULTS.priorityPutting,
           priority_course_management: PHILOSOPHY_DEFAULTS.priorityCourseManagement,
           priority_mental_game: PHILOSOPHY_DEFAULTS.priorityMentalGame,
+          ...WEEKLY_TEAM_EMAIL_OFF,
           ...cols,
         })
         .select('id')
@@ -264,10 +295,12 @@ export function createLiveWrites(ctx: {
       return { success: true, data: { id: data.id } };
     },
 
-    async deleteAccount() {
-      const r = await fetch('/api/account/delete', { method: 'DELETE' });
+    async deleteAccount(anyway = false) {
+      const r = await fetch(anyway ? '/api/account/delete?anyway=1' : '/api/account/delete', { method: 'DELETE' });
       // A body that is not JSON (a proxy's error page): the status goes into the error the toast shows.
-      const body = (await r.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      const body = (await r.json().catch(() => ({}))) as { success?: boolean; error?: string; soleCoachOf?: SoleCoachTeam[] };
+      // Nothing was removed yet: they are the only coach, and are asked about it (hooks.ts, useDeleteAccount).
+      if (r.status === 409 && body.soleCoachOf?.length) return { success: true, soleCoachOf: body.soleCoachOf };
       return r.ok && body.success ? { success: true } : { success: false, error: body.error || `Delete failed (${r.status})` };
     },
 

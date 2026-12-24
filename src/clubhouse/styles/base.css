@@ -354,6 +354,21 @@ html[data-ch-vt-hold] [data-ui='clubhouse'] main[aria-busy='true'][aria-label^='
   animation: none;
 }
 
+/* A heading that was given focus for VoiceOver (RouteFrame) is not a control: no ring. */
+[data-ui='clubhouse'] [data-ch-focus-heading]:focus {
+  outline: none;
+}
+
+/* Animations off: the busy ring stands still and the desktop message hover bar appears without moving (RD-011). */
+[data-motion='off'] .ch-spinner,
+[data-motion='off'] .ch-ptr__spin {
+  animation: none !important;
+}
+[data-motion='off'] .ch-msv-hoverbar {
+  transition: none !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-ui='clubhouse'] main[aria-busy='true'] {
     animation: none !important;
@@ -371,6 +386,10 @@ html[data-ch-vt-hold] [data-ui='clubhouse'] main[aria-busy='true'][aria-label^='
     /* A looping animation at 1ms would strobe: run it once and stop. The working indicator too: under Reduce Motion it
        stands still (MOTION-AND-VISUAL 3.9, 3.11), and the words beside it say what is working. */
     animation-iteration-count: 1 !important;
+  }
+  /* The page behind the section menu dims in a fade, not a cut: a dim is not motion (RD-011). */
+  .ch-root .ch-frame-route[data-smenu] {
+    transition-property: filter !important;
   }
   /* The large title's fade runs on the page's scroll, not on time (S4.3, S4.9: the person's own scroll drives it, so it
      stays under Reduce Motion); a 1ms duration would cut it to a jump. */

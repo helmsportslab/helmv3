@@ -154,8 +154,8 @@ function Moving({ as, keys, flip, motion, cut, arrives, rowRef, children, ...res
 
 const ROW = { li: m.li, div: m.div, article: m.article, section: m.section, button: m.button, tr: m.tr, fieldset: m.fieldset } as const;
 
-/** Rows around an arrival or a leaving row slide to their new places by transform (FLIP), on the base beat (260ms), iOS curve. */
-const MOVE = { duration: CH_DUR.base, ease: CH_EASE_IOS };
+/** Rows around an arrival or a leaving row slide to their new places by transform (FLIP), on the standard beat (RD-011). */
+const MOVE = { duration: CH_DUR.standard, ease: CH_EASE_IOS };
 /** A cut: the content swaps in one frame. */
 const AT_ONCE = { duration: 0 };
 const CUT = { opacity: 0, transition: AT_ONCE };

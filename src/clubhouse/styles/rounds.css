@@ -7483,7 +7483,7 @@ button.ch-hip__row:focus-visible,
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-rd[data-ch-code='CH-11413'][aria-busy='true'] > .ch-rd-h {
     min-height: 94px;
-    margin-bottom: 14px;
+    margin-bottom: calc(12px + 2px);
   }
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {

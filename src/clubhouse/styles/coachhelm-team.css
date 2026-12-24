@@ -540,7 +540,7 @@
   position:absolute;
   top:-4px;
   bottom:-4px;
-  left:84%;
+  left:calc(var(--ch-spot-zero, .84) * 100%);
   width:1.5px;
   background:var(--ch-chart-zero);
   border-radius: var(--ch-radius-full);}
@@ -590,10 +590,13 @@
 .ch-htb .axis {
   position:relative;
 }
-/* Tour sits under its line: 84% along the track (TEAM-27). */
+/* Tour sits under its line, wherever the card's ruler puts it (TEAM-27, CH-C44). */
+.ch-htb .axis.is-left {
+  justify-content:flex-end;
+}
 .ch-htb .axis span:last-child {
   position:absolute;
-  left:calc(16px + 48*var(--ch-type-k, 1) + (100% - 16px - 48*var(--ch-type-k, 1) - 16px - 52px) * .84);
+  left:calc(16px + 48*var(--ch-type-k, 1) + (100% - 16px - 48*var(--ch-type-k, 1) - 16px - 52px) * var(--ch-spot-zero, .84));
   transform:translateX(-50%);
 }
 .ch-htb .rds {
@@ -823,6 +826,12 @@
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
   color:var(--ch-green-600);
+}
+.ch-htb .shpn {
+  margin:0;
+  padding:0 16px 8px;
+  font: var(--ch-type-footnote);
+  color:var(--ch-ink-600);
 }
 .ch-htb .shape {
   display:grid;
@@ -1864,7 +1873,7 @@
 }
 /* The gutter every desk page shares, so the title and the cards line up with the bar's own keys. */
 .ch-htb-desk {
-  padding: 20px var(--ch-gutter) 40px;
+  padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom);
 }
 /* At most the wide measure on a desk (W40: the same box as Calendar, Recruiting and Stats), from the left edge every page shares (shell.css "One left edge"), so on a big screen the
    hole and its cards stop growing with the window (owner's preview, 11 Nov 2026: "this screen is uhh very large" at 1920). */
@@ -1899,13 +1908,13 @@
   transition: transform var(--ch-dur-reveal) var(--ch-ease-ios);
 }
 .ch-htb .br .bf.l {
-  right: 16%;
+  right: calc((1 - var(--ch-spot-zero, .84)) * 100%);
   left: 0;
   transform-origin: 100% 50%;
 }
 .ch-htb .br .bf.g {
   right: 0;
-  left: 84%;
+  left: calc(var(--ch-spot-zero, .84) * 100%);
   transform-origin: 0% 50%;
 }
 .ch-htb .br .bmiss {

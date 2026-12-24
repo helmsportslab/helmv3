@@ -306,7 +306,7 @@ export function chResetSettleMode(): void {
   settleParamRead = false;
 }
 
-/** The iOS curve's starting slope, y1 / x1 = 0.72 / 0.32: how many times the average speed it leaves at. */
+/** The iOS curve's starting slope, y1 / x1 = 0.51 / 0.29: how many times the average speed it leaves at. */
 const IOS_CURVE_START_SLOPE = CH_EASE_IOS[1] / CH_EASE_IOS[0];
 /** The velocity-matched cubic settle's bounds, in ms (S1): never shorter than 200, never longer than the sheet beat. */
 const CUBIC_SETTLE_MIN_MS = 200;

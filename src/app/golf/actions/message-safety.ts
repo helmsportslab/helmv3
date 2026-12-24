@@ -3,6 +3,7 @@
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
@@ -27,6 +28,7 @@ const NOT_YET = 'Reporting and blocking aren’t available yet.';
 export type GolfSafetyFailure = { success: false; error: string; unavailable?: boolean };
 
 export interface GolfMessageSafety {
+  success: true;
   /** False until the migration is applied: the screens then offer no Report or Block. */
   available: boolean;
   /** People the viewer blocked: their messages are hidden from the viewer. */
@@ -60,19 +62,23 @@ function refusalOf(error: { code?: string | null; message?: string | null }, fal
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
-async function getGolfMessageSafetyImpl(): Promise<GolfMessageSafety> {
-  const none: GolfMessageSafety = { available: false, blockedUserIds: [], reportedMessageIds: [] };
+/** The viewer's blocks and reports. A list that can't be read is a failure, never an empty list: the screen would show what they hid. */
+async function getGolfMessageSafetyImpl(): Promise<GolfMessageSafety | GolfSafetyFailure> {
   const { supabase, user } = await signedIn();
-  if (!user) return none;
+  if (!user) return { success: false, error: 'Sign in again, then retry.' };
   const [blocks, reports] = await Promise.all([
     loose(supabase).from(BLOCKS_TABLE).select('blocked_id').eq('blocker_id', user.id),
     loose(supabase).from(REPORTS_TABLE).select('message_id').eq('reporter_id', user.id).not('message_id', 'is', null),
   ]);
-  if (isSafetySchemaMissing(blocks.error) || isSafetySchemaMissing(reports.error)) return none;
+  if (isSafetySchemaMissing(blocks.error) || isSafetySchemaMissing(reports.error)) {
+    return { success: true, available: false, blockedUserIds: [], reportedMessageIds: [] };
+  }
   if (blocks.error || reports.error) {
     await logServerError(`[messageSafety] read failed: ${describeError(blocks.error ?? reports.error)}`, { action: 'golf.getGolfMessageSafety', featureArea: 'messaging' });
+    return { success: false, error: 'Couldn’t load the people you blocked.' };
   }
   return {
+    success: true,
     available: true,
     blockedUserIds: ((blocks.data ?? []) as { blocked_id: string }[]).map((r) => r.blocked_id),
     reportedMessageIds: ((reports.data ?? []) as { message_id: string }[]).map((r) => r.message_id),
@@ -209,6 +215,7 @@ async function moderateDeleteGolfMessageImpl(messageId: string): Promise<{ succe
     }
     return { success: false, error: message };
   }
+  removeFilesAfterDelete(messageId);
   return { success: true };
 }
 
@@ -232,7 +239,7 @@ async function answerDemo<R>(run: () => Promise<R>): Promise<R | GolfSafetyFailu
 }
 
 /** Who the viewer blocked and which messages they reported, for hiding them (Messages). */
-export async function getGolfMessageSafety(): Promise<GolfMessageSafety> {
+export async function getGolfMessageSafety(): Promise<GolfMessageSafety | GolfSafetyFailure> {
   return observedGetSafety();
 }
 

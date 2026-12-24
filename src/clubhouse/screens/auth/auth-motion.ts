@@ -17,8 +17,10 @@ import { CH_DUR } from '../../lib/motion';
  * Times are seconds from when the welcome mounts.
  */
 export interface AuthCustom {
-  /** Reduced motion, or Animations off in Settings: everything lands in a millisecond. */
+  /** Reduced motion, or Animations off in Settings: nothing moves, and every place lands in a millisecond. */
   reduced: boolean;
+  /** The OS Reduce Motion setting: a piece still fades in, over the app's quick beat. Animations off leaves this out. */
+  fade?: boolean;
   /** An item's place in the card's list, for its delay. */
   index?: number;
 }
@@ -27,7 +29,7 @@ type Bezier = readonly [number, number, number, number];
 const OUT: Bezier = [0.2, 0.8, 0.2, 1];
 const SMOOTH: Bezier = [0.32, 0.72, 0, 1];
 
-/** CH-15601 first paint and the sign-in landing, CH-15602 the welcome drawing, CH-15603 its scene; CH-15605 reduced motion is a millisecond. */
+/** CH-15601 first paint and the sign-in landing, CH-15602 the welcome drawing, CH-15603 its scene; CH-15605 reduced motion is a fade with no movement. */
 /**
  * The card's rows arrive with the card (owner, 2026-11-12: "the what you missed UI is sloppy during the animation"). They
  * used to start 0.3s after it, 0.14s apart, each fading on its own, so the card stood empty (its header and Continue) and
@@ -38,11 +40,11 @@ const SMOOTH: Bezier = [0.32, 0.72, 0, 1];
 export const WELCOME_AT = { scrim: 0.2, mark: 0.3, date: 0.5, line1: 0.64, name: 1.05, card: 2.25, items: 2.25, itemStep: 0.05, hint: 2.8 } as const;
 export const WELCOME_TAKES = { scrim: 1.4, mark: 0.7, date: 0.7, line1: 1.0, name: 1.1, card: 0.9, cardFade: 0.4, item: 0.7, hint: 0.7, leave: 0.42, leaveFade: 0.24 } as const;
 
-/** Reduced motion: a millisecond, which is what the design asks for. */
+/** Reduced motion: a place changes in a millisecond, and only the fade takes time. */
 const ONE_MS = 0.001;
 
 const tx = (takes: number, after: number, ease: Bezier, c: AuthCustom): Transition =>
-  c.reduced ? { duration: ONE_MS, delay: 0 } : { duration: takes, delay: after, ease: [...ease] };
+  c.reduced ? { duration: ONE_MS, delay: 0, ...(c.fade ? { opacity: { duration: CH_DUR.quick, ease: 'linear' } } : {}) } : { duration: takes, delay: after, ease: [...ease] };
 
 /** The welcome leaving: each piece slides 28px left and fades, together. Reduced motion fades only, over the fade beat. */
 const leave = (c: AuthCustom) =>

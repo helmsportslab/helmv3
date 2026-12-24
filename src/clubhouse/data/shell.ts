@@ -5,10 +5,11 @@ import { coachHelmGateForRequest } from './coachhelm-gate-request';
 import type { ChHelmViews } from '../shell/context';
 import type { ChPaletteEvent } from '../shell/command/commands';
 import { todayIsoInZone } from '@/lib/golf/timezone';
-import { fullName } from './season';
+import { fullName, seasonStartDate } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
 import { readTeamTimezone } from './team-timezone';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -103,11 +104,19 @@ export const ROUND_IN_PROGRESS_FRESH_MS = 12 * 60 * 60_000;
  */
 /**
  * How many of the team's tasks are overdue with work still open: a task due before `today` (the team's date) with at
- * least one assignment not completed. One head count: the inner embed makes the database keep only tasks that have an
- * open assignment, so no rows or ids come back and the 1,000-row cap never applies. RLS scopes it to the coach's team.
- * Null when the read failed. A task nobody was assigned is not counted: there is no one to chase.
+ * least one assignment not completed by a player still on the team, and not before `seasonStart` (August 1). The same
+ * rule as Team Hub and Home, so the badge and the page show one number. The inner embed makes the database keep only
+ * tasks that have an open assignment, so it answers with a count and no rows. RLS scopes it to the coach's team.
+ * Null when a read failed. A task nobody is left to do is not counted: there is no one to chase.
  */
-export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, today: string): Promise<number | null> {
+export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, today: string, seasonStart: string): Promise<number | null> {
+  const roster = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'active').limit(1000);
+  if (roster.error) {
+    chLogServer('shell', 'overdueTasks', roster.error, 'tasks');
+    return null;
+  }
+  const players = (roster.data ?? []).flatMap((m) => (m.player_id ? [m.player_id] : []));
+  if (!players.length) return 0;
   const { count, error } = await supabase
     .from('golf_tasks')
     .select('id, golf_task_assignments!inner(id)', { count: 'exact', head: true })
@@ -116,6 +125,8 @@ export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof crea
     .eq('is_test', false)
     .is('parent_task_id', null)
     .lt('due_date', today)
+    .gte('due_date', seasonStart)
+    .in('golf_task_assignments.player_id', players)
     .or('status.is.null,status.neq.completed', { referencedTable: 'golf_task_assignments' });
   if (error) {
     chLogServer('shell', 'overdueTasks', error, 'tasks');
@@ -166,7 +177,12 @@ export async function loadPaletteEvents(supabase: Awaited<ReturnType<typeof crea
 }
 
 export async function loadClubhouseShell(teamId: string | undefined, playerId?: string | null, coachId?: string | null): Promise<ChShellData> {
-  if (!teamId) return { pendingJoinRequests: null };
+  if (!teamId) {
+    if (!playerId) return { pendingJoinRequests: null };
+    const { data, error } = await ownInactiveTeam(playerId);
+    if (error) chLogServer('shell', 'ownInactiveTeam', error, 'team_members');
+    return { pendingJoinRequests: null, inactiveTeam: data ? { name: data.name } : null };
+  }
   const supabase = await createClient();
   // The team's zone is read once and shared: the coach's overdue count needs today's date in it, and runs beside the rest.
   const zoneRead = readTeamTimezone(supabase, teamId);
@@ -213,7 +229,10 @@ export async function loadClubhouseShell(teamId: string | undefined, playerId?: 
     // A coach's Team Hub badge. A failed zone read falls back to the product default, as below.
     coachId
       ? zoneRead
-          .then((zone) => countOverdueTasks(supabase, teamId, todayIsoInZone((!zone.error && zone.data?.timezone) || 'America/New_York')))
+          .then((zone) => {
+            const tz = (!zone.error && zone.data?.timezone) || 'America/New_York';
+            return countOverdueTasks(supabase, teamId, todayIsoInZone(tz), seasonStartDate(new Date(), tz));
+          })
           .catch((err: unknown) => {
             chLogServer('shell', 'overdueTasks', err, 'tasks');
             return null;

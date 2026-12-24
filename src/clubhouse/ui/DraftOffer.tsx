@@ -3,6 +3,7 @@
 import { History } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { formatClock } from '../lib/dates';
+import { useChClock } from '../lib/use-clock';
 import { Button } from './Button';
 import { Icon } from './Icon';
 
@@ -47,10 +48,11 @@ export function DraftOffer({
 
 /** The quiet line under a form's primary action once its draft is kept: "Draft kept on this device · 2:41 PM". */
 export function DraftKept({ at, children }: { at: number | null; children?: ReactNode }) {
+  const clock = useChClock();
   if (at == null) return null;
   return (
     <p className="ch-draft-kept">
-      {children ?? <>Draft kept on this device · <span className="ch-num">{formatClock(at)}</span></>}
+      {children ?? <>Draft kept on this device · <span className="ch-num">{formatClock(at, undefined, clock)}</span></>}
     </p>
   );
 }

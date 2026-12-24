@@ -198,7 +198,7 @@ describe('CH-1619 a page fades in over its route skeleton', () => {
 
   // Native-feel audit 2026-10-08 (P0-2, P0-3): the fade runs only once the skeleton has shown and the page crossfade is
   // over (the 300ms hold plus the 180ms fade), so the page never fades twice at once.
-  it('after a navigation, once, over the press beat, opacity only, started when the page can paint', async () => {
+  it('after a navigation, once, over the quick beat, opacity only, started when the page can paint', async () => {
     const { animate, play, pause } = fadeSpy();
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -216,7 +216,7 @@ describe('CH-1619 a page fades in over its route skeleton', () => {
     );
     await flush();
     expect(animate).toHaveBeenCalledTimes(1);
-    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
+    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     expect(pause).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
     // An update inside the page afterwards never fades it again.
@@ -245,7 +245,7 @@ describe('CH-1619 a page fades in over its route skeleton', () => {
       </RouteFrame>,
     );
     view.rerender(<RouteFrame routeKey="read">{asking}</RouteFrame>);
-    now += 800;
+    now += 900;
     view.rerender(
       <RouteFrame routeKey="read">
         <main key="page">Read</main>
@@ -525,7 +525,7 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     const moves = pull(row, 220);
     expect(moves.every((m) => m.defaultPrevented)).toBe(true);
     expect(haptics.haptic).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
+    expect(haptics.haptic).toHaveBeenCalledWith('press');
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(band()!.dataset.state).toBe('spin');
     // Reduced motion: let go, it settles at the spinner at once.
@@ -537,7 +537,7 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     const { band, row } = app();
     touch(row, 'touchstart', 300);
     for (let i = 1; i <= 12; i++) touch(row, 'touchmove', 300 + (220 * i) / 12);
-    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
+    expect(haptics.haptic).toHaveBeenCalledWith('press');
     expect(band()!.dataset.state).toBe('spin');
     expect(router.refresh).not.toHaveBeenCalled();
     touch(row, 'touchend', 520);

@@ -65,13 +65,13 @@ describe('no-data marks and the eyebrow (A18)', () => {
 
 describe("the Track's disabled button is readable (A27)", () => {
   const track = css('rounds-track.css');
+  // RD-011: the key takes the shared blocked look (ui.css), so its pair is the blocked tokens in each theme.
   it('light: its text on its fill reaches 4.5:1', () => {
-    const m = /\.ch-rt-bar__go:disabled \{\s*background: (#[0-9a-f]{6});[\s\S]*?color: (#[0-9a-f]{6});/.exec(track)!;
-    expect(contrast(hex(m[2]!), hex(m[1]!))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex(token('ch-btn-off-ink', 'light')), hex(token('ch-btn-off-bg', 'light')))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('the phone, on green: the muted ink over its translucent fill reaches 4.5:1', () => {
-    expect(track).toMatch(/\.ch-rt-bar__go:disabled \{\s*background: rgb\(244 238 221 \/ 0\.16\);\s*color: var\(--ch-on-green-ink-muted\);/);
+    expect(track).toMatch(/\.ch-rt-bar__go:is\(:disabled, \.is-blocked\):not\(\[aria-busy='true'\]\) \{\s*background: rgb\(244 238 221 \/ 0\.16\);\s*color: var\(--ch-on-green-ink-muted\);/);
     const green = hex(token('ch-green-900', 'light'));
     const fill = over([244, 238, 221], 0.16, green);
     // Opaque since OC-3 (premium plan batch 6).
@@ -80,8 +80,8 @@ describe("the Track's disabled button is readable (A27)", () => {
     expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('dark: ink-500 on ivory-200 reaches 4.5:1', () => {
-    expect(contrast(hex(token('ch-ink-500', 'dark')), hex(token('ch-ivory-200', 'dark')))).toBeGreaterThanOrEqual(4.5);
+  it('dark: the blocked ink on the blocked fill reaches 4.5:1', () => {
+    expect(contrast(hex(token('ch-btn-off-ink', 'dark')), hex(token('ch-btn-off-bg', 'dark')))).toBeGreaterThanOrEqual(4.5);
   });
 });
 

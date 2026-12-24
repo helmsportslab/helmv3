@@ -9,7 +9,7 @@ import { FileSkeleton } from '../screens/coachhelm/file/FileSkeleton';
 import { PlayerFile } from '../screens/coachhelm/file/PlayerFile';
 import { YourWeek } from '../screens/coachhelm/file/YourWeek';
 import { loadCoachRead, loadPlayerRead } from '../data/coachhelm-read-view';
-import { FILE_BYPASS, FILE_VIEW, PLAYER_HELM_HREF, READ_VIEW, coachPlayerHref, playerFileHref, type PlayerFileCard } from '../data/coachhelm-views-shape';
+import { BRIEF_FROM, FILE_BYPASS, FILE_VIEW, PLAYER_HELM_HREF, READ_VIEW, coachPlayerHref, playerFileHref, type PlayerFileCard, type ReadFrom } from '../data/coachhelm-views-shape';
 import { ReadPage } from '../screens/coachhelm/read/ReadPage';
 import { ReadSkeleton } from '../screens/coachhelm/read/ReadSkeleton';
 import { emptyTeamBoard, loadCoachTeamBoard } from '../data/coachhelm-team';
@@ -94,15 +94,15 @@ async function CoachHelmView({ coachId, teamId, ask, conversationId, initialPlay
 }
 
 /** One read for a coach: state by state as `CoachPlayerPage` (coachhelm-read 02-PLAN 3.3). */
-async function CoachReadPage({ coachId, teamId, playerId, insight }: { coachId: string; teamId: string; playerId: string; insight: string }) {
+async function CoachReadPage({ coachId, teamId, playerId, insight, from }: { coachId: string; teamId: string; playerId: string; insight: string; from?: ReadFrom }) {
   const checked = await loadCoachPlayerScope({ coachId, teamId, playerId });
   if (checked.status === 'not-member') return <CoachPlayerNotOnTeam />;
   if (checked.status === 'failed') return <CoachPlayerFailed />;
   if (checked.status === 'coach-off') return <CoachHelmOff off={checked.off} />;
   const head = checked.status === 'ok' ? checked.scope.head : checked.head;
   const voice: ChViewVoice = { role: 'coach', ...head };
-  if (checked.status === 'player-off') return <ReadPage load={{ status: 'off', reason: checked.reason }} voice={voice} />;
-  return <ReadPage load={await loadCoachRead({ scope: checked.scope, insightId: insight })} voice={voice} />;
+  if (checked.status === 'player-off') return <ReadPage load={{ status: 'off', reason: checked.reason }} voice={voice} from={from} />;
+  return <ReadPage load={await loadCoachRead({ scope: checked.scope, insightId: insight })} voice={voice} from={from} />;
 }
 
 const FILE_CARDS: readonly string[] = ['feat', 'plan', 'field', 'reads', 'sg', 'intent', 'track'];
@@ -251,7 +251,7 @@ export async function ClubhouseCoachHelmRoute({ view, player, c, insight, open, 
       if (typeof insight !== 'string') redirect(coachPlayerHref('deep-dive', player));
       return (
         <Suspense fallback={<ReadSkeleton chained />}>
-          <CoachReadPage coachId={team.coachId} teamId={team.teamId} playerId={player} insight={insight} />
+          <CoachReadPage coachId={team.coachId} teamId={team.teamId} playerId={player} insight={insight} from={from === BRIEF_FROM ? BRIEF_FROM : undefined} />
         </Suspense>
       );
     }

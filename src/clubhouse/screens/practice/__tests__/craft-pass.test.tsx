@@ -64,8 +64,8 @@ describe('Practice craft pass (13 Nov 2026)', () => {
     expect(today).toContain('background: var(--ch-selected-bg)');
     expect(today).not.toMatch(/box-shadow|--ch-border-focus/);
     const disc = rule('.ch-prc-tile.is-today .ch-prc-tile__d b');
-    expect(disc).toContain('background: var(--ch-green-fill-600)');
-    expect(disc).toContain('color: var(--ch-text-on-accent)');
+    expect(disc).toContain('background: var(--ch-action)');
+    expect(disc).toContain('color: var(--ch-action-ink)');
     // The disc overhangs its 22px line by 4 each way and takes it back, so today's practice sits on every tile's line.
     expect(disc).toContain('height: calc(30 * var(--ch-type-k))');
     expect(disc).toContain('margin: calc(-4 * var(--ch-type-k)) -4px');

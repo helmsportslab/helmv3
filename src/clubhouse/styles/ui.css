@@ -1913,8 +1913,8 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   color: var(--ch-chart-loss);
 }
 /* A zone stands on the bare page, so its loss word takes the page's deeper ink. */
-.ch-zn .ch-znbig.is-loss {
-  color: var(--ch-page-loss-ink);
+.ch-zn .ch-znbig {
+  --ch-chart-loss: var(--ch-page-loss-ink);
 }
 .ch-znlines {
   display: grid;

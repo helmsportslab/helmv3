@@ -106,8 +106,8 @@ describe('the page: the low sun over its deepest stone', () => {
 
   it('the light is one smooth fall from the top left in both themes, and the paper tint stays clear (RD-011)', () => {
     expect(values('--ch-light-canvas').map((v) => v.value.replace(/\s+/g, ' '))).toEqual([
-      'radial-gradient(150% 900px at 0% 0%, #fefdf9 0%, #f4f2ea 22%, #dcd6c8 62%, #c9c2b1 100%)',
-      'radial-gradient(130% 760px at 0% 0%, #363e37 0%, #212722 34%, rgb(16 20 17 / 0) 100%)',
+      'radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%)',
+      'radial-gradient(130% 760px at 0% 0%, #1b211c 0%, rgb(16 20 17 / 0) 100%)',
     ]);
     expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
   });

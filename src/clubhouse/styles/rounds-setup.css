@@ -1930,6 +1930,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 }
 @media (hover: hover) {
   .ch-rsu-qual:active .ch-rsu-qual__cta {
+    background: var(--ch-action-press);
     transform: translateY(1px);
   }
 }
