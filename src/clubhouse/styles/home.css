@@ -1430,6 +1430,11 @@
 .ch-ph-acts:has(> :only-child) {
   grid-template-columns: 1fr;
 }
+/* In the greeting card the two actions share one row, down to a 375px phone. */
+.ch-h-bhead > .ch-ph-acts > .ch-btn {
+  flex: 1 1 auto;
+  padding-inline: var(--ch-space-3);
+}
 .ch-ph-pg {
   display: flex;
   align-items: center;

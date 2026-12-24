@@ -2989,7 +2989,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   :is([data-ui='clubhouse'], #ch-look) .ch-h-bhead {
     margin: var(--ch-space-3) var(--ch-page-x-phone);
-    padding: var(--ch-space-4);
+  }
+  /* The class four times outranks the carded-heads list above, so the sides can be narrower than its padding. */
+  :is([data-ui='clubhouse'], #ch-look) .ch-h-bhead.ch-h-bhead.ch-h-bhead.ch-h-bhead {
+    padding: var(--ch-space-4) var(--ch-space-3);
   }
 }
 /* Each group in the read's rail is its own card, so the rail stops being one around them. The padding keeps their edges and
