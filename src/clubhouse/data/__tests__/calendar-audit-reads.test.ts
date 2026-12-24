@@ -152,3 +152,15 @@ describe('F25 · a deep link to an event this viewer can’t open', () => {
     expect((await link()).eventUnavailable).toBe(false);
   });
 });
+
+describe('an event with no end time (CAL-C56)', () => {
+  it('is drawn as an hour, says it has no end, and gives practice hours nothing to count', async () => {
+    tables.current.golf_events = { data: [ev('open', { end_time: null }), ev('timed')] };
+    const cal = await coach();
+    expect(cal.events.find((e) => e.id === 'open')).toMatchObject({ start: 14, end: 15, noEnd: true });
+    expect(cal.events.find((e) => e.id === 'timed')).toMatchObject({ start: 14, end: 16 });
+    expect(cal.events.find((e) => e.id === 'timed')!.noEnd).toBeUndefined();
+    const hours = await loadHours({ role: 'coach', teamId: 't1', viewerPlayerId: null, coachId: 'c1', date: '2026-11-17' });
+    expect(hours.events.find((e) => e.id === 'open')).toMatchObject({ start: 14, end: null });
+  });
+});

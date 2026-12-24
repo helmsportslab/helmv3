@@ -63,8 +63,8 @@ describe('set_lineup then publish_lineup, with an alternate', () => {
     ];
 
     // Both cards are planned before either runs, as the engine plans one response's calls side by side.
-    const onlySeats = stored(await publishLineupTool.plan(toolCtx(sb, who()), { tournament_id: T, player_ids: [AVERY, BLAKE] }));
-    const everyone = stored(await publishLineupTool.plan(toolCtx(sb, who()), { tournament_id: T, player_ids: [AVERY, BLAKE, STRANGER] }));
+    const onlySeats = stored(await publishLineupTool.plan(toolCtx(sb, who()), { tournament_id: T, entries: entries.slice(0, 2) }));
+    const everyone = stored(await publishLineupTool.plan(toolCtx(sb, who()), { tournament_id: T, entries }));
     const prepared = await lineupFlow.prepare!(sb as never, who() as never, { tournament_id: T, entries });
     expect((await lineupFlow.run(who() as never, prepared, { since: new Date().toISOString() } as never)).ok).toBe(true);
     expect(tables.golf_tournament_entries!.rows!.map((r) => r.player_id).sort()).toEqual([AVERY, BLAKE, STRANGER].sort());

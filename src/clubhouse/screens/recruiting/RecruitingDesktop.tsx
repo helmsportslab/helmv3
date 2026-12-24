@@ -232,9 +232,9 @@ function ProspectPanel({ p, c }: { p: ChProspect; c: RecCtx }) {
         </div>
       </div>
       <div className="ch-rec-panel__body">
-        <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} hint={c.contactHint(p)} />
+        <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} hint={c.contactHint(p)} note={c.note} />
         {c.nextStep && <NextStepSection p={p} now={c.now} tz={c.tz} onEdit={c.nextStepEditable ? () => c.startEdit(p, 'nextLabel') : undefined} />}
-        <NotesSection p={p} onAdd={() => c.startEdit(p, 'notes')} />
+        <NotesSection p={p} note={c.note} />
         <Documents prospect={p} writes={c.writes} initialUpload={c.initialUpload} />
       </div>
       <footer className="ch-rec-panel__foot">

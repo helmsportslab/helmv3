@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVersionBody, toPlayerPlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { arriveAt, parseVersionBody, toPlayerPlan, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { toSheetModel } from '../../screens/coachhelm/plan/sheet/plan-sheet-model';
 
 /**
@@ -93,5 +93,18 @@ describe('the player view’s cut body draws what the whole body drew', () => {
     expect(JSON.stringify(forMe)).not.toMatch(/other|far/);
     // far plays the course with other (a pairing across groups), so other is named there and nowhere else.
     expect(JSON.stringify(forFar)).not.toMatch(/"me"|mate/);
+  });
+});
+
+describe('when a player has to be there (PRAC-C5)', () => {
+  it('is the start less what the coach asked for, and nothing when that is on time', () => {
+    const nine = new Date('2026-11-05T14:00:00Z');
+    expect(arriveAt({ arrivalBufferMin: 15 }, nine)?.toISOString()).toBe('2026-11-05T13:45:00.000Z');
+    expect(arriveAt({ arrivalBufferMin: 0 }, nine)).toBeNull();
+  });
+  it('is on the printed sheet with the time, and left off when on time', () => {
+    const time = (arrivalBufferMin: 0 | 15) => sheet({ ...parsed(full), arrivalBufferMin }, 'me').meta.find((m) => m.label === 'Time')?.value;
+    expect(time(15)).toBe('2:00 PM, be there at 1:45');
+    expect(time(0)).toBe('2:00 PM');
   });
 });

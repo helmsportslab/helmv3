@@ -37,12 +37,12 @@
 -- supabase/rollbacks/20261223160000_golf_course_same_names.rollback.sql
 --   (drops the table; nothing else depends on it).
 --
--- VERIFY: select 1 where to_regclass('public.golf_course_same_names') is not null;
--- VERIFY: select 1 where (select relrowsecurity from pg_class where oid = 'public.golf_course_same_names'::regclass);
--- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_course_same_names') = 3;
--- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_course_same_names', 'SELECT');
--- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_course_same_names', 'UPDATE');
--- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_course_same_names'::regclass and tgname = 'golf_demo_write_guard' and not tgisinternal;
+-- VERIFY: select 1 where to_regclass('public.golf_course_same_names') is not null; -- noqa: LT05
+-- VERIFY: select 1 where (select relrowsecurity from pg_class where oid = 'public.golf_course_same_names'::regclass); -- noqa: LT05
+-- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_course_same_names') = 3; -- noqa: LT05
+-- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_course_same_names', 'SELECT'); -- noqa: LT05
+-- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_course_same_names', 'UPDATE'); -- noqa: LT05
+-- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_course_same_names'::regclass and tgname = 'golf_demo_write_guard' and not tgisinternal; -- noqa: LT05
 
 set local lock_timeout = '3s';
 

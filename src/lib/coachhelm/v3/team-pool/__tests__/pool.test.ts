@@ -50,8 +50,8 @@ function round(date: string, over: Partial<PoolRound> = {}): PoolRound {
       ...Array.from({ length: 3 }, () => ({ feet: 4, made: false })),
     ],
     approaches: [
-      { band: '125_175ft', green_hit: true },
-      { band: '125_175ft', green_hit: false },
+      { band: '125_175ft', leave_feet: 30 },
+      { band: '125_175ft', leave_feet: 60 },
     ],
     ...over,
   };
@@ -151,7 +151,7 @@ describe('computeTeamPool', () => {
 
   it('under 100 pooled attempts there is no line', () => {
     // 4 teammates × 3 rounds × 2 approaches from 125-175 = 24 attempts.
-    const out = computeTeamPool({ players: team(4, 3), playerId: 'me', family: 'approach_green_hit:125_175ft', window: WINDOW });
+    const out = computeTeamPool({ players: team(4, 3), playerId: 'me', family: 'approach_leave:125_175ft', window: WINDOW });
     expect(out).toEqual({ kind: 'none', reason: 'pooled_attempts' });
   });
 
@@ -206,7 +206,7 @@ describe('computeTeamPool', () => {
         ],
       })),
     ];
-    expect(roundRuleFor('approach_green_hit:125_175ft')).toBe('completed');
+    expect(roundRuleFor('approach_leave:125_175ft')).toBe('completed');
     expect(roundRuleFor('sand_save')).toBe('completed');
     expect(roundRuleFor('putt_make:3_5ft')).toBe('countable');
     expect(roundRuleFor('penalty_rate')).toBe('countable');
@@ -281,7 +281,7 @@ describe('familyForRead', () => {
   it('maps by insight type and metric, never a putt-bias row onto a make rate', () => {
     expect(familyForRead('putt_distance', 'putts_made_5_10ft_pct')).toBe('putt_make:5_10ft');
     expect(familyForRead('putt_bias', 'putts_made_3_5ft_pct')).toBeNull();
-    expect(familyForRead('approach_miss', 'approach_proximity_175_plus_ft')).toBe('approach_green_hit:175_plus_ft');
+    expect(familyForRead('approach_miss', 'approach_proximity_175_plus_ft')).toBe('approach_leave:175_plus_ft');
     expect(familyForRead('scrambling', 'scrambling_pct_sand')).toBe('sand_save');
     expect(familyForRead('par_scoring', 'scoring_par_5')).toBe('par_scoring:5');
     expect(familyForRead('course_management', 'penalty_rate_per_round')).toBe('penalty_rate');

@@ -19,6 +19,7 @@ import { InProgressConflictDialog } from './InProgressConflictDialog';
 import { useRoundPorts } from './ports';
 import { RecoveryHost, RoundRuntime, type RoundRuntimeRoutes } from './RoundRuntime';
 import { useRoundDoneKey } from './use-done-key';
+import { useOpenRound } from './use-open-round';
 import { ENGINE_ROUTES } from './routes';
 import { roundHeading, trackingRound, type ChRoundSession } from './session';
 import { afterSavedCourseStart, libraryCourseWithTees, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
@@ -151,6 +152,8 @@ export function NewRound({
   }, [conflictAttempt, engine.step]);
 
   const tracking = engine.step === 'tracking' || engine.step === 'submitting';
+  // The saved round's id lives in a ref, current at the next render after the first save.
+  useOpenRound({ playing: tracking && !engine.completedRoundId, roundId: engine.savedRoundIdRef.current, course: engine.setupData.courseName, hole: engine.holes[engine.currentHoleIndex]?.number ?? engine.currentHoleIndex + 1 });
   // The setup kept for this tab is spent once a round is under way (however it started: setup, or the in-progress
   // dialog's Start a new round), and again once it posts.
   const draftKey = useSetupDraftKey(playerId);

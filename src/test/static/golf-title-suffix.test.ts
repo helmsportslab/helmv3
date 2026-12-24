@@ -9,8 +9,8 @@
  * a brand suffix of its own.
  */
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 
 const GOLF_DIR = join(process.cwd(), 'src/app/golf');
 
@@ -55,6 +55,39 @@ describe('golf document titles', () => {
         offenders.push(`${rel}: ${m[0].trim()}`);
       }
     }
+    expect(offenders).toEqual([]);
+  });
+
+  /*
+   * EAR-C70: every page a coach or player lands on names its own tab, in sentence case. A title comes from the page or
+   * from a layout above it. The dashboard's own 'Dashboard' is the fallback and names nothing, so it does not count.
+   */
+  const FALLBACK = join(GOLF_DIR, '(dashboard)/dashboard/layout.tsx');
+  const hasTitle = (file: string) => existsSync(file) && file !== FALLBACK && file !== join(GOLF_DIR, 'layout.tsx') && /export (?:const metadata|(?:async )?function generateMetadata)/.test(readFileSync(file, 'utf8')) && /title/.test(readFileSync(file, 'utf8'));
+  /** An address that draws nothing of its own: it only sends the person on, or to the not-found page. */
+  const sendsOn = (src: string) => !/<[A-Z]/.test(src);
+
+  it('every golf page has its own title', () => {
+    const untitled = routeFiles(GOLF_DIR)
+      .filter((f) => f.endsWith('page.tsx') && !f.includes('/admin/'))
+      .filter((f) => {
+        if (sendsOn(readFileSync(f, 'utf8')) || hasTitle(f)) return false;
+        for (let dir = dirname(f); dir !== GOLF_DIR; dir = dirname(dir)) if (hasTitle(join(dir, 'layout.tsx'))) return false;
+        return true;
+      })
+      .map((f) => relative(process.cwd(), f));
+    expect(untitled).toEqual([]);
+  });
+
+  it('titles are in sentence case', () => {
+    /** Names keep their capitals. */
+    const NAMES = /CoachHelm|GolfHelm|Team Hub|CRM/g;
+    const offenders = routeFiles(GOLF_DIR).flatMap((f) =>
+      [...readFileSync(f, 'utf8').matchAll(/\btitle:\s*(['"])([^'"]+)\1/g)]
+        .map((m) => m[2] ?? '')
+        .filter((t) => t.replace(NAMES, '').trim().split(/\s+/).slice(1).some((w) => /^[A-Z][a-z]/.test(w)))
+        .map((t) => `${relative(process.cwd(), f)}: ${t}`),
+    );
     expect(offenders).toEqual([]);
   });
 });

@@ -1,3 +1,5 @@
+import type { ChClock } from '../../../../lib/clock-cookie';
+import { clockFromMinutes } from '../../../../lib/clock-format';
 import { plural } from '../../../../lib/plural';
 
 /**
@@ -17,8 +19,9 @@ export const minutesOf = (hm: string): number => {
 };
 export const hmOf = (minutes: number): string => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 
-/** 17:30 → "5:30 PM"; a whole hour drops its zero ("6 PM"). */
-export function clockWords(minutes: number): string {
+/** 17:30 → "5:30 PM"; a whole hour drops its zero ("6 PM"). In 24 hours, "17:30". */
+export function clockWords(minutes: number, clock: ChClock = '12'): string {
+  if (clock === '24') return clockFromMinutes(minutes, clock);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return `${h % 12 || 12}${m ? `:${pad(m)}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
@@ -46,8 +49,9 @@ export function clashOf(slots: readonly DaySlot[], start: number, end: number): 
 }
 
 /** "Mon 2 to 5 PM": a time range in the words the card uses. Both ends say AM or PM only when they differ. */
-export function rangeWords(start: number, end: number): string {
-  const a = clockWords(start);
-  const b = clockWords(end);
+export function rangeWords(start: number, end: number, clock: ChClock = '12'): string {
+  const a = clockWords(start, clock);
+  const b = clockWords(end, clock);
+  if (clock === '24') return `${a} to ${b}`;
   return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`;
 }

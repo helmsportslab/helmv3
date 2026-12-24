@@ -45,7 +45,7 @@ describe('a long chat', () => {
     const loaded = await loadConversation(sb(), 'c1');
     expect(loaded.mode).toBe('legacy');
     expect(loaded.rows).toHaveLength(800);
-    expect(buildHistory(loaded)).toHaveLength(300);
+    expect(buildHistory(loaded, { who: coach })).toHaveLength(300);
   });
 
   it('reads each row once when many were stored in the same instant', async () => {
@@ -87,12 +87,12 @@ describe('a long chat', () => {
     });
     expect(asked).toEqual(['mate']);
     expect(leftOutNow(coach, now)).toEqual(['mate']);
-    expect(buildHistory(replayable(now, leftOutNow(coach, now)))).toEqual([]);
+    expect(buildHistory(replayable(now, leftOutNow(coach, now)), { who: coach })).toEqual([]);
   });
 
   it('still sends the model only its newest 300 rows, whole turns, ending in the last one', async () => {
     chat(400);
-    const history = buildHistory(await loadConversation(sb(), 'c1'));
+    const history = buildHistory(await loadConversation(sb(), 'c1'), { who: coach });
     expect(history).toHaveLength(300);
     expect(history[0]).toEqual({ role: 'user', content: 'Question 250' });
     expect(history.at(-1)).toEqual({ role: 'assistant', content: 'Answer 399' });

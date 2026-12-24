@@ -433,10 +433,10 @@ export const CH_HUB_NEXT = {
  * Named exception (Nick's pick of 17 Dec 2026, "make sure motion is well thought out and widgets of opening and creating
  * stuff"; docs/clubhouse/team-hub/MOTION.md, RD-003): Team Hub's board of score slips. Only the delays and steps are named
  * here; every duration is a CH_DUR_MS beat and every curve CH_EASE_IOS or CH_EASE_OUT.
- *   First view of the hub in a session (lib/motion-glide.ts firstView('team-hub')): tile i rises tileRisePx and fades in at
- *   tileStartMs + i x tileStepMs (tiles past tileMaxSteps start with the last), over the reveal beat. Counts start
- *   countStartMs after their tile's own rise begins and run the reveal beat; greens hole h start at greensStartMs + h x
- *   greensStepMs, each over the quick beat; meters, bars and the papers' fan start at growStartMs.
+ *   First view of the hub in a session (lib/motion-glide.ts firstView('team-hub')): the tiles, and the greens, meters and
+ *   papers in them, are on screen from the first frame (src/clubhouse/AGENTS.md, no first-paint stagger; Nick, 23 Dec 2026).
+ *   Only the counts run: a tile's figure starts tileStartMs + i x tileStepMs + countStartMs after mount (tiles past
+ *   tileMaxSteps count with the last), over the reveal beat.
  *   Opening a tile: the workspace grows from the tile's rect to its place over the reveal beat; its title, line and rows
  *   rise stepRisePx from stepStartMs, stepGapMs apart (at most stepMaxSteps), over the base beat. Back is CH_POP_BACK_MS.
  * Reduce Motion: every one of these is a single CH_FADE_MS crossfade in place. Animations off: the final frame.
@@ -446,11 +446,7 @@ export const CH_HUB_SLIPS = {
   tileStartMs: 150,
   tileStepMs: 35,
   tileMaxSteps: 6,
-  tileRisePx: 10,
   countStartMs: 120,
-  greensStartMs: 260,
-  greensStepMs: 20,
-  growStartMs: 260,
   stepStartMs: 120,
   stepGapMs: 40,
   stepMaxSteps: 8,

@@ -35,7 +35,8 @@ export function Details({
   const [removing, setRemoving] = useState<ChMember | null>(null);
   const mayAdd = conv.group && conv.creatorId === api.viewer.userId;
   // Remove is the creator's too, on anyone but themselves (removeGolfGroupMember; Leave group is the creator's own way).
-  const mayRemove = mayAdd && !!api.removeMember;
+  // Never in the Team Channel: it follows the roster.
+  const mayRemove = mayAdd && !conv.channel && !!api.removeMember;
   const other = !conv.group
     ? personOf(api, conv.memberIds[0] ?? "")
     : undefined;

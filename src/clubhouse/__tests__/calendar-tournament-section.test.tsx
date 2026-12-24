@@ -83,7 +83,7 @@ describe('P-5 the tournament section', () => {
     const dlg = await waitFor(editor);
     expect(within(dlg).queryByRole('group', { name: 'Tournament details' })).toBeNull();
     expect(within(dlg).getByText('Location')).toBeTruthy();
-    expect(within(dlg).getByRole('button', { name: 'Publish event' })).toBeTruthy();
+    expect(within(dlg).getByRole('button', { name: 'Add event' })).toBeTruthy();
   });
 
   it('turning Track off brings the plain fields back and says it saves a calendar entry only', async () => {
@@ -92,7 +92,7 @@ describe('P-5 the tournament section', () => {
     fireEvent.click(within(dlg).getByRole('switch', { name: 'Track in Tournaments' }));
     expect(within(dlg).getByText('Location')).toBeTruthy();
     expect(within(dlg).getByText('Saves as a calendar entry only. Turn on to follow lineups, scores and results in Tournaments.')).toBeTruthy();
-    expect(within(dlg).getByRole('button', { name: 'Publish event' })).toBeTruthy();
+    expect(within(dlg).getByRole('button', { name: 'Add event' })).toBeTruthy();
   });
 
   it('a legacy tournament event opens with Track off and the legacy hint', async () => {

@@ -8,11 +8,17 @@
  *
  * SOURCE OF TRUTH IS THE DATABASE: `public.golf_pga_standards`, `season =
  * '2024'`, column `pga_tour_value` (the column name is reused for the LPGA
- * rows, `tour = 'lpga'`). This module is a cited static mirror so pure code
- * (the Priorities engine, the drills, tests) agrees with what the leak-map
- * loader (`stats-leak-maps.ts` loadPgaRefs) prints. Read-only verified against
- * production 2026-09-30. KEEP IN SYNC with the table; `tour.test.ts` pins every
- * value, and the putt values are also pinned to `cohort-baselines.ts`.
+ * rows, `tour = 'lpga'`). This module is the ONE copy of it in code, so pure
+ * code (the Priorities engine, the drills, CoachHelm's reads and what they say
+ * a gap costs) agrees with the bar the screens draw from the table. Every other
+ * module takes its Tour numbers from here (`cohort-baselines.ts`, `putting.ts`,
+ * `putt-distance.ts`); never type one again somewhere else.
+ *
+ * Read from production 2026-12-23. The men's rows were replaced with the PGA
+ * Tour's own published 2024 averages on 2026-11-16 and four hand-kept copies
+ * stayed behind (CH-C31). `tour.test.ts` pins every value, and the nightly
+ * standing refresh compares this copy with the table and reports any
+ * difference (`tour-table-check.ts`).
  *
  * Only metrics with a Tour value appear here. There is NO Tour value for 0-3 ft
  * putts, fairway %, overall scrambling %, birdies per round, 3-putts per
@@ -66,18 +72,18 @@ export const TOUR_STANDARDS: Record<TourKey, TourStandard> = {
   pga: {
     tour: 'pga',
     label: 'PGA Tour',
-    putts: { '3_5': 90.5, '5_10': 62.2, '10_15': 35.7, '15_25': 15.4, '25_plus': 5.5 },
-    girPct: 66,
+    putts: { '3_5': 88.03, '5_10': 56.64, '10_15': 30.82, '15_25': 16.35, '25_plus': 5.47 },
+    girPct: 66.75,
     penaltiesPerRound: 0.3,
-    scramblingPct: { fairway: 65, rough: 58, sand: 50 },
+    scramblingPct: { fairway: 65, rough: 56.9, sand: 54.84 },
     bigNumbersPer100Holes: 2.0,
-    parScoring: { par3: 3.0, par4: 3.97, par5: 4.55 },
+    parScoring: { par3: 3.05, par4: 4.03, par5: 4.6 },
     practiceTournamentDelta: 0.5,
     openingHoleDelta: 0.1,
-    approachProximityFt: { '50_125': 18, '125_175': 30, '175_plus': 45 },
+    approachProximityFt: { '50_125': 19, '125_175': 30, '175_plus': 45 },
     strokesGained: { ...SG_ZERO },
     source:
-      'golf_pga_standards season 2024 tour=pga, pga_tour_value (PGA Tour ShotLink; Research doc §2), read 2026-09-30.',
+      'golf_pga_standards season 2024 tour=pga, pga_tour_value (PGATOUR.com 2024 season Tour averages), read 2026-12-23.',
   },
   lpga: {
     tour: 'lpga',
@@ -95,9 +101,38 @@ export const TOUR_STANDARDS: Record<TourKey, TourStandard> = {
     openingHoleDelta: 0.1,
     approachProximityFt: { '50_125': 26, '125_175': 38, '175_plus': 55 },
     strokesGained: { ...SG_ZERO },
-    source: 'golf_pga_standards season 2024 tour=lpga, pga_tour_value (LPGA.com / LPGA ShotLink 2024), read 2026-09-30.',
+    source: 'golf_pga_standards season 2024 tour=lpga, pga_tour_value (LPGA.com / LPGA ShotLink 2024), read 2026-12-23.',
   },
 };
+
+/**
+ * A tour's standards keyed by the table's own `metric_id`: the value each row's
+ * `pga_tour_value` should hold.
+ */
+export function tourValuesByMetric(tour: TourKey): Readonly<Record<string, number>> {
+  const t = TOUR_STANDARDS[tour];
+  return {
+    putts_made_3_5ft_pct: t.putts['3_5'],
+    putts_made_5_10ft_pct: t.putts['5_10'],
+    putts_made_10_15ft_pct: t.putts['10_15'],
+    putts_made_15_25ft_pct: t.putts['15_25'],
+    putts_made_25_plus_ft_pct: t.putts['25_plus'],
+    gir_pct: t.girPct,
+    penalty_rate_per_round: t.penaltiesPerRound,
+    scrambling_pct_fairway: t.scramblingPct.fairway,
+    scrambling_pct_rough: t.scramblingPct.rough,
+    scrambling_pct_sand: t.scramblingPct.sand,
+    big_number_rate: t.bigNumbersPer100Holes,
+    scoring_par_3: t.parScoring.par3,
+    scoring_par_4: t.parScoring.par4,
+    scoring_par_5: t.parScoring.par5,
+    practice_tournament_delta: t.practiceTournamentDelta,
+    opening_hole_delta: t.openingHoleDelta,
+    approach_proximity_50_125ft: t.approachProximityFt['50_125'],
+    approach_proximity_125_175ft: t.approachProximityFt['125_175'],
+    approach_proximity_175_plus_ft: t.approachProximityFt['175_plus'],
+  };
+}
 
 /**
  * Tour for a team gender: LPGA for women's teams, PGA otherwise. The same

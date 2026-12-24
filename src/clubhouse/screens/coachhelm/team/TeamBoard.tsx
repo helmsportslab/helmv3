@@ -28,6 +28,7 @@ import { RecheckReads } from '../Recheck';
 import { storiesOf, type ChStoryRound, type ChTeamStory } from '../../../data/coachhelm-team-shape';
 import type { ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChDiveTheme } from '../../../data/coachhelm-dive-shape';
+import { playerFileHref } from '../../../data/coachhelm-views-shape';
 import { RecordCard, RosterCard, WorkingCard } from './Cards';
 import { CourseCard } from './CourseCard';
 import { Huddle } from './Huddle';
@@ -133,16 +134,16 @@ function Hero({
   ) : null;
   const chips = <StationControl value={station} onChange={pick} stations={data.stations} courseReads={course} courseTab={courseTab} />;
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-card="hole" aria-label={`Where ${data.team.name} gives back strokes`}>
+    <section className="feat hero ch-htb-feat" data-ch-team-card="hole" aria-label="Where the team gives back strokes">
       {phone ? (
         <>
-          <div className="hk">Where {data.team.name} gives back strokes</div>
+          <div className="hk">Where the team gives back strokes</div>
           {figure}
           {roundNote}
         </>
       ) : (
         <>
-          <div className="hk">Where {data.team.name} gives back strokes</div>
+          <div className="hk">Where the team gives back strokes</div>
           <div className="top">
             {figure}
             {chips}
@@ -169,7 +170,7 @@ function Hero({
 function EmptyHero({ data, phone }: { data: ChTeamBoardData; phone: boolean }) {
   return (
     <section className="feat hero ch-htb-feat" data-ch-team-card="hole">
-      <div className="hk">Where {data.team.name} gives back strokes</div>
+      <div className="hk">Where the team gives back strokes</div>
       <div className="hn">
         <b>No rounds yet</b>
       </div>
@@ -272,7 +273,8 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     if (initialInsight || initialPlayer) window.history.replaceState(null, '', COACHHELM_HREF.board);
   }, [data.players.list, initialInsight, initialPlayer]);
   const openRead = (id: string) => setOpen({ kind: 'read', id });
-  const openPlayer = (id: string) => setOpen({ kind: 'player', id });
+  // On a phone the peek was one line and one link, a sheet between the tap and the page (CH-C43): the tap opens the page itself.
+  const openPlayer = (id: string) => (phone ? router.push(playerFileHref(id)) : setOpen({ kind: 'player', id }));
   const openCourse = (id: string) => setOpen({ kind: 'course', id });
   const storyAction = (s: ChTeamStory) => {
     if (s.kind === 'working') {

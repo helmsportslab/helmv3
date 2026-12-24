@@ -20,9 +20,11 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
-import { draftHours, hoursCell, hoursCsv, shortDay, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
-import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, SEGMENT_LABEL, type ChHoursLimits } from './rules';
+import { draftHours, FORMER_LABEL, GAP_WORDS, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
+import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, seasonDecides, SEGMENT_LABEL, type ChHoursLimits } from './rules';
+import { SeasonAsk } from './SeasonAsk';
 import { AdjustSheet, LimitsSheet } from './sheets';
+import { UntimedAsk } from './UntimedAsk';
 import { WeekFigure } from './WeekFigure';
 
 /**
@@ -134,7 +136,7 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
                 {/* L-070: the class under the name, so the name has the column's width and the class never wraps beside it. */}
                 <span className="ch-hrs-who__t">
                   <span className="ch-hrs-who__n">{r.name}</span>
-                  {r.year && <span className="ch-hrs-who__y">{r.year}</span>}
+                  {(r.former || r.year) && <span className="ch-hrs-who__y">{r.former ? FORMER_LABEL[r.former] : r.year}</span>}
                 </span>
               </span>
               {r.days.map((d) => (
@@ -169,7 +171,10 @@ function HoursList({ week, self }: { week: ChHoursWeek; self: boolean }) {
         <li key={r.id} className={'ch-hrs-pc' + (r.flags.length ? ' is-flagged' : '')}>
           <div className="ch-hrs-pc__h">
             {!self && <Avatar name={r.name} id={r.id} size="sm" />}
-            <span className="ch-hrs-pc__n">{self ? 'Your week' : r.name}</span>
+            <span className="ch-hrs-pc__n">
+              {self ? 'Your week' : r.name}
+              {r.former && <span className="ch-hrs-who__y ch-hrs-pc__f">{FORMER_LABEL[r.former]}</span>}
+            </span>
             <span className={'ch-hrs-pc__wk ch-num' + (r.flags.some((f) => f.kind === 'week') ? ' is-warn' : '')}>
               <WeekFigure key={week.days[0]} r={r} limits={week.limits} weekOf={week.days[0] ?? ''} bar />
             </span>
@@ -228,6 +233,7 @@ function EventLines({ week, coach, onChange }: { week: ChHoursWeek; coach: boole
 /** One event's line. MO-17: a change to whether it counts, or how much, lands on the line with the changed-wash. */
 function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boolean; clock: ReturnType<typeof useChClock>; onChange: ((l: ChHoursLine) => void) | null }) {
   const washed = useChangedWash(`${l.key}:${l.counted}:${l.hours}`);
+  const shares = sharedWords(l);
   return (
     <li className={'ch-hrs-ln ch-hrs-wash' + (l.counted ? '' : ' is-out') + (l.adjustment ? ' is-changed' : '')} data-changed={washed ? '' : undefined}>
       <span className="ch-hrs-ln__main">
@@ -237,6 +243,7 @@ function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boole
           {coach && l.counted && ` · ${plural(l.players, 'player')}`}
         </span>
         <span className="ch-hrs-ln__why">{l.why}</span>
+        {shares && <span className="ch-hrs-ln__why">{shares}</span>}
       </span>
       <span className="ch-hrs-ln__h ch-num">
         {l.counted && l.hours != null ? (
@@ -283,10 +290,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
         limits,
         untimedHours: data.untimedHours,
         viewer: data.role,
+        now: { date: data.today, hour: data.nowHour },
       }),
     [data, limits],
   );
-  const title = weekTitle(data.days);
+  const title = weekTitle(data.days, data.today);
   const thisWeek = data.days.includes(data.today);
   const go = (date: string | null) => startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
   const noRoster = coach && !data.membersError && data.people.length === 0;
@@ -295,8 +303,25 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const busy = refreshing || moving;
 
   const kicker = [data.teamName, divisionLabel(limits.division), SEGMENT_LABEL[limits.segment]].filter(Boolean).join(' · ');
+  // A week with nothing on it is within either limit.
+  const unknownSeason = seasonDecides(data.settings) && week.lines.length > 0;
   const status =
-    blocked || noRoster ? null : week.flagged ? (coach ? `${plural(week.flagged, 'player')} with a warning` : 'A warning this week') : 'No warnings this week';
+    blocked || noRoster
+      ? null
+      : week.flagged || week.teamFlags.length
+        ? coach
+          ? [week.teamFlags.length > 0 && 'A team warning', week.flagged > 0 && `${plural(week.flagged, 'player')} with a warning`].filter(Boolean).join(' · ')
+          : 'A warning this week'
+        : unknownSeason // The limits may be the lower ones outside the season, so a pass isn't known (CAL-C53).
+          ? `Can’t check this week until ${coach ? 'your season dates are set' : 'your coach sets the season dates'}`
+          : week.noTimes.length // Never an all clear the page couldn't check (PRAC-C29).
+            ? 'Can’t check this week'
+            : 'No warnings this week';
+  const noneTimed = week.noTimes.every((l) => l.gap === 'none');
+  const gapWords =
+    week.noTimes.length === 1
+      ? `${week.noTimes[0]!.title} ${GAP_WORDS[week.noTimes[0]!.gap ?? 'none'].event}, so its hours aren’t counted`
+      : `${week.noTimes.length} events have ${noneTimed ? 'no times' : 'times we can’t count'}, so their hours aren’t counted`;
 
   const stepper = (
     <div className="ch-hrs-step" role="group" aria-label="Week">
@@ -360,7 +385,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       </header>
 
       {status && (
-        <p className={'ch-hrs-status' + (week.flagged ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
+        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length || unknownSeason ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
           {status}
         </p>
       )}
@@ -437,18 +462,29 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
               retrying={refreshing}
             />
           )}
+          {canSave && unknownSeason && (
+            <SeasonAsk teamId={data.teamId} settings={data.settings} untimedHours={data.untimedHours} idea={data.seasonIdea} onSet={() => setLimitsOpen(true)} onSaved={refresh} />
+          )}
+          {week.teamFlags.map((f) => (
+            <div key={f.kind} className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6383">
+              <b>{f.text}</b>
+              <span>
+                Division III asks for one day a week with nobody on the team at a countable activity. Players off on different days don’t meet it.
+                {f.bylaw && <span className="ch-num"> Bylaw {f.bylaw}</span>}
+              </span>
+            </div>
+          ))}
           {week.noTimes.length > 0 && (
             <div className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
-              <b>
-                {week.noTimes.length === 1
-                  ? `${week.noTimes[0]!.title} has no times, so its hours aren’t counted`
-                  : `${week.noTimes.length} events have no times, so their hours aren’t counted`}
-              </b>
+              <b>{gapWords}</b>
               <span>
                 {canSave
-                  ? 'Figures marked + leave those hours out. Add times on the calendar, set hours for the event with Change, or set a standard for untimed practices in Limits.'
-                  : 'Figures marked + leave those hours out until times are added.'}
+                  ? `Figures marked + leave those hours out. ${noneTimed ? 'Add times on' : 'Fix the times on'} the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.`
+                  : `Figures marked + leave those hours out until times are ${noneTimed ? 'added' : 'fixed'}.`}
               </span>
+              {canSave && data.untimedHours == null && (
+                <UntimedAsk teamId={data.teamId} settings={data.settings} usual={usualPractice(data.events)} count={week.noTimes.length} onSaved={refresh} />
+              )}
             </div>
           )}
 

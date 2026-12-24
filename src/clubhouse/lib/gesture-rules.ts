@@ -136,13 +136,14 @@ export function tabSwipeLands({ dx, width, speed, canPrev, canNext }: { dx: numb
 export const CH_REPLY_SWIPE_PX = 60;
 
 /**
- * Where a bubble sits for a finger `dx` px sideways from where it landed: 1:1 up to the reply mark either way, then it
- * gives like a rubber band (`band`, lib/sheet-drag.ts's rubberBand, passed in so this file stays free of DOM code).
+ * Where a bubble sits for a finger `dx` px sideways from where it landed: 1:1 to the right up to the reply mark, then it
+ * gives like a rubber band (`band`, lib/sheet-drag.ts's rubberBand, passed in so this file stays free of DOM code). To the
+ * left it stays in its row: that drag is the whole thread's, for the times (MSG-C25), and a bubble that moved as well ran
+ * ahead of the finger.
  */
 export function replySwipeOffset(dx: number, band: (over: number) => number): number {
-  const d = Math.abs(dx);
-  const at = d <= CH_REPLY_SWIPE_PX ? d : CH_REPLY_SWIPE_PX + band(d - CH_REPLY_SWIPE_PX);
-  return Math.sign(dx) * at;
+  if (dx <= 0) return 0;
+  return dx <= CH_REPLY_SWIPE_PX ? dx : CH_REPLY_SWIPE_PX + band(dx - CH_REPLY_SWIPE_PX);
 }
 
 /** A reply swipe that drifts further than this up or down is the thread's scroll after all: it lets the bubble go. */

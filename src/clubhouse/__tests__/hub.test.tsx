@@ -84,6 +84,8 @@ function writes(over: Partial<ChHubWrites> = {}): ChHubWrites {
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
     ...over,
   };
@@ -477,7 +479,7 @@ describe('Team Hub · player', () => {
     const win = { location: { href: '' }, close: vi.fn() };
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes(), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Pairings and tee times, 84 KB · Oct 14, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Pairings and tee times, PDF · Oct 14' }));
     await waitFor(() => expect(win.location.href).toBe('https://files.example/d1'));
     openSpy.mockRestore();
   });
@@ -487,7 +489,7 @@ describe('Team Hub · player', () => {
     const win = { location: { href: '' }, close: vi.fn() };
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes({ openDocument: refuse() }), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     await expectCode('CH-10004', /Couldn’t open Travel waiver/);
     expect(win.close).toHaveBeenCalled();
     openSpy.mockRestore();
@@ -567,14 +569,14 @@ describe('Team Hub · player', () => {
 describe('Team Hub · coach', () => {
   it('the read margin names who hasn’t acknowledged yet; without the names it stays a count', () => {
     show(PREVIEW_HUB_COACH, writes(), 'ann');
-    let margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    let margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
     expect([...margin.querySelectorAll('.ch-hn-names li')].map((li) => li.textContent)).toEqual(['Jonah Okafor']);
     cleanup();
     const rows = PREVIEW_HUB_COACH.announcements.rows.map((a) => ({ ...a, notAcked: null }));
     show({ ...PREVIEW_HUB_COACH, announcements: { ...PREVIEW_HUB_COACH.announcements, rows } }, writes(), 'ann');
-    margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(margin.querySelector('.ch-hn-names')).toBeNull();
     expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
@@ -585,9 +587,10 @@ describe('Team Hub · coach', () => {
     show(PREVIEW_HUB_COACH, writes(), 'docs');
     const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, [new File(['x'], 'A.pdf', { type: 'application/pdf' }), new File(['x'], 'B.pdf', { type: 'application/pdf' }), new File(['x'], 'C.pdf', { type: 'application/pdf' })]);
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await screen.findByText('3 files shared with the team');
-    expect(screen.queryByText('A.pdf shared with the team')).toBeNull();
-    expect(screen.queryByText('B.pdf shared with the team')).toBeNull();
+    expect(screen.queryByText('A shared with the team')).toBeNull();
+    expect(screen.queryByText('B shared with the team')).toBeNull();
   });
 
   it('100101 the board: the trip, the week with replies as counts, who owes what on the tiles, and the newest post’s receipts', async () => {
@@ -821,7 +824,7 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await expectCode('CH-10403', /Saving…/);
-    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ eventId: null, name: 'Seahawk', destination: 'Wilmington', departDate: '2026-11-14', returnDate: '2026-11-16', transport: 'bus', teamId: 't1' }));
+    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ eventId: null, name: 'Seahawk', destination: 'Wilmington', departDate: '2026-11-14', returnDate: '2026-11-16', transport: 'bus', teamId: 't1' }), { playerIds: null });
     release({ success: false });
     await expectCode('CH-10006', /Couldn’t save Seahawk/);
     // Back returns to Logistics with everything kept.
@@ -918,7 +921,8 @@ describe('Team Hub · coach', () => {
     expect(d.getByText('2 from ECU Intercollegiate')).toBeTruthy();
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(w.setTravelers).toHaveBeenCalledWith('e-ecu', { add: ['theo', 'eli'], remove: [] }));
-    expect(w.planTrip).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e-ecu', name: 'ECU Intercollegiate' }));
+    // The travelers save after the trip, so the notice names the ones chosen here.
+    expect(w.planTrip).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e-ecu', name: 'ECU Intercollegiate' }), { playerIds: ['theo', 'eli'] });
   });
 
   it("CH-10006 a travelers write that fails after the trip saved says so, and Retry writes only the travelers, never a second trip", async () => {
@@ -1024,6 +1028,7 @@ describe('Team Hub · coach', () => {
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
     const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10401', /Uploading/);
     expect(up).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't1', folder: null }));
     release({ success: false });
@@ -1072,7 +1077,7 @@ describe('Team Hub · coach', () => {
     await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Edit trip' })).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-10013', /Couldn’t update Seahawk Intercollegiate/);
-    expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }));
+    expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }), true);
     expect(screen.getByRole('dialog', { name: 'Edit trip' })).toBeTruthy();
   });
 
@@ -1528,13 +1533,13 @@ const scenarios: Scenario[] = [
       fileTabs = [fileTab(), fileTab()];
       const queue = [...fileTabs];
       vi.spyOn(window, 'open').mockImplementation(() => queue.shift() as unknown as Window);
-      await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+      await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     },
     notYet: () => {
       expect(fileTabs[0]!.close).toHaveBeenCalled();
       expect(fileTabs[0]!.location.href).toBe('');
       // The file can be pressed again.
-      expect(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }).hasAttribute('disabled')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }).hasAttribute('disabled')).toBe(false);
     },
     // A Retry is a second tap, so it opens its own tab: the link lands in one of them.
     landed: () => waitFor(() => expect(fileTabs.some((t) => t.location.href === 'https://files.example/d1')).toBe(true)),
@@ -1634,9 +1639,10 @@ const scenarios: Scenario[] = [
     data: PREVIEW_HUB_COACH,
     tab: 'docs',
     failed: /Couldn’t upload Local rules\.pdf/,
-    done: 'Local rules.pdf shared with the team',
+    done: 'Local rules shared with the team',
     drive: async (user) => {
       await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+      await user.click(await screen.findByRole('button', { name: 'Upload' }));
     },
     notYet: () => expect(router.refresh).not.toHaveBeenCalled(),
     landed: async () => {
@@ -1803,6 +1809,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       .mockImplementationOnce(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
     await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10008');
     expect(code('CH-10401')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -1817,10 +1824,10 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
     const win = fileTab();
     vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes({ openDocument: vi.fn(() => Promise.reject(new Error('signed link failed'))) }), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     await expectCode('CH-10004', /Couldn’t open Travel waiver/);
     expect(win.close).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }).hasAttribute('disabled')).toBe(false);
   });
 
   it('101301 an accept whose write throws (not only one that is refused) puts Accept back, says so, and is reported', async () => {
@@ -1891,7 +1898,7 @@ describe('Team Hub · what is sent to a player', () => {
     tables.current = {
       golf_teams: team,
       golf_team_members: { data: [{ player: { id: 'p2', first_name: 'Ava', last_name: 'Lindqvist' } }] },
-      golf_coaches: { data: [{ user_id: 'c1', full_name: 'Maya Reyes', title: 'Head coach' }] },
+      golf_coaches: { data: [{ id: 'c1', user_id: 'login-1', full_name: 'Maya Reyes', title: 'Head coach' }] },
       golf_events: { data: [{ id: 'e1', status: null, cancelled_at: null, all_day: false, start_time: soon, rsvp_deadline: null, requires_rsvp: true }] },
       golf_event_attendance: { data: [{ event_id: 'e2', player_id: 'p1', status: 'accepted' }] },
       golf_travel_itineraries: { data: [{ id: 'tr1', event_id: 'e2' }] },
@@ -1904,7 +1911,7 @@ describe('Team Hub · what is sent to a player', () => {
       announcementsLoadError: false,
     });
     const player = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
-    expect(player.announcements.rows[0]).toMatchObject({ needAck: true, acked: false, ackCount: 0, recipients: 0 });
+    expect(player.announcements.rows[0]).toMatchObject({ needAck: true, acked: false, ackCount: 0, recipients: 0, by: 'Maya Reyes', byRole: 'Head coach' });
     expect(player.rsvps.rows[0]).toMatchObject({ eventId: 'e1', mine: 'pending', counts: null });
     // F-53: the summary has no all_day; the event read supplies it, so an all-day event never reads "12:00 AM".
     expect(player.rsvps.rows[0]?.meta).not.toMatch(/All day/);
@@ -2021,8 +2028,18 @@ describe('Team Hub · what is sent to a player', () => {
     expect(replyIsClosed({ ...open, start_time: '2026-10-14T18:00:00Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T17:59:59Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T18:00:00Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:01Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:00Z' }, now)).toBe(true);
+  });
+
+  it('100803 an all-day event takes replies until midnight after its last day in the team’s zone', () => {
+    const allDay = { status: null, cancelled_at: null, all_day: true, start_time: '2026-12-23T00:00:00+00:00', end_time: null, rsvp_deadline: null, requires_rsvp: true };
+    const eastern = 'America/New_York';
+    // 11:59 PM Eastern on Dec 23, then midnight.
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T05:00:00Z'), eastern)).toBe(true);
+    // Three days: open through the third.
+    const run = { ...allDay, end_time: '2026-12-25T00:00:00+00:00' };
+    expect(replyIsClosed(run, Date.parse('2026-12-26T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(run, Date.parse('2026-12-26T05:00:00Z'), eastern)).toBe(true);
   });
 });
 
@@ -2218,7 +2235,7 @@ describe('Team Hub · premium pass (P010)', () => {
     expect(lead.classList.contains('has-margin')).toBe(true);
     expect(document.querySelectorAll('.ch-hn-op')).toHaveLength(2);
     expect(lead.compareDocumentPosition(document.querySelector('.ch-hn-op')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Who has read it' }).textContent).toMatch(/of/);
+    expect(screen.getByRole('complementary', { name: 'Who has acknowledged it' }).textContent).toMatch(/of/);
   });
 });
 
@@ -2271,7 +2288,8 @@ describe('Team Hub · phone', () => {
     show(PREVIEW_HUB_COACH);
     const chooser = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await create(user, 'Add files');
-    expect(chooser).toHaveBeenCalledTimes(1);
+    // The menu's Back entry comes off before its action runs (ui/Menu), so the chooser opens a moment later.
+    await waitFor(() => expect(chooser).toHaveBeenCalledTimes(1));
     chooser.mockRestore();
     cleanup();
     // A player has no create action: the bar keeps its title alone.
@@ -2458,7 +2476,7 @@ describe('Team Hub · Edit an announcement', () => {
   it('101501 an edit starts from the post, offers only headline, message and acknowledgement, and sends the post’s id, the new words and its urgency as posted; the card shows it at once', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
-    const margin = () => screen.getByRole('complementary', { name: 'Who has read it' });
+    const margin = () => screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(within(margin()).getByText('Acknowledged')).toBeTruthy();
     expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
@@ -2489,12 +2507,13 @@ describe('Team Hub · Edit an announcement', () => {
     expect(w.editAnnouncement).toHaveBeenCalledWith('a1', { title: 'Tee times moved to 8:50', body: 'Warm-up at 7:40.', urgency: 'high', requiresAck: false });
     await screen.findByText('Saved “Tee times moved to 8:50”');
     await waitFor(() => expect(dialogOpen()).toBe(false));
-    // The card says what was saved: the headline, the message, and read (not acknowledged) receipts.
+    // The card says what was saved: the headline, the message, and only how many it went to (nothing records reading, HUB-C08).
     expect(screen.getByRole('heading', { level: 3, name: 'Tee times moved to 8:50' })).toBeTruthy();
     expect(screen.getByText('Warm-up at 7:40.')).toBeTruthy();
-    expect(within(margin()).getByText('Read')).toBeTruthy();
-    expect(within(margin()).queryByText('Acknowledged')).toBeNull();
-    expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    const sent = screen.getByRole('complementary', { name: 'Who it went to' });
+    expect(within(sent).getByText('6 players')).toBeTruthy();
+    expect(within(sent).queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Who has acknowledged it' })).toBeNull();
     expect(router.refresh).toHaveBeenCalled();
   });
 
@@ -3084,7 +3103,9 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
     const data = await loadTeamHub({ role: 'coach', teamId: 't1', userId: 'u1', playerId: null });
     expect(data.tripEvents.rows[0]).toMatchObject({ id: 'e1', date: '2026-11-03', endDate: '2026-11-05', label: 'Tue Nov 3' });
     // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the read is checked too.
-    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(1);
+    // Three do: the trip builder's events, the week's (which tells a finished event from one still on), and the RSVPs
+    // section's (an all-day event takes replies until its last day ends).
+    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(3);
   });
 });
 
@@ -3114,7 +3135,8 @@ describe('Team Hub · this file', () => {
   it('102401 every catalog row of kinds 0 to 5 that is not marked preview is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
     const read = (file: string) => readFileSync(join(root, file), 'utf8');
-    const own = read('src/clubhouse/__tests__/hub.test.tsx');
+    // Documents' own codes (HUB-C30) are proved in its own file.
+    const own = read('src/clubhouse/__tests__/hub.test.tsx') + read('src/clubhouse/__tests__/hub-documents.test.tsx');
     const rows = [...read('docs/clubhouse/catalog/hub.md').matchAll(/^\|\s*(CH-10[0-5]\d\d)\s*\|.*$/gm)]
       .filter((m) => !/\|\s*preview\s*\|\s*$/.test(m[0].trim()) && !/retired/i.test(m[0]))
       .map((m) => m[1]!);

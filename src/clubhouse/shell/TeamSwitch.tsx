@@ -4,11 +4,12 @@ import { AnimatePresence, m } from 'motion/react';
 import { Check, ChevronsUpDown, Users } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CountPill } from '../ui/CountPill';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
-import { useTeamSwitch, type ChTeamSwitch } from './team-switch';
+import { unreadCount, useOtherTeamsUnread, useTeamSwitch, type ChTeamSwitch } from './team-switch';
 import { HelmGlyph } from '../ui/HelmGlyph';
 
 const OPTION = '[role="option"]';
@@ -33,6 +34,7 @@ export function TeamSwitch({
   const id = useId();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
+  const unread = useOtherTeamsUnread(open);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const current = model.choices.find((c) => c.id === sw.shownId)?.label ?? teamName;
@@ -155,12 +157,14 @@ export function TeamSwitch({
                 <div ref={list} role="listbox" aria-labelledby={`${id}-l`}>
                   {model.choices.map((c) => {
                     const on = c.id === sw.shownId;
+                    const waiting = on ? undefined : unread[c.id];
                     return (
                       <button data-ctl="CTL-P001-038" key={c.id} type="button" role="option" aria-selected={on} tabIndex={-1} className="ch-tsw__opt" onClick={() => choose(c.id)}>
                         <span className="ch-tsw__ic">
                           <Icon icon={Users} size={15} />
                         </span>
                         <span className="ch-tsw__name">{c.label}</span>
+                        {waiting && <CountPill {...unreadCount(waiting)} />}
                         {on && <Icon icon={Check} size={16} className="ch-tsw__tick" />}
                       </button>
                     );
@@ -182,6 +186,8 @@ export function TeamSwitch({
  */
 export function MoreTeamSwitch({ model, onSwitched }: { model: ChTeamSwitch; onSwitched: () => void }) {
   const sw = useTeamSwitch(model, onSwitched);
+  // The sheet's rows mount as it opens, so this reads then and not with the page.
+  const unread = useOtherTeamsUnread(true);
   const label = useId();
   return (
     <section className="ch-more__team" data-ch-code="CH-1814">
@@ -191,6 +197,7 @@ export function MoreTeamSwitch({ model, onSwitched }: { model: ChTeamSwitch; onS
       <div className="ch-more__list" role="group" aria-labelledby={label} aria-busy={sw.pending || undefined}>
         {model.choices.map((c) => {
           const on = c.id === sw.shownId;
+          const waiting = on ? undefined : unread[c.id];
           return (
             <button data-ctl="CTL-P001-039"
               key={c.id}
@@ -207,6 +214,7 @@ export function MoreTeamSwitch({ model, onSwitched }: { model: ChTeamSwitch; onS
                 <Icon icon={Users} size={17} />
               </span>
               <span className="ch-more__label">{c.label}</span>
+              {waiting && <CountPill {...unreadCount(waiting)} />}
               {on && <Icon icon={Check} size={17} className="ch-more__tick" />}
             </button>
           );

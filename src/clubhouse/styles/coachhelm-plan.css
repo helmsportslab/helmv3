@@ -41,6 +41,8 @@
 .ch-cp-sheet .pt span {font: var(--ch-type-caption);font-weight: var(--ch-fw-400);color:var(--ch-pl-ink-2);}
 .ch-cp-sheet .pn {font: var(--ch-type-subhead);font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-cp-sheet .pd {font: var(--ch-type-detail);font-weight: var(--ch-fw-400); color:var(--ch-pl-ink-2);margin-top:1px;}
+.ch-cp-sheet .pp-own {list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px;font: var(--ch-type-detail);font-weight: var(--ch-fw-400);}
+.ch-cp-sheet .pp-own b {font-weight: var(--ch-fw-600);}
 .ch-cp-sheet .pp-who {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
 .ch-cp-sheet .pp-who span {display:inline-flex;align-items:center;gap:6px;font: var(--ch-type-footnote); padding:2px 8px 2px 2px;border-radius: var(--ch-radius-sm);background:#F1EEE6;}
 .ch-cp-sheet .pp-who span.all {padding:4px 8px;}
@@ -890,6 +892,19 @@ dialog.ch-cpv-full::backdrop {
     width: max(380px, min(452px, 45vw));
     box-shadow: 0 0 0 1px var(--ch-separator);
   }
+  /* It slides in from the edge it leaves by (CH-C14; the way out is pane-exit.ts). Reduce Motion: a fade in place. */
+  div.ch-cpv-full {
+    --ch-arrive-o: 1;
+    --ch-arrive-t: translateX(100%);
+    animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    div.ch-cpv-full {
+      --ch-arrive-o: 0;
+      --ch-arrive-t: none;
+      --ch-rm-animation: var(--ch-dur-quick);
+    }
+  }
 }
 /* Read pictures under the steps. */
 .ch-cpv-vz {
@@ -1226,24 +1241,6 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   /* L-080: a centred caption breaks into even lines, never "…or Excel" over a lone "file.". */
   text-wrap: balance;
 }
-.ch-cpv .lrn .r {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  color: var(--ch-green-600);
-}
-.ch-cpv .lrn .r span {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-cpv .lrn .ft {
-  padding: 2px 16px 12px;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
 .ch-cpv .smpw {
   position: relative;
   display: grid;
@@ -1526,6 +1523,73 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   background: var(--ch-well-bg-flat);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
+}
+/* PRAC-C31: on a computer a stop is a row to choose, and the chosen one fills the side beside it. */
+.ch-cpv-ply .stop.is-pick {
+  width: 100%;
+  min-height: 60px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-cpv-ply .stop.is-pick .is-words {
+  display: grid;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
+}
+.ch-cpv-ply .stop.is-pick .who { margin-top: 0; }
+.ch-cpv-ply .art > .ch-prc-score__note {
+  padding: var(--ch-space-2) var(--ch-space-4) var(--ch-space-3);
+}
+.ch-cpv-ply .stop .who.is-error { color: var(--ch-danger-600); }
+.ch-cpv-ply .stop.is-pick[data-ch-pressed],
+.ch-cpv-ply .stop.is-pick.is-sel { background: var(--ch-selected-bg); }
+@media (hover: hover) {
+  .ch-cpv-ply .stop.is-pick:not(.is-sel):hover { background: var(--ch-bg-hover); }
+}
+.ch-cpv-ply__pane { position: sticky; top: calc(var(--ch-topbar-h) + var(--ch-space-4)); min-width: 0; }
+.ch-cpv-ply__pane .ch-prc-dpane { position: static; }
+.ch-cpv-ply__pane .ch-prc-dpane[hidden] { display: none; }
+.ch-cpv-ply__pane .is-when { display: flex; align-items: center; gap: var(--ch-space-2); }
+.ch-cpv-ply__pane h2 { font: var(--ch-type-title); letter-spacing: var(--ch-track-22); overflow-wrap: anywhere; }
+.ch-cpv-ply__pane h3 { font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); overflow-wrap: anywhere; }
+/* The drawing keeps the score in reach under it. */
+.ch-cpv-ply__pane .ch-prt-dia { max-height: 180px; }
+.ch-cpv-ply__pane .ch-prc-dpane__drill {
+  display: grid;
+  gap: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-cpv-ply__pane .ch-prc-score.is-stop {
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+/* PRAC-C4: a drill with more to read is a key: its words, then the chevron, in a full-height target. */
+.ch-cpv-ply .stop .drl.is-more {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-cpv-ply .stop .drl.is-more[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-cpv-ply .stop .drl.is-more:hover {
+    background: var(--ch-sel);
+  }
+}
+.ch-cpv-ply .stop .drl__w {
+  display: grid;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
 }
 .ch-cpv-ply .stop .drl b {
   font-weight: var(--ch-fw-600);
@@ -1888,7 +1952,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 
 /* Plan format: the page edge every other page uses; the desk head. */
 .ch-cpv-fmt { padding-inline: var(--ch-page-x-phone); }
-/* The format, then what it learns: one column on a phone. */
+/* The format card: the page's width on a phone, a form's width on a Mac. */
 .ch-cpv-fmt__cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1983,9 +2047,16 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-cpv-ply { max-width: var(--ch-measure-reading); margin-inline: auto; }
   /* The player's page opens on the page frame's title line: the top a page with no eyebrow has, and the head's 12px over
-     the title (its loading bar too). The column keeps its reading width, so the title starts on the column's edge. */
-  main.ch-cpv-ply { padding-top: var(--ch-page-top-no-eyebrow); }
+     the title (its loading bar too). The page is the page's width (PRAC-C31): the stops, and the chosen one beside them. */
+  main.ch-cpv-ply { max-width: var(--ch-measure-page); padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom); }
   main.ch-page.ch-cpv-ply > .ch-large-title { margin-top: 12px; }
+  main.ch-cpv-ply > .ch-seg { max-width: 360px; }
+  .ch-cpv-ply__cols {
+    display: grid;
+    grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr);
+    gap: var(--ch-space-6);
+    align-items: start;
+  }
   /* Plan format is a Practice page: the page's width, edge and head (practice.css), its two cards side by side. */
   .ch-cpv-fmt {
     gap: 20px;
@@ -1996,9 +2067,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   }
   /* The way back and the title where every detail page's are (tokens.css, --ch-page-back-top; the page's 20px gap). */
   .ch-cpv-fmt > .ch-backlink { margin-block: calc(var(--ch-page-back-top) - var(--ch-page-top-no-eyebrow)) calc(var(--ch-back-to-title) - var(--ch-back-link-h) - 12px - 20px); }
-  .ch-cpv-fmt__cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
-  /* L-046: the two cards share one height, not 386 against 403. */
-  .ch-cpv-fmt__cols { align-items: stretch; }
+  .ch-cpv-fmt__cols { grid-template-columns: minmax(0, 720px); gap: var(--ch-space-5); }
   /* The key hugs its label, beside what it does; the hint lines up under the words. */
   .ch-cpv-fmt .fintro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ch-cpv-fmt .fintro .art-h { padding-block: 16px; }

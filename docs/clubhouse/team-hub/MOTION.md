@@ -102,10 +102,8 @@ its final frame.
 
 | Motion | Trigger | Full | Notes |
 | -------- | --------- | ------ | ------- |
-| Tiles rise | First view of the session | 10px up and in, 520ms iOS curve; tile i starts 150 + 35 x i ms, held at six steps | Never on a revisit or over server HTML |
-| Counts | with the tiles | From +120ms of a tile's rise, 520ms ease-out | `HubFigure` |
-| Greens strip | with its tile | Hole h fills at +260 + 20 x h ms | hits only |
-| Meters, papers | with their tiles | From +260ms | grow from the axis; fan out |
+| Tiles | First view of the session | On screen from the first frame: nothing is hidden and revealed in steps (AGENTS.md: no first-paint stagger; Nick, 23 Dec 2026) | The greens, meters and papers are in place too |
+| Counts | First view of the session | Run from 0 to the value, starting 150 + 35 x i + 120 ms after mount for tile i (held at six steps), 520ms ease-out | `HubFigure`; never on a revisit or over server HTML |
 | Press | pointer down | scale .97 in 110ms, back in 280ms | Reduce Motion: pressed tint, no scale |
 | Open | Tile pressed | The workspace grows from the tile's own box (clip-path, the tile's radius to the full area), 520ms iOS curve; the tile's face fades over the first 180ms; the scrim fades in over 260ms | Desktop clamps the tile's box into the panel |
 | Rise inside | with the open | Title, line and rows rise 10px from +120ms, 40ms apart, 260ms each, at most eight | |

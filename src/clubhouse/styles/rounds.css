@@ -314,7 +314,7 @@
 }
 .ch-rd-season__of {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--ch-space-2);
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
@@ -7349,7 +7349,7 @@ button.ch-hip__row:focus-visible,
 }
 /* A practice day opened: its rounds under it, set in under the day's words. */
 .ch-trb-day {
-  padding: 0 0 var(--ch-space-2) 60px;
+  padding: 0 0 var(--ch-space-2) calc(var(--ch-space-12) + var(--ch-space-3));
 }
 .ch-trb-day__go {
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);

@@ -27,7 +27,7 @@ function from(table: string) {
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from }) }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: logged }));
 
-import { loadGroups } from '../practice-library';
+import { loadGroups, loadSavedGroups } from '../practice-library';
 
 const TIMEOUT: Failure = { code: '57014', message: 'canceling statement due to statement timeout' };
 
@@ -71,5 +71,16 @@ describe('loadGroups roster', () => {
     const load = await loadGroups('t1');
     expect(load.status).toBe('failed');
     expect(logged).toHaveBeenCalledWith('practice.library', 'groups', TIMEOUT, 'practice_plans');
+  });
+});
+
+describe('loadSavedGroups, for the builder', () => {
+  it('a failed read is null and reported, so it can’t be told as a team with no saved groups', async () => {
+    expect((await loadSavedGroups('t1'))?.map((g) => g.id)).toEqual(['g1']);
+    tables.golf_practice_groups = [];
+    expect(await loadSavedGroups('t1')).toEqual([]);
+    failing.golf_practice_groups = TIMEOUT;
+    expect(await loadSavedGroups('t1')).toBeNull();
+    expect(logged).toHaveBeenCalledWith('practice.library', 'saved groups', TIMEOUT, 'practice_plans');
   });
 });

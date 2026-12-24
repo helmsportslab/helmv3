@@ -10,8 +10,7 @@ import { useClubhouseUserId } from '../shell/context';
  *
  * - **Whose:** a draft is kept under the signed-in person's user id and the record it belongs to
  *   (`ch-draft:v1:<user>:<scope>:<record>`), so on a shared phone one coach never sees another's. With no user id
- *   (outside the shell) nothing is kept. Every sign-out sweeps every draft on the device (`clearAllLocalDrafts`, from
- *   `chEndSession`).
+ *   (outside the shell) nothing is kept. A sign-out sweeps this person's drafts (`forgetTypedWork`, unsent-work.ts).
  * - **Where:** this device's localStorage only. A draft never reaches the server, the page's data or anyone else, and
  *   notifies no one.
  * - **How long:** until it is saved, the coach starts over, or a week passes (`CH_DRAFT_MAX_AGE_MS`).
@@ -88,7 +87,7 @@ export function clearDraft(key: string | null): void {
   }
 }
 
-/** Every draft on this device, whoever kept it: sign-out calls this, so the next person on the phone sees none. */
+/** Every draft on this device, whoever kept it: for a sign-out that can't tell whose session it was. */
 export function clearAllLocalDrafts(): void {
   const s = store();
   if (!s) return;

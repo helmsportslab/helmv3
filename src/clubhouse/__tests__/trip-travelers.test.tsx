@@ -80,6 +80,22 @@ describe('Travelers on a trip', () => {
     expect(screen.getByRole('dialog', { name: 'Edit travelers' })).toBeTruthy();
   });
 
+  it('closes at once with nothing changed, and asks before a change is lost', async () => {
+    const { w, user } = show(withFirst({}));
+    const open = async () => {
+      await user.click(travelersCard().getByRole('button', { name: 'Edit' }));
+      return within(await screen.findByRole('dialog', { name: 'Edit travelers' }));
+    };
+    await user.click((await open()).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit travelers' })).toBeNull());
+    const d = await open();
+    const off = PREVIEW_HUB_COACH.players.find((p) => p.id === first.travelerIds![0])!;
+    await user.click(d.getByRole('button', { name: new RegExp(off.name) }));
+    await user.click(d.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('dialog', { name: 'Discard your changes?' })).toBeTruthy();
+    expect(w.setTripTravelers).not.toHaveBeenCalled();
+  });
+
   it('a whole-team trip says Whole team, not that its travelers didn’t load', () => {
     show(withFirst({ eventId: null, wholeTeam: true, travelers: null, travelerIds: null, travelerCount: null }));
     expect(travelersCard().getByText(/Whole team/)).toBeTruthy();
@@ -121,6 +137,8 @@ describe('Plan a trip', () => {
     await user.click(d.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(w.setTripTravelers).toHaveBeenCalledWith('new-trip', { wholeTeam: false, playerIds: [eli.id] }));
     expect(w.setTravelers).not.toHaveBeenCalled();
+    // The notice goes to the picked players too, not the whole team.
+    expect(w.planTrip).toHaveBeenCalledWith(expect.anything(), { playerIds: [eli.id] });
   });
 
   it('opens on the next tournament with no trip, already filled in, and its invitees become the trip’s own list', async () => {

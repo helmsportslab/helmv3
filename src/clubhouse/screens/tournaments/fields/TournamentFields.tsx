@@ -33,6 +33,7 @@ import {
   roundsFromRange,
   sortRounds,
   spokenDay,
+  teeLineText,
   teeText,
   thirtySixHoleStarts,
   type ChRoundDraft,
@@ -44,7 +45,7 @@ import { Input } from '../../../ui/Input';
 type Picking = { kind: 'main' } | { kind: 'round'; id: string } | null;
 
 const teeLineOf = (p: { teeName: string | null; yards?: number | null; courseId: string | null }) =>
-  !p.courseId ? 'Not in the course library' : p.teeName ? [p.teeName.toLowerCase().endsWith('tees') ? p.teeName : `${p.teeName} tees`, p.yards ? `${formatWhole(p.yards)} yds` : null].filter(Boolean).join(' · ') : 'Tees later';
+  !p.courseId ? 'Not in the course library' : teeLineText(p.teeName, p.yards ? `${formatWhole(p.yards)} yds` : null);
 
 /**
  * The tournament fields (P-5 4.1.4 to 4.1.7): first and last day, course, same course every round, the rounds, the lock
@@ -121,10 +122,10 @@ export function TournamentFields({
     setPicking(null);
     if (!target) return;
     if (target.kind === 'main') {
-      onChange({ ...s, course: { id: p.courseId, label: p.courseName, teeId: p.teeId, teeLine: teeLineOf(p) }, rounds: s.sameCourse ? s.rounds.map(({ courseId: _c, courseLabel: _l, ...r }) => r) : s.rounds });
+      onChange({ ...s, course: { id: p.courseId, label: p.courseName, teeId: p.teeId, teeLine: teeLineOf(p) }, rounds: s.sameCourse ? s.rounds.map(({ courseId: _c, courseLabel: _l, teeId: _t, ...r }) => r) : s.rounds });
       return;
     }
-    patchRound(target.id, p.courseId ? { courseId: p.courseId, courseLabel: p.courseName } : { courseId: null, courseLabel: p.courseName });
+    patchRound(target.id, p.courseId ? { courseId: p.courseId, courseLabel: p.courseName, teeId: p.teeId } : { courseId: null, courseLabel: p.courseName, teeId: null });
   };
   const picked = (_n: number, p: ChQPickedCourse) => pick({ ...p });
 
@@ -202,7 +203,7 @@ export function TournamentFields({
                   haptic('select');
                   const on = e.target.checked;
                   // Back on: every round takes the main course, and nothing asks.
-                  onChange({ ...s, sameCourse: on, rounds: on ? s.rounds.map(({ courseId: _c, courseLabel: _l, ...r }) => r) : s.rounds });
+                  onChange({ ...s, sameCourse: on, rounds: on ? s.rounds.map(({ courseId: _c, courseLabel: _l, teeId: _t, ...r }) => r) : s.rounds });
                 }}
               />
               <span className="ch-switch__t" aria-hidden="true" />

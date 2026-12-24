@@ -144,7 +144,9 @@ export function NewMessage({
             value={mode}
             onChange={(v) => {
               setMode(v);
-              setTo([]);
+              // The people picked stay picked where the new kind can hold them (messages-42): one person carries over both
+              // ways, a group does not fit a direct message, and an announcement has no list, so it leaves them be.
+              if (v === "direct" && to.length > 1) setTo([]);
               setTouched(false);
             }}
             options={[

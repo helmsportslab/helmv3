@@ -234,7 +234,7 @@ const RAW_FONT: Record<string, number> = {
   'styles/rounds-track.css': 20,
   'styles/rounds.css': 23,
   'styles/settings.css': 2,
-  'styles/shell.css': 9,
+  'styles/shell.css': 8,
   'styles/stats.css': 23,
   'styles/ui.css': 4,
 };

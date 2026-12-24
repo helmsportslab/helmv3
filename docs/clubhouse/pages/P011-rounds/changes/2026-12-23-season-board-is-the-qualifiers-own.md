@@ -15,14 +15,14 @@ Held items:     none
 
 - **Same order in both places.** A qualifier on Team rounds is ranked by the
   qualifier page's own board: the best rounds that count, the coach's score
-  corrections, and the standings kept at the close. Before, it ranked every round
-  the page listed, so the two could disagree.
+  corrections, and the standings kept at the close. Before, it ranked every
+  round the page listed, so the two could disagree.
 - **Withdrawn and disqualified players** sit below the field, marked WD or DQ.
-- **A player who left the team** keeps their row, below the field with no place, as
-  on the qualifier page.
+- **A player who left the team** keeps their row, below the field with no place,
+  as on the qualifier page.
 - **Best rounds.** The heading says how many rounds count when not all do.
-- **A board that can't be read** shows the season's events as not loaded, never a
-  board without its corrections.
+- **A board that can't be read** shows the season's events as not loaded, never
+  a board without its corrections.
 
 ### Verification
 

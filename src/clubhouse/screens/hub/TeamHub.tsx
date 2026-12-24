@@ -20,6 +20,9 @@ import { PhoneTop } from '../../shell/phone-chrome';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
+import { regroup, type ChHubFileEdit } from './file-edits';
+import { FileSheet, UploadSheet, type ChHubFileEditing, type ChHubUploadPlan } from './file-sheets';
+import type { ChHubUpload } from './upload';
 import { TripTravelersSheet } from './trip-travelers';
 import { HubNext, type HubNextProps } from './next/HubNext';
 import { HubBoard } from './board/HubBoard';
@@ -89,6 +92,7 @@ export function TeamHub({
   viewerName,
   focusTask,
   focusTrip,
+  focusPost,
 }: {
   data: ChTeamHub;
   writes?: ChHubWrites;
@@ -98,6 +102,8 @@ export function TeamHub({
   focusTask?: string | null;
   /** A trip Calendar's View itinerary named (`?tab=travel&trip=`): Travel scrolls it into view once. */
   focusTrip?: string | null;
+  /** The post a new announcement's notification named (`?tab=ann&post=`): Announcements opens on it. */
+  focusPost?: string | null;
 }) {
   const router = useRouter();
   const phone = useChPhone();
@@ -106,17 +112,19 @@ export function TeamHub({
   const [tab, setTab] = useState<ChHubTab>(initialTab ?? (focusTask ? 'tasks' : 'home'));
   // Consumed by the row on its first paint, so a later toggle, refresh or tab switch never scrolls back to it.
   const [taskToFocus, setTaskToFocus] = useState<string | null>(focusTask ?? null);
+  const [postToFocus, setPostToFocus] = useState<string | null>(focusPost ?? null);
   // A new address on the same page (a notification's ?tab=tasks&task= while Team Hub is open) re-renders the route
   // without remounting it, so the tab and the task follow the address; the page stood on its first tab (2026-10-14).
   const [tripToFocus, setTripToFocus] = useState<string | null>(focusTrip ?? null);
-  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip });
-  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip) {
-    setSeenAddress({ initialTab, focusTask, focusTrip });
+  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip, focusPost });
+  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip || seenAddress.focusPost !== focusPost) {
+    setSeenAddress({ initialTab, focusTask, focusTrip, focusPost });
     if (initialTab && initialTab !== seenAddress.initialTab) setTab(initialTab);
     else if (!initialTab && focusTask && focusTask !== seenAddress.focusTask) setTab('tasks');
     else if (!initialTab && seenAddress.initialTab) setTab('home');
     if (focusTask && focusTask !== seenAddress.focusTask) setTaskToFocus(focusTask);
     if (focusTrip && focusTrip !== seenAddress.focusTrip) setTripToFocus(focusTrip);
+    if (focusPost && focusPost !== seenAddress.focusPost) setPostToFocus(focusPost);
   }
   const taskFocused = () => setTaskToFocus(null);
   const tripFocused = () => setTripToFocus(null);
@@ -151,6 +159,14 @@ export function TeamHub({
   const [usedBy, setUsedBy] = useState<FilePosts | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // The files picked for upload, while the sheet asks their names, folder and readers; and the file being renamed or moved.
+  const [picked, setPicked] = useState<File[] | null>(null);
+  const [fileEditing, setFileEditing] = useState<ChHubFileEditing | null>(null);
+  const [fileEdits, setFileEdits] = useState(() => new Map<string, ChHubFileEdit>());
+  const onFileSaved = (id: string, change: ChHubFileEdit) => {
+    setFileEdits((m) => new Map(m).set(id, { ...m.get(id), ...change }));
+    refresh();
+  };
 
   const refresh = () => router.refresh();
   // Team Hub's badge (a player's unread posts, open tasks and new trips) is a polled feed: a write that changes it reads
@@ -275,12 +291,40 @@ export function TeamHub({
   const batch = useRef(0);
   const upload = useAction(
     'hub.uploadDocument',
-    async (f: File) => {
-      const res = await writes.uploadDocument({ teamId: data.teamId, file: f, folder: null });
+    async (i: Omit<ChHubUpload, 'teamId'>) => {
+      const res = await writes.uploadDocument({ teamId: data.teamId, ...i });
       if (normalise(res).success) refresh();
       return res;
     },
-    (f) => ({ done: batch.current > 1 ? '' : `${f.name} shared with the team`, failed: `Couldn’t upload ${f.name}`, hint: 'Check the file is under 25 MB and try again.', code: 'CH-10008' }),
+    (i) => ({
+      done: batch.current > 1 ? '' : i.playersCanOpen === false ? `${i.title ?? i.file.name} added for coaches` : `${i.title ?? i.file.name} shared with the team`,
+      failed: `Couldn’t upload ${i.file.name}`,
+      hint: 'Check the file is under 25 MB and try again.',
+      code: 'CH-10008',
+    }),
+  );
+  const replace = useAction(
+    'hub.replaceDocument',
+    async (f: ChHubFile, file: File) => {
+      const res = await writes.replaceDocument({ id: f.id, teamId: data.teamId, file });
+      if (normalise(res).success) refresh();
+      return res;
+    },
+    (f, file) => ({ done: `${f.title} now opens ${file.name}`, failed: `Couldn’t replace ${f.title}`, hint: 'The file it had is still there.', code: 'CH-10008' }),
+  );
+  const readers = useAction(
+    'hub.documentReaders',
+    async (f: ChHubFile, playersCanOpen: boolean) => {
+      const res = await writes.editDocument(f.id, { playersCanOpen });
+      if (normalise(res).success) onFileSaved(f.id, { isPublic: playersCanOpen });
+      return res;
+    },
+    (f, playersCanOpen) => ({
+      done: playersCanOpen ? `${f.title} shared with the team` : `Only coaches can open ${f.title} now`,
+      failed: playersCanOpen ? `Couldn’t share ${f.title}` : `Couldn’t change who can open ${f.title}`,
+      hint: playersCanOpen ? 'Only coaches can open it.' : 'Players can still open it.',
+      code: 'CH-10015',
+    }),
   );
   const remove = useAction(
     'hub.delete',
@@ -290,7 +334,7 @@ export function TeamHub({
         : p.kind === 'task'
           ? writes.deleteTask(p.t.id)
           : p.kind === 'trip'
-            ? writes.deleteTrip(p.t.id)
+            ? writes.deleteTrip(p.t.id, p.t.upcoming)
             : p.f.planId
               ? deletePracticePlan({ planId: p.f.planId })
               : writes.deleteDocument(p.f.id));
@@ -323,22 +367,51 @@ export function TeamHub({
   };
 
   // A player's Travel tab clears the travel part of the badge, once a visit: production's Travel page does this on
-  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab. A failed mark leaves the badge as it was.
+  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab. A failed mark leaves the badge as it was, and the next time they open the tab tries again.
   const travelSeen = useRef(false);
   useEffect(() => {
     if (coach || tab !== 'travel' || travelSeen.current || !writes.markTravelSeen) return;
     travelSeen.current = true;
+    const failed = (err: unknown) => {
+      travelSeen.current = false;
+      chReport(err, { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' });
+    };
     void writes
       .markTravelSeen()
       .then((res) => {
         const seen = normalise(res);
         if (seen.success) recount();
-        else chReport(new Error(seen.error || 'travel seen mark failed'), { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' });
+        else failed(new Error(seen.error || 'travel seen mark failed'));
       })
-      .catch((err: unknown) => chReport(err, { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' }));
+      .catch(failed);
     // recount reads the badge context of this render; it is stable enough for a one-off.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coach, tab, writes]);
+
+  // Announcements does the same for ordinary posts, up to the newest one it shows: once a visit, and again only if a newer
+  // post arrives while the tab is open. A post that asks for a Got it counts until it has one.
+  const newestPost = coach || data.announcements.error ? '' : data.announcements.rows.reduce((at, a) => (a.createdAt > at ? a.createdAt : at), '');
+  const postsSeen = useRef('');
+  useEffect(() => {
+    if (tab !== 'ann' || !newestPost || newestPost <= postsSeen.current || !writes.markAnnouncementsSeen) return;
+    const before = postsSeen.current;
+    postsSeen.current = newestPost;
+    const failed = (err: unknown) => {
+      // Unless a newer post was marked meanwhile, the next time they open the tab tries again.
+      if (postsSeen.current === newestPost) postsSeen.current = before;
+      chReport(err, { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' });
+    };
+    void writes
+      .markAnnouncementsSeen(newestPost)
+      .then((res) => {
+        const seen = normalise(res);
+        if (seen.success) recount();
+        else failed(new Error(seen.error || 'announcements seen mark failed'));
+      })
+      .catch(failed);
+    // recount reads the badge context of this render; it is stable enough for a one-off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestPost, tab, writes]);
 
   const onReply = reply;
   const onAck = ack;
@@ -350,28 +423,42 @@ export function TeamHub({
   // A post's attachments: listed on request, each opened like a file in Documents (production's announcement card).
   const attachments = writes.announcementFiles ? { load: writes.announcementFiles, open: onOpen, opening } : undefined;
   const toast = useToast();
-  const onUpload = async (files: File[]) => {
-    // A file the documents bucket would refuse (its type or its 25 MB limit) is refused here, before it is sent, and
-    // the rest go on (upload-rules.ts; the types are Fairway Documents' picker list).
-    const sendable = files.filter((f) => {
-      const no = uploadRefusal(f);
-      if (no) {
-        haptic('error');
-        toast({ tone: 'error', title: no.title, body: no.body, code: 'CH-10008' });
-      }
-      return !no;
-    });
-    if (!sendable.length) return;
+  // A file the documents bucket would refuse (its type or its 25 MB limit) is refused here, before it is sent
+  // (upload-rules.ts; the types are Fairway Documents' picker list).
+  const canSend = (f: File) => {
+    const no = uploadRefusal(f);
+    if (no) {
+      haptic('error');
+      toast({ tone: 'error', title: no.title, body: no.body, code: 'CH-10008' });
+    }
+    return !no;
+  };
+  // The files that can go: a sheet asks what each is called, where they go and who can open them, then they are sent.
+  const onUpload = (files: File[]) => {
+    const sendable = files.filter(canSend);
+    if (sendable.length) setPicked(sendable);
+  };
+  const onSend = async ({ files, folder, playersCanOpen }: ChHubUploadPlan) => {
+    setPicked(null);
     setUploading(true);
-    batch.current = sendable.length;
-    let shared = 0;
+    batch.current = files.length;
+    let sent = 0;
     try {
-      for (const f of sendable) if ((await upload.run(f)).success) shared += 1;
+      for (const f of files) if ((await upload.run({ ...f, folder, playersCanOpen })).success) sent += 1;
     } finally {
       batch.current = 0;
       setUploading(false);
     }
-    if (sendable.length > 1 && shared > 0) toast({ title: shared === 1 ? '1 file shared with the team' : `${shared} files shared with the team` });
+    if (files.length > 1 && sent > 0) toast({ title: `${plural(sent, 'file')} ${playersCanOpen ? 'shared with the team' : 'added for coaches'}` });
+  };
+  const onReplaceFile = async (f: ChHubFile, next: File) => {
+    if (!canSend(next)) return;
+    setUploading(true);
+    try {
+      await replace.run(f, next);
+    } finally {
+      setUploading(false);
+    }
   };
   const onConfirmDelete = () => {
     if (confirm) void remove.run(confirm);
@@ -398,7 +485,7 @@ export function TeamHub({
     () => [...provAnns, ...data.announcements.rows.filter((a) => !gone.has(a.id)).map((a) => (edited.has(a.id) ? { ...a, ...edited.get(a.id) } : a))],
     [provAnns, data.announcements.rows, gone, edited],
   );
-  const tasks = useMemo(() => ({ ...data.tasks, rows: [...provTasks, ...data.tasks.rows.filter((t) => !gone.has(t.id))] }), [provTasks, data.tasks, gone]);
+  const tasks = useMemo(() => ({ ...data.tasks, rows: [...provTasks, ...data.tasks.rows.filter((t) => !gone.has(t.id))], older: (data.tasks.older ?? []).filter((t) => !gone.has(t.id)) }), [provTasks, data.tasks, gone]);
   // The rows a coach's post and assignment draw at once; each add returns its undo (F-0045).
   const provisionalPost = {
     add: (i: Parameters<ChHubWrites['postAnnouncement']>[0]) => {
@@ -413,13 +500,14 @@ export function TeamHub({
   const provisionalTask = {
     add: (i: Parameters<ChHubWrites['assignTask']>[0]) => {
       const id = `${PROVISIONAL_ID}${Date.now()}`;
-      const row: ChHubTask = { id, title: i.title.trim(), detail: i.detail.trim() || null, dueDate: i.dueDate, due: null, status: 'pending', done: [0, i.playerIds.length] };
+      const row: ChHubTask = { id, title: i.title.trim(), category: null, description: i.detail.trim() || null, dueDate: i.dueDate, due: null, status: 'pending', done: [0, i.playerIds.length] };
       setProvTasks((rows) => [row, ...rows]);
       return () => setProvTasks((rows) => rows.filter((r) => r.id !== id));
     },
     onReopen: () => setAssign(true),
   };
-  const docs = useMemo(() => ({ ...data.documents, folders: data.documents.folders.map((f) => ({ ...f, files: f.files.filter((d) => !gone.has(d.id)) })).filter((f) => f.files.length) }), [data.documents, gone]);
+  const docs = useMemo(() => ({ ...data.documents, folders: regroup(data.documents.folders, gone, fileEdits) }), [data.documents, gone, fileEdits]);
+  const folderNames = docs.folders.map((f) => f.name);
   const isAcked = (a: ChHubAnnouncement) => a.acked || acked.has(a.id);
   // Home's post: the newest that loaded still waiting on this player, else the newest (no pinned posts yet, Q-70). It is
   // read from what loaded, so a Got it this visit leaves the post in place (acknowledged) instead of swapping in another.
@@ -438,6 +526,7 @@ export function TeamHub({
     !anns.length &&
     !tripRows.length &&
     !tasks.rows.length &&
+    !tasks.older.length &&
     !docs.folders.length &&
     !data.updates.rows.length;
   // More than one read failed: the page says so once under its head, with one Try again for all of them (CH-1209), and
@@ -458,7 +547,7 @@ export function TeamHub({
   // GAP-S-26: a link to a task or a trip that isn't here any more (a notification's ?task=, Calendar's ?trip=) opened its
   // tab with nothing said. The tab says so at its top, only when its list loaded whole: a failed read says that instead,
   // and a coach's capped task list may hold the task past its cap. A trip can also be older than the trips the hub reads.
-  const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length) && !tasks.rows.some((t) => t.id === taskToFocus);
+  const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length + (data.tasks.older?.length ?? 0)) && ![...tasks.rows, ...tasks.older].some((t) => t.id === taskToFocus);
   const tripGone = !!tripToFocus && !data.trips.error && !tripRows.some((t) => t.id === tripToFocus);
 
   // RD-003: a tile opens its workspace. It is an entry in the history (`?tab=`), so the browser's Back, the back key and the
@@ -486,6 +575,8 @@ export function TeamHub({
     // Leaving the workspace a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
     if (tab === 'tasks' && taskGone) setTaskToFocus(null);
     if (tab === 'travel' && tripGone) setTripToFocus(null);
+    // The post an alert named has been read: the tile opens Announcements at its top again.
+    if (tab === 'ann') setPostToFocus(null);
     if (pushed.current) {
       if (backing.current) return;
       backing.current = setTimeout(() => {
@@ -495,7 +586,7 @@ export function TeamHub({
       return;
     }
     const url = new URL(window.location.href);
-    for (const k of ['tab', 'task', 'trip']) url.searchParams.delete(k);
+    for (const k of ['tab', 'task', 'trip', 'post']) url.searchParams.delete(k);
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     setTab('home');
   };
@@ -587,6 +678,7 @@ export function TeamHub({
     onAssign: coach ? () => setAssign(true) : undefined,
     onDeleteTask: coach ? (t) => askDelete({ kind: 'task', t }) : undefined,
     taskToFocus,
+    postToFocus,
     onTaskFocused: taskFocused,
     taskGone,
     tripRows,
@@ -605,10 +697,14 @@ export function TeamHub({
     queue,
     docs,
     opening,
-    uploading: uploading || upload.pending,
+    uploading: uploading || upload.pending || replace.pending,
     onOpen,
     onUpload,
     onDeleteFile: coach ? (f) => askDelete({ kind: 'file', f }) : undefined,
+    onRenameFile: coach ? (f) => setFileEditing({ file: f, folder: '', kind: 'rename' }) : undefined,
+    onMoveFile: coach ? (f, folder) => setFileEditing({ file: f, folder, kind: 'move' }) : undefined,
+    onFileReaders: coach ? (f, playersCanOpen) => void readers.run(f, playersCanOpen) : undefined,
+    onReplaceFile: coach ? (f, next) => void onReplaceFile(f, next) : undefined,
     docsPicker,
     readUpdates,
     onOpenUpdate,
@@ -647,7 +743,7 @@ export function TeamHub({
           />
         )}
 
-        <HubBoard p={{ ...next, tab: 'home' }} open={openWorkspace} onPlanTrip={coach && !data.trips.error ? planTrip : undefined} onAddFiles={createActions?.files} onFocusTrip={setTripToFocus} />
+        <HubBoard p={{ ...next, tab: 'home' }} open={openWorkspace} onPlanTrip={coach && !data.trips.error ? planTrip : undefined} onAddFiles={createActions?.files} onFocusTrip={setTripToFocus} onFocusPost={setPostToFocus} />
       </div>
       <HubWorkspace tab={tab === 'home' ? null : (tab as WorkspaceTab)} tileRef={tileRef} phone={phone} coach={coach} onClose={closeWorkspace} action={workspaceAction}>
         {/* The page's one Try again lives on the board, which is inert while a workspace is open: a failed read in here keeps its own. */}
@@ -687,6 +783,8 @@ export function TeamHub({
           )}
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
+          <UploadSheet files={picked} folders={folderNames} onClose={() => setPicked(null)} onSend={(plan) => void onSend(plan)} />
+          <FileSheet editing={fileEditing} folders={folderNames} onClose={() => setFileEditing(null)} write={writes.editDocument} onSaved={onFileSaved} />
           <ConfirmDelete
             open={!!confirm}
             noun={confirm?.kind === 'ann' ? 'announcement' : confirm?.kind === 'task' ? 'task' : confirm?.kind === 'trip' ? 'trip' : 'file'}
@@ -697,7 +795,7 @@ export function TeamHub({
                 : confirm?.kind === 'task'
                   ? `${confirm.t.done ? `It leaves ${plural(confirm.t.done[1], 'player’s list', 'players’ lists')}` : 'It leaves every player’s list'}, done or not. This can’t be undone.`
                   : confirm?.kind === 'trip'
-                    ? 'Players stop seeing the itinerary. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.'
+                    ? `Players stop seeing the itinerary${confirm.t.upcoming ? ', and its travelers get a notice that it was removed' : ''}. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.`
                     : deleteFileBody(usedBy)
             }
             code={confirm?.kind === 'ann' ? 'CH-10501' : confirm?.kind === 'task' ? 'CH-10502' : confirm?.kind === 'trip' ? 'CH-10504' : 'CH-10503'}

@@ -13,8 +13,8 @@ Held items:     none
 
 ### Changed
 
-- The head gives the window's real dates ("Last 10 · Mar 9 to Oct 5"). It names a
-  season only while every round in the window is from that season.
+- The head gives the window's real dates ("Last 10 · Mar 9 to Oct 5"). It names
+  a season only while every round in the window is from that season.
 - The coverage line counts players: "From 5 of 7 players. 2 need 3 rounds with
   shots." It divided the rounds of players who already had three by all rounds,
   so rounds that were tracked read as if they were not.
@@ -22,11 +22,11 @@ Held items:     none
   the men's Tour table with a fixed adjustment, not LPGA rounds.
 - Up next and the event marks also read tournaments that are only on the
   calendar. A calendar entry that is a round of a set-up tournament is left out.
-- Best round opens that round. On the phone it pointed at a part of the page that
-  only the computer has.
-- Phone: "Where the strokes go" follows the pillars, the weakest pillar keeps its
-  key figure beside "Biggest gap", and Season bests is on Team scoring. Q-68 had
-  kept Season bests on desktop; item stats-14 asks for it on the phone.
+- Best round opens that round. On the phone it pointed at a part of the page
+  that only the computer has.
+- Phone: "Where the strokes go" follows the pillars, the weakest pillar keeps
+  its key figure beside "Biggest gap", and Season bests is on Team scoring. Q-68
+  had kept Season bests on desktop; item stats-14 asks for it on the phone.
 - Computer: the five pillars go to three, then two, across by the page's own
   width, so an open sidebar no longer squeezes them. Words wrap.
 - The loading shape brings its own styles (`stats-ledger.css`).
@@ -41,4 +41,5 @@ Held items:     none
 - `data/__tests__/stats-ledger.test.ts`, `__tests__/stats-ledger-ui.test.tsx`,
   `__tests__/stats-team-reads.test.ts`, `__tests__/strokes-gained.test.tsx`,
   `screens/stats/__tests__/counted-round-words.test.ts`.
-- Not checked: the card widths at 1280, 1440 and 1728 in a browser, or an iPhone.
+- Not checked: the card widths at 1280, 1440 and 1728 in a browser, or an
+  iPhone.

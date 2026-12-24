@@ -59,6 +59,44 @@ const sheet = (events = [] as typeof open, extra: Partial<Parameters<typeof NewP
 const createButton = (name = 'Create plan') => screen.getByRole('button', { name, hidden: true });
 const radio = (name: RegExp) => screen.getByRole('radio', { name, hidden: true });
 
+describe('New plan on an all-day practice (PRAC-C2)', () => {
+  const allDay = [{ id: 'e2', label: 'Thursday, Nov 19', detail: 'All day · Lakeside', title: 'Thursday practice', place: 'Lakeside', allDay: true, minutes: null, date: '2026-11-19' }] as unknown as typeof open;
+  it('asks for its start and end without Change, and sends them with the plan', async () => {
+    sheet(allDay, { initialStart: 'blank' });
+    const when = screen.getByRole('group', { name: 'When', hidden: true });
+    expect(within(when).getByText('Starts')).toBeTruthy();
+    expect(within(when).getByText('Ends')).toBeTruthy();
+    // Its own day and place stay the calendar's.
+    expect(within(when).queryByText('Day')).toBeNull();
+    expect(within(when).queryByRole('textbox', { name: /Place/, hidden: true })).toBeNull();
+    fireEvent.click(createButton());
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0]![0].on).toEqual({ eventId: 'e2', times: { startDate: '2026-11-19', startTime: '15:00', endTime: '17:00', timezoneOffset: 300 } });
+  });
+  it('in the evening, today’s opens on the next free time, never on one that has passed', async () => {
+    const today = [{ ...allDay[0]!, label: 'Thursday, Nov 12', date: '2026-11-12' }];
+    sheet(today, { initialStart: 'blank', now: new Date('2026-11-12T23:05:00Z') });
+    fireEvent.click(createButton());
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0]![0].on.times).toMatchObject({ startDate: '2026-11-12', startTime: '18:30', endTime: '20:30' });
+  });
+  it('with no time left today, it says so and makes nothing', () => {
+    const today = [{ ...allDay[0]!, label: 'Thursday, Nov 12', date: '2026-11-12' }];
+    sheet(today, { initialStart: 'blank', now: new Date('2026-11-13T04:40:00Z') });
+    expect(screen.getByText('That time has passed. Pick a later one.')).toBeTruthy();
+    expect(createButton()).toHaveProperty('disabled', true);
+  });
+  it('its row can be picked behind Change', () => {
+    sheet([...open, ...allDay], { initialStart: 'blank' });
+    fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
+    const rows = screen.getAllByRole('radio', { name: /Nov 19/, hidden: true }) as HTMLButtonElement[];
+    const row = rows.find((r) => r.textContent?.includes('No times yet'))!;
+    expect(row.disabled).toBe(false);
+    fireEvent.click(row);
+    expect(screen.getByRole('group', { name: 'When', hidden: true })).toBeTruthy();
+  });
+});
+
 describe('New plan with no practice to plan', () => {
   it('makes a new practice on the next weekday, in one call, with the plan', async () => {
     sheet([], { initialStart: 'blank' });
@@ -167,5 +205,18 @@ describe('New plan with practices to plan', () => {
     fireEvent.click(createButton());
     await waitFor(() => expect(screen.getByRole('alert', { hidden: true }).textContent).toBe('That plan couldn’t be copied.'));
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('New plan opened from a cancelled practice’s plan (PRAC-C10)', () => {
+  it('opens on that plan, not on the last one for the weekday', async () => {
+    sheet(open, { copies, initialCopy: 'c-fri' });
+    expect(screen.getByRole('combobox', { name: 'Which plan', hidden: true })).toHaveProperty('value', 'c-fri');
+    fireEvent.click(createButton());
+    await waitFor(() => expect(copy).toHaveBeenCalledWith({ planId: 'c-fri' }));
+  });
+  it('says so when that plan isn’t one it can copy', () => {
+    sheet(open, { copies, initialCopy: 'gone' });
+    expect(screen.getByText('That plan can’t be copied from here').closest('[data-ch-code]')?.getAttribute('data-ch-code')).toBe('CH-13287');
   });
 });

@@ -20,7 +20,7 @@ const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_
 export async function loadCalendarTournaments(
   supabase: Supabase,
   teamId: string,
-  opts: { from: string; zone: string },
+  opts: { from: string; today: string; zone: string },
 ): Promise<{ groups: ChTourSetupGroup[]; error: unknown }> {
   const events = await supabase
     .from('golf_events')
@@ -46,5 +46,5 @@ export async function loadCalendarTournaments(
     );
   if (rounds.error) return { groups: [], error: rounds.error };
   const tracked = new Set(((rounds.data ?? []) as unknown as Array<{ round_event_id: string }>).map((r) => r.round_event_id));
-  return { groups: setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, opts.zone))), error: null };
+  return { groups: setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, opts.zone)), opts.today), error: null };
 }

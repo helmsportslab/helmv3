@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * RULES R12, R15 and R18 in the plan's reads (1 Dec 2026): a published plan's drills come from the version's own freeze (players,
@@ -114,13 +114,20 @@ beforeEach(() => {
   });
 });
 
+/** The published drill on a player's stop, with the rest of its card behind it (PRAC-C4). */
+const LADDER = {
+  name: 'Ladder (as published)',
+  goal: 'Make three in a row',
+  more: { line: 'Putting · 15 min', setup: 'Five tees', equipment: [], scoring: [], levels: null, diagram: 'rings', mediaUrl: null },
+};
+
 describe('the app deployed before the player function (20261201090000)', () => {
   it('the player still gets their plan, from the live version, instead of "Practice isn’t on yet"', async () => {
     playerFnMissing = true;
     const load = await loadPlayerPractice('plan-1', 'p1');
     if (load.status !== 'ready') throw new Error(load.status);
     expect(reads).toContain('golf_practice_plan_versions');
-    expect(load.data.stops[0]!.drill).toEqual({ name: 'Ladder (as published)', goal: 'Make three in a row' });
+    expect(load.data.stops[0]!.drill).toEqual(LADDER);
   });
 });
 
@@ -130,7 +137,7 @@ describe('R12: the player reads the drill as it was published', () => {
     if (load.status !== 'ready') throw new Error(load.status);
     expect(reads).toContain('rpc:golf_practice_plan_player_view');
     expect(reads).not.toContain('golf_practice_plan_versions');
-    expect(load.data.stops[0]!.drill).toEqual({ name: 'Ladder (as published)', goal: 'Make three in a row' });
+    expect(load.data.stops[0]!.drill).toEqual(LADDER);
     expect(load.data.stops[0]!.kind).toBe('team');
     expect(load.data.notes).toBe('Bring a towel.');
     expect(reads).not.toContain('golf_team_drills');
@@ -231,6 +238,11 @@ describe('R12: a rotation through two stations with the same place and note', ()
       { name: 'Ladder (as published)', goal: 'Make three in a row' },
       { name: 'Gate (as published)', goal: 'Ten through the gate' },
     ]);
+    // PRAC-C15: each stop carries its block and drill, so a score is entered at the stop it belongs to.
+    expect(load.data.stops.map((s) => [s.blockId, s.drillId])).toEqual([
+      ['st', 'td-1'],
+      ['st', 'td-2'],
+    ]);
   });
 });
 
@@ -244,5 +256,61 @@ describe('R13: the live sheet’s title is the published one', () => {
     expect(load.coach.livePlan?.title).toBe('Thursday practice');
     expect(load.plan.title).toBe('Thursday practice (moved inside)');
     expect(load.coach.status.title).toBe('Thursday practice (moved inside)');
+  });
+});
+
+describe('PRAC-C23: the published copy a coach prints is whole', () => {
+  const own = (lines: Record<string, string>) => ({ id: 'o', kind: 'own', title: 'Own work', len: 30, coach: null, note: '', place: 'Green', lines });
+  const load = async () => {
+    const read = await loadCoachPlan('plan-1');
+    if (read.status !== 'ready') throw new Error(read.status);
+    return read.coach!.livePlan!;
+  };
+  beforeEach(() => {
+    // The version stores own work without its lines: they sit in golf_practice_plan_lines. The draft has moved on.
+    const body = frozenBody(true);
+    tables.golf_practice_plan_versions![0]!.body = { ...body, blocks: [...body.blocks, own({})] };
+    tables.golf_practice_plans![0]!.body = { ...draft, variants: { main: { blocks: [...draft.variants.main.blocks, own({ p1: 'Bunkers (draft)' })] }, rain: null } };
+    tables.golf_practice_plan_lines = [{ plan_id: 'plan-1', version: 3, player_id: 'p1', block_id: 'o', line: 'Wedges to 60' }];
+  });
+
+  it('carries each player’s own work as it went out', async () => {
+    const sheet = JSON.stringify(await load());
+    expect(sheet).toContain('Wedges to 60');
+    expect(sheet).not.toContain('Bunkers (draft)');
+  });
+
+  it('names a drill as it was published, and one the freeze lacks as the bank has it', async () => {
+    const sheet = JSON.stringify(await load());
+    expect(sheet).toContain('Ladder (as published)');
+    expect(sheet).toContain('Up and down');
+  });
+
+  it('a drill on the print page says where the plan runs it', async () => {
+    const drills = await loadPlanDrills('plan-1', { body: parseVersionBody(frozenBody(true))!, drills: null });
+    expect(drills.map((d) => d.where)).toEqual(['Warm-up', 'Chipping']);
+  });
+});
+
+describe('the rain plan, on (PRAC-C12)', () => {
+  const rain = { blocks: [{ id: 'r', kind: 'team', title: 'Indoor putting', len: 45, coach: null, note: '', place: 'Studio', drill: null }] };
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-11-05T12:00:00Z'), toFake: ['Date'] });
+    Object.assign(tables.golf_practice_plans![0]!, { status: 'draft', published_version: null, active_variant: 'rain', body: { ...draft, variants: { main: draft.variants.main, rain } } });
+  });
+  afterEach(() => vi.useRealTimers());
+  it('the coach’s page draws the rain stops, keeps the whole draft for saves, and offers the switch back', async () => {
+    const r = await loadCoachPlan('plan-1');
+    if (r.status !== 'ready') throw new Error(r.status);
+    expect(JSON.stringify(r.plan)).toContain('Indoor putting');
+    expect(JSON.stringify(r.plan)).not.toContain('Chipping');
+    expect(r.coach).toMatchObject({ variant: 'rain', body: { variants: { main: { blocks: [{ id: 'w' }, { id: 'c' }] }, rain: { blocks: [{ id: 'r' }] } } } });
+    expect(r.coach!.status.rain).toBe('rain');
+  });
+  it('a practice that is over offers no switch', async () => {
+    vi.setSystemTime(new Date('2026-11-06T12:00:00Z'));
+    const r = await loadCoachPlan('plan-1');
+    if (r.status !== 'ready') throw new Error(r.status);
+    expect(r.coach!.status.rain).toBeUndefined();
   });
 });

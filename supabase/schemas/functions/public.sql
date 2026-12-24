@@ -5908,6 +5908,32 @@ ALTER FUNCTION "public"."golf_normalize_name"("p" "text") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_normalize_name"("p" "text") IS 'Normalizes a course/tee name for dedup (lower, trim, drop No./No/#/Number tokens, collapse spaces). Anchored on word boundaries so it cannot strip "No" out of words like "Northwood". IMMUTABLE.';
 
+CREATE OR REPLACE FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_org_id IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM public.golf_coaches c
+      WHERE c.user_id = (SELECT auth.uid())
+        AND c.organization_id = p_org_id
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.golf_team_members m
+      JOIN public.golf_players p ON p.id = m.player_id
+      JOIN public.golf_teams t ON t.id = m.team_id
+      WHERE p.user_id = (SELECT auth.uid())
+        AND t.organization_id = p_org_id
+        AND m.status IS DISTINCT FROM 'removed'::public.team_member_status
+    )
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") IS 'True when the caller coaches in this organization, or has a membership in one of its teams that is not removed.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_player_anonymize_on_unlink"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
@@ -18775,6 +18801,35 @@ $$;
 
 ALTER FUNCTION "public"."golf_practice_plan_versions_own_time"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_versions_score_format"()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_drill record;
+BEGIN
+  IF pg_catalog.jsonb_typeof(NEW.body) = 'object'
+     AND pg_catalog.jsonb_typeof(NEW.body -> 'drills') = 'object' THEN
+    FOR v_drill IN
+      SELECT c.key, d.score_format
+        FROM pg_catalog.jsonb_each(NEW.body -> 'drills') AS c(key, value)
+        JOIN public.golf_team_drills d
+          ON d.team_id = NEW.team_id
+         AND c.key = 'team:' || d.id::text
+       WHERE pg_catalog.jsonb_typeof(c.value) = 'object'
+    LOOP
+      NEW.body := pg_catalog.jsonb_set(
+          NEW.body, ARRAY['drills', v_drill.key, 'scoreFormat'],
+          COALESCE(v_drill.score_format, 'null'::jsonb), true);
+    END LOOP;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_versions_score_format"() OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_cards"(p_plan_ids uuid[])
 RETURNS TABLE (
     plan_id uuid, state text, title text, live_version integer,
@@ -18970,7 +19025,12 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT DISTINCT ON (b.ord, d.id)
-         v.team_id, b.value ->> 'id', d.id, d.name, d.score_format, d.scoring
+         v.team_id, b.value ->> 'id', d.id,
+         CASE WHEN f.frozen THEN COALESCE(f.card ->> 'name', d.name)
+              ELSE d.name END,
+         f.score_format,
+         CASE WHEN f.frozen THEN NULLIF(f.card -> 'scoring', 'null'::jsonb)
+              ELSE d.scoring END
     FROM public.golf_practice_plan_versions v
     CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(
         CASE WHEN pg_catalog.jsonb_typeof(v.body -> 'blocks') = 'array'
@@ -18991,9 +19051,17 @@ AS $$
       ON d.team_id = v.team_id
      AND r.ref ->> 'src' = 'team'
      AND d.id::text = r.ref ->> 'id'
+    CROSS JOIN LATERAL (
+      SELECT c.card,
+             COALESCE(c.card ? 'scoreFormat', false) AS frozen,
+             CASE WHEN COALESCE(c.card ? 'scoreFormat', false)
+                  THEN NULLIF(c.card -> 'scoreFormat', 'null'::jsonb)
+                  ELSE d.score_format END AS score_format
+        FROM (SELECT v.body -> 'drills' -> ('team:' || d.id::text) AS card) c
+    ) f
    WHERE v.plan_id = p_plan
      AND v.is_live
-     AND d.score_format IS NOT NULL
+     AND f.score_format IS NOT NULL
      AND (SELECT auth.uid()) IS NOT NULL
      AND (
        public.is_golf_team_coach(v.team_id)
@@ -19037,6 +19105,7 @@ DECLARE
   v_coach boolean;
   v_version integer;
   v_attempts integer;
+  v_opens timestamptz;
   v_id uuid;
 BEGIN
   IF v_uid IS NULL THEN
@@ -19063,6 +19132,18 @@ BEGIN
        AND m.status = 'active'::public.team_member_status
   ) THEN
     RAISE EXCEPTION 'practice_score_player_not_on_team';
+  END IF;
+  -- A player's score waits for the practice to start: the plan's own start,
+  --   or its calendar event's. A coach may enter one early; a make-up has no
+  --   start, and a player does it when they can.
+  IF NOT v_coach THEN
+    SELECT COALESCE(p.starts_at, e.start_time) INTO v_opens
+      FROM public.golf_practice_plans p
+      JOIN public.golf_events e ON e.id = p.event_id
+     WHERE p.id = p_plan AND p.kind = 'event';
+    IF v_opens > pg_catalog.now() THEN
+      RAISE EXCEPTION 'practice_score_early';
+    END IF;
   END IF;
   SELECT v.version INTO v_version
     FROM public.golf_practice_plan_versions v
@@ -19106,6 +19187,34 @@ END;
 $$;
 
 ALTER FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_practice_drill_result_dates"(
+    p_plans uuid[]
+)
+RETURNS TABLE (plan_id uuid, practice_at timestamptz)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p.id, COALESCE(p.starts_at, e.start_time)
+    FROM public.golf_practice_plans p
+    JOIN public.golf_events e ON e.id = p.event_id
+   WHERE p.id = ANY (p_plans)
+     AND p.kind = 'event'
+     AND (SELECT auth.uid()) IS NOT NULL
+     AND (
+       public.is_golf_team_coach(p.team_id)
+       OR EXISTS (
+         SELECT 1
+           FROM public.golf_practice_drill_results r
+           JOIN public.golf_players gp ON gp.id = r.player_id
+          WHERE r.plan_id = p.id
+            AND gp.user_id = (SELECT auth.uid()))
+     );
+$$;
+
+ALTER FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) OWNER TO "postgres";
 
 CREATE OR REPLACE FUNCTION "public"."golf_events_plan_same_team"()
 RETURNS trigger
@@ -19266,7 +19375,7 @@ ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "pos
 COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
 
 -- App Store 1.2 reports and blocks (HELD 20261216120000).
-CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19282,7 +19391,7 @@ ALTER FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") OWNER
 
 COMMENT ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") IS 'True when p_a and p_b have blocked each other in either direction. service_role only: the server refuses a new one-to-one thread with it.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19428,11 +19537,11 @@ begin
 end
 $$;
 
-ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") OWNER TO "postgres";
+ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
+COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19691,6 +19800,47 @@ $$;
 ALTER FUNCTION "public"."golf_my_seat_starts"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_my_seat_starts"() IS 'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") RETURNS TABLE("storage_path" "text", "verdict" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT DISTINCT
+    a.storage_path,
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_content_reports r
+        WHERE r.message_id = m.id
+      ) THEN 'reported'
+      WHEN a.storage_path !~ (
+        '^conversations/' || m.conversation_id::text || '/' || m.id::text
+        || '/[0-9]{10,16}_[A-Za-z0-9._-]+$'
+      ) THEN 'other_place'
+      WHEN EXISTS (
+        SELECT 1 FROM public.golf_message_attachments x
+        WHERE x.storage_path = a.storage_path AND x.message_id <> m.id
+      ) THEN 'shared'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments' AND o.name = a.storage_path
+      ) THEN 'gone'
+      WHEN NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = 'golf-attachments'
+          AND o.name = a.storage_path
+          AND o.owner = m.sender_id
+      ) THEN 'other_owner'
+      ELSE 'remove'
+    END
+  FROM public.golf_messages m
+  JOIN public.golf_message_attachments a ON a.message_id = m.id
+  WHERE m.id = p_message_id AND m.is_deleted IS TRUE
+  ORDER BY 1;
+$$;
+
+ALTER FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_deleted_message_files"("p_message_id" "uuid") IS 'For the server only: the files a deleted golf message names, each with whether it may be removed. Only a file its sender uploaded, in that message''s own folder, that no other message names and nobody reported, says remove.';
 
 CREATE OR REPLACE FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER

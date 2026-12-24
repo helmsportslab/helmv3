@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import graphJson from '../../../../../docs/clubhouse/generated/bridge-graph.json';
 
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => true }));
-vi.mock('@sentry/nextjs', () => ({ getReplay: () => null }));
+vi.mock('@sentry/nextjs', () => ({ getClient: () => undefined }));
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 
 import { chSignal, configureSignals, flushSignals, noteSignalTrail, resetSignalsForTests } from '@/clubhouse/lib/signal';

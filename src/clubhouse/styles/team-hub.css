@@ -453,6 +453,52 @@
   color: var(--ch-hn-warn);
   font-weight: var(--ch-fw-600);
 }
+.ch-hn-meta.is-warn {
+  color: var(--ch-hn-warn);
+}
+/* A line of someone's own words: one line where it only identifies the row, all of it (their line breaks kept) where it is read. */
+.ch-hn-1line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-hn-words {
+  display: block;
+  margin: 0;
+  color: var(--ch-hn-ink-2);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+/* A whole row or post that opens: the text's own look, with the browser's button look taken off. */
+.ch-hn-qi__open,
+.ch-hn-op__open,
+.ch-hn-lp__open {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0;
+  text-align: start;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.ch-hn-qi__open {
+  inline-size: auto;
+  align-content: center;
+}
+.ch-hn-op__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-hn-op__open.is-open .ch-hn-cv {
+  transform: rotate(180deg);
+}
 .ch-hn-row__b > span.is-brass {
   color: var(--ch-hn-brass);
   font-weight: var(--ch-fw-600);
@@ -633,7 +679,7 @@
   inline-size: 44px;
   block-size: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-hair);
+  background: var(--ch-hn-track);
   overflow: hidden;
 }
 .ch-hn-meter__bar > i,
@@ -660,7 +706,7 @@
   display: block;
   block-size: 6px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-hair);
+  background: var(--ch-hn-track);
   overflow: hidden;
   margin: var(--ch-space-3) 0 var(--ch-space-1);
 }
@@ -762,9 +808,10 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
-/* A post's attachment count when the list can't be read here (a preview set): plain text, as production's. */
+/* A post's attachment count when the list can't be read here (a preview set): plain text, as production's.
+   A line of its own (EAR-C5): inline, it shared a row with the readers' faces and touched them. */
 .ch-hn-files {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--ch-space-1_5);
   margin-block-start: var(--ch-space-2);
@@ -961,6 +1008,26 @@
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-400);
 }
+/* The hotel's address and phone: one line each, a full 44px to press. */
+.ch-hn-facts__links {
+  display: grid;
+}
+.ch-hn-facts__links a {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-block-size: 44px;
+  min-inline-size: 0;
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  font-weight: var(--ch-fw-600);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ch-hn-facts__links svg {
+  margin: 0;
+}
 .ch-hn-itin {
   list-style: none;
   margin: 0;
@@ -1097,7 +1164,7 @@
   inline-size: 180px;
   block-size: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-fill);
+  background: var(--ch-hn-track);
   overflow: hidden;
 }
 .ch-hn-prog > i {

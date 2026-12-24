@@ -128,6 +128,8 @@ CH-10008's code.
 | 100509 | CH-10109 | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | Plan a trip: a chosen traveler has a class during the trip |
 | 100511 | CH-10111 | `A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY` | A trip for some players with nobody chosen (Plan a trip, Edit travelers) |
+| 100512 | CH-10112 | `A_NEW_FOLDER_WITH_NO_NAME` | A new folder for a file with no name |
+| 100513 | CH-10113 | `A_FILE_WITH_NO_NAME` | A file with no name |
 
 ## 06 — Server / system error
 
@@ -170,6 +172,7 @@ included (101401).
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
 | 100626 | CH-10014 | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | Saving who is on a trip fails (Edit on Travelers) |
 | 100627 | CH-10213 | `RECENT_ROUNDS_DONT_LOAD` | Recent rounds don't load |
+| 100628 | CH-10015 | `CHANGING_A_FILE_FAILS` | Changing a file's name, folder or who can open it fails |
 
 ## 07 — Network / offline
 
@@ -183,7 +186,7 @@ Every write refuses while offline before anything is sent, with the shell's toas
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
