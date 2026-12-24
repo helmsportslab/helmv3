@@ -8,7 +8,7 @@
  * The entries are the columns of the held migrations 20261025070000 (class tables, `status_enabled`) and 20261025070300
  * (`notify_anyway`, `notify_anyway_pushed_at`); `golf_player_classes` and `golf_messages` extend the generated rows.
  */
-import type { Database } from '@/lib/types/database';
+import type { Database, Json } from '@/lib/types/database';
 
 type Rows = Database['public']['Tables'];
 
@@ -80,6 +80,24 @@ export type HeldTables = {
   golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
+  /** One corrected hole of a posted round, both sides kept (20261223170000). Written only by its two functions. */
+  golf_round_corrections: {
+    id: string;
+    round_id: string;
+    player_id: string;
+    team_id: string | null;
+    hole_number: number;
+    status: string;
+    before: Json;
+    after: Json;
+    score_before: number;
+    score_after: number;
+    needs_coach: boolean;
+    requested_by: string | null;
+    decided_by: string | null;
+    created_at: string;
+    decided_at: string | null;
+  };
 };
 
 export type HeldError = { code?: string; message: string } | null;

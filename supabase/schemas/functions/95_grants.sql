@@ -2124,3 +2124,18 @@ REVOKE EXECUTE ON FUNCTION public.golf_participants_clear_departure() FROM publi
 REVOKE EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) FROM public, anon;
 
 GRANT EXECUTE ON FUNCTION public.golf_conversation_can_leave(uuid) TO authenticated, service_role;
+
+-- Round corrections (HELD 20261223170000).
+REVOKE ALL ON FUNCTION "helm_private"."golf_hole_snapshot"("p_round_id" "uuid", "p_hole_number" integer) FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."apply_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_correction_is_whole"("p_hole_number" integer, "p_after" "jsonb") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."guard_golf_corrected_round_type"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."guard_golf_corrected_round_link"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) TO "service_role";

@@ -866,3 +866,8 @@ GRANT ALL ON public.golf_conversation_departures TO service_role;
 REVOKE ALL ON TABLE "public"."golf_course_same_names" FROM "anon", "authenticated";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_course_same_names" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_course_same_names" TO "service_role";
+
+-- Round corrections (HELD 20261223170000).
+REVOKE ALL ON TABLE "public"."golf_round_corrections" FROM "anon", "authenticated";
+GRANT SELECT ON TABLE "public"."golf_round_corrections" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_round_corrections" TO "service_role";

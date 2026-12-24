@@ -1568,3 +1568,7 @@ CREATE POLICY "golf_course_same_names_select" ON "public"."golf_course_same_name
 CREATE POLICY "golf_course_same_names_insert" ON "public"."golf_course_same_names" FOR INSERT TO "authenticated" WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("created_by" = ( SELECT "auth"."uid"() AS "uid"))));
 
 CREATE POLICY "golf_course_same_names_delete" ON "public"."golf_course_same_names" FOR DELETE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));
+
+CREATE POLICY "golf_round_corrections_select" ON "public"."golf_round_corrections" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
+   FROM "public"."golf_players" "p"
+  WHERE (("p"."id" = "golf_round_corrections"."player_id") AND ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) OR (("team_id" IS NOT NULL) AND "public"."is_golf_team_coach"("team_id"))));

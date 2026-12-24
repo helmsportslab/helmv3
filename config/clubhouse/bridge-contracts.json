@@ -14972,6 +14972,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110217,
+    "page": "P011",
+    "category": 2,
+    "item": 17,
+    "name": "CORRECT_THIS_HOLE_IS_LOADING_THE_HOLES",
+    "chCode": "CH-11415",
+    "meaning": "Correct this hole is loading the hole's shots (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110280,
     "page": "P011",
     "category": 2,
@@ -16002,6 +16013,50 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110649,
+    "page": "P011",
+    "category": 6,
+    "item": 49,
+    "name": "SAVING_A_CORRECTION_TO_A_POSTED_HOLE",
+    "chCode": "CH-11024",
+    "meaning": "Saving a correction to a posted hole fails (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110650,
+    "page": "P011",
+    "category": 6,
+    "item": 50,
+    "name": "A_COACHS_ANSWER_TO_A_CORRECTION_OR",
+    "chCode": "CH-11025",
+    "meaning": "A coach's answer to a correction, or the player's Take back, doesn't save (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110651,
+    "page": "P011",
+    "category": 6,
+    "item": 51,
+    "name": "CORRECT_THIS_HOLE_THE_HOLES_SHOTS_DONT",
+    "chCode": "CH-11225",
+    "meaning": "Correct this hole: the hole's shots don't load (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110652,
+    "page": "P011",
+    "category": 6,
+    "item": 52,
+    "name": "TEAM_ROUNDS_THE_CORRECTIONS_WAITING_FOR_THE",
+    "chCode": "CH-11226",
+    "meaning": "Team rounds: the corrections waiting for the coach don't load (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110680,
     "page": "P011",
     "category": 6,
@@ -16447,6 +16502,61 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110738,
+    "page": "P011",
+    "category": 7,
+    "item": 38,
+    "name": "CORRECT_THIS_HOLE_THE_LAST_SHOT_IS",
+    "chCode": "CH-11943",
+    "meaning": "Correct this hole: the last shot is not in the hole (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110739,
+    "page": "P011",
+    "category": 7,
+    "item": 39,
+    "name": "ADD_A_MISSED_PENALTY_NO_SHOT_ON",
+    "chCode": "CH-11944",
+    "meaning": "Add a missed penalty: no shot on the hole can have the kind picked (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110740,
+    "page": "P011",
+    "category": 7,
+    "item": 40,
+    "name": "A_POSTED_ROUND_WITH_A_CORRECTED_HOLE",
+    "chCode": "CH-11945",
+    "meaning": "A posted round with a corrected hole (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110741,
+    "page": "P011",
+    "category": 7,
+    "item": 41,
+    "name": "TEAM_ROUNDS_A_PLAYER_ASKED_TO_CORRECT",
+    "chCode": "CH-11946",
+    "meaning": "Team rounds: a player asked to correct a hole of a posted qualifier or tournament round (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110742,
+    "page": "P011",
+    "category": 7,
+    "item": 42,
+    "name": "CORRECT_THIS_HOLE_THE_HOLE_WAS_POSTED",
+    "chCode": "CH-11947",
+    "meaning": "Correct this hole: the hole was posted with more strokes than the shots on the list (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,
@@ -16857,6 +16967,28 @@
     "name": "FINISH_AS_NINE_HOLES_FROM_EXIT",
     "chCode": "CH-11524",
     "meaning": "Finish as nine holes, from Exit",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 111126,
+    "page": "P011",
+    "category": 11,
+    "item": 26,
+    "name": "CORRECT_THIS_HOLE_ON_THE_PLAYERS_OWN",
+    "chCode": "CH-11525",
+    "meaning": "Correct this hole, on the player's own posted round (RND-C18)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 111127,
+    "page": "P011",
+    "category": 11,
+    "item": 27,
+    "name": "ADD_A_MISSED_PENALTY_FROM_CORRECT_THIS",
+    "chCode": "CH-11526",
+    "meaning": "Add a missed penalty, from Correct this hole (RND-C18)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

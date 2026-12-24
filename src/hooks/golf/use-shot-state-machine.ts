@@ -597,7 +597,7 @@ export function shotReducer(state: ShotTrackingState, action: ShotAction): ShotT
 // INITIAL STATE
 // ============================================================================
 
-function computeInitialState(
+export function computeInitialState(
   initialShots: ShotRecord[],
   initialShotNumber: number,
   holeYardage: number,

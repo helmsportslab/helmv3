@@ -887,3 +887,15 @@ ON public.golf_message_edits (message_id, replaced_at);
 CREATE UNIQUE INDEX "golf_course_same_names_one_course_idx" ON "public"."golf_course_same_names" USING "btree" ("team_id", "from_key") WHERE "same_course";
 
 CREATE INDEX "golf_course_same_names_created_by_idx" ON "public"."golf_course_same_names" USING "btree" ("created_by");
+
+CREATE INDEX "golf_round_corrections_decided_by_idx" ON "public"."golf_round_corrections" USING "btree" ("decided_by");
+
+CREATE UNIQUE INDEX "golf_round_corrections_one_waiting_idx" ON "public"."golf_round_corrections" USING "btree" ("round_id", "hole_number") WHERE ("status" = 'waiting'::"text");
+
+CREATE INDEX "golf_round_corrections_player_idx" ON "public"."golf_round_corrections" USING "btree" ("player_id");
+
+CREATE INDEX "golf_round_corrections_requested_by_idx" ON "public"."golf_round_corrections" USING "btree" ("requested_by");
+
+CREATE INDEX "golf_round_corrections_round_idx" ON "public"."golf_round_corrections" USING "btree" ("round_id", "created_at" DESC);
+
+CREATE INDEX "golf_round_corrections_team_waiting_idx" ON "public"."golf_round_corrections" USING "btree" ("team_id", "created_at" DESC) WHERE ("status" = 'waiting'::"text");

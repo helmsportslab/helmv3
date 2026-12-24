@@ -498,6 +498,8 @@ features:
         # P-7's course history index (held).
         - supabase/migrations/*course_history*.sql
         - supabase/migrations/*course_image*.sql
+        # RND-C18's corrections to a posted round (held).
+        - supabase/migrations/*round_corrections*.sql
         # RND-C23's list of names that mean one course (held).
         - supabase/migrations/*course_same_names*.sql
         - supabase/migrations/*course_geometry*.sql

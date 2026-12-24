@@ -20064,3 +20064,218 @@ AS $$
       AND c.is_team_channel IS NOT TRUE
   );
 $$;
+
+CREATE OR REPLACE FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_round public.golf_rounds%ROWTYPE;
+  v_before jsonb;
+  v_team uuid;
+  v_waits boolean;
+  v_id uuid;
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+
+  PERFORM set_config('lock_timeout', '3s', true);
+  BEGIN
+    SELECT r.* INTO v_round
+    FROM public.golf_rounds AS r
+    WHERE r.id = p_round_id
+    FOR UPDATE;
+  EXCEPTION WHEN lock_not_available THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'busy');
+  END;
+
+  -- Someone else's round answers as a missing one does.
+  IF v_round.id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.golf_players AS p
+    WHERE p.id = v_round.player_id AND p.user_id = v_uid
+  ) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+  IF v_round.status IS DISTINCT FROM 'completed' THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_finished');
+  END IF;
+
+  v_before := helm_private.golf_hole_snapshot(p_round_id, p_hole_number);
+  IF v_before IS NULL OR v_before #>> '{hole,score}' IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'no_shots');
+  END IF;
+  -- recompute_golf_round_totals leaves the score alone on a card that is not
+  -- whole, and a hole that moves under a score that does not is worse than none.
+  IF (
+    SELECT count(*) FILTER (WHERE h.score IS NOT NULL)
+    FROM public.golf_holes AS h WHERE h.round_id = p_round_id
+  ) IS DISTINCT FROM v_round.holes_played::bigint
+  OR EXISTS (
+    SELECT 1 FROM public.golf_holes AS h
+    WHERE h.round_id = p_round_id AND h.score IS NULL
+  ) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'card_not_whole');
+  END IF;
+  IF NOT helm_private.golf_correction_is_whole(p_hole_number, p_after) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_whole');
+  END IF;
+  -- Posted with fewer shots than strokes: the score is counted from the shots
+  -- from here on, so a stroke whose shot was never saved must not drop out.
+  -- A shot that ended in a penalty with no penalty of its own counts as two.
+  IF jsonb_array_length(p_after -> 'shots')
+      < (v_before #>> '{hole,score}')::integer
+    AND (
+      SELECT count(*) + greatest(0,
+        count(*) FILTER (WHERE s.shot ->> 'result' = 'penalty'
+          AND (s.shot ->> 'is_penalty')::boolean IS NOT TRUE)
+        - count(*) FILTER (WHERE (s.shot ->> 'is_penalty')::boolean))
+      FROM jsonb_array_elements(v_before -> 'shots') AS s (shot)
+    ) < (v_before #>> '{hole,score}')::integer THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'shots_missing');
+  END IF;
+
+  -- With no team anywhere there is nobody to ask and no result to protect.
+  v_team := helm_private.golf_round_counting_team(p_round_id);
+  v_waits := v_team IS NOT NULL AND (
+    v_round.round_type IN ('qualifier', 'qualifying', 'tournament')
+    OR v_round.qualifier_id IS NOT NULL
+    OR EXISTS (
+      SELECT 1 FROM public.golf_tournament_player_rounds AS pr
+      WHERE pr.round_id = p_round_id
+    )
+  );
+
+  UPDATE public.golf_round_corrections AS c
+  SET status = 'withdrawn', decided_at = now(), decided_by = v_uid
+  WHERE c.round_id = p_round_id
+    AND c.hole_number = p_hole_number
+    AND c.status = 'waiting';
+
+  INSERT INTO public.golf_round_corrections (
+    round_id, player_id, team_id, hole_number, status, before, after,
+    score_before, score_after, needs_coach, requested_by, decided_at
+  ) VALUES (
+    p_round_id, v_round.player_id, v_team, p_hole_number,
+    CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
+    v_before, p_after,
+    (v_before #>> '{hole,score}')::integer,
+    jsonb_array_length(p_after -> 'shots'),
+    v_waits,
+    v_uid,
+    CASE WHEN v_waits THEN NULL ELSE now() END
+  )
+  RETURNING id INTO v_id;
+
+  IF NOT v_waits THEN
+    PERFORM helm_private.apply_golf_round_correction(
+      p_round_id, p_hole_number, p_after
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'result', CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
+    'correction_id', v_id,
+    'score_before', (v_before #>> '{hole,score}')::integer,
+    'score_after', jsonb_array_length(p_after -> 'shots')
+  );
+END;
+$$;
+
+ALTER FUNCTION "public"."request_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_row public.golf_round_corrections%ROWTYPE;
+  v_round public.golf_rounds%ROWTYPE;
+  v_team uuid;
+  v_is_coach boolean;
+  v_is_owner boolean;
+  v_status text;
+BEGIN
+  SELECT c.* INTO v_row
+  FROM public.golf_round_corrections AS c
+  WHERE c.id = p_correction_id;
+  IF v_uid IS NULL OR v_row.id IS NULL THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+
+  PERFORM set_config('lock_timeout', '3s', true);
+  BEGIN
+    SELECT r.* INTO v_round
+    FROM public.golf_rounds AS r
+    WHERE r.id = v_row.round_id
+    FOR UPDATE;
+    -- Read again under the lock: another coach may have answered.
+    SELECT c.* INTO v_row
+    FROM public.golf_round_corrections AS c
+    WHERE c.id = p_correction_id
+    FOR UPDATE;
+  EXCEPTION WHEN lock_not_available THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'busy');
+  END;
+
+  -- The coaches of the team that was asked. A yes also needs a coach of the
+  -- team the round counts for now, should that have changed since.
+  v_team := coalesce(
+    helm_private.golf_round_counting_team(v_row.round_id), v_row.team_id
+  );
+  v_is_coach := v_row.team_id IS NOT NULL
+    AND coalesce(public.is_golf_team_coach(v_row.team_id), false)
+    AND (p_approve IS NOT TRUE OR v_team = v_row.team_id
+      OR coalesce(public.is_golf_team_coach(v_team), false));
+  v_is_owner := EXISTS (
+    SELECT 1 FROM public.golf_players AS p
+    WHERE p.id = v_row.player_id AND p.user_id = v_uid
+  );
+  -- A player never answers their own request, a coach's hat included.
+  IF p_approve IS NULL
+    OR NOT (v_is_coach OR v_is_owner)
+    OR (p_approve AND (v_is_owner OR NOT v_is_coach)) THEN
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'not_yours');
+  END IF;
+  IF v_row.status IS DISTINCT FROM 'waiting' THEN
+    RETURN jsonb_build_object(
+      'result', 'refused', 'reason', 'already_decided', 'status', v_row.status
+    );
+  END IF;
+
+  IF NOT p_approve THEN
+    v_status := CASE WHEN v_is_owner THEN 'withdrawn' ELSE 'declined' END;
+  ELSIF v_round.status IS DISTINCT FROM 'completed'
+    OR helm_private.golf_hole_snapshot(v_row.round_id, v_row.hole_number)
+      IS DISTINCT FROM v_row.before THEN
+    -- The coach would be saying yes to a hole that is no longer there.
+    UPDATE public.golf_round_corrections AS c
+    SET status = 'withdrawn', decided_at = now(), decided_by = v_uid
+    WHERE c.id = p_correction_id;
+    RETURN jsonb_build_object('result', 'refused', 'reason', 'hole_changed');
+  ELSE
+    v_status := 'applied';
+    PERFORM helm_private.apply_golf_round_correction(
+      v_row.round_id, v_row.hole_number, v_row.after
+    );
+  END IF;
+
+  UPDATE public.golf_round_corrections AS c
+  SET status = v_status, decided_at = now(), decided_by = v_uid
+  WHERE c.id = p_correction_id;
+
+  RETURN jsonb_build_object(
+    'result', v_status,
+    'correction_id', p_correction_id,
+    'round_id', v_row.round_id,
+    'player_id', v_row.player_id,
+    'qualifier_id', v_round.qualifier_id,
+    'score_before', v_row.score_before,
+    'score_after', v_row.score_after
+  );
+END;
+$$;
+
+ALTER FUNCTION "public"."decide_golf_round_correction"("p_correction_id" "uuid", "p_approve" boolean) OWNER TO "postgres";

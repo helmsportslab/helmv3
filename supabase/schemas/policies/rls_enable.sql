@@ -686,3 +686,5 @@ ALTER TABLE public.golf_message_edits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.golf_conversation_departures ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_course_same_names" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."golf_round_corrections" ENABLE ROW LEVEL SECURITY;

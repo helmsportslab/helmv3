@@ -1221,6 +1221,56 @@ a.ch-rd-sc:focus-visible {
   display: flex;
   justify-content: flex-end;
 }
+/* RND-C18: correcting a hole of a posted round, and the mark the round keeps. */
+.ch-rv-fix {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--ch-space-1) var(--ch-space-2) var(--ch-space-2);
+}
+.ch-rv-fix__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+}
+.ch-rv-fix__score {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-fix__score b {
+  color: var(--ch-text-primary);
+}
+.ch-rv-corr ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--ch-space-4) var(--ch-space-2);
+}
+.ch-rv-corr li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2) var(--ch-space-4);
+  min-height: 52px;
+  padding: var(--ch-space-2) 0;
+}
+.ch-rv-corr li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-rv-corr li > div:first-child {
+  display: grid;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-corr li b {
+  color: var(--ch-text-primary);
+}
+.ch-rv-corr__do {
+  display: flex;
+  gap: var(--ch-space-2);
+}
 .ch-rv-figs > div {
   padding: 0 16px;
   display: flex;
