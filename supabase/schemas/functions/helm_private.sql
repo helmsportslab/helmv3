@@ -248,6 +248,7 @@ CREATE OR REPLACE FUNCTION "helm_private"."golf_player_unlink_rules"() RETURNS T
         ('golf_qualifier_exemptions', 'player_id', 'delete'),
         ('golf_review_events', 'player_id', 'delete'),
         ('golf_roster_exemptions', 'player_id', 'delete'),
+        ('golf_round_corrections', 'player_id', 'delete'),
         ('golf_round_live', 'player_id', 'delete'),
         ('golf_round_live_prefs', 'player_id', 'delete'),
         ('golf_round_recap_provenance', 'player_id', 'delete'),
