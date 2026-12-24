@@ -54,6 +54,8 @@ const EXPECTED_SOFT_FAILURE_PATTERNS: readonly RegExp[] = [
   // for it. Without this pattern, contention that resolves itself on the
   // next tap would page as an incident.
   /^another save for this round is just finishing/i,
+  // The coach finished the tournament round while the player was still out (round-submit.ts): theirs to reopen.
+  /^your coach closed this round/i,
   // The held submit lock's answer (20261001000000): the round changed since
   // this client read it, and the round screen prompts a reload. Expected
   // concurrency, the same class as 'busy' above (swap audit §16).

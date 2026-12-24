@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A chat holds other people's words. The coach's own yes to CoachHelm's AI covers what the coach wrote, not what anyone else in the
@@ -62,9 +62,14 @@ function run(members: string[], messages: unknown[], votes: unknown[] = [], left
   return { touched, result: getMessages.run(ctx, { thread_id: THREAD, announcements: false }) };
 }
 
+// The answer carries the time it was read. On a running clock that time can hold the very digits a test looks for ("82" in …:00.482Z).
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00.000Z') });
   allowed.clear();
   readAiConsentForUsers.mockClear();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('get_messages: a sender who has not allowed the AI', () => {

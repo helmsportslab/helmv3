@@ -13,14 +13,14 @@ export interface ScoreLinePoint {
 }
 
 export function ScoreLine({ points, format, par = null, parLabel, label }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string }) {
-  if (points.length < 2) return null;
+  if (!points.length) return null;
   const values = points.map((p) => p.value).concat(par != null ? [par] : []);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   const span = hi - lo || 1;
   // As the design draws it: a higher score sits higher on the card.
   const y = (v: number) => 100 - ((v - lo) / span) * 100;
-  const x = (i: number) => (i / (points.length - 1)) * 100;
+  const x = (i: number) => (points.length === 1 ? 100 : (i / (points.length - 1)) * 100);
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(x(i))} ${r2(y(p.value))}`).join(' ');
   const last = points[points.length - 1]!;
@@ -46,7 +46,7 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
         )}
       </div>
       <figcaption className="ch-h-line__axis ch-num" aria-hidden="true">
-        <span>{first.label}</span>
+        <span>{points.length === 1 ? null : first.label}</span>
         <span>{last.label}</span>
       </figcaption>
     </figure>

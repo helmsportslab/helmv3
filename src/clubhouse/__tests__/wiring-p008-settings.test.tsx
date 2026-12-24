@@ -36,6 +36,7 @@ function makeWrites(): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),
     regenerateCode: vi.fn(() => Promise.resolve({ success: true, data: { joinCode: 'R4T8W2PL' } })),
@@ -110,7 +111,7 @@ describe('P008 wiring · event reminders', () => {
     await user.click(within(reminders).getByRole('switch', { name: 'Send reminders' }));
     expect(within(reminders).queryAllByRole('slider')).toHaveLength(0);
     await user.click(within(reminders).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 }));
+    await waitFor(() => expect(writes.saveReminders).toHaveBeenCalledWith({ enabled: false, earlyHours: 24, lateMinutes: 60 }, { enabled: true, earlyHours: 24, lateMinutes: 60 }));
   });
 });
 

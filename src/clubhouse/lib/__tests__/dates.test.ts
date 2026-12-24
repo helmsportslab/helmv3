@@ -36,6 +36,14 @@ describe('lib/dates (CONS-16)', () => {
     expect(formatWallClock('00:00')).toBe('12 AM');
   });
 
+  it('the same clock in 24 hours, for a person who chose it (settings-33)', () => {
+    expect(formatClock('2026-10-14T19:30:00Z', 'UTC', '24')).toBe('19:30');
+    expect(formatClock('2026-10-14T07:05:00Z', 'UTC', '24')).toBe('07:05');
+    expect(formatWallClock('07:00', '24')).toBe('07:00');
+    expect(formatWallClock('15:30', '24')).toBe('15:30');
+    expect(formatWallClock('00:00', '24')).toBe('00:00');
+  });
+
   it('isoDay is the day in the zone', () => {
     expect(isoDay('2026-10-15T02:00:00Z', 'America/New_York')).toBe('2026-10-14');
     expect(isoDay(Date.parse('2026-10-15T02:00:00Z'), 'UTC')).toBe('2026-10-15');

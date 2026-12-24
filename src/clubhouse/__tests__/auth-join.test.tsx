@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -154,9 +154,18 @@ describe('/golf/join/[code]', () => {
     expect(screen.getByText('Pine Needles University · Southern Pines, NC · 2026–27')).toBeInTheDocument();
     expect(screen.getByText('Theo Marchetti')).toBeInTheDocument();
     expect(screen.getByText('Class of 2027 · theo@university.edu')).toBeInTheDocument();
-    expect(screen.getByText(/one team at a time/i)).toBeInTheDocument();
+    // Nobody is told to leave a team they aren't on (login-14).
+    expect(screen.queryByText(/one team at a time/i)).toBeNull();
+    expect(document.querySelector('[data-ch-code="CH-15983"]')).toBeNull();
     expect(teamPlace({})).toBe('A GolfHelm team');
     expect(classLabel('sophomore')).toBe('Sophomore');
+  });
+
+  it('CH-15983 a player on another team is told which one, with the way to leave it', () => {
+    render(<JoinTeam data={{ ...DATA, currentTeam: 'Junior Varsity' }} playerId="p1" writes={gate()} />);
+    const note = document.querySelector('[data-ch-code="CH-15983"]')!;
+    expect(note.textContent).toContain('Junior Varsity');
+    expect(within(note as HTMLElement).getByRole('link', { name: /Settings/ })).toHaveAttribute('href', '/golf/dashboard/settings?section=golf');
   });
 
   it('CH-15432 CH-15937 Join calls processGolfTeamInvitation(code, playerId), then says so and goes to the dashboard', async () => {
@@ -178,6 +187,17 @@ describe('/golf/join/[code]', () => {
     render(<JoinTeam data={DATA} playerId="p1" writes={gate({ join: vi.fn(async () => ({ success: true, alreadyMember: true })) })} />);
     await user.click(screen.getByRole('button', { name: 'Join Varsity Golf' }));
     expect(await screen.findByRole('heading', { name: 'You’re already on Varsity Golf' })).toBeInTheDocument();
+  });
+
+  it('login-04 CH-15939 an inactive player is told whose tap comes first, and never sent to a Leave button they don’t have', async () => {
+    const user = userEvent.setup();
+    const error = 'You’re still on Duke Women’s Golf, marked inactive. Ask your coach to remove you first.';
+    render(<JoinTeam data={DATA} playerId="p1" writes={gate({ join: vi.fn(async () => ({ success: false, error })) })} />);
+    await user.click(screen.getByRole('button', { name: 'Join Varsity Golf' }));
+    const note = await screen.findByRole('alert');
+    expect(note).toHaveTextContent(error);
+    expect(note).not.toHaveTextContent('leave that team in Settings');
+    expect(note).toHaveClass('ch-au-notice--warning');
   });
 
   it('CH-15939 being on another team is a warning in the server’s own words, and Join is on again', async () => {

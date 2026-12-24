@@ -64,9 +64,10 @@
   {"id":"CTL-P002-103","page":"P002","file":"src/clubhouse/screens/home/TodaysPlan.tsx","element":"HomeTile","label":null,"labelTemplate":"{title} {{detail}|} {{{label}|}|}","description":"\"{title} {{detail}|} {{{label}|}|}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"href"},
   {"id":"CTL-P002-104","page":"P002","file":"src/clubhouse/screens/home/UpNextUnaccepted.tsx","element":"Link","label":null,"labelTemplate":"{aria}","description":"\"{aria}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
   {"id":"CTL-P002-105","page":"P002","file":"src/clubhouse/screens/home/WeekTile.tsx","element":"HomeTile","label":null,"labelTemplate":"{map} {{line}|}","description":"\"{map} {{line}|}\" link: opens a page chosen at run time (rebuiltHref)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"href"},
+  {"id":"CTL-P002-106","page":"P002","file":"src/clubhouse/screens/home/WeekTile.tsx","element":"Link","label":null,"labelTemplate":"{dayWords}","description":"\"{dayWords}\" link: opens a page chosen at run time ({calendar}?date={date})","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
   {"id":"CTL-P002-111","page":"P002","file":"src/clubhouse/screens/home/QueueTile.tsx","element":"Link","label":null,"labelTemplate":"{text} {{sub}|}","description":"\"{text} {{sub}|}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
   {"id":"CTL-P002-112","page":"P002","file":"src/clubhouse/screens/home/ScoreScrub.tsx","element":"div","label":null,"labelTemplate":"{label}","description":"\"{label}\" button: runs e.currentTarget.setPointerCapture","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onPointerDown"}
- ],
+],
  "tombstones": [
   {"id":"CTL-P002-003","file":"src/clubhouse/screens/home/CoachHome.tsx","label":"{title} {sub}","removedAt":"2026-12-17"},
   {"id":"CTL-P002-004","file":"src/clubhouse/screens/home/CoachLatest.tsx","label":"Previous round","removedAt":"2026-12-04"},

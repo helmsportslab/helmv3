@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
+import { DELETE_DAYS } from '@/lib/golf/delete-words';
+import { KEPT_DATA } from '@/lib/legal/kept-data';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -16,13 +17,7 @@ export default function PrivacyPage() {
         {/* The back link gets its own row above the title. Side by side, the
             title ran into it on a phone. Kept identical to terms/page.tsx. */}
         <div className="mb-10">
-          <Link
-            href="/"
-            className="-ml-2 mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm text-warm-600 hover:text-warm-900 transition-colors"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to home
-          </Link>
+          <BackHome />
           <p className="text-xs uppercase tracking-[0.2em] text-warm-500">Legal</p>
           <h1 className="text-4xl md:text-5xl font-semibold text-warm-900 mt-2">Privacy Policy</h1>
         </div>
@@ -39,17 +34,22 @@ export default function PrivacyPage() {
 
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold text-warm-900">Information we collect</h2>
-            <ul className="list-disc pl-5 space-y-2">
-              <li><strong>Account information</strong> such as name, email, password (hashed), role, avatar, and team details.</li>
-              <li><strong>Profile data</strong> you choose to provide, including handicap, graduation year, hometown, and recruiting details.</li>
-              <li><strong>Athletic performance data</strong> you enter, such as golf rounds, shots, scores, practice sessions, and qualifier results.</li>
-              <li><strong>Team content</strong> including messages, announcements, tasks, documents, and travel itineraries within your authorized team.</li>
-              <li><strong>Device data</strong> such as push notification tokens and basic device information needed to deliver the Services.</li>
-              <li><strong>Questions you ask CoachHelm</strong>, our AI coaching assistant, and its answers.</li>
-              <li><strong>Usage data</strong> such as pages viewed, features used, and basic device and browser information (via product analytics).</li>
-              <li><strong>Diagnostics</strong> such as error reports, performance measurements and, on the website only, session replays with the text on screen and in form fields masked.</li>
-              <li><strong>Communications</strong> with our support team or within the platform.</li>
-            </ul>
+            <p>
+              This is every kind of personal information we keep, why we keep it, who can see it and for how long.
+            </p>
+            <div className="space-y-6 pt-2">
+              {KEPT_DATA.map((d) => (
+                <div key={d.id} className="space-y-1">
+                  <h3 className="text-lg font-semibold text-warm-900">{d.title}</h3>
+                  <p>{d.holds}</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li><strong>Why:</strong> {d.why}</li>
+                    <li><strong>Who sees it:</strong> {d.seenBy}</li>
+                    <li><strong>How long:</strong> {d.keptFor}</li>
+                  </ul>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section className="space-y-3">
@@ -77,12 +77,17 @@ export default function PrivacyPage() {
             <p>
               CoachHelm&apos;s answers are written by Claude, an AI model made by Anthropic, PBC. To answer
               a question, CoachHelm sends Anthropic your question, the conversation so far, and the data it
-              needs to answer. For a coach, that is the team information a question needs: the roster, rounds,
-              shots, scores, stats, goals, focus areas, qualifiers, tournaments, schedule, attendance, travel,
-              practice plans, drills, tasks, team messages, announcements, document names, recruiting notes,
-              and CoachHelm&apos;s notes. It does not look up emails, phone numbers or grades. For a player, it
-              is only that player&apos;s own rounds, shots, stats, goals, schedule, event replies and CoachHelm
-              notes.
+              needs to answer. For a coach, that is anything the team keeps in GolfHelm that the question needs,
+              except emails, phone numbers and grades: the roster, rounds, shots, scores, stats, goals, focus
+              areas, qualifiers, tournaments, schedule, attendance, travel, practice plans, drills and tasks,
+              and team messages, announcements, the names of documents, recruiting notes, and
+              CoachHelm&apos;s own notes. For a player, it is only that player&apos;s own rounds, shots, stats,
+              goals, schedule, event replies and CoachHelm notes.
+            </p>
+            <p>
+              A prospect&apos;s name is swapped for a label before a recruiting note is sent. A name can still go
+              if a coach types it in a question before CoachHelm has read the recruiting list, or writes only a
+              first name in a note.
             </p>
             <p>
               <strong>We ask first.</strong> The first time you send CoachHelm a question, the app explains
@@ -93,14 +98,11 @@ export default function PrivacyPage() {
               start sending a new kind of data, the app asks you again.
             </p>
             <p>
-              <strong>A coach&apos;s permission covers the team data their CoachHelm reads, but a player can
-              say no.</strong> When a coach who has allowed it asks CoachHelm a question, the team data it reads
-              to answer is sent to Anthropic under the coach&apos;s permission. That can include the rounds and
-              stats of players who have not made a choice yet. If a player chooses Not now, or withdraws their
-              permission in Settings, their rounds, stats and direct messages are left out of their
-              coach&apos;s CoachHelm. Their name can still appear in the team&apos;s own information, such as
-              the roster, event replies, lineups and practice plans, and anything a coach types about them in
-              a question is still sent.
+              <strong>A coach&apos;s permission covers the team data their CoachHelm reads, except for players who
+              said no.</strong> If a player chooses Not now or withdraws, their rounds, stats and direct messages
+              are left out of what a coach&apos;s CoachHelm sends. Events, practice, lineups and qualifiers still
+              name everyone on the team, and anything a coach types about a player in a question is still sent. A
+              player who hasn&apos;t answered yet is included, except for their direct messages.
             </p>
             <p>
               <strong>Messages need a yes from the person who wrote them.</strong> When a coach asks CoachHelm
@@ -130,9 +132,10 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p>
-              Withdrawing your permission in Settings stops all of these for what you ask, upload or own. For
-              a player, it also leaves their rounds, stats and direct messages out of what their coach&apos;s
-              CoachHelm sends from then on. These requests may pass through the Vercel AI Gateway on their way to Anthropic.
+              Withdrawing your permission in Settings stops all of these for what you ask, upload or own and, for a
+              player, leaves their rounds, stats and direct messages out of what their coach&apos;s CoachHelm
+              sends from then on. Answers already given are not taken back. These requests may pass through
+              Vercel, which hosts GolfHelm, on their way to Anthropic.
             </p>
             <p>
               Anthropic processes this data to provide the answer or summary to us. We do not sell it.
@@ -219,7 +222,16 @@ export default function PrivacyPage() {
                   admin@helmsportslabs.com
                 </a>.
               </li>
-              <li>Deleted account data is purged within 30 days of the deletion.</li>
+              <li>
+                When a player deletes their account, their name, contact details and personal records go. The
+                rounds, scores and shots they posted stay with the team, without their name, so the team&apos;s
+                results still add up. When a coach deletes theirs, the team stays with its players.
+              </li>
+              <li>Everything else about a deleted account is purged within {DELETE_DAYS} days of the deletion.</li>
+              <li>
+                If a coach or a program gave us your details and you do not have an account, you can
+                email us to have them removed.
+              </li>
               <li>Aggregated and anonymized analytics data may be retained indefinitely.</li>
             </ul>
           </section>

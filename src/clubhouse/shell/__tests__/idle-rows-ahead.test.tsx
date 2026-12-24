@@ -5,6 +5,9 @@ import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-
 import type { ContextType } from 'react';
 import { CH_ROWS_AHEAD, resetPrefetchTabsForTests, useIdleRowsAhead, usePressPrefetch } from '../use-prefetch-tabs';
 
+/** A page fetched ahead is there at once; the waiting itself is tested in ahead-line.test.tsx. */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
+
 /** Row 13 (A13 extension): the first few push rows on screen are fetched whole while the page is idle. */
 
 const prefetch = vi.fn();

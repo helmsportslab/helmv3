@@ -19,7 +19,10 @@
 //   5. Messages are never hand-deleted: both sender_id FKs cascade.
 //   6. The person's profile photos (`avatars/<user id>/...`) are removed after
 //      the delete.
-//   7. `warnings` carries labels only; the raw PostgREST / Storage message
+//   7. Files the person sent in chats (`golf-attachments`) are removed BEFORE
+//      the delete, because the rows that name them go with it. If that fails
+//      the delete stops and says so. Team documents are never touched.
+//   8. `warnings` carries labels only; the raw PostgREST / Storage message
 //      behind each one goes to the server log, never to the client.
 //
 // Earlier versions of this file asserted the hand-written pre-delete nulling
@@ -69,15 +72,82 @@ let rpcError: DbError = null;
 let avatarNames: string[] = [];
 let avatarListError: DbError = null;
 let avatarRemoveError: DbError = null;
+/** Files this person sent in chats, as the attachment rows hold them. Each one's message is in the chat its path names. */
+let chatFilePaths: string[] = [];
+/** The chat a path's message is really in, where that isn't the one its path names. */
+let chatOfPath: Record<string, string> = {};
+/** Rows of other people's messages that name a file: null is a sender whose account is gone. */
+let otherSendersFiles: Array<{ storage_path: string; sender_id: string | null }> = [];
+let chatFileReadError: DbError = null;
+/** The second read, of who else names these files. */
+let chatFileOwnerReadError: DbError = null;
+let chatFileRemoveError: DbError = null;
+/** Golf teams this person coaches, their other coaches and their active players. Empty: not a golf coach. */
+let golfTeams: { id: string; name: string; otherCoaches: number; players: number }[] = [];
+let golfStaffError: DbError = null;
+const GOLF_COACH_ID = 'gcoach-1';
+
+/** The reads behind the only-coach question: they answer from `golfTeams`, whatever order the filters come in. */
+function makeGolfChain(table: string) {
+  const f: { eqCoach?: unknown; neqCoach?: unknown; ids?: string[] } = {};
+  const rows = () => {
+    const teams = golfTeams.filter((t) => !f.ids || f.ids.includes(t.id));
+    if (table === 'golf_teams') return teams.map(({ id, name }) => ({ id, name }));
+    if (table === 'golf_team_members') return teams.flatMap((t) => Array.from({ length: t.players }, () => ({ team_id: t.id })));
+    if (f.eqCoach === GOLF_COACH_ID) return teams.map((t) => ({ team_id: t.id }));
+    return teams.flatMap((t) => Array.from({ length: t.otherCoaches }, () => ({ team_id: t.id })));
+  };
+  const chain = {
+    eq: (c: string, v: unknown) => {
+      if (c === 'coach_id') f.eqCoach = v;
+      return chain;
+    },
+    neq: () => chain,
+    in: (_c: string, ids: string[]) => {
+      f.ids = ids;
+      return chain;
+    },
+    order: () => chain,
+    limit: () => chain,
+    maybeSingle: async () => ({ data: golfTeams.length ? { id: GOLF_COACH_ID } : null, error: null }),
+    then: (resolve: (r: { data: unknown; error: DbError }) => unknown) =>
+      resolve(table === 'golf_team_coach_staff' && golfStaffError ? { data: null, error: golfStaffError } : { data: rows(), error: null }),
+  };
+  return chain;
+}
+const GOLF_READS = new Set(['golf_coaches', 'golf_team_coach_staff', 'golf_teams', 'golf_team_members']);
+/** Which removal the error above starts at: 0 is the first batch. */
+let chatFileRemoveFailsFrom = 0;
+/** Paths the "who else names it" read leaves out, as when a row goes between the two reads. */
+let pathsTheSecondReadMisses: string[] = [];
 
 function makeSelectChain(table: string, column?: string, value?: unknown) {
   const chain = {
     eq: (c: string, v: unknown) => makeSelectChain(table, c, v),
+    in: (c: string, v: unknown) => makeSelectChain(table, c, v),
     order: () => chain,
     range: async () => {
       calls.push({ kind: 'page', table, column, value });
       if (table === 'baseball_player_engagement_events') {
         return { data: ENGAGEMENT_IDS.map((id) => ({ id })), error: null };
+      }
+      if (table === 'golf_message_attachments') {
+        const mine = chatFilePaths.map((storage_path, i) => ({
+          id: `att-${i}`,
+          storage_path,
+          golf_messages: { sender_id: USER_ID, conversation_id: chatOfPath[storage_path] ?? storage_path.split('/')[1]! },
+        }));
+        if (column === 'storage_path') {
+          if (chatFileOwnerReadError) return { data: null, error: chatFileOwnerReadError };
+          const others = otherSendersFiles.map(({ storage_path, sender_id }, i) => ({
+            id: `other-${i}`,
+            storage_path,
+            golf_messages: { sender_id, conversation_id: storage_path.split('/')[1]! },
+          }));
+          return { data: [...mine, ...others].filter((row) => (value as string[]).includes(row.storage_path) && !pathsTheSecondReadMisses.includes(row.storage_path)), error: null };
+        }
+        if (chatFileReadError) return { data: null, error: chatFileReadError };
+        return { data: column === 'golf_messages.sender_id' && value === USER_ID ? mine : [], error: null };
       }
       return { data: [], error: null };
     },
@@ -99,7 +169,7 @@ function makeSelectChain(table: string, column?: string, value?: unknown) {
 
 function makeTable(table: string) {
   return {
-    select: () => makeSelectChain(table),
+    select: () => (GOLF_READS.has(table) ? makeGolfChain(table) : makeSelectChain(table)),
     update: () => ({
       eq: async (column: string, value: unknown) => {
         calls.push({ kind: 'update', table, column, value });
@@ -132,7 +202,9 @@ const storageFrom = vi.fn((bucket: string) => ({
   },
   remove: async (paths: string[]) => {
     calls.push({ kind: 'storage.remove', bucket, values: paths });
-    return { data: null, error: avatarRemoveError };
+    if (bucket !== 'golf-attachments') return { data: null, error: avatarRemoveError };
+    const batch = calls.filter((c) => c.kind === 'storage.remove' && c.bucket === bucket).length - 1;
+    return { data: null, error: batch >= chatFileRemoveFailsFrom ? chatFileRemoveError : null };
   },
 }));
 const deleteUserMock = vi.fn(async (id: string) => {
@@ -170,6 +242,16 @@ describe('/api/account/delete', () => {
     avatarNames = [];
     avatarListError = null;
     avatarRemoveError = null;
+    chatFilePaths = [];
+    chatOfPath = {};
+    otherSendersFiles = [];
+    chatFileOwnerReadError = null;
+    chatFileRemoveFailsFrom = 0;
+    pathsTheSecondReadMisses = [];
+    chatFileReadError = null;
+    chatFileRemoveError = null;
+    golfTeams = [];
+    golfStaffError = null;
     vi.stubEnv('DEMO_COACH_EMAIL', GOLF_DEMO_EMAIL);
     vi.stubEnv('DEMO_BASEBALL_COACH_EMAIL', '');
     signedIn();
@@ -186,6 +268,54 @@ describe('/api/account/delete', () => {
 
     expect(res.status).toBe(401);
     expect(deleteUserMock).not.toHaveBeenCalled();
+  });
+
+  describe('the only coach of a team with players', () => {
+    const url = 'https://helm.test/api/account/delete';
+    const removed = () => calls.filter((c) => c.kind !== 'read' && c.kind !== 'page' && c.kind !== 'count');
+
+    it('is told which team, and nothing is removed', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: 'You’re the only coach of Women’s Golf (12 players).', soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] });
+      expect(removed()).toEqual([]);
+    });
+
+    it('deletes when they say delete anyway', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      const res = await DELETE(new Request(`${url}?anyway=1`, { method: 'DELETE' }));
+      expect(res.status).toBe(200);
+      expect(deleteUserMock).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it.each([
+      ['another coach is on the team', { otherCoaches: 1, players: 12 }],
+      ['the team has no players', { otherCoaches: 0, players: 0 }],
+    ])('deletes at once when %s', async (_why, team) => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', ...team }];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(200);
+      expect(deleteUserMock).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it('names only the team that would be left with nobody', async () => {
+      golfTeams = [
+        { id: 't1', name: 'Men’s Golf', otherCoaches: 1, players: 9 },
+        { id: 't2', name: 'Women’s Golf', otherCoaches: 0, players: 1 },
+      ];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect((await res.json()).error).toBe('You’re the only coach of Women’s Golf (1 player).');
+    });
+
+    it('stops with a retry message when the teams can’t be read', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      golfStaffError = { message: 'connection reset' };
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(500);
+      expect(removed()).toEqual([]);
+      expect(logServerError).toHaveBeenCalled();
+    });
   });
 
   // Every table that used to block the delete, or that the route used to probe
@@ -295,6 +425,161 @@ describe('/api/account/delete', () => {
       expect.objectContaining({ userId: USER_ID }),
     );
     expect(logServerError).not.toHaveBeenCalledWith(expect.stringContaining('@'), expect.anything());
+  });
+
+  describe('files sent in chats', () => {
+    const removed = (bucket: string) => calls.filter((c) => c.kind === 'storage.remove' && c.bucket === bucket);
+
+    it('removes the photo and both chat files, and never touches a team document', async () => {
+      avatarNames = ['avatar-1.png'];
+      chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-2/b.pdf'];
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(200);
+      expect((await res.json()).warnings).toBeUndefined();
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([chatFilePaths]);
+      expect(removed('avatars')).toHaveLength(1);
+      expect(calls.some((c) => c.bucket === 'documents' || c.bucket === 'recruit-documents')).toBe(false);
+      // Before the sign-in goes: afterwards the rows that name these files are gone.
+      const filesAt = calls.findIndex((c) => c.kind === 'storage.remove' && c.bucket === 'golf-attachments');
+      expect(filesAt).toBeGreaterThan(-1);
+      expect(filesAt).toBeLessThan(deleteUserIndex());
+    });
+
+    it('removes many files in batches', async () => {
+      chatFilePaths = Array.from({ length: 450 }, (_, i) => `messages/conv-1/${i}.jpg`);
+
+      await DELETE();
+
+      const batches = removed('golf-attachments').map((c) => c.values as string[]);
+      expect(batches.every((batch) => batch.length <= 200)).toBe(true);
+      expect(batches.flat()).toEqual(chatFilePaths);
+    });
+
+    it('stops with nothing removed when the list of files cannot be read', async () => {
+      chatFileReadError = { message: 'timeout reading secret-table' };
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toBe("We couldn't delete your account. Nothing was removed. Please try again.");
+      expect(deleteUserMock).not.toHaveBeenCalled();
+      expect(logServerError).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks who else names the files in lists short enough for one web address, however long the names are', async () => {
+      chatFilePaths = Array.from(
+        { length: 300 },
+        (_, i) => `conversations/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/1766500000000_${i}_${'n'.repeat(i % 3 ? 5 : 200)}.jpg`,
+      );
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      const lists = calls.filter((c) => c.kind === 'page' && c.table === 'golf_message_attachments' && c.column === 'storage_path').map((c) => c.value as string[]);
+      expect(lists.flat()).toEqual(chatFilePaths);
+      // The database's web address limit is about 22.8 KB for the whole request, filters included.
+      for (const list of lists) expect(encodeURIComponent(list.map((path) => `"${path}"`).join(',')).length).toBeLessThan(16_000);
+      expect(removed('golf-attachments').flatMap((c) => c.values as string[])).toEqual(chatFilePaths);
+    });
+
+    it('removes a file whose name has two dots in a row', async () => {
+      chatFilePaths = ['conversations/conv-1/m1/1_team..photo.jpg'];
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([chatFilePaths]);
+    });
+
+    it('leaves a path longer than any stored file can have, and the account still goes', async () => {
+      chatFilePaths = [`conversations/conv-1/m1/${'n'.repeat(30_000)}.jpg`];
+      const res = await DELETE();
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments')).toEqual([]);
+      expect(calls.some((c) => c.kind === 'page' && c.column === 'storage_path')).toBe(false);
+    });
+
+    it('leaves a file in another chat’s folder, and one whose path climbs out of its folder', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-9/theirs.jpg', 'messages/conv-1/../conv-9/theirs.jpg'];
+      chatOfPath = { 'messages/conv-9/theirs.jpg': 'conv-1' };
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([['messages/conv-1/a.jpg']]);
+      expect(deleteUserMock).toHaveBeenCalled();
+      expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('left 2 chat file(s)'), expect.anything());
+      expect(logServerError).not.toHaveBeenCalledWith(expect.stringContaining('theirs.jpg'), expect.anything());
+    });
+
+    it('leaves a file that somebody else’s message also names, even when that person has left', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-1/b.jpg', 'messages/conv-1/c.jpg'];
+      otherSendersFiles = [
+        { storage_path: 'messages/conv-1/b.jpg', sender_id: 'user-2' },
+        { storage_path: 'messages/conv-1/c.jpg', sender_id: null },
+      ];
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([['messages/conv-1/a.jpg']]);
+    });
+
+    it('leaves a file the second look did not come back with: nothing says it is only theirs', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-1/b.jpg'];
+      pathsTheSecondReadMisses = ['messages/conv-1/b.jpg'];
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([['messages/conv-1/a.jpg']]);
+    });
+
+    it('stops with nothing removed when it cannot check who else names the files', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg'];
+      chatFileOwnerReadError = { message: 'timeout reading secret-table' };
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toBe("We couldn't delete your account. Nothing was removed. Please try again.");
+      expect(removed('golf-attachments')).toHaveLength(0);
+      expect(deleteUserMock).not.toHaveBeenCalled();
+    });
+
+    it('says files may be gone when a later batch fails', async () => {
+      chatFilePaths = Array.from({ length: 250 }, (_, i) => `messages/conv-1/${i}.jpg`);
+      chatFileRemoveError = { message: 'storage is down' };
+      chatFileRemoveFailsFrom = 1;
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toBe("We couldn't delete your account. Some files you sent in chats may already be gone. Please try again.");
+      expect(removed('golf-attachments')).toHaveLength(2);
+      expect(deleteUserMock).not.toHaveBeenCalled();
+    });
+
+    it('stops and keeps the account when a file will not delete', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg'];
+      chatFileRemoveError = { message: 'storage is down' };
+
+      const res = await DELETE();
+      const body = await res.json();
+
+      expect(res.status).toBe(500);
+      expect(body.error).toBe("We couldn't delete your account. Some files you sent in chats may already be gone. Please try again.");
+      expect(deleteUserMock).not.toHaveBeenCalled();
+      expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('storage is down'), expect.objectContaining({ userId: USER_ID }));
+    });
+
+    it('says the files are gone when the sign-in then refuses to delete', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg'];
+      authDeleteError = { message: 'nope', status: 500, code: 'unexpected_failure' };
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toBe("We couldn't delete your account. Some files you sent in chats may already be gone. Please try again.");
+    });
   });
 
   it('removes the person\'s profile photos (avatars/<user id>/...) only after the auth delete', async () => {

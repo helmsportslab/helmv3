@@ -49,6 +49,16 @@ describe('PlanAlerts (R12, R15, R18)', () => {
     const total = sent.body.variants.main.blocks.reduce((s, b) => s + b.len, 0);
     expect(total).toBeLessThan(180);
   });
+  it('on a rain day Trim fits the rain layout and leaves the dry one as it is (PRAC-C12)', async () => {
+    const main = { blocks: [base.draft.variants.main.blocks[0]!] };
+    const draft = { ...base.draft, variants: { main, rain: { blocks: base.draft.variants.main.blocks } } };
+    render(<PlanAlerts data={{ ...base, draft, variant: 'rain', overrun: { over: 60, extendTo: new Date(start.getTime() + 180 * MIN) }, draftOver: 60 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Trim the last blocks' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const sent = (save.mock.calls[0]![0] as { body: typeof base.draft }).body.variants;
+    expect(sent.main).toEqual(main);
+    expect(sent.rain!.blocks.reduce((s, b) => s + b.len, 0)).toBeLessThan(180);
+  });
   it('R15: Extend moves the practice through the calendar’s own update', async () => {
     render(<PlanAlerts data={{ ...base, overrun: { over: 60, extendTo: new Date(start.getTime() + 180 * MIN) }, draftOver: 60 }} />);
     fireEvent.click(screen.getByRole('button', { name: /^Extend to 5:00/ }));

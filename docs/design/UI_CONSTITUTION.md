@@ -381,7 +381,7 @@ Copying a component library's look is easy; its behaviour is where it earns its 
 
 | Component | What the best do | Reference |
 | --- | --- | --- |
-| Phone navigation | A bottom tab bar for top-level sections, reachable one-handed | [Apple tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Material navigation bar](https://m3.material.io/components/navigation-bar/overview) |
+| Phone navigation | GolfHelm: the section menu, no bottom tab bar (Nick, 13 Dec 2026). Elsewhere: a bottom tab bar for top-level sections, reachable one-handed | [Apple tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Material navigation bar](https://m3.material.io/components/navigation-bar/overview) |
 | Buttons while busy | Stay focusable and announce "busy", so keyboard and VoiceOver users keep their place | [React Aria Button](https://react-aria.adobe.com/Button), [Geist](https://vercel.com/geist/button) |
 | Menus | Disabled items are focusable or skipped consistently; arrow keys never get stuck | [React Aria Menu](https://react-aria.adobe.com/Menu), [Ariakit](https://ariakit.org/reference/focusable) |
 | Toasts | A labelled region reachable by a shortcut; at least 5 s; the timer pauses on hover, focus and when the page is hidden | [React Aria Toast](https://react-aria.adobe.com/Toast), [Sonner](https://sonner.emilkowal.ski/toast) |

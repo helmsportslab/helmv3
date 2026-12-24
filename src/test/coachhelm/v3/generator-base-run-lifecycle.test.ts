@@ -281,6 +281,18 @@ describe('BaseGenerator.run() lifecycle (TS2)', () => {
     expect(input.evidence.strokes_impact).toBe(0);
   });
 
+  it('a player level with the Tour gets no weakness read, and the old one closes (CH-C32)', async () => {
+    computeCounterfactualMock.mockReturnValue(null);
+    const level = new (class extends TestGenerator {
+      override composeContent(agg: GeneratorAggregate): ComposedContent {
+        const c = super.composeContent(agg);
+        return { ...c, evidence: { ...c.evidence, unit: 'count', polarity: 'lower_better', your_value: 0.3, comparison_value: 0.3 } };
+      }
+    })('player-1', { requiresStanding: false });
+    expect(await level.run()).toMatchObject({ id: null, gated: false, status: 'no_data' });
+    expect(upsertInsightV3Mock).not.toHaveBeenCalled();
+  });
+
   it('re-computes confidence via calcConfidence (never ships the generator 0)', async () => {
     const gen = new TestGenerator('player-1', { requiresStanding: false });
     await gen.run();

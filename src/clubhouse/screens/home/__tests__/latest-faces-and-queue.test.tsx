@@ -10,13 +10,13 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }));
 
-import type { ChLatestRound } from '../../../data/home';
+import type { ChLatestRound, ChNewestDay } from '../../../data/home';
 import { ToastProvider } from '../../../ui/Toast';
 import { queueParts } from '../CoachQueue';
 import { QueueTile } from '../QueueTile';
 import { RoundsTile } from '../RoundsTile';
 import { coachQueueTile } from '../board-model';
-import { fullDay, moreThisWeek, roundSaid, toParWords } from '../latest-round-model';
+import { fullDay, roundSaid, toParWords } from '../latest-round-model';
 import '../../../__tests__/dialog-polyfill';
 
 const round = (id: string, playerName: string, date: string, score: number, toPar: number | null): ChLatestRound => ({
@@ -35,11 +35,11 @@ const round = (id: string, playerName: string, date: string, score: number, toPa
   sg: null,
 });
 const ROUNDS = [round('11111111', 'Sofia Alvarez', '2026-12-01', 70, -2), round('22222222', 'Theo Marchetti', '2026-11-30', 74, 2), round('33333333', 'Jonah Okafor', '2026-11-24', 72, 0)];
-const mount = (weekTotal: number | null, rounds: ChLatestRound[] = ROUNDS) =>
+const mount = (newestDay: ChNewestDay | null, rounds: ChLatestRound[] = ROUNDS) =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
-        <RoundsTile who="coach" rounds={rounds} weekTotal={weekTotal} fail={false} />
+        <RoundsTile who="coach" rounds={rounds} newestDay={newestDay} fail={false} />
       </ToastProvider>
     </LazyMotion>,
   );
@@ -51,38 +51,42 @@ describe('Recent rounds says whose rounds they are and that more exist (HOME-8)'
     expect(screen.queryByRole('group', { name: 'Choose a round' })).toBeNull();
     expect(container.querySelector('.ch-h-rd.is-newest b')!.textContent).toBe('Sofia Alvarez');
     const compact = [...container.querySelectorAll('.ch-h-rd__row.is-compact')];
-    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Theo', 'Jonah']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual(['Theo', 'Jonah']);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['74', '72']);
     // Each row is its own link, named by whose round it is (the coin's initials are not the name).
-    expect(screen.getByRole('link', { name: 'Theo Marchetti, 74, 2 over. Open recap' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Theo Marchetti, 74, 2 over, Monday, November 30. Open recap' })).toBeTruthy();
   });
 
-  it('the title row says how many more rounds the week held, and links to Team stats; none more, no line', () => {
-    const { container } = mount(7);
+  it('the title row counts the newest day when the rows leave some of it out, and opens Team rounds', () => {
+    const day = '2026-12-01';
+    const { container } = mount({ date: day, count: 14 }, [ROUNDS[0]!, { ...ROUNDS[1]!, date: day }, { ...ROUNDS[2]!, date: day }]);
     const head = container.querySelector('.ch-h-tile__head') as HTMLElement;
-    expect(head.querySelector('.ch-h-tile__meta')!.textContent).toBe('4 more');
-    expect(within(head).getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    expect(head.querySelector('.ch-h-tile__meta')!.textContent).toBe('14 on Tue, Dec 1');
+    expect(container.querySelectorAll('.ch-h-rd__row')).toHaveLength(3);
+    expect(within(head).getByRole('link', { name: 'Open team rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
     cleanup();
-    const none = mount(null);
-    expect(none.container.querySelector('.ch-h-tile__meta')).toBeNull();
+    // Every round of the newest day is drawn: no count.
+    expect(mount({ date: day, count: 1 }).container.querySelector('.ch-h-tile__meta')).toBeNull();
     cleanup();
-    // A week no larger than the three drawn adds nothing.
-    const three = mount(3);
-    expect(three.container.querySelector('.ch-h-tile__meta')).toBeNull();
+    expect(mount(null).container.querySelector('.ch-h-tile__meta')).toBeNull();
   });
 
-  it('rounds the page holds beyond the three drawn count as more too', () => {
-    const many = [...ROUNDS, round('44444444', 'Ana Ruiz', '2026-11-23', 71, -1), round('55555555', 'Li Wei', '2026-11-22', 75, 3)];
-    const { container } = mount(null, many);
-    expect(container.querySelector('.ch-h-tile__meta')!.textContent).toBe('2 more');
+  it('a practice round says it is one, on the newest round and on a row', () => {
+    const { container } = mount(null, [{ ...ROUNDS[0]!, kind: 'practice' }, { ...ROUNDS[1]!, day: 'Mon, Nov 30', kind: 'practice' }]);
+    expect(container.querySelector('.ch-h-rd.is-newest .ch-h-rd__b > span')!.textContent).toContain('Practice');
+    expect(container.querySelector('.ch-h-rd__row.is-compact .ch-h-rd__b > span')!.textContent).toBe('Mon, Nov 30 · Practice');
   });
 
-  it('moreThisWeek takes the card’s own rounds in the week off This week’s count', () => {
-    const week = { from: '2026-11-30', to: '2026-12-06' };
-    expect(moreThisWeek(6, ROUNDS, week)).toBe(4);
-    expect(moreThisWeek(2, ROUNDS, week)).toBeNull();
-    expect(moreThisWeek(null, ROUNDS, week)).toBeNull();
-    expect(moreThisWeek(6, ROUNDS, null)).toBeNull();
+  it('two players with one first name are told apart, each with the round’s day', () => {
+    const sams = [ROUNDS[0]!, { ...round('22222222', 'Sam Marsh', '2026-11-30', 74, 2), day: 'Mon, Nov 30' }, { ...round('33333333', 'Sam Pell', '2026-11-29', 75, 3), day: 'Sun, Nov 29' }];
+    const { container } = mount(null, sams);
+    expect([...container.querySelectorAll('.is-compact .ch-h-rd__b')].map((b) => b.textContent)).toEqual(['Sam M.Mon, Nov 30', 'Sam P.Sun, Nov 29']);
+  });
+
+  it('a nine shows its score and that it was nine holes', () => {
+    const { container } = mount(null, [{ ...ROUNDS[0]!, score: 44, toPar: 8, holesPlayed: 9 }]);
+    expect(container.querySelector('.ch-h-rd__score b')!.textContent).toBe('44');
+    expect(container.querySelector('.ch-h-rd__score em')!.textContent).toBe('9 holes, 8 over');
   });
 });
 

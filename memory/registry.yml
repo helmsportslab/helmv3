@@ -898,6 +898,7 @@ features:
         # exactly the non-baseball files the old glob matched — verified by
         # diffing the matched-file sets before and after the change.
         - supabase/migrations/*event_attendance*.sql
+        - supabase/migrations/*all_day_replies*.sql
         - supabase/migrations/*notification_type_event*.sql
         - supabase/migrations/*insight_event*.sql
         - supabase/migrations/*admin_event*.sql
@@ -1501,10 +1502,13 @@ features:
         - supabase/migrations/*settings*.sql
         - supabase/migrations/*notification*.sql
         - supabase/migrations/*coach_philosophy*.sql
+        - supabase/migrations/*deleted_player_leaves_only_rounds*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
         - supabase/migrations/*avatars*.sql
+        - supabase/migrations/*account_delete_clears_logs*.sql
+        - supabase/migrations/*account_delete_logs_in_two_steps*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx
@@ -2409,6 +2413,11 @@ systems:
       # 2026-12-09: citext and pg_trgm move to the extensions schema
       # (security advisor extension_in_public).
       - supabase/migrations/*extensions_out_of_public*.sql
+      # 2026-12-23: the default access of new public tables.
+      - supabase/migrations/*new_tables_ask_for_access*.sql
+      # 2026-12-23: one check each for golf messages, golf players and
+      # baseball staff invitations.
+      - supabase/migrations/*three_missing_checks*.sql
     criticality: high
   review_gate:
     docs: .github/branch-protection.md

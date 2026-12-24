@@ -456,6 +456,7 @@ export function useDraft<T>(saved: T) {
   const [savedAt, setSavedAt] = useState(0);
   const dirty = JSON.stringify(base) !== JSON.stringify(draft);
   return {
+    saved: base,
     draft,
     setDraft,
     dirty,

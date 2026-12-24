@@ -43,9 +43,11 @@ describe('splitFirm', () => {
     expect(out.held.map((r) => r.id)).toEqual(['a']);
   });
 
-  it('a read the pass has not rated is never held back, and no head stays no card', () => {
-    expect(isNotEnoughYet(read('a', null).evidence)).toBe(false);
-    expect(splitFirm(read('a', null), []).head?.id).toBe('a');
+  it('CH-C35 a read the pass never rated is held back as not firm yet, and no head stays no card', () => {
+    expect(isNotEnoughYet(read('a', null).evidence)).toBe(true);
+    const unrated = splitFirm(read('a', null), []);
+    expect(unrated.head).toBeNull();
+    expect(unrated.held.map((r) => r.id)).toEqual(['a']);
     const out = splitFirm(undefined, [read('b', 'observed'), read('c', 'not_enough_yet')]);
     expect(out.head).toBeNull();
     expect(out.held.map((r) => r.id)).toEqual(['c']);

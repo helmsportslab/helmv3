@@ -1,6 +1,9 @@
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
-import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
+import { channelsFor, DEFAULT_CHANNELS, type ChannelPref, type NotificationCategory, type PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { ChClock } from '../../lib/clock-cookie';
+import { zoneLabel } from '@/lib/golf/team-zone-options';
+import { formatClock } from '../../lib/dates';
 import { formatHcp } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { passwordProblem as newPasswordProblem } from '../onboard/logic';
@@ -18,8 +21,8 @@ export const SECTIONS: Record<'coach' | 'player', ReadonlyArray<{ id: ChSettings
   coach: [
     { id: 'account', label: 'Account', hint: 'Profile, email, password' },
     { id: 'notifications', label: 'Notifications', hint: 'Email, push' },
-    { id: 'team', label: 'Team', hint: 'Scoring, reminders, invites' },
-    { id: 'coachhelm', label: 'CoachHelm', hint: 'Priorities, alerts' },
+    { id: 'team', label: 'Team', hint: 'Default tees, reminders, invites' },
+    { id: 'coachhelm', label: 'CoachHelm', hint: 'On or off, confidence' },
     { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
   ],
   player: [
@@ -38,8 +41,6 @@ export function parseSection(v: string | undefined | null, role: 'coach' | 'play
 export type ChDeliveryPrefs = Record<string, boolean>;
 
 export interface ChScoring {
-  scoringFormat: 'stroke_play' | 'match_play';
-  handicapSystem: 'usga' | 'world' | 'none';
   defaultTees: 'black' | 'blue' | 'white' | 'gold';
   timezone: string;
 }
@@ -74,7 +75,7 @@ export interface ChJoinRequest {
 
 export interface ChCoachHelmSettings {
   /** golf_coachhelm_settings: this coach's own dashboards. */
-  coach: { enabled: boolean; showInsights: boolean; showPredictions: boolean; showPatterns: boolean };
+  coach: { enabled: boolean };
   /** golf_team_coachhelm_settings: the team master switch (head coach only). Null with no team, or when it didn't load. */
   team: { enabled: boolean; disabledAt: string | null; isHeadCoach: boolean } | null;
   /**
@@ -117,7 +118,11 @@ export function splitProgramCodes(codes: ChProgramCode[] | null | undefined, tea
   const rank = (g: string | null) => (g === 'mens' ? 0 : g === 'womens' ? 1 : 2);
   const others = codes.filter((c) => c.teamId !== teamId).sort((a, b) => rank(a.gender) - rank(b.gender) || a.name.localeCompare(b.name));
   if (others.length === 0) return null;
-  return { active: codes.find((c) => c.teamId === teamId) ?? null, others };
+  // Two teams of one gender (a varsity and a JV) would both read "Men’s team": they go by their own names (settings-82).
+  const shared = (c: ChProgramCode) => codes.some((x) => x.teamId !== c.teamId && x.gender === c.gender);
+  const named = (c: ChProgramCode) => (shared(c) ? { ...c, gender: null } : c);
+  const active = codes.find((c) => c.teamId === teamId);
+  return { active: active ? named(active) : null, others: others.map(named) };
 }
 
 export interface ChSettingsData {
@@ -133,6 +138,8 @@ export interface ChSettingsData {
   seasonLabel: string;
   profile: Section<ChProfileInput>;
   delivery: Section<ChDeliveryPrefs>;
+  /** Whether any phone is signed in to the app for push. Null or absent when that could not be read, and then nothing is said. */
+  phoneSetUp?: boolean | null;
   /** Players only: the CoachHelm updates matrix (golf_player_notification_state). */
   playerRouting: Section<{ prefs: PrefsByCategory; quiet: boolean }> | null;
   /** Coaches only: the weekly team email. */
@@ -152,7 +159,9 @@ export interface ChSettingsData {
    */
   programCodes?: ChProgramCode[] | null;
   golf: Section<ChGolfDetails> | null;
-  membership: Section<{ team: { id: string; name: string; orgName: string | null } | null; requests: ChJoinRequest[] }> | null;
+  /** `team.rounds`: how many finished rounds the player keeps if they leave, null when the count wasn't read.
+   *  `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
+  membership: Section<{ team: { id: string; name: string; orgName: string | null; rounds?: number | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
   coachhelm: Section<ChCoachHelmSettings> | null;
 }
 
@@ -162,7 +171,7 @@ export type ChMembership = Extract<NonNullable<ChSettingsData['membership']>, { 
 // ── Notification labels (the current app's, verbatim) ──
 
 export const ROUTING_LABEL: Record<NotificationCategory, string> = {
-  round_review_ready: 'Round review ready',
+  round_review_ready: 'Your coach made a round review',
   coach_assigned_goal: 'Your coach assigned a goal',
   goal_achieved: 'Goal achieved',
   goal_missed: 'Goal missed',
@@ -177,24 +186,27 @@ export const ROUTING_LABEL: Record<NotificationCategory, string> = {
 export const ROUTING_GROUPS: ReadonlyArray<{ label: string; categories: NotificationCategory[] }> = [
   { label: 'Rounds and reviews', categories: ['round_review_ready', 'standing_percentile_changed'] },
   { label: 'Goals', categories: ['coach_assigned_goal', 'goal_achieved', 'goal_missed', 'engine_suggested_goal'] },
-  { label: 'Insights', categories: ['new_insight', 'composite_insight', 'coach_commented'] },
+  { label: 'Insights', categories: ['new_insight', 'composite_insight', 'weekly_digest', 'coach_commented'] },
 ];
 
 export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set(['round_review_ready', 'coach_assigned_goal']);
 
-export const DEFAULT_CHANNELS: ChannelPref = { push: false, email: false, in_app: true };
+/** What each kind does until the player chooses: the sender's own table, so these switches show what is sent. */
+export { channelsFor, DEFAULT_CHANNELS };
 
-export function channelsFor(prefs: PrefsByCategory, c: NotificationCategory): ChannelPref {
-  return { ...DEFAULT_CHANNELS, ...(prefs[c] ?? {}) };
+/** Every update with one channel off, the rest as they are (Mute push, Mute email). */
+export function mutedPrefs(prefs: PrefsByCategory, all: readonly NotificationCategory[], ch: 'push' | 'email'): PrefsByCategory {
+  return Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
 }
 
-// ── Team settings choices ──
+/** Every update back to its own default (Reset, CH-8504). */
+export function resetPrefs(all: readonly NotificationCategory[]): PrefsByCategory {
+  return Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS[c] }])) as PrefsByCategory;
+}
 
-export const HANDICAP_OPTIONS = [
-  { value: 'usga', label: 'USGA Handicap' },
-  { value: 'world', label: 'World Handicap System' },
-  { value: 'none', label: 'No handicap' },
-] as const;
+export const RESET_UPDATES = { title: 'Reset CoachHelm updates?', body: 'Every update goes back to how it started: push on for the main ones, email off.', action: 'Reset to defaults' };
+
+// ── Team settings choices ──
 
 /** The distance a shot or a hole shows in. Display only: shots are stored in yards and feet either way. */
 /** Appearance (the GolfHelm theme, `golf_theme`): System follows the phone or computer. */
@@ -215,14 +227,7 @@ export const CLOCK_OPTIONS = [
   { value: '24', label: '24-hour' },
 ] as const satisfies ReadonlyArray<{ value: ChClock; label: string }>;
 
-export const TIMEZONE_OPTIONS = [
-  { value: 'America/New_York', label: 'Eastern (ET)' },
-  { value: 'America/Chicago', label: 'Central (CT)' },
-  { value: 'America/Denver', label: 'Mountain (MT)' },
-  { value: 'America/Los_Angeles', label: 'Pacific (PT)' },
-  { value: 'America/Anchorage', label: 'Alaska (AKT)' },
-  { value: 'Pacific/Honolulu', label: 'Hawaii (HT)' },
-] as const;
+export { TIMEZONE_OPTIONS } from '@/lib/golf/team-zone-options';
 
 /** Reminder ranges mirror the DB CHECKs (migration 20260725150000). */
 export const REMINDER_RANGES = { earlyHours: { min: 2, max: 168, step: 1 }, lateMinutes: { min: 60, max: 720, step: 15 } };
@@ -304,7 +309,9 @@ export function parseHcp(s: string): number | null {
  * formatHcp ("4.3", "+1.2"). Blank when neither is set.
  */
 export function shownHandicapIndex(d: Pick<ChGolfDetails, 'handicap' | 'handicapIndex'>): string {
-  const n = parseHcp(d.handicapIndex.trim() !== '' ? d.handicapIndex : d.handicap);
+  const index = parseHcp(d.handicapIndex);
+  // The rule every other screen follows (`displayHandicap`): a 0 with no index is nobody's known handicap. An index of 0 is.
+  const n = index ?? (parseHcp(d.handicap) || null);
   return n == null || !Number.isFinite(n) ? '' : formatHcp(n);
 }
 
@@ -338,36 +345,6 @@ export function golfDetailsProblem(d: ChGolfDetails): ChProblem | null {
   if (y != null && (!Number.isInteger(y) || y < 2000 || y > 2100)) return problem('CH-8114', 'Graduation year looks wrong.');
   if (d.state.trim() && !/^[A-Za-z]{2}$/.test(d.state.trim())) return problem('CH-8115', 'Use the two-letter state code.');
   return null;
-}
-
-export const PRIORITY_KEYS = ['priorityBallStriking', 'priorityShortGame', 'priorityPutting', 'priorityCourseManagement', 'priorityMentalGame'] as const;
-export type PriorityKey = (typeof PRIORITY_KEYS)[number];
-
-export const PRIORITY_LABEL: Record<PriorityKey, { label: string; hint: string }> = {
-  priorityBallStriking: { label: 'Ball striking', hint: 'Driving and approach play' },
-  priorityShortGame: { label: 'Short game', hint: 'Chipping, pitching and bunkers' },
-  priorityPutting: { label: 'Putting', hint: 'Make rates and lag putting' },
-  priorityCourseManagement: { label: 'Course management', hint: 'Strategy and decisions' },
-  priorityMentalGame: { label: 'Mental game', hint: 'Pressure and consistency' },
-};
-
-/** The five priorities as an ordered list, most important first. */
-export function priorityOrder(p: Pick<CoachPhilosophy, PriorityKey>): PriorityKey[] {
-  return [...PRIORITY_KEYS].sort((a, b) => p[a] - p[b]);
-}
-
-/** Moving one priority re-ranks all five as a 1..5 permutation. */
-export function moveOrder(order: PriorityKey[], key: PriorityKey, dir: -1 | 1): PriorityKey[] {
-  const i = order.indexOf(key);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= order.length) return order;
-  const next = [...order];
-  [next[i], next[j]] = [next[j]!, next[i]!];
-  return next;
-}
-
-export function orderToPriorities(order: PriorityKey[]): Record<PriorityKey, number> {
-  return Object.fromEntries(order.map((k, i) => [k, i + 1])) as Record<PriorityKey, number>;
 }
 
 // ── Writes: the live container and the preview each supply these ──
@@ -446,6 +423,17 @@ export function viewerRoleLabel(data: Pick<ChSettingsData, 'role' | 'coachhelm'>
   return data.coachhelm && !data.coachhelm.error && data.coachhelm.value.team?.isHeadCoach ? staffRoleLabel('head_coach') : 'Coach';
 }
 
+/** Said on the team's own settings to a coach who isn't the head coach, and when the database refuses their save. */
+export const HEAD_COACH_ONLY = 'Only the head coach can change this.';
+
+/**
+ * Whether this coach is known to be an assistant, so the team name, school and code are drawn read only. A check that
+ * failed is not "an assistant" (80804): the fields stay, and a refused save says why.
+ */
+export function isAssistantCoach(data: Pick<ChSettingsData, 'role' | 'coachhelm'>): boolean {
+  return data.role === 'coach' && !!data.coachhelm && !data.coachhelm.error && data.coachhelm.value.team?.isHeadCoach === false;
+}
+
 const sameWords = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** The coach's own title, or null when it is empty or only repeats the role pill ("Head Coach" beside "Head coach"). */
@@ -461,6 +449,29 @@ export function pendingCoachName(c: ChPendingCoach): string {
 /** What declining a request does, said before it is done (CH-8511): the server detaches them, it never deletes the account. */
 export const DECLINE_NOTE = 'Their request comes off the list and they get no access to this team. Their account stays, so they can ask again.';
 
+export interface ChComingEvents {
+  count: number;
+  /** ISO start of the next one; null when there is none. */
+  next: string | null;
+}
+
+/** The question before a new team timezone (CH-8513). `coming` is null when the events could not be counted. */
+export function zoneChangeWords(from: string, to: string, coming: ChComingEvents | null, clock: ChClock = '12') {
+  const count = coming?.count ?? 0;
+  const was = coming?.next ? formatClock(coming.next, from, clock) : '';
+  const will = coming?.next ? formatClock(coming.next, to, clock) : '';
+  // Two zones can agree today and part when the clocks change, so the example is given only when it shows a difference.
+  const example = was !== will ? ` ${count === 1 ? 'It' : 'The next one'} goes from ${was} to ${will}.` : '';
+  return {
+    title: 'Change the team timezone?',
+    message: coming
+      ? `${plural(count, 'coming event')} will show at a different time.${example} Fix any that need it in Calendar.`
+      : 'Your coming events will show at a different time. Fix any that need it in Calendar.',
+    keep: `Keep ${zoneLabel(from)}`,
+    change: `Change to ${zoneLabel(to)}`,
+  };
+}
+
 export interface ChSettingsWrites {
   saveProfile: (p: ChProfileInput) => Promise<ChResult>;
   uploadAvatar: (file: File) => Promise<ChResult<{ url: string }>>;
@@ -471,19 +482,24 @@ export interface ChSettingsWrites {
   setRoutingCell: (c: NotificationCategory, channel: keyof ChannelPref, on: boolean) => Promise<ChResult>;
   setRoutingAll: (prefs: PrefsByCategory) => Promise<ChResult>;
   setRoutingQuiet: (on: boolean) => Promise<ChResult>;
-  saveScoring: (s: ChScoring) => Promise<ChResult>;
-  saveReminders: (r: ChReminders) => Promise<ChResult>;
-  saveTeam: (t: ChTeamInfo) => Promise<ChResult>;
+  /** `was` is what the page showed: only what differs is sent, so two people saving different settings both keep theirs (settings-44). */
+  saveScoring: (s: ChScoring, was?: ChScoring) => Promise<ChResult>;
+  /** The team's timed events still to come, and when the next one starts: what a new team timezone would move. */
+  comingEvents: () => Promise<ChResult<ChComingEvents>>;
+  saveReminders: (r: ChReminders, was?: ChReminders) => Promise<ChResult>;
+  saveTeam: (t: ChTeamInfo, was?: ChTeamInfo) => Promise<ChResult>;
   regenerateCode: () => Promise<ChResult<{ joinCode: string }>>;
   saveGolf: (d: ChGolfDetails) => Promise<ChResult>;
-  leaveTeam: () => Promise<ChResult>;
+  /** Leaves the team, or is refused with the `openRoundId` that has to be finished first. */
+  leaveTeam: () => Promise<ChResult & { openRoundId?: string }>;
   requestJoin: (code: string, message: string) => Promise<ChResult>;
   cancelRequest: (id: string) => Promise<ChResult>;
   setCoachHelmCoach: (patch: Partial<ChCoachHelmSettings['coach']>) => Promise<ChResult>;
   setCoachHelmTeam: (enabled: boolean) => Promise<ChResult>;
   /** Creates the philosophy row on first save; returns its id. */
   savePhilosophy: (id: string | null, patch: Partial<CoachPhilosophy>) => Promise<ChResult<{ id: string }>>;
-  deleteAccount: () => Promise<ChResult>;
+  /** Deletes the account, or answers `soleCoachOf` with nothing removed when a team would be left with no coach; `anyway` is the answer to that. */
+  deleteAccount: (anyway?: boolean) => Promise<ChResult & { soleCoachOf?: SoleCoachTeam[] }>;
   signOut: () => Promise<void>;
   /** After a successful delete: clear this device's session and caches, then leave. */
   cleanupAfterDelete: () => Promise<void>;
@@ -499,10 +515,14 @@ export interface ChSettingsWrites {
  */
 export interface ChNativePush {
   status: 'checking' | 'prompt' | 'granted' | 'denied';
+  /** Whether this phone reached the server, once iOS allows push: On is only true when it did (settings-58). */
+  connection: 'connecting' | 'connected' | 'failed';
   /** iOS's prompt is up. */
   pending: boolean;
   /** Shows iOS's prompt (only while `prompt`); the row follows the answer. */
   turnOn: () => Promise<void>;
+  /** Connects this phone again after it failed. */
+  retry: () => Promise<void>;
   /** Opens GolfHelm's page in iOS Settings; absent where it can't (not the iOS app). */
   openSettings?: () => void;
 }

@@ -135,6 +135,8 @@ export function readKind(ins: KindInput): ReadKind {
  */
 export const FOLD_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // 04 example 7: a tee-strategy read and a penalties read are one story.
+  ['driver_sg_per_shot', 'penalty_rate_per_round'],
+  // Driver reads written before they were scored in strokes.
   ['sg_ott', 'penalty_rate_per_round'],
   // 03 S6: penalty rate and big-number rate.
   ['penalty_rate_per_round', 'big_number_rate'],

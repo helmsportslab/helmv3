@@ -1,6 +1,7 @@
 import { cache } from 'react';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { getUserResilient } from '@/lib/auth/resilient-get-user';
+import { getUserFromClaimsResilient, getUserResilient, type ClaimsUser } from '@/lib/auth/resilient-get-user';
 import type { Database } from '@/lib/types/database';
 
 export type CoachType = Database['public']['Enums']['baseball_coach_type'];
@@ -127,15 +128,41 @@ export interface GolfSessionProfile {
 }
 
 /**
- * The signed-in user (and whether the answer is the degraded, cookie-only one), read once per request. The golf session profile reads it,
- * and a caller that needs the full user object as well (Clubhouse Stats' shared context for the stats actions) shares this answer instead
- * of asking the auth server again.
+ * Whether this request only reads. A server action carries Next's `next-action` header, or posts a form when the page has no script yet;
+ * either can change data. When the headers can't be read, it is not known to be a read.
  */
-export const getGolfAuthUser = cache(async () => {
-  const supabase = await createClient();
-  // Transient-tolerant (same rationale as getSessionProfile above).
-  return getUserResilient(supabase);
+async function isPageRead(): Promise<boolean> {
+  try {
+    const sent = await headers();
+    return !sent.has('next-action') && !/^(multipart\/form-data|application\/x-www-form-urlencoded)/i.test(sent.get('content-type') ?? '');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The signed-in user (and whether the answer is the degraded, cookie-only one), read once per request. The golf session profile reads it,
+ * and a caller that needs the user as well (Clubhouse Stats' shared context for the stats actions) shares this answer.
+ *
+ * A page read checks the signed pass the browser holds, here, with no call to the auth server (`getUserFromClaimsResilient`, as the
+ * middleware does). Anything that can change data asks the auth server, so a session ended elsewhere is refused at once there. The user
+ * on a page read is what the pass says: metadata changed since it was issued shows once it is renewed (within the hour).
+ */
+export const getGolfAuthUser = cache(async (): Promise<{ user: ClaimsUser | null; degraded: boolean }> => {
+  const [supabase, reads] = await Promise.all([createClient(), isPageRead()]);
+  return reads ? getUserFromClaimsResilient(supabase) : getUserResilient(supabase);
 });
+
+/**
+ * The account's golf profiles could not be read. Not the same as having none: "none" sends a person to set up an
+ * account, so a failed read shows the route's error screen with Try again, at the address they opened.
+ */
+export class ProfileReadError extends Error {
+  constructor(cause: unknown) {
+    super('The account’s profile could not be read. Try again.', { cause });
+    this.name = 'ProfileReadError';
+  }
+}
 
 /**
  * React.cache()-wrapped golf session profile fetch.
@@ -148,25 +175,36 @@ export const getGolfAuthUser = cache(async () => {
  *   import { getGolfSessionProfile } from '@/lib/auth/session';
  *   const session = await getGolfSessionProfile();
  *   if (!session) redirect('/golf/login');
+ *
+ * `role: null` means the account has no golf profile. When that can't be told, because a read failed twice, it throws
+ * ProfileReadError instead.
  */
 export const getGolfSessionProfile = cache(async (): Promise<GolfSessionProfile | null> => {
   const { user } = await getGolfAuthUser();
   if (!user) return null;
   const supabase = await createClient();
 
+  const readCoach = () => supabase
+    .from('golf_coaches')
+    .select('id, user_id, full_name, organization_id, avatar_url, onboarding_completed')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  const readPlayer = () => supabase
+    .from('golf_players')
+    .select('id, user_id, first_name, last_name, avatar_url, handicap, onboarding_completed')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   // Single-trip: coach + player in parallel
-  const [coachResult, playerResult] = await Promise.all([
-    supabase
-      .from('golf_coaches')
-      .select('id, user_id, full_name, organization_id, avatar_url, onboarding_completed')
-      .eq('user_id', user.id)
-      .maybeSingle(),
-    supabase
-      .from('golf_players')
-      .select('id, user_id, first_name, last_name, avatar_url, handicap, onboarding_completed')
-      .eq('user_id', user.id)
-      .maybeSingle(),
-  ]);
+  let [coachResult, playerResult] = await Promise.all([readCoach(), readPlayer()]);
+  if (!coachResult.data && !playerResult.data && (coachResult.error || playerResult.error)) {
+    // No profile in hand and a read that failed: ask that one again, once.
+    [coachResult, playerResult] = await Promise.all([coachResult.error ? readCoach() : coachResult, playerResult.error ? readPlayer() : playerResult]);
+    if (!coachResult.data && !playerResult.data) {
+      const error = coachResult.error ?? playerResult.error;
+      if (error) throw new ProfileReadError(error);
+    }
+  }
 
   const coach = coachResult.data as GolfCoachProfile | null;
   const player = playerResult.data as GolfPlayerProfile | null;

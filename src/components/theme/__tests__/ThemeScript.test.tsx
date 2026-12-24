@@ -70,7 +70,7 @@ describe('ThemeScript (#1044)', () => {
 
   // The redesigned sign-in screens paint only on Fairway tokens, so they boot
   // the same theme as the dashboard they lead to (and follow the OS on 'system').
-  it.each(['/golf/login', '/golf/forgot-password', '/golf/reset-password'])('boots the saved theme on %s', (pathname) => {
+  it.each(['/golf/login', '/golf/forgot-password', '/golf/reset-password', '/golf/confirm-email'])('boots the saved theme on %s', (pathname) => {
     window.history.replaceState({}, '', pathname);
     window.localStorage.setItem('golf_theme', 'dark');
 

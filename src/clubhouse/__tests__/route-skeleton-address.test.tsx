@@ -65,11 +65,11 @@ describe('Team Hub route skeleton reads ?tab= (GAP-S-17)', () => {
       </ClubhouseMarker>,
     );
     expect(container.querySelector('main')?.getAttribute('data-tab')).toBe('home');
-    // The Next up redesign's skeleton marks the open tab's cards (HubSkeleton data-ch-skel-tab), Home's included.
-    expect(container.querySelector('[data-ch-skel-tab="home"]')).not.toBeNull();
+    // The board's six tiles wait in the loaded grid (RD-003).
+    expect(container.querySelectorAll('[data-ch-skel="board"] [data-slips-tab]')).toHaveLength(6);
   });
 
-  it.each(['tasks', 'travel', 'docs', 'ann'] as const)('draws the %s panel, not Home, for ?tab=%s', (tab) => {
+  it.each(['tasks', 'travel', 'docs', 'ann'] as const)('reads ?tab=%s and draws the board, not a tab panel', (tab) => {
     query.value = `tab=${tab}`;
     const { container } = render(
       <ClubhouseMarker role="coach">
@@ -77,8 +77,8 @@ describe('Team Hub route skeleton reads ?tab= (GAP-S-17)', () => {
       </ClubhouseMarker>,
     );
     expect(container.querySelector('main')?.getAttribute('data-tab')).toBe(tab);
-    expect(container.querySelector('[data-ch-skel-tab="home"]')).toBeNull();
-    expect(container.querySelectorAll(`[data-ch-skel-tab="${tab}"]`).length).toBe(2);
+    // A workspace in the address is a panel over the board, so the board is what waits, never a tab's cards.
+    expect(container.querySelectorAll('[data-ch-skel="board"] [data-slips-tab]')).toHaveLength(6);
   });
 
   it('falls back to Home for a tab the address cannot name', () => {

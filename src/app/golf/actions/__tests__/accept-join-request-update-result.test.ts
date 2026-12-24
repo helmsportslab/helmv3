@@ -67,7 +67,7 @@ beforeEach(() => {
 describe('acceptJoinRequest checks the request update (C-13)', () => {
   it('adds the player and marks the request approved', async () => {
     const tables = world();
-    expect(await acceptJoinRequest('req-1')).toEqual({ success: true });
+    expect(await acceptJoinRequest('req-1')).toEqual({ success: true, data: { playerId: 'player-1' } });
     expect(tables.golf_team_members).toHaveLength(1);
     expect(tables.golf_team_join_requests![0]!.status).toBe('approved');
   });

@@ -265,7 +265,7 @@ const DRILL_AREAS: ReadonlyArray<{ value: string; label: string }> = [
 ];
 
 /** New drill (S-PRC.drill-new): the fields a slot needs. Save adds it to the bank and the slot (CH-13083). `preview`: a press closes it and reaches no server. */
-export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false }: { open: boolean; onClose: () => void; teamId: string; onSaved: (d: ChBankDrill) => void; preview?: boolean }) {
+export function NewDrillSheet({ open, onClose, teamId, onSaved, taken, preview = false }: { open: boolean; onClose: () => void; teamId: string; onSaved: (d: ChBankDrill) => void; /** What to do with the drill that already has the name (PRAC-C37). */ taken?: { label: string; onUse: (drillId: string) => void }; preview?: boolean }) {
   const id = useId();
   const [name, setName] = useState('');
   const [area, setArea] = useState('putting');
@@ -273,14 +273,17 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false 
   const [minutes, setMinutes] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [existing, setExisting] = useState<string | null>(null);
   const save = async () => {
     if (preview) return onClose();
     setBusy(true);
     setError(null);
+    setExisting(null);
     try {
       const res = await createTeamDrill({ teamId, name, area, kind, minutes });
       if (!res.success) {
         setError(res.unavailable ? 'Your drill bank comes with the Practice tab.' : res.error);
+        setExisting(res.existingId ?? null);
         return;
       }
       onSaved({ ref: `team:${res.id}`, name: name.trim(), area: DRILL_AREAS.find((a) => a.value === area)?.label ?? area, kind, minutes, source: 'Your bank' });
@@ -293,7 +296,14 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, preview = false 
     }
   };
   return (
-    <PracticeSheet open={open} onClose={onClose} title="New drill" actionLabel="Save" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={!!name} code="CH-13083" note={error ?? undefined}>
+    <PracticeSheet open={open} onClose={onClose} title="New drill" actionLabel="Save" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={!!name} code="CH-13083" note={error && existing && taken ? (
+      <>
+        {error}{' '}
+        <button data-ctl="CTL-P017-279" type="button" className="ch-prc-inlinelink" onClick={() => { setName(''); setError(null); setExisting(null); taken.onUse(existing); }}>
+          {taken.label}
+        </button>
+      </>
+    ) : error ?? undefined}>
       <div className="ch-prc-fields">
         <div className="ch-field">
           <label className="ch-field__label" htmlFor={`${id}-n`}>

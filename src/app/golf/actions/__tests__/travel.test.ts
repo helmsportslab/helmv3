@@ -92,6 +92,10 @@ vi.mock('@/lib/validation/server-action-validator', () => ({
 // Import after mocks
 // ---------------------------------------------------------------------------
 
+vi.mock('@/lib/server-error-logger', async (original) => ({ ...(await original<typeof import('@/lib/server-error-logger')>()), logServerError: vi.fn(async () => {}) }));
+
+import { logServerError } from '@/lib/server-error-logger';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import {
   createGolfTravelItinerary,
   updateGolfTravelItinerary,
@@ -104,6 +108,7 @@ import {
   getExpenseSummary,
   setBudget,
   getBudgetsForItinerary,
+  getItineraryForEvent,
 } from '../travel';
 
 import type {
@@ -189,6 +194,15 @@ describe('travel server actions', () => {
       });
       expect(result.success).toBe(false);
       expect(result.error).toContain('YYYY-MM-DD');
+    });
+
+    it('refuses a return before the departure, and saves nothing', async () => {
+      const table = createChainableMock({ data: { id: 'new-1' }, error: null });
+      mockTableOverrides.golf_travel_itineraries = table;
+      mockTableOverrides.golf_team_coach_staff = createChainableMock({ data: { id: 'staff-1' }, error: null });
+      const result = await createGolfTravelItinerary({ ...validInput, return_date: '2026-03-14' });
+      expect(result).toMatchObject({ success: false, error: 'The return can’t be before the departure.' });
+      expect(table.insert).not.toHaveBeenCalled();
     });
 
     it('returns error for invalid transportation type', async () => {
@@ -308,6 +322,22 @@ describe('travel server actions', () => {
         event_name: 'Updated Championship',
       });
       expect(result.success).toBe(true);
+    });
+
+    it('lets the departure move past a return the same save clears', async () => {
+      mockTableOverrides.golf_travel_itineraries = createChainableMock({ data: { id: 'trip-1', team_id: 'team-1', departure_date: '2026-03-15', return_date: '2026-03-17' }, error: null });
+      mockTableOverrides.golf_team_coach_staff = createChainableMock({ data: { id: 'staff-1' }, error: null });
+      const result = await updateGolfTravelItinerary({ id: '550e8400-e29b-41d4-a716-446655440000', departure_date: '2026-03-20', return_date: '' });
+      expect(result.success).toBe(true);
+    });
+
+    it('refuses a new return before the saved departure, and saves nothing', async () => {
+      const table = createChainableMock({ data: { id: 'trip-1', team_id: 'team-1', departure_date: '2026-03-15', return_date: '2026-03-17' }, error: null });
+      mockTableOverrides.golf_travel_itineraries = table;
+      mockTableOverrides.golf_team_coach_staff = createChainableMock({ data: { id: 'staff-1' }, error: null });
+      const result = await updateGolfTravelItinerary({ id: '550e8400-e29b-41d4-a716-446655440000', return_date: '2026-03-14' });
+      expect(result).toMatchObject({ success: false, error: 'The return can’t be before the departure.' });
+      expect(table.update).not.toHaveBeenCalled();
     });
 
     it('returns error for invalid id', async () => {
@@ -644,5 +674,55 @@ describe('travel server actions', () => {
       expect(result.success).toBe(true);
       expect(result.data).toEqual([]);
     });
+  });
+});
+
+describe('getItineraryForEvent: the event says when its trip leaves, comes back and where it stays (CAL-C14)', () => {
+  const EVENT = '00000000-0000-4000-8000-0000000000e1';
+  const ROW = { id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', departure_date: '2026-10-09', departure_time: '06:30:00', return_date: '2026-10-12', return_time: '19:00:00', hotel_name: 'Mid Pines Inn' };
+  const DETAILS = { leaves: { date: '2026-10-09', time: '06:30' }, returns: { date: '2026-10-12', time: '19:00' }, hotel: 'Mid Pines Inn' };
+  const one = (data: unknown, error: unknown = null) => createChainableMock({ data, error });
+
+  it('a coach gets them', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one({ id: 'c1' }) };
+    expect(await getItineraryForEvent(EVENT)).toEqual({ success: true, data: { id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: DETAILS } });
+  });
+
+  it('a player on the event’s list gets them; one who isn’t gets the trip’s name and place only', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one({ id: 'a1' }) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toEqual(DETAILS);
+    mockTableOverrides = { ...mockTableOverrides, golf_event_attendance: one(null) };
+    expect((await getItineraryForEvent(EVENT)).data).toEqual({ id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: null });
+  });
+
+  it('a check that fails gives the name and place only, and is reported', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one(null, { message: 'down' }) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('down'), expect.objectContaining({ action: 'getItineraryForEvent' }), 'warning');
+    vi.mocked(logServerError).mockClear();
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null, { message: 'no coach read' }), golf_players: one(null) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('no coach read'), expect.objectContaining({ action: 'getItineraryForEvent' }), 'warning');
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('a trip checks the words the team reads (messages-06)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  const trip = { team_id: '550e8400-e29b-41d4-a716-446655440000', event_name: 'Spring trip', destination: 'Kiawah Island', transportation_type: 'bus' as const, departure_date: '2026-03-15', created_by: '550e8400-e29b-41d4-a716-446655440001' };
+
+  it.each(['event_name', 'destination', 'notes'])('refuses a new trip and an edit over the %s, with nothing read or saved', async (field) => {
+    const refusal = { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createGolfTravelItinerary({ ...trip, [field]: BLOCKED })).toEqual(refusal);
+    expect(await updateGolfTravelItinerary({ id: trip.team_id, [field]: BLOCKED })).toEqual(refusal);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

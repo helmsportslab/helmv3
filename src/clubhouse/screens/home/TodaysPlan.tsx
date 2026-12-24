@@ -57,9 +57,8 @@ function TimeFigure({ time }: { time: string }) {
 
 /** The strip's words: what is drawn is what is said. */
 const stripLabel = (blocks: readonly PlanBlock[]) => {
-  const next = blocks.find((b) => b.state === 'next');
   const total = blocks.reduce((n, b) => n + b.min, 0);
-  return `${plural(blocks.length, 'block')}, ${total} min${next?.name ? `, ${next.name} is next` : ''}`;
+  return `${plural(blocks.length, 'block')}, ${total} min: ${blocks.map((b) => `${b.name} ${b.min} min${b.state === 'next' ? ' (up)' : ''}`).join(', ')}`;
 };
 
 function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlock[]; ends: PlanEnds | null; outline?: boolean }) {
@@ -68,9 +67,9 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
       <div className="ch-h-plan__bar" {...(outline ? { 'aria-hidden': true } : { role: 'img', 'aria-label': stripLabel(blocks) })}>
         {blocks.map((b) => (
           <i key={b.key} className="ch-h-plan__seg" data-state={b.state} style={{ flexGrow: b.min }}>
-            {(b.name || b.short) && (
+            {(b.fits || b.short) && (
               <>
-                <span className={b.name ? undefined : 'is-short'}>{b.name ?? b.short}</span>
+                <span className={b.fits ? undefined : 'is-short'}>{b.fits ? b.name : b.short}</span>
                 <small>
                   {b.min}
                   <span> min</span>
@@ -91,12 +90,17 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
           {ends.to && <span>{ends.to}</span>}
         </div>
       )}
+      {!outline && blocks.some((b) => !b.fits) && (
+        <p className="ch-h-plan__names" aria-hidden="true">
+          {blocks.map((b) => b.name).join(', ')}
+        </p>
+      )}
     </div>
   );
 }
 
 /** Five outlined blocks, four equal and the fifth 0.4 wide, the loaded strip's height: the empty card's own visual. */
-const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: null, state: 'later' }));
+const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: '', fits: false, state: 'later' }));
 
 /** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
 export function TodaysPlanCard({
@@ -128,6 +132,26 @@ export function TodaysPlanCard({
             </Button>
           ) : undefined
         }
+      />
+    );
+  }
+  if (view.kind === 'done') {
+    return (
+      <HomeTile
+        tile="plan"
+        title="Today’s plan"
+        chip="Done"
+        mode="empty"
+        visual={
+          <>
+            <div className="ch-h-plan__head is-outline">
+              <TimeFigure time={view.time} />
+            </div>
+            <PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />
+          </>
+        }
+        line="No plan added for today’s practice"
+        sentence="A plan you publish shows here as the day’s blocks, in order."
       />
     );
   }
@@ -171,17 +195,16 @@ export function TodaysPlanCard({
           <>
             <div className="ch-h-plan__head is-outline">
               <TimeFigure time={view.time} />
-              {view.title && (
-                <span className="ch-h-plan__what">
-                  <b>{view.title}</b>
-                </span>
-              )}
+              <span className="ch-h-plan__what">
+                <b>{view.title}</b>
+                {view.place && <span>{view.place}</span>}
+              </span>
             </div>
             <PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />
           </>
         }
-        line="Plan not posted yet"
-        sentence="Your coach is still writing it. The blocks show here once it’s posted."
+        line={view.over ? 'Practice is over' : 'No plan yet'}
+        sentence={view.over ? 'No plan was posted for it.' : 'You’ll get an alert when your coach posts it.'}
       />
     );
   }
