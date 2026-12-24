@@ -14,8 +14,8 @@ Held items:     none
 ### Changed
 
 - On a pushed page's bar (`data-phone='page'`) the menu button has the cream
-  lines and soft disc it has on Home, with a pressed fill and the dark-ground focus ring (champagne, not the Doc's
-  cream: CONS-36 allows one ring).
+  lines and soft disc it has on Home, with a pressed fill and the dark-ground
+  focus ring (champagne, not the Doc's cream: CONS-36 allows one ring).
 
 ### Verification
 
