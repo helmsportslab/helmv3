@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChReviewHole } from '../../../data/round-review-shape';
@@ -16,6 +18,23 @@ const draw = (over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
   const turning = turningStretch(flow(ROUND));
   return render(<ScoreFlow holes={ROUND} outScore={35} outToPar={-1} inScore={39} inToPar={3} selected={14} turning={turning} {...over} />);
 };
+
+describe('the band of a round that turned at the end (EAR-C22)', () => {
+  it('names itself on a row of its own, under Out and In', () => {
+    const late = holes([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1]);
+    const { container } = draw({ holes: late, turning: turningStretch(flow(late)) });
+    const label = container.querySelector('.ch-rzband__label')!;
+    const ins = [...container.querySelectorAll('svg text')].filter((t) => /^(Out|In)\b/.test(t.textContent ?? ''));
+    expect(ins).toHaveLength(2);
+    // A 13-unit line over a 12.5-unit one: under 16 units apart they touch.
+    for (const t of ins) expect(Number(label.getAttribute('y')) - Number(t.getAttribute('y'))).toBeGreaterThanOrEqual(24);
+  });
+
+  it('leaves the words to the note on a phone', () => {
+    const css = readFileSync(join(__dirname, '../../../styles/rounds.css'), 'utf8');
+    expect(css).toMatch(/@container chrz \(max-width: 480px\) \{[\s\S]*?:is\(\.ch-rzsvg__hint, \.ch-rzband__label\) \{\s*display: none/);
+  });
+});
 
 describe('ScoreFlow is a slider over the holes (P-7, 7.2)', () => {
   it('names itself and speaks the picked hole', () => {

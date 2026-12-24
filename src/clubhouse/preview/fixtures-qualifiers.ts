@@ -334,7 +334,6 @@ export function previewCreateForm(): ChQFormData {
       description: '',
       startDate: '',
       endDate: '',
-      entryDeadline: '',
       rounds: '3',
       oneRoundAck: false,
       course: 'Finley GC',
@@ -354,6 +353,7 @@ export function previewCreateForm(): ChQFormData {
     minRounds: 1,
     rulesState: 'ok',
     exemptState: 'ok',
+    standings: null,
   };
 }
 
@@ -373,7 +373,6 @@ export function previewEditForm(): ChQFormData {
       description: s.description,
       startDate: s.start,
       endDate: s.end,
-      entryDeadline: s.deadline,
       rounds: String(s.numRounds),
       oneRoundAck: false,
       course: s.course,
@@ -394,6 +393,7 @@ export function previewEditForm(): ChQFormData {
     rulesState: 'ok',
     // Under way (round 2 has scores), so exemptions are fixed (F-06).
     exemptState: 'started',
+    standings: { entrants: entrantsOf(s), rounds: roundsOf(s).rounds, status: s.status, selectionState: s.selectionState },
   };
 }
 

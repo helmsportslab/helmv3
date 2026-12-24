@@ -548,6 +548,14 @@
   margin-right: 20px;
   margin-left: 20px;
 }
+/* Not sent in (CH-09913): its days line up, and Show all sits at the start of the list's own edge. */
+.ch-qf-side .ch-lgr__lead {
+  min-width: 52px;
+}
+.ch-qf-more {
+  align-self: flex-start;
+  margin-top: var(--ch-space-3);
+}
 /* "You vs the line" (CH-09908): the viewer's own row and its distance to the lines, flush under the board's head, on a
    hairline, as the board's own rows sit. */
 .ch-qf-you-line {
@@ -1003,7 +1011,16 @@
   border: 0;
   border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
+}
+/* The form's cards, and the fold that stands in the same column, sit at the one depth. */
+.ch-qf-fs,
+.ch-qf-more > summary {
   box-shadow: var(--ch-shadow-sm);
+}
+@media (forced-colors: active) {
+  .ch-qf-more > summary {
+    border: 1px solid CanvasText;
+  }
 }
 .ch-qf-fs__h {
   padding-top: 16px;
@@ -1146,6 +1163,56 @@
 .ch-qf-rc__act {
   display: flex;
   gap: 4px;
+}
+/* Everything a new qualifier can leave alone, folded under one line that says what it holds now. */
+.ch-qf-more {
+  min-width: 0;
+}
+.ch-qf-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-4);
+  min-height: 56px;
+  padding: var(--ch-space-2) var(--ch-space-5);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  cursor: pointer;
+  list-style: none;
+}
+.ch-qf-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ch-qf-more > summary b {
+  display: block;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-qf-more > summary small {
+  display: block;
+  margin-top: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-more > summary svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+  transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-qf-more[open] > summary svg {
+  rotate: 180deg;
+}
+.ch-qf-more > summary:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-qf-more > .ch-qf-fs {
+  margin-top: var(--ch-space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qf-more > summary svg {
+    transition: none;
+  }
 }
 .ch-qf-formact {
   display: flex;
@@ -1379,6 +1446,40 @@
 .ch-qf-why.is-missing {
   color: var(--ch-text-tertiary);
 }
+/* A place given at a tied cut: its reason, and the button for it, on their own line under the player. */
+.ch-qf-list li.has-why {
+  flex-wrap: wrap;
+  padding: calc(var(--ch-space-3) / 2) 0;
+}
+.ch-qfs-tiewhy {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-1) var(--ch-space-2);
+  padding-left: var(--ch-space-6);
+}
+.ch-qfs-tiewhy .ch-qf-why {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+/* Who a step moves: closing the standings, or a new counting or tie rule on the rounds already in. */
+.ch-qf-moves {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-moves > b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-qf-moves ul {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: calc(var(--ch-space-3) / 2) 0;
+}
 .ch-qfs-pick__act {
   display: flex;
   flex-wrap: wrap;
@@ -1470,6 +1571,17 @@
 .ch-qfs-opt.is-on {
   background: var(--ch-bg-selected);
   box-shadow: inset 0 0 0 1px var(--ch-green-ring);
+}
+/* A player's form, under their name in the list of picks. */
+.ch-qfs-opt:has(.ch-qfs-opt__form) {
+  flex-wrap: wrap;
+  padding-block: var(--ch-space-2);
+}
+.ch-qfs-opt__form {
+  flex-basis: 100%;
+  padding-left: var(--ch-space-6);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
 }
 .ch-qfs-opt input {
   accent-color: var(--ch-action);
@@ -2302,6 +2414,16 @@
   .ch-qfs .ch-qf-col {
     gap: 32px;
   }
+  .ch-qf--form .ch-qf-more > summary {
+    padding: calc(var(--ch-space-2) - var(--ch-hairline-w)) 0;
+    border-radius: 0;
+    background: none;
+    border-block: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+    box-shadow: none;
+  }
+  .ch-qf--form .ch-qf-more > .ch-qf-fs {
+    margin-top: var(--ch-space-8);
+  }
   .ch-qf--form .ch-qf-fs {
     gap: 16px;
     padding: var(--ch-space-5);
@@ -2973,6 +3095,11 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   .ch-qf[data-canopy] .ch-qf-facts > div + div {
     box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
   }
+  /* In the rail the facts wrap two to a line, so no seam stands between them. */
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts > div:nth-child(n) {
+    padding: 0;
+    box-shadow: none;
+  }
   .ch-qf[data-canopy] .ch-qf-body {
     gap: 40px 48px;
     margin-top: 12px;
@@ -3081,6 +3208,16 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   .ch-qf--form[data-canopy] .ch-qf-fs__h h2 {
     font: var(--ch-type-20-strong);
     letter-spacing: var(--ch-track-20);
+  }
+  .ch-qf--form[data-canopy] .ch-qf-more > summary {
+    padding: calc(var(--ch-space-3) - var(--ch-hairline-w)) 0;
+    border-radius: 0;
+    background: none;
+    border-block: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+    box-shadow: none;
+  }
+  .ch-qf--form[data-canopy] .ch-qf-more > .ch-qf-fs {
+    margin-top: var(--ch-space-10);
   }
   .ch-qf--form[data-canopy] .ch-qf-sticky {
     gap: 24px;
@@ -3700,8 +3837,9 @@ html[data-fw-theme='dark'] .ch-qf-board .ch-badge {
     box-shadow:
       var(--ch-elevation-card);
   }
-  .ch-qf[data-canopy] .ch-qf-facts > div:first-child {
-    padding-left: 24px;
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts {
+    gap: var(--ch-space-5) var(--ch-space-4);
+    padding: var(--ch-space-6) var(--ch-space-8);
   }
   .ch-qf[data-canopy] .ch-qf-panel,
   .ch-qf[data-canopy] .ch-qf-side,

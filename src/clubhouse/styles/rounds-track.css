@@ -128,7 +128,8 @@
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
-.ch-rt-sync.is-error {
+.ch-rt-sync.is-error,
+.ch-rt-sync.is-signin {
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
@@ -1320,8 +1321,11 @@ path.ch-rt-map__shot {
   margin: 4px 0 0;
   color: var(--ch-danger-600);
 }
+.ch-rt-confirm--sheet,
 .ch-rt-confirm--danger {
   margin: 12px 0 0;
+}
+.ch-rt-confirm--danger {
   background: var(--ch-danger-100);
 }
 
@@ -2574,7 +2578,8 @@ path.ch-rt-map__shot {
     margin-top: 1px;
   }
   .ch-rt-sync.is-saving,
-  .ch-rt-sync.is-error {
+  .ch-rt-sync.is-error,
+  .ch-rt-sync.is-signin {
     background: none;
     color: var(--ch-champagne-300);
   }

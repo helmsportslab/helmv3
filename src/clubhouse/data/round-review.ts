@@ -6,6 +6,7 @@ import { fullName } from './season';
 import { tourForGender } from './stats-common';
 import { readRoundTypeOptions } from './rounds-type-options';
 import { loadRoundDebrief } from './round-debrief';
+import type { ChDebrief } from './round-debrief-shape';
 import { historyTeam, type ChReviewHistoryInput } from './round-history';
 import { currentRoundType, reviewTour, toHoles, toReview, type ChHoleRow, type ChReviewRoundRow, type ChReviewTypeEdit, type ChRoundReview, type ChShotRow } from './round-review-shape';
 
@@ -31,14 +32,15 @@ export type * from './round-review-shape';
 export type ChReviewViewer = { role: 'player'; playerId: string; teamId?: string | null } | { role: 'coach'; teamId: string };
 
 /**
- * `typeEdit`: changing the round's type (CH-11522), for the owning player or a coach of the player's team (both are the only viewers who get here).
+ * `typeEdit`: changing the round's type (CH-11522), for the owning player or a coach of the player's team (null for a player who has left: only their team’s coach may move it).
  * `historyFrom`: what P-7 stage 3 (`loadReviewHistory`, the round against the player's other rounds) needs, read here and nothing more:
  * the route streams that history after the review, so the review still paints after its two waves (rounds-reads.test.ts).
+ * `debrief`: reads CoachHelm's debrief when asked (RND-C28); it never rejects, and null is "no debrief". The route streams it too, and Ask, which has no use for it, never pays for it.
  */
-export type ChRoundReviewResult = { kind: 'ok'; review: ChRoundReview; typeEdit: ChReviewTypeEdit; historyFrom: ChReviewHistoryInput } | { kind: 'notFound' } | { kind: 'inProgress'; playerId: string } | { kind: 'error' };
+export type ChRoundReviewResult = { kind: 'ok'; review: ChRoundReview; typeEdit: ChReviewTypeEdit | null; historyFrom: ChReviewHistoryInput; debrief: () => Promise<ChDebrief | null> } | { kind: 'notFound' } | { kind: 'inProgress'; playerId: string } | { kind: 'error' };
 
 const ROUND_COLUMNS =
-  'id, player_id, status, course_name, tees_played, tee_id, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_fairways_hit, total_fairways, total_gir, total_gir_possible, course_rating, course_slope, ai_recap, notes, is_test, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, team_id, qualifier_id, qualifier_round_number, course_id';
+  'id, player_id, status, course_name, tees_played, tee_id, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_fairways_hit, total_fairways, total_gir, total_gir_possible, course_rating, course_slope, ai_recap, notes, is_test, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, team_id, qualifier_id, qualifier_round_number, course_id, created_at';
 const SHOT_COLUMNS =
   'hole_number, shot_number, shot_type, club_type, result, lie_after, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, miss_direction, putt_break, putt_slope, is_penalty';
 
@@ -50,6 +52,7 @@ const log = (what: string, err: unknown) => chLogServer('rounds.review', what, e
  * beside it is the viewer's own RLS read and is dropped unlooked-at.
  */
 export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer | null | Promise<ChReviewViewer | null>): Promise<ChRoundReviewResult> {
+  let former = false;
   const supabase = await createClient();
   const [viewer, roundRes] = await Promise.all([viewerIn, supabase.from('golf_rounds').select(ROUND_COLUMNS).eq('id', roundId).maybeSingle()]);
   if (!viewer) return { kind: 'notFound' };
@@ -63,14 +66,15 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
   if (viewer.role === 'player') {
     if (round.player_id !== viewer.playerId) return { kind: 'notFound' };
   } else {
-    // A coach sees the rounds of players on their team, and only those.
+    // A coach sees the rounds of players on their team, and (RND-C37) the ones a player who has left posted for this team.
     const { data: member, error: memberError } = await supabase.from('golf_team_members').select('id').eq('team_id', viewer.teamId).eq('player_id', round.player_id).eq('status', 'active').limit(1);
     if (memberError) {
       // An outage, not a permission answer: say it didn't load rather than "not found".
       log('membership', memberError);
       return { kind: 'error' };
     }
-    if (!member?.length) return { kind: 'notFound' };
+    former = !member?.length;
+    if (former && round.team_id !== viewer.teamId) return { kind: 'notFound' };
   }
   if (round.status === 'in_progress') return { kind: 'inProgress', playerId: round.player_id };
 
@@ -109,17 +113,18 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
     // No name is a gap the page says (`playerError`), never an invented "Player": a read that failed, and a coach's read that
     // found no player row, are both that.
     playerName: playerRes.data ? fullName(playerRes.data) : null,
+    playerFormer: former,
     coachView: viewer.role === 'coach',
     teeYards: teeRes.data?.total_yards ?? null,
     // Without the team's row the tour is unknown and no baseline is claimed (as on Stats, CH-4210); a read that failed says so.
     tour: teamRes.data ? reviewTour(tourForGender(teamRes.data.gender), settingsRes.error ? null : (settingsRes.data?.sg_baseline ?? null)) : null,
     teeError: !!teeRes.error,
-    playerError: !!playerRes.error || (viewer.role === 'coach' && !playerRes.data),
+    playerError: !!playerRes.error || (viewer.role === 'coach' && !playerRes.data && !former),
     tourError: !!teamRes.error,
     coachNote: noteRes.error ? null : (noteRes.data?.coach_notes ?? null),
     coachNoteError: !!noteRes.error,
     // No review row at all: the round's CoachHelm review was never written (Fairway's review page wrote it on open).
-    reviewRowMissing: !noteRes.error && !noteRes.data,
+    reviewRowMissing: !former && !noteRes.error && !noteRes.data,
   });
   // P-7 stage 3 reads the player's other rounds and then their holes (two reads in a row): the route streams it after the review,
   // from what is known here, so the review does not wait for it.
@@ -141,14 +146,17 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
       front_nine: round.front_nine,
       back_nine: round.back_nine,
       total_putts: round.total_putts,
+      qualifier_round_number: row.qualifier_round_number ?? null,
+      created_at: row.created_at ?? null,
     },
   };
-  // CoachHelm chs-30: the player's 30-second debrief on their own round (a coach's view reads nothing for it).
-  const debrief = await loadRoundDebrief(supabase, review, viewer);
   return {
     kind: 'ok',
-    typeEdit: { viewer: viewer.role, current: currentRoundType(row), options: typeOptions },
-    review: debrief ? { ...review, debrief } : review,
+    typeEdit: former ? null : { viewer: viewer.role, current: currentRoundType(row), options: typeOptions },
+    review,
     historyFrom,
+    // CoachHelm chs-30: the player's 30-second debrief on their own round (a coach's view reads nothing for it). Its three reads run
+    // one after another, so the review does not wait for them (RND-C28).
+    debrief: () => loadRoundDebrief(supabase, review, viewer),
   };
 }

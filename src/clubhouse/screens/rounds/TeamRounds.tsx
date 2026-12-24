@@ -1,9 +1,9 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatToPar } from '../../lib/format';
@@ -13,6 +13,7 @@ import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
 import { useChPhone } from '../../lib/use-phone';
 import { firstName } from '../../lib/names';
+import { useNow } from '../../lib/use-now';
 import { useRefresh } from '../../lib/use-refresh';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { rebuiltHref } from '../../shell/nav';
@@ -38,10 +39,12 @@ import { plural, pluralWord } from '../../lib/plural';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { LiveNowCard } from '../home/LiveNowCard';
 import { LiveEventCard, liveEventLanes, liveLaneScope } from './LiveEventCard';
-import type { LiveSnapshot } from '../../live/model';
+import type { LiveLane, LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
 import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
+import { EventSuggestion } from './EventSuggestion';
+import { NotSentIn } from './NotSentIn';
 import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
@@ -194,19 +197,20 @@ type RoundGroup = ReturnType<typeof groupTeamRounds>[number];
 
 /**
  * A group's count and its average, as its heading's caption: the 18-hole countable rounds, practice left out, as the season's figures.
- * DF-C-14: when that is fewer than the group's rounds, the caption says how many the average is over, so "6 rounds · avg 74.0" never
+ * DF-C-14: when that is fewer than the group's rounds, the caption says how many the average is over, so "6 rounds · average 74.0" never
  * reads as the average of all six when it is of four.
+ * A month leaves out players no longer on the team, as the season does; a player's own group is their average, on the team or not.
  */
-export function groupMetaText(g: Pick<RoundGroup, 'rounds'>): string {
-  const full = g.rounds.filter((r) => r.holes === 18 && r.countable && countsTowardAverage(r));
+export function groupMetaText(g: Pick<RoundGroup, 'rounds'>, by: Group): string {
+  const full = g.rounds.filter((r) => r.holes === 18 && r.countable && countsTowardAverage(r) && !(by === 'month' && r.former));
   const avg = full.length ? full.reduce((a, r) => a + r.score, 0) / full.length : null;
   const count = `${g.rounds.length} ${pluralWord(g.rounds.length, 'round')}`;
   if (avg == null) return count;
-  return `${count} · avg ${formatFixed(avg, 1)}${full.length < g.rounds.length ? ` over ${full.length}` : ''}`;
+  return `${count} · average ${formatFixed(avg, 1)}${full.length < g.rounds.length ? ` over ${full.length}` : ''}`;
 }
 
-function groupMeta(g: RoundGroup) {
-  return <span className="ch-num">{groupMetaText(g)}</span>;
+function groupMeta(g: RoundGroup, by: Group) {
+  return <span className="ch-num">{groupMetaText(g, by)}</span>;
 }
 
 const groupId = (g: RoundGroup) => `ch-trd-${g.key.replace(/\W+/g, '-').toLowerCase()}`;
@@ -308,7 +312,7 @@ function TeamRoundsTable({ groups, by, earlierAt }: { groups: Array<{ group: Rou
               <h2 id={`${groupId(g)}-t`} className="ch-trd-grp__t">
                 {g.title}
               </h2>
-              <span className="ch-trd-grp__m">{groupMeta(g)}</span>
+              <span className="ch-trd-grp__m">{groupMeta(g, by)}</span>
             </div>
           </div>
           {rows.map((r) => (
@@ -340,24 +344,72 @@ function namesOf(rounds: readonly ChTeamRound[]): string {
   return [...new Set(rounds.map((r) => firstName(r.player)))].join(', ');
 }
 
-/** One practice day: its date, "N players · course", who played (and "· 9 holes" for a nine-hole day) and the best round as a plate. */
-function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] }) {
-  const players = new Set(rounds.map((r) => r.playerId)).size;
-  const best = bestRound(rounds);
+/** The holes a day's rounds were: nothing said for eighteens, "9 holes", or "9 and 18 holes" when the day had both. */
+function holesOf(rounds: readonly ChTeamRound[]): string {
+  const nines = rounds.filter((r) => r.holes === 9).length;
+  return !nines ? '' : nines === rounds.length ? ' · 9 holes' : ' · 9 and 18 holes';
+}
+
+/** One round of an opened practice day: who, where, its holes and the score; it opens the round. */
+function PracticeDayRound({ r }: { r: ChTeamRound }) {
+  const open = useOpenRound(r);
   return (
     <LedgerRow
-      lead={shortDay(date)}
-      title={`${plural(players, 'player')} · ${rounds[0]!.course}`}
-      meta={`${namesOf(rounds)}${rounds[0]!.holes === 9 ? ' · 9 holes' : ''}`}
+      data-ctl="CTL-P011-196"
+      title={r.player}
+      meta={`${r.course} · ${r.holes === 9 ? '9 holes' : '18 holes'}`}
       trail={
-        best && (
-          <span className="ch-trb-best">
-            <small>Best</small>
-            <Plate toPar={best.toPar} text={best.toPar == null ? String(best.score) : undefined} />
-          </span>
-        )
+        <span className="ch-trb-best">
+          <Plate toPar={r.toPar} text={r.toPar == null ? String(r.score) : undefined} />
+          {r.toPar != null && <em className="ch-num">{r.score}</em>}
+        </span>
       }
+      href={open.href ?? undefined}
+      {...open.press}
+      onClick={open.onClick}
     />
+  );
+}
+
+/**
+ * One practice day: its date, "N players · course" ("3 players, 2 courses" when they weren't all at one), who played, their holes and
+ * the best round as a plate. A day of one round is that round's link; a longer day opens to its rounds, each a link (RND-C39).
+ */
+function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  const open = useOpenRound(rounds[0]!);
+  const players = plural(new Set(rounds.map((r) => r.playerId)).size, 'player');
+  const courses = new Set(rounds.map((r) => r.course)).size;
+  const title = courses > 1 ? `${players}, ${plural(courses, 'course')}` : `${players} · ${rounds[0]!.course}`;
+  const meta = `${namesOf(rounds)}${holesOf(rounds)}`;
+  const best = bestRound(rounds);
+  const trail = best && (
+    <span className="ch-trb-best">
+      {rounds.length > 1 && <small>Best</small>}
+      <Plate toPar={best.toPar} text={best.toPar == null ? String(best.score) : undefined} />
+      {rounds.length === 1 && best.toPar != null && <em className="ch-num">{best.score}</em>}
+    </span>
+  );
+  if (rounds.length === 1) return <LedgerRow data-ctl="CTL-P011-182" lead={shortDay(date)} title={title} meta={meta} trail={trail} href={open.href ?? undefined} {...open.press} onClick={open.onClick} />;
+  return (
+    <li className="ch-lgr__item">
+      <button type="button" data-ctl="CTL-P011-195" className="ch-lgr__row is-link" aria-expanded={expanded} aria-controls={expanded ? listId : undefined} onClick={() => setExpanded((v) => !v)}>
+        <span className="ch-lgr__lead">{shortDay(date)}</span>{' '}
+        <span className="ch-lgr__txt">
+          <span className="ch-lgr__title">{title}</span> <span className="ch-lgr__meta">{meta}</span>
+        </span>{' '}
+        <span className="ch-lgr__trail ch-num">{trail}</span>
+        <Icon icon={ChevronDown} className={'ch-lgr__go ch-trb-day__go' + (expanded ? ' is-open' : '')} size={16} />
+      </button>
+      {expanded && (
+        <ul id={listId} className="ch-lgr ch-trb-day" aria-label={`Practice rounds on ${shortDay(date)}`}>
+          {rounds.map((r) => (
+            <PracticeDayRound key={r.id} r={r} />
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 
@@ -365,7 +417,7 @@ function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] 
 function PracticeRoundRow({ r }: { r: ChTeamRound }) {
   const open = useOpenRound(r);
   return (
-    <LedgerRow data-ctl="CTL-P011-182"
+    <LedgerRow data-ctl="CTL-P011-197"
       lead={shortDay(r.date)}
       title={r.course}
       meta={r.holes === 9 ? '9 holes' : '18 holes'}
@@ -383,17 +435,12 @@ function PracticeRoundRow({ r }: { r: ChTeamRound }) {
 }
 
 /** The round of a live lane or one of the event's rounds is on the course now: which events the live card stands for. */
-function liveEventIds(live: LiveSnapshot | undefined): Set<string> {
+function liveEventIds(live: LiveSnapshot | undefined, lanes: readonly LiveLane[]): Set<string> {
   const ids = new Set<string>();
   if (!live) return ids;
   for (const e of live.events) ids.add(e.tournamentId);
-  for (const l of live.lanes) if (l.phase === 'on_course' && l.qualifierId) ids.add(l.qualifierId);
+  for (const l of lanes) if (l.qualifierId) ids.add(l.qualifierId);
   return ids;
-}
-
-/** An event is in progress when a lane in a tournament or qualifier round is on the course. */
-function eventInProgress(live: LiveSnapshot | undefined): boolean {
-  return !!live && live.lanes.some((l) => l.phase === 'on_course' && l.roundType !== 'practice');
 }
 
 /** The events a search and a picked player leave, each with the players its board keeps (null: all). */
@@ -432,7 +479,7 @@ const OTHER_ROWS = 5;
 export function TeamRounds({
   data: fresh,
   teamId,
-  live,
+  live: served,
   liveNow,
   readHoles = LIVE_READ_ROUND_HOLES,
   initial,
@@ -520,12 +567,20 @@ export function TeamRounds({
   const other = useMemo(() => forPlayer.filter((r) => countsTowardAverage(r) && r.countable && !r.event && roundMatches(r, needle)), [forPlayer, needle]);
 
   // A live event takes the feature slot as the live card, so its board is not drawn; a picked player who is not on the course hides the card.
-  const inProgress = eventInProgress(live);
-  const liveIds = useMemo(() => liveEventIds(live), [live]);
+  // The page and the card read the same lanes against the same clock, so a lane gone quiet leaves both at once (RND-C38).
+  // The card's own feed is newer than the page's read until the page is read again; a failed read never takes its place.
+  const [heard, setHeard] = useState<{ after: LiveSnapshot; snapshot: LiveSnapshot } | null>(null);
+  const live = heard && served && (heard.after === served || served.error) ? heard.snapshot : served;
+  const onShown = useCallback((snapshot: LiveSnapshot) => setHeard(served ? { after: served, snapshot } : null), [served]);
+  const ticking = useNow();
+  const at = liveNow ?? ticking?.getTime() ?? (live ? Date.parse(live.fetchedAt) : 0);
+  const eventLanes = useMemo(() => (live ? liveEventLanes(live, at) : []), [live, at]);
+  const inProgress = eventLanes.length > 0;
+  const liveIds = useMemo(() => liveEventIds(live, eventLanes), [live, eventLanes]);
   const pickedOnCourse = !picked || !!live?.lanes.some((l) => l.playerId === picked && l.phase === 'on_course');
   const liveInFeature = view === 'events' && inProgress && pickedOnCourse && !data.eventsError;
   const liveBand = !!live && !liveInFeature && pickedOnCourse;
-  const liveScopes = useMemo(() => (live ? [...new Set(liveEventLanes(live).map(liveLaneScope))] : []), [live]);
+  const liveScopes = useMemo(() => [...new Set(eventLanes.map(liveLaneScope))], [eventLanes]);
   const boards = useMemo(() => eventsShown(data.events.filter((e) => !(liveInFeature && liveIds.has(e.id))), q, picked), [data.events, liveInFeature, liveIds, q, picked]);
   const eventRounds = useMemo(() => {
     const kept = new Map(boards.map((b) => [b.event.id, b.filter]));
@@ -534,9 +589,12 @@ export function TeamRounds({
 
   const s = useMemo(() => (picked ? teamSeasonFrom(list.filter((r) => r.playerId === picked), data.seasonStart) : data.season), [picked, list, data.seasonStart, data.season]);
   const unscored = data.rounds.error ? 0 : (data.rounds.unscored ?? 0);
-  const noRoster = !data.rosterError && data.players.length === 0;
+  // With nobody on the roster but rounds in the book (everyone has left), the history still shows.
+  const noRoster = !data.rosterError && !data.rounds.error && data.players.length === 0 && list.length === 0;
   const nothing = !noRoster && !data.rosterError && !data.rounds.error && list.length === 0 && unscored === 0;
   const best = s.best;
+  // Rounds started and never posted (RND-C19): the picked player's, and none under a search, which is over posted rounds.
+  const unsent = data.rosterError || needle || data.unsent === undefined ? [] : data.unsent && data.unsent.filter((r) => !picked || r.playerId === picked);
   /** A figure's caption, in the figures' own tabular numerals. */
   const note = (words: string) => <span className="ch-num">{words}</span>;
   const book = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
@@ -560,7 +618,7 @@ export function TeamRounds({
             // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
             // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
             // average caption already reads "no practice".
-            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${shortDay(best.date)}`) : undefined },
+            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${firstName(best.player)} · ${shortDay(best.date)}`) : undefined },
             // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
             // the label and the figure alone; desktop keeps its captions.
           ].map((f) => (phone ? { ...f, note: undefined } : f))}
@@ -679,7 +737,7 @@ export function TeamRounds({
       <EventBoard key={b.event.key} event={b.event} picked={picked} filter={b.filter} limit={5} desk={!phone} folded={Math.max(b.event.roundsPlanned ?? 0, b.event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
     const feature =
-      liveInFeature && live ? (
+      liveInFeature && served && live ? (
         <>
           {liveScopes.map((sc) => {
             // One card per event on the course: a qualifier by its id, the tournament by the one the snapshot tracks.
@@ -687,9 +745,12 @@ export function TeamRounds({
             return (
               <SectionBoundary key={sc} surface="rounds.team.live" label="Live now" code="CH-16630">
                 <LiveEventCard
-                  initial={live}
+                  initial={served}
+                  latest={live}
+                  onShown={onShown}
                   phone={phone}
                   frozen={liveNow != null}
+                  now={at}
                   scope={sc}
                   eventName={ev?.name}
                   eventKind={ev?.kind}
@@ -778,7 +839,7 @@ export function TeamRounds({
         drawn.map(({ group: g, rows }, i) => (
           <Fragment key={g.key}>
             {i === earlierAt && <p className="ch-trd-earlier">{EARLIER}</p>}
-            <Section id={groupId(g)} title={g.title} meta={groupMeta(g)}>
+            <Section id={groupId(g)} title={g.title} meta={groupMeta(g, group)}>
               <LedgerList label={`${g.title}, ${g.rounds.length} rounds`}>
                 {rows.map((r) => (
                   <TeamRoundRow key={r.id} r={r} by={group} />
@@ -828,7 +889,7 @@ export function TeamRounds({
           <span className="ch-rd-upd" role="status" data-ch-code={refreshing ? 'CH-11412' : undefined}>
             {refreshing ? 'Updating…' : ''}
           </span>
-          <LargeTitle id="ch-trd-title">Team rounds</LargeTitle>
+          <LargeTitle id="ch-trd-title">Rounds</LargeTitle>
         </div>
         {!phone && figures}
         {phone && book && exported.length > 0 && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} icon />}
@@ -881,6 +942,8 @@ export function TeamRounds({
           }
         />
       ) : nothing ? (
+        <>
+        <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
         <EmptyState
           size="page"
           code="CH-11320"
@@ -904,11 +967,14 @@ export function TeamRounds({
             ) : undefined
           }
         />
+        </>
       ) : (
         <>
           {phone && !noHits && figures}
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
+            {view === 'events' && !needle && !picked && data.suggestion && <EventSuggestion key={data.suggestion.key} suggestion={data.suggestion} onMade={refresh} />}
+            <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
             {tools}
             {unscored > 0 && (
               <p className="ch-rd-unscored" data-ch-code="CH-11322">
