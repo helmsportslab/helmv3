@@ -19,7 +19,7 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
  * fill or a shadow. Counted where it stands today (15 Nov 2026); move a control onto Segmented and lower its file. */
 const SELECTED_PAINTS: Record<string, number> = {
   'styles/calendar.css': 3,
-  'styles/classes.css': 5,
+  'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 2,
@@ -27,7 +27,7 @@ const SELECTED_PAINTS: Record<string, number> = {
   'styles/coachhelm-plan.css': 1,
   'styles/coachhelm-team.css': 1,
   'styles/coachhelm.css': 1,
-  'styles/hub.css': 10,
+  'styles/hub.css': 9,
   'styles/live.css': 1,
   'styles/messages-details.css': 3,
   'styles/messages-overlays.css': 1,

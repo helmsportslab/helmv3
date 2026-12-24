@@ -60,7 +60,7 @@
 /* At night the raised ivory face sinks into the page's light, so on a desk the head's keys wear the secondary key's ring.
    The phone's stand on the lit course and keep their own face. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  :where(html[data-fw-theme='dark']) .ch-rt-pill {
+  :where(html[data-fw-theme='dark']) .ch-rt-top > button {
     background: var(--ch-btn-secondary-bg);
     box-shadow: var(--ch-btn-secondary-shadow);
     color: var(--ch-action-line);

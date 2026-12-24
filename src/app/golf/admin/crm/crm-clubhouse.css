@@ -11,7 +11,7 @@ html:has([data-crm]) {
   color-scheme: light;
 
   /* Paper. The page is ivory, a card one step lighter, a well one step darker. Nothing is white. */
-  --fw-color-canvas: #fbf9f4;
+  --fw-color-canvas: #c9c2b1;
   --fw-color-surface: #fefdf9;
   --fw-color-elevated: #fffefb;
   --fw-color-surface-tint: #f1ede2;
@@ -22,7 +22,7 @@ html:has([data-crm]) {
 
   /* Ink. */
   --fw-color-text-primary: #1c1b18;
-  --fw-color-text-secondary: #3a3833;
+  --fw-color-text-secondary: #2b2925;
   --fw-color-text-tertiary: #55524b;
   --fw-color-text-on-accent: #f9f7f1;
   --fw-color-text-on-accent-fill: #f9f7f1;

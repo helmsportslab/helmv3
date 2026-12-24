@@ -598,7 +598,8 @@
   border-radius: var(--ch-radius-full);
   background: rgb(28 25 18 / 0.1);
 }
-.ch-empty-page__seg i.is-on {
+/* Two classes past the night rule for an unlit pip, so the lit one keeps the action fill in both themes. */
+.ch-empty-page .ch-empty-page__seg i.is-on {
   background: var(--ch-action);
 }
 .ch-empty-page__prog-t {
@@ -869,6 +870,11 @@
 .ch-skel.ch-skel--feature {
   background: var(--ch-feature-bg);
   box-shadow: var(--ch-elevation-feature);
+}
+@media (forced-colors: active) {
+  [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
+    border: 1px solid CanvasText;
+  }
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:
@@ -2556,9 +2562,6 @@ html[data-fw-theme='dark'] .ch-empty-page--danger {
 }
 html[data-fw-theme='dark'] .ch-empty-page__seg i {
   background: rgb(237 231 216 / 0.12);
-}
-html[data-fw-theme='dark'] .ch-empty-page__seg i.is-on {
-  background: var(--ch-action);
 }
 html[data-fw-theme='dark'] .ch-scrim {
   background: rgb(0 0 0 / 0.55);
