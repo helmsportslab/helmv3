@@ -1,7 +1,3 @@
-CREATE POLICY "Admins and coaches can view validations" ON "public"."golf_prediction_validations" FOR SELECT USING ((EXISTS ( SELECT 1
-   FROM "public"."users"
-  WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = ANY (ARRAY['admin'::"public"."user_role", 'coach'::"public"."user_role"]))))));
-
 CREATE POLICY "Anyone can view course holes" ON "public"."golf_course_holes" FOR SELECT TO "authenticated" USING (true);
 
 CREATE POLICY "Coaches can create team task reminders" ON "public"."golf_task_reminders" FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
@@ -107,6 +103,10 @@ CREATE POLICY "Coaches can view patterns for their team players" ON "public"."go
   WHERE "public"."is_golf_team_coach"("gtm"."team_id"))));
 
 CREATE POLICY "Coaches can view predictions for their team players" ON "public"."golf_predictions" FOR SELECT TO "authenticated" USING (("player_id" IN ( SELECT "gtm"."player_id"
+   FROM "public"."golf_team_members" "gtm"
+  WHERE "public"."is_golf_team_coach"("gtm"."team_id"))));
+
+CREATE POLICY "Coaches can view validations for their team players" ON "public"."golf_prediction_validations" FOR SELECT TO "authenticated" USING (("player_id" IN ( SELECT "gtm"."player_id"
    FROM "public"."golf_team_members" "gtm"
   WHERE "public"."is_golf_team_coach"("gtm"."team_id"))));
 
@@ -307,6 +307,8 @@ CREATE POLICY "admin_read_all" ON "public"."golf_patterns_v2" FOR SELECT TO "aut
 CREATE POLICY "admin_read_all" ON "public"."golf_player_stats_cache" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
 
 CREATE POLICY "admin_read_all" ON "public"."golf_players" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
+
+CREATE POLICY "admin_read_all" ON "public"."golf_prediction_validations" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
 
 CREATE POLICY "admin_read_all" ON "public"."golf_predictions" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
 

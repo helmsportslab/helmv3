@@ -43,8 +43,7 @@ production.
 
 As of 2026-08-01 the project has four ACTIVE functions, and two of them had no
 source in this directory until 2026-10-07 (`create-admin-user` and
-`verify-emails`, both now committed here as deployed, plus one type fix in
-`verify-emails`; the deployed sha256 values were `1dceaaa1…` and `ff26d564…`, versions 7 and 5):
+`verify-emails`). Both are retired stubs now:
 
 | slug | source here | deployed | note |
 | --- | --- | --- | --- |
@@ -52,7 +51,7 @@ source in this directory until 2026-10-07 (`create-admin-user` and
 | `personalize-email` | yes | yes | in sync |
 | `send-fcm-push` | yes | **NO** | Android push; invoked in `main`. See below. |
 | `create-admin-user` | yes (2026-10-07) | yes | retired stub, answers 410; see below |
-| `verify-emails` | yes (2026-10-07) | yes | copied from production; see below |
+| `verify-emails` | yes (2026-12-22) | yes | retired stub, answers 410; see below |
 
 **`send-fcm-push` is NOT deployed.** `main` invokes it for Android devices, so
 Android push is non-functional until it is deployed (and until the two other
@@ -96,11 +95,10 @@ looks like a code bug and is not one.
 
 ## Functions committed from production (2026-10-07)
 
-Both were fetched with the Supabase `get_edge_function` operation and committed
-as fetched (plus the one type fix below), after reading them for embedded secrets (none: they read
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the environment). Committing
-them does not deploy anything, and editing them here changes nothing in
-production until `supabase functions deploy <slug>` runs.
+Both were fetched with the Supabase `get_edge_function` operation, after reading
+them for embedded secrets (none). Committing them does not deploy anything, and
+editing them here changes nothing in production until
+`supabase functions deploy <slug>` runs.
 
 ### `create-admin-user`
 
@@ -110,23 +108,6 @@ Management API has no delete. Do not turn it back into a bootstrap.
 
 ### `verify-emails`
 
-This is the fetched production source plus one type fix: `Deno.resolveDns(…, "MX")`
-records have `preference`, not `priority`, so `deno check` rejected the
-deployed `a.priority - b.priority`. The deployed build compares `undefined`, so
-its MX sort is a no-op and it probes whichever record DNS returned first. With
-the fix, a future deploy probes the lowest-preference host first. `deno check`
-now passes (`npm run typecheck:functions`).
-
-Probes the mailbox of `crm_coaches` rows over SMTP (MX lookup, `RCPT TO`) and
-sets `email_status = 'bounced'` on the ones the server rejects. It runs with the
-service-role key. Open concerns, none changed here because this change does not
-deploy:
-
-- `verify_jwt` is true, but the project's anon key is a valid JWT, so anyone
-  holding the publishable key can call it. There is no check on who the caller
-  is. A caller can make Supabase's egress open SMTP connections to chosen
-  hosts, and can mark CRM coaches `bounced` in batches.
-- It answers `Access-Control-Allow-Origin: *`.
-- It is a CRM list-hygiene job, not a request path. The usual fix is to call
-  the same logic from an authenticated admin route or a cron, then retire this
-  function the way `create-admin-user` was retired.
+A retired stub since 2026-12-22 (deployed version 7). It answers `410 Gone` to every request, builds no client and
+reads no secret. It was a sales-list clean-up job that nothing in the app calls. If the job is needed again, run it
+from a super-admin route or a cron. Do not turn this function back into the job.
