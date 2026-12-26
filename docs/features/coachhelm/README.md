@@ -410,3 +410,11 @@ Older plans and audits stay where they are; link them here when they matter.
   facts, window and scope do not change with the tone (PR 06, first part). Not
   done: the per-cell list of contributing shots (needs a new read), the sections
   protocol, deeper analysis, the action loop, experiments, the SDK upgrade.
+- 2026-12-23: a player's own reads come through the server only (branch
+  `agent/coachhelm-player-reads-db`, held migration
+  `20261223232000_coachhelm_player_reads_through_server.sql`). The app half is
+  `own-reads-client.ts` (#3164). The migration adds two restrictive rules to
+  `golf_coach_insights`, so a player's own sign-in reads and changes no row of
+  it; coaches, staff and admins keep what they have. It may only run once an app
+  with #3164 is live. Do not add a player screen that reads this table, or
+  `golf_insight_drill_attachments`, with the player's own client.

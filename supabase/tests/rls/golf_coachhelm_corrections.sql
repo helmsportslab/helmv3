@@ -2,10 +2,11 @@
 -- (20261020121000_golf_coachhelm_corrections.sql). The author reads their
 -- own rows; a coach of a team the player is active on reads them (the row's
 -- own team_id grants nothing); super admins read all. Inserts only as
--- yourself (coach of the player's team, or the player on their own read with
--- team_id null or one of their active teams). No UPDATE or DELETE for
--- authenticated; anon has nothing. The last six assertions are behavioural:
--- a player cannot steer a row to an unrelated team's coaches.
+-- yourself, and only by a coach of the player's team: since 20261223232000 a
+-- player's own sign-in can't look their read up, so the server writes a
+-- player's correction. No UPDATE or DELETE for authenticated; anon has
+-- nothing. The last six assertions are behavioural: a player cannot steer a
+-- row to an unrelated team's coaches.
 
 BEGIN;
 \ir _helpers.sql
@@ -196,24 +197,28 @@ SELECT throws_ok(
   'a player CANNOT tag a correction with a team they are not active on'
 );
 
-SELECT lives_ok(
+SELECT throws_ok(
   $$INSERT INTO public.golf_coachhelm_corrections
       (insight_id, player_id, team_id, author_user_id, author_role, kind)
     VALUES ('00000000-0000-0000-0000-0000000c6a31',
             '00000000-0000-0000-0000-0000000c6a15',
             '00000000-0000-0000-0000-0000000c6a13',
             '00000000-0000-0000-0000-0000000c6a14', 'player', 'not_this')$$,
-  'a player CAN tag a correction with their own active team'
+  '42501',
+  NULL,
+  'a player''s own sign-in writes no correction, even with their own team'
 );
 
-SELECT lives_ok(
+SELECT throws_ok(
   $$INSERT INTO public.golf_coachhelm_corrections
       (insight_id, player_id, team_id, author_user_id, author_role, kind)
     VALUES ('00000000-0000-0000-0000-0000000c6a31',
             '00000000-0000-0000-0000-0000000c6a15',
             NULL,
             '00000000-0000-0000-0000-0000000c6a14', 'player', 'confirm')$$,
-  'a player CAN record a correction with no team'
+  '42501',
+  NULL,
+  'nor one with no team'
 );
 
 -- Coach Z staffs only the unrelated team.
@@ -234,8 +239,8 @@ SET LOCAL request.jwt.claims TO
 SELECT is(
   (SELECT count(*)::int FROM public.golf_coachhelm_corrections
    WHERE player_id = '00000000-0000-0000-0000-0000000c6a15'),
-  3,
-  'a coach of the player''s active team sees all three of the player''s corrections'
+  1,
+  'a coach of the player''s active team sees the player''s correction'
 );
 
 SELECT throws_ok(
