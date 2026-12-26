@@ -2,6 +2,7 @@
 
 import { Check, FileText } from 'lucide-react';
 import { useState } from 'react';
+import { ANNOUNCEMENT_CHANGED } from '@/lib/golf/announcement-version';
 import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChRsvp } from '../../data/hub';
 import { Button } from '../../ui/Button';
 import { Skeleton } from '../../ui/States';
@@ -22,6 +23,12 @@ import { plural } from '../../lib/plural';
 // A duplicate from an older mounted row/Retry is refused by the Hub gate without an error outcome.
 export function quietBusy(result: ActionResult, copy: ActionCopy): ActionCopy {
   return !result.success && result.error === 'busy' ? { ...copy, quiet: true } : copy;
+}
+
+// The coach changed the words since the page was read. A retry would send the old ones again; the page is reading the new.
+export function readAgain(result: ActionResult, copy: ActionCopy): ActionCopy {
+  if (result.success || result.error !== ANNOUNCEMENT_CHANGED) return quietBusy(result, copy);
+  return { ...copy, failed: 'This post changed', hint: 'Read it again, then tap Got it.', retry: false };
 }
 
 /**
@@ -65,7 +72,7 @@ export function Acknowledgement({ a, acked, pending, onAck }: {
   pending: boolean;
   onAck: (a: ChHubAnnouncement) => Promise<ServerResult>;
 }) {
-  const save = useAction('hub.acknowledge', onAck, (post) => ({ done: '', failed: `Couldn’t acknowledge “${post.title}”`, code: 'CH-10002' }), quietBusy);
+  const save = useAction('hub.acknowledge', onAck, (post) => ({ done: '', failed: `Couldn’t acknowledge “${post.title}”`, code: 'CH-10002' }), readAgain);
   if (pending) return <span className="ch-hb-saving" role="status" data-ch-code="CH-10409">Acknowledging {a.title}…</span>;
   if (acked) return <span className="ch-hb-acked"><Icon icon={Check} size={13} />Acknowledged</span>;
   // A row's own action, never a filled primary (GAP-H-04): Home lists several posts, and at most one filled key is on screen.

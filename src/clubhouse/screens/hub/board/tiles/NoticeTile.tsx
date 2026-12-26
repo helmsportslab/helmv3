@@ -13,7 +13,7 @@ import { useAction, type ServerResult } from '../../../../lib/use-action';
 import { initials } from '../../../../lib/hub-tab-logic';
 import { Icon } from '../../../../ui/Icon';
 import { HubFigure } from '../../next/HubFigure';
-import { quietBusy } from '../../parts';
+import { readAgain } from '../../parts';
 import { useBoardArrival } from '../arrival';
 import { noticeTitle } from '../board-model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
@@ -69,7 +69,7 @@ export function NoticeTile({
   const coach = role === 'coach';
   const { first } = useBoardArrival();
   // The same write and the same words as the workspace's Got it: a refusal says so (CH-10002), a pending one says so (CH-10409).
-  const save = useAction('hub.acknowledge', onAck, (post: ChHubAnnouncement) => ({ done: '', failed: `Couldn’t acknowledge “${post.title}”`, code: 'CH-10002' }), quietBusy);
+  const save = useAction('hub.acknowledge', onAck, (post: ChHubAnnouncement) => ({ done: '', failed: `Couldn’t acknowledge “${post.title}”`, code: 'CH-10002' }), readAgain);
   if (error) {
     return (
       <Tile index={4} tab="ann" title="Announcements" open={open} className="is-failed">
