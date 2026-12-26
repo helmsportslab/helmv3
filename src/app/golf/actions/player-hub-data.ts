@@ -28,7 +28,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
 import { readTeamZone } from '@/lib/golf/team-timezone';
-import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { readPlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
 /**
@@ -171,12 +171,7 @@ async function getPlayerHubSummaryDataImpl(
 
     supabase.from('golf_task_assignments').select('task_id, status, completed_at').eq('player_id', playerId),
 
-    // Typed by the generated Functions entry, which returns Json: the rows are checked by parsePlayerHubEvents below.
-    supabase.rpc('get_player_hub_events', {
-      p_team_id: teamId,
-      p_player_id: playerId,
-      p_since: hubEventsSince(Date.now()),
-    }),
+    readPlayerHubEvents(supabase, { teamId, playerId, nowMs: Date.now() }),
 
     getPlayerHubAnnouncements(teamId, playerId),
 
@@ -215,15 +210,12 @@ async function getPlayerHubSummaryDataImpl(
     );
   }
 
-  // A result that is not the documented array of events is a failed read too, never an empty hub.
-  const parsedEvents = eventsResult.error ? null : parsePlayerHubEvents(eventsResult.data);
-  const eventsShapeError = parsedEvents && !parsedEvents.ok ? new Error(`unexpected get_player_hub_events shape: ${parsedEvents.reason}`) : null;
-
   // GAP-H-03 (15 Nov 2026): each leg fails on its own. The first failed leg used to throw the whole summary, so a failed
   // travel read blanked the replies, the week and the tasks as well. A failed leg is logged and named in `failed`, its
   // list left empty for the caller to draw as "didn't load", never as "none".
   const legErrors = [
-    ['events', eventsResult.error ?? eventsShapeError],
+    // A result that is not the documented array of events is a failed read too, never an empty hub.
+    ['events', eventsResult.ok ? null : eventsResult.error],
     ['travel', tripsResult.error],
     ['tasks', tasksRaw.error],
   ] as const;
@@ -336,7 +328,7 @@ async function getPlayerHubSummaryDataImpl(
   // A player sees a meeting only when they are invited to it (their own
   // attendance row; meeting-visibility.ts); a failed invite read hides every
   // meeting. A coach's call is unchanged.
-  const hubRows = parsedEvents?.ok ? parsedEvents.rows : [];
+  const hubRows = eventsResult.ok ? eventsResult.rows : [];
   const visibleRows = viewerIsPlayer
     ? await filterMeetingsForPlayer(supabase, hubRows, playerId, {
         action: 'playerHub.summary.meetingInvites',
