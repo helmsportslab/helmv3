@@ -1,5 +1,9 @@
 # Briefs: My stats, Team Stats, Home "Your game"
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Nick's asks, in his words: Stats "is too busy, complicated, and not airy modern and visual". "Not fewer. Just better organized." A summary with a visual that opens a detailed version with more visuals, the way production does. On the design page: "Beautiful", then the missing stats (scrambling, greens and others) and the strokes gained visual, both fixed in the version in `redesign/`. And for every build: "I want all of the designs to be accurately reflected in the builds", including "the feature mechanics and sub pages and all of it the motion".
 
 The approved look is `redesign/stats-and-home-phone.html`. Open it in a browser; the control bar switches screen, light and dark, data state, Text Size and Reduce Motion, and every view has a link (`04-FIDELITY-SPEC.md` section 1). The build copies it. Exact values, states, mechanics and motion are in `04-FIDELITY-SPEC.md`; file by file in `02-PLAN.md`; every number's source in `03-DATA-CHECKS.md`.

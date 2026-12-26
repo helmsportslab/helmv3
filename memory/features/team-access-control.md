@@ -48,7 +48,7 @@ This feature is foundational: most GolfHelm features depend on it, and many revi
 - `golf_team_coach_staff`
 - RLS policies across every `golf_*` table.
 
-Use `memory/glossary.md` for table lookup and `memory/context/golfhelm-database.md` for exact columns.
+Use `docs/generated/database/TABLES.md` for table lookup and `docs/generated/database/COLUMNS.md` for exact columns.
 
 ## Business Rules
 

@@ -1,5 +1,9 @@
 # Rendered frames
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 All rendered in WebKit from the Clubhouse preview routes (coach Maya Reyes,
 Varsity, Demo University Golf fixtures).
 Sample content in the search results and the CoachHelm card is invented for the

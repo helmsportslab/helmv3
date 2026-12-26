@@ -2,7 +2,7 @@
 
 Owner approval: "Plan this all out and implement. I approve" (2026-11-26, the design-canvas conversation).
 That covers the plan, the build and merging. It does not cover a deploy: every deploy, preview included,
-still needs the owner to say so in that conversation (AGENTS.md "Production").
+still needs the owner to say so in that conversation (AGENTS.md "Invariants").
 
 Design source: the canvas "Bridge redesign options" (owner's private artifact), pages **Redesign** and
 **Errors & teams**. The page "First pass (Clubhouse copy)" was rejected by the owner and is out of scope.

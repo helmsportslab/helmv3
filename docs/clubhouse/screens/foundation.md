@@ -1,5 +1,9 @@
 # Foundation checklist
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 <!-- clubhouse:release-audit:start -->
 ## Release checklist audit — 2026-10-06
 

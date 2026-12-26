@@ -1,5 +1,9 @@
 # Start here: Messages build package (BUILD_BRIEF PR 11)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Nick reviewed the Messages design on 31 Oct ("Dude this looks great. Make sure the motion is pristine") and asked that the build look and move exactly like it ("what is the point of redesigning it if it's not gonna actually look like that"). This folder is everything a Claude Code agent needs to build it to match. Prep only: no deploy, no migration, no flag flip.
 
 Read in this order. The build contract (05 to 08, written 3 and 4 Nov to `../BUILD_CONTRACT_STANDARD.md`) comes first and wins wherever an older file differs. `SETTLED-4NOV.md` lists the 30 calls made while writing it and the page changes in versions 13 to 15; 06, 07 and 08 cite it by number:

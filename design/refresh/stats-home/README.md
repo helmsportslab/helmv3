@@ -1,5 +1,9 @@
 # Start here: My stats, Team Stats and Home "Your game" build package
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 The phone Stats redesign. This folder is everything a Claude Code agent needs to build it so it looks, behaves and moves exactly like the design page. Prep only: no deploy, no migration, no flag flip.
 
 Read in this order:

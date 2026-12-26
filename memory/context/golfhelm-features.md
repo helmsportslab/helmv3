@@ -17,7 +17,7 @@ KEPT FOR HISTORY -- do not delete this file.
 > the second generation did not create a check, it doubled the surface —
 > `features/calendar-events.md` reproduced all ten of this document's
 > non-existent tables rather than re-verifying them. Take table, column and enum
-> names from `memory/glossary.md`'s AUTOGEN blocks or
+> names from `docs/generated/database/TABLES.md` or
 > `src/lib/types/database.ts`.
 >
 > Where to go instead: `memory/registry.yml` → the mapped `memory/features/*.md`.
@@ -28,7 +28,7 @@ KEPT FOR HISTORY -- do not delete this file.
 > Verified 2026-08-19 against production. `golf_availability_polls`, `golf_calendar_sync_log`, `golf_calendar_sync_state`, `golf_event_exclusions`, `golf_event_status_log`, `golf_external_calendars`, `golf_insight_feedback`, `golf_insight_weights`, `golf_insights`, `golf_player_attendance_stats`, `golf_player_availability_blocks`, `golf_player_insight_preferences`, `golf_poll_responses`, `golf_putting_tendencies`, `golf_recurring_events`, `golf_review_insights`, `golf_task_completions`, `golf_travel_expense_splits`, `golf_validations`
 >
 > They are described here as if live. Do not query, type, or build on them —
-> check `src/lib/types/database.ts` (or `memory/glossary.md`'s AUTOGEN blocks)
+> check `src/lib/types/database.ts` (or `docs/generated/database/TABLES.md`)
 > before trusting any table name in this file. Declared absent below so
 > `npm run docs:schema-drift` exempts them structurally instead of carrying
 > them in the numeric baseline. Removing these is a ratchet-down — re-run

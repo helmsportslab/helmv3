@@ -145,8 +145,8 @@ performance. Otherwise inspect current code and live database truth directly;
 a missing skill connection is not a policy ban.
 
 ## Migration review
-For a shared or production migration, review the SQL and target with
-`.claude/rules/database.md` before applying, and rehearse risky kinds
+For a shared or production migration, review the SQL and target against "What a
+migration must have" in `docs/operations/APPLY_PATH.md` before applying, and rehearse risky kinds
 (RLS, grants, `DROP`, type changes, backfills) on the local Docker stack. A
 reviewer agent is optional and risk-based.
 

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   categorise,
+  deadSectionRefs,
+  headingsIn,
   lifecycle,
   hasFinding,
   renderCategorySection,
@@ -38,6 +40,34 @@ describe('LIVING_CATEGORIES', () => {
     for (const excluded of ['ARCHIVE', 'HISTORY_LEDGER', 'PLAN', 'AUDIT_SNAPSHOT', 'ADR', 'INCIDENT', 'INDEX', 'UNKNOWN']) {
       expect(LIVING_CATEGORIES).not.toContain(excluded);
     }
+  });
+});
+
+describe('deadSectionRefs (sections of AGENTS.md that are cited but gone)', () => {
+  const files = { 'AGENTS.md': headingsIn('# Helm\n\n## Invariants\n\n```md\n## Not a heading\n```\n\n### Next.js upgrade reminders\n') };
+  const headingsOf = (path) => files[path] ?? null;
+
+  it('reports a section the file no longer has, in any of the ways it is written', () => {
+    expect(deadSectionRefs('See AGENTS.md "Production", `AGENTS.md` "Database" and `AGENTS.md`, "Context".', headingsOf)).toEqual([
+      'AGENTS.md "Context"',
+      'AGENTS.md "Database"',
+      'AGENTS.md "Production"',
+    ]);
+  });
+
+  it('accepts a section that is there, at any heading level', () => {
+    expect(deadSectionRefs('`AGENTS.md` "Invariants" and AGENTS.md "Next.js upgrade reminders"', headingsOf)).toEqual([]);
+  });
+
+  it('does not take a heading inside a code block for a section, nor a missing file for an empty one', () => {
+    expect(deadSectionRefs('AGENTS.md "Not a heading"; `src/gone/AGENTS.md` "Invariants"', headingsOf)).toEqual([
+      'AGENTS.md "Not a heading"',
+      'src/gone/AGENTS.md "Invariants"',
+    ]);
+  });
+
+  it('leaves a plain mention of the file alone', () => {
+    expect(deadSectionRefs('AGENTS.md says so. "Quoted" words elsewhere.', headingsOf)).toEqual([]);
   });
 });
 

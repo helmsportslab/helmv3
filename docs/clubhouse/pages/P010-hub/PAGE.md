@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P010-hub.json](../../../../config/clubhouse/pages/P010-hub.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/hub.md](../../catalog/hub.md) |
 | Checklist | [screens/team-hub.md](../../screens/team-hub.md) |
 | Phone spec | [phone/team-hub.md](../../phone/team-hub.md) |

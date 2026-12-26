@@ -35,6 +35,8 @@ export const GENERATED = [
   },
   { match: (p) => p === 'src/lib/admin/slo/golden-paths.generated.ts', cmd: ['node', 'scripts/knowledge/gen-golden-paths.mjs'], inputs: [] },
   { match: (p) => p === 'src/lib/admin/replay/coverage-index.generated.ts', cmd: ['node', 'replay/runners/gen-coverage-index.mjs'], inputs: [] },
+  // Read from src/lib/types/database.ts alone, so that file must be settled first.
+  { match: (p) => p.startsWith('docs/generated/database/'), cmd: ['node', 'scripts/regen-docs.mjs'], inputs: ['src/lib/types/database.ts'] },
   { match: (p) => p === 'docs/generated/WORLD_MODEL.json' || p === 'docs/generated/WORLD_MODEL.md', cmd: ['node', 'scripts/knowledge/world-model.mjs'], inputs: [] },
   { match: (p) => p === 'docs/generated/HELM_FEATURE_MAP.md', cmd: ['npx', 'tsx', 'scripts/knowledge/gen-feature-map.ts'], inputs: [] },
   // The document inventory counts the other generated docs, so it runs last.

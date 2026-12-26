@@ -10,7 +10,7 @@
  *   memory/operations/release-queue.yml         repair units in flight
  *   memory/ledgers/{changes,tests}/<id>.md      behavioural / test history
  *   config/control-plane-gaps.json              accepted limitations
- *   memory/decisions/ADR-*.md                   architecture decisions
+ *   docs/decisions/ADR-*.md                   architecture decisions
  *
  * WHAT THIS DELIBERATELY DOES NOT CHECK
  *
@@ -59,7 +59,8 @@ const QUEUE_STATUSES = new Set([
 ]);
 
 const INCIDENT_FILE = /^INC-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;
-const ADR_FILE = /^ADR-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;
+// ADR-<date>-<slug>.md is an engineering decision; <date>-<slug>.md is one of Nick's own (docs/decisions/README.md).
+const ADR_FILE = /^(?:ADR-)?\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;
 
 const problems = [];
 const notes = [];
@@ -203,17 +204,17 @@ for (const c of gaps.closed ?? []) {
 // ---------------------------------------------------------------------------
 // Decisions
 // ---------------------------------------------------------------------------
-const adrDir = P('memory/decisions');
+const adrDir = P('docs/decisions');
 const adrIds = new Set();
 const adrFiles = readdirSync(adrDir).filter((f) => f !== 'README.md');
 for (const f of adrFiles) {
   if (!ADR_FILE.test(f)) {
-    fail('ADR_FILENAME', `memory/decisions/${f} does not match ADR-YYYY-MM-DD-<slug>.md`);
+    fail('ADR_FILENAME', `docs/decisions/${f} does not match YYYY-MM-DD-<slug>.md or ADR-YYYY-MM-DD-<slug>.md`);
     continue;
   }
   if (adrIds.has(f)) fail('DUPLICATE_ADR', `two decisions share the filename ${f}`);
   adrIds.add(f);
-  const body = readFileSync(P('memory/decisions', f), 'utf8');
+  const body = readFileSync(P('docs/decisions', f), 'utf8');
   const sup = body.match(/\*\*Supersedes:\*\*\s*(.+)/);
   if (sup && !/nothing/i.test(sup[1])) {
     for (const ref of sup[1].match(/ADR-[0-9a-z-]+/g) ?? []) {

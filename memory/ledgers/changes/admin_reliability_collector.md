@@ -5,7 +5,7 @@
 
 - SHA: recorded on merge of `agent/bridge-worldmodel`.
 - New registry entry `admin_reliability_collector`, split out of the single
-  `admin_platform` entry (ADR-2026-09-03-control-plane-owner-decisions, memory/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
+  `admin_platform` entry (ADR-2026-09-03-control-plane-owner-decisions, docs/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
   `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). Owns the Collect stage of the
   self-healing loop: `src/lib/reliability/**`, the three-hourly
   `src/app/api/cron/reliability-triage/**` cron, and `/admin/reliability`.

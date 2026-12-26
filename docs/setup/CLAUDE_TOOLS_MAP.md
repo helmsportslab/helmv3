@@ -12,9 +12,9 @@ Every tool in a session comes from one of these. Only the first is in Git.
 | Source | Where it lives | Same in every checkout? | What it gives |
 | --- | --- | --- | --- |
 | Repo servers | `.mcp.json` (tracked) | Yes, per branch. Identical on every checkout as of 2026-12-01 | `playwright`, `playwright-webkit`, `chrome-devtools`, `safari-native`, `next-devtools`, `playwright-test` (no Supabase server: use the claude.ai connector) |
-| User servers | `~/.claude.json` top-level `mcpServers` (`claude mcp add -s user`) | Yes | `safari` |
+| User servers | `~/.claude.json` top-level `mcpServers` (`claude mcp add -s user`) | Yes | Mostly iPhone and Safari tools; `claude mcp list` names them |
 | Local servers and per-project disables | `~/.claude.json` under `projects["<repo path>"]` (`claude mcp add -s local`, `/mcp` disable) | Yes: worktrees resolve to the canonical repo's entry (checked with `claude mcp list` in three checkouts) | `safari-devtools`, a duplicate `safari-native`, ~50 claude.ai connectors switched off for this repo |
-| Plugins | `~/.claude/settings.json` `enabledPlugins` (34 on) | Yes | Skills, agents and their own MCP servers. A plugin can also ship a `settings.json`; one with `"agent": "<name>"` replaces the main agent of every session |
+| Plugins | `~/.claude/settings.json` `enabledPlugins` | Yes | Skills, agents and their own MCP servers. A plugin can also ship a `settings.json`; one with `"agent": "<name>"` replaces the main agent of every session |
 | claude.ai connectors | Your claude.ai account | Yes | Vercel, Sentry, Google, NoMac, Resend, BrowserStack… Turning one off on claude.ai turns it off everywhere |
 
 Approval of the repo servers comes from each checkout's untracked local
@@ -57,12 +57,6 @@ loaded yet" is not "missing".
 
 The first check runs on its own, so problems show up before a tool fails:
 
-- **Every session start**, from the user-level hook
-  `~/.claude/hooks/repo-setup-check.sh` (listed in `~/.claude/settings.json`).
-  It runs the main checkout's copy against whichever checkout the session
-  opened, so old worktrees are checked by current code. It names no repo, so
-  it stays silent in other projects. Silent when clean; otherwise one
-  line and one fix per problem lands in the session's context.
 - **Every Monday at 09:00**, from the launch agent
   `~/Library/LaunchAgents/com.helm.claude-setup-check.plist` (`--full`). It
   writes `~/helm-audit-runs/<date>-claude-setup/report.md` and posts a macOS

@@ -35,6 +35,7 @@ Written down in:
   toured, answered, looked at times, booked, met.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`admin-platform`](../../../memory/features/admin-platform.md), [`admin-incidents`](../../../memory/features/admin-incidents.md), [`admin-reliability-collector`](../../../memory/features/admin-reliability-collector.md), [`admin-replay-lab`](../../../memory/features/admin-replay-lab.md), [`admin-selfheal`](../../../memory/features/admin-selfheal.md), [`admin-slo`](../../../memory/features/admin-slo.md), [`observability-sentry`](../../../memory/features/observability-sentry.md), [`observability-supabase`](../../../memory/features/observability-supabase.md).
 - `docs/bridge/generated/`; `docs/superpowers/specs/helm-bridge/` (build plan).
 
 ## Verification

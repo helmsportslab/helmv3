@@ -15,7 +15,7 @@ observability, self-heal visibility, Engineering OS visibility, fast triage — 
 turning Bridge into a generic BI wall. Companion documents:
 `docs/ai-system/CONTROL_PLANE_IMPLEMENTATION_PLAN_2026-09-03.md` (what exists),
 `docs/ai-system/HANDOFF_BRIDGE_CONTROL_PLANE_2026-09-03.md` (ownership),
-`memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` (decisions).
+`docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` (decisions).
 
 ## 1. Product thesis
 

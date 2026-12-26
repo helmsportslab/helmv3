@@ -205,7 +205,7 @@ psql -h localhost -U postgres -f backup.sql
 
 > **Owner prompt on the Vercel MCP.** The Vercel MCP deploy, promote and
 > rollback tools ask the owner first; the release path is the Vercel CLI deploy
-> in AGENTS.md "Production".
+> in `docs/setup/DEPLOY.md`.
 
 **Recovery Steps:**
 1. Roll back to previous deployment:
@@ -520,7 +520,7 @@ Vercel Support    N/A             support@vercel.com   Dashboard
 ### Quick Recovery Commands
 
 The Vercel MCP deploy, promote and rollback tools prompt the owner first;
-the CLI release path is in AGENTS.md "Production".
+the CLI release path is in `docs/setup/DEPLOY.md`.
 
 ```bash
 # Restore database

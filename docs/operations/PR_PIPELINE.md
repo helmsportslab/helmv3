@@ -4,7 +4,8 @@
 Status: living. Owner decision 2026-10-21: builders build and open PRs, then hand
 off to fixers, who get the PR green, keep the docs true, check correctness and
 land it. Nobody runs a build or a full gate run more than once per piece of
-work. `AGENTS.md` wins where this file disagrees.
+work. `AGENTS.md` wins where this file disagrees: its "Invariants" say who may
+merge and who may deploy.
 
 ## Why this exists
 

@@ -29,7 +29,7 @@ SUPABASE_DB_URL='postgresql://postgres:<from .env.local>@db.<project-ref>.supaba
 ## Option 1: Quick — Run Critical Checks Only (2 minutes)
 
 ```bash
-cd /Users/ricknini/Downloads/helmv3
+cd ~/Helm/helmv3
 
 # Loads SUPABASE_DB_URL from .env.local
 set -a; source .env.local; set +a
@@ -47,7 +47,7 @@ psql "$SUPABASE_DB_URL" -f AUDIT_BATCH_5_FUNCTIONS_TRIGGERS.sql
 ## Option 2: Complete — Run All System Audits (5 minutes)
 
 ```bash
-cd /Users/ricknini/Downloads/helmv3
+cd ~/Helm/helmv3
 
 # Run the automated system audit script (reads SUPABASE_DB_URL from env)
 node run-system-audits.mjs

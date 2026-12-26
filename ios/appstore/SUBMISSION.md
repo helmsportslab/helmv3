@@ -223,7 +223,7 @@ yes doesn't see it again: choose Withdraw first.
 
 The Report and Block paragraph is true only once the Guideline 1.2 PR is
 merged and deployed; do not paste it before then (and do not submit before
-then: see `APPSTORE-READINESS-2026-12-16.md` B1).
+then: see `ios/appstore/READINESS-2026-12-16.md` B1).
 
 **No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
 before).** Accounts are made on the web only. In the app:

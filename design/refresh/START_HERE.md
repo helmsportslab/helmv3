@@ -64,7 +64,7 @@ One table, one source of truth. Where any lane file, design page or plan gives a
 4. `BUILD_CONTRACT_STANDARD.md`: what 05 to 08 contain and how to read them.
 5. `BUILD_BRIEF.md`: every PR in order. Its first block is the original paste prompt. This file replaces that block as your entry point.
 6. `coachhelm/AGENT_KIT.md`: the shared steps, confirm, receipt and Undo pieces that Ask, Quick chat and the Practice Builder all use.
-7. `COMPLETENESS.md`: the 4 Nov completeness pass. It lists, per lane, every screen and state that was added, the lane flags, the cross-lane handoffs and the cross-lane rules. Each lane file it touched ends with a section titled "Completeness pass, 4 Nov 2026"; read that section as part of the file, and where it fixes a row above it, the fix wins. The same goes for the "Wiring, 4 Nov 2026" section at the end of each lane's 06 and 08. Before anything else, run `python3 design/refresh/tools/verify_manifest.py`; it must print OK.
+7. `COMPLETENESS.md`: the 4 Nov completeness pass. It lists, per lane, every screen and state that was added, the lane flags, the cross-lane handoffs and the cross-lane rules. Each lane file it touched ends with a section titled "Completeness pass, 4 Nov 2026"; read that section as part of the file, and where it fixes a row above it, the fix wins. The same goes for the "Wiring, 4 Nov 2026" section at the end of each lane's 06 and 08. The pictures the lane files name are no longer in the repo; `README.md` says where they are.
 
 Then, for each lane, when you reach it, read these in order:
 1. `README.md`

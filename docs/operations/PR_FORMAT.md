@@ -175,7 +175,7 @@ For any migration, RLS, function, trigger or grant change:
 - the production plan after merge: who applies it (`scripts/db/apply.mjs`), in what order with other changes,
   and the `VERIFY` result once applied (added under Revisions).
 
-Also any other production step the PR needs and does not do itself: a deploy (only when Nick asks), a flag
+Also any other production step the PR needs and does not do itself: a deploy, a flag
 flip (owner only), an env var, a cron change, a dashboard setting. Name who does it. `None.` when nothing
 touches a database or production.
 

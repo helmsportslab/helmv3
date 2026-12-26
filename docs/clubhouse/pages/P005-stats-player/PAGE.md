@@ -18,7 +18,7 @@ partial; earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P005-stats-player.json](../../../../config/clubhouse/pages/P005-stats-player.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/stats-player.md](../../catalog/stats-player.md) |
 | Checklist | [screens/stats-player.md](../../screens/stats-player.md) |
 | Phone spec | [phone/stats-player.md](../../phone/stats-player.md) |

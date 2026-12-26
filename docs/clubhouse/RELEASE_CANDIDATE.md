@@ -162,7 +162,7 @@ introduced here.
    deployment budget. Apply only reviewed, merged SQL through the documented
    production apply path, then verify its schema and data results.
 3. Merge through `npm run pr:land -- 2121`. Production release uses the deploy
-   command in AGENTS.md "Production" from clean, current canonical `main`,
+   command in `docs/setup/DEPLOY.md` from clean, current canonical `main`,
    linked to Vercel project `prj_qPgC4eErTUsaSmv40EiQMNuTpuEV`.
 4. Verify `npm run release:status` reports the approved served SHA, then run
    authorized coach/player acceptance against the selected rollout teams.

@@ -1,6 +1,10 @@
 <!-- markdownlint-disable MD013 -->
 # CoachHelm Ask, option A (iPhone and desktop)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Redesign of the coach's CoachHelm Ask page: home, asking, the answers it builds, the tasks it does, and what happens when things go wrong. Nick picked **A (light, airy)** on Dec 16, 2026, then asked for a desktop version, full motion, every state, the practice plan to calendar flow, and editing the practice time.
 
 All data in the prototypes is sample data (Finley University, Coach Maya Reyes, 12 players).

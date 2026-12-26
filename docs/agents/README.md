@@ -20,6 +20,7 @@ what "done" means. Feature knowledge lives in short hubs under `docs/features/`,
 | Skills | `.agents/skills/<name>/SKILL.md` | name and description at start; body when invoked |
 | Agents | `.claude/agents/*.md` | description at start; body when delegated to |
 | Knowledge | `docs/INDEX.md` → `docs/features/<feature>/README.md` | on demand |
+| Decisions | `docs/decisions/` | when a rule's reason matters |
 | History | `memory/`, `docs/archive/`, dated plans and audits | only when asking why |
 
 There are no always-on rules: every file in `.claude/rules/` is path-scoped.
@@ -40,11 +41,12 @@ relative link to the same folder, so a skill is edited in one place.
 | --- | --- |
 | `helm-tools` | which browser, database connector or sign-in to use |
 | `helm-supabase` | Supabase and Postgres traps in this repo |
-| `supabase-postgres-best-practices` | general Postgres guidance (vendor) |
+| `supabase`, `supabase-postgres-best-practices` | Supabase products and general Postgres guidance (vendor) |
 | `helm-sentry` | production error investigation (read-only) |
 | `helm-safari-performance` | smoothness in Safari, the Simulator and the iPhone |
 | `helm-claude-sdk` | how Helm calls Claude (CoachHelm chat, tools, evals) |
 | `finish-task` | carrying a change through to verified completion |
+| `ios-verify`, `ship-testflight` | check an iPhone build; upload one (`ios/CLAUDE.md`, `tools/ios/README.md`) |
 | `ux-check` | build, review, a11y and speed passes |
 | `clubhouse-component-discovery` | references before building a control |
 | `capacitor-best-practices`, `debugging-capacitor` | the iOS shell |
@@ -63,6 +65,7 @@ Vendor skills installed with `npx skills` are tracked in `skills-lock.json`.
 | `clubhouse-design-reviewer` | Clubhouse design review with browser evidence |
 | `native-designer`, `hig-critic` | spec a native iOS surface; grade iOS screenshots against Apple's guidelines |
 | `sim-qa`, `perf` | run and triage the iOS checks; explain dropped frames |
+| `app-reviewer` | App Store rejection risk, before TestFlight or a submission |
 | `verifier` | an independent check of a done claim |
 | `helm-reader`, `helm-worker` | read-only investigation and bounded implementation; used by the workflows |
 | `playwright-test-planner`, `-generator`, `-healer` | plan, write, repair e2e |
@@ -79,7 +82,9 @@ Multi-agent workflows in `.claude/workflows/`: `/helm-review` and `/helm-fix-ci`
 | --- | --- | --- |
 | SessionStart | `session-context.sh`, `stamp-workspace.mjs`, `deps-hygiene.mjs` | short branch, release and workspace state; dependency health |
 | PreToolUse | `no-prod-in-audit.mjs` | only with `HELM_AUDIT=1`: refuses production targets |
+| SessionStart | `tools/ios/claude/hooks/session-doctor.sh` | iPhone tool check, only when the branch or changed files touch the iPhone app |
 | PostToolUse | `deps-hygiene.mjs` | dependency health after Bash |
+| PostToolUse | `tools/ios/claude/hooks/swift-lint-on-edit.sh` | Swift lint after an edit to a `.swift` file |
 | WorktreeCreate/Remove | `worktree-create.mjs`, `worktree-remove.mjs` | worktree setup and cleanup |
 
 ## MCP servers (`.mcp.json`)
@@ -97,7 +102,8 @@ and `claude-artifacts` (private pages). Details for all of them: the
 
 ## What is actually enforced
 The generated inventory `docs/CONTROL_PLANE_ENFORCEMENT.md` lists every hook, permission rule and CI
-check and what each really blocks. No permission rule or hook blocks Bash or Git. One owner-set rule gates tools: Vercel connector deploy, promote,
+check and what each really blocks; when this page and that one differ, that one is right. No permission rule or hook
+blocks Bash or Git. One owner-set rule gates tools: Vercel connector deploy, promote,
 rollback, rolling-release, alias, domain-purchase, pause and firewall tools ask first; on Nick's machine a
 user-level hook (`~/.claude/hooks/vercel-deploy-ask.mjs`) also asks before any
 Vercel CLI deploy. Every other Vercel and Sentry connector tool, writes
@@ -108,7 +114,22 @@ In an audit session (`HELM_AUDIT=1`) one hook refuses production targets. CI on 
 
 Worktree cleanup: `npm run worktrees:park` / `worktrees:retire`. STANDING OWNER AUTHORIZATION covers
 checkouts the tool verdicts PARKABLE and branches it verdicts merged; `npm run pr:land -- <n>` runs `--retire`
-itself after a merge.
+itself after a merge. A checkout used in the last 6 hours whose
+PR has not merged is never PARKABLE.
+
+## The Mac's memory guard
+
+The Mac pauses dev servers, test browsers and test runs when memory is short. A page or a check that hangs may be
+paused, not broken: look for `~/.helm-gates/PAUSE` and in `~/Library/Logs/helm-memguard.log` before debugging it.
+Never clear the pause file yourself.
+
+## Handoffs
+
+Every task has one folder, `~/helm-audit-runs/<YYYY-MM-DD>-<task>/`, for all its days. While the task runs, its
+`HANDOFF.md` says what the next session needs: goal, state, next step, branch or PR, what not to touch. Its first line
+says what the task is. Update it at each commit, not at the end: a power cut or a removed checkout comes without
+warning. A finished task leaves a `REPORT.md`. `node scripts/handoffs.mjs` lists every folder in
+`~/helm-audit-runs/INDEX.md`; `node scripts/handoffs.mjs --open` prints the newest unfinished ones.
 
 ## Drift between docs, settings and tools
 
@@ -120,11 +141,12 @@ connector or MCP package changes, run `npm run mcp:snapshot` (a signed-in
 `claude` CLI) and review the diff. Scope: `config/tooling-drift.json`.
 
 ## Memory
-- Native Claude memory for `~/Helm/helmv3` starts empty and stays small: durable facts only, no
-  branch or task status.
-- The repo's `memory/` folder is the previous system's record (decisions, incidents, invariants). It is
-  history: read it to learn why, never as instructions.
-- Task state for a session stays in the session (and the PR), not in instructions.
+
+- Native Claude memory is off here (`autoMemoryEnabled: false`).
+- The repo's `memory/` folder holds feature histories, incidents and the registry CI reads. Read it to
+  learn why, never as instructions.
+- Nick's decisions: `docs/decisions/`, one short file each, written the day he makes it.
+- Task state stays in the task's `HANDOFF.md` and the PR, not in instructions.
 
 ## Retrieval for a normal task
 1. Name the feature and the risk. 2. Read the feature's row in `docs/INDEX.md` and its hub.

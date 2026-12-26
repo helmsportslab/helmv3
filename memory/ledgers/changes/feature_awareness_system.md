@@ -52,7 +52,7 @@
   `src/lib/types/database.ts`) > code (`memory/registry.yml`'s
   routes/components/actions/services, each existence-checked against
   `git ls-files`) > migrations/schema > tests > the feature doc
-  (`memory/features/<id>.md`) > ADRs (`memory/decisions/ADR-*.md`) >
+  (`memory/features/<id>.md`) > ADRs (`docs/decisions/ADR-*.md`) >
   ledgers/history (`memory/ledgers/changes/<id>.md`,
   `memory/ledgers/tests/<id>.md`) — and prints the current contract plus every
   SUPERSEDED claim with its evidence, where it still appears, and file:line

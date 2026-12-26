@@ -127,7 +127,7 @@ const RELEASE_PATTERN = /^[\w.-]{1,64}$/;
 
 /**
  * The deploy that wrote a server row: the stamped release (a CLI deploy stamps NEXT_PUBLIC_SENTRY_RELEASE and leaves
- * VERCEL_GIT_COMMIT_SHA empty, AGENTS.md "Production"), else Vercel's commit SHA, as next.config.mjs picks Sentry's.
+ * VERCEL_GIT_COMMIT_SHA empty, docs/setup/DEPLOY.md), else Vercel's commit SHA, as next.config.mjs picks Sentry's.
  * Browser rows carry the tab's release since #2667; server rows carried none, so a spike on the Bridge (every Clubhouse
  * loader failure is a server row) could not be tied to a deploy.
  */

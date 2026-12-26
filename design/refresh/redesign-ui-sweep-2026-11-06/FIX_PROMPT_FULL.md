@@ -1,5 +1,9 @@
 # Clubhouse redesign: production-ready UI, UX and motion (paste this whole message)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 You are the Claude Code session on Nick's Mac working in `helmv3`. Nick (the owner) looked at the nine redesign lanes on staging tonight with real demo data on his iPhone and on desktop. His verdict: "Like a 2 and it needs to be a 10. The whole thing." His bar is Apple. Everything below gets fixed: the look, the UX, the motion, and the numbers. Nothing in this list is optional and nothing is "polish for later".
 
 You do every fix yourself, end to end, one lane at a time, with CI on every PR. Work autonomously; don't stop to ask unless a rule below says to.

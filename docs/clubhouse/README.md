@@ -23,15 +23,16 @@ Where things live:
 
 | What | Where |
 | --- | --- |
-| Current state, rollback, remaining work, open owner decisions; orientation map in [`ORIENTATION.md`](ORIENTATION.md) | [`STATUS.md`](STATUS.md) |
+| Where to see what is live, open and changing; orientation map in [`ORIENTATION.md`](ORIENTATION.md) | [`STATUS.md`](STATUS.md) |
 | The design system: laws, surfaces, colour, type, the one toggle, charts, banned list, generated token tables | [`DESIGN_LANGUAGE.md`](../../design/refresh/DESIGN_LANGUAGE.md) |
 | Which screens exist, and which are rebuilt | `SCREENS.md` |
 | Who each address is for (routing): **coach**, **player**, **shared** or **signed-out**, and the component each role gets | [`generated/CLUBHOUSE_ROUTE_MAP.md`](generated/CLUBHOUSE_ROUTE_MAP.md), from each manifest's `screens` and `config/clubhouse/other-routes.json` (checked) |
-| Gates, decisions (latest: D-72 to D-79, 2026-10-19), questions, data gaps, verification log | `PROGRESS.md` (the overview) |
+| Gates per screen | `PROGRESS.md` (checked) |
+| Decision and question numbers (D-n, Q-n) cited in code, data gaps, the build's verification log | [the archived build log](../archive/clubhouse-2026-12/PROGRESS.md) |
 | Which handoff files are current | `design/handoff/VERSIONS.md` |
 | One manifest per page: identity, routes, who each route is for (`screens`), features, paths, status, actions, held plans | `config/clubhouse/pages/P###-<slug>.json` |
 | Every state and outcome, numbered | `catalog/<slug>.md` (CH- codes) and `config/clubhouse/bridge-contracts.json` (Bridge IDs) |
-| The six page docs | `pages/P###-<slug>/` (PAGE, DESIGN, CONTRACT, WIRING, VERIFY, CHANGELOG) |
+| The five page docs, and what changed when | `pages/P###-<slug>/` (PAGE, DESIGN, CONTRACT, WIRING, VERIFY) and its `changes/` folder |
 | The per-gate checklist | `screens/<slug>.md` |
 | The phone spec | `phone/<slug>.md` |
 | Held features and data | `held/features/`, `held/data/` |
@@ -68,7 +69,7 @@ Where things live:
   `VERSIONS.md`: which boards are new, which files changed, and anything not
   taken (with the reason).
 - Where the design's README disagrees with a logged decision or the rules,
-  ask the owner and log the answer as a `D-n` decision. Nothing from
+  ask the owner and write the answer in `docs/decisions/`. Nothing from
   Fairway is reused.
 
 ## 2. Register the page (checked)
@@ -172,11 +173,11 @@ Force every failure contract once (a loader that throws, an action that
 errors, offline, invalid input, permission denied, an optimistic rollback);
 a state never observed is not verified. Compare the page with the handoff
 side by side at 1440px (and the phone at 402px), and record it in the page's
-`VERIFY.md` and the `PROGRESS.md` verification log.
+`VERIFY.md`.
 
 ## 8. Update the truth in the same change
 
-The manifest's status, the six page docs, the checklist, the `PROGRESS.md`
+The manifest's status, the five page docs, the checklist, the `PROGRESS.md`
 gates, the Bridge registry, the tests and any held plan must match reality
 (checked where it can be). Then send the owner screenshots. Migrations and
 deploys: AGENTS.md "Invariants".
@@ -203,8 +204,8 @@ Log a change as a new file, never by editing a shared log: a page's entry is
 piece (a file under `src/clubhouse/ui`, `lib` or `styles` that no page owns, or
 a component several pages name) gets one entry in `docs/clubhouse/changes/`,
 not one on each page. Each branch adds its own file, so parallel branches never
-conflict on a log; the page `CHANGELOG.md` files keep the history from before
-2026-10-22 and still satisfy the gate.
+conflict on a log. The history from before 2026-10-22 is in
+[the archived logs](../archive/clubhouse-2026-12/README.md).
 
 - **Visible change:** a change file holding one entry (the `## YYYY-MM-DD`
   block in `docs/clubhouse/templates/CHANGELOG.md`), plus before and after

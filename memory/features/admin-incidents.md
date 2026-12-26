@@ -3,7 +3,7 @@
 
 > Carved out of `memory/features/admin-platform.md` 2026-09-02 as part of the
 > `admin_platform` registry granularity split (ADR-2026-09-03-control-plane-
-> owner-decisions, memory/decisions/ — on the parallel Bridge control-plane
+> owner-decisions, docs/decisions/ — on the parallel Bridge control-plane
 > session's branch, not yet on this branch — closing OWNER DECISION
 > `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). `admin_platform` remains the shared
 > Bridge shell; this doc owns the unified incident read model, the Incidents

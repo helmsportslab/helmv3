@@ -6,7 +6,7 @@
 | | |
 | --- | --- |
 | Manifest | [P017-practice.json](../../../../config/clubhouse/pages/P017-practice.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/practice.md](../../catalog/practice.md) |
 | Checklist | [screens/practice.md](../../screens/practice.md) |
 | Phone spec | [phone/practice.md](../../phone/practice.md) |

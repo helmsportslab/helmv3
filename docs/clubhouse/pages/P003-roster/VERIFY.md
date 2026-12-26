@@ -1,5 +1,9 @@
 # P003 — Roster: verification
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 ## 2026-10-21 — CoachHelm block and strokes by leg (spec D build B)
 
 The panel's and the phone profile's CoachHelm block (counts, No reads yet,

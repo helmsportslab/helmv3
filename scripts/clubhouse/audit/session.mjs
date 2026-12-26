@@ -34,7 +34,7 @@ import { attachStagingGuard, DEMO_TEAM_ID, PROD_REF, STAGING_REF, TEAM_NAME } fr
 export const STAGING_URL = `https://${STAGING_REF}.supabase.co`;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const AUTH = path.join(ROOT, '.auth');
-const KEYFILE = path.join(AUTH, '.staging-admin.json');
+export const KEYFILE = path.join(AUTH, '.staging-admin.json');
 const SHAREFILE = path.join(AUTH, 'preview-share.json');
 
 const HELP = `Hands-off staging sign-in for the Clubhouse audit (demo accounts on ${TEAM_NAME} only).
@@ -248,14 +248,22 @@ async function sessionCookies(user, u) {
   await new Promise((r) => setTimeout(r, 50));
   if (![...jar.keys()].some((n) => n.startsWith(`sb-${STAGING_REF}-auth-token`))) refuse('the app library set no session cookie');
   const secure = u.protocol === 'https:';
-  return [...jar.values()].map((c) => ({
+  const token = res.data.session.access_token;
+  const cookies = [...jar.values()].map((c) => ({
     name: c.name, value: c.value, domain: u.hostname, path: c.options?.path || '/',
     expires: Math.floor(Date.now() / 1000) + (c.options?.maxAge ?? 400 * 24 * 3600),
     httpOnly: !!c.options?.httpOnly, secure, sameSite: 'Lax',
   }));
+  return { cookies, signOut: () => signOutOne(token) };
 }
 
-/** A fresh, never-shared session for one demo user, as a Playwright storageState object. */
+/** End one session and no other: whoever else is signed in as that demo user stays signed in. False when staging refused. */
+async function signOutOne(token) {
+  const r = await fetch(`${STAGING_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: cachedKeys.pub, authorization: `Bearer ${token}` } }).catch(() => null);
+  return !!r?.ok;
+}
+
+/** A fresh, never-shared session for one demo user, as a Playwright storageState object. `signOut` ends it (within the hour). */
 export async function mintState({ role, email, base }) {
   const u = checkBase(base);
   await stagingKeys();
@@ -263,8 +271,8 @@ export async function mintState({ role, email, base }) {
   // Past Vercel's wall: a share link for this preview if one is kept, else the project's automation bypass (preview-bypass.mjs).
   const share = await shareCookie(u);
   const wall = share.length ? share : (await bypassCookies(u)).cookies;
-  const cookies = [...wall, ...(await sessionCookies(user, u))];
-  return { state: { cookies, origins: [] }, user };
+  const { cookies, signOut } = await sessionCookies(user, u);
+  return { state: { cookies: [...wall, ...cookies], origins: [] }, user, signOut };
 }
 
 /** New browser context signed in as a demo user, with the staging guard on. */

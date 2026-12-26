@@ -99,7 +99,7 @@
 ## 2026-08-25 — durable checkpoint, recovery, and lifecycle repair
 
 - Release candidate: round-lifecycle reliability promotion (final promoted SHA
-  is recorded in `memory/ledgers/deployments.md`).
+  is recorded in `docs/archive/deployments-2026-08/README.md`).
 - Change: completed-hole checkpoints retain valid emergency saves without a
   time expiry; recovery is scoped to the active player and no longer prompts
   for data already durable on the server. Qualifier setup/manual closure and

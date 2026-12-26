@@ -7,7 +7,7 @@
 > `memory/features/admin-incidents.md`, `memory/features/
 > admin-reliability-collector.md`, `memory/features/admin-selfheal.md` — as
 > part of the `admin_platform` registry granularity split
-> (ADR-2026-09-03-control-plane-owner-decisions, memory/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
+> (ADR-2026-09-03-control-plane-owner-decisions, docs/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
 > OWNER DECISION `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). Read the sibling docs
 > for the Incidents page, the reliability collector, and the self-healing
 > loop's Diagnose/Repair/Close stages; this doc owns everything else in the
@@ -760,7 +760,7 @@ modules into a screen.)
 Six new modules under `src/lib/admin/agent-runs/` and
 `src/lib/admin/engineering/`, plus the two routes documented above. Source:
 the owner's Bridge Premium Observability brief §29-40/§45 (Phase 5) and
-`memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`'s
+`docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`'s
 `AGENT_FLIGHT_RECORDER_STORAGE` row.
 
 - **Agent Flight Recorder** (`src/lib/admin/agent-runs/`) — one HELD
@@ -1839,7 +1839,7 @@ migration's tables, and a local dev server may point at production.
 - `docs/ai-system/CONTROL_PLANE_IMPLEMENTATION_PLAN_2026-09-03.md` §J.4.5 —
   the "do not build a second Decision Inbox" finding the Phase 5 section's
   Decision Inbox module is scoped against.
-- `memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` —
+- `docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` —
   `AGENT_FLIGHT_RECORDER_STORAGE`, the owner decision the Phase 5 section's
   migration implements.
 - `docs/observability/SUPABASE_OBSERVABILITY_MEASURED_TRUTH.md` — Phase 1's

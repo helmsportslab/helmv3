@@ -5,6 +5,10 @@ description: Supercharged Pencil design system for GolfHelm — UI mockups, mark
 
 # Pencil × GolfHelm — Supercharged Design System
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > **Scope:** the tokens and "never break" rules below apply to Pencil mockups
 > and marketing creatives only. Product UI follows
 > `.claude/rules/design-system.md` and `src/styles/design-tokens.css` (Fairway;

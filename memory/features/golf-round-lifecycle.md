@@ -5,7 +5,7 @@
 > Verified 2026-08-19 against production. `golf_round_holes`
 >
 > It is described here as if live. Do not query, type, or build on it —
-> check `src/lib/types/database.ts` (or `memory/glossary.md`'s AUTOGEN blocks)
+> check `src/lib/types/database.ts` (or `docs/generated/database/TABLES.md`)
 > before trusting any table name in this file. Declared absent
 > below so `npm run docs:schema-drift` exempts them structurally
 > instead of carrying them in the numeric baseline. Removing this
@@ -165,7 +165,7 @@ separate `recordWorkflow` calls directly in `golf.ts`.
   inside the submit's `after()`; `markTeamStandingDirty` never throws and is a no-op until that migration is applied). The standing
   refresh itself runs from the cron's dirty pass, never on the submit path (40P01).
 
-Use `memory/context/golfhelm-database.md` for exact columns.
+Use `docs/generated/database/COLUMNS.md` for exact columns.
 
 Who reads a round (owner decision Q6, 2026-12-02, held `20261202140000`): the player reads their own rounds, holes,
 shots and stats-cache row; the team's coaches read the team's. A teammate gets score and place only, through the
@@ -933,7 +933,7 @@ control sits below the status bar. The shared `Segmented` control renders an
 accent-green selected thumb in dark scope. Presentation layer only — no
 lifecycle contract change. Ledger: the round-lifecycle file under
 `memory/ledgers/changes/`
-(2026-08-26 entries); evidence: `docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`
+(2026-08-26 entries); evidence: `~/helm-archive/design-screenshots/docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`
 (course picker, tee step, setup band, and scorecard header captures).
 
 ### Course picker viewport repair (2026-09-08)

@@ -1,5 +1,9 @@
 # Clubhouse design system
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 The one source for how Clubhouse (the GolfHelm coach and player UI) looks: the laws, the surfaces, the colour, the type, the toggle, the charts and what is banned. Every page follows this file. The values are not typed here: the tables in §3 are generated from `src/clubhouse/styles/tokens.css` by `scripts/clubhouse/design-language.mjs`, and `clubhouse:check` fails when they drift. Change a value in tokens.css, run the script, and say why in the same pull request.
 
 **Order of authority** (12 Dec 2026). For how Clubhouse looks and moves: (1) `src/clubhouse/styles/tokens.css`, the shared components in `src/clubhouse/ui` and the tests that pin them hold the values, and they win over any prose; (2) this file holds the laws, the generated tables and the visual rules, and is the only place a visual rule is written; (3) `docs/clubhouse/DESIGN_RULES.md` holds the owner decisions (D-numbers) and the motion and haptics doctrine, and §8 here must match it; (4) `docs/design/UI_CONSTITUTION.md` holds the cross-product standards and craft guidance; (5) `DESIGN.md` and component comments describe and point here, and never restate a law. A rule written in two places is a bug: keep it here, and link to it there.

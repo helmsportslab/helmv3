@@ -62,12 +62,14 @@ Rules:
   own (`scripts/lib/production-site-guard.mjs`): the root Playwright suite,
   `ui:auth` / `ui:screenshots`, `scripts/ui-intelligence/ui-smoke.mjs` and the baseball visual
   audit. `HELM_ALLOW_PRODUCTION=1` is the owner-approved override.
-  `helm-worker` has no production write tools
-  (`disallowedTools`); production changes go to the Production rollout thread.
 - Read `src/lib/types/database.ts` before writing SQL.
 - `is_test` rounds exist on staging. Say whether a number includes them.
 
 ## 2. Browsers: which engine, for what
+
+A page, browser or test run that hangs may be paused, not broken: the Mac's
+memory guard stops them when memory is short (`docs/agents/README.md`, "The Mac's
+memory guard"). Look for `~/.helm-gates/PAUSE` first and never clear it yourself.
 
 The standard is `.claude/rules/browsers.md` (owner, 2026-12-09). In short:
 **C** Chrome DevTools is the default for building, debugging and speed (numbers
@@ -227,9 +229,10 @@ they edit stylesheets.
 
 - Vercel: account connector (`claude_ai_Vercel` / `mcp__fba2ada3…`). Reading is
   fine. Deploy, promote, rollback, rolling releases and alias changes are `ask`
-  in settings and are Nick's call; a preview deploy is a deploy too. The CLI
-  (`npm run vc -- …`) is read-only unless Nick asks; on his machine a user hook
-  asks before any CLI deploy. Other connector writes (env vars, domains,
+  in settings; a preview deploy is a deploy too. Who may deploy, and what:
+  `AGENTS.md` "Invariants". The CLI (`npm run vc -- …`) is read-only otherwise;
+  on Nick's machine a user hook asks before any CLI deploy. Other connector
+  writes (env vars, domains,
   firewall, project settings) are allowed by settings but are Nick's call too.
 - Sentry: `claude_ai_Sentry` (org helm-xs), read-only investigation
   (`helm-sentry` skill). Write tools (`update_issue`, alert and monitor edits)

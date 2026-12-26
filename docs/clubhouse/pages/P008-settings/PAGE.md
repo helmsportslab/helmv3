@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P008-settings.json](../../../../config/clubhouse/pages/P008-settings.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/settings.md](../../catalog/settings.md) |
 | Checklist | [screens/settings.md](../../screens/settings.md) |
 | Phone spec | [phone/settings.md](../../phone/settings.md) |

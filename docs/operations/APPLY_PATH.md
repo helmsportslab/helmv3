@@ -8,9 +8,50 @@ deletes or overwrites stored data also needs Nick's yes (AGENTS.md
 "Invariants"): rehearse risky kinds (RLS, grants, `DROP`, type changes,
 backfills) on the local Docker stack, apply, then verify.
 
+## What a migration must have
+
+The standard for every migration and policy change, and what
+`db-migration-reviewer` checks. One production project serves Golf, Baseball and
+Lift Lab, with minors among its users: a leak from one team to another is the
+worst failure this repo can have. RLS patterns and the tests they need:
+`docs/v3-rls-template.md`.
+
+- **RLS on every table.** `CREATE TABLE` ships with `ENABLE ROW LEVEL SECURITY`
+  and at least one `CREATE POLICY` in the same migration.
+- **No cross-team `USING (true)` on personal data.** Reads go through the
+  canonical helpers (`is_team_coach`, `is_team_player`,
+  `is_baseball_team_staff`, `current_player_id`, `can_view_baseball_player`).
+- **No grant to `anon` or `PUBLIC`.** Anyone holding the publishable key is
+  `anon`, and Postgres gives `PUBLIC` `EXECUTE` on every new function. So each
+  `SECURITY DEFINER` function comes with
+  `REVOKE EXECUTE ON FUNCTION fn(args) FROM PUBLIC, anon;` and a `GRANT` to the
+  role that needs it, unless anonymous access is meant and the body gates it.
+  Recreating a materialized view grants it to `anon` again: revoke again.
+- **`SECURITY DEFINER` pins `search_path`** (`''`, or `'public'` where the
+  existing functions do).
+- **Forward-only.** Never edit a migration that is on main; fix it with a new
+  one. One purpose per migration.
+- **Indexes** on every foreign key column and every column an RLS predicate
+  reads.
+- **Enum values** arrive in a migration of their own, before the one that uses
+  them (Postgres 55P04).
+- **Populated tables:** a new `CHECK` is added `NOT VALID` and validated in a
+  separate step.
+- **Nothing a user made is lost:** no DELETE-then-INSERT in save, submit or sync
+  SQL; importers update or merge. A `DROP`, `TRUNCATE`, type narrowing or
+  unscoped `DELETE` needs a stated way back and a rehearsal on the local stack.
+- **Repeatable:** `IF [NOT] EXISTS` guards, and `DO $$ … $$` around renames.
+- **`-- ROLLBACK:` and `-- VERIFY:` blocks** (step 1 below).
+- **`supabase/schemas/**` in step** (`docs/operations/DECLARATIVE_SCHEMA.md`).
+
+A file in `supabase/migrations/` is not proof that it ran, and the ledger has
+been wrong before: check `information_schema` or `pg_policies` before relying on
+a column or policy.
+
 ## Flow
 
-1. **Write the migration** — additive per `.claude/rules/database.md`. If it
+1. **Write the migration**, additive, meeting "What a migration must have"
+   below. If it
    mutates data/DDL (INSERT/UPDATE/DELETE/DROP/ALTER), it MUST carry a
    `-- ROLLBACK:` block (how to undo it, or a named reason none is needed)
    and a `-- VERIFY:` block (`SELECT`s that must each return >= 1 row

@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P014-recruiting.json](../../../../config/clubhouse/pages/P014-recruiting.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/recruiting.md](../../catalog/recruiting.md) |
 | Checklist | [screens/recruiting.md](../../screens/recruiting.md) |
 | Phone spec | [phone/recruiting.md](../../phone/recruiting.md) |

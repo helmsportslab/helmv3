@@ -20,7 +20,7 @@
 > this file and nothing fails when it drifts. Where a table here disagrees with
 > either of the two above, they are right.
 >
-> See `memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md`.
+> See `docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md`.
 **Scope (updated 2026-07-04):** GOLFHELM + COACHHELM + BASEBALLHELM. BaseballHelm server actions are now first-class Helm Bridge emitters and registry rows. CRM is NEVER touched (no wrapping, no tagging, no board presence beyond the "excluded" registry row).
 
 **Companion plans:**

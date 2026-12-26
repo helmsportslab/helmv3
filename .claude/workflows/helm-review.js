@@ -22,7 +22,7 @@ const setup = await agent(
     ? `Materialise PR #${pr}'s head for review. Resolve the repo with \`git rev-parse --show-toplevel\` (call it REPO). ` +
       `Run \`gh pr view ${pr} --json headRefOid -q .headRefOid\` to get the sha, then ` +
       `\`git -C REPO fetch -q origin pull/${pr}/head\` and ` +
-      `\`git -C REPO worktree add --detach /tmp/helm-review-${pr} <sha>\` ` +
+      `\`git -C REPO worktree add --detach "$HOME/worktrees/helmv3/review-${pr}" <sha>\` ` +
       `(if that path already exists at that sha, reuse it). Return its absolute path. Do not edit any file.`
     : 'Return the absolute path of the current git checkout (`git rev-parse --show-toplevel`). Do not edit any file.',
   { label: 'setup', phase: 'Review', agentType: pr ? 'helm-worker' : 'helm-reader', schema: ROOT },
@@ -48,9 +48,9 @@ const how = pr
 
 const DIMENSIONS = [
   { key: 'correctness', prompt: 'logic errors, wrong return shapes, unhandled errors, off-by-one, broken invariants' },
-  { key: 'supabase', prompt: 'the traps in .claude/rules/database.md and the helm-supabase skill: unread `error` from a Supabase call, the 1,000-row cap without fetchAllRows, `.in()` with an unchunked id list, applied-vs-recorded assumptions, a bare (non sport-prefixed) table name' },
+  { key: 'supabase', prompt: '"What a migration must have" in docs/operations/APPLY_PATH.md and the traps in the helm-supabase skill: unread `error` from a Supabase call, the 1,000-row cap without fetchAllRows, `.in()` with an unchunked id list, applied-vs-recorded assumptions, a bare (non sport-prefixed) table name' },
   { key: 'security', prompt: 'auth checks missing on server actions or routes, service-role key reaching a client bundle, secrets in code or logs, RLS gaps on new tables, SECURITY DEFINER without the REVOKE pattern, DELETE-then-INSERT in a save path' },
-  { key: 'process', prompt: 'gates the change must pass per .claude/rules/quality-gates.md and CI: generated docs regenerated (DOCUMENT_AUTHORITY_INVENTORY, world model, feature map), registry mappings for new governed files, HELD.md rows for any migration, no baseline raised, no hand-edit inside an AUTOGEN block' },
+  { key: 'process', prompt: 'gates the change must pass per docs/operations/GATES.md and CI: generated docs regenerated (DOCUMENT_AUTHORITY_INVENTORY, world model, feature map), registry mappings for new governed files, HELD.md rows for any migration, no baseline raised, no hand-edit inside an AUTOGEN block' },
   { key: 'scope', prompt: 'files changed that the PR title does not explain, dead code left behind, tests that assert nothing, docs claiming behaviour the code does not have' },
 ]
 

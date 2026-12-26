@@ -74,7 +74,7 @@ This table reports hard refusal only; an UNENFORCED row does not grant task auth
 | An MCP tool call can be refused by a hook | no-prod-in-audit.mjs | .claude/settings.json | WIRED |
 | A recursive rm outside the project is refused | NONE | — | UNENFORCED |
 | `rm -rf .next` is refused | NONE | — | UNENFORCED — advisory only (it wedges Turbopack) |
-| A governed edit without loaded feature context is prevented | NONE | — | NOT ENFORCED BY DESIGN — AGENTS.md "Context" asks for it; no hook detects or prevents it |
+| A governed edit without loaded feature context is prevented | NONE | — | NOT ENFORCED BY DESIGN — `docs/INDEX.md` routes readers to it; no hook detects or prevents it |
 | The Supabase CLI migration path is refused | NONE | — | UNENFORCED |
 | Account-wide Supabase MCP mutation is refused (display-name spelling `mcp__claude_ai_Supabase__*`) | NONE | — | UNENFORCED |
 | Account-wide Supabase MCP mutation is refused (UUID spelling the session exposes) | NONE | — | UNENFORCED — the connector id is recorded but no deny rule names it |

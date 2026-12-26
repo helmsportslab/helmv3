@@ -354,7 +354,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
           : {
               mechanism: 'NONE',
               where: '—',
-              observed: 'NOT ENFORCED BY DESIGN — AGENTS.md "Context" asks for it; no hook detects or prevents it',
+              observed: 'NOT ENFORCED BY DESIGN — `docs/INDEX.md` routes readers to it; no hook detects or prevents it',
             };
       },
     },

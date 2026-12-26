@@ -18,8 +18,7 @@ design_handoff_golfhelm_auth/
   Sign up - Mobile.html     20 phones: every step + errors + empty states
   src/                      scene, flows, steps, CSS (see "Source map")
   assets/                   helm-golf-mark.png (cropped), helm-sports-labs-mark.png
-  screenshots/desktop/{sign-in,sign-up,states}/
-  screenshots/mobile/{sign-in,sign-up}/
+  (screenshots/ left the repo on 2026-12-22: ~/helm-archive/design-screenshots/design/handoff/auth/ on Nick's Mac)
 ```
 
 Open the HTML files from the project root (they load `_ds/`, `gh-core.js`, `depth.css` and the dashboard pages for the hand-off).

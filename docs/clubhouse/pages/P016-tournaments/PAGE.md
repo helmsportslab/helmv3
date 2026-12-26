@@ -40,7 +40,7 @@ and the Home "Up next" card. (The phone's More sheet became the section strip on
 | | |
 | --- | --- |
 | Manifest | [P016-tournaments.json](../../../../config/clubhouse/pages/P016-tournaments.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/tournaments.md](../../catalog/tournaments.md) |
 | Phone spec | [phone/tournaments.md](../../phone/tournaments.md) |
 | Design boards | [Coach - Tournaments.html](../../../../design/handoff/Coach%20-%20Tournaments.html) · [Coach - Tournaments - Mobile.html](../../../../design/handoff/Coach%20-%20Tournaments%20-%20Mobile.html) |

@@ -1,5 +1,9 @@
 # Messages: screen inventory
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Wiring, 4 Nov 2026: rows fixed in place are marked "(fixed 4 Nov wiring: ...)"; wiring tables in 06-SCREEN-SPECS.md, checks in 08-ACCEPTANCE.md.
 > Completeness pass, 4 Nov 2026: see the section of that name at the end of this file (adds 19 IDs with state matrices, a ChPrefill field table, a keyboard table, an arrivals table and 4 defaults; 8 rows fixed in place).
 

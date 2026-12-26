@@ -1186,5 +1186,5 @@ scroll range that scroll needed. See ios-native-shell.md.
 
 Shot-entry surfaces render under the safe-area-corrected scorecard header
 (see golf-round-lifecycle.md, same date). No shot-tracking contract change.
-Evidence: `docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/` (active-round
+Evidence: `~/helm-archive/design-screenshots/docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/` (active-round
 header collision before/after, shot-entry walkthrough captures).

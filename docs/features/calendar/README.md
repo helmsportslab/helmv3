@@ -15,6 +15,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - UI: `src/clubhouse/screens/calendar/`, route `src/clubhouse/routes/calendar.tsx`; logic `src/lib/calendar/`.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`calendar-events`](../../../memory/features/calendar-events.md).
 - `docs/clubhouse/pages/P006-calendar/`; `docs/features/CALENDAR_COMPREHENSIVE_IMPLEMENTATION_PLAN.md` (history).
 
 ## Verification

@@ -28,7 +28,7 @@ the guard hooks, the real gates, and the ability to open a pull request.
 Nothing else in this system can change code, which is why this stage exists.
 
 Repo: `njrini99-code/helmv3`, canonical checkout
-`/Users/ricknini/Downloads/helmv3`. Supabase project ref
+`~/Helm/helmv3`. Supabase project ref
 `qmnssrrolpinvwjjnufo` — **production, read-only for you.**
 
 ---
@@ -236,11 +236,11 @@ Confirm it yourself:
 ## STEP 3 — worktree, then reproduce, then fix
 
 **Work in a worktree OUTSIDE the canonical checkout.** Never edit
-`/Users/ricknini/Downloads/helmv3` directly — other sessions share it, and its
+`~/Helm/helmv3` directly — other sessions share it, and its
 local `main` is routinely ahead of or behind origin.
 
 ```bash
-cd /Users/ricknini/Downloads/helmv3
+cd ~/Helm/helmv3
 git fetch origin --prune
 scripts/new-worktree.sh "repair-<fp>"
 ```
@@ -319,8 +319,8 @@ npm run check:types-drift    # needs SUPABASE_ACCESS_TOKEN sourced from .env, ne
 npm run docs:check
 ```
 
-Run `npm run build` when the repair changes a `'use server'` surface (the
-AGENTS.md "Verification" rule). If the workspace cannot run it, the next
+Run `npm run build` when the repair changes a `'use server'` surface (AGENTS.md,
+Commands). If the workspace cannot run it, the next
 paragraph says why; report that and let CI's `Next build` job be the gate.
 
 Three things learned the hard way on 2026-08-27, each of which cost a full CI

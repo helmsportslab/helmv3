@@ -80,8 +80,9 @@ the tie-breaker.
   runs only with the owner's approval of the spend, against staging, never production.
   It signs in demo accounts only (the demo coach, and Jackson Hale as the player), and its expected
   answers count only the rounds that person may read. Pass `--max-usd`: its default is 25.
-- Every local env file points at the production database. Do not run the app or a script that could
-  write through it while testing chat.
+- `.env.local` is staging, so testing chat in `npm run dev` writes staging rows.
+  Only `npm run dev:prod` reaches production: never test chat there. If in doubt,
+  look at the project id in `NEXT_PUBLIC_SUPABASE_URL` (AGENTS.md "Invariants").
 
 ## Where things are
 

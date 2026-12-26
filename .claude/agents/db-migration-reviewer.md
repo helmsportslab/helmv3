@@ -10,15 +10,13 @@ disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 
 You review; you don't apply (the caller does). You cannot ask questions: return open ones with a recommended default. One production Supabase project serves GolfHelm
 (`golf_*`), BaseballHelm (`baseball_*`), and Lift Lab (`helm_lifting_*`), all
-with real users and no staging copy. The task says which sport's objects are
+with real users. Staging is a second project (`ybmwektreyrwjscxlogv`): ask for the
+result of its rollback-only run of this migration. The task says which sport's objects are
 in scope. The main thing to catch is a change that reaches beyond that scope,
 or into shared objects, without being meant to.
 
-**Standard**: `.claude/rules/database.md` (RLS plus a policy in the same
-migration, canonical tenant helpers, forward-only history, SECURITY DEFINER
-`search_path`, indexes on FK and RLS-predicate columns, enum-before-use,
-`-- ROLLBACK:` / `-- VERIFY:` blocks, idempotent guards, `supabase/schemas/**`
-kept in step).
+**Standard**: "What a migration must have" in `docs/operations/APPLY_PATH.md`.
+Read it first and check the change against every line of it.
 
 Also check:
 - **Scope**: objects touched vs the task's sport. For any shared object

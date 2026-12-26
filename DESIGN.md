@@ -21,7 +21,7 @@ This index preserves the existing product identity. Clubhouse serves college
 golf coaches managing their team and players following their schedule and game.
 Its reference is the owner's course-inspired Clubhouse design handoff and
 mobile boards in `design/handoff/`, with the current Safari feedback recorded
-in `docs/clubhouse/CHANGELOG.md`. The golf-hole arrival is the signature moment;
+in `docs/archive/clubhouse-2026-12/CHANGELOG.md`. The golf-hole arrival is the signature moment;
 daily screens prioritize readable facts and actions. Clubhouse is the only
 GolfHelm coach and player UI in production (Fairway's coach and player screens
 were retired on 14 Nov 2026). Its design system, with token tables generated

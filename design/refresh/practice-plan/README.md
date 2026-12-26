@@ -1,5 +1,9 @@
 # CoachHelm practice plans: build package
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 CoachHelm builds a practice plan from Ask and inside the Practice builder: it asks what the coach wants, reads the team's numbers with a picture for each read, writes the plan block by block with a Why for each, then saves to a folder and publishes with a confirm step. Players get only their group's part. Lane 6, decided by Nick on 31 Oct; final polish 3 Nov.
 
 Prep only. No deploys, migrations or flag flips. Build behind `coachhelm_practice_plans_v1`, off everywhere. Saving, publishing, the builder helper and the player side also wait on the Practice tab (N-00) and its held migrations.

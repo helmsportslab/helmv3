@@ -1,5 +1,9 @@
 # Lane: CoachHelm Team view (TEAM)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Repo `helmv3` at `062f8a2`. Code: `src/clubhouse/screens/coachhelm/team/*`, `src/clubhouse/styles/coachhelm-team.css`. Spec: `design/refresh/coachhelm-team/04-FIDELITY-SPEC.md`, `06-SCREEN-SPECS.md`.
 Owner screenshot: `screenshots/nick-phone-team-hole.png` (402pt wide iPhone, light). Staging figures used below: Tee +2.5, Approach +1.9, Around the green 0.0, Putting −3.9, team +0.5, one early player "CB".
 Geometry: phone hole is viewBox 330×400 drawn at 338 wide at 390 (350 at 402), so 1 unit ≈ 1.02–1.06 px. Text widths are estimates at ≈0.55 em (Instrument Sans 500); they are marked "≈".

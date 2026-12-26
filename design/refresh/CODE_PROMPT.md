@@ -14,9 +14,6 @@ Step 1. Pull the package down locally. Run these in the helmv3 folder:
   git fetch origin main claude/design-refresh-package
   git switch claude/design-refresh-package    # first time: git switch -c claude/design-refresh-package --track origin/claude/design-refresh-package
   git pull --ff-only
-  python3 design/refresh/tools/verify_manifest.py
-The last command must print "OK: all N files match MANIFEST.md". If it prints anything missing or
-different, stop and tell me what it printed.
 
 Step 2. Where your branches start. If design/refresh/ is already on main (Nick merged the docs PR), cut
 every PR branch from origin/main. If not, cut each from claude/design-refresh-package and set the draft

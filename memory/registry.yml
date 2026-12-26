@@ -1585,7 +1585,7 @@ features:
 
   # admin_platform split into the shared shell plus three sub-capability
   # entries — admin_incidents / admin_reliability_collector / admin_selfheal —
-  # 2026-09-02. Owner decision: memory/decisions/ADR-2026-09-03-control-plane-
+  # 2026-09-02. Owner decision: docs/decisions/ADR-2026-09-03-control-plane-
   # owner-decisions.md, closing OWNER DECISION ADMIN_PLATFORM_REGISTRY_
   # GRANULARITY ("Every capability this control-plane program builds ...
   # resolves to one feature_id today ... Phase E's blast-radius graph needs
@@ -2379,7 +2379,7 @@ features:
 
 systems:
   supabase:
-    docs: docs/setup/SUPABASE_MCP_SETUP.md
+    docs: docs/database/README.md
     code:
       - src/lib/supabase/**
       - supabase/**

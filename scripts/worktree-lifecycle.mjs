@@ -31,6 +31,11 @@
  * nothing" is no longer enough, because lsof answers about one instant and an
  * agent session between two tool calls is invisible to it.
  *
+ * NARROWED 2026-12-22, after --retire removed a helper's checkout while the
+ * helper was still reading and had committed nothing. A checkout less than
+ * RECENT_CHECKOUT_HOURS old is kept (KEEP_RECENT) unless its PR has merged, and
+ * a process that names the checkout on its command line counts as using it.
+ *
  * WHY BRANCH DELETION NEEDS `-D`
  *
  * This repo squash-merges, so a merged branch's commits never become ancestors
@@ -56,7 +61,9 @@ import {
 } from './lib/worktree-lifecycle.mjs';
 import {
   archiveBeforeDelete as archiveTag,
+  checkoutIdleMs,
   contentInMain as contentInTrunk,
+  forgetProcessScans,
   gitIn,
   hasLiveProcessIn,
   knownCopyPredicate,
@@ -219,9 +226,9 @@ function dirtyFacts(path) {
   return effectiveDirty(statusPorcelain(gitIn(REPO), path), knownCopy(path));
 }
 
-// One `lsof -d cwd` scan for the whole run, matched per checkout (see
-// scripts/lib/worktree-facts.mjs). Null means lsof could not answer: we do not
-// know, and we never answer "no" for that.
+// One `lsof -d cwd` and one `ps` scan for the whole run, matched per checkout
+// (see scripts/lib/worktree-facts.mjs). Null means they could not answer: we do
+// not know, and we never answer "no" for that.
 const hasLiveProcess = (path) => hasLiveProcessIn(path);
 
 function du(path) {
@@ -313,6 +320,7 @@ for (const w of wts) {
     contentInMain,
     disposition: disp?.disposition ?? null,
     worktreePolicy: disp?.worktree_policy ?? null,
+    idleMs: checkoutIdleMs(w.path, Date.now(), gitIn(REPO)),
     ...(isCanonical ? { parkPolicy: null, workspaceMarker: null } : (() => {
       const ws = workspaceIntent(w.path);
       return { parkPolicy: ws.parkPolicy, workspaceMarker: ws.marker };
@@ -613,6 +621,13 @@ if (!PARK && !GC) {
 let acted = 0;
 if (PARK) {
   for (const r of parkable) {
+    // The report took a while (a PR lookup per branch), and someone may have
+    // started working here since. Look again right before removing.
+    forgetProcessScans();
+    if (hasLiveProcess(r.worktree) !== false) {
+      console.log(`park: SKIP ${r.worktree} — a process started using it since the report`);
+      continue;
+    }
     console.log(`park: removing checkout ${r.worktree} (branch ${r.branch} kept)`);
     if (r.staleCopies?.length) {
       console.log(`  restoring stale copies first: ${r.staleCopies.join(', ')}`);

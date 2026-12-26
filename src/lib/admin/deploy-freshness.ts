@@ -139,7 +139,7 @@ export function classifyDeployFreshness(input: DeployFreshnessInput): DeployFres
 export async function fetchDeployFreshness(
   now: Date = new Date(),
   // A caller that knows the release stamp passes it: `vercel deploy` from the CLI leaves VERCEL_GIT_COMMIT_SHA empty
-  // and stamps NEXT_PUBLIC_SENTRY_RELEASE instead (AGENTS.md "Production"). The Bridge spaces pass `liveRef()`'s SHA.
+  // and stamps NEXT_PUBLIC_SENTRY_RELEASE instead (docs/setup/DEPLOY.md). The Bridge spaces pass `liveRef()`'s SHA.
   deployedSha: string | undefined = process.env.VERCEL_GIT_COMMIT_SHA,
 ): Promise<DeployFreshness> {
   if (!deployedSha) {

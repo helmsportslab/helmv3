@@ -17,7 +17,7 @@ plus a few unsorted helpers (`native-canvas.mjs`, `ios-dev.sh`,
 
 | Folder | What is in it |
 | --- | --- |
-| `checks/` | Repo and code gates: cycles, doc path and schema drift, env and flags, registry globs, row caps, vercelignore, settings ownership, the control-plane verifier and weekly report, orphan mounts, the CI lint gate, the mutation gate |
+| `checks/` | Repo and code gates: cycles, doc path and schema drift, env and flags, registry globs, row caps, vercelignore, settings ownership, the control-plane verifier and weekly report, orphan mounts, picture sizes, the CI lint gate, the mutation gate |
 | `ratchets/` | Count ratchets that may only fall: `any`, ESLint, Supabase lint, markdown, SQL and test location |
 | `audits/` | ESLint-backed census audits: fail-open, healthy-on-error, paginated reads, Supabase chunking and unchecked errors |
 | `gen/` | Generators for the enforcement inventory and the tool-authority matrix |
@@ -38,7 +38,7 @@ plus a few unsorted helpers (`native-canvas.mjs`, `ios-dev.sh`,
 | `janitor/` | The repo janitor and its classifiers |
 | `release-intel/` | Change scoring and rollback evaluation |
 | `repo-doctor/` | The control-plane integrity checks behind `repo:doctor` |
-| `screens/` | Screen listing and sweep tooling |
+| `screens/` | Pictures of every screen: `list` (which exist), `sweep` (open and photograph them), `gallery` (keep them in `~/helm-audit-runs/gallery/`, labelled; `npm run screens:gallery`), `find` (the picture you want; `npm run screens:find`), `server-facts` (which version and database a running server shows) |
 | `phone/` | iPhone and Simulator smoothness measurement |
 | `ops/` | Mac mini headless hardening and its runbook |
 | `quick-chat/` | Quick-chat capture |

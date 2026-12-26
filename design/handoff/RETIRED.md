@@ -1,5 +1,9 @@
 # Retired handoff files
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 This folder holds the owner's September prototypes. Most of it is still the
 reference for the page it draws. The files listed here are **not**: the owner
 has replaced what they show. They stay in the folder only because other docs

@@ -30,7 +30,8 @@ Who can open each address: [CLUBHOUSE_ROUTE_MAP](../../clubhouse/generated/CLUBH
   20261213140000. A person's own messages go with them. Behavior: P008.
 
 ## Shared references
-- `docs/architecture/USER_ROLE_DATA_OWNERSHIP.md`; `docs/architecture/system-maps/helm-database-map.md`.
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`team-access-control`](../../../memory/features/team-access-control.md), [`auth-onboarding-join`](../../../memory/features/auth-onboarding-join.md), [`roster-team`](../../../memory/features/roster-team.md).
+- `docs/architecture/USER_ROLE_DATA_OWNERSHIP.md`; `docs/database/README.md`.
 
 ## Verification
 `npm run test:rls`; `npm run test:file -- src/lib/auth`.

@@ -1,5 +1,9 @@
 # Redesign UI sweep: every bug, ranked (6 Nov 2026)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Staging (QA site, demo team, desktop 1440x900) plus Nick's two iPhone screenshots, plus a code audit of every lane at main `062f8a2` (phone 390 and desktop 1440, light and dark). Full write-ups with measurements and spec references: `lanes/<lane>.md`. Screenshots: `screenshots/`. Fix prompt: `FIX_PROMPT.md`.
 
 ## Count by lane

@@ -139,6 +139,18 @@ pushed branch (a worker branch merged into a pushed train). Until 2026-12-10
 both were kept as "no upstream", and twelve such checkouts (about 2 GiB each)
 filled the disk to the reserve.
 
+A checkout used in the last 6 hours is kept (`KEEP_RECENT`) until its PR merges,
+and so is one that a running process sits in or names on its command line. The
+processes are checked again right before each removal. `pr:land` runs a
+repo-wide `--retire` after every merge, a launch agent on Nick's Mac runs one at
+04:30, and on 2026-12-22 a sweep removed a helper's checkout while the helper
+was still reading: with nothing committed it looked exactly like a finished one.
+
+"Used" means made, or its own git files changed: a commit, a branch switch, a
+merge, a staged file, a fetch. Reading alone leaves no trace, so for work that
+may go longer than 6 hours without any of these, commit early or make the
+checkout with `--keep`.
+
 `npm run pr:land` also runs `ensure-worktree-deps.mjs --gc` after a merge, so
 the deps store no longer keeps one tree for every lockfile it has ever seen.
 

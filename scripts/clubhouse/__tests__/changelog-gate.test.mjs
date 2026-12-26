@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changesDir, checkChangelogs, CROSS_PAGE_CHANGES, CROSS_PAGE_LOG, implementationPaths, isTestFile, pagesTouched, sharedTouched } from '../changelog-gate.mjs';
+import { changesDir, checkChangelogs, CROSS_PAGE_CHANGES, implementationPaths, isTestFile, pagesTouched, sharedTouched } from '../changelog-gate.mjs';
 
 const messages = {
   id: 'P007',
@@ -16,7 +16,8 @@ const messages = {
   actions: [{ component: 'src/clubhouse/screens/messages/MessagesView.tsx#Composer' }, { component: 'src/clubhouse/screens/other/Extra.tsx#X' }],
 };
 const home = { id: 'P002', name: 'Home', slug: 'home', implementation: { root: 'src/clubhouse/screens/home', loader: null, route: null, styles: 'src/clubhouse/styles/home.css' } };
-const LOG = 'docs/clubhouse/pages/P007-messages/CHANGELOG.md';
+const LOG = 'docs/clubhouse/pages/P007-messages/changes/2026-12-22-x.md';
+const CROSS_PAGE_LOG = `${CROSS_PAGE_CHANGES}2026-12-22-x.md`;
 
 test('implementation paths: root, loader, route, styles and action component files, never tests', () => {
   const paths = implementationPaths(messages);
@@ -38,7 +39,7 @@ test('test files never trigger the gate', () => {
   assert.equal(pagesTouched([messages], ['src/clubhouse/screens/messages/a.test.tsx']).size, 0);
 });
 
-test('a changed implementation file without its CHANGELOG names the page and the files', () => {
+test('a changed implementation file with nothing logged names the page and the files', () => {
   const v = checkChangelogs([messages, home], ['src/clubhouse/styles/messages.css', 'src/clubhouse/screens/messages/MessagesView.tsx', 'README.md'], 'origin/main (abc1234)');
   assert.equal(v.length, 1);
   assert.match(v[0], /P007 Messages/);
@@ -47,12 +48,13 @@ test('a changed implementation file without its CHANGELOG names the page and the
   assert.ok(v[0].includes('docs/clubhouse/pages/P007-messages/changes/'), 'it names the fragment folder to add to');
 });
 
-test('the page CHANGELOG changing in the same diff satisfies the gate', () => {
+test('a page fragment in the same diff satisfies the gate; the retired CHANGELOG.md does not', () => {
   assert.deepEqual(checkChangelogs([messages], ['src/clubhouse/data/messages.ts', LOG], 'base'), []);
+  assert.equal(checkChangelogs([messages], ['src/clubhouse/data/messages.ts', 'docs/clubhouse/pages/P007-messages/CHANGELOG.md'], 'base').length, 1);
 });
 
-test("another page's CHANGELOG does not satisfy it, and a path prefix is not a match", () => {
-  const other = 'docs/clubhouse/pages/P002-home/CHANGELOG.md';
+test("another page's fragment does not satisfy it, and a path prefix is not a match", () => {
+  const other = 'docs/clubhouse/pages/P002-home/changes/2026-12-22-x.md';
   assert.equal(checkChangelogs([messages, home], ['src/clubhouse/routes/messages.tsx', other], 'base').length, 1);
   assert.equal(pagesTouched([messages], ['src/clubhouse/screens/messages-archive/x.tsx']).size, 0);
 });
@@ -109,7 +111,7 @@ test("implementation.also: a second surface is the page's own, so its files need
   const v = checkChangelogs([...all, auth], changed, 'base');
   assert.equal(v.length, 1);
   assert.ok(v[0].startsWith('P015 Auth:') && v[0].includes('docs/clubhouse/pages/P015-auth/changes/'));
-  assert.deepEqual(checkChangelogs([...all, auth], [...changed, 'docs/clubhouse/pages/P015-auth/CHANGELOG.md'], 'base'), []);
+  assert.deepEqual(checkChangelogs([...all, auth], [...changed, 'docs/clubhouse/pages/P015-auth/changes/2026-12-22-x.md'], 'base'), []);
   // Without it, the same stylesheet is a shared piece and the screens are no page's.
   const bare = { ...auth, implementation: { root: auth.implementation.root, styles: auth.implementation.styles } };
   assert.deepEqual(sharedTouched([...all, bare], changed), ['src/clubhouse/styles/onboard.css', 'src/clubhouse/styles/onboard-tokens.css']);
@@ -131,10 +133,10 @@ test("a fragment folder's README, a nested file, a non-Markdown file or another 
   ]) assert.equal(checkChangelogs([messages, home], [impl, f], 'base').length, 1, f);
 });
 
-test('a shared piece is satisfied by a cross-page fragment or the old cross-page log', () => {
+test('a shared piece is satisfied by a cross-page fragment, not by the retired cross-page log', () => {
   const shared = 'src/clubhouse/ui/Button.tsx';
   assert.equal(checkChangelogs([messages], [shared], 'base').length, 1);
   assert.ok(checkChangelogs([messages], [shared], 'base')[0].includes(CROSS_PAGE_CHANGES));
   assert.deepEqual(checkChangelogs([messages], [shared, `${CROSS_PAGE_CHANGES}2026-10-22-button.md`], 'base'), []);
-  assert.deepEqual(checkChangelogs([messages], [shared, CROSS_PAGE_LOG], 'base'), []);
+  assert.equal(checkChangelogs([messages], [shared, 'docs/clubhouse/CHANGELOG.md'], 'base').length, 1);
 });

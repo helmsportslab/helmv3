@@ -75,7 +75,7 @@ master brief lives on a sibling control-plane branch, not yet merged).
   control-plane program builds — incidents, the reliability collector, the
   self-healing loop, the Bridge shell — resolved to one `feature_id`) split
   into the shared shell plus three sub-capability entries, per owner decision
-  (ADR-2026-09-03-control-plane-owner-decisions, memory/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
+  (ADR-2026-09-03-control-plane-owner-decisions, docs/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch, closing
   `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). `admin_platform` keeps the sole
   runtime `FeatureKey` (`admin_dashboard`) and the general shell/Tracer/
   Flight-Recorder/CRM/cross-cutting-infra surface; the three new entries carry

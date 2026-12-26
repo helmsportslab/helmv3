@@ -34,9 +34,9 @@ describe('golf_prediction_model_performance extended columns migration', () => {
     expect(statements).toMatch(/ALTER TABLE public\.golf_prediction_model_performance/);
   });
 
-  it('is registered in HELD.md as applied', () => {
-    // Applied to production 2026-11-27 (db-apply workflow); the row keeps its history.
-    const held = readFileSync(join(process.cwd(), 'supabase/migrations/HELD.md'), 'utf8');
+  it('is registered as applied, in the archive of HELD.md', () => {
+    // Applied to production 2026-11-27 (db-apply workflow); its row moved, word for word, to the archive.
+    const held = readFileSync(join(process.cwd(), 'docs/archive/database/HELD-2026.md'), 'utf8');
     expect(held).toContain('`20261023150000_golf_prediction_perf_extended_columns.sql` | **APPLIED 2026-11-27');
   });
 });

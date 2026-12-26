@@ -114,7 +114,7 @@ rejected the result; this tree exists so that cannot happen again.
 - **New design:** follow `docs/clubhouse/README.md` step by step. The
   screen checklist is `docs/clubhouse/SCREENS.md`.
 - **Tracker:** `docs/clubhouse/PROGRESS.md`. Move a gate only with evidence.
-  Each page also has a manifest (`config/clubhouse/pages/`), six page docs
+  Each page also has a manifest (`config/clubhouse/pages/`), five page docs
   (layout in `docs/clubhouse/README.md`) and numbered contracts (D-60, D-68, D-69);
   after a catalog change run `node scripts/clubhouse/registry.mjs sync`.
 - **Before you report work done,** run `npm run clubhouse:shots -- check` and
@@ -141,8 +141,8 @@ Log a change as a new file, never by editing a shared log: a page's entry is
 piece (a file under `src/clubhouse/ui`, `lib` or `styles` that no page owns, or
 a component several pages name) gets one entry in `docs/clubhouse/changes/`,
 not one on each page. Each branch adds its own file, so parallel branches never
-conflict on a log; the page `CHANGELOG.md` files keep the older history and
-an edit to one still satisfies the gate.
+conflict on a log. The history from before 2026-10-22 is in
+`docs/archive/clubhouse-2026-12/page-changelogs/`.
 
 - **Visible change:** a change file holding one entry (the `## YYYY-MM-DD`
   block in `docs/clubhouse/templates/CHANGELOG.md`), plus before and after

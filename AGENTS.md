@@ -41,6 +41,10 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 ## Where things are
 - Repo: `~/Helm/helmv3`. Task checkouts: `scripts/new-worktree.sh <task>` makes `agent/<task>` in
   `~/worktrees/helmv3/`; its `node_modules` is cloned from a shared store (never symlink it).
+  Commit early: the clean-up sweep removes a clean checkout with no commit of its
+  own once it has been idle for 6 hours, unless it was made with `--keep`.
+- Is it live: `npm run release:status`. What the database has: `npm run db:status`. Reports, screenshots and handoffs
+  from earlier tasks: `~/helm-audit-runs/INDEX.md` (`docs/agents/README.md`, Handoffs).
 - Knowledge: start at `docs/INDEX.md` and read only the feature you are touching. Trust order:
   live state and generated files (`src/lib/types/database.ts`), then code and tests, then docs.
 - UI work: `src/clubhouse/AGENTS.md` and the `ux-check` skill. Tools, browsers and sign-in:
@@ -59,7 +63,7 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
   ratchet tests: `npm run ratchets:lower` (only ever lowers records).
 - Every script, one line each: `docs/generated/NPM_SCRIPTS.md`.
   Machine tools: `npm run doctor`.
-- `npm run docs:check` after editing docs or agent files. Vercel CLI: `npm run vc -- <cmd>` (read-only unless Nick asks).
+- `npm run docs:check` after editing docs or agent files. Vercel CLI: `npm run vc -- <cmd>` (read-only; deploys: Invariants).
 - New tests go in a `__tests__/` folder next to the code. Unit tests run offline.
 
 ## Usage
@@ -70,7 +74,8 @@ files or logs, and spawn a subagent only for parallel work. Full rules:
 `docs/agents/USAGE.md`.
 
 ## Done
-The change works and the checks that fit it ran with real exit codes; anything not run is named.
+The change works and the checks that fit it ran with real exit codes; anything not run is named (the `finish-task`
+skill has the full sequence).
 Update the feature hub in `docs/features/` when behavior changes. Commit on a task branch, push,
 open a PR, and write its title and body in the format of `docs/operations/PR_FORMAT.md`.
 

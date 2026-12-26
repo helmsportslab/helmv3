@@ -1,5 +1,9 @@
 # Settled 4 Nov: design page versions 13 to 15, and the calls made while writing 05 to 08
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Nick, 31 Oct: "Handle any other questions they have". These are the calls made while measuring every frame for 06 and writing
 07 and 08, and the page fixes they led to. 06, 07 and 08 cite them by number. The design page is version 15 (same link); every
 measurement in 06 was taken on version 14, and 15 only moves the hidden time column at 430. Call 6 (several typers) and the earlier defaults are flip-able in one line; 05's "Settled as defaults Nick can flip" table lists the defaults.

@@ -14,11 +14,11 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
 
 - [ ] Desktop reference files and screenshots are named above
 - [ ] Every figure on the screen is mapped to a table and column, or logged as a
-  data gap in PROGRESS.md
+  data gap in the page's VERIFY.md
 - [ ] Every control is mapped to an existing server action, or to a migration
   that has to be written (never applied by an agent)
 - [ ] Differences between the README and the screenshots are resolved as
-  decisions in PROGRESS.md
+  decisions in the page's DESIGN.md
 
 ## desktop
 
@@ -166,5 +166,5 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
 ## verified
 
 - [ ] typecheck, lint, `clubhouse:check` and the screen's tests are green, with exit codes recorded in the log
-- [ ] Browser pass on desktop and phone with a real coach account, logged in PROGRESS.md
+- [ ] Browser pass on desktop and phone with a real coach account, logged in the page's VERIFY.md
 - [ ] Owner review of the built screen

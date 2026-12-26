@@ -5,7 +5,7 @@
 
 - SHA: recorded on merge of `agent/bridge-worldmodel`.
 - New registry entry `admin_incidents`, split out of the single `admin_platform`
-  entry (ADR-2026-09-03-control-plane-owner-decisions, memory/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch,
+  entry (ADR-2026-09-03-control-plane-owner-decisions, docs/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch,
   closing `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). Owns the unified incident
   read model (`src/lib/admin/incidents/**`, `src/lib/admin/incident-*.ts`),
   the Incidents page (`src/app/admin/errors/**`), and the three

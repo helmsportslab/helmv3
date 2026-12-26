@@ -25,6 +25,10 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   skill.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree):
+  [`coachhelm-ai`](../../../memory/features/coachhelm-ai.md),
+  [`player-coachhelm-development`](../../../memory/features/player-coachhelm-development.md),
+  [`coach-intelligence-triage`](../../../memory/features/coach-intelligence-triage.md).
 - `docs/clubhouse/pages/P013-coachhelm/`;
   `docs/architecture/coachhelm-evidence-contract.md`;
   `docs/architecture/coachhelm-visual-playbook.md`.

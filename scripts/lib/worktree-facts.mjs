@@ -4,7 +4,7 @@
  * git and gh; scripts/lib/worktree-lifecycle.mjs decides from what they return.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
 /**
@@ -122,6 +122,71 @@ export function workspaceIntent(path) {
   }
 }
 
+/** The git files a checkout keeps for itself: `.git` is a folder in the main checkout and a pointer file in a linked one. */
+function ownGitDir(path) {
+  const dotGit = resolve(path, '.git');
+  if (statSync(dotGit).isDirectory()) return dotGit;
+  const pointer = /^gitdir:\s*(.+)$/m.exec(readFileSync(dotGit, 'utf-8'));
+  return pointer ? resolve(path, pointer[1].trim()) : null;
+}
+
+/** When the last line of a reflog was written; null when there is none. */
+function lastReflogMs(file) {
+  const last = readFileSync(file, 'utf-8').trimEnd().split('\n').at(-1) ?? '';
+  const at = /> (\d+) [+-]\d{4}(?:\t|$)/.exec(last);
+  return at ? Number(at[1]) * 1000 : null;
+}
+
+/**
+ * How long ago anybody last did something in a checkout, in milliseconds; null
+ * when unknown (which the classifier reads as KEEP). The newest of these wins:
+ *
+ * - it was made: the marker's createdAt (the door, or SessionStart's stamp), and
+ *   the `.git` file, which git writes once at creation;
+ * - a change to its own git files: HEAD (a branch switch), index (a file staged,
+ *   a merge, a restore) and FETCH_HEAD;
+ * - its last commit, switch, merge or reset: the last line of its HEAD log. The
+ *   line is read, not the file's date, because `git gc` rewrites every checkout's
+ *   log. With no log, the date of the commit it stands on (needs `git`).
+ *
+ * Whoever sweeps must read status through statusPorcelain(): a plain
+ * `git status` can rewrite the index, and then no checkout would ever look idle.
+ *
+ * @param {string} path
+ * @param {number} [now]
+ * @param {((args: string[], opts?: { cwd?: string }) => string | null) | null} [git]
+ */
+export function checkoutIdleMs(path, now = Date.now(), git = null) {
+  const seen = [];
+  const add = (read) => {
+    try {
+      const at = read();
+      if (Number.isFinite(at)) seen.push(at);
+    } catch {
+      /* this one cannot answer; the others still do */
+    }
+  };
+  add(() => Date.parse(JSON.parse(readFileSync(resolve(path, '.helm/workspace.json'), 'utf-8')).createdAt));
+  add(() => statSync(resolve(path, '.git')).mtimeMs);
+  let gitDir = null;
+  try {
+    gitDir = ownGitDir(path);
+  } catch {
+    /* not a checkout any more */
+  }
+  if (gitDir) {
+    for (const name of ['HEAD', 'index', 'FETCH_HEAD']) add(() => statSync(resolve(gitDir, name)).mtimeMs);
+    let logged = null;
+    try {
+      logged = lastReflogMs(resolve(gitDir, 'logs/HEAD'));
+    } catch {
+      /* no log: ask for the commit's own date below */
+    }
+    add(() => logged ?? Number(git?.(['log', '-1', '--format=%ct', 'HEAD'], { cwd: path }) || NaN) * 1000);
+  }
+  return seen.length ? Math.max(0, now - Math.max(...seen)) : null;
+}
+
 /**
  * Preserve the exact proven-merged tip before deleting its branch/ref.
  *
@@ -154,9 +219,13 @@ export function archiveBeforeDelete(git, branch, sha, prNumber, log = console.lo
   return true;
 }
 
-/** `git status --porcelain` for `path`, untrimmed; null when unreadable. */
+/**
+ * `git status --porcelain` for `path`, untrimmed; null when unreadable. Without
+ * the optional locks it never writes the index, so looking at a checkout does
+ * not make it look used (checkoutIdleMs).
+ */
 export function statusPorcelain(git, path) {
-  return git(['status', '--porcelain'], { cwd: path, raw: true });
+  return git(['--no-optional-locks', 'status', '--porcelain'], { cwd: path, raw: true });
 }
 
 /** Restore stale copies (effectiveDirty's `ignored`) so `git worktree remove` needs no --force. */
@@ -239,10 +308,72 @@ export function listCwdHolders(exec = execFileSync) {
 }
 
 /**
- * True/false when known, null when lsof could not answer.
+ * Parse `ps -axww -o pid=,command=` into { pid, command } pairs.
+ * @param {string} output
+ * @returns {Array<{ pid: number, command: string }>}
+ */
+export function parseCommandLines(output) {
+  return String(output)
+    .split('\n')
+    .map((line) => /^\s*(\d+)\s+(.*)$/.exec(line))
+    .filter(Boolean)
+    .map((m) => ({ pid: Number(m[1]), command: m[2] }));
+}
+
+/**
+ * Whether any process other than this one names `dir`, or a path below it, on
+ * its command line: `node <dir>/scripts/x.mjs` or `git -C <dir> status` started
+ * from somewhere else has its cwd elsewhere and is still using the checkout.
+ *
+ * @param {Array<{ pid: number, command: string }>} commands
+ * @param {string} dir
+ * @param {number} [self]
+ */
+export function isNamedOnCommandLine(commands, dir, self = process.pid) {
+  const root = resolve(dir);
+  return commands.some(({ pid, command }) => {
+    if (pid === self) return false;
+    for (let i = command.indexOf(root); i !== -1; i = command.indexOf(root, i + 1)) {
+      // `<dir>-two` is a sibling, not this checkout.
+      const next = command[i + root.length];
+      if (next === undefined || !/[\w.-]/.test(next)) return true;
+    }
+    return false;
+  });
+}
+
+let commandLinesCache;
+
+/** Every process's command line, one scan per run; null when `ps` could not answer. */
+export function listCommandLines(exec = execFileSync) {
+  if (commandLinesCache !== undefined && exec === execFileSync) return commandLinesCache;
+  let result = null;
+  try {
+    result = parseCommandLines(
+      exec('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }),
+    );
+  } catch {
+    /* unknown, never "no" */
+  }
+  if (exec === execFileSync) commandLinesCache = result;
+  return result;
+}
+
+/** Forget both scans, so the next question is answered from processes running now. */
+export function forgetProcessScans() {
+  cwdHoldersCache = undefined;
+  commandLinesCache = undefined;
+}
+
+/**
+ * True/false when known, null when `lsof` or `ps` could not answer. A positive
+ * sighting from either is proof; "no" needs both.
  * @param {string} dir
  */
 export function hasLiveProcessIn(dir, exec) {
   const holders = listCwdHolders(exec);
-  return holders === null ? null : hasCwdHolderIn(holders, dir);
+  if (holders !== null && hasCwdHolderIn(holders, dir)) return true;
+  const commands = listCommandLines(exec);
+  if (commands !== null && isNamedOnCommandLine(commands, dir)) return true;
+  return holders === null || commands === null ? null : false;
 }

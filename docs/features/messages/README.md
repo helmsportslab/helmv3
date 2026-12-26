@@ -121,6 +121,7 @@ behaviour.
   lifts it again. The sign-in ban covers every Helm app on that account.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`team-communications`](../../../memory/features/team-communications.md).
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 
 ## Verification

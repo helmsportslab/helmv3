@@ -52,8 +52,8 @@ Use `memory/` as the repo intelligence source. Do not create a parallel `/knowle
 | --- | --- |
 | Feature inventory | `memory/registry.yml` → `memory/features/*` |
 | Routes and actions | `memory/projects/golfhelm.md` |
-| Tables and enums | `memory/glossary.md` |
-| Full database columns | `memory/context/golfhelm-database.md` |
+| Tables and enums | `docs/generated/database/TABLES.md` |
+| Full database columns | `docs/generated/database/COLUMNS.md` |
 | CoachHelm AI behavior | `memory/context/coachhelm-ai.md` |
 | Feature-to-code routing | `memory/registry.yml` |
 | Reusable audit prompts | `memory/prompts/` |

@@ -84,6 +84,8 @@
     "clubhouse:check": "node --test scripts/clubhouse/__tests__/*.test.mjs && node scripts/clubhouse/check.mjs",
     "clubhouse:shots": "node scripts/clubhouse/shots.mjs",
     "clubhouse:live": "node scripts/clubhouse/audit/live-compare.mjs",
+    "screens:gallery": "node scripts/screens/gallery.mjs",
+    "screens:find": "node scripts/screens/find.mjs",
     "clubhouse:signed-in": "node scripts/clubhouse/audit/signed-in.mjs",
     "clubhouse:sheets-audit": "node scripts/clubhouse/audit/sheets-static.mjs",
     "clubhouse:a11y": "node scripts/clubhouse/a11y.mjs",

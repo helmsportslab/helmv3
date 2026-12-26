@@ -37,7 +37,7 @@
  *   node scripts/knowledge/document-inventory.mjs --check     # verify, no write
  *   node scripts/knowledge/document-inventory.mjs --dead-refs [--update]
  *     Counts dead references (backticked repo paths that resolve to nothing
- *     tracked) restricted to the LIVING categories — REFERENCE,
+ *     tracked, and `AGENTS.md "Section"` names that file has no heading for) restricted to the LIVING categories — REFERENCE,
  *     GENERATED_TRUTH, CURRENT_FEATURE, PROCESS_CONTRACT, RUNBOOK, POLICY,
  *     DESIGN_SPEC, STATE_SNAPSHOT, AGENT_SKILL — and ratchets the total
  *     against `config/baselines/.dead-refs-baseline.json`. Same shape as
@@ -124,7 +124,7 @@ function tracked() {
 function categorise(path, body) {
   if (path.startsWith('docs/archive/') || path.startsWith('archive/')) return 'ARCHIVE';
   if (path.startsWith('memory/incidents/') && path.includes('/INC-')) return 'INCIDENT';
-  if (path.startsWith('memory/decisions/ADR-')) return 'ADR';
+  if (/^docs\/decisions\/(?:ADR-)?\d{4}-/.test(path)) return 'ADR';
   if (path.startsWith('memory/ledgers/')) return 'HISTORY_LEDGER';
   if (path.startsWith('memory/features/')) return 'CURRENT_FEATURE';
   if (path.startsWith('docs/generated/')) return 'GENERATED_TRUTH';
@@ -177,6 +177,28 @@ function lifecycle(path, body) {
 const AUTHORITY_RE = /\b(canonical|single source of truth|source of truth|authoritative)\b/i;
 const PATH_RE = /`((?:docs|memory|src|scripts|config|supabase|\.claude|\.github)\/[A-Za-z0-9._*/-]+)`/g;
 
+const SECTION_REF_RE = /((?:[\w.-]+\/)*AGENTS\.md)`?,?\s+"([^"\n]{2,60})"/g;
+
+/**
+ * Citations of the form `AGENTS.md "Section"` whose section is not a heading of that file. `headingsOf(path)` returns
+ * the file's headings, or null when there is no such file. On 2026-12-22 forty of these named sections that a rewrite
+ * had removed, and nothing noticed: the path check above only looks at whole files.
+ */
+export function deadSectionRefs(body, headingsOf) {
+  const dead = new Set();
+  for (const [, path, section] of body.matchAll(SECTION_REF_RE)) {
+    const headings = headingsOf(path);
+    if (!headings || !headings.has(section)) dead.add(`${path} "${section}"`);
+  }
+  return [...dead].sort();
+}
+
+/** The heading texts of a Markdown file, outside code fences. */
+export function headingsIn(markdown) {
+  const text = markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, '');
+  return new Set([...text.matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map((m) => m[1]));
+}
+
 /**
  * Shared computation behind every mode. Returns one row per tracked
  * Markdown file plus the raw bodies (the staleness scan needs the body
@@ -227,6 +249,11 @@ function buildRows() {
   // their backticked paths name files in the upstream repo, not this one, and
   // editing them would break the lock hash. Their refs are never dead here.
   const vendoredSkillDirs = vendoredSkillDirectories();
+  const headings = new Map();
+  const headingsOf = (path) => {
+    if (!headings.has(path)) headings.set(path, bodies.has(path) ? headingsIn(bodies.get(path)) : null);
+    return headings.get(path);
+  };
 
   const rows = files.map((f) => {
     const body = bodies.get(f);
@@ -238,7 +265,7 @@ function buildRows() {
       if (allTracked.has(r) || allTracked.has(clean)) return false;
       if (trackedDirs.has(clean)) return false;
       return true;
-    });
+    }).concat(deadSectionRefs(body, headingsOf));
     return {
       path: f,
       category: categorise(f, body),
