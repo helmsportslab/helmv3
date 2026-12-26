@@ -99,7 +99,7 @@ describe('Home · Since you last looked', () => {
     expect(sinceChips(null, rounds, next)).toEqual([]);
     const chips = sinceChips({ rounds: ['r2', 'r3'], event: { id: 'a1', going: 3 } }, rounds, next);
     expect(chips.map((c) => c.label)).toEqual(['Theo posted', 'Accepted · Short-game block']);
-    expect(chips[0]!.toPar).toEqual({ text: '−2', under: true });
+    expect(chips[0]!.toPar).toEqual({ text: '−1', under: true });
     expect(chips[1]!.big).toBe('+2');
   });
 

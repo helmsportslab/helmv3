@@ -14,6 +14,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { HomeSpanSwitch } from './HomeSpanSwitch';
 import { HomeTile, type HomeTileProps } from './HomeTile';
 import { ScoreLine } from './ScoreLine';
+import { ScoreScrub } from './ScoreScrub';
 import { TILE_FAILED, playerScoring } from './board-model';
 import type { Fail } from './board-fail';
 
@@ -66,8 +67,17 @@ export function TeamScoringTile({ form, win, ...c }: Common & { form: ChTeamForm
   return (
     <HomeTile data-ctl="CTL-P002-100" {...base} meta={c.phone ? undefined : <HomeSpanSwitch value={win} />} href={statsFor(win)} linkLabel="Open team stats" ctl="CTL-P002-071">
       {c.phone && <HomeSpanSwitch value={win} />}
-      <Average value={form.avg} verdict={points.length === 1 ? soFar(form.basis.rounds) : coachVerdict(form, win, thin)} />
-      <ScoreLine points={points} format={(v) => formatFixed(v)} label={label} />
+      {points.length === 1 ? (
+        // One round is a dot and how many rounds it rests on: there is nothing to drag through.
+        <>
+          <Average value={form.avg} verdict={soFar(form.basis.rounds)} />
+          <ScoreLine points={points} format={(v) => formatFixed(v)} label={label} />
+        </>
+      ) : (
+        <ScoreScrub points={points} format={(v) => formatFixed(v)} label={label}>
+          <Average value={form.avg} verdict={coachVerdict(form, win, thin)} />
+        </ScoreScrub>
+      )}
     </HomeTile>
   );
 }

@@ -256,3 +256,21 @@
   opacity: 1;
   animation: none;
 }
+
+/* Coach Home's marks: the dial's ticks, the scoring hill and week columns, the bars. Home.css plays them only when
+   motion is allowed; every number and word is still on the first frame. */
+@keyframes ch-h-tick {
+  from {
+    opacity: 0.26;
+  }
+}
+@keyframes ch-h-rise {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes ch-h-fill {
+  from {
+    transform: scaleX(0.2);
+  }
+}

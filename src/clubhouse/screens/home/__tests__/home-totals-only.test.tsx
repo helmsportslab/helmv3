@@ -21,7 +21,7 @@ describe('coach Home, totals-only rounds read as deliberate', () => {
     const { container } = render(<CoachHome data={PREVIEW_HOME_TOTALS_ONLY} now={NOW} />);
     const tile = container.querySelector('[data-tile="scoring"]')!;
     expect(tile.getAttribute('data-ch-mode')).toBe('ready');
-    expect(tile.querySelector('.ch-h-line')).not.toBeNull();
+    expect(tile.querySelector('.ch-h-scrub__line')).not.toBeNull();
     expect(tile.querySelector('.ch-h-avg b')!.textContent).toMatch(/\d/);
     expect(container.textContent).not.toMatch(/Totals only so far|Too few rounds|Needs \d rounds/);
   });

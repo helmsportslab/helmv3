@@ -129,7 +129,7 @@ describe('Waiting on you says how many events are not accepted, in words (HOME-1
     ]);
     expect(queueParts(q).parts[0]!.sub).toBe('3 events');
     open(q);
-    expect(document.querySelector('.ch-h-qline')!.textContent).toBe('5 not accepted');
+    expect(document.querySelector('.ch-h-kinds__row > span')!.textContent).toBe('5 not accepted');
     const row = document.querySelector('a.ch-h-qsheet__row') as HTMLElement;
     expect(row.querySelector('.ch-h-qsheet__n')!.textContent).toBe('5');
     expect(row.querySelector('.ch-h-qsheet__t')!.textContent).toBe('not accepted · 3 events');

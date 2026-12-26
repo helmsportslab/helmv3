@@ -1,7 +1,9 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useClubhouseRole } from '../../shell/context';
 import { Skeleton } from '../../ui/States';
+import { Dial } from './Dial';
 import { HomeTile } from './HomeTile';
 import { SkeletonDeskHead } from './SkeletonDeskHead';
 import '../../styles/home.css';
@@ -11,8 +13,8 @@ function Block({ w, h, round = false }: { w: number | string; h: number; round?:
   return <Skeleton width={w} height={h} radius={round ? 999 : 8} />;
 }
 
-/** Up next in waiting: the green card with its blocks at white 12%, as tall as the loaded card. */
-function UpNextSkel({ player }: { player: boolean }) {
+/** A player's Up next in waiting: the green card with its blocks at white 12%, as tall as the loaded card. */
+function UpNextSkel() {
   return (
     <div className="ch-h-slot" data-slot="upnext">
       <div className="ch-h-up is-skeleton" data-tile="upnext">
@@ -21,12 +23,25 @@ function UpNextSkel({ player }: { player: boolean }) {
         <span className="ch-h-sk is-count" />
         <span className="ch-h-sk is-title" />
         <span className="ch-h-sk is-when" />
-        {!player && (
-          <div className="ch-h-up__f">
-            <span className="ch-h-sk is-foot" />
-            <span className="ch-h-sk is-pill" />
-          </div>
-        )}
+      </div>
+    </div>
+  );
+}
+
+/** The coach's Up next in waiting: its dial unlit, one bar where the clock goes. */
+function LeadSkel() {
+  return (
+    <div className="ch-h-lead">
+      <div className="ch-h-slot" data-slot="upnext">
+        <div className="ch-h-up is-skeleton" data-tile="upnext">
+          <p className="ch-h-up__k">Up next</p>
+          <Dial lit={0}>
+            <span className="ch-h-sk is-count" />
+          </Dial>
+          <span className="ch-h-sk is-title" />
+          <span className="ch-h-sk is-when" />
+          <span className="ch-h-sk is-foot" />
+        </div>
       </div>
     </div>
   );
@@ -49,7 +64,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
     : { planTop: 46, plan: player ? 147 : 138, chart: player ? 146 : 176, latest: player ? 155 : 137, queue: 22 };
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
-      <UpNextSkel player={player} />
+      {player && <UpNextSkel />}
       <HomeTile tile="plan" title="Today’s plan" mode="loading">
         <Block w="100%" h={h.planTop} />
         {!player && <Block w="60%" h={27} />}
@@ -82,32 +97,51 @@ function BoardSkel({ phone }: { phone: boolean }) {
 /** Route loading for Home: the same frame as the page, so nothing shifts when data lands. Phone and desktop are both drawn; the stylesheet shows the one that fits. */
 export function HomeSkeleton() {
   const player = useClubhouseRole() === 'player';
+  // The coach's head is the green hero, as loaded: the greeting, then the dial.
+  const hero = (head: ReactNode) =>
+    player ? (
+      head
+    ) : (
+      <div className="ch-h-hero">
+        {head}
+        <LeadSkel />
+      </div>
+    );
   return (
-    <main className="ch-h-main ch-h-main--dash ch-h-main--board" aria-busy="true" aria-label="Loading Home" data-ch-code="CH-2401" data-canopy="">
+    <main className="ch-h-main ch-h-main--dash ch-h-main--board" aria-busy="true" aria-label="Loading Home" data-ch-code="CH-2401" data-canopy="" data-lit={player ? undefined : ''}>
       <div className="ch-hm-skel ch-h-bskel" aria-hidden="true">
-        <div className="ch-h-bhead">
-          <div className="ch-h-skl is-date">
-            <Skeleton width={150} height={15} />
-          </div>
-          <div className="ch-h-skl is-greet">
-            <Skeleton width={260} height={34} radius={8} />
-          </div>
-          {player ? (
-            <div className="ch-h-skl is-keys">
-              <Skeleton width="100%" height={44} radius={12} />
+        {hero(
+          <div className="ch-h-bhead">
+            <div className="ch-h-skl is-date">
+              <Skeleton width={150} height={15} />
             </div>
-          ) : (
-            <div className="ch-h-skl is-brief">
-              <Skeleton width="90%" height={17} />
-              <Skeleton width="60%" height={17} />
+            <div className="ch-h-skl is-greet">
+              <Skeleton width={260} height={34} radius={8} />
             </div>
-          )}
-        </div>
+            {player ? (
+              <div className="ch-h-skl is-keys">
+                <Skeleton width="100%" height={44} radius={12} />
+              </div>
+            ) : (
+              <div className="ch-h-skl is-brief">
+                <Skeleton width="90%" height={17} />
+                <Skeleton width="60%" height={17} />
+              </div>
+            )}
+          </div>,
+        )}
         <div className="ch-hm-body ch-h-bbody">
           <BoardSkel phone />
         </div>
       </div>
-      <SkeletonDeskHead />
+      {player ? (
+        <SkeletonDeskHead />
+      ) : (
+        <div className="ch-h-hero" aria-hidden="true">
+          <SkeletonDeskHead />
+          <LeadSkel />
+        </div>
+      )}
       <BoardSkel phone={false} />
     </main>
   );

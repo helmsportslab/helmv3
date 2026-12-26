@@ -248,7 +248,7 @@ describe('Home · empty', () => {
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('empty');
     expect(week.textContent).toContain('No events this week');
-    expect(week.textContent).toContain('Events you add show as a dot on their day.');
+    expect(week.textContent).toContain('Events you add stack up on their day.');
     expect(week.querySelector('a')).toBeNull();
     expect(week.querySelector('.ch-h-wk:not(.is-outline)')).toBeNull();
   });
@@ -324,9 +324,11 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     const boards = [...main.querySelectorAll('.ch-h-board')];
     expect(boards).toHaveLength(2);
     for (const board of boards) {
-      expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'scoring', 'rounds', 'week', 'queue']);
+      expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['plan', 'scoring', 'rounds', 'week', 'queue']);
       expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', '', '', 'This week', '']);
     }
+    // Up next waits in the green hero with the greeting, as loaded (RD-011): one for the phone, one for the desk.
+    expect(main.querySelectorAll('.ch-h-hero [data-tile="upnext"]')).toHaveLength(2);
     expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs, .ch-h-dash')).toBeNull();
   });
 
@@ -393,8 +395,10 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
   });
 
   it('the team form: a change is signed only when it clears its standard error (Q4, D-42), and a text equivalent for the line', () => {
-    // The preview's changes are inside their standard errors: the average stands in plain words, and says so.
-    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
+    // A change inside two standard errors: the average stands in plain words, and says so.
+    const f = PREVIEW_HOME.phone.form!;
+    const noisy = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 1.0 } } };
+    wrap(<CoachHome data={noisy} now={PREVIEW_HOME_NOW} />);
     const scoring = tile('scoring');
     // The figure is DigitRoll's: its words are the sr-only text when it draws columns, else the plain text.
     const fig = scoring.querySelector('.ch-h-avg b')!;
@@ -402,12 +406,12 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(scoring.querySelector('.ch-h-verdict')!.textContent).toBe('No clear change vs previous 10');
     // No signed figure while the change sits inside its standard error (HOME-P-09).
     expect(scoring.textContent).not.toMatch(/[+−]\d/);
-    expect(screen.getByRole('img', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
     cleanup();
-    // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better.
-    const f = PREVIEW_HOME.phone.form!;
-    const sharp = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 0.4 } } };
-    wrap(<CoachHome data={sharp} now={PREVIEW_HOME_NOW} />);
+    // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better. The preview's
+    // line falls the whole way, so its sentence says the same.
+    expect(f.deltaSe).toBe(0.4);
+    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(tile('scoring').querySelector('.ch-h-verdict')!.textContent).toBe('−0.9 · Better than previous 10');
   });
 
@@ -420,7 +424,7 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b b')!.textContent).toBe(first!.playerName);
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b > span')!.textContent).toBe(first!.meta);
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__score b')!.textContent).toBe(String(first!.score));
-    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-strip__row')).not.toBeNull();
+    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-card__r.is-score')).not.toBeNull();
     const compact = [...sec.querySelectorAll('.ch-h-rd__row.is-compact')];
     expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual([second!.playerName.split(' ')[0], third!.playerName.split(' ')[0]]);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual([String(second!.score), String(third!.score)]);
@@ -1038,11 +1042,34 @@ describe('Home · the phone, the page’s own contracts', () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(timer()).toBe('Starts in 49 minutes');
-    // The tee time (3:30 PM) arrives: the countdown has nothing left to count.
+    // The tee time (3:30 PM) arrives: nothing left to count down to, so the dial says Now and the time left of its hour and a half.
     act(() => {
       vi.advanceTimersByTime(49 * 60_000);
     });
     expect(timer()).toBeNull();
+    const live = () => tile('upnext').querySelector('.ch-h-cd.is-live')?.textContent ?? null;
+    expect(live()).toBe('Now1 h 30 min left');
+    act(() => {
+      vi.advanceTimersByTime(45 * 60_000);
+    });
+    expect(live()).toBe('Now45 min left');
+    expect(tile('upnext').querySelectorAll('.ch-h-dial .is-lit')).toHaveLength(30);
+  });
+
+  it('the preview’s rounds add up: each score is its holes, and over or under is against that card’s own par', () => {
+    const withHoles = PREVIEW_HOME.latestRounds.rounds.filter((r) => r.holes);
+    expect(withHoles.length).toBeGreaterThan(1);
+    for (const r of withHoles) {
+      const sum = (k: 'score' | 'par') => r.holes!.reduce((a, h) => a + (h[k] ?? 0), 0);
+      expect([r.playerName, r.score, r.toPar]).toEqual([r.playerName, sum('score'), sum('score') - sum('par')]);
+    }
+  });
+
+  it('another day’s event keeps its two lines inside the dial: the kind beside Up next, the day and time under it', () => {
+    const next = { ...PREVIEW_HOME.phone.next!, startIso: '2026-10-16T12:42:00.000Z', endIso: '2026-10-16T21:00:00.000Z', date: '2026-10-16', startLabel: '8:42 AM', rangeLabel: '8:42 AM – 5:00 PM', type: 'qualifier' as const };
+    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, next, today: [] } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('upnext').querySelector('.ch-h-up__k')!.textContent).toBe('Up next · Qualifier');
+    expect(tile('upnext').querySelector('.ch-h-up__when')!.textContent).toMatch(/^Fri · /);
   });
 
   it('21703 on the phone the empty Up next card’s New event is the page’s one way in, and a link taps once (no haptic)', async () => {
@@ -1136,7 +1163,8 @@ describe('Home · what’s waiting on the coach (spec B)', () => {
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
     expect(tile('queue').querySelector('.ch-h-total')!.textContent).toBe('7');
-    expect(tile('queue').querySelector('.ch-h-qline')!.textContent).toBe('3 not accepted');
+    // Each kind is a row of its own on the card, the largest first (RD-011).
+    expect(tile('queue').querySelector('.ch-h-kinds__row > span')!.textContent).toBe('3 not accepted');
     const rows = openQueue();
     // The largest kind first, each row named with its count and opening the screen that counts it.
     expect(rows.map((a) => [a.querySelector('.ch-h-qsheet__n')!.textContent, a.getAttribute('href')])).toEqual([
@@ -1180,7 +1208,7 @@ describe('Home · what’s waiting on the coach (spec B)', () => {
   it('21901 20105 20104 on the phone: Waiting on you is the last half tile, and the team’s game is gone from Home', () => {
     phoneMedia();
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    const order = [...document.querySelectorAll('.ch-h-board [data-tile]')].map((n) => n.getAttribute('data-tile'));
+    const order = [...document.querySelectorAll('main [data-tile]')].map((n) => n.getAttribute('data-tile'));
     expect(order.filter((t, i) => order.indexOf(t) === i)).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
     expect(screen.queryByRole('heading', { name: 'The team’s game' })).toBeNull();
     expect(screen.queryByRole('table', { name: 'The team’s game' })).toBeNull();
@@ -1263,7 +1291,7 @@ describe('Home · the page’s contracts on the redesign', () => {
     expect(document.body.textContent).toContain(PREVIEW_HOME.todayLabel);
     expect(document.querySelector('.ch-h-main--desk')).not.toBeNull();
     expect(slotMode()).toBe('ready');
-    expect(tile('scoring').querySelector('.ch-h-line')).not.toBeNull();
+    expect(tile('scoring').querySelector('.ch-h-scrub__line')).not.toBeNull();
     expect(tile('rounds').querySelector('.ch-h-rd.is-newest')).not.toBeNull();
     // The leaderboard left Home: it lives on Roster and Stats.
     expect(screen.queryByRole('table', { name: 'Leaderboard' })).toBeNull();
@@ -1278,8 +1306,8 @@ describe('Home · the page’s contracts on the redesign', () => {
     expect(document.querySelector('.ch-h-main--desk')).toBeNull();
     expect(document.querySelector('.ch-h-board.is-phone')).not.toBeNull();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    // The Tile board's one column: what changed since you looked, Up next (its title), Team scoring, Recent rounds, then the two half tiles.
-    expect(heads).toEqual(['Since you last looked', 'Short-game block', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
+    // The hero's Up next (its title), then the board's one column: what changed since you looked, Team scoring, Recent rounds, then the two half tiles.
+    expect(heads).toEqual(['Short-game block', 'Since you last looked', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
   });
 
   it('22101 a failed read never throws: the page still loads, each section says it failed, and every read is logged', async () => {

@@ -121,6 +121,10 @@ export function briefText(parts: readonly ChBriefPart[]): string {
   return parts.map((p) => (typeof p === 'string' ? p : p.label)).join('');
 }
 
+/** The longest title a phone's brief can hold on one line; a longer one keeps only its dot with the words beside it. */
+const TITLE_LINE = 32;
+const oneLine = (title: string) => (title.length <= TITLE_LINE ? title.replace(/ /g, '\u00a0') : title.replace(/ · /g, '\u00a0·\u00a0'));
+
 /** Upper-cases the brief's first letter when it opens with words (a name already starts with a capital). */
 function capital(parts: Parts): Parts {
   const [head, ...rest] = parts;
@@ -283,8 +287,8 @@ export function homeBrief(allRows: ChSublineRow[], opts: SublineOpts): ChBriefPa
   } else {
     out.push(manyFlagged(flagged, who));
   }
-  // A no-break space ahead of a title's dot keeps "· Pinehurst No. 2" from opening a line.
-  if (opts.nextCompetition) out.push([`${opts.nextCompetition.title.replace(/ · /g, '\u00a0· ')} is ${opts.nextCompetition.when}.`]);
+  // The title stays on one line, so its dot never ends or opens one; a long title may break, never at its dot.
+  if (opts.nextCompetition) out.push([`${oneLine(opts.nextCompetition.title)} is ${opts.nextCompetition.when}.`]);
   if (flagged.length > 0 && onTrack.length > 0) out.push([partial ? 'The others with enough rounds are on track.' : 'The rest of the team is on track.']);
   if (!out.length) return null;
   // Neighbouring words join into one part, so a brief with no names is one string.

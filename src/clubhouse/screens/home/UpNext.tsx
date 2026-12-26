@@ -17,16 +17,24 @@ import { AcceptEvent, asksToAccept, type ChAcceptWrite } from './UpNextAccept';
 import type { ChUpNextUnaccepted } from './UpNextUnaccepted';
 
 /**
- * "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM", "Practice · Now, ends 1:06 PM", "Tournament · Day 2 of 3": the kind,
- * the day when it isn't today, the time; said once (I-20).
+ * The two short lines over the countdown, said once (I-20): "Up next", "Practice · 3:30 – 5:00 PM", "Qualifier · Fri · 8:42 AM",
+ * "Practice · Now, ends 1:06 PM", "Tournament · Day 2 of 3". In a dial, on another day or once it is on, the kind moves up
+ * ("Up next · Qualifier"), so neither line is wider than the ring.
  */
-export function upNextLine(e: ChHomeEvent, now: Date | null, clockText: (s: string) => string): string {
+export function upNextLines(e: ChHomeEvent, now: Date | null, clockText: (s: string) => string, dial: boolean): { label: string; when: string } {
   const kind = TYPE_LABEL[e.type];
-  if (e.trip) return whenLabel(e, now).text;
+  if (e.trip) return { label: 'Up next', when: whenLabel(e, now).text };
   const running = dayOfSpan(e, now) ?? onNow(e, now);
-  if (running) return `${kind} · ${clockText(running)}`;
+  if (running) return dial ? { label: `Up next · ${kind}`, when: clockText(running) } : { label: 'Up next', when: `${kind} · ${clockText(running)}` };
   const time = e.allDay ? 'All day' : clockText(e.rangeLabel);
-  return [kind, dayWord(e.date, now, e.timezone), time].filter(Boolean).join(' · ');
+  const day = dayWord(e.date, now, e.timezone);
+  if (dial && day) return { label: `Up next · ${kind}`, when: `${day} · ${time}` };
+  return { label: 'Up next', when: [kind, day, time].filter(Boolean).join(' · ') };
+}
+
+/** The same words on one line, for a card with no dial. */
+export function upNextLine(e: ChHomeEvent, now: Date | null, clockText: (s: string) => string): string {
+  return upNextLines(e, now, clockText, false).when;
 }
 
 const COINS = 6;
@@ -53,11 +61,12 @@ export function upNextCoins(e: Pick<ChHomeEvent, 'invitees' | 'inviteeIds' | 'aw
  * face coins with the going count and one action pill (Nudge for a coach, Accept for a player). Coins overlap by 6 px with a 2 px
  * ring in the card's own green, so no initial is clipped (I-2). A coin outlined with no fill is someone who hasn't accepted.
  *
- * `children`: the countdown. `accept`: the Accept write (tests and preview pass their own). `unaccepted`: the coach's Nudge (HOME-2).
+ * `children`: the countdown. `dial`: it stands inside the green hero's dial. `accept`: the Accept write (tests and preview pass their own). `unaccepted`: the coach's Nudge (HOME-2).
  * The card is one link; the Nudge and Accept are their own taps above it, so then the card is a box with a stretched title link.
  */
-export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEvent; now: Date | null; children?: ReactNode; kicker?: string; accept?: ChAcceptWrite; unaccepted?: ChUpNextUnaccepted | null }) {
+export function UpNext({ e, now, children, accept, unaccepted, dial = false }: { e: ChHomeEvent; now: Date | null; children?: ReactNode; kicker?: string; accept?: ChAcceptWrite; unaccepted?: ChUpNextUnaccepted | null; dial?: boolean }) {
   const t = useChClockText();
+  const line = upNextLines(e, now, t, dial);
   const clock = useChClock();
   // P-14: a changed event wears a badge beside its time and its old value struck under the place, until Got it.
   const mark = useRowMark()(e);
@@ -70,9 +79,9 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
   const open = () => chTrail('home open next event');
   const body = (
     <>
-      <p className="ch-h-up__k">Up next</p>
+      <p className="ch-h-up__k">{line.label}</p>
       <p className="ch-h-up__when ch-num">
-        {upNextLine(e, now, t)}
+        {line.when}
         {mark && <MarkBadge change={mark.change} />}
         <MineBadge mine={e.mine} />
       </p>

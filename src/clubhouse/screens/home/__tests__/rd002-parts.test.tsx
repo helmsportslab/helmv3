@@ -205,14 +205,14 @@ describe('Today’s plan card', () => {
       unmount();
     }
   });
-  it('published: the big time with PM beside it, the label, a strip as wide as the minutes, the next block named', () => {
+  it('published: the big time with PM beside it, the label, a strip as wide as the minutes, every block named', () => {
     const { container } = draw('coach', 'published');
     expect(container.querySelector('.ch-h-plan__time')!.textContent).toBe('3:30PM');
     const segs = [...container.querySelectorAll('.ch-h-plan__seg')] as HTMLElement[];
     expect(segs.map((s) => s.style.flexGrow)).toEqual(['60', '13', '7']);
     expect(segs.map((s) => s.getAttribute('data-state'))).toEqual(['next', 'later', 'later']);
     expect(segs[0]!.textContent).toBe('Putting rotation60 min');
-    expect(segs[1]!.textContent).toBe('');
+    expect(segs[1]!.textContent).toBe('Chip to the circle13 min');
     expect(screen.getByRole('link', { name: 'Open today’s plan' })).toBeTruthy();
   });
   it('draft and updated carry their chip for the coach; a player never sees one', () => {

@@ -58,7 +58,9 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const [open, setOpen] = useState<ChLatestRound | null>(null);
   // A page left open past the team's midnight reads itself again, so "today" is today; so does one back in view after ten
   // minutes or more out of it (HOME-4).
-  useHomeDayRollover(data.clock, frozen !== undefined, { staleAfterMs: HOME_STALE_AFTER_MS });
+  useHomeDayRollover(data.clock, frozen !== undefined, {
+    staleAfterMs: HOME_STALE_AFTER_MS,
+  });
   const { phone: ph } = data;
   // HOME-3: once the event in Up next ends, the card moves on to the next timed one today; with none, the page asks once.
   const { e: next, ask } = liveNext(ph.next, ph.today, now);
@@ -92,7 +94,13 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const fail = (failed: boolean) => failMode(failed, count);
 
   const rosterEmpty = !data.leaderboard.error && data.leaderboard.rosterSize === 0;
-  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && !form?.line.length, rosterEmpty });
+  const acts = emptyActions({
+    who: 'coach',
+    phone,
+    upNextEmpty: !upFailed && !upE,
+    scoringEmpty: !scoringFailed && !form?.line.length,
+    rosterEmpty,
+  });
   const win = form?.window ?? 'last10';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
@@ -123,15 +131,17 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
         pills={phone ? null : <HomeActions teamChatId={data.teamChatId} />}
         headFoot={!phone && data.teamId && data.clock ? <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} initial={data.classLine ?? null} variant="desktop" /> : null}
         banners={<PageRefreshNotice parts={parts} />}
+        lead={
+          <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
+            <UpNextSlot hero who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+          </SectionBoundary>
+        }
         above={above}
         noPlan={!practiceOn}
         forceOffline={offline}
         board={
           <>
             {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
-            <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
-            </SectionBoundary>
             {practiceOn && (
               <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
                 <TodaysPlan who="coach" practice={practice} serverNow={serverNow} quiet={count > 1} />
@@ -142,6 +152,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
             </SectionBoundary>
             <SectionBoundary surface="home.latestRound" label="Recent rounds" code="CH-2206">
               <RoundsTile
+                card
                 who="coach"
                 rounds={rounds}
                 newestDay={data.latestRounds.newestDay}

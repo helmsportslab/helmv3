@@ -91,6 +91,8 @@ export const PREVIEW_ROUND_IN_PROGRESS = { id: '6f1c2a8e-4b5d-4c3e-9f7a-1b2c3d4e
 const PARS = [4, 4, 3, 4, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5];
 const holes = (off: number[]): ChHoleScore[] => PARS.map((par, i) => ({ n: i + 1, par, score: par + (off[i] ?? 0) }));
 const total = (h: ChHoleScore[]) => h.reduce((a, x) => a + (x.score ?? 0), 0);
+/** Over or under is the card's own: its scores against its own pars, never an assumed 72. */
+const toPar = (h: ChHoleScore[]) => h.reduce((a, x) => a + (x.score ?? 0) - (x.par ?? 0), 0);
 
 const r1 = holes([0, 1, 0, 1, 0, -1, 0, 0, 0, -1, 0, 0, -1, 0, 1, 0, 0, -1]);
 const r2 = holes([0, 0, 0, -1, 1, 0, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, -1]);
@@ -170,9 +172,9 @@ export const PREVIEW_HOME: ChCoachHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r1), toPar: total(r1) - 72, holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r2), toPar: total(r2) - 72, holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
-      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(r3), toPar: total(r3) - 72, holes: null, gir: '8/18', putts: 31, sg: -1.6 },
+      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r1), toPar: toPar(r1), holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r2), toPar: toPar(r2), holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
+      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(r3), toPar: toPar(r3), holes: null, gir: '8/18', putts: 31, sg: -1.6 },
     ],
   },
   leaderboard: {
@@ -225,7 +227,8 @@ export const PREVIEW_HOME: ChCoachHome = {
     form: {
       avg: 73.4,
       delta: -0.9,
-      deltaSe: 1.0,
+      // The line falls all the way, so the change clears two standard errors and the words say so (lib/stats-signal.ts).
+      deltaSe: 0.4,
       line: [74.6, 74.4, 74.5, 74.1, 74.0, 73.9, 74.0, 73.7, 73.6, 73.5, 73.6, 73.4],
       lineDays: ['2026-09-02', '2026-09-06', '2026-09-10', '2026-09-14', '2026-09-18', '2026-09-22', '2026-09-26', '2026-09-30', '2026-10-03', '2026-10-07', '2026-10-10', '2026-10-13'],
       lineCounts: [3, 2, 3, 1, 3, 2, 3, 3, 2, 3, 2, 3],
@@ -284,6 +287,7 @@ export const PREVIEW_HOME_NO_ROUNDS: ChCoachHome = {
 /** Players and rounds, but nothing on the calendar ahead: the phone's Up next shows how to add the first event. */
 export const PREVIEW_HOME_NO_EVENTS: ChCoachHome = {
   ...PREVIEW_HOME,
+  subline: homeSubline(LEADERS, { roundsError: false, nextCompetition: null }),
   week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
   phone: { ...PREVIEW_HOME.phone, next: null, today: [], weekNote: null },
 };
