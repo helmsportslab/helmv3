@@ -4688,14 +4688,10 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-hm > .ch-h-bhead > p,
 .ch-h-bhead > .ch-brief,
 .ch-h-bhead > p {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   margin: var(--ch-space-1) 0 0;
   font: var(--ch-type-17);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-secondary);
-  overflow: hidden;
 }
 .ch-h-bbody {
   gap: var(--ch-space-3);
@@ -5059,6 +5055,17 @@ button.ch-h-tile__go {
   min-height: 44px;
   color: inherit;
   text-decoration: none;
+}
+.ch-h-rd__go {
+  flex: none;
+  /* The glyph's own empty sides are taken back, so a compact row's day and kind keep one line on a phone. */
+  margin-inline: calc(var(--ch-space-2) * -1) calc(var(--ch-space-1) * -1);
+  color: var(--ch-text-tertiary);
+}
+@media (hover: hover) {
+  a.ch-h-rd__row:hover .ch-h-rd__go {
+    color: var(--ch-text-primary);
+  }
 }
 .ch-h-rd__row.is-compact {
   padding-block: var(--ch-space-1);

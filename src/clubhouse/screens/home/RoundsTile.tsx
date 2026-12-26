@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ChLatestRound, ChNewestDay } from '../../data/home';
@@ -8,6 +9,7 @@ import { chTrail } from '../../lib/track';
 import { chipNames } from '../../lib/names';
 import { rebuiltHref } from '../../shell/nav';
 import { Avatar } from '../../ui/Avatar';
+import { Icon } from '../../ui/Icon';
 import { HomeTile } from './HomeTile';
 import { ScorecardStrip } from './ScorecardStrip';
 import { TILE_FAILED, roundsTile, scoreNote } from './board-model';
@@ -20,6 +22,9 @@ type Who = 'coach' | 'player';
 
 /** Practice, Qualifier or Tournament, in Rounds' own words (HOME-C11); nothing for a round with no type. */
 const kindWord = (r: ChLatestRound) => (r.kind ? TYPE_LABEL[r.kind] : null);
+
+/** The arrow on a row that opens its round; a row that opens nothing has none (EAR-C90). */
+const RowGo = () => <Icon icon={ChevronRight} size={16} className="ch-h-rd__go" />;
 
 /** The newest round in full: its player, where and when, the score and to par, then the strip (marks only, two nine totals). */
 function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; years?: Record<string, ChYearKey>; holesError: boolean }) {
@@ -36,6 +41,7 @@ function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; yea
         <b>{r.score}</b>
         <em>{said}</em>
       </span>
+      {recap && <RowGo />}
     </>
   );
   return (
@@ -77,6 +83,7 @@ function Compact({ r, name, who, years }: { r: ChLatestRound; /** The player's s
       )}
       <b className="ch-h-rd__n ch-num">{r.score}</b>
       <span className="ch-h-rd__par ch-num">{said}</span>
+      {recap && <RowGo />}
     </>
   );
   return recap ? (
