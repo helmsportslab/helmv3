@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { ANNOUNCEMENT_CHANGED } from '@/lib/golf/announcement-version';
 
 const mocks = vi.hoisted(() => ({
   logServerError: vi.fn(async () => {}),
@@ -72,6 +73,11 @@ describe('observe-action-result', () => {
   // tap would page as an 'error'-severity incident.
   it('classifies the round-submit busy message as an expected soft failure', () => {
     expect(isExpectedSoftFailureMessage('Another save for this round is just finishing — try again in a moment.')).toBe(true);
+  });
+
+  it('records a Got it on words the coach has since changed as expected, never as an error', () => {
+    expect(isExpectedSoftFailureMessage(ANNOUNCEMENT_CHANGED)).toBe(true);
+    expect(classifySoftFailure(ANNOUNCEMENT_CHANGED, null)).toEqual({ severity: 'warning', skipSentry: true });
   });
 
   // createGolfConversationImpl's tenancy gate (src/app/golf/actions/

@@ -29,7 +29,8 @@ export interface ChHubFileChange {
  */
 export interface ChHubWrites {
   reply(eventId: string, status: 'accepted' | 'tentative' | 'declined'): Promise<ServerResult>;
-  acknowledge(announcementId: string): Promise<ServerResult>;
+  /** `seenVersion` (announcementVersion) says which words were on screen: Got it never counts for words the player didn't see. */
+  acknowledge(announcementId: string, seenVersion: string): Promise<ServerResult>;
   completeTask(taskId: string): Promise<ServerResult>;
   /** Undo the player's own tick (an accidental one): the task is open again. */
   uncompleteTask(taskId: string): Promise<ServerResult>;
@@ -159,7 +160,7 @@ function detailColumns(d: Partial<ChTripDetails> | undefined): Partial<Record<(t
 
 export const LIVE_HUB_WRITES: ChHubWrites = {
   reply: (eventId, status) => respondToEvent(eventId, status) as Promise<ServerResult>,
-  acknowledge: (id) => acknowledgeAnnouncement(id),
+  acknowledge: (id, seenVersion) => acknowledgeAnnouncement(id, seenVersion),
   completeTask: (id) => completeTask(id),
   uncompleteTask: (id) => uncompleteTask(id),
   async openDocument(id) {
