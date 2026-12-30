@@ -88,6 +88,38 @@ describe('Accept on a player’s row', () => {
     expect(accept('b')).toBeTruthy();
   });
 
+  it.each([false, true])('the count rolls and the row below moves up; under Reduce Motion (%s) nothing travels', async (reduced) => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...real(q), matches: reduced && /prefers-reduced-motion/.test(q) })) as typeof window.matchMedia;
+    const animate = vi.fn((..._args: unknown[]) => ({ cancel: vi.fn() }) as unknown as Animation);
+    Object.assign(HTMLElement.prototype, { animate });
+    // Laid out as the card is: one row under the other, 64px each.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const y = this.matches('.ch-mt__li') ? [...this.parentElement!.children].indexOf(this) * 64 : 0;
+      return { top: y, bottom: y + 64, left: 0, right: 370, x: 0, y, width: 370, height: 64, toJSON: () => ({}) };
+    });
+    try {
+      render(tasks([ev('a'), ev('b', { date: '2026-12-05', startIso: '2026-12-05T23:15:00Z' })]));
+      expect(count().textContent).toBe('2 to accept');
+      fireEvent.click(accept('a'));
+      await settle(1200);
+      expect(count().querySelector('.ch-digitroll')!.textContent).toMatch(/^1/);
+      const moved = animate.mock.contexts as unknown as HTMLElement[];
+      expect(moved.filter((el) => el.classList.contains('ch-digitroll__col'))).toHaveLength(reduced ? 0 : 1);
+      expect(moved.filter((el) => el.matches('.ch-mt__li:not([data-ghost])')).map((el) => el.textContent)).toEqual(reduced ? [] : [expect.stringContaining('Meeting b')]);
+      if (reduced) expect(count().textContent).toBe('1 to accept');
+      // What is left behind of the row fades and can't be reached.
+      const ghost = document.querySelector<HTMLElement>('.ch-mt [data-ghost]');
+      expect(ghost?.getAttribute('aria-hidden') ?? null).toBe(reduced ? null : 'true');
+      // Transform and opacity only.
+      for (const [frames] of animate.mock.calls as unknown as [Keyframe[]][]) for (const f of frames) expect(Object.keys(f).every((k) => k === 'transform' || k === 'opacity')).toBe(true);
+    } finally {
+      rect.mockRestore();
+      delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+      window.matchMedia = real;
+    }
+  });
+
   it('the last one says All accepted while it holds, then the card goes', async () => {
     render(tasks([ev('a')]));
     fireEvent.click(accept('a'));

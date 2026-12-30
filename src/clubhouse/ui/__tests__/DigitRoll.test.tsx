@@ -136,6 +136,8 @@ describe('DigitRoll', () => {
       .sort();
     expect(importers).toEqual([
       'src/clubhouse/screens/calendar/hours/WeekFigure.tsx', // practice hours
+      'src/clubhouse/screens/calendar/my-tasks.tsx', // a player's "N to accept" (Nick, 30 Dec 2026)
+      'src/clubhouse/screens/calendar/phone-head.tsx', // the masthead's count of what needs attention (Calendar approved design A)
       'src/clubhouse/screens/home/ScoringTile.tsx', // the scoring average on Home's Scoring tile, the team's and the player's (RD-002; was TeamScoring)
       'src/clubhouse/screens/practice/RunTime.tsx', // Run's changed times (PRAC-9)
       'src/clubhouse/screens/qualifiers/parts.tsx', // a standing
@@ -150,6 +152,7 @@ describe('DigitRoll', () => {
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/BUILD_NOTES.md'), 'utf8');
     expect(rules).toContain("A named hero figure (the team scoring average, practice hours, a player's SG total, a standing, and a player's season figures on Rounds");
     expect(rules).toContain("and Run's times that a move of the rest of practice changed, PRAC-9");
+    expect(rules).toContain('Calendar’s two counts, "N to accept" (Nick, 30 Dec 2026) and what needs attention');
     expect(rules).toContain('the section menu’s tile figures (`shell/SectionMenu.tsx`, owner 12 Dec 2026)');
   });
 });

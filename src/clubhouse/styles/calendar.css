@@ -43,7 +43,7 @@
   }
 }
 .ch-cal-title:focus-visible {
-  outline: 2px solid var(--ch-on-green-ink);
+  outline: 2px solid var(--ch-border-focus-on-dark);
   outline-offset: 2px;
 }
 /* A numeric title (Oct 11 – 17) stays in the sans: the display serif's 1 has no flag and 11 reads as ll. */
@@ -169,7 +169,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 4px 16px 12px 20px;
+  padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-3) var(--ch-space-5);
 }
 .ch-cal-viewctl {
   display: flex;
@@ -260,7 +260,7 @@
   box-shadow: 0 0 0 1px var(--ch-on-green-ink-meta);
 }
 .ch-pp__trigger:focus-visible {
-  outline: 2px solid var(--ch-on-green-ink);
+  outline: 2px solid var(--ch-border-focus-on-dark);
   outline-offset: 2px;
 }
 .ch-pp__trigger > svg {
@@ -310,7 +310,7 @@
 .ch-pp__txt span {
   overflow: hidden;
   color: inherit;
-  font: 400 calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-12);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -416,7 +416,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 4px 0 8px;
+  padding: var(--ch-space-1) 0 var(--ch-space-2);
   border: 0;
   border-radius: var(--ch-radius-md);
   background: transparent;
@@ -424,7 +424,7 @@
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-wk__day:focus-visible {
-  outline: 2px solid var(--ch-on-green-ink);
+  outline: 2px solid var(--ch-border-focus-on-dark);
   outline-offset: 2px;
 }
 .ch-wk__d {
@@ -3246,7 +3246,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2px;
     margin: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-page-x-phone));
-    padding: 2px var(--ch-space-3) var(--ch-space-4);
+    padding: var(--ch-space-0_5) var(--ch-space-3) var(--ch-space-4);
   }
   /* The head's green, carried on under the strip as it loads. */
   .ch-calm-ground {
@@ -3267,7 +3267,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   }
   .ch-calm-skel__week + .ch-calm-needs + .ch-calm-skel__day {
     margin-top: calc(-1 * var(--ch-space-6));
-    padding: var(--ch-space-1) var(--ch-space-4) 6px;
+    padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-1_5);
   }
   .ch-calm-dayk.ch-calm-skel__dayk {
     align-items: flex-start;
@@ -5152,7 +5152,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-dayv > .ch-calm-pager {
     position: relative;
     margin: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-page-x-phone)) calc(-1 * var(--ch-space-8));
-    padding-bottom: 40px;
+    padding-bottom: var(--ch-space-10);
   }
   /* The day's slide is clipped at the card's edges, not at its rows' text. */
   .ch-calm-dayv .ch-calm-dayswap {
@@ -5172,13 +5172,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   @container (max-width: 720px) {
     .ch-cal:not(.ch-cal--page) {
-      padding-inline: 16px;
+      padding-inline: var(--ch-space-4);
     }
   }
   .ch-cal-notes {
     display: grid;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: var(--ch-space-4);
   }
   .ch-cal-notes:empty {
     display: none;
@@ -5239,7 +5239,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     font: 600 calc(15 * var(--ch-type-k)) / 1 var(--ch-font-sans);
   }
   .ch-cal-head :is(.ch-cal-step .ch-btn, .ch-cal-date-nav > .ch-btn, .ch-cal-tools .ch-btn, .ch-pp > .ch-btn, .ch-cal-attn):focus-visible {
-    outline-color: var(--ch-on-green-ink);
+    outline-color: var(--ch-border-focus-on-dark);
   }
 
   /* The masthead and the week's day row paint one light, sized to the two together (use-band.ts measures them). */
@@ -5249,7 +5249,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-cal .ch-wk__head {
     margin-inline: -12px;
-    padding: 0 12px 4px;
+    padding: 0 var(--ch-space-3) var(--ch-space-1);
     background: var(--ch-feature-bg);
     background-position: 0 100%;
     background-repeat: no-repeat;
@@ -5270,7 +5270,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-bottom-right-radius: 0;
   }
   .ch-cal[data-canopy] > .ch-cal-surface {
-    padding: 16px 16px 16px 20px;
+    padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4) var(--ch-space-5);
     border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
     clip-path: inset(0 -60px -60px);
   }
@@ -5302,18 +5302,18 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
   }
   .ch-in__need span span {
-    font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+    font: var(--ch-type-14);
   }
   /* Two events side by side in a narrow column: a smaller title, so its first word stays whole. */
   @container (max-width: 43px) {
     .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__t {
       width: calc(100% + 8px);
-      margin-inline: -4px;
+      margin-inline: calc(-1 * var(--ch-space-1));
       font: var(--ch-type-12-strong);
       letter-spacing: -0.01em;
     }
     .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__m {
-      margin-inline: -4px;
+      margin-inline: calc(-1 * var(--ch-space-1));
     }
   }
   .ch-cal[data-view='agenda'] .ch-cal-body > div:first-child {
@@ -5324,7 +5324,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   /* A cream ring on the panel's green card, where the green one is lost. */
   .ch-in__today :is(.ch-mynext__open, .ch-in__next):focus-visible {
-    outline: 2px solid var(--ch-on-green-ink);
+    outline: 2px solid var(--ch-border-focus-on-dark);
     outline-offset: 2px;
     border-radius: var(--ch-radius-md);
     box-shadow: none;
@@ -5462,7 +5462,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-mast .ch-btn.ch-calm-more {
     width: 44px;
     height: 44px;
-    margin-inline: auto -8px;
+    margin-inline: auto calc(-1 * var(--ch-space-2));
     background: none;
     color: var(--ch-on-green-ink);
   }
@@ -5572,7 +5572,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     width: auto;
     min-width: 0;
     min-height: 46px;
-    padding: 4px 0 4px var(--ch-space-4);
+    padding: var(--ch-space-1) 0 var(--ch-space-1) var(--ch-space-4);
   }
   /* The day arrows stand where its chevron would. */
   .ch-calm-needs .ch-calm-attn > svg {
@@ -5618,7 +5618,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background: var(--ch-green-800);
   }
   .ch-calm-dayv .ch-wks-page {
-    padding: 2px var(--ch-space-3) var(--ch-space-1);
+    padding: var(--ch-space-0_5) var(--ch-space-3) var(--ch-space-1);
   }
   .ch-calm .ch-wks[data-chosen]::before {
     background: var(--ch-band-accent);
@@ -5714,7 +5714,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     align-items: center;
     justify-content: space-between;
     min-height: 48px;
-    margin-right: -6px;
+    margin-right: calc(-1 * var(--ch-space-1_5));
     padding-left: var(--ch-space-1);
   }
   .ch-calm-mcard__h b {
@@ -5879,13 +5879,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 @media (max-width: 359px) {
   .ch-calm-mcard {
     margin-inline: -12px;
-    padding-inline: 2px;
+    padding-inline: var(--ch-space-0_5);
   }
   .ch-calm .ch-calm-dayv .ch-wks-page {
-    padding-inline: 2px;
+    padding-inline: var(--ch-space-0_5);
   }
   .ch-calm-mast__row {
-    padding-bottom: 6px;
+    padding-bottom: var(--ch-space-1_5);
   }
   .ch-calm-mast__t {
     flex: 1 0 100%;
@@ -5905,28 +5905,22 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-mt.is-quiet p { margin: 0; color: var(--ch-text-secondary); font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
 .ch-mt__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
 .ch-mt h3 { margin: 0; color: inherit; font: 600 calc(20 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans); letter-spacing: -0.01em; }
-.ch-mt__h > span { color: var(--ch-text-secondary); font: 500 calc(14 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-mt__h > span { color: var(--ch-text-secondary); font: var(--ch-type-detail); }
 .ch-mt ul { margin: 0; padding: 0; list-style: none; }
-.ch-mt__li { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--ch-dur-base) var(--ch-ease-ios), opacity var(--ch-dur-quick) var(--ch-ease-ios); }
-.ch-mt__li > div { min-height: 0; margin: 0 -8px; padding: 0 8px; overflow: hidden; }
-.ch-mt__li[data-off] { grid-template-rows: 0fr; opacity: 0; }
-/* The row that takes a folded one's place opens as it closes, so the card keeps its height. */
-@starting-style {
-  .ch-mt ul[data-live] > .ch-mt__li { grid-template-rows: 0fr; opacity: 0; }
-}
+.ch-mt__li > div { margin: 0 calc(-1 * var(--ch-space-2)); padding: 0 var(--ch-space-2); }
 /* The hairline is its own, so a pressed row's tint can reach past the words with round corners. */
 .ch-mt__li > div::before,
 .ch-mt__more::before { display: block; flex: none; border-top: 0.5px solid var(--ch-separator); content: ''; }
-.ch-mt__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-.ch-mt__clash { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; border-radius: var(--ch-radius-md); }
-.ch-mt__open { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; margin-left: -8px; padding: 6px 8px; border: 0; border-radius: var(--ch-radius-md); background: none; color: inherit; text-align: left; }
+.ch-mt__row { display: flex; align-items: center; gap: var(--ch-space-3); width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.ch-mt__clash { width: calc(100% + 16px); margin: 0 calc(-1 * var(--ch-space-2)); padding: 0 var(--ch-space-2); border-radius: var(--ch-radius-md); }
+.ch-mt__open { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: var(--ch-space-0_5); min-width: 0; min-height: 52px; margin-left: calc(-1 * var(--ch-space-2)); padding: var(--ch-space-1_5) var(--ch-space-2); border: 0; border-radius: var(--ch-radius-md); background: none; color: inherit; text-align: left; }
 .ch-mt__open b { font: 600 calc(16 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
-.ch-mt__open > span { display: flex; align-items: center; gap: 5px; color: var(--ch-text-secondary); font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-mt__open > span { display: flex; align-items: center; gap: 5px; color: var(--ch-text-secondary); font: var(--ch-type-14); }
 .ch-mt__clash .ch-mt__open { margin-left: 0; padding-inline: 0; }
 .ch-mt__open > span svg { flex: none; }
 .ch-mt__clash .ch-mt__open > span { color: var(--ch-warning-600); font-weight: 500; }
 .ch-mt__clash > svg { color: var(--ch-text-secondary); }
-.ch-mt__more { position: relative; display: flex; align-items: center; width: calc(100% + 16px); min-height: 48px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: var(--ch-radius-md); background: none; color: var(--ch-green-700); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); text-align: left; }
+.ch-mt__more { position: relative; display: flex; align-items: center; width: calc(100% + 16px); min-height: 48px; margin: 0 calc(-1 * var(--ch-space-2)); padding: 0 var(--ch-space-2); border: 0; border-radius: var(--ch-radius-md); background: none; color: var(--ch-green-700); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); text-align: left; }
 /* Its hairline sits on its top edge, not in the line of words. */
 .ch-mt__more::before { position: absolute; top: 0; right: 8px; left: 8px; }
 /* Accept on the row: the key and "Accepted" share one place, so the row keeps its width as one fades into the other. */
@@ -5955,8 +5949,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     color: var(--ch-on-green-ink);
   }
 }
-
-/* Event panel and small sheets */
 
 /* Editor, List and Practice hours */
 
@@ -6034,8 +6026,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal-warn { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
 
-/* Editor, List and Practice hours */
-
+/* iPhone at the largest text: the page's own width, not the screen's */
 @container phone-page (max-width: 265px) {
   .ch-root .ch-calm .ch-wks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 44px), 1fr)); }
   /* The sliding plate assumes one row of seven days. Anchor the fill to the selected button instead. */

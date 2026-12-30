@@ -212,13 +212,15 @@ describe('type roles (B1)', () => {
 const RAW_FONT: Record<string, number> = {
   'styles/auth.css': 32,
   'styles/base.css': 1,
-  'styles/calendar.css': 8,
+  // 39 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player's card and the hours sheets.
+  'styles/calendar.css': 39,
   'styles/classes.css': 5,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
   'styles/home.css': 10,
+  'styles/hours.css': 4,
   'styles/hub.css': 7,
   'styles/messages.css': 1,
   'styles/onboard.css': 12,
@@ -260,7 +262,7 @@ const RAW_LEAD: Record<string, number> = {
 const RAW_LONGHAND: Record<string, number> = {
   'styles/auth.css': 20,
   'styles/base.css': 1,
-  'styles/calendar.css': 19,
+  'styles/calendar.css': 21, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead
   'styles/classes.css': 7,
   'styles/coachhelm-ask.css': 7,
   'styles/coachhelm-brief.css': 2,
@@ -294,10 +296,12 @@ const RAW_LONGHAND: Record<string, number> = {
 const OFF_TRACK: Record<string, number> = {
   'styles/auth.css': 7,
   'styles/base.css': 2,
+  'styles/calendar.css': 1, // Calendar approved design A (30 Dec 2026): the phone's day heading
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
   'styles/home.css': 9,
+  'styles/hours.css': 1, // Calendar approved design A (30 Dec 2026): the weekly limit
   'styles/hub.css': 7,
   'styles/messages-details.css': 1,
   'styles/onboard.css': 3,

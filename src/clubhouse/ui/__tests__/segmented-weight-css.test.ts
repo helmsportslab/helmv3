@@ -18,8 +18,9 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
 /** A selected state painted outside the segmented control: a rule for an on, active, selected or current item that sets a
  * fill or a shadow. Counted where it stands today (15 Nov 2026); move a control onto Segmented and lower its file. */
 const SELECTED_PAINTS: Record<string, number> = {
-  // Four: the week strip's one-row plate, its wrapped-row fallback at very narrow widths (the chosen day paints itself).
-  'styles/calendar.css': 4,
+  // Seven, for days and the player filter, never a mode: the week strip's brass day, its mark, today's ring and the two
+  // washes of the days around it, the month's chosen day, and the open filter on the band. Calendar approved design A (30 Dec 2026).
+  'styles/calendar.css': 7,
   'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,

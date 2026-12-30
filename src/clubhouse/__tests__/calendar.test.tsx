@@ -886,10 +886,12 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     a.respondToEvent.mockImplementation(fail);
     wrap(PREVIEW_CALENDAR_PLAYER, { initialEvent: 'e13' });
-    await user.click(await screen.findByRole('button', { name: 'Accept' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'Details' }));
+    await user.click(await panel.findByRole('button', { name: 'Accept' }));
     await expectCode('CH-6010', /Couldn’t accept Round review/);
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
-    expect(screen.queryByText('Accepted')).toBeNull();
+    expect(panel.getByRole('button', { name: 'Accept' })).toBeTruthy();
+    // His next event, on the card above, is one he has accepted: only this one must not say so.
+    expect(within(document.querySelector<HTMLElement>('.ch-in__reply')!).queryByText('Accepted')).toBeNull();
   });
 
   it('CH-6010 an accept lost on the network (the send throws) goes back too, never left showing as sent', async () => {
@@ -898,10 +900,12 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     a.respondToEvent.mockRejectedValueOnce(new Error('Failed to fetch'));
     wrap(PREVIEW_CALENDAR_PLAYER, { initialEvent: 'e13' });
-    await user.click(await screen.findByRole('button', { name: 'Accept' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'Details' }));
+    await user.click(await panel.findByRole('button', { name: 'Accept' }));
     await expectCode('CH-6010', /Couldn’t accept Round review/);
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
-    expect(screen.queryByText('Accepted')).toBeNull();
+    expect(panel.getByRole('button', { name: 'Accept' })).toBeTruthy();
+    // His next event, on the card above, is one he has accepted: only this one must not say so.
+    expect(within(document.querySelector<HTMLElement>('.ch-in__reply')!).queryByText('Accepted')).toBeNull();
   });
 
   it('CH-6011 CH-6209 CH-6405 attendance: loading, failing to load, failing to save', async () => {
@@ -1101,8 +1105,8 @@ describe('Calendar · empty and loading', () => {
     wrap(cal({ events: [] }), { frozen: true });
     expect(code('CH-6302')!.textContent).toBe('Nothing scheduled');
     expect(code('CH-6306')!.textContent).toMatch(/No overlaps, and nothing waiting to be accepted/);
-    const panel = document.querySelector('.ch-in') as HTMLElement;
-    await user.click(within(panel).getByRole('button', { name: 'New event' }));
+    // One New event on the page, in the green masthead (Calendar approved design A, 30 Dec 2026): the panel had a second.
+    await user.click(screen.getByRole('button', { name: /New event/ }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
@@ -1200,7 +1204,8 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
   it('61901 Day: the week strip and the chosen day’s agenda, classes in their place', async () => {
     const user = userEvent.setup();
     wrap(cal());
-    expect(screen.getByRole('heading', { level: 2, name: 'October' })).toBeTruthy();
+    // The masthead names the day (Calendar approved design A, 30 Dec 2026); it named the month.
+    expect(screen.getByRole('heading', { level: 2, name: 'Wed, Oct 14' })).toBeTruthy();
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     // F-0011: each day's name opens with its face, the weekday's letter and the date.
@@ -1966,7 +1971,7 @@ describe('Calendar · the loader', () => {
     // The screen still finds the reply this player owes, from that trimmed data.
     const p3 = await load(asPlayer('p3'));
     wrap(p3);
-    expect(document.querySelector('.ch-in__need')!.textContent).toMatch(/Event e1/);
+    expect(document.querySelector('.ch-mt')!.textContent).toMatch(/Event e1/);
   });
 
   it('RSVP off by default: a row with requires_rsvp false or null loads as not asking for replies, and a class never does (owner, 2026-10-08)', async () => {
@@ -2149,7 +2154,7 @@ describe('Calendar · what each role is given', () => {
     // Not the coach's Parent call, which invites no one (D2-8; Decision B: a player sees only meetings they're on).
     expect(document.querySelector('.ch-cal-sub')!.textContent).toBe('13 team events this week · Eastern time');
     // Jonah's 1:1 overlaps the short-game block, so his panel names his attention, not only his replies (wave 7).
-    expect(screen.getByText('Needs your attention')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Needs your attention' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New event/ })).toBeNull();
   });
 
@@ -2188,7 +2193,9 @@ describe('Calendar · what each role is given', () => {
       // A player's reads as their list does.
       const player = wrap(PREVIEW_CALENDAR_PLAYER);
       const theirs = document.querySelector<HTMLElement>('[data-ch-attention]')!;
-      expect(screen.getByRole('button', { name: `Needs your attention · ${theirs.querySelectorAll('.ch-in__need').length}` })).toBeTruthy();
+      const all = theirs.querySelectorAll('.ch-mt__li').length + Number(/Show (\d+) more/.exec(theirs.textContent ?? '')?.[1] ?? 0);
+      expect(all).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: `Needs your attention · ${all}` })).toBeTruthy();
       player.unmount();
       // Nothing waiting: no button.
       wrap(cal({ events: [] }));
@@ -2275,14 +2282,14 @@ describe('Calendar · what each role is given', () => {
   });
 
   // Owner, 2026-11-11: with the week's button the toolbar wrapped its legend onto a second row.
-  it('the week’s legend is in the week’s pinned head and names Travel and Busy; Day, Month and List keep theirs in the toolbar', () => {
+  // Under the grid since the approved Calendar (design A, 30 Dec 2026): it was in the week's pinned head and the toolbar.
+  it('the legend is under the Day, Week and Month grids and names what they draw, Travel and Busy on the week; List has none', () => {
     const legend = () => document.querySelector<HTMLElement>('.ch-cal-legend')!;
     const items = () => [...legend().querySelectorAll('span')].map((x) => x.textContent);
     const dots = () => [...legend().querySelectorAll('i')].map((x) => x.className);
     const coach = wrap(cal());
     expect(document.querySelectorAll('.ch-cal-legend')).toHaveLength(1);
-    expect(legend().parentElement!.className).toBe('ch-wk__top');
-    expect(legend().nextElementSibling!.className).toBe('ch-wk__head');
+    expect(legend().parentElement!.className).toBe('ch-cal-foot');
     expect(legend().getAttribute('aria-hidden')).toBe('true');
     expect(items()).toEqual(['Practice', 'Competition', 'Meeting', 'Classes', 'Travel', 'Busy']);
     expect(dots()).toEqual(['ch-dot-practice', 'ch-dot-qualifier', 'ch-dot-meeting', 'ch-dot-class', 'ch-dot-travel', 'ch-dot-busy']);
@@ -2295,16 +2302,16 @@ describe('Calendar · what each role is given', () => {
     for (const [view, names] of [
       ['day', ['Practice', 'Competition', 'Meeting', 'Classes']],
       ['month', ['Practice', 'Competition', 'Meeting']],
-      ['agenda', ['Practice', 'Competition', 'Meeting', 'Classes']],
     ] as const) {
       const page = wrap(cal({ view }));
       expect(document.querySelectorAll('.ch-cal-legend')).toHaveLength(1);
-      expect(legend().parentElement!.className).toBe('ch-cal-bar');
+      expect(legend().parentElement!.className).toBe('ch-cal-foot');
       expect(items()).toEqual(names);
       page.unmount();
     }
-    const css = readFileSync(join(__dirname, '..', 'styles', 'calendar.css'), 'utf8');
-    expect(css).toMatch(/\n\.ch-wk__top > \.ch-cal-legend \{\s*flex-wrap: wrap;\s*justify-content: flex-end;\s*margin: 0 0 var\(--ch-space-2\);\s*\}/);
+    // List writes each event's type on its row.
+    wrap(cal({ view: 'agenda' }));
+    expect(document.querySelector('.ch-cal-legend')).toBeNull();
   });
 
   it('60801 a player has no planning tools: no New event or N key, no editor from ?new=1, no busy time, people filter, overlap panel, responses, attendance, edit or cancel; a coach has them', async () => {
@@ -2874,9 +2881,9 @@ describe('Calendar · a player’s own week (wave 7)', () => {
     const user = userEvent.setup();
     wrap(PREVIEW_CALENDAR_PLAYER);
     // The day's panel lists it under their attention, and opens the event, not an Overlap panel.
-    const sec = screen.getByText('Needs your attention').closest('.ch-in__sec') as HTMLElement;
-    // One line in the panel: what it overlaps and the day. The hours are in the event it opens (below).
-    const row = within(sec).getByRole('button', { name: /^1:1 with Jonah\s*Overlaps Short-game block · Wed$/ });
+    const sec = screen.getByRole('region', { name: 'Needs your attention' });
+    // What it overlaps, and when the two begin to. The hours are in the event it opens (below).
+    const row = within(sec).getByRole('button', { name: /^1:1 with Jonah\s*Overlaps Short-game block, Wed 4:45 PM$/ });
     await user.click(row);
     await screen.findByRole('heading', { name: '1:1 with Jonah' });
     const warn = document.querySelector('.ch-cal-warn') as HTMLElement | null;

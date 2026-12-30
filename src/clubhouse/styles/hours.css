@@ -59,7 +59,7 @@
   margin: 0;
 }
 .ch-hrs-k {
-  font: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-14-medium);
   color: var(--ch-text-tertiary);
 }
 .ch-hrs-lim {
@@ -75,7 +75,7 @@
   letter-spacing: -0.012em;
 }
 .ch-hrs-lim .ch-hrs-lim__src {
-  font: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-14-medium);
   letter-spacing: normal;
   color: var(--ch-text-secondary);
 }

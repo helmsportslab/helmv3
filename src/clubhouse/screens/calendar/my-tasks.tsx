@@ -12,6 +12,8 @@ import { InlineNotice } from '../../ui/Notices';
 import { normalise, useAction } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
+import { useChMotionMode } from '../../lib/reduced-motion';
+import { RowFlow } from './flight';
 import { ACCEPT_LOCKED, playerOverlapWith } from './inspector';
 import type { ChNow } from './views';
 import { addDays, dayNum, dowOf, fmtHour, isPastEvent, monthName, playerReplyNeeded, rangeLabel, runDay, type ChCalEvent, type ChCalOverlap } from './model';
@@ -78,7 +80,7 @@ export function NextLine({ events, now, onOpen, sure = true }: { events: ChCalEv
       ? whenFor(e, now)
       : `${whenFor(e, now)}${e.allDay ? '' : `, ${fmtHour(e.start!, true, clock)}`}`;
   return (
-    <button type="button" className="ch-calm-attn ch-calm-next ch-num" onClick={() => onOpen(e.id, e.date)}>
+    <button data-ctl="CTL-P006-198" type="button" className="ch-calm-attn ch-calm-next ch-num" onClick={() => onOpen(e.id, e.date)}>
       <span className="ch-calm-attn__ic"><Icon icon={Clock} size={15} /></span>
       <span className="ch-calm-next__t">
         <b>{e.title}</b>{' '}
@@ -111,12 +113,11 @@ export function useAccept(e: ChCalEvent, on: { sent: () => void; back: () => voi
   );
 }
 
-/** "Accepted" stays this long, then the row folds away (--ch-dur-base), then the page reads again. */
+/** "Accepted" stays this long, then the row leaves (RowFlow) and the page reads again. */
 const HOLD = 900;
-const FOLD = 260;
 
-/** 'sent': no answer yet; 'said': the server took it; 'fold': its row is closing; 'gone': until the page's next read. */
-type Step = 'sent' | 'said' | 'fold' | 'gone';
+/** 'sent': no answer yet; 'said': the server took it; 'gone': its row has left, until the page's next read. */
+type Step = 'sent' | 'said' | 'gone';
 
 /** The keyboard and VoiceOver were on this row's key: the next row's takes them, or the page's date. */
 function passFocus(li: HTMLElement | null) {
@@ -128,14 +129,15 @@ function passFocus(li: HTMLElement | null) {
 function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: Step; onOpen: Open; onStep: (e: ChCalEvent, step: Step | null) => void; onLanded: () => void }) {
   const clock = useChClock();
   const li = useRef<HTMLLIElement>(null);
-  // An accept the server took, whose fold hasn't finished: leaving the page first still reads it again.
-  const landing = useRef<{ timers: number[]; finish: () => void } | null>(null);
+  // An accept the server took, whose row is still here: leaving the page first still reads it again.
+  const landing = useRef<{ timer: number; finish: () => void } | null>(null);
   useEffect(
     () => () => {
       const l = landing.current;
       landing.current = null;
-      l?.timers.forEach((t) => window.clearTimeout(t));
-      l?.finish();
+      if (!l) return;
+      window.clearTimeout(l.timer);
+      l.finish();
     },
     [],
   );
@@ -145,7 +147,7 @@ function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: 
     landed: () => {
       onStep(e, 'said');
       const end = () => ((landing.current = null), passFocus(li.current), onLanded());
-      landing.current = { finish: onLanded, timers: [window.setTimeout(() => onStep(e, 'fold'), HOLD), window.setTimeout(end, HOLD + FOLD)] };
+      landing.current = { finish: onLanded, timer: window.setTimeout(end, HOLD) };
     },
   });
   const said = !!step;
@@ -155,7 +157,7 @@ function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: 
     if (!r.success && r.error === 'cancelled') onStep(e, null);
   };
   return (
-    <li ref={li} className="ch-mt__li" data-off={step === 'fold' ? '' : undefined}>
+    <li ref={li} className="ch-mt__li">
       <div>
         <div className="ch-mt__row">
           <button type="button" className="ch-mt__open" data-ctl="CTL-P006-175" onClick={() => onOpen(e.id, e.date)}>
@@ -166,7 +168,7 @@ function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: 
           </button>
           <span className="ch-mt__do" data-said={said ? '' : undefined}>
             {/* Never `disabled`: that would drop the keyboard's place, and paint the dead key over "Accepted". */}
-            <Button variant="primary" size="sm" aria={{ label: `${said ? 'Accepted' : 'Accept'} ${e.title}` }} onClick={() => !said && void run()}>
+            <Button data-ctl="CTL-P006-199" variant="primary" size="sm" aria={{ label: `${said ? 'Accepted' : 'Accept'} ${e.title}` }} onClick={() => !said && void run()}>
               Accept
             </Button>
             <span className="ch-mt__ok" aria-hidden={!said} role="status">
@@ -197,6 +199,7 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   quiet?: string;
 }) {
   const clock = useChClock();
+  const motion = useChMotionMode();
   const [all, setAll] = useState(false);
   // Accepted here, until the page's next read confirms it.
   const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: Step }>>({});
@@ -217,10 +220,8 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   const clash = (overlaps ?? []).map((o) => ({ o, e: clashDay(o, events, now) })).filter((x): x is { o: ChCalOverlap; e: ChCalEvent } => !!x.e && x.e.date < addDays(now.date, 7));
   const room = Math.max(1, 3 - clash.length);
   const rows = [...owed.filter((e) => done[e.id]?.at !== 'gone'), ...Object.values(done).filter((v) => v.at !== 'gone' && !seen.has(v.e.id)).map((v) => v.e)].sort(byWhen);
-  // A row that is folding gives its place up at once, so the next one opens as it closes and the card keeps its height.
-  const still = rows.filter((e) => done[e.id]?.at !== 'fold');
-  const more = all ? 0 : Math.max(0, still.length - room);
-  const shown = more ? rows.filter((e) => done[e.id]?.at === 'fold' || still.indexOf(e) < room) : rows;
+  const more = all ? 0 : Math.max(0, rows.length - room);
+  const shown = more ? rows.slice(0, room) : rows;
   const left = owed.filter((e) => !done[e.id]).length;
   // Said only once every accept has landed, and only of the days this card covers.
   const allIn = Object.values(done).some((v) => v.at === 'sent') ? '' : asked.some((e) => e.date >= until && !done[e.id]) ? 'All accepted this week' : 'All accepted';
@@ -241,11 +242,11 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
         <h3>{heading}</h3>
         <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : allIn}</span>
       </div>
-      <ul data-live={Object.keys(done).length ? '' : undefined}>
+      <ul>
         {clash.map(({ o, e }) => (
           <li key={o.id} className="ch-mt__li">
             <div>
-              <button type="button" className="ch-mt__row ch-mt__clash" onClick={() => onOpen(e.id, e.date)}>
+              <button data-ctl="CTL-P006-200" type="button" className="ch-mt__row ch-mt__clash" onClick={() => onOpen(e.id, e.date)}>
                 <span className="ch-mt__open">
                   <b>{e.title}</b>
                   <span className="ch-num"><Icon icon={TriangleAlert} size={14} />{playerOverlapWith(events, o)}, {dowOf(e.date)} {fmtHour(o.from, true, clock)}</span>
@@ -268,9 +269,10 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
             }}
           />
         ))}
+        <RowFlow of=".ch-mt__li" as="li" reduced={motion !== 'full'} />
       </ul>
       {more > 0 && (
-        <button type="button" className="ch-mt__more" onClick={() => (haptic('select'), setAll(true))}>
+        <button data-ctl="CTL-P006-201" type="button" className="ch-mt__more" onClick={() => (haptic('select'), setAll(true))}>
           Show {more} more to accept
         </button>
       )}
@@ -304,13 +306,13 @@ function NextCard({ e, live, now, viewerId, onOpen, onRefresh }: { e: ChCalEvent
         <span>{live ? (e.allDay ? 'Today' : 'Now') : 'Next'}</span>
         <span className="ch-num">{live ? onUntil(e, clock) : whenFor(e, now)}</span>
       </div>
-      <button type="button" className="ch-mynext__open" onClick={() => onOpen(e.id, e.date)}>
+      <button data-ctl="CTL-P006-202" type="button" className="ch-mynext__open" onClick={() => onOpen(e.id, e.date)}>
         <h2 className="ch-in__title">{e.title}</h2>
         <span className="ch-num"><Icon icon={Clock} size={16} />{rangeLabel(e, clock)}</span>
         {e.location && <span><Icon icon={MapPin} size={16} />{e.location}</span>}
       </button>
       {owed ? (
-        <Button variant="secondary" leftIcon={Check} busy={accept.pending} onClick={() => void accept.run()}>
+        <Button data-ctl="CTL-P006-203" variant="secondary" leftIcon={Check} busy={accept.pending} onClick={() => void accept.run()}>
           Accept
         </Button>
       ) : yes ? (

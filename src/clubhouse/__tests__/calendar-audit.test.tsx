@@ -264,8 +264,9 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
 
   it('a player invited to it gets no reply control', async () => {
     wrap(cal([off()], { role: 'player', viewerPlayerId: 'sofia' }), 'np');
-    await screen.findByRole('heading', { name: 'Range work' });
-    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    await within(screen.getByRole('complementary', { name: 'Details' })).findByRole('heading', { name: 'Range work' });
+    // Nowhere on the page: not in the event, and not on the card for a player's next event.
+    expect(screen.queryByRole('button', { name: /^Accept/ })).toBeNull();
     expect(screen.queryByText('Your reply')).toBeNull();
     expect(screen.queryByText('Coach is waiting on you')).toBeNull();
   });
@@ -275,7 +276,7 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
     await screen.findByText('Responses');
     view.unmount();
     wrap(cal([off({ rsvpRequired: true })], { role: 'player', viewerPlayerId: 'sofia' }), 'np');
-    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy();
+    expect(await within(screen.getByRole('complementary', { name: 'Details' })).findByRole('button', { name: 'Accept' })).toBeTruthy();
   });
 
   it('cancelling it says no one is notified, and the toast claims no notification', async () => {

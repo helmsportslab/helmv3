@@ -123,8 +123,6 @@ export interface InspCtx {
   onDelete?: (e: ChCalEvent) => void;
   /** Duplicate: New event seeded from this one (coach). Absent where the editor isn't offered. */
   onDuplicate?: (e: ChCalEvent) => void;
-  /** New event (coach): the Today plate's action when nothing is scheduled at all (#2855). */
-  onNew?: () => void;
   /** Compare schedules (a class, coach): New event on that day with the class's player invited, so Find a time shows them side by side. */
   onFind?: (date: string, invite: string[]) => void;
   /** P-5: the tournament tables answered for this page. */

@@ -33,13 +33,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/calendar.css": {
-    "hex": 11,
+    "hex": 7,
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 74,
+    "raw-shadow": 70,
     "raw-type": 9,
-    "raw-space": 231,
+    "raw-space": 238,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -325,7 +325,7 @@
     "raw-radius": 0,
     "raw-shadow": 0,
     "raw-type": 0,
-    "raw-space": 6,
+    "raw-space": 11,
     "raw-motion": 0,
     "keyframes": 0
   },
