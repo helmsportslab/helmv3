@@ -24,7 +24,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getAttendanceReport, markAttendance, type AttendanceMark } from '@/app/golf/actions/attendance';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
 import { updateGolfTravelItinerary } from '@/app/golf/actions/travel';
@@ -180,9 +180,6 @@ function Place({ type, name, address = name }: { type: ChCalType; name: string; 
   );
 }
 
-/** The panel plate's tone for an event type: the colour its block has on the grid, deepened for ivory ink. */
-const plateTone = (t: ChCalType) => (t === 'practice' ? 'green' : isMajor(t) ? 'forest' : t === 'travel' || t === 'class' ? 'slate' : t === 'busy' ? 'champagne' : 'ink');
-
 /** `closes`: it leaves the panel, which a sheet's own Close does, so the phone doesn't draw it (CAL-C66). */
 function Back({ label, onClick, closes = false, 'data-ctl': ctl }: { label: string; onClick: () => void; closes?: boolean; 'data-ctl'?: string }) {
   return (
@@ -206,6 +203,20 @@ function Warn({ title, children, action }: { title: string; children: ReactNode;
 }
 
 export const find = (events: ChCalEvent[], id: string, date?: string) => events.find((e) => e.id === id && (!date || e.date === date)) ?? events.find((e) => e.id === id);
+
+/**
+ * The two entries an overlap happens on. A run of days has one entry a day, all with one id, so its first day is often not
+ * the clash. With `now`, only a clash still to come or on now.
+ */
+export function clashOn(events: ChCalEvent[], o: ChCalOverlap, now?: { date: string; hour: number }): { e: ChCalEvent; w: ChCalEvent } | undefined {
+  const others = events.filter((x) => x.id === o.withId);
+  for (const e of events) {
+    if (e.id !== o.eventId || (now && isPastEvent(e, now))) continue;
+    const w = others.find((x) => x.date === e.date && (x.start ?? 0) < (e.end ?? 24) && (x.end ?? 24) > (e.start ?? 0));
+    if (w) return { e, w };
+  }
+  return undefined;
+}
 
 /** A player's own clash, in their words: "Overlaps your ECON 101 class" (or another event they're on). */
 export function playerOverlapWith(events: ChCalEvent[], o: ChCalOverlap, on = o.eventId): string {
@@ -262,7 +273,8 @@ export function attentionOf(ctx: Pick<InspCtx, 'now' | 'events' | 'overlaps' | '
     .filter((r) => (role === 'coach' ? r.pending.length > 0 : ctx.viewerPlayerId != null && r.pending.includes(ctx.viewerPlayerId) && !replyLock(r.e, now)))
     .sort((a, b) => (a.e.date + String(a.e.start ?? 0).padStart(5, '0')).localeCompare(b.e.date + String(b.e.start ?? 0).padStart(5, '0')));
   const weekOverlaps = overlaps.filter((o) => {
-    const e = find(events, o.eventId);
+    // Where what it overlaps isn't loaded, the event itself is all there is to go by.
+    const e = clashOn(events, o, now)?.e ?? (find(events, o.withId) ? undefined : find(events, o.eventId));
     return e && e.date >= now.date && e.date < weekEnd && !isPastEvent(e, now);
   });
   return { pendingRows, weekOverlaps, count: weekOverlaps.length + pendingRows.length, heading: attentionHeading(role, weekOverlaps.length) };
@@ -415,7 +427,19 @@ export const ACCEPT_LOCKED: Record<string, string> = {
 
 function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: string; now: ChNow; onDone: () => void }) {
   const current = e.rsvp[playerId] ?? 'pending';
-  const [accepted, setAccepted] = useState(current === 'accepted');
+  // `sent`: accepted here and not yet read back. The server's own answer always shows, also when it changes while the
+  // panel is open (accepted on another device, or asked again).
+  const [sent, setSent] = useState(false);
+  useEffect(() => setSent(false), [current]);
+  const accepted = sent || current === 'accepted';
+  // Accept is replaced by the word it became, so focus that was on it goes with it, and back if the server refuses.
+  const section = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    // Only a focus the swap dropped: once the player has moved on, it stays where they put it.
+    if (!held.current || document.activeElement !== document.body) return;
+    section.current?.querySelector<HTMLElement>('.ch-in__said, .ch-in__sechead b, button')?.focus();
+  }, [accepted]);
   // Owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge." One action, Accept, which
   // writes the server's own 'accepted'; once accepted it reads Accepted. No Going, Maybe or Can't make it, and no deadline
   // line. The tap shows Accepted at once and goes back if the server refuses; the page re-reads when it lands. All of it
@@ -423,19 +447,20 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
   const accept = useAction(
     'calendar.rsvp',
     async () => {
-      setAccepted(true);
+      held.current = !!section.current?.contains(document.activeElement);
+      setSent(true);
       let r: Awaited<ReturnType<typeof respondToEvent>>;
       try {
         r = await respondToEvent(e.id, 'accepted');
       } catch (err) {
         // An accept that never reached the server (a dropped connection) goes back too, never left showing as sent.
-        setAccepted(false);
+        setSent(false);
         throw err;
       }
       // Lock reasons (deadline, started, cancelled) come back as codes; say which one, in the accept's own words.
       const res = r.success ? r : { success: false, error: ACCEPT_LOCKED[readRsvpLockCode(r) ?? ''] ?? r.error };
       if (normalise(res).success) onDone();
-      else setAccepted(false);
+      else setSent(false);
       return res;
     },
     () => ({ done: `Accepted · ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010' }),
@@ -447,10 +472,17 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
   // Owed, the button is the whole section (a heading saying "Accept" over it would say it twice); once answered or closed
   // it is one plain word.
   return (
-    <div className="ch-in__sec ch-in__reply">
+    <div ref={section} className="ch-in__sec ch-in__reply">
       {accepted || lock ? (
         <div className="ch-in__sechead">
-          <b>{accepted ? 'Accepted' : 'Not accepted'}</b>
+          {accepted ? (
+            <b className="ch-in__said" tabIndex={-1}>
+              <Icon icon={Check} size={18} />
+              Accepted
+            </b>
+          ) : (
+            <b tabIndex={-1}>Not accepted</b>
+          )}
         </div>
       ) : (
         <>
@@ -523,8 +555,8 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-122" closes label="Today" onClick={() => ctx.go(null)} />
-      <div className="ch-in__plate" data-tone={plateTone(e.type)}>
-<div className="ch-in__kick">
+      <div className="ch-in__plate">
+      <div className="ch-in__kick">
         <Badge tone={isMajor(e.type) ? 'info' : 'accent'}>{round ? `${TYPE_LABEL[e.type]} · ${rl.caption}` : TYPE_LABEL[e.type]}</Badge>
         {e.cancelled && <Badge tone="warning">Cancelled</Badge>}
         <Menu
@@ -719,8 +751,8 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-134" closes label="Today" onClick={() => ctx.go(null)} />
-      {/* Owner, 2026-10-08: a class is a slate plate (who, the course code, the course), not ink on parchment. */}
-      <div className="ch-in__plate ch-in__class" data-tone="slate">
+      {/* Owner, 2026-10-08: a class is a plate (who, the course code, the course), not ink on parchment; green as every plate since 2026-12-30. */}
+      <div className="ch-in__plate ch-in__class">
         <div className="ch-in__kick">
           <span className="ch-in__chip">Class</span>
           <span>{mine ? 'Your class list' : owner ? `${first(owner.name)}’s class list` : 'Owner unknown'}</span>
@@ -781,7 +813,7 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-136" closes label="Today" onClick={() => ctx.go(null)} />
-      <div className="ch-in__plate" data-tone={plateTone(e.type)}>
+      <div className="ch-in__plate">
         <div className="ch-in__kick">
           <Badge tone="accent">{TYPE_LABEL[e.type]}</Badge>
         </div>
@@ -1110,7 +1142,7 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
   for (const o of ctx.overlaps) {
     if (event && o.eventId !== event && o.withId !== event) continue;
     // One event's own list is all under that event, whichever of the pair is the one to move.
-    const e = find(ctx.events, event ?? o.eventId);
+    const e = event ? find(ctx.events, event) : (clashOn(ctx.events, o, ctx.now)?.e ?? find(ctx.events, o.eventId));
     if (!e) continue;
     const g = groups.get(e.id) ?? { e, rows: [] };
     g.rows.push(o);
@@ -1164,10 +1196,13 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
   const toast = useToast();
   const clock = useChClock();
   const o = ctx.overlaps.find((x) => x.id === id);
-  const e = o ? find(ctx.events, o.eventId) : undefined;
-  const w = o ? find(ctx.events, o.withId) : undefined;
+  const on = useMemo(() => (o ? (clashOn(ctx.events, o, ctx.now) ?? clashOn(ctx.events, o)) : undefined), [ctx.events, ctx.now, o]);
+  const e = on?.e ?? (o ? find(ctx.events, o.eventId) : undefined);
+  const w = on?.w ?? (o ? find(ctx.events, o.withId) : undefined);
+  // A new time here is one day's: on a run over several days it would cut the run short, so none is offered.
+  const run = !!e?.span;
   const len = e && e.start != null && e.end != null ? e.end - e.start : 1;
-  const sugg = useMemo(() => (e ? openTimes(ctx.events, e.people, e.date, len, e.id, e.start ?? 15) : []), [ctx.events, e, len]);
+  const sugg = useMemo(() => (e && !run ? openTimes(ctx.events, e.people, e.date, len, e.id, e.start ?? 15) : []), [ctx.events, e, len, run]);
   // Open times look at timed events only: someone away for the day is away at every one of them (CAL-C07).
   const away = e ? freeCheck({ events: ctx.events, terms: null, invited: e.people, date: e.date, win: [0, 24], ignoreId: e.id }).away.length : 0;
   const [pick, setPick] = useState(0);
@@ -1227,7 +1262,7 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
           <b>Open times</b>
-          <span>{away ? `${away} away all day` : 'No clash found'}</span>
+          {!run && <span>{away ? `${away} away all day` : 'No clash found'}</span>}
         </div>
         {sugg.length ? (
           <PillGroup<string>
@@ -1236,6 +1271,8 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
             onChange={(v) => setPick(Number(v))}
             options={sugg.map((s, i) => ({ value: String(i), label: rangeLabel({ allDay: false, start: s[0], end: s[1] }, clock) }))}
           />
+        ) : run ? (
+          <p className="ch-in__quiet">This event runs over several days. Set its new time in the editor.</p>
         ) : (
           <p className="ch-in__quiet">No open window of the same length between {fmtHour(day[0], true, clock)} and {fmtHour(day[1], true, clock)}. Try another day in the editor.</p>
         )}
