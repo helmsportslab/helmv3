@@ -231,8 +231,8 @@ export async function notifySquadReopened(supabase: Sb, args: { qualifierId: str
  * Q1: the player whose qualifier score a coach corrected is told, with the round. False when they were not reached; throws
  * when they can't be read or have no account.
  *
- * Told once: the bell row is written first, under `once.key`, and the push follows only if that row wasn't there already.
- * A `repeat` (the correction was stored by an earlier send) gets the bell alone, because its push may have gone out then.
+ * Told once: the bell row is written first, under `once.key`, and whichever send writes it also pushes; one that finds it
+ * there does nothing. A `repeat` (stored by an earlier send) that can't write the bell doesn't push: that send may have.
  */
 export async function notifyScoreCorrected(
   supabase: Sb,
@@ -268,7 +268,7 @@ export async function notifyScoreCorrected(
   );
   const row = bell?.status === 'fulfilled' ? bell.value : 'failed';
   if (row === 'already') return true;
-  if (args.once.repeat) return row === 'written';
+  if (args.once.repeat && row === 'failed') return false;
   const [push] = await allSettledReported(
     [sendPushNotification('qualifier_updated', userId, { qualifierName: args.qualifierName, qualifierId: args.qualifierId, title, body })],
     { action, featureArea: 'qualifiers', label: kind },

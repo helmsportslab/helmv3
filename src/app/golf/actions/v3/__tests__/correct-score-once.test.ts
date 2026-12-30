@@ -79,6 +79,7 @@ describe('the same correction sent again', () => {
     expect(await correctQualifierScore(ENTRY)).toEqual({ ok: true, notified: true });
     expect(stored()).toEqual([75]);
     expect(bells()).toBe(1);
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it('asks the coach to tell the player when that can’t be written, and never pushes twice', async () => {
@@ -105,6 +106,8 @@ describe('the same correction sent again', () => {
     await new Promise((r) => setTimeout(r, 0));
     go();
     expect(await both).toEqual([{ ok: true, notified: true }, { ok: true, notified: true }]);
+    // The known limit: neither send could see the other's row, so both are stored. They are the same, and so is the board.
+    expect(stored()).toEqual([75, 75]);
     expect(bells()).toBe(1);
     expect(push).toHaveBeenCalledTimes(1);
   });

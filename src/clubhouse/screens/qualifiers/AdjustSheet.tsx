@@ -181,7 +181,7 @@ export function AdjustSheet({
   const save = useAction(
     'qualifiers.adjustPlayer',
     async (pressed: Press) => {
-      if (!who) return { success: false };
+      if (!who) return { success: false, error: 'Choose a player' };
       const superseded = pressed.press < lastSent.current;
       if (superseded || !unchanged(pressed)) {
         const on = now.current;
