@@ -172,9 +172,14 @@ export function matchesQuery(p: ChProspect, query: string): boolean {
     .join('\n')
     .toLowerCase();
   const digits = phoneDigits(p.phone);
-  // A whole number typed with spaces or brackets is one number, not several words.
+  // A whole number typed with spaces or brackets is one number: the phone's, with or without the leading 1, or one written
+  // in the notes. A date is digits too, so what no number answers is still looked for as words.
   const typed = phoneDigits(query);
-  if (/^[\d\s()+.-]+$/.test(query.trim()) && typed.length >= 7) return digits.includes(typed);
+  if (/^[\d\s()+.-]+$/.test(query.trim()) && typed.length >= 7) {
+    const asked = typed.length > 7 && typed.startsWith('1') ? [typed, typed.slice(1)] : [typed];
+    const written = [digits, ...(text.match(/\+?\(?\d[\d ().+-]*\d/g) ?? []).map(phoneDigits)];
+    if (written.some((n) => asked.some((a) => n.includes(a)))) return true;
+  }
   return words.every((w) => text.includes(w) || (/^[\d()+.-]+$/.test(w) && phoneDigits(w).length >= 3 && digits.includes(phoneDigits(w))));
 }
 
