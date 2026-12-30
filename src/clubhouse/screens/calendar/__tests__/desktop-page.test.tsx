@@ -127,3 +127,38 @@ describe('the printed week', () => {
     expect(print).toMatch(/\.ch-cal-title h1,[\s\S]*?color: var\(--ch-text-primary\);/);
   });
 });
+
+/** An address with `?event=` opened the event in the panel and the page at now, so its block could be off the screen. */
+describe('a link to one event', () => {
+  const open = async (initialEvent?: string) => {
+    const to = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: to });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    const e = PREVIEW_CALENDAR.events.find((x) => x.date === '2026-10-14' && x.start != null)!;
+    const early = { ...e, id: 'early', date: '2026-10-12', start: 8, end: 9 };
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <div id="ch-canvas">
+              <Calendar data={{ ...PREVIEW_CALENDAR, events: [...PREVIEW_CALENDAR.events, early] }} initialEvent={initialEvent} />
+            </div>
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    return (to.mock.calls[0]?.[0] as ScrollToOptions | undefined)?.top;
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
+  });
+
+  it('opens the page at that event’s hour, and at now without one', async () => {
+    const from = 6;
+    expect(await open('early')).toBe((8 - from) * CAL_HH);
+    cleanup();
+    expect(await open()).toBeGreaterThan((14 - from) * CAL_HH);
+  });
+});

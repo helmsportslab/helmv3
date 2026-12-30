@@ -65,8 +65,9 @@ import { useChangedWash } from '../tournaments/use-changed-wash';
 
 /**
  * P006-B1: T or Today puts now (or the next event) about 30% down the canvas. The page opens there too, at once, when it
- * opens on a Day or Week that holds today (`lead`), unless it came back to a place it was left at. A step to another week keeps the canvas where it is, so the same hours stay in view. Instant with reduced motion; eased
- * otherwise. `tick` asks again; the request waits until the grid for `first` (the
+ * opens on a Day or Week that holds today, or at the event a link names (`lead`), unless it came back to a place it was
+ * left at. A step to another week keeps the canvas where it is, so the same hours stay in view. Instant with reduced
+ * motion; eased otherwise. `tick` asks again; the request waits until the grid for `first` (the
  * first day on show) is on the page, since Today may have to load another week first.
  */
 function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | null, reduced: boolean, lead: boolean) {
@@ -982,7 +983,9 @@ function CalendarBody({
     chFocusQuietly(el);
   }, [insp]);
   const [openedOn] = useState(view);
-  useOpenOnNow(focusTick, dates[0]!, !phone && (view === 'week' || view === 'day') && !data.eventsError, focusHour(dates, events, now), reduced, view === openedOn && dates.includes(now.date));
+  // A link to one event opens the page at that event, not at now.
+  const [linkedHour] = useState(() => (insp?.kind === 'event' && initialEvent === insp.id && dates.includes(insp.date) ? (data.events.find((e) => e.id === insp.id && e.date === insp.date)?.start ?? null) : null));
+  useOpenOnNow(focusTick, dates[0]!, !phone && (view === 'week' || view === 'day') && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || dates.includes(now.date)));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   const periodKey = view === 'week' ? weekDates(anchor)[0]! : view === 'month' ? monthKey(anchor) : view === 'day' ? anchor : 'agenda';
