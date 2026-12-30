@@ -15,7 +15,7 @@ import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import type { ChCoachHelmSettings, ChSettingsData, ChSettingsWrites } from './model';
 import { useCoachHelmPower } from './hooks';
-import { Card, ReadFailed, Row, saveFailureBody, SavedMark, SettingSwitch, useSavedKeys } from './parts';
+import { Card, instantFailureBody, ReadFailed, Row, SavedMark, SettingSwitch, useSavedKeys } from './parts';
 import { plural } from '../../lib/plural';
 
 export type Phil = CoachPhilosophy & { id: string | null };
@@ -106,7 +106,7 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
       setStatus('failed');
       haptic('error');
       if (error) chReport(new Error(error), { surface: 'settings.coachhelm', action: 'savePhilosophy', severity: 'low' });
-      toast({ tone: 'error', title: "Couldn’t save that CoachHelm setting", body: `It’s back where it was. ${saveFailureBody(error)}`, code: 'CH-8022' });
+      toast({ tone: 'error', title: "Couldn’t save that CoachHelm setting", body: instantFailureBody(error), code: 'CH-8022' });
     });
   };
 

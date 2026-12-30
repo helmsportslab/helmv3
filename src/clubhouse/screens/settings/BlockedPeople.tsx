@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { SkelRows } from '../../ui/States';
 import { ListSheet } from '../../ui/FormSheet';
-import { Card } from './parts';
+import { Card, saveFailureBody } from './parts';
 import { Group, NavRow } from './phone/ui';
 
 /**
@@ -49,7 +49,7 @@ function useBlockedPeople() {
     } catch (err) {
       chReport(err, { surface: 'settings.blocked', action: 'unblockGolfUser', severity: 'low' });
       haptic('error');
-      toast({ tone: 'error', title: `Couldn’t unblock ${firstName(p.name)}`, body: err instanceof Error && err.message ? err.message : 'Try again.', code: 'CH-8031' });
+      toast({ tone: 'error', title: `Couldn’t unblock ${firstName(p.name)}`, body: saveFailureBody(err instanceof Error ? err.message : undefined), code: 'CH-8031' });
     } finally {
       setBusy(null);
     }

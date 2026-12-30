@@ -8,9 +8,9 @@ import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { SAVE_COPY, useAvatarUpload, useDeleteAccount } from '../hooks';
-import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
+import { focusProblemField, ReadFailed, useSaveAction, useWrongField } from '../parts';
 import { useToast } from '../../../ui/Toast';
-import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
+import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
 import { DeleteWords } from '../DeleteWords';
 import { SoleCoachQuestion } from '../SoleCoachQuestion';
@@ -195,16 +195,17 @@ export function ProfileSheet({
   onChangeEmail: () => void;
 }) {
   const coach = data.role === 'coach';
-  const { draft, setDraft, dirty } = useSheetDraft<ChProfileInput>(profile, open);
+  const opened = useOpened(profile, open);
+  const { draft, setDraft, dirty } = useSheetDraft<ChProfileInput>(opened, open);
   const file = useRef<HTMLInputElement>(null);
   const { upload, uploading } = useAvatarUpload(writes, (url) => setDraft((d) => ({ ...d, avatarUrl: url })));
-  const save = useSaveAction('settings.saveProfile', writes.saveProfile, SAVE_COPY.profile, () => {
+  const save = useSaveAction('settings.saveProfile', (p: ChProfileInput) => writes.saveProfile(p, opened), SAVE_COPY.profile, () => {
     writes.refresh();
     onClose();
   });
   // The coin keeps the saved initials while the name is being edited or is empty.
   const name = (coach ? draft.fullName : `${draft.firstName} ${draft.lastName}`).trim() || profile.fullName;
-  const invalid = profileProblem(data.role, draft);
+  const wrong = useWrongField(profileProblem(data.role, draft), dirty);
   // A photo that doesn't load falls back to the initials (the URL stays, so Replace and Remove still apply).
   const [broken, setBroken] = useState<string | null>(null);
   const photo = draft.avatarUrl && draft.avatarUrl !== broken ? draft.avatarUrl : null;
@@ -217,8 +218,8 @@ export function ProfileSheet({
       actionLabel={save.pending ? 'Saving…' : 'Save'}
       busy={save.pending}
       dirty={dirty}
-      actionDisabled={!dirty || !!invalid}
-      onAction={() => void save.run(draft)}
+      actionDisabled={!dirty}
+      onAction={() => wrong.refuse() || void save.run(draft)}
       note="Save turns on once something changes. Swiping down with changes asks first."
     >
       <div className="ch-setm-photo">
@@ -243,7 +244,7 @@ export function ProfileSheet({
         <input
           ref={file}
           type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp"
+          accept="image/*"
           hidden
           onChange={(e) => {
             const picked = e.target.files?.[0];
@@ -256,7 +257,7 @@ export function ProfileSheet({
       <div className="ch-setm-card">
         {coach ? (
           <>
-            <FieldRow id="set-fullname" kind="name" label="Full name" inline value={draft.fullName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, fullName: value })); }} />
+            <FieldRow id="set-fullname" kind="name" label="Full name" inline error={wrong.errorAt('set-fullname')} value={draft.fullName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, fullName: value })); }} />
             <FieldRow
               id="set-title"
               kind="text"
@@ -271,12 +272,11 @@ export function ProfileSheet({
           </>
         ) : (
           <>
-            <FieldRow id="set-first" kind="name" label="First name" inline autoComplete="given-name" value={draft.firstName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, firstName: value })); }} />
-            <FieldRow id="set-last" kind="name" label="Last name" inline autoComplete="family-name" value={draft.lastName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, lastName: value })); }} />
+            <FieldRow id="set-first" kind="name" label="First name" inline error={wrong.errorAt('set-first')} autoComplete="given-name" value={draft.firstName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, firstName: value })); }} />
+            <FieldRow id="set-last" kind="name" label="Last name" inline error={wrong.errorAt('set-last')} autoComplete="family-name" value={draft.lastName} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, lastName: value })); }} />
           </>
         )}
       </div>
-      {invalid && dirty && <Problem problem={invalid} />}
 
       <Group title="Email" note="Where GolfHelm sends sign-in links and email notifications.">
         <button data-ctl="CTL-P008-059" type="button" className="ch-setm-row is-nav" onClick={onChangeEmail}>

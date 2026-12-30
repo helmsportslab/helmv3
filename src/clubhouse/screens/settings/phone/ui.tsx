@@ -9,7 +9,7 @@ import type { ChInputKind } from '../../../ui/keyboard';
 import { Slider } from '../../../ui/Slider';
 import type { ChProblem } from '../model';
 import { useHydrationGuard } from '../../../lib/use-hydration-guard';
-import { SettingSwitch } from '../parts';
+import { SavedMark, SettingSwitch } from '../parts';
 import { PickerSheet } from './sheets';
 
 /**
@@ -18,7 +18,7 @@ import { PickerSheet } from './sheets';
  */
 
 /** A group of rows: heading, card, footnote. */
-export function Group({ title, note, code, children }: { title?: string; note?: ReactNode; code?: string; children: ReactNode }) {
+export function Group({ title, note, code, saved, children }: { title?: string; note?: ReactNode; code?: string; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
   return (
     <section className="ch-setm-group" aria-labelledby={title ? id : undefined} data-ch-code={code}>
@@ -27,6 +27,7 @@ export function Group({ title, note, code, children }: { title?: string; note?: 
           {title}
         </h2>
       )}
+      {saved !== undefined && <SavedMark show={saved} />}
       <div className="ch-setm-card">{children}</div>
       {note && <p className="ch-setm-note">{note}</p>}
     </section>
@@ -45,6 +46,7 @@ export function NavRow({
   onClick,
   code,
   ariaLabel,
+  saved,
   'data-ctl': ctl,
 }: {
   label: string;
@@ -58,6 +60,8 @@ export function NavRow({
   onClick: () => void;
   code?: string;
   ariaLabel?: string;
+  /** The choice it holds just saved. */
+  saved?: boolean;
   'data-ctl'?: string;
 }) {
   return (
@@ -82,6 +86,7 @@ export function NavRow({
           <span className="ch-setm-row__v">{value}</span>
         </>
       )}
+      {saved !== undefined && <SavedMark show={saved} />}
       {chevron && !danger && <Icon icon={ChevronRight} size={16} className="ch-setm-chev" />}
     </button>
   );
@@ -123,10 +128,11 @@ export function ActionRow({ label, onClick, disabled, 'data-ctl': ctl }: { label
  * A switch row: the whole row is the switch (tap anywhere toggles). The switch is the design system's, so it keeps the
  * selection tick, `role="switch"`, and the busy and disabled states; a second line explains a state the person needs.
  */
-export function SwitchRow({ label, help, ...switchProps }: { label: string; help?: ReactNode } & Omit<ComponentProps<typeof SettingSwitch>, 'label' | 'hideLabel'>) {
+export function SwitchRow({ label, help, saved, ...switchProps }: { label: string; help?: ReactNode; /** It just saved (the quiet Saved by the switch, as on the desk). */ saved?: boolean } & Omit<ComponentProps<typeof SettingSwitch>, 'label' | 'hideLabel'>) {
   return (
     <div className={'ch-setm-row is-sw' + (help ? ' has-help' : '') + (switchProps.disabled ? ' is-dim' : '')}>
       <SettingSwitch label={label} {...switchProps} />
+      {saved !== undefined && <SavedMark show={saved} />}
       {help && <span className="ch-setm-help">{help}</span>}
     </div>
   );
@@ -148,17 +154,20 @@ export function PickerRow<V extends string>({
   options,
   onPick,
   disabled,
+  saved,
 }: {
   label: string;
   value: V;
   options: ReadonlyArray<{ value: V; label: string }>;
   onPick: (v: V) => void;
   disabled?: boolean;
+  /** The choice just saved. */
+  saved?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <NavRow data-ctl="CTL-P008-097" label={label} value={options.find((o) => o.value === value)?.label ?? ''} disabled={disabled} onClick={() => setOpen(true)} />
+      <NavRow data-ctl="CTL-P008-097" label={label} value={options.find((o) => o.value === value)?.label ?? ''} disabled={disabled} saved={saved} onClick={() => setOpen(true)} />
       <PickerSheet
         open={open}
         onClose={() => setOpen(false)}

@@ -31,6 +31,7 @@ import {
   type ChNativePush,
   type ChPendingCoach,
   type ChResult,
+  type ChRoutingChange,
   type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
@@ -156,6 +157,7 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
   const cellBusy = [...save.pending].some((k) => k.startsWith('cell:'));
   const groupBusy = [...save.pending].some((k) => k.startsWith('group:'));
   const all = ROUTING_GROUPS.flatMap((g) => g.categories);
+  const cells = (cats: readonly NotificationCategory[], channels: ReadonlyArray<keyof ChannelPref>) => cats.flatMap((c) => channels.map((ch) => `cell:${c}:${ch}`));
 
   const setCell = (c: NotificationCategory, ch: keyof ChannelPref, v: boolean) =>
     void save.run({
@@ -167,9 +169,19 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
       code: 'CH-8008',
     });
 
-  const bulk = (next: PrefsByCategory, failed: string) => {
+  /** `mute`: the one channel this turns off everywhere; without it the whole list is replaced (Reset). */
+  const bulk = (next: PrefsByCategory, failed: string, mute?: 'push' | 'email') => {
     const before = prefs;
-    return save.run({ key: 'bulk', apply: () => setPrefs(next), rollback: () => setPrefs(before), write: () => writes.setRoutingAll(next), failed, code: 'CH-8009' });
+    const only: ChRoutingChange | undefined = mute && { categories: all, channel: mute, on: false };
+    return save.run({
+      key: 'bulk',
+      touches: cells(all, mute ? [mute] : ['in_app', 'push', 'email']),
+      apply: () => setPrefs(next),
+      rollback: () => setPrefs(before),
+      write: () => writes.setRoutingAll(next, only),
+      failed,
+      code: 'CH-8009',
+    });
   };
 
   /**
@@ -181,9 +193,10 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
     const next = { ...prefs, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(prefs, c), [ch]: v }])) } as PrefsByCategory;
     return save.run({
       key: `group:${key}:${ch}`,
+      touches: cells(cats, [ch]),
       apply: () => setPrefs(next),
       rollback: () => setPrefs((x) => ({ ...x, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(x, c), [ch]: was[c] }])) })),
-      write: () => writes.setRoutingAll(next),
+      write: () => writes.setRoutingAll(next, { categories: cats, channel: ch, on: v }),
       failed,
       code: 'CH-8008',
     });

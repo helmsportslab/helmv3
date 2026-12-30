@@ -24,6 +24,10 @@ const withRouting = (d: ChSettingsData, change: (r: Routing) => Routing): ChSett
 const withCoachHelm = (d: ChSettingsData, change: (c: ChCoachHelmSettings) => ChCoachHelmSettings): ChSettingsData =>
   d.coachhelm && !d.coachhelm.error ? { ...d, coachhelm: ok(change(d.coachhelm.value)) } : d;
 
+/** The page's copy with only what this save changed put on top, so a newer value read meanwhile stays. */
+const onTop = <T extends object>(now: T, next: T, was: T | undefined): T =>
+  was ? { ...now, ...(Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== (was as Record<string, unknown>)[k])) as Partial<T>) } : next;
+
 export function keepSaved(writes: ChSettingsWrites, set: SetData): ChSettingsWrites {
   const keep =
     <A extends unknown[], R extends ChResult>(write: (...a: A) => Promise<R>, patch: (d: ChSettingsData, r: R, ...a: A) => ChSettingsData) =>
@@ -35,10 +39,10 @@ export function keepSaved(writes: ChSettingsWrites, set: SetData): ChSettingsWri
 
   return {
     ...writes,
-    saveProfile: keep(writes.saveProfile, (d, _r, p) => ({
-      ...d,
-      profile: ok({ ...p, fullName: d.role === 'coach' ? p.fullName.trim() : [p.firstName.trim(), p.lastName.trim()].filter(Boolean).join(' ') }),
-    })),
+    saveProfile: keep(writes.saveProfile, (d, _r, next, was) => {
+      const p = d.profile.error ? next : onTop(d.profile.value, next, was);
+      return { ...d, profile: ok({ ...p, fullName: d.role === 'coach' ? p.fullName.trim() : [p.firstName.trim(), p.lastName.trim()].filter(Boolean).join(' ') }) };
+    }),
     setDelivery: keep(writes.setDelivery, (d, _r, key, value) => (d.delivery.error ? d : { ...d, delivery: ok({ ...d.delivery.value, [key]: value }) })),
     setDigest: keep(writes.setDigest, (d, _r, on) => (d.digest && !d.digest.error ? { ...d, digest: ok(on) } : d)),
     setRoutingCell: keep(writes.setRoutingCell, (d, _r, c, channel, on) =>
@@ -50,7 +54,7 @@ export function keepSaved(writes: ChSettingsWrites, set: SetData): ChSettingsWri
     saveReminders: keep(writes.saveReminders, (d, _r, r) => ({ ...d, reminders: ok(r) })),
     saveTeam: keep(writes.saveTeam, (d, _r, t) => ({ ...d, team: ok(t), teamName: t.name.trim() })),
     regenerateCode: keep(writes.regenerateCode, (d, r) => (r.data?.joinCode ? { ...d, joinCode: ok(r.data.joinCode) } : d)),
-    saveGolf: keep(writes.saveGolf, (d, _r, g) => ({ ...d, golf: ok(g) })),
+    saveGolf: keep(writes.saveGolf, (d, _r, g, was) => ({ ...d, golf: ok(d.golf && !d.golf.error ? onTop(d.golf.value, g, was) : g) })),
     cancelRequest: keep(writes.cancelRequest, (d, _r, id) =>
       d.membership && !d.membership.error ? { ...d, membership: ok({ ...d.membership.value, requests: d.membership.value.requests.filter((q) => q.id !== id) }) } : d,
     ),

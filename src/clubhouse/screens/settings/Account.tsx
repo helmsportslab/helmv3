@@ -19,7 +19,7 @@ import { openInAppBrowser } from '../../lib/in-app-browser';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
-import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
+import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 
 export function AccountSection({
   data,
@@ -53,13 +53,13 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
   useReportDirty('profile', f.dirty);
   const file = useRef<HTMLInputElement>(null);
   const { upload, uploading } = useAvatarUpload(writes, (url) => f.setDraft((d) => ({ ...d, avatarUrl: url })));
-  const save = useSaveAction('settings.saveProfile', writes.saveProfile, SAVE_COPY.profile, (_r, saved) => {
+  const save = useSaveAction('settings.saveProfile', (p: ChProfileInput) => writes.saveProfile(p, f.saved), SAVE_COPY.profile, (_r, saved) => {
     f.commit(saved);
     writes.refresh();
   });
   // The coin keeps the saved initials while the name field is being edited or is empty.
   const name = (coach ? f.draft.fullName : `${f.draft.firstName} ${f.draft.lastName}`).trim() || profile.fullName;
-  const invalid = profileProblem(data.role, f.draft);
+  const wrong = useWrongField(profileProblem(data.role, f.draft), f.dirty);
   // A photo that doesn't load falls back to the initials (the URL stays, so Replace and Remove still apply).
   const [broken, setBroken] = useState<string | null>(null);
   const photo = f.draft.avatarUrl && f.draft.avatarUrl !== broken ? f.draft.avatarUrl : null;
@@ -69,7 +69,7 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
       id="set-profile"
       title="Profile"
       description={coach ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'}
-      save={{ dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      save={{ dirty: f.dirty, pending: save.pending, invalid: wrong.shown, savedAt: f.savedAt, onReset: f.reset, onSave: () => wrong.refuse() || void save.run(f.draft) }}
     >
       <div className="ch-set-photo">
         <span className={'ch-set-photo__img' + (uploading ? ' is-busy' : '')} data-ch-code={f.draft.avatarUrl ? undefined : 'CH-8304'}>
@@ -82,7 +82,7 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
         </span>
         <div className="ch-set-photo__txt">
           <b>Photo</b>
-          <span>A square photo works best. JPEG, PNG or WebP, up to 2 MB.</span>
+          <span>A square photo works best. A large one is made smaller here first.</span>
           <div className="ch-set-photo__acts">
             <Button data-ctl="CTL-P008-001" size="sm" leftIcon={Camera} busy={uploading} onClick={() => file.current?.click()}>
               {/* CH-8404: the photo dims and the button says so while it uploads. */}
@@ -97,7 +97,7 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
           <input
             ref={file}
             type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
+            accept="image/*"
             hidden
             onChange={(e) => {
               const picked = e.target.files?.[0];
@@ -110,7 +110,7 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
       <div className="ch-set-grid">
         {coach ? (
           <>
-            <Field id="set-fullname" kind="name" label="Full name" value={f.draft.fullName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, fullName: value })); }} />
+            <Field id="set-fullname" kind="name" label="Full name" error={wrong.errorAt('set-fullname')} value={f.draft.fullName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, fullName: value })); }} />
             {/* golf_coaches.title: read with the name in Messages, Hub announcements and Team › Coaching staff (P008). */}
             <Field
               id="set-title"
@@ -126,8 +126,8 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
           </>
         ) : (
           <>
-            <Field id="set-first" kind="name" label="First name" autoComplete="given-name" value={f.draft.firstName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, firstName: value })); }} />
-            <Field id="set-last" kind="name" label="Last name" autoComplete="family-name" value={f.draft.lastName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, lastName: value })); }} />
+            <Field id="set-first" kind="name" label="First name" error={wrong.errorAt('set-first')} autoComplete="given-name" value={f.draft.firstName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, firstName: value })); }} />
+            <Field id="set-last" kind="name" label="Last name" error={wrong.errorAt('set-last')} autoComplete="family-name" value={f.draft.lastName} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, lastName: value })); }} />
           </>
         )}
       </div>

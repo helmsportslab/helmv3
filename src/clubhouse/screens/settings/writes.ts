@@ -3,7 +3,7 @@
 import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { createClient } from '@/lib/supabase/client';
 import { updateNotificationPreferences } from '@/app/actions/notification-preferences';
-import { setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
+import { loadMyNotificationPrefs, setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
 import { revalidateCoachingPhilosophyPaths, saveCoachingPhilosophy } from '@/app/golf/actions/coaching-philosophy';
 import {
   approvePendingAssistantCoach,
@@ -24,7 +24,8 @@ import { WEEKLY_TEAM_EMAIL_OFF } from '@/lib/coachhelm/weekly-team-email';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
-import { HEAD_COACH_ONLY, parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
+import { shrinkPhoto } from '@/lib/storage/shrink-photo';
+import { channelsFor, HEAD_COACH_ONLY, parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
 
 /**
  * The live writes. Each keeps the table, columns and server action the
@@ -106,19 +107,26 @@ export function createLiveWrites(ctx: {
     refresh: ctx.refresh,
     staff: staffWrites(ctx),
 
-    async saveProfile(p) {
-      const { error, count } =
-        ctx.role === 'coach'
-          ? await sb.from('golf_coaches').update({ full_name: p.fullName.trim(), avatar_url: p.avatarUrl, title: p.title.trim() || null }, { count: 'exact' }).eq('user_id', ctx.userId)
-          : await sb.from('golf_players').update({ first_name: p.firstName.trim(), last_name: p.lastName.trim(), avatar_url: p.avatarUrl }, { count: 'exact' }).eq('user_id', ctx.userId);
+    async saveProfile(p, was) {
+      if (ctx.role === 'coach') {
+        const row = (x: typeof p) => ({ full_name: x.fullName.trim(), avatar_url: x.avatarUrl, title: x.title.trim() || null });
+        const cols = onlyChanged(row(p), was && row(was));
+        if (!cols) return { success: true };
+        const { error, count } = await sb.from('golf_coaches').update(cols, { count: 'exact' }).eq('user_id', ctx.userId);
+        return changed(error, count, 'Your profile');
+      }
+      const row = (x: typeof p) => ({ first_name: x.firstName.trim(), last_name: x.lastName.trim(), avatar_url: x.avatarUrl });
+      const cols = onlyChanged(row(p), was && row(was));
+      if (!cols) return { success: true };
+      const { error, count } = await sb.from('golf_players').update(cols, { count: 'exact' }).eq('user_id', ctx.userId);
       return changed(error, count, 'Your profile');
     },
 
-    async uploadAvatar(file) {
-      if (!file.type.startsWith('image/')) return { success: false, error: 'Choose an image file.' };
-      // The avatars bucket caps uploads at 2 MB (JPEG, PNG, GIF, WebP).
-      if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return { success: false, error: 'Use a JPEG, PNG, GIF or WebP photo.' };
-      if (file.size > 2 * 1024 * 1024) return { success: false, error: 'Photos must be under 2 MB.' };
+    async uploadAvatar(picked) {
+      if (!picked.type.startsWith('image/')) return { success: false, error: 'Choose an image file.' };
+      // The avatars bucket takes a JPEG, PNG, GIF or WebP up to 2 MB: anything else is made to fit on this device first.
+      const file = await shrinkPhoto(picked);
+      if (!file) return { success: false, error: 'That photo wouldn’t open. Try a JPEG or PNG.' };
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
       // Same bucket and folder rule as the current avatar upload (storage RLS keys on the user folder).
       const path = `${ctx.userId}/avatar-${Date.now()}.${ext}`;
@@ -166,7 +174,15 @@ export function createLiveWrites(ctx: {
     },
 
     setRoutingCell: (c, channel, on) => setCategoryChannel(c, channel, on),
-    setRoutingAll: (prefs) => setAllChannels(prefs),
+    async setRoutingAll(prefs, only) {
+      if (!only) return setAllChannels(prefs);
+      // The save replaces the whole list, so a change to part of it goes on top of what is stored now: this page may have
+      // been open while another device changed the rest.
+      const now = await loadMyNotificationPrefs();
+      if (!now.ok || !now.prefs) return { success: false, error: 'Your saved choices didn’t load, so nothing was changed.' };
+      const stored = now.prefs.prefs;
+      return setAllChannels({ ...stored, ...Object.fromEntries(only.categories.map((c) => [c, { ...channelsFor(stored, c), [only.channel]: only.on }])) });
+    },
     setRoutingQuiet: (on) => setQuietMode(on),
 
     async saveScoring(s, was) {
@@ -221,22 +237,21 @@ export function createLiveWrites(ctx: {
 
     regenerateCode: () => regenerateJoinCode(ctx.teamId!),
 
-    async saveGolf(d) {
+    async saveGolf(d, was) {
+      const row = (x: typeof d) => ({
+        // Plus handicaps ("+1.2") are stored negative (model parseHcp).
+        handicap: parseHcp(x.handicap),
+        handicap_index: parseHcp(x.handicapIndex),
+        graduation_year: num(x.graduationYear),
+        hometown: x.hometown.trim() || null,
+        state: x.state.trim().toUpperCase() || null,
+        phone: x.phone.trim() || null,
+      });
+      const cols = onlyChanged(row(d), was && row(was));
+      if (!cols) return { success: true };
       const { error, count } = await sb
         .from('golf_players')
-        .update(
-          {
-            // Plus handicaps ("+1.2") are stored negative (model parseHcp).
-            handicap: parseHcp(d.handicap),
-            handicap_index: parseHcp(d.handicapIndex),
-            graduation_year: num(d.graduationYear),
-            hometown: d.hometown.trim() || null,
-            state: d.state.trim().toUpperCase() || null,
-            phone: d.phone.trim() || null,
-            updated_at: new Date().toISOString(),
-          },
-          { count: 'exact' },
-        )
+        .update({ ...cols, updated_at: new Date().toISOString() }, { count: 'exact' })
         .eq('id', ctx.playerId!);
       return changed(error, count, 'Your golf profile');
     },

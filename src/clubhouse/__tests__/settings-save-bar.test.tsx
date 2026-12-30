@@ -158,12 +158,14 @@ describe('the inline save bar', () => {
     expect(within(profile).getByText('Unsaved changes')).toBeTruthy();
   });
 
-  it('keeps Save off while the edit is not valid, and says why in the bar', async () => {
-    const { user } = setup('account');
+  it('says why in the bar while the edit is not valid; Save sends nothing and goes to the field', async () => {
+    const { user, writes } = setup('account');
     const name = screen.getByLabelText('Full name');
     await user.clear(name);
     const profile = card('Profile');
-    expect(within(profile).getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await user.click(within(profile).getByRole('button', { name: 'Save changes' }));
+    expect(writes.saveProfile).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(name);
     // The bar names the problem where it would say Unsaved changes.
     const bar = within(profile).getByRole('group', { name: 'Save changes' });
     expect(within(bar).queryByText('Unsaved changes')).toBeNull();

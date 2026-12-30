@@ -401,10 +401,13 @@ describe('Settings · 80xx error toasts', () => {
 
 describe('Settings · 81xx validation', () => {
   it('CH-8101 a coach clears their name', async () => {
-    const { user } = setup();
+    const { user, writes } = setup();
     await user.clear(screen.getByLabelText('Full name'));
     await expectCode('CH-8101', /Add your name/);
-    expect(within(card('Profile')).getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    // Save stays pressable: it sends nothing and goes to the field to fix.
+    await user.click(within(card('Profile')).getByRole('button', { name: 'Save changes' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Full name'));
+    expect(writes.saveProfile).not.toHaveBeenCalled();
     // Row 86: Cmd-S from elsewhere in the card saves nothing and puts focus on the field to fix.
     within(card('Profile')).getByRole('button', { name: 'Discard' }).focus();
     await user.keyboard('{Meta>}s{/Meta}');
@@ -512,6 +515,8 @@ describe('Settings · 81xx validation', () => {
     const f = screen.getByLabelText(label);
     await user.clear(f);
     if (value) await user.type(f, value);
+    // A state half typed is not wrong yet: it is said on leaving the field.
+    await user.tab();
     await expectCode(c, text);
     // The field says it too, beside the save bar's line: marked invalid, with the problem as its help.
     expect(f.getAttribute('aria-invalid')).toBe('true');
@@ -537,14 +542,16 @@ describe('Settings · 81xx validation', () => {
 
   it.each([
     ['CH-8113', 'Handicap index', '-20', /Handicap index must be/],
-    ['CH-8114', 'Graduation year', '27', /Graduation year/],
+    ['CH-8114', 'Graduation year', '27', /four-digit year/],
     ['CH-8115', 'State', 'N', /two-letter/],
   ])('%s golf details checks', async (c, label, value, text) => {
     const { user } = setup({ data: playerData(true), section: 'golf' });
     const f = screen.getByLabelText(label);
     await user.clear(f);
     await user.type(f, value);
+    await user.tab();
     await expectCode(c, text);
+    expect(f.getAttribute('aria-invalid')).toBe('true');
   });
 });
 
@@ -1311,7 +1318,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     const { user, writes } = setup({ data: withHcp('0', ''), section: 'golf' });
     await user.type(screen.getByLabelText('Handicap index'), '0');
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '0' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '0' }), expect.anything()));
   });
 
   it('saving another field leaves both stored handicap columns as they were', async () => {
@@ -1319,7 +1326,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     expect(screen.getByLabelText('Handicap index')).toHaveValue('2.4');
     await user.type(screen.getByLabelText('Hometown'), 'x');
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '2.4', handicapIndex: '', hometown: 'Charlottex' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '2.4', handicapIndex: '', hometown: 'Charlottex' }), expect.anything()));
   });
 
   it('a new number is written to the index; the card is clean after the save', async () => {
@@ -1328,7 +1335,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     await user.clear(f);
     await user.type(f, '+1.2');
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '2.4', handicapIndex: '+1.2' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '2.4', handicapIndex: '+1.2' }), expect.anything()));
     // Clean: the key is the landed save's check (CB-3), not a key with something left to save.
     await waitFor(() => expect(within(card('Golf details')).getByRole('button', { name: 'Save changes' })).toHaveAttribute('data-ch-done'));
     expect(within(card('Golf details')).queryByText('Unsaved changes')).toBeNull();
@@ -1339,7 +1346,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     const { user, writes } = setup({ data: withHcp('2.4', '2.1'), section: 'golf' });
     await user.clear(screen.getByLabelText('Handicap index'));
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '', handicapIndex: '' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '', handicapIndex: '' }), expect.anything()));
   });
 });
 
@@ -1361,7 +1368,7 @@ describe('Settings · Account › Profile · the coach’s title (P008)', () => 
     await user.type(title, ' Assistant coach ');
     await user.click(within(card('Profile')).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledTimes(1));
-    expect(writes.saveProfile).toHaveBeenCalledWith({ firstName: 'Maya', lastName: 'Reyes', fullName: 'Maya Reyes', avatarUrl: null, title: ' Assistant coach ' });
+    expect(writes.saveProfile).toHaveBeenCalledWith({ firstName: 'Maya', lastName: 'Reyes', fullName: 'Maya Reyes', avatarUrl: null, title: ' Assistant coach ' }, expect.anything());
   });
 
   it('80806 a player’s Profile has no Title', () => {
@@ -1795,16 +1802,16 @@ describe('Settings · a refused save says why; a save that got no answer guesses
     expect(screen.getByRole('switch', { name: 'Messages by email' })).toBeChecked();
   });
 
-  it('CH-8005 a switch whose save never got an answer (a throw, or the browser’s "Load failed") goes back and says to try again, no cause guessed', async () => {
+  it('CH-8005 a switch whose save never got an answer (a throw, or the browser’s "Load failed") shows the last value known and claims neither, no cause guessed', async () => {
     const first = setup({ section: 'notifications', writes: { setDelivery: vi.fn(() => Promise.reject(new TypeError('Load failed'))) } });
     await first.user.click(screen.getByRole('switch', { name: 'Messages by email' }));
     await expectCode('CH-8005');
-    expect(toastBody('CH-8005')).toBe('It is back where it was. Try again.');
+    expect(toastBody('CH-8005')).toBe('No answer came back, so it may have saved. Try again to be sure.');
     first.unmount();
     const second = setup({ section: 'notifications', writes: { setDelivery: vi.fn(() => fail('TypeError: Load failed')) } });
     await second.user.click(screen.getByRole('switch', { name: 'Messages by email' }));
     await expectCode('CH-8005');
-    expect(toastBody('CH-8005')).toBe('It is back where it was. Try again.');
+    expect(toastBody('CH-8005')).toBe('No answer came back, so it may have saved. Try again to be sure.');
   });
 
   it('CH-8021 a refusal the server words itself is shown as it is; a technical one is still a refusal, not the connection', async () => {
@@ -1819,15 +1826,15 @@ describe('Settings · a refused save says why; a save that got no answer guesses
     expect(code('CH-8021')!.textContent).not.toMatch(/connection/);
   });
 
-  it('CH-8022 a CoachHelm autosave the database refuses says so; one that threw goes back and says to try again, no cause guessed', async () => {
+  it('CH-8022 a CoachHelm autosave the database refuses says so; one that threw says it may have saved, no cause guessed', async () => {
     const first = setup({ section: 'coachhelm', writes: { savePhilosophy: vi.fn(() => Promise.resolve({ success: false, error: RLS })) } });
     await first.user.click(screen.getByRole('radio', { name: 'More alerts' }));
-    await expectCode('CH-8022', /It’s back where it was\. Your account doesn’t have access to do this\./);
+    await expectCode('CH-8022', /It is back where it was\. Your account doesn’t have access to do this\./);
     first.unmount();
     const second = setup({ section: 'coachhelm', writes: { savePhilosophy: vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))) } });
     await second.user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await expectCode('CH-8022');
-    expect(toastBody('CH-8022')).toBe('It’s back where it was. Try again.');
+    expect(toastBody('CH-8022')).toBe('No answer came back, so it may have saved. Try again to be sure.');
   });
 
   it('CH-8011 a form save refused by a policy (an error, not zero rows) says the account has no access; one that never reached the server says the changes are kept', async () => {
@@ -2227,7 +2234,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.type(within(sheet).getByLabelText('First name'), 'Jon');
       hapticSpy.mockClear();
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Jon', lastName: 'Okafor' })));
+      await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Jon', lastName: 'Okafor' }), expect.anything()));
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Profile' })).toBeNull());
       expect(hapticSpy).toHaveBeenCalledWith('success');
       expect(writes.refresh).toHaveBeenCalled();
@@ -2243,7 +2250,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.clear(title);
       await user.type(title, 'Associate head coach');
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ fullName: 'Maya Reyes', title: 'Associate head coach' })));
+      await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ fullName: 'Maya Reyes', title: 'Associate head coach' }), expect.anything()));
     });
 
     it('81901 a player’s profile sheet has no Title', async () => {
@@ -2252,13 +2259,15 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(within(dialog('Profile')).queryByLabelText('Title')).toBeNull();
     });
 
-    it('81901 CH-8001 CH-8102 a save that fails keeps the sheet open with what was typed; a cleared name keeps Save off', async () => {
-      const { user } = phone({ data: playerData(true), writes: { saveProfile: vi.fn(() => fail()) } });
+    it('81901 CH-8001 CH-8102 a save that fails keeps the sheet open with what was typed; with a cleared name Save goes to the field', async () => {
+      const { user, writes } = phone({ data: playerData(true), writes: { saveProfile: vi.fn(() => fail()) } });
       await user.click(screen.getByRole('button', { name: /^Jonah Okafor/ }));
       const sheet = dialog('Profile');
       await user.clear(within(sheet).getByLabelText('First name'));
       await expectCode('CH-8102', /first and last name/);
-      expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+      expect(document.activeElement).toBe(within(sheet).getByLabelText('First name'));
+      expect(writes.saveProfile).not.toHaveBeenCalled();
       await user.type(within(sheet).getByLabelText('First name'), 'Jon');
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
       await expectCode('CH-8001', /Couldn’t save your profile/);
@@ -2407,7 +2416,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(writes.changePassword).toHaveBeenCalledWith('old-pass', 'New-password-1');
     });
 
-    it('81901 CH-8016 CH-8113 golf details open in a sheet from any row, and a handicap out of range keeps Save off (player)', async () => {
+    it('81901 CH-8016 CH-8113 golf details open in a sheet from any row, and with a handicap out of range Save goes to the field (player)', async () => {
       const { user, writes } = phone({ data: playerData(true) });
       await openRow(user, /^Golf profile/);
       const group = await screen.findByRole('region', { name: 'Golf details' });
@@ -2418,12 +2427,14 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.clear(within(sheet).getByLabelText('Handicap index'));
       await user.type(within(sheet).getByLabelText('Handicap index'), '99');
       await expectCode('CH-8113', /between −10 and 54/);
-      expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+      expect(document.activeElement).toBe(within(sheet).getByLabelText('Handicap index'));
+      expect(writes.saveGolf).not.toHaveBeenCalled();
       await user.clear(within(sheet).getByLabelText('Handicap index'));
       await user.type(within(sheet).getByLabelText('Handicap index'), '3.1');
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
       // The new number goes to the index (what Home reads first); the stored handicap goes back as it was.
-      await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '3.1', handicap: '2.4', hometown: 'Charlotte' })));
+      await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '3.1', handicap: '2.4', hometown: 'Charlotte' }), expect.anything()));
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Golf details' })).toBeNull());
     });
   });
@@ -2796,7 +2807,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(screen.getByRole('region', { name: 'Team defaults' }).textContent).not.toMatch(/timezone/);
     });
 
-    it('81901 CH-8011 CH-8108 Team name opens the details sheet with the school; a cleared name keeps Save off', async () => {
+    it('81901 CH-8011 CH-8108 Team name opens the details sheet with the school; with a cleared name Save goes to the field', async () => {
       const { user, writes } = phone();
       await openRow(user, /^Team/);
       const details = await screen.findByRole('region', { name: 'Team details' });
@@ -2810,7 +2821,9 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
       await user.clear(within(sheet).getByLabelText('Team name'));
       await expectCode('CH-8108', /needs a name/);
-      expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+      expect(document.activeElement).toBe(within(sheet).getByLabelText('Team name'));
+      expect(writes.saveTeam).not.toHaveBeenCalled();
       await user.type(within(sheet).getByLabelText('Team name'), 'Varsity A');
       await user.click(within(sheet).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes.saveTeam).toHaveBeenCalledWith(expect.objectContaining({ name: 'Varsity A', season: '2026–27' }), expect.objectContaining({ name: 'Varsity' })));
@@ -3153,7 +3166,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(field.getAttribute('autocapitalize')).toBe('none');
     await user.type(field, '+1.2');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '+1.2' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '+1.2' }), expect.anything()));
   });
 
   it('81901 Golf profile on the phone shows one handicap, "Handicap index", with Home\'s number, and the sheet edits only that one', async () => {
@@ -3172,7 +3185,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     await user.type(within(sheet).getByLabelText('Phone'), '5550100');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     // Left as shown, the index stays blank: saving the phone never copies the handicap into it.
-    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '-0.8', handicapIndex: '', phone: '5550100' })));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicap: '-0.8', handicapIndex: '', phone: '5550100' }), expect.anything()));
   });
 });
 
