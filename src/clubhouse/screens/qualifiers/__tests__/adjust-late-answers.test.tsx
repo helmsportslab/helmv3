@@ -37,15 +37,18 @@ function draw() {
   const user = userEvent.setup();
   const answers: Array<(a: Answer) => void> = [];
   const correct = vi.fn((_id: string, _entry: { playerId: string; total: number }) => new Promise<Answer>((resolve) => answers.push(resolve)));
-  render(
+  const writes = { correct, setEntryStatus: vi.fn() } as unknown as ChQSelectionWrites;
+  // The notices belong to the shell, so they outlive the page.
+  const shell = (here: boolean) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <div className="ch-root" data-ui="clubhouse">
-          <QualifierSelection data={DATA} writes={{ correct, setEntryStatus: vi.fn() } as unknown as ChQSelectionWrites} />
+          {here && <QualifierSelection data={DATA} writes={writes} />}
         </div>
       </ToastProvider>
-    </LazyMotion>,
+    </LazyMotion>
   );
+  const view = render(shell(true));
   const sheet = () => screen.getByRole('dialog', { name: 'Adjust a player' });
   const field = (name: string) => within(sheet()).getByLabelText(name) as HTMLInputElement;
   const strokes = async (n: string) => {
@@ -65,6 +68,11 @@ function draw() {
     cancel: async () => {
       await user.click(within(sheet()).getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adjust a player' })).toBeNull());
+    },
+    /** The coach goes to another page and comes back. */
+    leaveAndReturn: () => {
+      view.rerender(shell(false));
+      view.rerender(shell(true));
     },
     /** The nth save answers. */
     answer: (n: number, a: Answer) => act(async () => answers[n]!(a)),
@@ -135,6 +143,30 @@ describe('Try again after a failed save', () => {
     await d.tryAgain();
     expect(await screen.findByText('The form has changed since. Make this change again.')).toBeTruthy();
     expect(d.sent()).toEqual([['bea', 75]]);
+  });
+
+  it('sends nothing from a page the coach has left, so it can’t undo a newer correction', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.cancel();
+    d.leaveAndReturn();
+    await d.open();
+    await d.strokes('76');
+    await d.user.type(d.field('Note'), 'Card misread');
+    await d.save();
+    await d.answer(1, LANDED);
+    await d.closed();
+    await d.tryAgain();
+    expect(await screen.findByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
+  });
+
+  it('comes with the server’s reason for the failure', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, { success: false, error: 'The squad is confirmed. Reopen the squad to change it.' });
+    expect(await screen.findByText('The squad is confirmed. Reopen the squad to change it.')).toBeTruthy();
   });
 
   it('still sends the correction when the sheet was only closed', async () => {

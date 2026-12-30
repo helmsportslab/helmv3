@@ -11,7 +11,7 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
-import { normalise, useAction } from '../../lib/use-action';
+import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import type { ChQSelectionWrites } from './writes';
 import { Input, Textarea } from '../../ui/Input';
 
@@ -153,24 +153,33 @@ export function AdjustSheet({
   const valid = !!who && !errors.total && !errors.toPar && !errors.note;
 
   // What a save was pressed on, against what the form holds now: a retry or a late answer runs in the render it began in.
-  const form: PressedForm = { opening: openings, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, why]) };
+  const form: PressedForm = { opening: openings, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
   const now = useRef({ ...form, open });
   useEffect(() => {
     now.current = { ...form, open };
   });
-  const unchanged = (pressed: PressedForm) => now.current.opening === pressed.opening && now.current.entries === pressed.entries;
+  // The notice with Try again outlives the page: once the coach has left it, its form no longer counts.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+  const unchanged = (pressed: PressedForm) => !gone.current && now.current.opening === pressed.opening && now.current.entries === pressed.entries;
 
   const save = useAction(
     'qualifiers.adjustPlayer',
     async (pressed: PressedForm) => {
       if (!who) return { success: false };
       if (!unchanged(pressed)) {
-        const here = now.current.open && now.current.opening === pressed.opening;
+        const here = !gone.current && now.current.open && now.current.opening === pressed.opening;
         toast({
           title: `${who.name}’s change wasn’t sent`,
           tone: 'error',
           body: here ? 'You’ve edited it since. Check it, then save.' : 'The form has changed since. Make this change again.',
           code: 'CH-09013',
+          reported: true,
         });
         return { success: false, error: MOVED_ON };
       }
@@ -194,8 +203,8 @@ export function AdjustSheet({
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
     }),
-    // The notice above has said it.
-    (result, c) => (!result.success && result.error === MOVED_ON ? { ...c, quiet: true } : c),
+    // The notice above has said it; any other failure gives the server's reason.
+    (result, c) => (result.success ? c : result.error === MOVED_ON ? { ...c, quiet: true } : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
 
   const options: Array<{ value: Mode; label: string }> = isOut(picked)
