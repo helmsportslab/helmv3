@@ -1,14 +1,18 @@
 'use client';
 
 // A player's own list: what is next, what overlaps, what to accept. Used by CalendarPhone.tsx and summary.tsx.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Clock, MapPin, TriangleAlert } from 'lucide-react';
+import { respondToEvent } from '@/app/golf/actions/calendar-events';
+import { readRsvpLockCode } from '@/hooks/useRSVP';
 import { Icon } from '../../ui/Icon';
+import { Button } from '../../ui/Button';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { InlineNotice } from '../../ui/Notices';
+import { normalise, useAction } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
-import { playerOverlapWith } from './inspector';
+import { ACCEPT_LOCKED, playerOverlapWith } from './inspector';
 import type { ChNow } from './views';
 import { addDays, dayNum, dowOf, fmtHour, isPastEvent, monthName, playerReplyNeeded, rangeLabel, type ChCalEvent, type ChCalOverlap } from './model';
 
@@ -58,10 +62,57 @@ export function NextLine({ events, now, onOpen }: { events: ChCalEvent[]; now: C
   );
 }
 
-function OwedRow({ e, onOpen }: { e: ChCalEvent; onOpen: Open }) {
+/** Accept from a row or the next card: the same action, words and rules as the event's own Accept (`PlayerReply`). */
+export function useAccept(e: ChCalEvent, on: { sent: () => void; back: () => void; landed: () => void }) {
+  return useAction(
+    'calendar.rsvp',
+    async () => {
+      on.sent();
+      let r: Awaited<ReturnType<typeof respondToEvent>>;
+      try {
+        r = await respondToEvent(e.id, 'accepted');
+      } catch (err) {
+        on.back();
+        throw err;
+      }
+      const res = r.success ? r : { success: false, error: ACCEPT_LOCKED[readRsvpLockCode(r) ?? ''] ?? r.error };
+      if (normalise(res).success) on.landed();
+      else on.back();
+      return res;
+    },
+    () => ({ done: `Accepted, ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010' }),
+  );
+}
+
+/** "Accepted" stays this long, then the row folds away (--ch-dur-base), then the page reads again. */
+const HOLD = 900;
+const FOLD = 260;
+
+function OwedRow({ e, onOpen, onDone, onLanded }: { e: ChCalEvent; onOpen: Open; onDone: (e: ChCalEvent, done: boolean) => void; onLanded: () => void }) {
   const clock = useChClock();
+  const [said, setSaid] = useState(false);
+  const [off, setOff] = useState(false);
+  // An accept the server took, whose fold hasn't finished: leaving the page first still reads it again.
+  const landing = useRef<{ timers: number[]; finish: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      const l = landing.current;
+      landing.current = null;
+      l?.timers.forEach((t) => window.clearTimeout(t));
+      l?.finish();
+    },
+    [],
+  );
+  const accept = useAccept(e, {
+    sent: () => (setSaid(true), onDone(e, true)),
+    back: () => (setSaid(false), onDone(e, false)),
+    landed: () => {
+      const end = () => ((landing.current = null), onLanded());
+      landing.current = { finish: onLanded, timers: [window.setTimeout(() => setOff(true), HOLD), window.setTimeout(end, HOLD + FOLD)] };
+    },
+  });
   return (
-    <li className="ch-mt__li">
+    <li className="ch-mt__li" data-off={off ? '' : undefined}>
       <div>
         <div className="ch-mt__row">
           <button type="button" className="ch-mt__open" data-ctl="CTL-P006-175" onClick={() => onOpen(e.id, e.date)}>
@@ -70,6 +121,14 @@ function OwedRow({ e, onOpen }: { e: ChCalEvent; onOpen: Open }) {
               {dowOf(e.date)}, {monthName(e.date).slice(0, 3)} {dayNum(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
             </span>
           </button>
+          <span className="ch-mt__do" data-said={said ? '' : undefined}>
+            <Button variant="primary" size="sm" aria={{ label: `Accept ${e.title}` }} disabled={said} onClick={() => void accept.run()}>
+              Accept
+            </Button>
+            <span className="ch-mt__ok" aria-hidden={!said} role="status">
+              {said && (<><Icon icon={Check} size={16} />Accepted</>)}
+            </span>
+          </span>
         </div>
       </div>
     </li>
@@ -95,6 +154,13 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
 }) {
   const clock = useChClock();
   const [all, setAll] = useState(false);
+  // Accepted here: 'said' while its row still shows, 'gone' from the fold until the page's next read confirms it.
+  const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: 'said' | 'gone' }>>({});
+  const [read, setRead] = useState(events);
+  if (read !== events) {
+    setRead(events);
+    setDone((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v.at === 'said')));
+  }
   const until = days === Infinity ? '9999' : addDays(now.date, days);
   const inside = (e?: ChCalEvent): e is ChCalEvent => !!e && e.date >= now.date && e.date < until && !isPastEvent(e, now);
   const seen = new Set<string>();
@@ -104,7 +170,9 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
     .filter((e) => !seen.has(e.id) && !!seen.add(e.id));
   const clash = (overlaps ?? []).map((o) => ({ o, e: events.find((x) => x.id === o.eventId) })).filter((x): x is { o: ChCalOverlap; e: ChCalEvent } => inside(x.e));
   const room = Math.max(1, 3 - clash.length);
-  const more = all ? 0 : Math.max(0, owed.length - room);
+  const rows = [...owed.filter((e) => done[e.id]?.at !== 'gone'), ...Object.values(done).filter((v) => v.at === 'said' && !seen.has(v.e.id)).map((v) => v.e)].sort(byWhen);
+  const more = all ? 0 : Math.max(0, rows.length - room);
+  const left = owed.filter((e) => !done[e.id]).length;
 
   if (failed) {
     if (covered) return null;
@@ -114,13 +182,13 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
       </div>
     );
   }
-  if (!owed.length && !clash.length) return quiet ? <section className="ch-mt is-quiet"><p>{quiet}</p></section> : null;
+  if (!rows.length && !clash.length) return quiet ? <section className="ch-mt is-quiet"><p>{quiet}</p></section> : null;
   const heading = clash.length ? 'Needs you' : 'To accept';
   return (
     <section className="ch-mt" aria-label={clash.length ? 'Needs your attention' : 'To accept'}>
       <div className="ch-mt__h">
         <h3>{heading}</h3>
-        <span className="ch-num">{owed.length ? (<><DigitRoll value={String(owed.length)} /> to accept</>) : ''}</span>
+        <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : 'All accepted'}</span>
       </div>
       <ul>
         {clash.map(({ o, e }) => (
@@ -136,8 +204,17 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
             </div>
           </li>
         ))}
-        {(more ? owed.slice(0, room) : owed).map((e) => (
-          <OwedRow key={e.id} e={e} onOpen={onOpen} />
+        {(more ? rows.slice(0, room) : rows).map((e) => (
+          <OwedRow
+            key={e.id}
+            e={e}
+            onOpen={onOpen}
+            onDone={(x, yes) => setDone(({ [x.id]: _was, ...rest }) => (yes ? { ...rest, [x.id]: { e: x, at: 'said' } } : rest))}
+            onLanded={() => {
+              setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } }));
+              onRefresh();
+            }}
+          />
         ))}
       </ul>
       {more > 0 && (
@@ -149,8 +226,8 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   );
 }
 
-/** Desktop: the green card at the top of the player's side panel is their next event. `onRefresh` is for an accept from the card, which isn't here yet. */
-export function MyNext({ events, now, viewerId, onOpen }: { events: ChCalEvent[]; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
+/** Desktop: the green card at the top of the player's side panel is their next event. */
+export function MyNext({ events, now, viewerId, onOpen, onRefresh }: { events: ChCalEvent[]; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
   const n = nextFor(events, now);
   if (!n) {
     return (
@@ -160,12 +237,15 @@ export function MyNext({ events, now, viewerId, onOpen }: { events: ChCalEvent[]
       </div>
     );
   }
-  return <NextCard key={n.e.id} {...n} now={now} viewerId={viewerId} onOpen={onOpen} />;
+  return <NextCard key={n.e.id} {...n} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} />;
 }
 
-function NextCard({ e, live, now, viewerId, onOpen }: { e: ChCalEvent; live: boolean; now: ChNow; viewerId: string | null; onOpen: Open }) {
+function NextCard({ e, live, now, viewerId, onOpen, onRefresh }: { e: ChCalEvent; live: boolean; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
   const clock = useChClock();
-  const yes = !!viewerId && e.rsvp[viewerId] === 'accepted';
+  const [sent, setSent] = useState(false);
+  const accept = useAccept(e, { sent: () => {}, back: () => {}, landed: () => (setSent(true), onRefresh()) });
+  const owed = !sent && playerReplyNeeded(e, viewerId, now);
+  const yes = sent || (!!viewerId && e.rsvp[viewerId] === 'accepted');
   return (
     <div className="ch-in__today ch-mynext">
       <div className="ch-in__kick">
@@ -177,7 +257,13 @@ function NextCard({ e, live, now, viewerId, onOpen }: { e: ChCalEvent; live: boo
         <span className="ch-num"><Icon icon={Clock} size={16} />{rangeLabel(e, clock)}</span>
         {e.location && <span><Icon icon={MapPin} size={16} />{e.location}</span>}
       </button>
-      {yes ? <span className="ch-mynext__yes"><Icon icon={Check} size={16} />Accepted</span> : null}
+      {owed ? (
+        <Button variant="secondary" leftIcon={Check} busy={accept.pending} onClick={() => void accept.run()}>
+          Accept
+        </Button>
+      ) : yes ? (
+        <span className="ch-mynext__yes"><Icon icon={Check} size={16} />Accepted</span>
+      ) : null}
     </div>
   );
 }

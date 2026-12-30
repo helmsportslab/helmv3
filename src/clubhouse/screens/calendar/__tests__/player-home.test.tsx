@@ -102,7 +102,7 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
     expect(sec.querySelector('.ch-mt__h .ch-num')!.textContent).toMatch(/2.* to accept$/);
     expect([...sec.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['Meeting soon', 'Meeting late']);
     expect(sec.textContent).not.toMatch(/Reply by|Replies close/);
-    expect(within(sec).getAllByRole('button')).toHaveLength(2);
+    expect(within(sec).getAllByText('Accept')).toHaveLength(2);
     // It sits above the coming days.
     expect(sec.compareDocumentPosition(container.querySelector('.ch-ag, .ch-ag__row')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
