@@ -14,8 +14,11 @@ or `failed`).
   colors. Forest green and brass, white card heads.
 - The iPhone header, its green and its rounded lip come from the shell. A page
   draws none of it. Page titles are 34.
-- Cards have corner 16. iPhone: 16 page margin, 12 between cards, 16 inside.
-  Desktop: 28, 16 and 20.
+- Cards have corner 16, with 16 between them and 20 inside. On iPhone, 12 between
+  and 16 inside.
+- The page's side edge is a token, never a number: `--ch-page-gutter` on desktop
+  (28, and 40 on a wide window) and `--ch-page-x-phone` on iPhone (16, and 20 on a
+  large one).
 - Brass only for today or the chosen item, the main button, and what needs this
   person.
 - Pop-ups: only the pop-up is sharp, all behind it is blurred (the shared parts
@@ -32,30 +35,40 @@ or `failed`).
 
 ## The parts
 
-All are in `src/clubhouse/ui/`. Parts marked new were made for this batch.
+All are in `src/clubhouse/ui/` unless a path is given. Parts marked new were made for this batch.
 
 | Part | Use it for | What to pass |
 | --- | --- | --- |
 | `PageHeader` (`Header`) | The page's head | `look="home"` (new), `title`, `eyebrow`, `meta`, `toolbar` |
 | `Tile` (`Tile`, new) | Every card | `title`, `meta`, `action`, `level`, `flush`, `code` |
-| `TileLoading` (`Tile`, new) | A card in waiting | `title`, `rows`, `lead`, `trail`, or bars as children |
-| `PageLoading` (`PageLoading`, new) | The route's loading page | `name`, `title` or `head`, `className`, `code`, cards as children |
-| `EmptyState` (`States`) | Nothing yet, or a whole page that failed | `size`, `icon`, `title`, `body`, `action`, `kind`, `tone` |
+| `TileLoading` (`Tile`, new) | A card in waiting | `title`, `rows`, `lead`, `trail`, or bars as children, plus the loaded card's `meta`, `action`, `level`, `flush`, `code` |
+| `PageLoading` (`PageLoading`, new) | The route's loading page | `name`, `title` or `head`, `className`, `canopy`, `code`, cards as children |
+| `EmptyState` (`States`) | Nothing yet, or a whole page that failed | `size`, `icon`, `title`, `body`, `action` or `next`, `kind`, `tone` |
 | `RefreshNotice` (`RefreshNotice`) | One part failed | `code`, `title`, `body`, `covered` |
 | `PageRefreshNotice` (`RefreshNotice`) | Two or more parts failed | `parts` |
 | `SectionBoundary` (`SectionBoundary`) | A part that crashes | See the file |
 | `Modal`, `FormSheet` | Dialogs and sheets | `Modal`: `head="large"` (new), `title`, `description`, `footer` |
 | `Segmented` (`Segmented`) | A view switch | `on="green"` (new) only when it sits on green |
+| `shrinkPhoto` (`src/lib/storage/shrink-photo.ts`, new) | A photo upload with a size limit | The file; it returns one under 2 MB, or null when it can't be opened |
 | `Badge` (`Badge`) | A state word | `tone`, `dot` |
 
 Notes for use:
 
 - **A page that keeps its own head markup** adds the class `ch-head--home` to
-  the block that has `data-canopy-head`. It gets the same title.
+  its head block. The block needs `data-canopy-head` and the page's `main` needs
+  `data-canopy`; without both, the desktop title and spacing stay as they were.
 - **Cards** sit in an element with class `ch-tiles`, which sets only the gap.
   Use `ch-tiles-page` on `main` when the page has no class that sets its edges.
+- **The card's shadow** is coach Home's, `--ch-elevation-card-banded` (the same as
+  `--ch-home-paper`). `Tile` has it. A card that keeps its own markup uses that
+  token, never `--ch-elevation-card`.
 - **`flush`** is for rows that run to the card's sides. Those rows then set
   their own side inset, `var(--ch-tile-inset)`.
+- **A card in waiting** gets the same `flush`, `meta` and `action` as the loaded
+  card. For a chart use `<Skeleton shape="solid">`: a plain one 56 or taller draws
+  as a card inside the card.
+- **`PageLoading`** sets `data-canopy`. Pass `canopy={false}` if the loaded page's
+  `main` does not have it.
 - **Import `styles/tile.css` through the parts.** A page never restyles
   `.ch-tile`; it adds its own class through `className`.
 - A shared part that is wrong gets reported to the coordinator. It is never
@@ -64,11 +77,13 @@ Notes for use:
 ## States
 
 - **Loading.** The finished page with only its words missing, at the same
-  heights. No spinner. Say what is known: the page title and each card's title.
+  heights: measure both, within 2 px. No spinner. Say what is known: the page title and each card's title.
   The fade to the loaded page is already in the shell and needs `PageLoading`,
   or its two marks: `aria-busy` and a label that starts with "Loading".
 - **Empty page.** `EmptyState size="page"` with an icon, a title, one line and at
-  most one button. Write the words for the role: a player is never told to do
+  most one button. With no button, say where the
+  next step is: `next="page"` (the page head has it) or `next="none"` (this
+  person can't act). Write the words for the role: a player is never told to do
   the coach's job.
 - **Empty card.** `EmptyState kind="first-run"` inside the `Tile`.
 - **Failed page.** `EmptyState tone="danger" size="page"`. It brings its own Try
@@ -80,16 +95,21 @@ Notes for use:
 ## Words for an event
 
 Qualifiers and Tournaments use the same words. They come from
-`src/clubhouse/lib/event-state.ts` (`eventStateWord`, `eventStateTone`). Each
-screen maps its own status to a state and never writes the word itself.
+`src/clubhouse/lib/event-state.ts`. Map the screen's status with
+`qualifierState` or `tournamentState`, then draw a `Badge` with `eventStateWord`
+and `eventStateTone`. A screen never writes the word itself.
 
-| State | When | Coach reads | Player reads |
-| --- | --- | --- | --- |
-| `upcoming` | Before the first day | Upcoming | Upcoming |
-| `today` | The first day, no score yet | Today | Today |
-| `live` | Scores are in and the last day has not gone | Live | Live |
-| `past` | The last day has gone and it is not closed | Needs closing | Past last day |
-| `finished` | The coach closed it | Finished | Finished |
+| State | Qualifier | Tournament | Coach reads | Player reads |
+| --- | --- | --- | --- | --- |
+| `upcoming` | Not started | No round today, none left open | Upcoming | Upcoming |
+| `today` | Starts today, not begun | A round is today, not in play | Today | Today |
+| `live` | Begun, last day not over, with or without a score | A round is in play today | Live | Live |
+| `past` | Last day over, still open | An earlier round is still open | Needs closing | Not final yet |
+| `finished` | The coach closed it | Every round is final | Finished | Finished |
+
+A tournament between two rounds reads Upcoming, so name the next round beside it.
+Details such as "Waiting on 2 rounds" or "Round 1 suspended" go beside the state
+word, not in its place.
 
 "Final" is only for one round's or one card's score, and for standings the coach
 has confirmed. "Completed" and "Concluded" are not used.
@@ -129,13 +149,15 @@ Use test or preview data, never live data.
 - Another screen's folder or stylesheet.
 
 Screens import from each other, so keep the name and the inputs of anything
-another screen uses:
+another screen uses. Counted in the code on 30 December:
 
-| Screen | Imports from |
-| --- | --- |
-| Settings | Classes |
-| Classes | Home, Settings, Messages |
-| Tournaments | Calendar, Qualifiers |
-| Qualifiers | Tournaments |
+| Screen | Imports from | Is imported by |
+| --- | --- | --- |
+| Qualifiers | Home, Live, Tournaments | Tournaments, Calendar, Rounds |
+| Tournaments | Calendar, Live, Qualifiers | Qualifiers, Calendar, Rounds |
+| Recruiting | none | Team Hub |
+| Settings | Classes, Live, first-time setup | Classes |
+| Classes | Calendar, Home, Messages, Settings | Settings, Home, Messages |
+| CoachHelm | Home, Messages, Practice | Practice |
 
 If one must change, tell the coordinator first and wait.

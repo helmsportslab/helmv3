@@ -69,9 +69,13 @@ export function PreviewSharedParts({ state }: { state: 'ready' | 'empty' | 'fail
 /** The same page in waiting: its title and its cards' titles are known, the rest is bars. */
 export function PreviewSharedPartsLoading() {
   return (
-    <PageLoading className="ch-tiles-page" name="shared parts" title="Shared parts" meta="The pieces every remaining screen is built from." toolbar={<Skeleton width={148} height={44} radius={999} />}>
+    <PageLoading className="ch-tiles-page" name="shared parts" title="Shared parts" meta="The pieces every remaining screen is built from." toolbar={<Skeleton width={148} height={36} radius={999} />}>
       <div className="ch-tiles">
-        <TileLoading title="Words for an event" rows={5} trail />
+        <TileLoading title="Words for an event" meta="Coach, then player">
+          {[150, 112, 108, 184, 134].map((w) => (
+            <span key={w} style={{ display: 'block', marginTop: 'var(--ch-space-2)' }}><Skeleton width={w} height={22} /></span>
+          ))}
+        </TileLoading>
         <TileLoading title="Past qualifiers" rows={2} />
         <TileLoading title="Recent rounds" lead trail />
       </div>

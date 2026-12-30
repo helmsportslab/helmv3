@@ -54,18 +54,28 @@ export function Tile({
 
 /**
  * A card in waiting: its own title, with bars where the words land. `rows` draws list rows; for any other shape pass the
- * bars as children (`Skeleton`, `SkelLine`), each the height of the line it stands for.
+ * bars as children, each the height of the line it stands for (`SkelLine`, or `Skeleton shape="solid"` for a chart: a plain
+ * `Skeleton` 56 or taller draws as a card).
  */
 export function TileLoading({
   title,
   rows = 3,
   lead,
   trail,
+  meta,
+  action,
   level,
+  flush,
+  code,
   className,
   children,
 }: {
   title: ReactNode;
+  /** The loaded card's own: pass the same ones, so its head and its insets never move. */
+  meta?: ReactNode;
+  action?: ReactNode;
+  flush?: boolean;
+  code?: string;
   rows?: number;
   /** The rows start with a time or a portrait. */
   lead?: boolean;
@@ -76,7 +86,7 @@ export function TileLoading({
   children?: ReactNode;
 }) {
   return (
-    <Tile title={title} level={level} className={className} busy>
+    <Tile title={title} meta={meta} action={action} level={level} flush={flush} code={code} className={className} busy>
       {children ?? <SkelRows rows={rows} lead={lead} trail={trail} />}
     </Tile>
   );
