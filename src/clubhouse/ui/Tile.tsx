@@ -1,0 +1,83 @@
+import { useId, type ReactNode } from 'react';
+import '../styles/tile.css';
+import { SkelRows } from './States';
+
+/**
+ * Coach Home's card for every other page (30 Dec 2026, "one style"): a white head with the title, one quiet meta or action
+ * at its end, corner 16, 20 inside on a desk and 16 on the phone. The page keeps its own layout; `ch-tiles` only sets the
+ * gap between cards (16, or 12 on the phone).
+ *
+ * The card holds its state, so the page never changes shape:
+ *   loading  `<TileLoading>`: the real title over bars
+ *   failed   `<RefreshNotice>` inside (it sits flush in a card), with the title and what did load still here
+ *   empty    `<EmptyState kind="first-run">` inside
+ */
+export function Tile({
+  title,
+  meta,
+  action,
+  level = 2,
+  flush = false,
+  busy = false,
+  code,
+  className,
+  children,
+}: {
+  title: ReactNode;
+  /** One quiet fact at the head's end: a count, a window. */
+  meta?: ReactNode;
+  /** One control at the head's end: a link, an icon key, a small switch. */
+  action?: ReactNode;
+  level?: 2 | 3;
+  /** Rows that draw to the card's sides (a table, a pressable list) take the inset themselves. */
+  flush?: boolean;
+  busy?: boolean;
+  code?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const id = useId();
+  const H = level === 3 ? 'h3' : 'h2';
+  return (
+    <section className={'ch-tile' + (flush ? ' ch-tile--flush' : '') + (className ? ` ${className}` : '')} aria-labelledby={id} aria-busy={busy || undefined} data-ch-code={code}>
+      <header className="ch-tile__head" role="none">
+        <H id={id} className="ch-tile__title">
+          {title}
+        </H>
+        {meta != null && <span className="ch-tile__meta ch-num">{meta}</span>}
+        {action != null && <div className="ch-tile__act">{action}</div>}
+      </header>
+      <div className="ch-tile__body">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * A card in waiting: its own title, with bars where the words land. `rows` draws list rows; for any other shape pass the
+ * bars as children (`Skeleton`, `SkelLine`), each the height of the line it stands for.
+ */
+export function TileLoading({
+  title,
+  rows = 3,
+  lead,
+  trail,
+  level,
+  className,
+  children,
+}: {
+  title: ReactNode;
+  rows?: number;
+  /** The rows start with a time or a portrait. */
+  lead?: boolean;
+  /** The rows end in a figure or a chip. */
+  trail?: boolean;
+  level?: 2 | 3;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Tile title={title} level={level} className={className} busy>
+      {children ?? <SkelRows rows={rows} lead={lead} trail={trail} />}
+    </Tile>
+  );
+}
