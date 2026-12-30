@@ -10,13 +10,13 @@
 html:has([data-crm]) {
   color-scheme: light;
 
-  /* Paper. The page is ivory, a card one step lighter, a well one step darker. Nothing is white. */
-  --fw-color-canvas: #c9c2b1;
+  /* Paper. The page is Clubhouse's canvas, a card one step lighter, a well a cool step off it. Nothing is white. */
+  --fw-color-canvas: #f4f3ec;
   --fw-color-surface: #fefdf9;
   --fw-color-elevated: #fffefb;
-  --fw-color-surface-tint: #f1ede2;
-  --fw-color-surface-sunken: #f1ede2;
-  --fw-color-surface-tile: #f1ede2;
+  --fw-color-surface-tint: #eef2ef;
+  --fw-color-surface-sunken: #eef2ef;
+  --fw-color-surface-tile: #eef2ef;
   --fw-color-skeleton: #ebe4d2;
   --fw-gradient-canvas: none;
 
@@ -30,8 +30,8 @@ html:has([data-crm]) {
   --fw-color-ink-on-deep-soft: rgb(244 238 221 / 0.78);
   --fw-color-metric-face: #1c1b18;
 
-  /* Augusta green. The light steps are linen, so a chosen or healthy thing is green words on paper, never a mint tile. */
-  --fw-color-accent-50: #ebe4d2;
+  /* Augusta green. A chosen or healthy thing sits on Clubhouse's pale green (--ch-bg-selected). */
+  --fw-color-accent-50: #e1eee5;
   --fw-color-accent-100: #e3ddcf;
   --fw-color-accent-200: rgb(28 25 18 / 0.14);
   --fw-color-accent-300: #6db488;
@@ -46,7 +46,7 @@ html:has([data-crm]) {
   --fw-color-accent-ink: #155a39;
   --fw-color-accent-fill: #0b3a25;
   --fw-color-accent-fill-hover: #124b2e;
-  --fw-color-accent-wash: #ebe4d2;
+  --fw-color-accent-wash: #e1eee5;
   --c-primary-500: 11 58 37;
   --c-primary-600: 11 58 37;
   --c-primary-700: 18 75 46;
@@ -59,7 +59,7 @@ html:has([data-crm]) {
 
   /* Waiting is champagne. Red is only for something that failed. */
   --fw-color-success: #1f6b45;
-  --fw-color-success-bg: #ebe4d2;
+  --fw-color-success-bg: #e1eee5;
   --fw-color-success-ink: #155a39;
   --fw-color-warning: #a8853f;
   --fw-color-warning-bg: #efe6d2;
