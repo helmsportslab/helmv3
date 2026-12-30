@@ -108,7 +108,7 @@
 .ch-rd-unf__t {
   font: var(--ch-type-12);
   line-height: var(--ch-lead-tight);
-  color: rgb(244 241 232 / 0.6);
+  color: var(--ch-on-green-3);
 }
 .ch-rd-unf__c {
   margin-top: 16px;
@@ -1204,7 +1204,7 @@ a.ch-rd-sc:focus-visible {
   line-height: var(--ch-lead-tight);
 
   font-variant-numeric: tabular-nums;
-  color: rgb(244 241 232 / 0.6);
+  color: var(--ch-on-green-3);
 }
 .ch-rv-figs {
   margin: 0;
