@@ -1,7 +1,10 @@
 import 'server-only';
-import { getInsightsForCoach, type EvidenceInsight } from '@/app/golf/actions/insight-delivery';
-import { issueSubjectKey, mapRowToRankable, type RankableEvidenceInsight, type RawInsightRowForRanking } from '@/app/golf/actions/insight-delivery-ranking';
-import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { collapseParScoring, dedupeBySubject, issueSubjectKey, mapRowToRankable, rankEvidenceInsightsScored, type RankableEvidenceInsight, type RawInsightRowForRanking } from '@/app/golf/actions/insight-delivery-ranking';
+import { deliverReads, type FoldedRead, type ReadsDeliveryPlan } from '@/app/golf/actions/insight-delivery-reads';
+import { readsDeliveryPlan } from '@/lib/coachhelm/delivery/player-feed';
+import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { loadCoachWeightsForPlayers, type CoachWeights } from '@/lib/coachhelm/v3/ranking/score';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
 import { PLAYER_FEED_LIMIT } from './coachhelm';
@@ -9,35 +12,31 @@ import { isNote } from './coachhelm-classify';
 import { shapeReadsLifecycle } from './coachhelm-engine-shape';
 import type { ChWhatsNewReads } from './whats-new-shape';
 
-/** Players asked at once: a full roster's lists never land on the database in one burst. */
-const AT_ONCE = 2;
-
-/** Nothing here is drawn, so nothing is recorded as shown to the coach. */
-const NOTHING_DRAWN = () => Promise.resolve([] as readonly string[]);
+type Read = RankableEvidenceInsight & { also?: FoldedRead[] };
+type Scored = { insight: Read; score: number };
 
 const COLUMNS = 'id, player_id, category, insight_type, title, content, signature, evidence, metadata, lifecycle_state, status, priority, acknowledged_at, resolved_at, created_at, updated_at';
 
+/** A player's goals lift a read's score by up to this much (computeGoalBoost). */
+const GOAL_LIFT = 2;
+
 /**
- * The reads this player's read page can open: the list `loadCoachRead` draws from (data/coachhelm-player.ts), taken through the
- * same steps, so a row never links to a read that page would call closed.
+ * The reads one player's read page can open, from their visible reads in rank order: the same steps `loadCoachRead` takes
+ * (`getInsightsForCoach` with the reads held back included, then data/coachhelm-player.ts), so a row never links to a read that
+ * page would call closed.
  */
-async function openList(coachId: string, playerId: string): Promise<EvidenceInsight[]> {
-  try {
-    const feed = await getInsightsForCoach(coachId, { player_id: playerId, limit: PLAYER_FEED_LIMIT, includeMore: true, drawnLater: NOTHING_DRAWN });
-    const drawn = feed.filter((i) => i.player_id === playerId && !isNote(i));
-    return shapeReadsLifecycle(drawn, { role: 'coach', first: '' }, new Date().toISOString()).kept;
-  } catch (err) {
-    chLogServer('whats-new', 'open-reads', err, 'golf_coach_insights');
-    return [];
-  }
+function openList(ranked: readonly Scored[], plan: ReadsDeliveryPlan, now: string): Read[] {
+  const feed: Read[] = deliverReads(dedupeBySubject(collapseParScoring(ranked.map((r) => r.insight))), plan).slice(0, PLAYER_FEED_LIMIT);
+  return shapeReadsLifecycle(feed.filter((i) => !isNote(i)), { role: 'coach', first: '' }, now).kept;
 }
 
-const isPar = (i: RankableEvidenceInsight) => /^scoring_par_\d$/.test(i.evidence?.metric ?? '');
+const isPar = (i: Read) => /^scoring_par_\d$/.test(i.evidence?.metric ?? '');
 
-/** The open card a finding was joined into: folded, one of the three par rows, a double of one subject, or a contradicted pair. */
-function cardFor(row: RankableEvidenceInsight, open: readonly EvidenceInsight[]): string | null {
+/** The open card that carries a finding: itself, or the one it was joined into (folded, a par row, a double, a contradicted pair). */
+function cardFor(row: Read, open: readonly Read[]): string | null {
   const conflict = (row.evidence as { conflict?: { with_insight_id?: string } } | null)?.conflict?.with_insight_id;
   const card =
+    open.find((o) => o.id === row.id) ??
     open.find((o) => o.also?.some((a) => a.id === row.id)) ??
     (isPar(row) ? open.find(isPar) : undefined) ??
     open.find((o) => issueSubjectKey(o) === issueSubjectKey(row)) ??
@@ -47,35 +46,53 @@ function cardFor(row: RankableEvidenceInsight, open: readonly EvidenceInsight[])
 
 /**
  * For each finding of the week, the read that carries it today: itself, or the card it was joined into. One with no open read is
- * left out, and its row opens the player's reads instead. Never throws: a list that fails leaves only that player's out.
+ * left out, and its row opens the player's reads instead. Every player is read together, under the coach's own access, in a few
+ * queries however many players there are. Nothing is recorded as shown to the coach. Never throws: with the reads unread every
+ * row opens its player's reads.
+ *
+ * The read page also ranks by the player's goals, some of them private. They aren't read here: where a goal could change which of
+ * two joined reads stands, that finding is left out rather than sent to a card that may not be there.
  */
-export async function loadOpenReads(coachId: string, news: ReadonlyArray<{ playerId: string; insightId: string }>): Promise<ChWhatsNewReads> {
-  const players = [...new Set(news.map((n) => n.playerId))];
-  const open = new Map<string, EvidenceInsight[]>();
-  for (let i = 0; i < players.length; i += AT_ONCE) {
-    await Promise.all(players.slice(i, i + AT_ONCE).map(async (id) => open.set(id, await openList(coachId, id))));
-  }
+export async function loadOpenReads(news: ReadonlyArray<{ playerId: string; insightId: string }>): Promise<ChWhatsNewReads> {
   const reads: ChWhatsNewReads = {};
-  const joined: string[] = [];
-  for (const { playerId, insightId } of news) {
-    const list = open.get(playerId) ?? [];
-    if (list.some((o) => o.id === insightId)) reads[insightId] = insightId;
-    else if (list.length > 0) joined.push(insightId);
-  }
-  if (joined.length === 0) return reads;
+  const players = [...new Set(news.map((n) => n.playerId))];
+  if (players.length === 0) return reads;
   try {
     const supabase = await createClient();
-    for (const ids of chunkIds([...new Set(joined)])) {
-      const { data, error } = await supabase.from('golf_coach_insights').select(COLUMNS).in('id', ids);
-      if (error) throw error;
-      for (const raw of (data ?? []) as unknown as RawInsightRowForRanking[]) {
-        const row = mapRowToRankable(raw);
-        const card = row && cardFor(row, open.get(row.player_id) ?? []);
-        if (row && card) reads[row.id] = card;
+    const [visible, weights, plan] = await Promise.all([
+      fetchAllRowsResult((from, to) =>
+        applyInsightVisibility(supabase.from('golf_coach_insights').select(COLUMNS).in('player_id', players).not('evidence', 'is', null))
+          .order('id', { ascending: true })
+          .range(from, to),
+      ),
+      loadCoachWeightsForPlayers(supabase, players).catch(() => new Map<string, CoachWeights>()),
+      readsDeliveryPlan(supabase, players, true),
+    ]);
+    if (visible.error) throw visible.error;
+    const byPlayer = new Map<string, Read[]>();
+    for (const raw of (visible.data ?? []) as unknown as RawInsightRowForRanking[]) {
+      const read = mapRowToRankable(raw);
+      if (read) byPlayer.set(read.player_id, [...(byPlayer.get(read.player_id) ?? []), read]);
+    }
+    const now = new Date().toISOString();
+    for (const playerId of players) {
+      const mine = byPlayer.get(playerId) ?? [];
+      const ranked: Scored[] = await rankEvidenceInsightsScored(mine, weights.get(playerId) ?? {});
+      const open = openList(ranked, plan, now);
+      for (const { insightId } of news.filter((n) => n.playerId === playerId)) {
+        const row = mine.find((r) => r.id === insightId);
+        const card = row && cardFor(row, open);
+        if (!row || !card) continue;
+        // The card stands whatever the player's goals: it still does with every other read lifted as far as a goal can.
+        const against = ranked
+          .map((r) => (r.insight.id === card ? r : { ...r, score: r.score * GOAL_LIFT }))
+          .sort((a, b) => b.score - a.score);
+        if (cardFor(row, openList(against, plan, now)) === card) reads[insightId] = card;
       }
     }
+    return reads;
   } catch (err) {
     chLogServer('whats-new', 'open-reads', err, 'golf_coach_insights');
+    return {};
   }
-  return reads;
 }

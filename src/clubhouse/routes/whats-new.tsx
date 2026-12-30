@@ -14,6 +14,6 @@ export async function ClubhouseWhatsNewRoute() {
   if (!session?.coach) return null;
   const data = await loadWhatsNew(session.coach);
   const news = data.days.flatMap((d) => d.items.flatMap((i) => (i.insightId && !i.offTeam ? [{ playerId: i.playerId, insightId: i.insightId }] : [])));
-  // Which read each insight row opens takes a list a player, so the week is drawn without waiting for it (it never rejects).
-  return <WhatsNew data={data} reads={loadOpenReads(session.coach.id, news)} />;
+  // Which read each insight row opens takes the players' lists, so the week is drawn without waiting for them (it never rejects).
+  return <WhatsNew data={data} reads={loadOpenReads(news)} />;
 }
