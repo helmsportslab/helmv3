@@ -95,7 +95,7 @@
 .ch-hr-sec .ch-hd-meas__v { display: flex; align-items: baseline; gap: 8px; }
 .ch-hr-sec .ch-hd-meas__s { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 /* evidence sits on the card itself under a hairline, never a box inside the card */
-.ch-hr-page.ch-hl .ch-hr-sec :is(.ch-hl-ev, .ch-hd-dx) { margin: 0; padding: 16px 0 0; border: 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
+.ch-hr-page.ch-hl .ch-hr-sec .ch-hl-ev, .ch-hr-page.ch-hl .ch-hr-sec .ch-hd-dx { margin: 0; padding: 16px 0 0; border: 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
 .ch-hr-sec .ch-hl-ev { display: flex; flex-direction: column; gap: 12px; }
 .ch-hr-sec .ch-hl-ev__l { font: var(--ch-type-footnote); color: var(--ch-text-tertiary); }
 .ch-hr-sec .ch-hl-ev__f { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 12px 0 0; border-top: var(--ch-hairline-w) solid var(--ch-border-hairline); font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
