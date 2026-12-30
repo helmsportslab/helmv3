@@ -132,7 +132,9 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   const refuseOffline = useRefuseOffline();
   // The chat as the server read it or, back from another page, as it was left (`left-chats.ts`).
   const opened = useOpenedChat(data);
-  const threadFailed = data.threadFailed && !opened.back;
+  // Left for a new chat, the failed page goes; the next read from the server speaks for itself again.
+  const [failedLeft, setFailedLeft] = useState<ChAskData | null>(null);
+  const threadFailed = data.threadFailed && !opened.back && failedLeft !== data;
   // The chats this visit started and the server's list does not hold yet. The list itself is the server's (`data.conversations`), read
   // each render: a copy taken once would never take a refreshed list, and History's Try again would leave "your chats didn't load" up.
   const [started, setStarted] = useState<ChAskConversation[]>(opened.started);
@@ -298,6 +300,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     setOpenId(null);
     setTitle(null);
     setGone(false);
+    setFailedLeft(data);
     setEvidence(null);
     setDrawer(false);
     setArtifact(null);

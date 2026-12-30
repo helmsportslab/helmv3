@@ -1004,6 +1004,14 @@ describe('the states that stand in for the thread', () => {
     expect(router.refresh).toHaveBeenCalled();
   });
 
+  it.each([[false], [true]])('CH-13224 "Start a new chat" leaves the failed page for an empty chat (phone: %s)', async (phone) => {
+    phoneState.on = phone;
+    show(ready({ threadFailed: true }));
+    await userEvent.click(within(code('CH-13224') as HTMLElement).getByRole('button', { name: 'Start a new chat' }));
+    expect(code('CH-13224')).toBeNull();
+    expect(screen.getByRole('textbox', { name: /ask/i })).toBeInTheDocument();
+  });
+
   it('CH-13420 the skeleton is aria-busy and draws the sub-tab strip, the chats and the greeting in place, with no script', () => {
     render(<AskSkeleton />);
     const sk = code('CH-13420') as HTMLElement;
@@ -1324,6 +1332,16 @@ describe('Back with a draft open on a phone', () => {
     } finally {
       setOnline(true);
     }
+  });
+
+  it('Publish that goes out sends once and closes the draft', async () => {
+    phoneState.on = true;
+    const chat = fakeChat({ messages: ASK_MSGS_ANSWER });
+    render(tree(ready({ thread: { id: 'c-1', title: 'Eli', messages: ASK_MSGS_ANSWER } as never }), chat));
+    await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish…' }));
+    expect(chat.calls.send).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Eli, October' })).toBeNull());
   });
 
   it('closing it from its own button takes the step back off, so the next Back leaves Ask as before', async () => {
