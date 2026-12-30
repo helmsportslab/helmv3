@@ -8,6 +8,10 @@ Written 30 December 2026. Branch `agent/golfhelm-premium-ui` (Codex's redesign a
 - No merge, no deploy and no preview deploy without Nick's yes.
 - Do not change the database, auth, permissions, business logic, billing or settings as part of this redesign.
 
+## The design guide
+
+Follow `docs/design/DESIGN_GUIDE.md` (in PR #3309 until it merges). It is the one design guide for Clubhouse: the must-meets come first, then Nick's newest decision, then the guide, then today's tokens and tests. Older design documents are history and do not limit a design.
+
 ## Who holds which files
 
 Held by the current redesign work (Home, player statistics, Practice, the Messages cards). Ask before editing:
@@ -27,11 +31,11 @@ Put a page's own rules in that page's stylesheet. A page stylesheet owns the cla
 
 ## What to reuse
 
-- **Colour, type, radius, shadow:** the `--ch-*` tokens. Never write a hex value in a page stylesheet.
+- **Colour, type, radius, shadow, motion time:** start from today's `--ch-*` tokens. An approved design may change them or add to them, as tokens in `styles/tokens.css` so every screen moves together. Keep raw values out of page stylesheets. The shared page colour, card edge, corner and motion time values are waiting for Nick's Calendar pick, so leave those as they are until then.
   - Page and card: `--ch-workspace`, `--ch-card-bg`, `--ch-card-ring`
   - Text: `--ch-text-primary`, `--ch-text-secondary`, `--ch-text-tertiary`, `--ch-accent-ink`
   - Green feature card: `--ch-feature-bg` with `--ch-on-green-2` and `--ch-on-green-3`. Faded raw ivory fails contrast there.
-  - Brass: `--ch-champagne-*`, for hairlines and attention only
+  - Brass: `--ch-champagne-*`
   - Depth: `--ch-elevation-card`, `--ch-elevation-card-feature`, `--ch-selection-edge`
 - **Cards and headings:** `ui/Surface` (`Surface`, `Inset`), `ui/Section`, `ui/Header` (`PageHeader`, `SectionHeader`, `EntityHeader`), `ui/PageHero`
 - **Controls:** `ui/Button` (`Button`, `IconButton`), `ui/Segmented` (`Segmented`, `PillGroup`), `ui/DataTable`, `ui/Modal`, `ui/FormSheet`
@@ -41,12 +45,15 @@ Put a page's own rules in that page's stylesheet. A page stylesheet owns the cla
 
 ## Look and behaviour
 
-- Forest green and brass on near-neutral surfaces. Coach pages currently sit on a slightly warmer canvas than player pages (set in `tokens.css`), so always use the token.
-- Fine 1px edges and a short contact shadow. No thick left border on any card.
-- Page titles and section labels sit on the canvas, not in boxes.
-- One primary action per view. Blur and glass only on floating things.
+The guide decides. These are Nick's standing decisions and the guide's must-meets that are easiest to miss.
+
+- Forest green and brass. Today coach pages sit on a slightly warmer canvas than player pages (set in `tokens.css`), so always use the token.
+- No thick left border on any card. No bottom tab bar on the phone.
+- Text may sit straight on the page when it contrasts clearly with it (4.5:1, or 3:1 for large text).
+- Pop-ups show the screen with a blur behind. Glass only on floating parts.
+- No feature flag on a redesign: it replaces the old page. Build only from what is really in the app.
 - Under par is a gain (green). Comparisons are against the Tour, never a college division.
-- Motion uses the existing tokens and `lib/motion.ts`. See `DESIGN_RULES.md`. Do not add new durations.
+- Motion goes through tokens and `lib/motion.ts`. An approved design may change or add durations as tokens. Reduce Motion turns movement into a fade or stops it.
 - Show only data the app has. A missing value reads as unavailable, never as zero.
 
 ## Mistakes already found, so they are not repeated
