@@ -120,6 +120,51 @@ describe('Accept on a player’s row', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the keyboard’s place: on the key while it says Accepted, then on the next row’s', async () => {
+    render(tasks([ev('a'), ev('b', { date: '2026-12-05', startIso: '2026-12-05T23:15:00Z' })]));
+    const key = accept('a') as HTMLButtonElement;
+    key.focus();
+    fireEvent.click(key);
+    await settle();
+    expect(key.disabled).toBe(false);
+    expect(document.activeElement).toBe(key);
+    expect(key.getAttribute('aria-label')).toBe('Accepted Meeting a');
+    fireEvent.click(key);
+    await settle(1200);
+    expect(respond).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(accept('b'));
+  });
+
+  it('says All accepted only once the answer is in, and only of the days it covers', async () => {
+    let answer!: (r: { success: boolean }) => void;
+    respond.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const later = ev('z', { date: '2026-12-20', startIso: '2026-12-20T23:15:00Z' });
+    render(wrap(<MyTasks events={[ev('a'), later]} now={now} viewerId="jonah" days={7} onOpen={() => {}} onRefresh={refresh} />));
+    fireEvent.click(accept('a'));
+    await settle();
+    expect(count().textContent).toBe('');
+    answer({ success: true });
+    await settle();
+    expect(count().textContent).toBe('All accepted this week');
+  });
+
+  it('after Cancel on a slow save the key comes back, and a late yes still lands', async () => {
+    let answer!: (r: { success: boolean }) => void;
+    respond.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    render(tasks([ev('a')]));
+    fireEvent.click(accept('a'));
+    await settle(20_500);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await settle();
+    expect(accept('a')).toBeTruthy();
+    expect(count().textContent).toMatch(/1.* to accept$/);
+    answer({ success: true });
+    await settle();
+    expect(count().textContent).toBe('All accepted');
+    await settle(1200);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('the desktop’s next event: Accept, then Accepted; a refusal keeps Accept', async () => {
     respond.mockResolvedValueOnce({ success: false, error: 'No' });
     render(wrap(<MyNext events={[ev('a')]} now={now} viewerId="jonah" onOpen={() => {}} onRefresh={refresh} />));

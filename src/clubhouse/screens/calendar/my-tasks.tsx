@@ -46,6 +46,16 @@ function onUntil(e: ChCalEvent, clock: ReturnType<typeof useChClock>): string | 
   return e.noEnd || e.end == null ? null : `until ${fmtHour(e.end, true, clock)}`;
 }
 
+/** The entry an overlap happens on: a run of days has one each, and its first may be over. */
+export function clashDay(o: ChCalOverlap, events: ChCalEvent[], now: ChNow): ChCalEvent | undefined {
+  const other = events.filter((x) => x.id === o.withId);
+  return events.find(
+    (e) => e.id === o.eventId && !isPastEvent(e, now) && (!other.length || other.some((x) => x.date === e.date && (x.start ?? 0) < (e.end ?? 24) && (x.end ?? 24) > (e.start ?? 0))),
+  );
+}
+
+const dayWords = (d: string) => `${dowOf(d)}, ${monthName(d).slice(0, 3)} ${dayNum(d)}`;
+
 /** "in 50 min", "in 2 h 10 min", "tomorrow" or "Fri, Oct 16". */
 export function whenFor(e: ChCalEvent, now: ChNow): string {
   if (e.date === now.date) {
@@ -56,9 +66,10 @@ export function whenFor(e: ChCalEvent, now: ChNow): string {
 }
 
 /** iPhone: the player's line in the green head. */
-export function NextLine({ events, now, onOpen }: { events: ChCalEvent[]; now: ChNow; onOpen: Open }) {
+export function NextLine({ events, now, onOpen, sure = true }: { events: ChCalEvent[]; now: ChNow; onOpen: Open; /** The weeks ahead were read, so nothing found means nothing coming up. */ sure?: boolean }) {
   const clock = useChClock();
   const n = nextFor(events, now);
+  if (!n && !sure) return null;
   if (!n) return <span className="ch-calm-needs__ok ch-calm-next is-none">Nothing coming up</span>;
   const { e, live } = n;
   const when = live
@@ -104,10 +115,19 @@ export function useAccept(e: ChCalEvent, on: { sent: () => void; back: () => voi
 const HOLD = 900;
 const FOLD = 260;
 
-function OwedRow({ e, onOpen, onDone, onLanded }: { e: ChCalEvent; onOpen: Open; onDone: (e: ChCalEvent, done: boolean) => void; onLanded: () => void }) {
+/** 'sent': no answer yet; 'said': the server took it; 'fold': its row is closing; 'gone': until the page's next read. */
+type Step = 'sent' | 'said' | 'fold' | 'gone';
+
+/** The keyboard and VoiceOver were on this row's key: the next row's takes them, or the page's date. */
+function passFocus(li: HTMLElement | null) {
+  if (!li?.contains(document.activeElement)) return;
+  const next = [li.nextElementSibling, li.previousElementSibling].map((x) => x?.querySelector<HTMLElement>('.ch-mt__do .ch-btn, .ch-mt__clash')).find(Boolean);
+  (next ?? document.querySelector<HTMLElement>('.ch-calm-mast h2'))?.focus({ preventScroll: true });
+}
+
+function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: Step; onOpen: Open; onStep: (e: ChCalEvent, step: Step | null) => void; onLanded: () => void }) {
   const clock = useChClock();
-  const [said, setSaid] = useState(false);
-  const [off, setOff] = useState(false);
+  const li = useRef<HTMLLIElement>(null);
   // An accept the server took, whose fold hasn't finished: leaving the page first still reads it again.
   const landing = useRef<{ timers: number[]; finish: () => void } | null>(null);
   useEffect(
@@ -120,25 +140,33 @@ function OwedRow({ e, onOpen, onDone, onLanded }: { e: ChCalEvent; onOpen: Open;
     [],
   );
   const accept = useAccept(e, {
-    sent: () => (setSaid(true), onDone(e, true)),
-    back: () => (setSaid(false), onDone(e, false)),
+    sent: () => onStep(e, 'sent'),
+    back: () => onStep(e, null),
     landed: () => {
-      const end = () => ((landing.current = null), onLanded());
-      landing.current = { finish: onLanded, timers: [window.setTimeout(() => setOff(true), HOLD), window.setTimeout(end, HOLD + FOLD)] };
+      onStep(e, 'said');
+      const end = () => ((landing.current = null), passFocus(li.current), onLanded());
+      landing.current = { finish: onLanded, timers: [window.setTimeout(() => onStep(e, 'fold'), HOLD), window.setTimeout(end, HOLD + FOLD)] };
     },
   });
+  const said = !!step;
+  // Stopped waiting: not accepted as far as anyone knows, so the key comes back. A late yes still lands above.
+  const run = async () => {
+    const r = await accept.run();
+    if (!r.success && r.error === 'cancelled') onStep(e, null);
+  };
   return (
-    <li className="ch-mt__li" data-off={off ? '' : undefined}>
+    <li ref={li} className="ch-mt__li" data-off={step === 'fold' ? '' : undefined}>
       <div>
         <div className="ch-mt__row">
           <button type="button" className="ch-mt__open" data-ctl="CTL-P006-175" onClick={() => onOpen(e.id, e.date)}>
             <b data-ch-sheet-title={e.id}>{e.title}</b>
             <span className="ch-num">
-              {dowOf(e.date)}, {monthName(e.date).slice(0, 3)} {dayNum(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
+              {dayWords(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
             </span>
           </button>
           <span className="ch-mt__do" data-said={said ? '' : undefined}>
-            <Button variant="primary" size="sm" aria={{ label: `Accept ${e.title}` }} disabled={said} onClick={() => void accept.run()}>
+            {/* Never `disabled`: that would drop the keyboard's place, and paint the dead key over "Accepted". */}
+            <Button variant="primary" size="sm" aria={{ label: `${said ? 'Accepted' : 'Accept'} ${e.title}` }} onClick={() => !said && void run()}>
               Accept
             </Button>
             <span className="ch-mt__ok" aria-hidden={!said} role="status">
@@ -170,25 +198,32 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
 }) {
   const clock = useChClock();
   const [all, setAll] = useState(false);
-  // Accepted here: 'said' while its row still shows, 'gone' from the fold until the page's next read confirms it.
-  const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: 'said' | 'gone' }>>({});
+  // Accepted here, until the page's next read confirms it.
+  const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: Step }>>({});
   const [read, setRead] = useState(events);
   if (read !== events) {
     setRead(events);
-    setDone((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v.at === 'said')));
+    setDone((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v.at !== 'gone')));
   }
   const until = days === Infinity ? '9999' : addDays(now.date, days);
-  const inside = (e?: ChCalEvent): e is ChCalEvent => !!e && e.date >= now.date && e.date < until && !isPastEvent(e, now);
+  const ahead = (e: ChCalEvent) => e.date >= now.date && !isPastEvent(e, now);
   const seen = new Set<string>();
-  const owed = events
-    .filter((e) => e.type !== 'class' && e.type !== 'busy' && inside(e) && playerReplyNeeded(e, viewerId, now))
+  const asked = events
+    .filter((e) => e.type !== 'class' && e.type !== 'busy' && ahead(e) && playerReplyNeeded(e, viewerId, now))
     .sort(byWhen)
     .filter((e) => !seen.has(e.id) && !!seen.add(e.id));
-  const clash = (overlaps ?? []).map((o) => ({ o, e: events.find((x) => x.id === o.eventId) })).filter((x): x is { o: ChCalOverlap; e: ChCalEvent } => inside(x.e));
+  const owed = asked.filter((e) => e.date < until);
+  // Overlaps look a week ahead in every view: a weekly class would otherwise fill the list with one row a week.
+  const clash = (overlaps ?? []).map((o) => ({ o, e: clashDay(o, events, now) })).filter((x): x is { o: ChCalOverlap; e: ChCalEvent } => !!x.e && x.e.date < addDays(now.date, 7));
   const room = Math.max(1, 3 - clash.length);
-  const rows = [...owed.filter((e) => done[e.id]?.at !== 'gone'), ...Object.values(done).filter((v) => v.at === 'said' && !seen.has(v.e.id)).map((v) => v.e)].sort(byWhen);
-  const more = all ? 0 : Math.max(0, rows.length - room);
+  const rows = [...owed.filter((e) => done[e.id]?.at !== 'gone'), ...Object.values(done).filter((v) => v.at !== 'gone' && !seen.has(v.e.id)).map((v) => v.e)].sort(byWhen);
+  // A row that is folding gives its place up at once, so the next one opens as it closes and the card keeps its height.
+  const still = rows.filter((e) => done[e.id]?.at !== 'fold');
+  const more = all ? 0 : Math.max(0, still.length - room);
+  const shown = more ? rows.filter((e) => done[e.id]?.at === 'fold' || still.indexOf(e) < room) : rows;
   const left = owed.filter((e) => !done[e.id]).length;
+  // Said only once every accept has landed, and only of the days this card covers.
+  const allIn = Object.values(done).some((v) => v.at === 'sent') ? '' : asked.some((e) => e.date >= until && !done[e.id]) ? 'All accepted this week' : 'All accepted';
 
   if (failed) {
     if (covered) return null;
@@ -204,9 +239,9 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
     <section className="ch-mt" aria-label={clash.length ? 'Needs your attention' : 'To accept'}>
       <div className="ch-mt__h">
         <h3>{heading}</h3>
-        <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : 'All accepted'}</span>
+        <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : allIn}</span>
       </div>
-      <ul>
+      <ul data-live={Object.keys(done).length ? '' : undefined}>
         {clash.map(({ o, e }) => (
           <li key={o.id} className="ch-mt__li">
             <div>
@@ -220,12 +255,13 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
             </div>
           </li>
         ))}
-        {(more ? rows.slice(0, room) : rows).map((e) => (
+        {shown.map((e) => (
           <OwedRow
             key={e.id}
             e={e}
             onOpen={onOpen}
-            onDone={(x, yes) => setDone(({ [x.id]: _was, ...rest }) => (yes ? { ...rest, [x.id]: { e: x, at: 'said' } } : rest))}
+            step={done[e.id]?.at}
+            onStep={(x, step) => setDone(({ [x.id]: _was, ...rest }) => (step ? { ...rest, [x.id]: { e: x, at: step } } : rest))}
             onLanded={() => {
               setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } }));
               onRefresh();

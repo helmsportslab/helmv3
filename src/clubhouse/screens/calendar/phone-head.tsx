@@ -22,12 +22,12 @@ const shortDay = (d: string) => `${dowOf(d)}, ${monthName(d).slice(0, 3)} ${dayN
 const Rolled = ({ line }: { line: string }) => <>{line.split(/(\d+)/).map((p, i) => (/^\d+$/.test(p) ? <DigitRoll key={i} value={p} /> : p))}</>;
 
 /** The coach's line: what needs them this week (`attentionLine`). It fades when nothing is left, with its last words. */
-export function Attn({ line, onOpen }: { line?: string | null; onOpen?: () => void }) {
+export function Attn({ line, onOpen, week: say }: { line?: string | null; onOpen?: () => void; /** The strip shows another week, so the line names its own. */ week?: boolean }) {
   const [held, setHeld] = useState(line ?? null);
   if (line && line !== held) setHeld(line);
   const full = (line ?? held)?.replace(' · ', ', ');
   // The strip above shows which week it is, so the line leaves "this week" to VoiceOver.
-  const week = full?.endsWith(' this week');
+  const week = !say && full?.endsWith(' this week');
   const said = week ? full!.slice(0, -' this week'.length) : full;
   if (!said || !onOpen) return null;
   return (
@@ -52,7 +52,15 @@ export function BarTitle({ anchor, pv }: { anchor: string; pv: ChCalPhoneView })
   return (
     <span className="ch-calm-bartitle">
       <span>Calendar</span>
-      <span aria-hidden="true">{pv === 'day' ? shortDay(anchor) : monthName(anchor)}</span>
+      {pv === 'day' ? (
+        // Written date first and drawn weekday first: where both don't fit, the weekday goes and the date stays whole.
+        <span className="ch-calm-bartitle__day" aria-hidden="true">
+          <span>{shortDay(anchor).split(', ')[1]}</span>
+          <span>{dowOf(anchor)},&nbsp;</span>
+        </span>
+      ) : (
+        <span aria-hidden="true">{monthName(anchor)}</span>
+      )}
     </span>
   );
 }
@@ -113,13 +121,14 @@ export function PhoneHead({
   lead?: ReactNode;
 }) {
   const date = useRef<HTMLDivElement | null>(null);
+  const title = useRef<HTMLHeadingElement | null>(null);
   useSettle(date);
   return (
     <>
       <header className="ch-calm-mast" data-pv={pv}>
         <div className="ch-calm-mast__row">
           <div className="ch-calm-mast__t" ref={date}>
-            <h2>{pv === 'day' ? shortDay(anchor) : monthName(anchor)}</h2>
+            <h2 ref={title} tabIndex={-1}>{pv === 'day' ? shortDay(anchor) : monthName(anchor)}</h2>
             <p>
               {yearOf(anchor)}, {zone.replace(/ time$/i, '')}
               {zoneGap && <span className="ch-zone-gap"> ({zoneGap})</span>}
@@ -144,7 +153,11 @@ export function PhoneHead({
         {pv !== 'day' && lead}
       </header>
       {/* B10.4: floats at the foot while the page is away from today, and fades when it is back. */}
-      <button data-ctl="CTL-P006-020" type="button" className="ch-calm-today" data-on={away ? '' : undefined} inert={!away} aria-hidden={!away || undefined} onClick={goToday}>
+      <button data-ctl="CTL-P006-020" type="button" className="ch-calm-today" data-on={away ? '' : undefined} inert={!away} aria-hidden={!away || undefined} onClick={(e) => {
+          // The key goes inert as the page comes back, so the date takes the keyboard's place.
+          if (document.activeElement === e.currentTarget) title.current?.focus({ preventScroll: true });
+          goToday();
+        }}>
         <Icon icon={CalendarCheck} size={17} />
         Today
       </button>

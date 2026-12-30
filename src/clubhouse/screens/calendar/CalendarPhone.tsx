@@ -37,7 +37,7 @@ import { MonthGrid } from './month';
 import { plural } from '../../lib/plural';
 import { EMPTY_COPY } from '../../ui/Notices';
 import { Attn, BarTitle, DayAfter, DayTop, MonthCard, PhoneHead, dayCounts, type ChCalPhoneView } from './phone-head';
-import { MyTasks, NextLine } from './my-tasks';
+import { clashDay, MyTasks, NextLine } from './my-tasks';
 
 export const phoneViewOf = (v: ChCalView): ChCalPhoneView => (v === 'month' ? 'month' : v === 'agenda' ? 'list' : 'day');
 const desktopViewOf = (v: ChCalPhoneView): ChCalView => (v === 'month' ? 'month' : v === 'list' ? 'agenda' : 'day');
@@ -132,9 +132,13 @@ export function CalendarPhone({
   // What comes first: a coach's week in one line (CAL-1, from attentionOf), a player's next event. Not from events that didn't load.
   // Months from today this week was never read (`windowFor`), so nothing is said about it: not "Next", not "Nothing needs you".
   const readToday = data.range.from <= now.date && now.date <= data.range.to;
-  const attn = <Attn line={attention} onOpen={onAttention} />;
-  const lead = coach || data.eventsError ? attn : readToday ? <NextLine events={events} now={now} onOpen={onOpen} /> : null;
-  const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && readToday ? 'Nothing needs you this week' : null;
+  // Nor from a window that stops short of the days the words cover: a page read months back can end just after today.
+  const readTo = (days: number) => readToday && data.range.to >= addDays(now.date, days);
+  // Nor while classes or busy time are missing (an overlap may be), or one falls on a later day of a run that has begun.
+  const quiet = readTo(6) && !data.classesError && !data.busyError && !(overlaps ?? []).some((o) => (clashDay(o, data.events, now)?.date ?? '9999') < addDays(now.date, 7));
+  const attn = <Attn line={attention} onOpen={onAttention} week={pv === 'day' && !weekDates(anchor).includes(now.date)} />;
+  const lead = coach || data.eventsError ? attn : readToday ? <NextLine events={events} now={now} onOpen={onOpen} sure={readTo(28)} /> : null;
+  const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && quiet ? 'Nothing needs you this week' : null;
   const top = (step: (dir: 1 | -1) => void) => <DayTop lead={lead} said={said} notices={notices} onStep={step} />;
   // CAL-2: what a player still has to answer, after the schedule on Day and Month (a week ahead) and before it on List (all of it).
   const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} />);

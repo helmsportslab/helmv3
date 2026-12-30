@@ -127,4 +127,38 @@ describe('CAL-1 on the phone', () => {
     expect(player.container.querySelector('.ch-calm-next')).toBeNull();
     expect(player.container.textContent).not.toContain('Nothing coming up');
   });
+
+  it('a window that ends inside the days the words cover claims nothing, and still names an event it did read', () => {
+    const short = { ...base, range: { from: '2026-08-09', to: '2026-12-06' } };
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...short, events: [] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    coach.unmount();
+    const none = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...short, events: [] }));
+    expect(none.container.textContent).not.toContain('Nothing coming up');
+    none.unmount();
+    const one = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...short, events: [ev('a')] }));
+    expect(one.container.querySelector('.ch-calm-next')!.textContent).toContain('Meeting a');
+  });
+
+  it('says nothing needs the coach only when classes and busy time loaded too', () => {
+    const says = (over: Partial<ChCalendarData>) => {
+      const { container, unmount } = render(tree({ ...PREVIEW_CALENDAR, ...base, events: [], ...over }));
+      const yes = container.textContent!.includes('Nothing needs you this week');
+      unmount();
+      return yes;
+    };
+    expect(says({ classesError: false, busyError: false })).toBe(true);
+    expect(says({ classesError: true })).toBe(false);
+    expect(says({ busyError: true })).toBe(false);
+  });
+
+  it('a class over today’s part of a run that began yesterday is not "nothing"', () => {
+    const run = ['2026-12-02', DAY, '2026-12-04'].map((date, i) => ev('trip', { date, type: 'tournament', rsvpRequired: false, start: i ? 0 : 7, end: 24, span: { from: '2026-12-02', to: '2026-12-04', start: 7, end: 16 } }));
+    const lesson = ev('econ', { type: 'class', title: 'ECON 101', owner: 'jonah', people: [], rsvpRequired: false, start: 10, end: 11 });
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...base, events: [...run, lesson] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    coach.unmount();
+    render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [...run, lesson] }));
+    expect(within(screen.getByRole('region', { name: 'Needs your attention' })).getByText(/Thu 10:00/)).toBeTruthy();
+  });
 });
