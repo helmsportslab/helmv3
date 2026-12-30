@@ -16,7 +16,7 @@ Clubhouse is not a package, so the converter runs in synth-entry mode: `config.j
 - `runtime/icons.ts`: re-exports every lucide icon imported by non-test `src/clubhouse` code as `<Name>Icon` (188). Regenerate when Clubhouse starts using a new icon:
   `python3 -c "import re,glob;n=set();[n.update(x.strip().split(' as ')[0] for m in re.finditer(r\"import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'lucide-react'\",open(f).read()) for x in m.group(1).split(',') if x.strip()) for f in glob.glob('src/clubhouse/**/*.ts*',recursive=True) if '__tests__' not in f];n-={'LucideIcon','LucideProps'};print('export { '+', '.join(sorted(i if i.endswith('Icon') else i+' as '+i+'Icon' for i in n))+\" } from 'lucide-react';\")" > .design-sync/runtime/icons.ts`
   then check every name exists in `lucide-react` (a removed icon fails the build).
-- `guidelinesGlob` is only `design/refresh/DESIGN_LANGUAGE.md`: the default globs picked up internal repo docs (REPO_MAP, CONTROL_PLANE_ENFORCEMENT, RLS templates), which must never be published.
+- `guidelinesGlob` is only `docs/design/DESIGN_GUIDE.md` and `design/refresh/DESIGN_LANGUAGE.md`: the default globs picked up internal repo docs (REPO_MAP, CONTROL_PLANE_ENFORCEMENT, RLS templates), which must never be published.
 - `componentSrcMap` drops `ChExportReadError` (not a component) and `TimeList` (an internal part of TimeField that crashed the render check without its props).
 
 ## Props contracts (`dtsPropsFor`)
@@ -59,4 +59,4 @@ Authored previews (`previews/`) cover the core set: Button, Surface, Segmented, 
 - A props change in a pinned component: re-pin (above), or the contract goes stale silently.
 - A new provider the shell adds that components read (as Toast and LazyMotion were): add it to `runtime/ClubhouseRoot.tsx`, or the components render inert.
 - Renaming the light/dark token blocks in tokens.css breaks `build-types.mjs` loudly (it throws), by design.
-- `design/refresh/DESIGN_LANGUAGE.md` is published as the guideline; keep internal paths and process out of it.
+- `docs/design/DESIGN_GUIDE.md` (the guide) and `design/refresh/DESIGN_LANGUAGE.md` (today's values) are published as the guidelines; keep anything private out of them.

@@ -93,6 +93,10 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
 - [ ] Checked on a real iPhone through `npm run ios:dev` (docs/clubhouse/MOBILE.md): keyboard, swipe-back with a sheet open, haptics felt
 
 ## motion
+
+These lines describe the motion the app uses today (`BUILD_NOTES.md`). When Nick
+approved a different motion for this screen, check it against that design
+instead and say so on the line.
 <!-- Rewritten for v2 motion (D-64) and v2 haptics (D-70) on 2026-09-29; earlier evidence was against the old timings, so every box starts again. -->
 - [ ] Transitions use only the vocabulary (RD-011): press 180, quick 300,
   standard 525, sheet 600, celebrate 750 ms, marks 360, the Reduce Motion fade

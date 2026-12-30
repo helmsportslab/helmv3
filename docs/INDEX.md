@@ -49,7 +49,7 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 | --- | --- |
 | Database schema | `src/lib/types/database.ts` (generated); map `docs/architecture/system-maps/helm-database-map.md` |
 | Migrations and production apply | `docs/operations/APPLY_PATH.md`, `supabase/migrations/HELD.md`, `docs/operations/LOCAL_DATABASE.md` |
-| Clubhouse design | `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
+| Clubhouse design | `docs/design/DESIGN_GUIDE.md`; today's values `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
 | Fairway design (admin, baseball, CRM) | `src/styles/design-tokens.css`, `DESIGN.md` |
 | Checks and CI | `docs/operations/GATES.md`, `docs/operations/CI_RUNBOOK.md` |
 | Pull requests (title, body, handoff) | `docs/operations/PR_FORMAT.md`, `docs/operations/PR_PIPELINE.md` |

@@ -5,8 +5,8 @@ Each lane's `08-ACCEPTANCE.md` refers to these as SHARED-1 to SHARED-12 and does
 SHARED-1. **Green bar unchanged.** `--ch-frame` is #0a331f in light and #08150e in dark. The bar is 98pt tall, with the switcher and its champagne dot on the left and the bell or the page's own action on the right. Desktop keeps today's sidebar and glass top bar.
 Check: today's phone-bar tests pass untouched, and a pixel diff of the bar band against main shows no changed pixels on every screen the PR touches.
 
-SHARED-2. **Flat page.** The page is flat parchment with the 16px lip under the bar. On phone, the only text sitting directly on the page is the large title and its one context line. Section titles, counts, notes and captions sit inside a card or grouped list. Stats is the one agreed exception (Nick, 31 Oct: "Keep as drawn"). There are no gradients except the segmented chip's green top-to-bottom shade (Nick, 16 Oct), and no gradient text anywhere.
-Check: a DOM test finds no text node whose nearest surface is the page, other than the large title and context line.
+SHARED-2. **Flat page.** The page is flat parchment with the 16px lip under the bar. Text can sit on the page or in a card, as the approved design draws it. Text without a card needs enough contrast with what is behind it (Nick, 30 Dec: "You can have text without a card but there needs to be contrast if there is"). There are no gradients except the segmented chip's green top-to-bottom shade (Nick, 16 Oct), and no gradient text anywhere.
+Check: text on the page passes SHARED-4, measured at the worst point behind it.
 
 SHARED-3. **No accent left borders.** No card has a `border-left` wider than 1px in a colour that differs from its other borders, and no inset shadow that draws one.
 Check: a lint test over the changed CSS, plus a look at every screenshot.

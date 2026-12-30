@@ -47,10 +47,15 @@ test('a gain or loss tone paints only with the chart gain and loss family (CONS-
   assert.deepEqual(tone('.ch-a:not(.is-gain, .is-loss) .ch-w{color:var(--ch-text-secondary)}'), []);
 });
 
-test('flags emoji, exclamation copy, staggers and uppercase', () => {
-  const src = "const a = <p>Great round!</p>;\nconst b = 'Nice \u{1F3CC}';\nconst t = { staggerChildren: 0.1 };\nconst c = <span className=\"uppercase\" />;";
+test('flags emoji and exclamation copy', () => {
+  const src = "const a = <p>Great round!</p>;\nconst b = 'Nice \u{1F3CC}';";
   const v = checkSource('src/clubhouse/b.tsx', src);
-  for (const want of ['exclamation', 'emoji', 'staggers', 'uppercase']) assert.ok(v.some((x) => x.includes(want)), want);
+  for (const want of ['exclamation', 'emoji']) assert.ok(v.some((x) => x.includes(want)), want);
+});
+
+test('leaves the look to the design: uppercase, staggers and counting figures pass (docs/design/DESIGN_GUIDE.md)', () => {
+  const src = 'const t = { staggerChildren: 0.1 };\nconst c = <span className="uppercase" />;\nconst n = useCountUp(4);';
+  assert.deepEqual(checkSource('src/clubhouse/b.tsx', src), []);
 });
 
 test('ignores comments and non-null assertions', () => {
