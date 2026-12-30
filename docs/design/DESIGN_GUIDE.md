@@ -20,6 +20,10 @@ is where the app is, not a fence around where it can go. If a different answer
 is better for the person using the screen, propose it and show it working on
 real data.
 
+For the current Clubhouse redesigns, the header green, page gradient and card
+colors stay the same on every screen. Components, layout and motion are what
+change (Nick, 30 Dec 2026).
+
 You do not need permission to leave a principle behind. Do it on purpose and say
 why in a line. There is no banned list here, because bans go stale and only move
 everyone to the next default (XIII, XVI).
@@ -119,6 +123,7 @@ replace any of them. Verdicts on past designs are in
 
 | When | What he said |
 | --- | --- |
+| 30 Dec 2026 | "we just need to stick with one style you're only redesigning the components and architecture and motion" |
 | 30 Dec 2026 | "You can have text without a card but there needs to be contrast if there is" |
 | 30 Dec 2026 | "don't change features unless it's a slight upgrade in functionality or architecture of it." |
 | 30 Dec 2026 | "Redesigns must cover motion, empty states, loading states, error states, all screens on tab." |
