@@ -12,9 +12,8 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
-import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { EmptyState, Skeleton, SkelLine } from '../../../ui/States';
-import { Inset, Surface } from '../../../ui/Surface';
+import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import '../../../styles/coachhelm-brief.css';
 import { LargeTitle } from '../../../ui/LargeTitle';
@@ -36,7 +35,7 @@ function BriefFrame({ sub, children, wait }: { sub?: string; children: ReactNode
       {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => router.push(COACH_BOARD_HREF) }} title="Monday brief" titleId={wait ? undefined : 'ch-hmb-title'} />}
       {/* One title (G12): no "Coach" eyebrow over it, and on the phone, under the pushed screen's bar, no double rule
           either (the tight head, coachhelm.css). The desk keeps the coach's full head on the sheet. */}
-      <header className="ch-hl-h ch-hmb-h" data-canopy-head={phone ? 'tight' : ''}>
+      <header className="ch-hl-h ch-head--home ch-hmb-h" data-canopy-head={phone ? 'tight' : ''}>
         {!phone && (
           <BackLink data-ctl="CTL-P013-286" href={COACH_BOARD_HREF}>CoachHelm</BackLink>
         )}
@@ -96,10 +95,10 @@ function Lead({ r }: { r: ChBriefRow }) {
         {r.strokes && <span> · {r.strokes}</span>}
       </p>
       {r.next && (
-        <Inset className="ch-hmb-lead__n">
+        <div className="ch-hmb-lead__n">
           <b>Practice block</b>
           <span className="ch-num">{r.next}</span>
-        </Inset>
+        </div>
       )}
       <div className="ch-hmb-lead__a">
         <Button data-ctl="CTL-P013-288" variant="ghost" rightIcon={ArrowRight} href={r.href}>
@@ -118,15 +117,16 @@ function Ready({ d }: { d: ChMondayBrief }) {
   const lead = d.rows.find((r) => r.kind === 'team_pattern') ?? null;
   const players = d.rows.filter((r) => r !== lead);
   const counts = (
-    <span className="ch-hmb-counts ch-num" data-ch-code="CH-13939">
+    <p className="ch-hmb-counts ch-num" data-ch-code="CH-13939">
       {d.counts}
-    </span>
+    </p>
   );
-  const week = <span className="ch-num">{d.team}</span>;
+  const team = <p className="ch-hmb-team ch-num">{d.team}</p>;
   if (d.rows.length === 0) {
     return (
-      <div className="ch-hmb-body">
-        <Surface id="ch-hmb-items" title={d.week} subtitle={week} footerNote={counts}>
+      <div className="ch-hmb-body ch-tiles">
+        <Tile title={d.week}>
+          {team}
           <EmptyState
             size="section"
             code="CH-13935"
@@ -134,18 +134,21 @@ function Ready({ d }: { d: ChMondayBrief }) {
             title="Nothing to raise this week"
             body="No read reached Likely or above for any player, and no read is shared by enough players to call a team pattern."
           />
-        </Surface>
+          {counts}
+        </Tile>
         <Also d={d} />
       </div>
     );
   }
   return (
-    <div className="ch-hmb-body is-split">
-      <Surface id="ch-hmb-items" title={d.week} subtitle={week} footerNote={counts}>
+    <div className="ch-hmb-body ch-tiles is-split">
+      <Tile title={d.week}>
+        {team}
         {lead ? <Lead r={lead} /> : <p className="ch-hmb-quiet">No read is shared by enough players to call a team pattern this week.</p>}
-      </Surface>
+        {counts}
+      </Tile>
       <div className="ch-hmb-players">
-        <Surface id="ch-hmb-players" title="By player" padded={false}>
+        <Tile title="By player" flush>
           {players.length > 0 ? (
             <ol className="ch-hmb-rows">
               {players.map((r) => (
@@ -155,7 +158,7 @@ function Ready({ d }: { d: ChMondayBrief }) {
           ) : (
             <p className="ch-hmb-quiet is-rows">No read reached Likely or above for any player this week.</p>
           )}
-        </Surface>
+        </Tile>
       </div>
       <Also d={d} />
     </div>
@@ -166,8 +169,7 @@ function Ready({ d }: { d: ChMondayBrief }) {
 function Also({ d }: { d: ChMondayBrief }) {
   if (d.cleared.length === 0 && !d.outOfDate) return null;
   return (
-    <div className="ch-hmb-also">
-    <Surface id="ch-hmb-more" title="Also this week">
+    <Tile title="Also this week" className="ch-hmb-also">
       {d.cleared.length > 0 && (
         <>
           <h3 className="ch-hmb-sub">Cleared this week</h3>
@@ -179,8 +181,7 @@ function Also({ d }: { d: ChMondayBrief }) {
         </>
       )}
       {d.outOfDate && <p className="ch-hmb-ood ch-num">{d.outOfDate}</p>}
-    </Surface>
-    </div>
+    </Tile>
   );
 }
 
@@ -192,33 +193,57 @@ function Also({ d }: { d: ChMondayBrief }) {
 export function MondayBriefSkeleton({ chained = false }: { chained?: boolean }) {
   return (
     <BriefFrame wait={{ chained }}>
-      <div className="ch-hmb-body is-split" aria-hidden="true">
-        <Surface title={<Skeleton width={150} height={14} />} subtitle={<Skeleton width={120} height={12} />} footerNote={<Skeleton width={180} height={11} />}>
-          <div className="ch-hmb-lead">
-            <Skeleton width={90} height={11} />
-            <SkelLine line={28} bar={20} width={260} />
-            <SkelLine line={18} bar={12} width={170} />
-            <Skeleton width="100%" height={64} radius={12} shape="solid" />
+      <div className="ch-hmb-body ch-tiles is-split" aria-hidden="true">
+        <TileLoading title={<Skeleton width={190} height={16} />}>
+          <div className="ch-hmb-team">
+            <SkelLine line={20} bar={12} width="82%" />
+            <span className="ch-hmb-narrow">
+              <SkelLine line={20} bar={12} width="30%" />
+            </span>
           </div>
-        </Surface>
+          <div className="ch-hmb-lead">
+            <SkelLine line={18} bar={11} width={90} />
+            <span className="ch-hmb-lead__t">
+              <SkelLine line={28} bar={18} width={220} />
+              <span className="ch-hmb-narrow">
+                <SkelLine line={28} bar={18} width={170} />
+              </span>
+            </span>
+            <span className="ch-hmb-lead__m">
+              <SkelLine line={20} bar={12} width={260} />
+              <SkelLine line={20} bar={12} width={150} />
+            </span>
+            <span className="ch-hmb-lead__n">
+              <SkelLine line={18} bar={11} width={92} />
+              <SkelLine line={20} bar={12} width="94%" />
+              <SkelLine line={20} bar={12} width="58%" />
+            </span>
+            <span className="ch-hmb-lead__a is-wait">
+              <SkelLine line={36} bar={13} width={128} />
+            </span>
+          </div>
+          <div className="ch-hmb-counts">
+            <SkelLine line={20} bar={12} width="82%" />
+          </div>
+        </TileLoading>
         <div className="ch-hmb-players">
-          <Surface title="By player" padded={false}>
+          <TileLoading title="By player" flush>
             <ol className="ch-hmb-rows">
               {[0, 1, 2, 3].map((i) => (
                 <li key={i} className="ch-hmb-row">
                   <span className="ch-hmb-row__sk">
                     <Skeleton width={36} height={36} radius={18} />
                     <span className="ch-hmb-row__main">
-                      <Skeleton width={80 + (i % 2) * 24} height={11} />
-                      <Skeleton width={`${70 - (i % 3) * 10}%`} height={14} />
-                      <Skeleton width={`${44 + (i % 2) * 8}%`} height={11} />
+                      <SkelLine line={18} bar={11} width={80 + (i % 2) * 24} />
+                      <SkelLine line={20} bar={13} width={`${70 - (i % 3) * 10}%`} />
+                      <SkelLine line={18} bar={11} width={`${44 + (i % 2) * 8}%`} />
                     </span>
                     <Skeleton width={16} height={16} radius={4} />
                   </span>
                 </li>
               ))}
             </ol>
-          </Surface>
+          </TileLoading>
         </div>
       </div>
     </BriefFrame>
@@ -247,7 +272,7 @@ export function MondayBrief({ load }: { load: ChViewLoad<ChMondayBrief> }) {
   if (load.status === 'failed') {
     return (
       <BriefFrame>
-        <RefreshNotice code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again." />
+        <EmptyState tone="danger" size="page" code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost, and your players’ reads are not affected." />
       </BriefFrame>
     );
   }
