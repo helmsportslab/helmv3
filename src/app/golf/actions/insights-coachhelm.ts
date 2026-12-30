@@ -921,11 +921,9 @@ async function refreshTeamAnalysisAsCoachImpl(): Promise<{
   const rateLimit = await gateCoachHelmEngineCall(session.coach.id);
   if (!rateLimit.allowed) return { success: false, error: rateLimit.error };
 
-  const orgId = session.coach.organization_id;
-  if (!orgId) return { success: false, error: 'Coach has no organization' };
-
+  // The coach's staff rows name the team; a profile with no organization is still on one.
   const supabase = await createClient();
-  const teamId = await resolveCoachTeamIdWithCookie(supabase, orgId, session.coach.id);
+  const teamId = await resolveCoachTeamIdWithCookie(supabase, session.coach.organization_id, session.coach.id);
   if (!teamId) return { success: false, error: 'Coach has no team' };
 
   const { data: memberships, error: membershipError } = await supabase

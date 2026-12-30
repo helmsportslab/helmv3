@@ -66,7 +66,7 @@ Logistics first.
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-10101 | Posting or saving an edit with a headline under three characters | "Give it a headline, at least three characters." Warning haptic; nothing is sent | `ComposeSheet` | hub.test › CH-10101 |
-| CH-10102 | Posting to chosen players with none chosen | "Choose at least one player, or send it to the whole team." | `ComposeSheet` | hub.test › CH-10102 |
+| CH-10102 | Posting to chosen players with none chosen, or with nobody chosen because the trip whose travelers were picked is gone | "Choose at least one player, or send it to the whole team."; with nobody chosen, "Choose who it’s for." | `ComposeSheet` | hub.test › CH-10102 |
 | CH-10103 | A trip with a name under three characters | "Name the trip, at least three characters." | `TripSheet`, `TripEditSheet` | hub.test › CH-10103, hub-trip-manage.test › CH-10103 |
 | CH-10104 | A trip with no destination | "Where is the team going?" | `TripSheet`, `TripEditSheet` | hub.test › CH-10104, hub-trip-manage.test › CH-10104 |
 | CH-10105 | A trip with no departure day | "Pick the day the team leaves." | `TripSheet`, `TripEditSheet` | hub.test › CH-10105, hub-trip-manage.test › CH-10105 |

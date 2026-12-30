@@ -1011,6 +1011,55 @@ describe('Team Hub · coach', () => {
     await waitFor(() => expect(w.postAnnouncement).toHaveBeenCalledWith(expect.objectContaining({ playerIds: ['theo', 'sofia', 'ava', 'eli', 'priya'] })));
   });
 
+  it.each([
+    ['nobody ticked', false],
+    ['players ticked earlier', true],
+  ])('CH-10102 Travelers chosen, then the trip is gone when the sheet opens again (%s): nothing is chosen, Post sends nothing and asks who it is for', async (_name, ticked) => {
+    const user = userEvent.setup();
+    const w = writes();
+    const tree = (data: ChTeamHub) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <PhoneChromeProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <SlotHost />
+              <TeamHub data={data} writes={w} viewerName="Maya Reyes" />
+            </div>
+          </PhoneChromeProvider>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const page = render(tree(PREVIEW_HUB_COACH));
+    const open = async () => {
+      await user.click(screen.getByRole('button', { name: 'New announcement' }));
+      return within(await screen.findByRole('dialog', { name: 'New announcement' }));
+    };
+    let d = await open();
+    await user.type(d.getByRole('textbox', { name: 'Headline' }), 'Bus leaves at 6');
+    await user.type(d.getByRole('textbox', { name: 'Message' }), 'Details in the app.');
+    if (ticked) {
+      await user.click(d.getByRole('radio', { name: 'Choose players' }));
+      await user.click(d.getByRole('button', { name: 'Eli Brandt' }));
+    }
+    await user.click(d.getByRole('radio', { name: /travelers · 5$/ }));
+    await user.click(d.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New announcement' })).toBeNull());
+
+    page.rerender(tree({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: [] } }));
+    d = await open();
+    expect(d.queryByRole('radio', { name: /travelers/ })).toBeNull();
+    expect(d.queryByRole('radio', { checked: true })).toBeNull();
+    await user.click(d.getByRole('button', { name: 'Post' }));
+    expect(w.postAnnouncement).not.toHaveBeenCalled();
+    await expectCode('CH-10102', /Choose who it’s for/);
+    expect(document.activeElement).toBe(d.getByRole('radio', { name: /^Whole team/ }));
+
+    // The draft is still there, and choosing again sends to exactly that choice.
+    await user.click(d.getByRole('radio', { name: /^Whole team/ }));
+    await user.click(d.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(w.postAnnouncement).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bus leaves at 6', playerIds: null })));
+  });
+
   it('CH-10107 CH-10108 CH-10404 CH-10007 101201 assigning a task: a name, at least one player; the whole team by default', async () => {
     const user = userEvent.setup();
     phoneBuild();

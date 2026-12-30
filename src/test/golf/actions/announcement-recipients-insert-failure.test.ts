@@ -177,4 +177,12 @@ describe('createEnrichedAnnouncement: a failed recipients insert must not leave 
     expect(inserted.some((i) => i.table === 'golf_announcement_recipients')).toBe(false);
     expect(deletes).toEqual([]);
   });
+
+  it('an empty list of players is refused and nothing is written: only null means the whole team', async () => {
+    const result = await publishTo([]);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/Choose at least one player/);
+    expect(inserted).toEqual([]);
+  });
 });

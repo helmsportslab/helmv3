@@ -1363,6 +1363,7 @@ async function notifyPlayerOfProposedFocus(
   }
 }
 
+/** A player's own focus: their team and a coach of it. A coach's is `resolveAssigningCoach`. */
 async function resolvePlayerTeamAndCoach(
   supabase: Awaited<ReturnType<typeof createClient>>,
   playerId: string,
@@ -1388,6 +1389,50 @@ async function resolvePlayerTeamAndCoach(
   return { teamId, coachId: staff?.coach_id ?? null };
 }
 
+/**
+ * Who a coach's focus is from: the signed-in coach, on a team they staff and the player is active on. Their selected
+ * team when the player is on it, else the first of theirs they share (primary first, then oldest, as the team resolver
+ * orders them). Null when there is no such team or a read failed: the caller refuses rather than name someone else.
+ */
+async function resolveAssigningCoach(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  playerId: string,
+  userId: string,
+): Promise<{ teamId: string; coachId: string } | null> {
+  const [coach, memberships] = await Promise.all([
+    supabase.from('golf_coaches').select('id, organization_id').eq('user_id', userId).maybeSingle(),
+    supabase.from('golf_team_members').select('team_id').eq('player_id', playerId).eq('status', 'active'),
+  ]);
+  const staff = coach.data
+    ? await supabase
+        .from('golf_team_coach_staff')
+        .select('team_id')
+        .eq('coach_id', coach.data.id)
+        .order('is_primary', { ascending: false })
+        .order('created_at', { ascending: true })
+    : null;
+  const failed = coach.error ?? memberships.error ?? staff?.error;
+  if (failed) {
+    await logServerError(`Assigning coach read failed; the focus area was not saved: ${describeError(failed)}`, {
+      action: 'development.resolveAssigningCoach',
+      featureArea: 'development',
+      playerId,
+    });
+    return null;
+  }
+  if (!coach.data) return null;
+
+  const playerTeams = new Set((memberships.data ?? []).map((m) => m.team_id));
+  const shared = (staff?.data ?? []).map((s) => s.team_id).filter((id) => playerTeams.has(id));
+  if (shared.length === 0) return null;
+
+  const selected = shared.length > 1 ? await resolveCoachTeamIdWithCookie(supabase, coach.data.organization_id, coach.data.id) : null;
+  const teamId = selected && shared.includes(selected) ? selected : shared[0]!;
+  return { teamId, coachId: coach.data.id };
+}
+
+const ASSIGNING_COACH_UNCONFIRMED = "Couldn't confirm this player is on your team. Please try again.";
+
 interface CreateFocusAreaFromReviewArgs {
   playerId: string;
   reviewId: string;
@@ -1406,7 +1451,7 @@ interface CreateFocusAreaFromReviewArgs {
  * PRESCRIBING it (status='proposed', started_at=null — the player must accept
  * before the improvement window starts); a PLAYER promoting their own review
  * needs no consent step (status='active', started_at=now()).
- * Resolves `team_id` and `coach_id` from the player's current active team.
+ * A coach's is saved under that coach on a team they share with the player; a player's own takes their active team.
  *
  * NOTE: This is the new (camelCase-args) variant added per the My Development
  * spec. An older `createFocusAreaFromReview(reviewId, focusAreaData)` used to
@@ -1430,7 +1475,12 @@ async function createFocusAreaFromReviewImpl(
     return { success: false, error: 'Forbidden' };
   }
 
-  const { teamId, coachId } = await resolvePlayerTeamAndCoach(supabase, args.playerId);
+  const from =
+    access.reason === 'coach'
+      ? await resolveAssigningCoach(supabase, args.playerId, user.id)
+      : await resolvePlayerTeamAndCoach(supabase, args.playerId);
+  if (!from) return { success: false, error: ASSIGNING_COACH_UNCONFIRMED };
+  const { teamId, coachId } = from;
 
   // A coach promoting is a PRESCRIPTION (proposed, pending accept); a player
   // promoting their own review needs no consent step (active immediately).
@@ -1519,7 +1569,7 @@ interface CreateFocusAreaFromInsightArgsV2 extends FocusAreaTimeframeFields {
  * (status='proposed', started_at=null — the player must accept before the
  * improvement window starts); a PLAYER promoting their own insight needs no
  * consent step (status='active', started_at=now()).
- * Resolves `team_id` and `coach_id` from the player's current active team.
+ * A coach's is saved under that coach on a team they share with the player; a player's own takes their active team.
  *
  * NOTE: This is the new (camelCase-args) variant added per the My Development
  * spec. The legacy `createFocusAreaFromInsight` (snake_case args) below is
@@ -1540,7 +1590,12 @@ async function createFocusAreaFromInsightV2Impl(
     return { success: false, error: 'Forbidden' };
   }
 
-  const { teamId, coachId } = await resolvePlayerTeamAndCoach(supabase, args.playerId);
+  const from =
+    access.reason === 'coach'
+      ? await resolveAssigningCoach(supabase, args.playerId, user.id)
+      : await resolvePlayerTeamAndCoach(supabase, args.playerId);
+  if (!from) return { success: false, error: ASSIGNING_COACH_UNCONFIRMED };
+  const { teamId, coachId } = from;
 
   // A coach promoting is a PRESCRIPTION (proposed, pending accept); a player
   // promoting their own insight needs no consent step (active immediately).
