@@ -90,14 +90,20 @@ describe('112401 Round tracking: words', () => {
     expect(heroDistance(12, 'feet', 'yards')).toEqual({ figure: 12, words: 'feet to the hole' });
     expect(heroDistance(150, 'yards', 'meters')).toEqual({ figure: 137, words: 'meters to the pin' });
     expect([quickPicks('feet', 'yards'), quickPicks('feet', 'meters'), quickPicks('tee', 'yards')]).toEqual([
-      [5, 10, 15, 20, 30, 40],
-      [1, 2, 3, 5, 9, 12],
+      // Greens hit from the short grass leave mostly 8 to 25 feet (RND-C52).
+      [8, 10, 12, 15, 20, 25],
+      [2, 3, 4, 5, 6, 8],
       [120, 140, 160, 180],
+    ]);
+    // A miss around the green leaves 10 to 25 yards.
+    expect([quickPicks('approach', 'yards'), quickPicks('approach', 'meters')]).toEqual([
+      [10, 15, 20, 25],
+      [10, 15, 20, 25],
     ]);
     // A missed putt's leave: the short ones (wave 9).
     expect([quickPicks('putt', 'yards'), quickPicks('putt', 'meters')]).toEqual([
-      [2, 3, 4, 6, 8, 12],
-      [0.5, 1, 1.5, 2, 3, 4],
+      [2, 3, 4, 5, 6, 8],
+      [0.5, 1, 1.5, 2, 2.5, 3],
     ]);
   });
 });
@@ -199,6 +205,23 @@ describe('Round tracking: recording a shot', () => {
     setup({ initialShots: shots, initialShotNumber: 12 });
     expect(code('CH-11106')).toHaveTextContent('Shot 12 of 15. 3 more before the limit.');
   });
+
+  it('CH-11106 at shot 15 says to finish the hole, and offers nothing the screen does not have', () => {
+    const shots = Array.from({ length: 14 }, (_, i) =>
+      shot({
+        shotNumber: i + 1,
+        shotType: i ? 'approach' : 'tee',
+        lieBefore: i ? 'rough' : 'tee',
+        distanceToHoleBefore: 420 - i * 25,
+        result: 'rough',
+        distanceToHoleAfter: 395 - i * 25,
+        missDirection: 'left',
+      }),
+    );
+    setup({ initialShots: shots, initialShotNumber: 15 });
+    expect(code('CH-11106')).toHaveTextContent('This is the most strokes a hole can record (15). Finish the hole to move on.');
+    expect(code('CH-11106')).not.toHaveTextContent(/pick up/i);
+  });
 });
 
 describe('Round tracking: undo, penalty, moving between holes', () => {
@@ -275,6 +298,30 @@ describe('Round tracking: undo, penalty, moving between holes', () => {
       await user.click(pick(/^Holed/));
       await user.click(next());
       await waitFor(() => expect(onHoleComplete).toHaveBeenCalledWith(0, expect.objectContaining({ score: 5, penaltyStrokes: 1 })));
+    });
+
+    it.each([
+      [/Lost ball/, 'Driver', 'driver'],
+      [/Out of bounds/, 'Non-driver', 'non_driver'],
+    ] as const)('%s off a par 4 tee: asks the club before it adds, and saves the one picked (RND-C14)', async (type, club, saved) => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ onSaveShot });
+      const sheet = await openPenalty(user, type);
+      const add = sheet.getByRole('button', { name: 'Add 1 stroke' });
+      expect(add).toBeDisabled();
+      expect(sheet.queryByRole('radiogroup', { name: 'Where you play from now' })).toBeNull();
+      await user.click(sheet.getByRole('radio', { name: club }));
+      expect(sheet.getByText('You’ll be hitting 3.')).toBeInTheDocument();
+      await user.click(add);
+      await sheetGone();
+      expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.isPenalty, s.clubType])).toEqual([[1, false, saved], [2, true, 'non_driver']]);
+    });
+
+    it('names the shot in the water and ends with the stroke that comes next (RND-C15)', async () => {
+      const { user } = setup({ initialShots: [{ ...TEE, result: 'other' as const }], initialShotNumber: 2 });
+      const sheet = await openPenalty(user, /Water hazard/);
+      expect(sheet.getByText('Hole 1 · Shot 1')).toBeInTheDocument();
+      expect(sheet.getByText('You’ll be hitting 3.')).toBeInTheDocument();
     });
 
     it('unplayable from the fairway: asks which stroke it was before it will add anything', async () => {
