@@ -25,6 +25,8 @@ import { FieldSheet, OfficialKey } from './round-actions';
 import { Review } from './Review';
 import { OfficialResults, TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths, type ChTourPaths } from './paths';
+import { printScope } from './compare/scope';
+import { LiveStamp, useLiveRefresh } from './live-refresh';
 import { TripSection } from './trip-row';
 import { WhoCounted } from './WhoCounted';
 import { DeskTrackMenu } from './track-actions';
@@ -61,6 +63,12 @@ function DeskLoading({ phone }: { phone: boolean }) {
       <SkelRows rows={phone ? 5 : 7} trail />
     </TourLoading>
   );
+}
+
+/** The comparison with both sides set: this event against another, every round of each. */
+function againstHref(base: string, a: string, b: string): string {
+  const side = (id: string) => printScope({ subject: { kind: 'team' }, context: { kind: 'event', id, rounds: null }, period: { kind: 'season' }, refine: [] });
+  return `${base}${base.includes('?') ? '&' : '?'}${new URLSearchParams({ a: side(a), b: side(b) })}`;
 }
 
 /** The URL for a desk state: the tab through the paths, the rest as the desk's own query. */
@@ -114,6 +122,10 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const [importing, setImporting] = useState(false);
   const [entering, setEntering] = useState(false);
   const [fielding, setFielding] = useState(false);
+  // While a round is played the scores move under the page, so it re-reads itself as the live page does. It holds still while
+  // a sheet is being filled in from what is on screen.
+  const following = live && !importing && !entering && !fielding;
+  const behind = useLiveRefresh(following, data.now);
   const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !e.cancelled && e.rounds.length > 0;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
   const openHole = (r: HoleCardRow) => {
@@ -253,7 +265,14 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         eyebrow={`${tourRange(e.startDate, e.endDate)}${phone ? '' : `, ${e.startDate.slice(0, 4)}`}${courses.map((c) => ` · ${c.name}`).join('')}${tees && !phone ? ` · ${tees}` : ''}`}
         title={e.name}
         line={meta}
-        meta={phone ? official : undefined}
+        meta={
+          live || (phone && official) ? (
+            <div className="ch-tour-desk-under">
+              {live && <LiveStamp readAt={data.now} timezone={data.timezone} playing={following} behind={behind} />}
+              {phone && official}
+            </div>
+          ) : undefined
+        }
         actions={actions}
       />
 
@@ -278,7 +297,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                 </div>
               </Section>
             )}
-            {data.travel && <TripSection trip={data.travel} />}
+            {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body="Scores are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
           </>
         )}
         {tab === 'counted' && (
@@ -334,11 +353,18 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         )}
         {tab === 'compare' && (
           <Section id="ch-tour-desk-compare" title="Compare" meta="Players and rounds side by side, with coverage shown">
-            <p className="ch-tour-desk-line">Open the comparison with {e.name} already set as one side{data.previous ? `, or against ${data.previous.name}` : ''}.</p>
+            <p className="ch-tour-desk-line">
+              Set {e.name} beside the season’s tournaments{data.previous ? `, or beside ${data.previous.name}, the team’s last event on this course` : ''}.
+            </p>
             <div className="ch-tour-desk-links">
               <Button data-ctl="CTL-P016-019" variant="secondary" leftIcon={GitCompare} href={paths.compare(e.id)}>
                 Compare {e.short}
               </Button>
+              {data.previous && (
+                <Button data-ctl="CTL-P016-177" variant="secondary" leftIcon={GitCompare} href={againstHref(paths.compare(e.id), e.id, data.previous.eventId)}>
+                  Compare with {data.previous.name}
+                </Button>
+              )}
               {data.previous && (
                 <Button data-ctl="CTL-P016-020" leftIcon={ArrowRight} href={paths.desk(data.previous.eventId)}>
                   {data.previous.name}

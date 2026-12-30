@@ -1465,6 +1465,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound, scoresUnread }) : null;
     // Their own card for the round in play (hole-by-hole scoring): the course's holes and what their linked round has.
     let card: ChTourPlayerEvent['card'] = null;
+    let cardUnread = false;
     const playing = open?.rounds.find((r) => r.status === 'live');
     if (open && playing && myLineup?.ok) {
       const ownRow = read.raws.find((r) => r.t.id === open.id)?.playerRounds.find((p) => p.round_event_id === playing.roundEventId);
@@ -1473,9 +1474,13 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         const holes = await section('player', 'cardHoles', () =>
           all<{ hole_number: number; score: number | null }>('cardHoles', (from, to) => ctx.supabase.from('golf_holes').select('hole_number, score').eq('round_id', ownRow.round_id!).order('hole_number').range(from, to)),
         );
-        for (const h of holes.ok ? holes.value : []) strokes.set(h.hole_number, h.score);
+        if (holes.ok) for (const h of holes.value) strokes.set(h.hole_number, h.score);
+        else cardUnread = true;
       }
       card = cardOf(playing, myLineup.value?.rounds.find((x) => x.round_event_id === playing.roundEventId), read.courses[playing.courseId]?.holes ?? [], open.format.holes, strokes, ownRow?.entered_total != null);
+      // Holes that can't be read are not an empty card: scoring over it would start at the first hole again.
+      cardUnread &&= card != null;
+      if (cardUnread) card = null;
     }
     const shared = notes?.ok
       ? notes.value.flatMap((n) =>
@@ -1512,7 +1517,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}), ...(cardUnread ? { card: true as const } : {}) },
       },
     };
   });

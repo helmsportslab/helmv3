@@ -435,6 +435,8 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const started = e.rounds.some((r) => r.status !== 'upcoming');
   const playing = e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
   const behind = useLiveRefresh(playing, data.now);
+  const [lastCard, setLastCard] = useState(ev.card);
+  if (ev.card && ev.card !== lastCard) setLastCard(ev.card);
   // A reflection is about golf they played: open with a score (or to change one already saved), promised to a player who
   // may still get one, and not asked of the alternate, of a player who stayed home, or after an event they have no score in.
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
@@ -487,25 +489,24 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       )}
     </Section>
   );
-  const card = ev.card && <MyCard me={data.me} card={ev.card} />;
-  const trip = ev.trip && <TripSection trip={ev.trip} className="ch-tour-pl-later" />;
-  const notes = data.errors.notes ? (
+  // A re-read that loses the holes keeps the card on screen (and the sheet open over it); it is only said when there is none.
+  const shownCard = ev.card ?? (data.errors.card ? lastCard : null);
+  const card = shownCard ? <MyCard me={data.me} card={shownCard} /> : data.errors.card && <InlineNotice code="CH-16297" title="Your card didn’t load" body="Every hole you saved is safe. Try again." {...retry} />;
+  const trip = ev.trip ? <TripSection trip={ev.trip} className="ch-tour-pl-later" /> : data.errors.trip && <InlineNotice code="CH-16296" title="Your trip didn’t load" body={FAILURE_COPY.shown} {...retry} />;
+  // Nothing in the app writes these yet, so an empty section would promise something that can't arrive. One already saved still shows.
+  const notes = ev.sharedNotes.length === 0 && !data.errors.notes ? null : data.errors.notes ? (
     <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body={FAILURE_COPY.shown} {...retry} />
   ) : (
     <Section id="ch-tour-pl-notes" title="From your coach" meta="Only what your coach chose to share with you">
-      {ev.sharedNotes.length === 0 ? (
-        <EmptyState compact kind="first-run" code="CH-16392" title="Nothing shared yet" body="A note your coach shares with you shows here." />
-      ) : (
-        <ul className="ch-tour-pl-notes">
-          {ev.sharedNotes.map((n) => (
-            <li key={n.label} className="ch-tour-pl-note">
-              <b>{n.label}</b>
-              <p>{n.text}</p>
-              <span className="ch-tour-pl-muted">{n.author}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="ch-tour-pl-notes">
+        {ev.sharedNotes.map((n) => (
+          <li key={n.label} className="ch-tour-pl-note">
+            <b>{n.label}</b>
+            <p>{n.text}</p>
+            <span className="ch-tour-pl-muted">{n.author}</span>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
   const reflection = reflects !== 'never' && (
@@ -536,8 +537,8 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       {phone ? (
         <div className="ch-tour-pl-body">
           {spot}
-          {rounds}
           {card}
+          {rounds}
           {trip}
           {notes}
           {reflection}

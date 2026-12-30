@@ -1051,7 +1051,7 @@ export interface ChTourPlayerData {
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** Their card for the round in play. */ 'card' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

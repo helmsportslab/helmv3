@@ -1,17 +1,23 @@
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { shapeEvent } from '../data/tournaments-shape';
 import { rowsOf } from './tournament-rows';
+import { LIVE_REFRESH_MS } from '../screens/tournaments/live-refresh';
 import { EventDesk } from '../screens/tournaments/EventDesk';
+import { parseScope } from '../screens/tournaments/compare/scope';
 import type { ChTourDeskData, ChTourDeskSearch, ChTourLoad } from '../screens/tournaments/types';
 import './dialog-polyfill';
 
 const replace = vi.fn();
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push, replace }) }));
+const router = { refresh: vi.fn(), push, replace };
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
-beforeEach(() => replace.mockClear());
+beforeEach(() => {
+  replace.mockClear();
+  router.refresh.mockClear();
+});
 afterEach(cleanup);
 
 /**
@@ -191,6 +197,35 @@ describe('Event desk, review and compare tabs', () => {
     cleanup();
     const prev = draw({ ...oak, previous: { eventId: 'e22', name: 'Holly Ridge Classic 2025' } }, tab('compare'));
     expect(within(prev as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2025' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e22');
+    // Against the previous edition: both sides are set in the address, as the comparison writes them itself.
+    const against = new URL((within(prev as HTMLElement).getByRole('link', { name: 'Compare with Holly Ridge Classic 2025' }) as HTMLAnchorElement).href).searchParams;
+    expect([against.get('event'), parseScope(against.get('a'))?.context, parseScope(against.get('b'))?.context]).toEqual(['e33', { kind: 'event', id: 'e33', rounds: null }, { kind: 'event', id: 'e22', rounds: null }]);
+  });
+
+  it('while a round is live it re-reads itself, says when it last updated, and says when it can’t; finished, it is still', () => {
+    vi.useFakeTimers();
+    try {
+      const live = tourFixture('live').desks.e34!;
+      const c = draw(live, tab('overview'));
+      const stamp = () => c.querySelector('[data-ch-live-asof]')?.textContent;
+      expect(stamp()).toMatch(/^Updated \d{1,2}:\d{2} [AP]M ET · every 30 seconds$/);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS + 1));
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 3));
+      expect(stamp()).toContain('Can’t update, retrying');
+      cleanup();
+      router.refresh.mockClear();
+      expect(draw(oak, tab('overview')).querySelector('[data-ch-live-asof]')).toBeNull();
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 2));
+      expect(router.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('CH-16223: says the trip did not load, never that there is none', () => {
+    const c = draw({ ...oak, travel: null, errors: { travel: true } }, tab('overview'));
+    expect(c.querySelector('[data-ch-code="CH-16223"]')?.textContent).toContain('The trip didn’t load');
   });
 
   it('shows a Live tab only while the event is live, and it opens the live page', () => {

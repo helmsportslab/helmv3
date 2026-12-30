@@ -257,9 +257,13 @@ export function TourLoading({ view, phone, title, className, children }: { view:
 
 /** The page failure (CH-16201): the head stays, then "Tournaments didn’t load" with Try again. */
 export function TourFailed({ view, phone, id, eyebrow, title, className }: { view: ChTourView; phone: boolean; id: string; eyebrow: ReactNode; title: ReactNode; className?: string }) {
+  const paths = useTourPaths();
+  // Events, Compare and History are the section itself; every other page came from there, and keeps its way back.
+  const root = title === 'Tournaments' || title === 'Compare' || title === 'History';
   return (
     <TourMain view={view} phone={phone} labelledBy={id} className={className}>
-      <TourHead id={id} phone={phone} eyebrow={eyebrow} title={title} />
+      <TourPhoneTop phone={phone} title={root || typeof title !== 'string' ? 'Tournaments' : title} back={root ? undefined : { label: 'Tournaments', href: paths.home() }} />
+      <TourHead id={id} phone={phone} crumb={phone || root ? undefined : <TourCrumb href={paths.home()} />} eyebrow={eyebrow} title={title} />
       <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
     </TourMain>
   );
