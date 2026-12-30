@@ -311,6 +311,7 @@ export function CalendarLine({ c, phone = false }: { c: RecCtx; phone?: boolean 
     <div className={'ch-rec-cal' + (phone ? ' is-phone' : '') + (line ? ` is-${line.kind}` : '')} data-ch-code="CH-14808">
       <span className="ch-rec-cal__t">
         {line ? <CalendarWords prefix={short && fromTeam ? `${short} · ` : ''} text={line.text} /> : division ? 'No recruiting period to show today' : 'Recruiting calendar'}
+        {phone && !division && <span className="ch-rec-cal__more">Choose your division to see today’s contact rules.</span>}
       </span>
       {!fromTeam && (
         <Menu
@@ -318,8 +319,8 @@ export function CalendarLine({ c, phone = false }: { c: RecCtx; phone?: boolean 
           align={phone ? 'start' : 'end'}
           items={CH_DIVISIONS.map((d) => ({ label: d.label, checked: d.value === division, onSelect: () => setDivision(d.value) }))}
           trigger={(t) => (
-            <button data-ctl="CTL-P014-039" type="button" className="ch-rec-cal__pick" {...t}>
-              {division ? short : 'Choose your division'}
+            <button data-ctl="CTL-P014-039" type="button" className="ch-rec-cal__pick" aria-label={phone && !division ? 'Choose your division' : undefined} {...t}>
+              {division ? short : phone ? 'Division' : 'Choose your division'}
               <Icon icon={ChevronDown} size={14} />
             </button>
           )}

@@ -60,8 +60,11 @@ describe('an email reads in full', () => {
 });
 
 describe('the chosen stage and the open row are seen by shape, not only by tint', () => {
-  it.each([".ch-rec-pipe__stage[aria-pressed='true'] > .ch-rec-pipe__dot", "tr.is-on .ch-rec-tb__name::before", ".ch-recm-stages__row[aria-checked='true']"])('%s has a forest edge', (part) => {
+  it.each([".ch-rec-pipe .ch-rec-pipe__stage[aria-pressed='true']", "tr.is-on .ch-rec-tb__name::before", ".ch-recm-stages__row[aria-checked='true']"])('%s has a forest edge', (part) => {
     expect(bodies(part)).toMatch(/0 0 0 [24]px var\(--ch-accent-ink\)/);
+  });
+  it('the phone’s chosen coin has one too', () => {
+    expect(bodies('.ch-rec-pipe.is-compact')).toContain('--ch-rec-coin-edge: var(--ch-accent-ink)');
   });
 });
 
@@ -75,7 +78,7 @@ describe('loading is the finished page without its unknown words', () => {
     expect(main.dataset.chCode).toBe('CH-14401');
     for (const words of ['Recruiting', 'Prospects you’re following, from first look to commitment.', 'Pipeline', 'Next step', 'Updated', ...CH_STAGES.map((s) => s.label)]) expect(main.textContent).toContain(words);
   });
-  it('draws the loaded page’s own parts, so their heights are the same rules', () => {
+  it('draws the loaded page’s own parts', () => {
     const { container } = render(<RecruitingSkeleton />);
     for (const part of ['.ch-rec-head .ch-rec-cal', '.ch-tile.ch-rec-pipe .ch-rec-pipe__stage', '.ch-rec-body .ch-rec-tb tbody tr', '.ch-rec-panel .ch-rec-panel__top', '.ch-recm-page .ch-rec-cal.is-phone', '.ch-rec-pipe.is-compact .ch-rec-pipe__stage', '.ch-recm-count', '.ch-recm-list .ch-recm-row']) {
       expect(container.querySelector(part), part).not.toBeNull();

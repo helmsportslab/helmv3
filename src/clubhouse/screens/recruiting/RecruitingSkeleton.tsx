@@ -72,12 +72,18 @@ export function RecruitingSkeleton() {
               <span className="ch-rec-search">
                 <Skeleton width="100%" height={36} radius={12} />
               </span>
-              <Skeleton width={412} height={36} radius={18} />
+              <Skeleton width={412} height={32} radius={16} />
             </div>
             <table className="ch-rec-tb">
               <thead>
                 <tr>
                   <th scope="col">Prospect</th>
+                  <th scope="col" className="is-class">
+                    Class
+                  </th>
+                  <th scope="col" className="is-town">
+                    Hometown
+                  </th>
                   <th scope="col">Stage</th>
                   <th scope="col" className="is-next">
                     Next step
@@ -99,6 +105,12 @@ export function RecruitingSkeleton() {
                         </span>
                       </span>
                     </th>
+                    <td className="is-class">
+                      <SkelLine line={20} bar={11} width={34} />
+                    </td>
+                    <td className="is-town">
+                      <SkelLine line={20} bar={11} width={96} />
+                    </td>
                     <td>
                       <Skeleton width={78} height={24} radius={8} />
                     </td>
@@ -128,8 +140,10 @@ export function RecruitingSkeleton() {
               {(['Contact', 'Next step', 'Notes', 'Documents'] as const).map((name, i) => (
                 <div key={name} className="ch-rec-sec">
                   <SecHeading>{name}</SecHeading>
-                  <SkelLine line={48} bar={12} width={i % 2 ? '52%' : '64%'} />
-                  {i === 0 && <SkelLine line={48} bar={12} width="44%" />}
+                  <div>
+                    <SkelLine line={48} bar={12} width={i % 2 ? '52%' : '64%'} />
+                    {i === 0 && <SkelLine line={48} bar={12} width="44%" />}
+                  </div>
                 </div>
               ))}
             </div>

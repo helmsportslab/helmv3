@@ -35,6 +35,7 @@
 .ch-rec-cal__more {
   display: block;
   font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
 .ch-rec-cal__pick {
@@ -142,7 +143,8 @@
    well as by colour. */
 .ch-rec-pipe__stage[aria-pressed='true'] > .ch-rec-pipe__dot {
   background: var(--ch-band-accent);
-  box-shadow: 0 0 0 2px var(--ch-card-bg), 0 0 0 4px var(--ch-accent-ink);
+  /* One ring says chosen: the column's on the desk, and the coin's on the phone, which has no column. */
+  box-shadow: 0 0 0 2px var(--ch-rec-coin-gap, transparent), 0 0 0 4px var(--ch-rec-coin-edge, transparent);
   color: var(--ch-on-brass-ink);
 }
 .ch-rec-pipe__txt {
@@ -280,6 +282,10 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+/* The open row's own edge is there already: the focus ring goes outside it, so there are two to see. */
+.ch-rec-tb tr.is-on .ch-rec-tb__name:focus-visible::after {
+  outline-offset: 2px;
+}
 /* A row's hover and open tint are drawn once, as one box behind the row's cells (the click target above them stays
    clear): Safari paints a row's own background cell by cell, which leaves hairline gaps at fractional widths. */
 .ch-rec[data-canopy] .ch-rec-tb__name::before {
@@ -332,13 +338,13 @@
 .ch-rec-tb__name .ch-rec-plate {
   display: none;
 }
-/* The list is narrower than the table needs once the panel is open: hometown moves under the name, then class. */
-@container ch-rec-list (max-width: 660px) {
+/* These steps are in rem, so larger text reaches them sooner. The list is narrower than the table needs once the panel is open: hometown moves under the name, then class. */
+@container ch-rec-list (max-width: 41.25rem) {
   .ch-rec-tb .is-town {
     display: none;
   }
 }
-@container ch-rec-list (max-width: 620px) {
+@container ch-rec-list (max-width: 38.75rem) {
   .ch-rec-tb .is-class {
     display: none;
   }
@@ -351,7 +357,7 @@
   }
 }
 /* With the next step column, the list makes room for it first: class and hometown move under the name sooner. */
-@container ch-rec-list (max-width: 820px) {
+@container ch-rec-list (max-width: 51.25rem) {
   .ch-rec-tb:has(th.is-next) .is-class,
   .ch-rec-tb:has(th.is-next) .is-town {
     display: none;
@@ -360,7 +366,7 @@
     display: block;
   }
 }
-@container ch-rec-list (max-width: 500px) {
+@container ch-rec-list (max-width: 31.25rem) {
   .ch-rec-tb .is-when,
   .ch-rec-tb .is-next {
     display: none;
@@ -446,9 +452,11 @@
 /* A step whose day has passed: "Overdue:" first, in warning ink and rule, as Team Hub marks an overdue task (red is kept
    for under par). */
 .ch-rec-plate.is-late {
+  color: var(--ch-warning-600);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-warning-600) 45%, transparent);
 }
-.ch-rec-late {
+.ch-rec-late,
+.ch-rec-tb__name .ch-rec-plate .ch-rec-late {
   font-weight: var(--ch-fw-600);
   white-space: nowrap;
 }
@@ -507,9 +515,10 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
+/* Each column as wide as its own word plus an equal share, so the longest keeps the same room at its sides. */
 .ch-rec-stage .ch-seg {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
 }
 .ch-rec-stage .ch-seg__b {
   justify-content: center;
@@ -549,12 +558,12 @@
   clip-path: inset(0 100% 0 0);
 }
 /* Wide enough for both columns only above this; below it the panel goes under the list. */
-@container (max-width: 1000px) {
+@container (max-width: 62.5rem) {
   .ch-rec-panel {
     flex-basis: 360px;
   }
 }
-@container (max-width: 860px) {
+@container (max-width: 53.75rem) {
   .ch-rec-body {
     flex-flow: column;
     align-items: stretch;
@@ -587,6 +596,7 @@
 }
 .ch-rec-sec__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   min-height: 32px;
@@ -717,8 +727,9 @@
 .ch-rec-doc__open {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   min-width: 0;
   min-height: 50px;
   padding: 6px 4px 6px 8px;
@@ -730,8 +741,9 @@
   text-align: left;
   cursor: pointer;
 }
+/* The title keeps room to read; at a large Text Size its category goes under it. */
 .ch-rec-doc__t {
-  flex: 1;
+  flex: 1 1 6.5rem;
   min-width: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -993,8 +1005,11 @@
     background: var(--ch-bg-selected);
     box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
   }
-  /* Too narrow for a coin and its words side by side: the words go under the coin, so no blurb breaks. */
-  @container (max-width: 960px) {
+  .ch-rec-pipe .ch-rec-pipe__stage[aria-pressed='true']:focus-visible {
+    outline-offset: 2px;
+  }
+  /* Too narrow for a coin and its words side by side: the words go under the coin. */
+  @container (max-width: 60rem) {
     .ch-rec-pipe__stage {
       flex-direction: column;
       align-items: flex-start;
@@ -1046,27 +1061,33 @@
      not, so the search under it stays where it is. */
   .ch-rec-cal.is-phone {
     box-sizing: border-box;
-    align-content: center;
+    flex-wrap: nowrap;
     min-height: calc(20 * var(--ch-type-k) + 38 * var(--ch-type-k-read) + 24px);
     padding: 12px 16px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card-banded);
   }
+  .ch-rec-cal.is-phone .ch-rec-cal__t {
+    flex: 1;
+  }
   .ch-rec-cal.is-phone .ch-rec-cal__pick {
+    flex: none;
     min-height: 44px;
-    margin-left: -6px;
+    margin: -8px -6px;
   }
 
   /* The pipeline: four coins on one line, coin edge to coin edge (P014 finding #9). */
   .ch-rec-pipe.is-compact {
-    padding: 8px 4px;
+    --ch-rec-coin-gap: var(--ch-card-bg);
+    --ch-rec-coin-edge: var(--ch-accent-ink);
+    padding: 8px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-rec-pipe.is-compact .ch-rec-pipe__line {
-    grid-template-columns: repeat(auto-fit, minmax(calc(68 * var(--ch-type-k)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(calc(64 * var(--ch-type-k)), 1fr));
     gap: 0;
     margin: 0;
   }
@@ -1541,14 +1562,15 @@
   }
   /* A date sits beside its label like every other row. */
   .ch-rec-form.is-phone .ch-rec-f .ch-df {
-    flex: 1;
+    flex: 1 1 calc(132 * var(--ch-type-k));
     width: auto;
   }
   .ch-rec-form.is-phone .ch-rec-f .ch-df .ch-input {
     width: 100%;
   }
+  /* A field keeps room for a value: at a large Text Size it goes under its label. */
   .ch-rec-form.is-phone .ch-rec-f .ch-input {
-    flex: 1;
+    flex: 1 1 calc(132 * var(--ch-type-k));
     width: auto;
     min-width: 0;
     height: 44px;
@@ -1588,10 +1610,11 @@
   .ch-rec-form.is-phone .ch-rec-f--notes .ch-field__help {
     padding: 0 16px;
   }
-  /* The stage options stay four equal columns while each has 80 type units; at a large Text Size the last moves to a
-     second row instead of running off the well. */
+  /* The stage options stay four across while each has 80 type units; under that they go two by two, never three and one.
+     The well's corner is a pill's on one row and a card's on two. */
   .ch-rec-form.is-phone .ch-rec-field .ch-seg {
-    grid-template-columns: repeat(auto-fit, minmax(calc(80 * var(--ch-type-k)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(clamp(calc(80 * var(--ch-type-k)), calc((328 * var(--ch-type-k) - 100%) * 999), calc(50% - 8px)), 1fr));
+    border-radius: var(--ch-radius-panel);
   }
   /* Visual pass 2026-10-28: the Stage label reads as the Notes label does, a quiet group header inset to the
      fields' text, so the form's two headers share one edge and one voice. */
@@ -1602,8 +1625,10 @@
   }
 
   /* The stage picker */
+  /* The rows sit 4px inside, so a chosen row's corners follow the card's and its focus ring has room: the sheet cuts what
+     is outside the card. */
   .ch-recm-stages {
-    overflow: hidden;
+    padding: 4px;
     border-radius: var(--ch-radius-lg);
     background: var(--ch-card-bg);
     outline: 1px solid var(--ch-card-ring);
@@ -1615,7 +1640,7 @@
     gap: 12px;
     width: 100%;
     min-height: 60px;
-    padding: 8px 16px;
+    padding: 8px 12px;
     border: 0;
     background: none;
     font: inherit;
@@ -1623,12 +1648,24 @@
     text-align: left;
     cursor: pointer;
   }
+  .ch-recm-stages__row:first-child {
+    border-radius: var(--ch-radius-md) var(--ch-radius-md) 0 0;
+  }
+  .ch-recm-stages__row:last-child {
+    border-radius: 0 0 var(--ch-radius-md) var(--ch-radius-md);
+  }
+  /* Outside the row, clear of the chosen one's edge. */
+  .ch-recm-stages__row:focus-visible {
+    border-radius: var(--ch-radius-md);
+    outline: 2px solid var(--ch-border-focus);
+    outline-offset: 2px;
+  }
   .ch-recm-stages__row + .ch-recm-stages__row {
     box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
   }
   /* The stage they are in: the chosen tint and edge with the tick, not the tick alone. */
   .ch-recm-stages__row[aria-checked='true'] {
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-md);
     background: var(--ch-bg-selected);
     box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
   }
