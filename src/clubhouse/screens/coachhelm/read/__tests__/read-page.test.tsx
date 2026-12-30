@@ -424,6 +424,18 @@ describe('every state looks its own', () => {
     expect(main().querySelector('article.ch-hd-dos')).toBeNull();
   });
 
+  it('a desk page keeps its title and its way back with no read to draw: failed, gone and off', () => {
+    for (const opts of [{ load: { status: 'failed' } }, { state: 'gone' }, { load: { status: 'off', reason: null } }] as const) {
+      show('penalties', 'coach', opts);
+      expect(screen.getByRole('heading', { level: 1, name: 'Eli Brandt' })).toBeTruthy();
+      expect(document.querySelector('[data-ctl="CTL-P013-223"]')?.getAttribute('href')).toContain('player=pl-eli');
+      cleanup();
+      show('penalties', 'player', opts);
+      expect(screen.getByRole('heading', { level: 1, name: 'Your reads' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('off is the CoachHelm off page with the reason (CH-13313)', () => {
     show('penalties', 'coach', { load: { status: 'off', reason: 'Exam week' } });
     expect(document.querySelector('[data-ch-code="CH-13313"]')?.textContent).toContain('Exam week');
@@ -446,6 +458,16 @@ describe('every state looks its own', () => {
     expect(card.querySelector('ol.ch-hr-holes')).toBeNull();
     expect((sec('cause') as HTMLElement).textContent).toContain('went this way');
     await userEvent.click(within(card).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('two reads that failed are one page notice that names the parts and holds the one Try again; each card keeps its title', () => {
+    show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true, plans: true } }) });
+    expect(document.querySelector('[data-ch-code="CH-1209"]')?.textContent).toMatch(/rounds.*plan/i);
+    expect(sec('rounds')?.textContent).toContain('The rounds didn’t load');
+    expect(sec('plan')?.textContent).toContain('The plan didn’t load');
+    router.refresh.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -490,9 +512,9 @@ describe('every state looks its own', () => {
       expect(el.getAttribute('aria-busy')).toBe('true');
       expect(el.getAttribute('aria-label')).toMatch(/^Loading/);
       expect(el.getAttribute('data-ch-arrive')).toBe('crossfade');
-      expect(el.querySelectorAll('article.ch-hd-dos header.ch-hd-dos__h .ch-skel-rows__r').length).toBe(4);
+      expect(el.querySelectorAll('article.ch-hd-dos header.ch-hd-dos__h dl.ch-hd-read > div').length).toBe(4);
       expect(el.querySelectorAll('article.ch-hd-dos .ch-hl-cact .ch-skel').length).toBe(2);
-      expect(el.querySelectorAll('.ch-hr-sec .ch-surface').length).toBe(1);
+      expect(el.querySelectorAll('.ch-hr-sec .ch-tile').length).toBe(1);
       expect(!!el.querySelector('.ch-hd-rail')).toBe(!phone);
       cleanup();
     }

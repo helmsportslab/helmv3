@@ -59,7 +59,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   if (load.status === 'off') {
     return (
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
-        {phone && <PhoneTop start title="CoachHelm" />}
+        {phone && <PhoneTop start title="CoachHelm" heading={false} />}
         <div className={phone ? undefined : 'dfile'}>
           <WeekHead phone={phone} />
           <div className="ch-hf-flow">
@@ -73,7 +73,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
-        {phone && <PhoneTop start title="CoachHelm" />}
+        {phone && <PhoneTop start title="CoachHelm" heading={false} />}
         <div className={phone ? undefined : 'dfile'}>
           <WeekHead phone={phone} />
           <div className="ch-hf-flow">
@@ -127,7 +127,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
     // On a desk the page takes the canopy for its head alone: the player's CoachHelm head (parts.tsx Head, tight), the page title,
     // the line and the views inside the page's gutter, as the board's. The phone keeps its large title under the chip row.
     <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'} data-ch="your-week" data-canopy={phone ? undefined : ''}>
-      {phone && <PhoneTop start title="CoachHelm" />}
+      {phone && <PhoneTop start title="CoachHelm" heading={false} />}
       <div className="dfile">
         <WeekHead phone={phone} line={line} />
         <div className="ch-hf-flow">
@@ -165,7 +165,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
           )}
         </div>
       </div>
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={open?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={open?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
         <div className="ins">{openRead && (open ? <ReadPanel read={open.base} deep={open} penalties={penalties} player={{ id: '', name: 'You', first: 'You', rounds: data.rounds ?? 0, early: false }} role="player" roster={[]} fileHost onClose={() => setOpenRead(null)} /> : <GonePanel onClose={() => setOpenRead(null)} />)}</div>
       </Modal>

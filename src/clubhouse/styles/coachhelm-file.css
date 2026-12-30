@@ -91,7 +91,7 @@
 .ch-hf .feat__acts .ch-hf-prop { list-style: none; margin: 0; padding: 0; }
 .ch-hf .ch-hf-prop .ch-hl-prop__t { display: none; }
 .ch-hf .ch-hf-prop .ch-hl-prop__a { display: flex; gap: 8px; flex-wrap: wrap; }
-.ch-hf.ch-hf-sheet .sheet__b { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+.ch-hf.ch-hf-sheet .sheet__b { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 16px; }
 .ch-hf.ch-hf-sheet .sheet__f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ch-hf.ch-hf-sheet .sheet__f > button { flex: 1; min-height: 44px; }
 .ch-hf.ch-hf-sheet .sheet__f.is-discard p { flex-basis: 100%; margin: 0; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
@@ -121,6 +121,8 @@
 .ch-hf .ch-hf-n { margin: 0; padding-block: 12px 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 /* A foot that is one 44px key needs no more air than the key brings. */
 .ch-hf .ch-hf-n:has(> .ch-hf-44) { padding-block: 4px; }
+/* A head whose meta wraps under its title (320px, large text) keeps air over the first line. */
+.ch-hf .ch-tile__head { padding-block: 8px; }
 /* A row brings its own 12px of air, so the title over a list drops the head's own margin. */
 .ch-hf .ch-tile__head:has(+ .rows) { margin-bottom: 0; }
 .ch-hf .ch-hf-lock { display: inline-flex; align-items: center; gap: 8px; }
@@ -131,6 +133,9 @@
 .ch-hf.is-phone .ch-hf-plain { --ch-tile-inset: 16px; }
 /* The read's own cards inside the pop-up (team/panels.tsx draws them there and on the team board). */
 .ch-hf-sheet .card { position: relative; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-hf-a-card); box-shadow: var(--ch-hf-a-shadow); overflow: hidden; }
+/* The host's own evidence sits inside its card's edge, as the panel's other cards do. */
+.ch-hf-sheet .card > :is(.ch-hf-strip, .ch-hf-holes, .ch-hf-why, .ch-hf-whym) { margin-inline: 16px; }
+.ch-hf-sheet .card > :is(.ch-hf-strip, .ch-hf-holes, .ch-hf-why):last-child, .ch-hf-sheet .card > .ch-hf-whym { margin-bottom: 16px; }
 .ch-hf .wrap-collapse { display: grid; grid-template-rows: 1fr; }
 .ch-hf .wrap-collapse > * { min-height: 0; }
 .ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-card-feature); display: flex; flex-direction: column; gap: 12px; }
@@ -208,7 +213,8 @@
 .ch-hf .goal__k { display: inline-flex; align-items: center; gap: var(--ch-space-2); font: var(--ch-type-caption); color: var(--ch-hf-a-ink-2); }
 .ch-hf .goal__k i { width: 16px; border-top: 1.5px dashed var(--ch-hf-c-gain); }
 .ch-hf .goal__d { display: flex; justify-content: space-between; gap: var(--ch-space-3); font: var(--ch-type-caption); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-2); }
-.ch-hf .drill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 16px; padding-top: 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+/* The plan card's drill; the pop-up's own is the board's (coachhelm-team.css). */
+.ch-hf .ch-hf-b > .drill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 16px; padding-top: 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
 .ch-hf .drill b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .drill small { display: block; font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .sg { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -258,8 +264,8 @@
 .ch-hf .pv { position: sticky; top: calc(env(safe-area-inset-top) + var(--ch-phone-topbar-h) + 8px); z-index: var(--ch-z-raised); align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: -12px 0 -8px; padding: 8px 12px 8px 8px; border-radius: var(--ch-radius-full); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-4); font: var(--ch-type-detail);  }
 .ch-hf .pv svg { width: 16px; height: 16px; color: var(--ch-hf-a-accent); }
 .ch-hf.is-desk .pv { top: 12px; }
-.ch-hf .well { border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); padding: 12px; }
-.ch-hf .well h5 { margin: 0 0 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
+.ch-hf .ask + .ask { padding-top: 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+.ch-hf .ask h3 { margin: 0 0 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .prog { display: flex; align-items: center; gap: 6px; }
 .ch-hf .prog i { width: 28px; height: 6px; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 38%, transparent); }
 .ch-hf .prog i.on { background: var(--ch-hf-a-feat-gain); }
@@ -278,7 +284,7 @@
 .ch-hf p .lnk::after { position: absolute; inset: -12px -8px; content: ''; }
 .ch-hf .feat.tap { cursor: pointer; transition: box-shadow 0s; }
 .ch-hf .feat.tap[data-ch-pressed]:not(:has(button[data-ch-pressed])) { box-shadow: var(--ch-file-shadow-5); }
-.ch-hf .well__m { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
+.ch-hf .ask__m { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
 .ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }

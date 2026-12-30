@@ -1,6 +1,6 @@
 /* The CoachHelm read (7 Nov design, design/refresh/coachhelm-read/redesign). The read is drawn in Clubhouse's own parts: the green
-   feature card for its head (as on Home and the Deep dive's phone read), the design system's Surface for every section, the board's
-   evidence well and bars, the Deep dive's rows. This file is layout only, on tokens: no colour of its own, no card recipe.
+   feature card for its head (as on Home and the Deep dive's phone read), the shared card (ui/Tile) for every section, the board's
+   bars, the Deep dive's rows. This file is layout only, on tokens: no colour of its own, no card recipe.
    The lane's prefix is ch-hr (the design page wrote ch-rd, which is the Rounds page's). The shared stylesheets name .ch-hr
    (tabular figures, the spinner), so a rule here that restyles another lane's part (.ch-hd-*, .ch-hl-*) starts from
    .ch-hr-page, the same root element's own class: clubhouse:check then reads the rule as this lane's. */
@@ -20,9 +20,11 @@
 .ch-hr-page.is-phone .ch-hr-dos { gap: 24px; }
 .ch-hr-page .ch-hd-dos__h {
   position: relative; overflow: hidden; gap: 8px; padding: 16px;
-  border-radius: var(--ch-radius-lg); color: var(--ch-on-green-ink); background: var(--ch-feature-bg); box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card); color: var(--ch-on-green-ink); background: var(--ch-feature-bg); box-shadow: var(--ch-elevation-card-feature);
+  /* The desk's canopy inks every h2 through this one name (shell.css), so the claim says its own there. */
+  --ch-section-ink: var(--ch-on-green-ink); --ch-skel-base: var(--ch-on-green-rule);
 }
-.ch-hr-page.is-desk .ch-hd-dos__h { padding: 24px 24px 20px; }
+.ch-hr-page.is-desk .ch-hd-dos__h { padding: 20px; }
 .ch-hr-page .ch-hd-dos__h > * { position: relative; }
 .ch-hr-page .ch-hd-dos__h .ch-hl-focus__k { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: var(--ch-type-detail); }
 .ch-hr-page .ch-hd-dos__h .ch-hl-focus__k > span:first-child { font: var(--ch-type-detail); color: var(--ch-on-green-ink-muted); }
@@ -69,10 +71,11 @@
 
 /* ---------- the phone's three tabs: the Segmented control, full width ---------- */
 .ch-hr-tabs { margin: 20px 0 16px; }
-.ch-hr-panel { display: flex; flex-direction: column; gap: 16px; }
-.ch-hr-tail { margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.ch-hr-panel, .ch-hr-tail { display: flex; flex-direction: column; gap: var(--ch-space-3); }
+.ch-hr-tail { margin-top: var(--ch-space-3); }
+.ch-hr-lost { margin-bottom: var(--ch-space-4); }
 
-/* ---------- desktop: the green card, then one column of Surfaces ---------- */
+/* ---------- desktop: the green card, then one column of cards ---------- */
 .ch-hr-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ch-hr.is-desk .ch-hr-stack > .ch-hr-dos { margin-bottom: 8px; }
 .ch-hr-page .ch-hd-main { position: relative; min-width: 0; }
@@ -80,19 +83,20 @@
 .ch-hr.is-desk .ch-hd-rail { top: calc(var(--ch-topbar-h) + 16px); }
 .ch-hr-page .ch-hd-it { text-decoration: none; }
 
-/* ---------- a Surface per section ---------- */
+/* ---------- a card per section ---------- */
 .ch-hr-sec { min-width: 0; }
-/* The Surface keeps its own head and body (ui.css): only the section's stack inside the body is laid out here. */
+/* A head whose switch wraps under its title (320px, large text) keeps air over the first line. */
+.ch-hr-page .ch-tile__head { padding-block: 8px; }
 .ch-hr-body { display: flex; flex-direction: column; gap: 16px; }
-.ch-hr-aside { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); white-space: nowrap; }
 .ch-hr-p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); text-wrap: pretty; }
 
 /* measured: the number and its label on one baseline, the window under it */
 .ch-hr-sec .ch-hd-meas { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; background: none; box-shadow: none; }
 .ch-hr-sec .ch-hd-meas__v { display: flex; align-items: baseline; gap: 8px; }
 .ch-hr-sec .ch-hd-meas__s { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
-/* evidence sits in the design system's Inset, never a card inside the card */
-.ch-hr-sec .ch-hl-ev { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 12px 16px; border: 0; border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline); }
+/* evidence sits on the card itself under a hairline, never a box inside the card */
+.ch-hr-page.ch-hl .ch-hr-sec :is(.ch-hl-ev, .ch-hd-dx) { margin: 0; padding: 16px 0 0; border: 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
+.ch-hr-sec .ch-hl-ev { display: flex; flex-direction: column; gap: 12px; }
 .ch-hr-sec .ch-hl-ev__l { font: var(--ch-type-footnote); color: var(--ch-text-tertiary); }
 .ch-hr-sec .ch-hl-ev__f { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 12px 0 0; border-top: var(--ch-hairline-w) solid var(--ch-border-hairline); font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hr-sec .ch-hl-ev:not(:has(.ch-hl-bars)) .ch-hl-ev__f { padding-top: 0; border-top: 0; }
@@ -125,8 +129,7 @@
 .ch-hr-path { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 0; padding: 0; list-style: none; font: var(--ch-type-detail); color: var(--ch-text-primary); }
 .ch-hr-path li { white-space: nowrap; }
 .ch-hr-path li + li::before { content: '→'; margin: 0 8px; color: var(--ch-text-tertiary); }
-/* the split and the verdict: an Inset */
-.ch-hr-sec .ch-hd-dx { margin: 0; padding: 12px 16px; border: 0; border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline); }
+/* the split and the verdict */
 .ch-hr-sec .ch-hd-dx__d { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 16px; margin: 0; }
 .ch-hr-sec .ch-hd-dx__d > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 0; border: 0; }
 .ch-hr-sec .ch-hd-dx__d dt { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
@@ -146,17 +149,17 @@
 .ch-hr.is-desk .ch-hr-holes .ch-hd-r { grid-template-columns: 64px minmax(0, 1fr) 54px; }
 .ch-hr.is-desk .ch-hr-holes .ch-hd-r.is-link { grid-template-columns: 64px minmax(0, 1fr) 54px 16px; }
 
-/* how sure: the Surface is the disclosure */
-.ch-hr-surecard { padding: 4px 16px; }
-.ch-hr.is-desk .ch-hr-surecard { padding: 4px 20px; }
-.ch-hr-surecard > .ch-hl-why { width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; background: none; font: var(--ch-type-headline); letter-spacing: 0; color: var(--ch-text-primary); }
-.ch-hr-surekey svg { transition: transform var(--ch-dur-reveal) var(--ch-ease-ios); }
+/* a card with no title of its own: how sure (the card is the disclosure), and is this read right */
+.ch-hr-page .ch-hr-plain { padding: 4px var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-hr-page.is-desk .ch-hr-plain { padding-inline: 20px; }
+.ch-hr-plain > .ch-hl-why { width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: var(--ch-type-headline); letter-spacing: 0; color: var(--ch-text-primary); }
+.ch-hr-surekey svg { transition: transform var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-hr-surekey[aria-expanded='true'] svg { transform: rotate(180deg); }
 .ch-hr-sure { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0 0 16px; }
 .ch-hr-sure p { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 /* The panel a tap opens crossfades in over the quick beat, with no rise (motion.css ch-in; MOTION-AND-VISUAL 3.5, 3.12);
    under Reduce Motion the same 180ms fade (3.11). */
-.ch-hr-sure:not([hidden]) { animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios); }
+.ch-hr-sure:not([hidden]) { animation: ch-in var(--ch-dur-quick) var(--ch-ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .ch-hr-sure:not([hidden]) { --ch-rm-animation: var(--ch-dur-quick); }
 }
@@ -165,25 +168,23 @@
 .ch-hr-week .ch-hl-week__t { margin-bottom: 4px; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hr-week p + p { font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 
-/* is this right: the chips flush on the page, at the end */
-.ch-hr-cx { margin: 8px 0 0; }
-.ch-hr-cx .ch-hl-cx { margin: 0; padding: 0; border: 0; }
+/* is this right: the chips in a card of their own, at the end; the shared sheet already draws a player's, this draws a coach's the same */
+.ch-hr-page .ch-hr-cx .ch-hl-cx { margin: 0; padding: var(--ch-space-4); border: 0; border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-hr-cx > .ch-hl-later { margin: 0 0 var(--ch-space-2); }
 
-/* more on this player: the board's rows, in one Surface like Home's lists */
-.ch-hr-next { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
-.ch-hr-next__h { margin: 0; font: var(--ch-type-headline); letter-spacing: 0; color: var(--ch-text-primary); }
-.ch-hr-list { overflow: hidden; border-radius: inherit; }
-.ch-hr-list > .ch-hl-row { width: 100%; padding-right: 12px; padding-left: 16px; border-top: 0; border-radius: 0; }
+/* more on this player: the board's rows, in one card like Home's lists */
+.ch-hr-next { margin-top: var(--ch-space-3); }
+.ch-hr-next .ch-tile__head { margin-bottom: 0; }
+.ch-hr-list > .ch-hl-row { width: 100%; padding-inline: var(--ch-tile-inset); border-top: 0; border-radius: 0; }
 .ch-hr-list > .ch-hl-row + .ch-hl-row { box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-separator); }
 
 /* desktop header aside: where you are among this player's reads, and the two steps (J and K) */
 .ch-hr-step { display: flex; align-items: center; gap: 8px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hr-step > span:first-child { margin-right: 4px; }
 
-/* loading: the page's own boxes, waiting */
-.ch-hr-skel { display: flex; flex-direction: column; }
-.ch-hr.is-desk .ch-hr-skel { gap: var(--ch-gap-section); }
-.ch-hr-skelhead { display: flex; flex-direction: column; gap: 6px; }
+/* loading: the claim's and a list row's own spacing round their bars */
+.ch-hr-skelt { margin-bottom: 8px; }
+.ch-hr-skelit { padding: 12px 8px; }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {

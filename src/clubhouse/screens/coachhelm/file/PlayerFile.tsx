@@ -397,7 +397,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         </div>
       </div>
 
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
         <div className="ins">
           {openRead &&
             (deepOpen ? (

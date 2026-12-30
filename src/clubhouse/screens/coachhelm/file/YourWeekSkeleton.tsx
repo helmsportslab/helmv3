@@ -44,7 +44,7 @@ export function YourWeekSkeleton({ chained = false }: { chained?: boolean }) {
       data-ch-arrive="crossfade"
       data-canopy={phone ? undefined : ''}
     >
-      {phone && <PhoneTop start title="CoachHelm" />}
+      {phone && <PhoneTop start title="CoachHelm" heading={false} />}
       {/* The screen's one h1 while it loads, for the page outline (P013 D8). */}
       <h1 className="ch-sr-only">Your reads</h1>
       <div className="dfile" aria-hidden="true" inert>
