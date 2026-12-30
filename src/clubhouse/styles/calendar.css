@@ -5278,6 +5278,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     margin-bottom: calc(-1 * var(--ch-space-6));
     padding-bottom: var(--ch-space-3);
   }
+  /* Nothing leads: the date keeps clear of the card that tucks up under it. */
+  .ch-calm-mast:not([data-pv='day'], :has(.ch-calm-fold:not([data-off]), .ch-calm-next)) {
+    padding-bottom: var(--ch-space-6);
+  }
   .ch-calm-mast__row {
     display: flex;
     flex-wrap: wrap;
@@ -5299,6 +5303,12 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     letter-spacing: -0.02em;
     color: inherit;
     white-space: nowrap;
+  }
+  /* Today and a last Accept hand the keyboard's place to the date. */
+  .ch-calm-mast__t h2:focus-visible {
+    border-radius: var(--ch-radius-sm);
+    outline: 2px solid var(--ch-border-focus-on-dark);
+    outline-offset: 2px;
   }
   .ch-calm-mast[data-pv='day'] h2 {
     font-size: calc(22 * var(--ch-type-k));
@@ -5330,6 +5340,20 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     margin-inline: auto -8px;
     background: none;
     color: var(--ch-on-green-ink);
+  }
+  /* On the green: a cream focus ring, and a wash under a pressed key, so its icon stays in sight. */
+  .ch-root :is(.ch-calm-mast .ch-btn.ch-calm-more, .ch-calm-needs__n .ch-iconbtn):focus-visible {
+    outline-color: var(--ch-border-focus-on-dark);
+  }
+  .ch-root :is(.ch-calm-mast .ch-btn.ch-calm-more, .ch-calm-needs__n .ch-btn.ch-iconbtn):is([data-ch-pressed], [aria-expanded='true']) {
+    background: var(--ch-on-green-wash-16);
+    color: var(--ch-on-green-ink);
+  }
+  @media (hover: hover) {
+    .ch-root :is(.ch-calm-mast .ch-btn.ch-calm-more, .ch-calm-needs__n .ch-btn.ch-iconbtn):hover {
+      background: var(--ch-on-green-wash-16);
+      color: var(--ch-on-green-ink);
+    }
   }
 
   /* What needs you, or the player's next event: one line on the green, brass for what needs an answer. */
@@ -5426,7 +5450,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     width: auto;
     min-width: 0;
     min-height: 46px;
-    padding: 0 0 0 var(--ch-space-4);
+    padding: 4px 0 4px var(--ch-space-4);
   }
   /* The day arrows stand where its chevron would. */
   .ch-calm-needs .ch-calm-attn > svg {
@@ -5608,6 +5632,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-today[data-on][data-ch-pressed] {
     transform: translate(-50%, 0) scale(0.96);
   }
+  /* A message takes the foot of the screen: the key stands above it. */
+  .ch-root:has(.ch-toasts:not(.ch-toasts--in-dialog) > .ch-toast) .ch-calm-today[data-on] {
+    margin-bottom: 68px;
+  }
   .ch-calm-today:focus-visible {
     outline: 2px solid var(--ch-border-focus);
     outline-offset: 2px;
@@ -5628,16 +5656,27 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   /* The bar's title: "Calendar", then the date once the big one has gone under it. */
   .ch-calm-bartitle {
     display: grid;
-    place-items: center start;
+    grid-template-columns: minmax(0, auto);
+    align-items: center;
+    min-width: 0;
   }
   .ch-calm-bartitle > span {
     grid-area: 1 / 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     transition: opacity var(--ch-dur-quick) var(--ch-ease-ios), transform var(--ch-dur-quick) var(--ch-ease-ios);
   }
   .ch-calm-bartitle > span + span {
     opacity: 0;
     transform: translateY(8px);
+  }
+  /* "Wed, Nov 25": without room for both, the weekday wraps out of sight and the date stays whole. */
+  .ch-calm-bartitle > .ch-calm-bartitle__day {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    justify-content: flex-end;
+    height: 1lh;
   }
   [data-ch-calm-under] .ch-calm-bartitle > span:first-child {
     opacity: 0;
@@ -5680,6 +5719,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-skel > :is(.ch-calm-mast, .ch-calm-skel__week, .ch-calm-needs) {
     --ch-skel-base: var(--ch-on-green-wash-16);
   }
+  /* In dark the card is as dark as the bars, so they take the wash too. */
+  html[data-fw-theme='dark'] .ch-calm-skel {
+    --ch-skel-base: var(--ch-on-green-wash-16);
+  }
   .ch-calm-skel .ch-calm-mast__t {
     flex: 1;
   }
@@ -5690,8 +5733,28 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     position: relative;
   }
 }
+/* 44px days: Month's seven need the card's side padding below 375px, and the page's below 360px. */
+@media (max-width: 374px) {
+  .ch-calm-mcard {
+    padding-inline: var(--ch-space-1);
+  }
+  .ch-calm-mcard__h {
+    margin-right: 0;
+    padding-left: var(--ch-space-3);
+  }
+  .ch-calm-mcard .ch-calm-month__lg {
+    padding-inline: var(--ch-space-3);
+  }
+}
 /* Narrow phones: the date takes a line, the switch and More the next. */
 @media (max-width: 359px) {
+  .ch-calm-mcard {
+    margin-inline: -12px;
+    padding-inline: 2px;
+  }
+  .ch-calm .ch-calm-dayv .ch-wks-page {
+    padding-inline: 2px;
+  }
   .ch-calm-mast__row {
     padding-bottom: 6px;
   }
@@ -5714,15 +5777,27 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-mt__h > span { color: var(--ch-text-secondary); font: 500 calc(14 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
 .ch-mt ul { margin: 0; padding: 0; list-style: none; }
 .ch-mt__li { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--ch-dur-base) var(--ch-ease-ios), opacity var(--ch-dur-quick) var(--ch-ease-ios); }
-.ch-mt__li > div { min-height: 0; margin: 0 -4px; padding: 0 4px; overflow: hidden; }
+.ch-mt__li > div { min-height: 0; margin: 0 -8px; padding: 0 8px; overflow: hidden; }
 .ch-mt__li[data-off] { grid-template-rows: 0fr; opacity: 0; }
-.ch-mt__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; border-top: 0.5px solid var(--ch-separator); background: none; color: inherit; text-align: left; }
-.ch-mt__open { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; }
+/* The row that takes a folded one's place opens as it closes, so the card keeps its height. */
+@starting-style {
+  .ch-mt ul[data-live] > .ch-mt__li { grid-template-rows: 0fr; opacity: 0; }
+}
+/* The hairline is its own, so a pressed row's tint can reach past the words with round corners. */
+.ch-mt__li > div::before,
+.ch-mt__more::before { display: block; flex: none; border-top: 0.5px solid var(--ch-separator); content: ''; }
+.ch-mt__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.ch-mt__clash { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; border-radius: var(--ch-radius-md); }
+.ch-mt__open { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; margin-left: -8px; padding: 6px 8px; border: 0; border-radius: var(--ch-radius-md); background: none; color: inherit; text-align: left; }
 .ch-mt__open b { font: 600 calc(16 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
 .ch-mt__open > span { display: flex; align-items: center; gap: 5px; color: var(--ch-text-secondary); font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-mt__clash .ch-mt__open { margin-left: 0; padding-inline: 0; }
+.ch-mt__open > span svg { flex: none; }
 .ch-mt__clash .ch-mt__open > span { color: var(--ch-warning-600); font-weight: 500; }
 .ch-mt__clash > svg { color: var(--ch-text-secondary); }
-.ch-mt__more { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 0.5px solid var(--ch-separator); background: none; color: var(--ch-green-700); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); text-align: left; }
+.ch-mt__more { position: relative; display: flex; align-items: center; width: calc(100% + 16px); min-height: 48px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: var(--ch-radius-md); background: none; color: var(--ch-green-700); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); text-align: left; }
+/* Its hairline sits on its top edge, not in the line of words. */
+.ch-mt__more::before { position: absolute; top: 0; right: 8px; left: 8px; }
 /* Accept on the row: the key and "Accepted" share one place, so the row keeps its width as one fades into the other. */
 .ch-mt__do { display: grid; flex: none; align-items: center; justify-items: end; }
 .ch-mt__do > * { grid-area: 1 / 1; transition: opacity var(--ch-dur-quick) var(--ch-ease-ios), transform var(--ch-dur-quick) var(--ch-ease-ios); }
@@ -5771,6 +5846,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-calm-ev__mark {
     border: 1px solid CanvasText;
+  }
+  /* What an event is, and what time it is now, are told by small fills: they keep their own colours. */
+  .ch-calm-ev__rail i,
+  .ch-calm-now::after,
+  .ch-calm .ch-wks__d i span,
+  .ch-calm-mcard i {
+    forced-color-adjust: none;
   }
 }
 
