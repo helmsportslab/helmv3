@@ -56,7 +56,7 @@ describe('the coach file and the lens', () => {
     const card = document.querySelector('[data-ch="file-feature"]') as HTMLElement;
     expect(card.getAttribute('role')).toBeNull();
     expect(card.getAttribute('tabindex')).toBeNull();
-    expect(within(card).getByRole('button', { name: /^Open the read:/ }).closest('h3')).not.toBeNull();
+    expect(within(card).getByRole('button', { name: /^Open the read:/ }).closest('h2')).not.toBeNull();
   });
 
   it('the lens has no plan, track record, dismissed read or coach control in the DOM (S-FILE.lens 4)', () => {
@@ -120,7 +120,7 @@ describe('every figure on the file names the window it reads (one number, one so
     expect(href.searchParams.get('view')).toBe('standing');
     expect(href.searchParams.get('from')).toBe(FILE_BYPASS);
     // A separator never starts a line, and the link keeps the space before it (it sat two pixels over it).
-    expect(card.querySelector('.card__n')!.textContent).toContain('the last 10 rounds. Full standing, rounds on file');
+    expect(card.querySelector('.ch-hf-n')!.textContent).toContain('the last 10 rounds. Full standing, rounds on file');
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm-file.css'), 'utf8');
     expect(css).toMatch(/\.ch-hf p \.lnk \{ position: relative; margin: 0; \}/);
   });

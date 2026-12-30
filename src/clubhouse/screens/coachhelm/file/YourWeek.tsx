@@ -4,7 +4,6 @@ import { LargeTitle } from '../../../ui/LargeTitle';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
 
-import { useRefresh } from '../../../lib/use-refresh';
 import { Check } from 'lucide-react';
 import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
@@ -15,6 +14,7 @@ import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
+import { PageRefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head } from '../parts';
@@ -47,7 +47,6 @@ function WeekHead({ phone, line }: { phone: boolean; line?: string }) {
 /** The player's own CoachHelm with the flag on (S-BOARD): the lens's cards, for real. Accept and Decline are today's `ProposalRow`, live. */
 export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLoad<ChPlayerWeek>; writes?: ChPlayerWrites }) {
   const phone = useChPhone();
-  const { refresh } = useRefresh();
   // The switch (Board, Standing, Deep dive, Ask) is the route's, mounted once above this page (SwitchFrame, N13P-18).
   const [openRead, setOpenRead] = useState<string | null>(null);
   const data = load.status === 'ready' ? load.data : null;
@@ -78,7 +77,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         <div className={phone ? undefined : 'dfile'}>
           <WeekHead phone={phone} />
           <div className="ch-hf-flow">
-            <FileFailed who="your CoachHelm" onRetry={() => refresh()} />
+            <FileFailed who="your CoachHelm" />
           </div>
         </div>
       </main>
@@ -116,9 +115,11 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   const empty = !cards.feat && data.rounds === 0;
   const penalties = open && /penalt/i.test(`${open.base.metric} ${open.base.title}`) ? data.penalties : null;
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
-  const planCard = data.failed.plan ? <PartFailed key="plan" title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
-  const sgCard = data.failed.sg ? <PartFailed key="sg" title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
-  const fieldCard = data.failed.field ? <PartFailed key="f" title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
+  const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
+  const covered = lost.length > 1 && !empty;
+  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
+  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
+  const fieldCard = data.failed.field ? <PartFailed key="f" covered={covered} title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
   const left = [feat, planCard, sgCard];
   const right = [<WorkingCard key="w" list={cards.working} onOpen={setOpenRead} />, fieldCard, <ReadsCard key="r" cards={cards} lens="player" onOpen={setOpenRead} moreLine={moreReadsLine(cards.more) || undefined} />];
   const line = [data.rounds != null ? plural(data.rounds, 'round') : null, data.refreshed ? `refreshed ${data.refreshed}` : null].filter(Boolean).join(' · ');
@@ -131,8 +132,9 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         <WeekHead phone={phone} line={line} />
         <div className="ch-hf-flow">
           {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
+          {covered && <PageRefreshNotice parts={lost} />}
           {empty ? (
-            <section className="card">
+            <section className="ch-hf-plain">
               <EmptyState
                 code="CH-13386"
                 kind="first-run"

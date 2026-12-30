@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -53,15 +53,28 @@ describe('Your week’s states', () => {
   it('CH-C6 says over the reads that CoachHelm is AI and can be wrong', () => {
     render(<YourWeek load={{ status: 'ready', data: previewPlayerWeek('default') }} />, { wrapper: Wrap });
     const line = screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind a read.');
-    expect(line.compareDocumentPosition(document.querySelector('.card')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(document.querySelector('.ch-tile')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('PL-CH-02, PL-CH-04 failed strokes gained, field and focus reads each say so in their card', () => {
+  it('one failed part says so in its own card, with its own Try again', () => {
+    const data = previewPlayerWeek('default');
+    render(<YourWeek load={{ status: 'ready', data: { ...data, failed: { sg: true } } }} />, { wrapper: Wrap });
+    const card = within(screen.getByRole('region', { name: 'Where the strokes go' }));
+    fireEvent.click(card.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-ch-code="CH-1209"]')).toBeNull();
+  });
+
+  // Two or more: the page says which, once, with the one Try again (docs/clubhouse/SCREEN-RECIPE.md), and each card keeps its place.
+  it('PL-CH-02, PL-CH-04 failed strokes gained, field and focus reads each say so in their card, under one Try again that names them', () => {
     const data = previewPlayerWeek('default');
     render(<YourWeek load={{ status: 'ready', data: { ...data, failed: { sg: true, field: true, plan: true } } }} />, { wrapper: Wrap });
-    const failed = [...document.querySelectorAll('[data-ch-code="CH-13761"]')].map((n) => n.closest('section')!.querySelector('h4')!.textContent);
+    const failed = [...document.querySelectorAll('[data-ch-code="CH-13761"]')].map((n) => n.closest('section')!.querySelector('h2')!.textContent);
     expect(failed.sort()).toEqual(['Last round in context', 'Where the strokes go', 'Your plan']);
-    for (const n of document.querySelectorAll('[data-ch-code="CH-13761"]')) expect(within(n as HTMLElement).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    const notice = document.querySelector('[data-ch-code="CH-1209"]') as HTMLElement;
+    for (const part of ['Your plan', 'Last round in context', 'Where the strokes go']) expect(notice.textContent?.toLowerCase()).toContain(part.toLowerCase());
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('PL-CH-05 one round reads "1 round"', () => {

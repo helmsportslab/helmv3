@@ -1,0 +1,181 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useChPhone } from "../../../lib/use-phone";
+import { SkelLine, Skeleton } from "../../../ui/States";
+import { TileLoading } from "../../../ui/Tile";
+import "../../../styles/coachhelm.css";
+import "../../../styles/coachhelm-file.css";
+
+/**
+ * The file's cards in waiting, for the coach's file and the player's Your reads: each is the loaded card's own Tile with its real
+ * title, and bars at the heights of the lines they stand for, so nothing moves when the words land. Drawn inside an inert,
+ * hidden block (FileSkeleton, YourWeekSkeleton), so no title is read out twice.
+ */
+
+/** A read's row: its title, then the chip and the line beside it (`.r--chip`). */
+const ReadRow = ({ width }: { width: string }) => (
+  <div className="r r--chip static">
+    <Skeleton width={78} height={22} />
+    <span className="r__t">
+      <b>
+        <SkelLine line={22} bar={13} width={width} />
+      </b>
+      <small>
+        <SkelLine line={20} bar={11} width={150} />
+      </small>
+    </span>
+  </div>
+);
+
+/** The green card: whose read it is, the title, three figures (the team's label takes two lines), the sentence, the evidence line and
+    what stands under it: a coach's key, or the player's one line. */
+export const FeatureWaiting = ({ coach }: { coach: boolean }) => {
+  const phone = useChPhone();
+  return (
+    <section className="feat" data-ch-wait-card="feat">
+      <SkelLine line={coach ? 28 : 20} bar={12} width="44%" />
+      <SkelLine line={phone ? 28 : 34} bar={20} width="78%" />
+      <div className="feat__cmp">
+        {[0, 1, 2].map((i) => (
+          <div key={i}>
+            <SkelLine line={28} bar={18} width={36} />
+            <SkelLine line={34} bar={11} width={44} />
+          </div>
+        ))}
+      </div>
+      <div>
+        <SkelLine line={20} bar={11} width="96%" />
+        {(coach || phone) && <SkelLine line={20} bar={11} width="90%" />}
+        <SkelLine line={20} bar={11} width="58%" />
+      </div>
+      <SkelLine line={19} bar={11} width="52%" />
+      {coach ? (
+        <div className="feat__acts">
+          <span className="stat-done">
+            <SkelLine line={20} bar={11} width="46%" />
+          </span>
+          <Skeleton width={136} height={44} radius={999} />
+        </div>
+      ) : (
+        <SkelLine line={20} bar={11} width="46%" />
+      )}
+    </section>
+  );
+};
+
+export const PlanWaiting = ({ title, coach }: { title: string; coach: boolean }) => (
+  <TileLoading title={title} flush>
+    {coach ? (
+      <div className="ch-hf-b">
+        <div className="hs">
+          {[0, 1, 2].map((i) => (
+            <div className="hs__s" key={i}>
+              <i />
+              <SkelLine line={20} bar={11} width="70%" />
+              <SkelLine line={18} bar={10} width="44%" />
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <div className="ch-hf-b">
+        <div className="rows ch-hf-coachline">
+          <div className="r static">
+            <Skeleton width={28} height={28} />
+            <span className="r__t">
+              <SkelLine line={22} bar={13} width="48%" />
+              <SkelLine line={20} bar={11} width="36%" />
+            </span>
+          </div>
+        </div>
+      </div>
+    )}
+  </TileLoading>
+);
+
+export const FieldWaiting = () => {
+  const phone = useChPhone();
+  return (
+    <TileLoading title="Last round in context" flush>
+      <div className="ch-hf-b">
+        <div className="field">
+          <div className="field__t">
+            <SkelLine line={22} bar={13} width="62%" />
+            <SkelLine line={20} bar={11} width="94%" />
+            <SkelLine line={22} bar={11} width="80%" />
+          </div>
+          <Skeleton width={phone ? 76 : 97} height={phone ? 69 : 81} shape="solid" />
+        </div>
+        <div className="dots" />
+        <SkelLine line={19} bar={10} width="100%" />
+      </div>
+    </TileLoading>
+  );
+};
+
+export const StrokesWaiting = () => (
+  <TileLoading title="Where the strokes go" flush>
+    <div className="ch-hf-b">
+      <div className="sg">
+        {["Off the tee", "Approach", "Around the green", "Putting"].map((leg) => (
+          <div className="sg__row" key={leg}>
+            <span>{leg}</span>
+            <div className="sg__trk" />
+            <Skeleton width={36} height={13} />
+          </div>
+        ))}
+        <SkelLine line={18} bar={10} width="60%" />
+      </div>
+    </div>
+    <div className="ch-hf-n">
+      <SkelLine line={20} bar={11} width="72%" />
+    </div>
+  </TileLoading>
+);
+
+export const ReadsWaiting = ({ title, rows }: { title: string; rows: number }) => (
+  <TileLoading title={title} flush>
+    <div className="rows">
+      {Array.from({ length: rows }, (_, i) => (
+        <ReadRow key={i} width={`${82 - (i % 3) * 12}%`} />
+      ))}
+    </div>
+  </TileLoading>
+);
+
+/** The coach's own plan for the player: its four labels are known, so they are drawn. */
+export const IntentWaiting = ({ title }: { title: string }) => (
+  <TileLoading title={title} flush>
+    <div className="ch-hf-b">
+      <dl className="kv">
+        {["Aim", "Alerts", "Watching"].map((k): ReactNode => [
+          <dt key={k}>{k}</dt>,
+          <dd key={`${k}-v`}>
+            <SkelLine line={20} bar={11} width={96} />
+          </dd>,
+        ])}
+      </dl>
+    </div>
+    <div className="ch-hf-n">
+      <div className="ch-hf-44">
+        <SkelLine line={44} bar={12} width={64} />
+      </div>
+    </div>
+  </TileLoading>
+);
+
+export const TrackWaiting = ({ title }: { title: string }) => (
+  <TileLoading title={title} flush>
+    <div className="ch-hf-b">
+      <div className="tr3">
+        {["Focuses assigned", "Improved", "No change", "Got worse"].map((k) => (
+          <div key={k}>
+            <SkelLine line={34} bar={22} width={24} />
+            <span>{k}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </TileLoading>
+);

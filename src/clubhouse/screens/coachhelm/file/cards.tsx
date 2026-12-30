@@ -18,6 +18,7 @@ import { formatFixed, MINUS } from '../../../lib/format';
 import { sgScale, sgShare } from '../../../lib/sg';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
+import { Tile } from '../../../ui/Tile';
 import { lineY } from '../../../ui/charts/Line';
 import type { ChFocusActions } from '../parts';
 import { sgIsEstimate, sgMixWords } from '../../../data/stats-sg-mix';
@@ -26,14 +27,29 @@ export type FileLens = 'coach' | 'player';
 
 const AREA: Record<string, string> = { tee: 'Off the tee', approach: 'Approach', around: 'Around the green', putting: 'Putting', scoring: 'Course and scoring' };
 
-export function CardHead({ title, meta, lock = false, id }: { title: string; meta?: ReactNode; lock?: boolean; id?: string }) {
+/**
+ * One card of the file: the shared Tile, with its rows drawn to the card's sides. `anchor`: the part of the file a link opens at.
+ * `lock`: the coach's own, said by the lock beside the title.
+ */
+export function FileCard({ title, meta, lock = false, anchor, children }: { title: string; meta?: ReactNode; lock?: boolean; anchor?: string; children: ReactNode }) {
   return (
-    <div className="card__h">
-      <h4 id={id}>
-        {lock && <Icon icon={Lock} size={16} />}
-        {title}
-      </h4>
-      {meta != null && <small>{meta}</small>}
+    <div className="ch-hf-card" data-ch-anchor={anchor}>
+      <Tile
+        flush
+        meta={meta}
+        title={
+          lock ? (
+            <span className="ch-hf-lock">
+              <Icon icon={Lock} size={16} />
+              {title}
+            </span>
+          ) : (
+            title
+          )
+        }
+      >
+        {children}
+      </Tile>
     </div>
   );
 }
@@ -101,13 +117,13 @@ export function FeatureCard({
           </span>
         </div>
       ) : (
-        <div className="feat__k">{playerKicker(stage, coach)}</div>
+        <div className={'feat__k' + (stage === 'suggested' || stage === 'shown' ? ' is-asking' : '')}>{playerKicker(stage, coach)}</div>
       )}
-      <h3 className="feat__t">
+      <h2 className="feat__t">
         <button data-ctl="CTL-P013-159" type="button" className="feat__open ch-num" aria-label={`Open the read: ${b.title}`} onClick={onOpen}>
           {b.title}
         </button>
-      </h3>
+      </h2>
       <div className="feat__cmp">
         <div>
           <b className={'ch-num' + (cells.youLoses ? ' loss' : '')}>{cells.you}</b>
@@ -183,7 +199,7 @@ export function EarlyFeature({ lens, first, rounds, progress, held = false }: { 
       ) : (
         <div className="feat__k">CoachHelm</div>
       )}
-      <h3 className="feat__t">{title}</h3>
+      <h2 className="feat__t">{title}</h2>
       {counting && (
         <div className="prog" role="img" aria-label={`${counting.counted} of ${counting.floor} rounds that count`}>
           {Array.from({ length: counting.floor }, (_, i) => (
@@ -254,9 +270,8 @@ export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | nu
   const declined = !!plan?.handshake.declined;
   const line = !plan ? 'No focus yet' : stage === 'accepted' ? `Accepted ${plan.since ?? ''}` : stage === 'declined' ? `You declined this on ${plan.handshake.declined ?? ''}` : stage === 'none' ? 'No focus yet' : 'Waiting for your answer';
   return (
-    <section className="card" aria-labelledby="ch-hf-plan" data-ch-anchor="plan">
-      <CardHead id="ch-hf-plan" title={mine ? `${first}’s plan` : 'Your plan'} meta={meta} />
-      <div className="card__b">
+    <FileCard anchor="plan" title={mine ? `${first}’s plan` : 'Your plan'} meta={meta}>
+      <div className="ch-hf-b">
         {mine ? (
           <div className="hs" data-ch-hs={onDrawn}>
             <Step on={stage !== 'none'} label="Suggested" date={plan?.handshake.suggested ?? 'Not yet'} next={shownReached || accepted || declined} />
@@ -291,8 +306,8 @@ export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | nu
           </div>
         )}
       </div>
-      {stage === 'none' && mine && <p className="card__n">Assign a focus from any read. {first} sees it as yours, by name.</p>}
-    </section>
+      {stage === 'none' && mine && <p className="ch-hf-n">Assign a focus from any read. {first} sees it as yours, by name.</p>}
+    </FileCard>
   );
 }
 
@@ -376,9 +391,8 @@ export function FieldCard({ field }: { field: ChFileField }) {
   const [lo, hi] = field.scale;
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   return (
-    <section className="card" aria-labelledby="ch-hf-field" data-ch-anchor="field">
-      <CardHead id="ch-hf-field" title="Last round in context" meta={field.meta} />
-      <div className="card__b">
+    <FileCard anchor="field" title="Last round in context" meta={field.meta}>
+      <div className="ch-hf-b">
         <div className="field">
           <div className="field__t">
             <b>{field.head}</b>
@@ -402,7 +416,7 @@ export function FieldCard({ field }: { field: ChFileField }) {
           <span>{FILE_SIGN(hi)}</span>
         </div>
       </div>
-    </section>
+    </FileCard>
   );
 }
 
@@ -413,10 +427,9 @@ export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; s
   const scale = sgScale([...sg.rows.map((r) => r.strokes), ...sg.rows.map((r) => r.team)]);
   const est = !sg.needsHoles && sgIsEstimate(sg.mix);
   return (
-    <section className="card" aria-labelledby="ch-hf-sg" data-ch-anchor="sg">
+    <FileCard anchor="sg" title="Where the strokes go" meta={`${est ? 'Est.' : who} vs Tour${sg.hasTeam ? ' and team' : ''}`}>
       {/* The mark leads and stands in for the name: added at the end it was the part the phone's head cut off. */}
-      <CardHead id="ch-hf-sg" title="Where the strokes go" meta={`${est ? 'Est.' : who} vs Tour${sg.hasTeam ? ' and team' : ''}`} />
-      <div className="card__b">
+      <div className="ch-hf-b">
         <div className="sg">
           {sg.rows.map((r) => {
             // A bar's length is its value on the card's own scale (the largest figure, whole strokes, never under 1), so −1.7 and −3.1
@@ -451,7 +464,7 @@ export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; s
           )}
         </div>
       </div>
-      <p className="card__n ch-num">
+      <p className="ch-hf-n ch-num">
         {sg.needsHoles ? (sg.needs === 'rounds' ? `Strokes gained shows from ${FILE_SG_FLOOR} rounds posted hole by hole. ` : 'Strokes gained needs hole-by-hole scores. ') : sg.note ? `${sg.note} ` : ''}
         {/* A separator never starts a line: the space before each "·" does not break. */}
         {sg.source}.{mix && <span data-ch-sg-mix=""> {mix}.</span>}
@@ -464,7 +477,7 @@ export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; s
           </>
         )}
       </p>
-    </section>
+    </FileCard>
   );
 }
 
@@ -529,7 +542,7 @@ function LearningReads({ list, onOpen }: { list: readonly ChDeepInsight[]; onOpe
           ),
         )}
       </div>
-      <p className="card__n">These need more shots before they say anything.</p>
+      <p className="ch-hf-n">These need more shots before they say anything.</p>
     </details>
   );
 }
@@ -544,28 +557,17 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
   const firm = open.filter((d) => !d.base.learning);
   if (!mine && firm.length === 0)
     return learning.length === 0 ? null : (
-      <section className="card" aria-label={STILL_LEARNING_WORD} data-ch-anchor="reads">
+      <section className="ch-hf-plain" aria-label={STILL_LEARNING_WORD} data-ch-anchor="reads">
         <LearningReads list={learning} onOpen={null} />
       </section>
     );
   return (
-    <section className="card" aria-labelledby="ch-hf-reads" data-ch-anchor="reads">
-      <CardHead
-        id="ch-hf-reads"
-        title={mine ? 'All reads' : 'Also worth knowing'}
-        meta={
-          mine ? (
-            <span className="ch-num">
-              {open.length} open{dismissed.length ? ` · ${dismissed.length} dismissed` : ''}
-            </span>
-          ) : undefined
-        }
-      />
+    <FileCard anchor="reads" title={mine ? 'All reads' : 'Also worth knowing'} meta={mine ? `${open.length} open${dismissed.length ? ` · ${dismissed.length} dismissed` : ''}` : undefined}>
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
-        <p className="card__n ch-hf-none">No open reads</p>
+        <p className="ch-hf-n ch-hf-none">No open reads</p>
       ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <div className="rows">
-          {cards.from && firm.length > 0 && <h5 className="ch-hf-from ch-num">{cards.from}</h5>}
+          {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
           {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
           {mine &&
             dismissed.map((x) => (
@@ -574,7 +576,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
                   <Icon icon={X} size={16} />
                 </span>
                 <span className="r__t">
-                  <b className="ch-num">Dismissed: {x.title}</b>
+                  <b className="l2 ch-num">Dismissed: {x.title}</b>
                   {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
                 </span>
                 <button data-ctl="CTL-P013-164"
@@ -599,8 +601,8 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
           <RefreshNotice code="CH-13948" title="Dismissed reads didn’t load" body="None are listed here to undo. Try again." />
         </div>
       )}
-      {moreLine && <p className="card__n">{moreLine}</p>}
-    </section>
+      {moreLine && <p className="ch-hf-n">{moreLine}</p>}
+    </FileCard>
   );
 }
 
@@ -611,8 +613,7 @@ export function WorkingCard({ list, onOpen }: { list: ChDeepInsight[]; onOpen: (
   // figure ("Double bogey-or-worse rate: 1.6%") is not followed by it again.
   const meta = [AREA[d.area] ?? 'Course and scoring', d.base.title.includes(d.base.value) ? null : d.base.value, d.base.evidence.read?.word].filter(Boolean).join(' · ');
   return (
-    <section className="card" aria-labelledby="ch-hf-working">
-      <CardHead id="ch-hf-working" title="What’s working" meta="Top strength" />
+    <FileCard title="What’s working" meta="Top strength">
       <div className="rows">
         <button data-ctl="CTL-P013-165" type="button" className="r r--chip" data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
           <Badge tone="positive">Working</Badge>
@@ -622,7 +623,7 @@ export function WorkingCard({ list, onOpen }: { list: ChDeepInsight[]; onOpen: (
           </span>
         </button>
       </div>
-    </section>
+    </FileCard>
   );
 }
 
@@ -634,11 +635,10 @@ export function IntentCard({ intent, first, onEdit }: { intent: ChFileIntent | n
     </span>
   );
   return (
-    <section className="card" aria-labelledby="ch-hf-intent" data-ch-anchor="intent">
-      <CardHead id="ch-hf-intent" lock title={`Your plan for ${first}`} meta={only} />
+    <FileCard anchor="intent" lock title={`Your plan for ${first}`} meta={only}>
       {intent ? (
         <>
-          <div className="card__b">
+          <div className="ch-hf-b">
             <dl className="kv">
               <dt>Aim</dt>
               <dd>{fileAimLabel(intent.aim)}</dd>
@@ -654,14 +654,14 @@ export function IntentCard({ intent, first, onEdit }: { intent: ChFileIntent | n
               )}
             </dl>
           </div>
-          <p className="card__n ch-num">
+          <p className="ch-hf-n ch-num">
             <button data-ctl="CTL-P013-166" type="button" className="lnk ch-hf-44" data-ch-hf-intent-edit="" onClick={onEdit}>
               Edit plan
             </button>
           </p>
         </>
       ) : (
-        <div className="card__b">
+        <div className="ch-hf-b">
           <p className="cb-p">
             Not set yet. Until you set one, CoachHelm treats {first} as <b>Develop</b> with <b>Balanced</b> alerts.
           </p>
@@ -670,21 +670,20 @@ export function IntentCard({ intent, first, onEdit }: { intent: ChFileIntent | n
           </Button>
         </div>
       )}
-    </section>
+    </FileCard>
   );
 }
 
 export function TrackCard({ track, first }: { track: ChFileTrack; first: string }) {
   const measured = track.rows.length > 0;
   return (
-    <section className="card" aria-labelledby="ch-hf-track" data-ch-anchor="track">
-      <CardHead id="ch-hf-track" title={`${first}’s track record`} meta="This season" />
+    <FileCard anchor="track" title={`${first}’s track record`} meta="This season">
       {track.assigned === 0 ? (
-        <div className="card__b">
+        <div className="ch-hf-b">
           <p className="cb-p">No focus assigned to {first} yet this season. Each one a coach assigns lands here with how it went.</p>
         </div>
       ) : (
-        <div className="card__b">
+        <div className="ch-hf-b">
           <div className="tr3">
             <div>
               <b>{track.assigned}</b>
@@ -719,7 +718,7 @@ export function TrackCard({ track, first }: { track: ChFileTrack; first: string 
           )}
         </div>
       )}
-    </section>
+    </FileCard>
   );
 }
 
