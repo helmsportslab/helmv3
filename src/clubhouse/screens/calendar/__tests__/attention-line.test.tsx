@@ -106,10 +106,75 @@ describe('CAL-1 on the phone', () => {
   });
 
   it('a player reads their owed replies; no line when nothing is due', () => {
-    const { container, unmount } = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a')] }));
-    expect(container.querySelector('.ch-calm-attn')!.textContent).toBe('1 event to accept');
+    const { unmount } = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a')] }));
+    // The head's line is the player's next event; what they owe heads their card (approved iPhone design, 2026-12-30).
+    expect(within(screen.getByRole('region', { name: 'To accept' })).getByText(/to accept$/).textContent).toMatch(/1.* to accept$/);
     unmount();
     const quiet = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a', { rsvp: { jonah: 'accepted' } })] }));
-    expect(quiet.container.querySelector('.ch-calm-attn')).toBeNull();
+    expect(quiet.container.querySelector('.ch-mt')).toBeNull();
+    expect(quiet.container.textContent).not.toMatch(/to accept/i);
+  });
+
+  it('months from today, where this week was not read, neither head claims anything about it', () => {
+    const far = { ...base, anchor: '2027-05-04', range: { from: '2027-03-14', to: '2027-07-17' } };
+    const spring = ev('spring', { date: '2027-05-04', startIso: '2027-05-04T22:15:00Z' });
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...far, events: [spring] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeTruthy();
+    coach.unmount();
+    // The first event read is not their next one, and an empty window isn't "Nothing coming up".
+    const player = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...far, events: [spring] }));
+    expect(player.container.querySelector('.ch-calm-next')).toBeNull();
+    expect(player.container.textContent).not.toContain('Nothing coming up');
+  });
+
+  it('a window that ends inside the days the words cover claims nothing, and still names an event it did read', () => {
+    const short = { ...base, range: { from: '2026-08-09', to: '2026-12-06' } };
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...short, events: [] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    coach.unmount();
+    const none = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...short, events: [] }));
+    expect(none.container.textContent).not.toContain('Nothing coming up');
+    none.unmount();
+    const one = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...short, events: [ev('a')] }));
+    expect(one.container.querySelector('.ch-calm-next')!.textContent).toContain('Meeting a');
+  });
+
+  it('says nothing needs the coach only when classes and busy time loaded too', () => {
+    const says = (over: Partial<ChCalendarData>) => {
+      const { container, unmount } = render(tree({ ...PREVIEW_CALENDAR, ...base, events: [], ...over }));
+      const yes = container.textContent!.includes('Nothing needs you this week');
+      unmount();
+      return yes;
+    };
+    expect(says({ classesError: false, busyError: false })).toBe(true);
+    expect(says({ classesError: true })).toBe(false);
+    expect(says({ busyError: true })).toBe(false);
+  });
+
+  it('a class over today’s part of a run that began yesterday is not "nothing"', () => {
+    const run = ['2026-12-02', DAY, '2026-12-04'].map((date, i) => ev('trip', { date, type: 'tournament', rsvpRequired: false, start: i ? 0 : 7, end: 24, span: { from: '2026-12-02', to: '2026-12-04', start: 7, end: 16 } }));
+    const lesson = ev('econ', { type: 'class', title: 'ECON 101', owner: 'jonah', people: [], rsvpRequired: false, start: 10, end: 11 });
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...base, events: [...run, lesson] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    coach.unmount();
+    render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [...run, lesson] }));
+    expect(within(screen.getByRole('region', { name: 'Needs your attention' })).getByText(/Thu 10:00/)).toBeTruthy();
+  });
+
+  it.each(['day', 'month', 'agenda'] as const)('%s: the line under the date is always there, with its words or empty', (view) => {
+    const line = (data: ChCalendarData) => {
+      const { container, unmount } = render(tree({ ...data, view }));
+      const at = container.querySelector(view === 'day' ? '.ch-calm-needs' : '.ch-calm-lead');
+      const words = at && [...at.querySelectorAll('.ch-calm-needs__ok')].map((x) => x.textContent).join('|');
+      unmount();
+      return words;
+    };
+    const coach = { ...PREVIEW_CALENDAR, ...base, events: [] };
+    const far = { anchor: '2027-05-04', range: { from: '2027-03-14', to: '2027-07-17' } };
+    expect(line(coach)).toBe('Nothing needs you this week');
+    expect(line({ ...PREVIEW_CALENDAR_PLAYER, ...base, range: { from: '2026-10-18', to: '2027-02-13' }, events: [] })).toBe('Nothing coming up');
+    expect(line({ ...coach, eventsError: true })).toBe('Events didn’t load');
+    expect(line({ ...coach, ...far })).toBe('');
   });
 });
