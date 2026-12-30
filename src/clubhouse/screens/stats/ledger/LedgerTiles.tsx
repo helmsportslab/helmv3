@@ -23,11 +23,11 @@ import { daysUntil, focusLine, sgTone, shortDay } from './ledger-model';
  * with nothing true to say is left out (SCREENS 11 and 12) rather than drawn empty. A failed tournaments read keeps Up next with
  * its quiet line (SCREENS 10).
  */
-export function LedgerTiles({ data, phone = false }: { data: ChTeamStats; phone?: boolean }) {
+export function LedgerTiles({ data, phone = false, covered = false }: { data: ChTeamStats; phone?: boolean; covered?: boolean }) {
   const tiles = [
     hasMovers(data) && <MoversTile key="movers" data={data} />,
     hasBest(data) && <BestTile key="best" data={data} />,
-    hasNext(data) && <NextTile key="next" data={data} />,
+    hasNext(data) && <NextTile key="next" data={data} covered={covered} />,
   ].filter((t): t is ReactElement => !!t);
   if (!tiles.length) return null;
   return (
@@ -121,8 +121,8 @@ function BestTile({ data }: { data: ChTeamStats }) {
   );
 }
 
-/** The tournaments read failed: the tile says so and asks for the page again, which keeps what is on screen until it lands. */
-function NextFailed() {
+/** The tournaments read failed: the tile says so and asks for the page again, which keeps what is on screen until it lands. `covered`: the page's notice has the button. */
+function NextFailed({ covered }: { covered: boolean }) {
   const { refresh, refreshing } = useRefresh();
   return (
     <section className="ch-stl-card ch-stl-tile" aria-label="Up next">
@@ -130,6 +130,7 @@ function NextFailed() {
       <InlineNotice
         title="Next event didn’t load"
         retrying={refreshing}
+        covered={covered}
         onRetry={() => {
           haptic('press');
           refresh();
@@ -139,10 +140,10 @@ function NextFailed() {
   );
 }
 
-function NextTile({ data }: { data: ChTeamStats }) {
+function NextTile({ data, covered }: { data: ChTeamStats; covered: boolean }) {
   const e = data.nextEvent;
   const focus = focusLine(data.biggestGap);
-  if (data.eventsError || !e) return <NextFailed />;
+  if (data.eventsError || !e) return <NextFailed covered={covered} />;
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
     <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" data-ch-press-scale=".98" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>

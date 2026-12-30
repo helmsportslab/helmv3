@@ -7,6 +7,7 @@ import { ChartColumn, Medal } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { sgBaseline, sgScale } from '../../lib/sg';
 import { useBigText } from './StatsPlayerPhoneShs';
+import { teamFailedParts } from './team-failed';
 import { useRefresh } from '../../lib/use-refresh';
 import { useSegFade } from './seg-fade';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -125,11 +126,7 @@ export function StatsTeamPhoneShs({
   const showFilter = !data.roundsError && (data.filterOptions.total > 0 || filtered);
   const firstRun = noRounds && !filtered && (data.window === 'season' || (data.window !== 'qualifiers' && data.filterOptions.total === 0)) && !nineOnly;
   const bare = firstRun && data.filterOptions.total === 0;
-  const failed: string[] = [];
-  if (!data.roundsError && !noRounds) {
-    if (data.cacheError) failed.push('some team figures');
-    if (data.puttsError) failed.push('team putting');
-  }
+  const failed = teamFailedParts(data, ledger);
   const covered = failed.length > 1;
   const ctlRef = useRef<HTMLDivElement | null>(null);
   useSegFade(ctlRef);
@@ -214,7 +211,7 @@ export function StatsTeamPhoneShs({
                   {ledger ? (
                     <>
                       {data.cacheError && <RetryNotice code="CH-4202" title="Some team figures didn’t load" body="Scoring is correct; greens, putts and scrambling are missing." covered={covered} />}
-                      {desk ? <LedgerDesk data={data} onPillar={openPillar} /> : <LedgerPhone data={data} onPillar={openPillar} />}
+                      {desk ? <LedgerDesk data={data} onPillar={openPillar} covered={covered} /> : <LedgerPhone data={data} onPillar={openPillar} covered={covered} />}
                     </>
                   ) : (
                   <>

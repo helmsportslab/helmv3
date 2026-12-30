@@ -35,8 +35,9 @@ function openRow(e: MouseEvent<HTMLTableRowElement>) {
   if ((e.target as Element).closest('a')) return;
   // Dragging across the row to copy its figures is not a click on it.
   if (window.getSelection()?.toString()) return;
+  // Where it landed and its keys go with it: lib/nav-once.ts tells a double tap by the place.
   const link = e.currentTarget.querySelector<HTMLAnchorElement>('a[data-ch-ledger-player]');
-  link?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey }));
+  link?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, clientX: e.clientX, clientY: e.clientY, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey }));
 }
 
 function Cell({ v, max }: { v: number | null; max: number }) {

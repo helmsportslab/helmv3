@@ -200,6 +200,46 @@ describe('the ledger’s states (SCREENS.md)', () => {
     expect(document.querySelector('.ch-stl-heat__t tr.is-team')!.hasAttribute('data-ch-ledger-open')).toBe(false);
   });
 
+  it('a row’s click reaches its link as it was made: where it landed (lib/nav-once.ts tells a double tap by that) and with its keys', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const seen: MouseEvent[] = [];
+    row.querySelector('a')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      seen.push(e as MouseEvent);
+    });
+    fireEvent.click(row.cells[5]!, { clientX: 640, clientY: 480, detail: 1, metaKey: true, altKey: true });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ clientX: 640, clientY: 480, detail: 1, metaKey: true, altKey: true, ctrlKey: false, shiftKey: false });
+  });
+
+  it('dragging across a row to copy its figures opens nothing', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    row.querySelector('a')!.addEventListener('click', opened);
+    window.getSelection()!.selectAllChildren(row.cells[5]!);
+    fireEvent.click(row.cells[5]!);
+    window.getSelection()!.removeAllRanges();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  // Each failed part says so; two or more share the page's one Try again, and one alone has its own. Never none.
+  it.each([
+    ['desktop', asDesktop, { puttsError: true, longestError: true }],
+    ['desktop', asDesktop, { longestError: true }],
+    ['desktop', asDesktop, { eventsError: true, nextEvent: null, events: [], puttsError: true }],
+    ['desktop', asDesktop, { eventsError: true, nextEvent: null, events: [], cacheError: true, puttsError: true, longestError: true }],
+    ['phone', asPhone, { eventsError: true, nextEvent: null, events: [], cacheError: true }],
+    ['phone', asPhone, { eventsError: true, nextEvent: null, events: [] }],
+    ['phone', asPhone, { cacheError: true }],
+  ])('%s: one Try again for what failed (%#)', async (_name, as, bad) => {
+    as();
+    show({ ...LEDGER, ...bad }, true);
+    if (as === asDesktop) await screen.findByText('Season bests');
+    expect(screen.getAllByRole('button', { name: /Try again/ })).toHaveLength(1);
+  });
+
   // --ch-focus-halo is a colour: `box-shadow: var(--ch-focus-halo)` is not a shadow, so it is dropped and the focus is not drawn at all.
   it('keyboard focus is always drawn: no rule takes the outline away, or sets a bare colour as a shadow', async () => {
     const { readFileSync } = await import('node:fs');
