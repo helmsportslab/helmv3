@@ -2,7 +2,7 @@
 
 import { requestPasswordResetAction } from '@/app/golf/actions/auth';
 import { raceWithTimeout } from '@/lib/demo/gate-probe';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, createDetachedClient } from '@/lib/supabase/client';
 import { clearAllCachedResources } from '@/lib/golf/client-resource-cache';
 import { clearPrivateServiceWorkerCaches } from '@/lib/offline/private-caches';
 import { isAuthRefusal } from '../../lib/auth-refusal';
@@ -21,7 +21,7 @@ import { describeResetFailure, type ResetFailure } from './reset-state';
  *  - a reload after the link was accepted finds no link in the address: the form comes back only for the session that link
  *    made, while the auth server still says it is live (`reset-recovery.ts`), never for an ordinary sign-in;
  *  - the form saves only for the session it was opened for: once this device has signed in again, nothing is changed;
- *  - the password is changed with `updateUser`, then every OTHER session is signed out (scope `others`, owner 2026-10-18),
+ *  - the password is changed with `updateUser` on a client that holds only that session, then every OTHER session is signed out (scope `others`, owner 2026-10-18),
  *    and this device stays signed in;
  *  - a spent or expired link asks for a new one through `requestPasswordResetAction`, which answers the same whether or
  *    not the address has an account.
@@ -122,10 +122,15 @@ export const resetWrites: ResetWrites = {
         const failure = describeResetFailure(unread);
         return failure.kind === 'expired' ? over('expired') : { ok: false, failure };
       }
-      const now = sessionIdOf(data.session?.access_token);
-      if (!formSession || !now) return over('expired');
+      const held = data.session;
+      const now = sessionIdOf(held?.access_token);
+      if (!formSession || !held || !now) return over('expired');
       if (now !== formSession) return over('replaced');
-      const { error } = await auth.updateUser({ password });
+      // Saved through a client that holds only the session just compared. The shared one reads the browser's session
+      // again, and writes it back when it is done, and another tab may have changed it in between.
+      const own = createDetachedClient().auth;
+      const ready = await own.setSession({ access_token: held.access_token, refresh_token: held.refresh_token });
+      const error = ready.error ?? (await own.updateUser({ password })).error;
       if (error) {
         const failure = describeResetFailure(error);
         return failure.kind === 'expired' ? over('expired') : { ok: false, failure };

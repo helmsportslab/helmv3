@@ -245,7 +245,7 @@ describe('a form or a check that is over says so', () => {
     expect(w.revokeOthers).not.toHaveBeenCalled();
   });
 
-  it('CH-15010 a team code check with no answer stops waiting and can be tried again', async () => {
+  it('CH-15010 a team code check with no answer stops waiting and reads as couldn’t check', async () => {
     vi.useFakeTimers();
     vi.mocked(validateAccessCode).mockReturnValueOnce(new Promise(() => {}));
     const said = vi.fn();

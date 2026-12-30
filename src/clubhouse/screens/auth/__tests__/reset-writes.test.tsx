@@ -11,9 +11,15 @@ const auth = vi.hoisted(() => ({
   getUser: vi.fn(),
   verifyOtp: vi.fn(),
   updateUser: vi.fn(),
+  sharedUpdate: vi.fn(),
+  detach: vi.fn(),
   admin: { signOut: vi.fn() },
 }));
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth }) }));
+// The page's shared client, and the one held to a single session that the save goes through.
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({ auth: { ...auth, updateUser: auth.sharedUpdate } }),
+  createDetachedClient: () => ({ auth: { setSession: auth.detach, updateUser: auth.updateUser } }),
+}));
 vi.mock('@/app/golf/actions/auth', () => ({ requestPasswordResetAction: vi.fn() }));
 vi.mock('../../../lib/track', () => ({ chReport: vi.fn() }));
 vi.mock('@/lib/golf/client-resource-cache', () => ({ clearAllCachedResources: vi.fn() }));
@@ -24,7 +30,7 @@ import { resetWrites } from '../reset-writes';
 const jwt = (sessionId: string) => `h.${btoa(JSON.stringify({ session_id: sessionId })).replace(/=+$/, '')}.s`;
 const PLAYER = { id: 'user-1', email: 'player@example.test' };
 const OTHER = { id: 'user-2', email: 'other@example.test' };
-const session = (sessionId: string, user = PLAYER) => ({ access_token: jwt(sessionId), user });
+const session = (sessionId: string, user = PLAYER) => ({ access_token: jwt(sessionId), refresh_token: `r-${sessionId}`, user });
 const signedInAs = (s: ReturnType<typeof session> | null) => auth.getSession.mockResolvedValue({ data: { session: s }, error: null });
 const accept = async (sessionId = 'recovery-1') => {
   signedInAs(null);
@@ -37,6 +43,7 @@ const accept = async (sessionId = 'recovery-1') => {
 beforeEach(() => {
   window.sessionStorage.clear();
   signedInAs(null);
+  auth.detach.mockResolvedValue({ data: {}, error: null });
 });
 afterEach(() => {
   vi.resetAllMocks();
@@ -158,6 +165,9 @@ describe('saving the new password', () => {
     signedInAs({ ...session('recovery-1'), access_token: `${jwt('recovery-1')}2` });
     expect(await resetWrites.savePassword('Birdie#2026')).toEqual({ ok: true });
     expect(auth.updateUser).toHaveBeenCalledTimes(1);
+    // With exactly the session that was compared, never whatever the browser holds by then.
+    expect(auth.detach).toHaveBeenCalledWith({ access_token: `${jwt('recovery-1')}2`, refresh_token: 'r-recovery-1' });
+    expect(auth.sharedUpdate).not.toHaveBeenCalled();
   });
 
   it('saves after a reload brought the form back', async () => {
@@ -188,6 +198,16 @@ describe('saving the new password', () => {
     await resetWrites.verifyLink('token');
     signedInAs(session('password-1'));
     expect(await resetWrites.savePassword('Birdie#2026')).toMatchObject({ ok: false });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is refused', { status: 403, code: 'session_not_found' }, 'expired'],
+    ['could not be checked', { name: 'AuthRetryableFetchError', status: 0 }, 'banner'],
+  ])('saves nothing when the session it was opened for %s', async (_name, error, kind) => {
+    await accept();
+    auth.detach.mockResolvedValue({ data: {}, error });
+    expect(await resetWrites.savePassword('Birdie#2026')).toMatchObject({ ok: false, failure: { kind } });
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 

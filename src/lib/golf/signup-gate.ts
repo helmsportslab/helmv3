@@ -4,8 +4,9 @@ import { cookies, headers } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { resolveClientIp } from '@/lib/security/client-ip';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/supabase-rate-limit';
-import { raceWithTimeout } from '@/lib/demo/gate-probe';
-import { logServerError, logServerEvent } from '@/lib/server-error-logger';
+import { DemoAuthProbeTimeoutError, raceWithTimeout } from '@/lib/demo/gate-probe';
+import { scheduleBridgeWrite } from '@/lib/admin/schedule-bridge-write';
+import { logServerError, logServerEvent, logServerException } from '@/lib/server-error-logger';
 
 /**
  * GolfHelm signup access-code gate.
@@ -122,6 +123,8 @@ const LOOKUP_FAILED = 'lookup-failed';
 
 /** The whole interactive check, throttle included, answers within this: past it the person is told it could not be checked. */
 const CHECK_LIMIT_MS = 8_000;
+/** Only where the log can't be left for after the reply. */
+const LOG_WAIT_MS = 1_000;
 
 /** Logged with the table and the reason, never the code that was typed. */
 async function lookupFailed(table: string, reason: string): Promise<typeof LOOKUP_FAILED> {
@@ -335,8 +338,17 @@ export async function grantSignupAccessDetailed(
   };
   // Out of time is one more way not to know: refused, and unchecked. The grant is
   // written below, from this answer only, so one that arrives later opens nothing.
-  const { kind, teamName, unchecked } = await raceWithTimeout(check(), CHECK_LIMIT_MS).catch(async (error: unknown) => {
-    await lookupFailed('signup gate', error instanceof Error ? error.message : 'unknown');
+  const checking = check();
+  const { kind, teamName, unchecked } = await raceWithTimeout(checking, CHECK_LIMIT_MS).catch(async (error: unknown) => {
+    // After the reply, never in front of it: what held the check up would hold its log up too. The check is let finish
+    // there as well, so a throttle it had started is still written down.
+    await scheduleBridgeWrite(
+      () =>
+        error instanceof DemoAuthProbeTimeoutError
+          ? Promise.allSettled([lookupFailed('signup gate', 'no answer in time'), checking])
+          : logServerException(error, { action: 'access-code.validateAccessCode', source: 'auth' }, 'warning'),
+      { timeoutMs: LOG_WAIT_MS },
+    );
     return { kind: 'none' as const, teamName: null, unchecked: true as const };
   });
   if (kind === 'none') return { granted: false, kind, teamName: null, ...(unchecked ? { unchecked } : {}) };

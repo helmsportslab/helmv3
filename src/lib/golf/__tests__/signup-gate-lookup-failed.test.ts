@@ -17,7 +17,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Map([['x-forwarded-for', '203.0.113.9']]),
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n) } : undefined), set: (n: string, v: string) => void jar.set(n, v) }),
 }));
-vi.mock('@/lib/server-error-logger', () => ({ logServerError: logged, logServerEvent: vi.fn(async () => undefined) }));
+vi.mock('@/lib/server-error-logger', () => ({ logServerError: logged, logServerException: logged, logServerEvent: vi.fn(async () => undefined) }));
 vi.mock('@/lib/auth/supabase-rate-limit', () => ({
   RATE_LIMITS: { SIGNUP: { maxAttempts: 10 }, SIGNUP_SAME_CODE: { maxAttempts: 60 }, SIGNUP_ALL: { maxAttempts: 200 } },
   checkRateLimit: async () => {
@@ -56,7 +56,8 @@ beforeEach(() => {
   allowed.value = true;
   allowed.wait = null;
   jar.clear();
-  logged.mockClear();
+  logged.mockReset();
+  logged.mockResolvedValue(undefined);
 });
 
 describe('a code that could not be looked up', () => {
@@ -91,11 +92,22 @@ describe('a check that gets no answer', () => {
     set(new Promise((resolve) => (answer = resolve)), NONE);
     const said = vi.fn();
     void validateAccessCode('K7PQX4MN').then(said);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(9_500);
     expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
     answer(TEAM);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(jar.size).toBe(0);
+  });
+
+  it('does not wait for its own log, and names the time limit in it', async () => {
+    logged.mockImplementation(() => new Promise(() => {}));
+    set(new Promise(() => {}), NONE);
+    const said = vi.fn();
+    void validateAccessCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
+    expect(JSON.stringify(logged.mock.calls)).toContain('no answer in time');
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('K7PQX4MN');
   });
 
   it('covers the wait before the lookup too', async () => {
@@ -103,7 +115,7 @@ describe('a check that gets no answer', () => {
     set(TEAM, NONE);
     const said = vi.fn();
     void validateAccessCode('K7PQX4MN').then(said);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(9_500);
     expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
   });
 
