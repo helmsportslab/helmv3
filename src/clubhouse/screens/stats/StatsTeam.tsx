@@ -67,7 +67,7 @@ export function StatsTeam({
       desk={
         layout === 'bento' ? (
           <>
-            <header className="ch-shs-dhead" data-canopy-head="tight">
+            <header className="ch-shs-dhead ch-head--home" data-canopy-head="tight">
               <div className="ch-shs-dhead__row">
                 <div className="ch-shs-dhead__id">
                   {/* L-052 (owner, 18 Nov 2026): the team and season over the title, as Roster and Tournaments set them; the line
