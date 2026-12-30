@@ -5423,6 +5423,14 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     margin-bottom: calc(-1 * var(--ch-space-2));
   }
 }
+/* Desktop page */
+
+/* iPhone page */
+
+/* Event panel and small sheets */
+
+/* Editor, List and Practice hours */
+
 @media (forced-colors: active) {
   .ch-calm-dayv .ch-wks-page::before,
   .ch-calm-dayv .ch-calm-page::before,
