@@ -120,6 +120,33 @@ describe('loadOpenReads', () => {
     expect(await loadOpenReads(news('folded', 'lead', 'other'))).toEqual({ other: 'other' });
   });
 
+  it('a goal that could only tie the two still opens neither, as the page then takes the newer', async () => {
+    found(row('lead', 'penalty_rate_per_round', { created_at: '2026-12-01T10:00:00Z' }, { strokes_impact: 0.8 }), row('folded', 'big_number_rate', { category: 'mental' }, { strokes_impact: 0.4 }));
+    expect(await loadOpenReads(news('folded', 'lead'))).toEqual({});
+  });
+
+  it('two generators on one subject are lifted alike by any goal, so the higher one opens', async () => {
+    found(row('a', 'scrambling_pct_sand', { insight_type: 'one' }, { strokes_impact: 0.5 }), row('b', 'scrambling_pct_sand', { insight_type: 'two' }, { strokes_impact: 0.4 }));
+    expect(await loadOpenReads(news('a', 'b'))).toEqual({ a: 'a', b: 'a' });
+  });
+
+  it('of two urgent joined reads, one far ahead opens whatever the goals', async () => {
+    found(row('lead', 'penalty_rate_per_round', { priority: 'urgent' }, { strokes_impact: 1.5 }), row('folded', 'big_number_rate', { category: 'mental', priority: 'urgent' }, { strokes_impact: 0.3 }));
+    expect(await loadOpenReads(news('folded', 'lead'))).toEqual({ folded: 'lead', lead: 'lead' });
+  });
+
+  it('a read past the 30 the page keeps has no read to open', async () => {
+    found(...Array.from({ length: 31 }, (_, i) => row(`r${i}`, `made_up_${i}`, { category: 'approach' }, { strokes_impact: i === 30 ? 0.1 : 1 })));
+    const reads = await loadOpenReads(news('r0', 'r30'));
+    expect(reads.r30).toBeUndefined();
+  });
+
+  it('a read behind a live focus area keeps its own card', async () => {
+    found(row('lead', 'penalty_rate_per_round', {}, { strokes_impact: 1.5 }), row('pinned', 'big_number_rate', { category: 'mental' }, { strokes_impact: 0.3 }));
+    db.tables.golf_player_focus_areas = [{ player_id: 'p1', status: 'active', from_insight_id: 'pinned' }];
+    expect(await loadOpenReads(news('pinned', 'lead'))).toEqual({ pinned: 'pinned', lead: 'lead' });
+  });
+
   it('a cleared read, a dismissed one and one that isn’t there have no read to open', async () => {
     const recheck = { outcome: 'cleared', recent_value: 80, recent_unit: 'putts', recent_n: 10, rounds_n: 3, benchmark: 70, old_value: 50, old_n: 12, computed_at: '2026-12-28T00:00:00Z' };
     found(row('cleared', 'putts_made', {}, { recheck }), row('dismissed', 'bunker_saves', { status: 'dismissed' }), row('other', 'driving_left', { category: 'driving' }));

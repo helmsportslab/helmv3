@@ -3,7 +3,7 @@ import { collapseParScoring, dedupeBySubject, issueSubjectKey, mapRowToRankable,
 import { deliverReads, type FoldedRead, type ReadsDeliveryPlan } from '@/app/golf/actions/insight-delivery-reads';
 import { readsDeliveryPlan } from '@/lib/coachhelm/delivery/player-feed';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
-import { loadCoachWeightsForPlayers, type CoachWeights } from '@/lib/coachhelm/v3/ranking/score';
+import { loadCoachWeightsForPlayers, URGENT_SHORT_CIRCUIT, type CoachWeights } from '@/lib/coachhelm/v3/ranking/score';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
@@ -19,6 +19,20 @@ const COLUMNS = 'id, player_id, category, insight_type, title, content, signatur
 
 /** A player's goals lift a read's score by up to this much (computeGoalBoost). */
 const GOAL_LIFT = 2;
+
+/**
+ * The order in which `card` does worst against the player's goals: every read a goal could lift past it is lifted, and it loses a tie.
+ * A read of the card's own subject is lifted by the same goals as the card, so it keeps its place beside it.
+ */
+function againstCard(ranked: readonly Scored[], card: Read): Scored[] {
+  const same = issueSubjectKey(card);
+  const lift = (score: number) => {
+    const urgent = score >= URGENT_SHORT_CIRCUIT ? URGENT_SHORT_CIRCUIT : 0;
+    return urgent + (score - urgent) * GOAL_LIFT;
+  };
+  const last = (r: Scored) => (issueSubjectKey(r.insight) === same ? 1 : 0);
+  return ranked.map((r) => (last(r) ? r : { ...r, score: lift(r.score) })).sort((a, b) => b.score - a.score || last(a) - last(b));
+}
 
 /**
  * The reads one player's read page can open, from their visible reads in rank order: the same steps `loadCoachRead` takes
@@ -47,7 +61,7 @@ function cardFor(row: Read, open: readonly Read[]): string | null {
 /**
  * For each finding of the week, the read that carries it today: itself, or the card it was joined into. One with no open read is
  * left out, and its row opens the player's reads instead. Every player is read together, under the coach's own access, in a few
- * queries however many players there are. Nothing is recorded as shown to the coach. Never throws: with the reads unread every
+ * queries however many players there are (the reads themselves take one more for each 1,000). Nothing is recorded as shown to the coach. Never throws: with the reads unread every
  * row opens its player's reads.
  *
  * The read page also ranks by the player's goals, some of them private. They aren't read here: where a goal could change which of
@@ -82,12 +96,9 @@ export async function loadOpenReads(news: ReadonlyArray<{ playerId: string; insi
       for (const { insightId } of news.filter((n) => n.playerId === playerId)) {
         const row = mine.find((r) => r.id === insightId);
         const card = row && cardFor(row, open);
-        if (!row || !card) continue;
-        // The card stands whatever the player's goals: it still does with every other read lifted as far as a goal can.
-        const against = ranked
-          .map((r) => (r.insight.id === card ? r : { ...r, score: r.score * GOAL_LIFT }))
-          .sort((a, b) => b.score - a.score);
-        if (cardFor(row, openList(against, plan, now)) === card) reads[insightId] = card;
+        const cardRow = mine.find((r) => r.id === card);
+        // The card must stand whatever the player's goals are.
+        if (row && card && cardRow && cardFor(row, openList(againstCard(ranked, cardRow), plan, now)) === card) reads[insightId] = card;
       }
     }
     return reads;
