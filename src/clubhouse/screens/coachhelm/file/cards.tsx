@@ -17,6 +17,7 @@ import { stanceOf, type ChInsight } from '../../../data/coachhelm-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
 import { sgScale, sgShare } from '../../../lib/sg';
 import { Icon } from '../../../ui/Icon';
+import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { lineY } from '../../../ui/charts/Line';
 import type { ChFocusActions } from '../parts';
 import { sgIsEstimate, sgMixWords } from '../../../data/stats-sg-mix';
@@ -594,9 +595,9 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       )}
       <LearningReads list={learning} onOpen={mine ? onOpen : null} />
       {mine && dismissedFailed && (
-        <p className="card__n" role="status" data-ch-code="CH-13948">
-          Dismissed reads didn’t load, so none are listed here to undo. Try again.
-        </p>
+        <div className="ch-hf-failed">
+          <RefreshNotice code="CH-13948" title="Dismissed reads didn’t load" body="None are listed here to undo. Try again." />
+        </div>
       )}
       {moreLine && <p className="card__n">{moreLine}</p>}
     </section>

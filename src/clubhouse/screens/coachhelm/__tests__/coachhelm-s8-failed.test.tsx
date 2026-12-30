@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChFileCards } from '../../../data/coachhelm-file-shape';
 import { ReadsCard } from '../file/cards';
 import { BoardPartial } from '../parts';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
 
 afterEach(cleanup);
 
@@ -24,6 +25,14 @@ describe('S8 reads that did not load', () => {
     render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} dismissedFailed />);
     expect(document.querySelector('[data-ch-code="CH-13948"]')?.textContent).toContain('Dismissed reads didn’t load');
     expect(screen.queryByText('No open reads')).toBeNull();
+  });
+
+  it('CH-13948 its Try again is a button that reads the page again', () => {
+    router.refresh.mockClear();
+    render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} dismissedFailed />);
+    const note = document.querySelector('[data-ch-code="CH-13948"]') as HTMLElement;
+    fireEvent.click(within(note).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('with the dismissed reads loaded, an empty file says "No open reads", true for a new player and for one with nothing open', () => {

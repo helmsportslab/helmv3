@@ -582,7 +582,11 @@ describe('S8 the read’s extras that did not load', () => {
     const note = main().querySelector('[data-ch-code="CH-13949"]');
     expect(note?.textContent).toContain('The round-by-round trend didn’t load, so the chart is left out.');
     expect(note?.textContent).toContain('Each hole’s score didn’t load, so the holes are listed without it.');
-    expect(note?.getAttribute('role')).toBe('status');
+    // The shared failed-part notice: announced, with its way to recover in it (it said "Try again." with nothing to press).
+    expect(note?.getAttribute('role')).toBe('alert');
+    router.refresh.mockClear();
+    fireEvent.click(within(note as HTMLElement).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     cleanup();
     show('penalties', 'coach');
     expect(main().querySelector('[data-ch-code="CH-13949"]')).toBeNull();
@@ -593,6 +597,12 @@ describe('S8 the read’s extras that did not load', () => {
     const note = main().querySelector('[data-ch-code="CH-13949"]');
     expect(note?.textContent).toContain('Each hole’s score didn’t load');
     expect(note?.textContent).not.toContain('trend');
+  });
+
+  it('on a phone a trend that did not load is said on the tab the chart is missing from', () => {
+    device.phone = true;
+    show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, extras: ['cache'] } }) });
+    expect(main().querySelector('[data-ch-read-panel="measured"] [data-ch-code="CH-13949"]')?.textContent).toContain('trend didn’t load');
   });
 });
 

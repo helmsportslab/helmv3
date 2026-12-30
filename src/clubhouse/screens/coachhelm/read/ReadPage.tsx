@@ -17,6 +17,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Button, IconButton } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Menu, type MenuItem } from '../../../ui/Menu';
+import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { Segmented } from '../../../ui/Segmented';
 import { EmptyState } from '../../../ui/States';
 import { Swap } from '../../../ui/Swap';
@@ -210,15 +211,19 @@ export function ReadPage({
   const cause = <Cause d={read} voice={voice} pictures={pictures} />;
   // S8: the reads beside the rounds (the trend's round-by-round cache, each hole's score) that did not load (`failed.extras`).
   const extrasFailed = data.failed.extras ?? [];
+  // On a phone each tab stands alone, so the notice goes on the tab whose part is missing: the trend's chart is on Measured.
+  const noteWithMeasured = phone && extrasFailed.includes('cache');
   const extrasNote =
     extrasFailed.length > 0 ? (
-      <p className="ch-hr-p" role="status" data-ch-code="CH-13949">
-        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.
-      </p>
+      <RefreshNotice
+        code="CH-13949"
+        title="Part of this read didn’t load"
+        body={`${[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.`}
+      />
     ) : null;
   const where = (
     <>
-      {extrasNote}
+      {!noteWithMeasured && extrasNote}
       <Where d={read} failed={data.failed.rounds} />
     </>
   );
@@ -248,6 +253,7 @@ export function ReadPage({
             {open === 'measured' && (
               <>
                 {measured}
+                {noteWithMeasured && extrasNote}
                 {moved}
               </>
             )}

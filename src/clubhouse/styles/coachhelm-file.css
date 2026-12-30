@@ -345,6 +345,8 @@
   --ch-file-shadow-7: none;
 }
 .ch-hf.is-phone .dmain { display: block; }
+/* A part of a card that did not load, on the card's own inset. */
+.ch-hf .ch-hf-failed { padding: 12px 16px 16px; }
 /* The failed file (FileFailed): the shared notice (ui/Notices, issue 2908), inset as the card's own rows are. */
 .ch-hf .card > .ch-notice { padding: 20px; }
 .ch-hf .feat .ch-btn--ghost {
