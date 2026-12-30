@@ -125,7 +125,7 @@ checked.
 | --- | --- | --- |
 | Home | #3201, #3208, #3222, #3227, #3237, #3241, #3280 | #3222 and #3280 merge cleanly into `main` but conflict with premium-ui. #3241 is stacked on #3237, which is stacked on #3227 |
 | Look, all screens | #3049, #3097, #3110, #3277 | Earlier looks. #3277 is the spec of the look picked 2026-12-23. Likely overtaken by premium-ui; confirm before closing |
-| Team Hub | #3158, #3165, #3214, #3276, #3278, #3279 | #3276 and #3278 fix the same fault; #3278 merges cleanly |
+| Team Hub | #3158, #3165, #3276, #3278, #3279 | #3276 and #3278 fix the same fault; #3278 merges cleanly |
 | Practice | #3154, #3155, #3162, #3163, #3265 | #3285 already took make-ups out on `main`; check #3265 against it. #3162 and #3163 are database steps |
 | Messages, Roster, Recruiting | #3199, #3234, #3240, #3252 | #3240 says it is superseded by #3234. #3199 and #3252 need database steps |
 | Rounds | #3151, #3225, #3232 | #3151 is a database step |

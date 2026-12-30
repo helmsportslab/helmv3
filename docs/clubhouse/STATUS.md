@@ -14,19 +14,22 @@ keeps the October build history.
 - **Clubhouse is the only coach and player UI for every team** and has been
   since 2026-11-15. Fairway was deleted in #2527; the tag
   `archive/fairway-2026-11-15` (`0d73e96a65`) keeps every deleted file.
-- **Production** serves `main` `d0ca9fd20` (#3168), deployed 2026-12-23
-  00:23Z. That is the newest production deployment GitHub records; the live
-  site itself was not opened for this update.
-- **`main` is 76 commits ahead of production**, among them the RD-003 Team Hub
-  board (#3224, #3290), the RD-010 Ask (#3291), the RD-011 page and cards
-  (#3282, #3293) and round corrections (#3213). None of it is deployed.
+- **Production** serves `main` `374272ae` (#3299), built 2026-12-23 23:08
+  Eastern (2026-12-24 04:08 UTC), as Vercel's deployment list shows it. GitHub's
+  own deployment record stops at an earlier build, so read Vercel. The live site
+  itself was not opened for this update.
+- **`main` `136aa236c` is 15 commits ahead of production**, among them posted
+  hole correction (#3213, #3303), the Practice fixes (#3285), the Roster,
+  Recruiting and Messages polish (#3231) and the TestFlight fixes to Ask
+  (#3219). None of it is deployed.
 - **No Clubhouse flags remain.** `golf_clubhouse_ui`, the front door flag and
   the `HELM_CLUBHOUSE_TEAMS` allowlist went with #2527; the CoachHelm v2 flags
   went on 2026-12-10 (#2831, #2834). Rollback is promoting the previous
   production deployment (`docs/setup/DEPLOY.md`) or reverting the change.
 - **Design direction (2026-12-30):** finish the redesign on
   `agent/golfhelm-premium-ui`: forest green and brass, a premium collegiate
-  clubhouse, with desktop designed for desktop. It is not merged. Earlier
+  clubhouse, with desktop designed for desktop. It is not merged. The design
+  guide below applies to it too: colors stay the same on every screen. Earlier
   directions are history where they conflict. The owner's 2026-12-09
   "readable first" direction (text on surfaces and cards, 7:1 phone body text)
   shipped in #2827 on 2026-12-10, with the overnight audit
