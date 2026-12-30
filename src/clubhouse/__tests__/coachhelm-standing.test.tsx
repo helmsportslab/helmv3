@@ -741,6 +741,12 @@ describe('the Standing screen', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('CH-13271 and CH-13260 on an empty page: the one notice names only what that page draws, never the Tour', () => {
+    render(wrap(<Standing load={standingLoad({ ...PREVIEW_STANDING_EMPTY, baselineFailed: true, cohortFailed: true })} game={{ status: 'failed' }} />));
+    expect(code('CH-1209')!.textContent).toMatch(/Your scoring average and how you play didn’t load/);
+    expect(code('CH-1209')!.textContent).not.toMatch(/Tour/);
+  });
+
   it('CH-13370 nothing on file yet: the first-run page with one action, never a table of zeros', () => {
     show(standingLoad(PREVIEW_STANDING_EMPTY));
     expect(code('CH-13370')!.textContent).toMatch(/Standing starts with a few rounds.*You have posted 2 rounds\./);
@@ -769,6 +775,16 @@ describe('the Standing screen', () => {
     expect(code('CH-13470')).not.toBeNull();
     expect(main.querySelector('.ch-hv-sk-tabs')).toBeNull();
     expect(main.querySelectorAll('.ch-hs-sk__g').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('CH-13470 a coach’s loading page on the phone holds the real switch, inert, and has one title', () => {
+    phoneState.on = true;
+    render(wrap(<StandingSkeleton coach={{ first: 'Jonah' }} />));
+    const main = screen.getByRole('main', { name: 'Loading Jonah’s standing' });
+    const held = main.querySelector('.ch-hv-sk-tabs [data-ch-strip]') as HTMLElement;
+    expect(held.hasAttribute('inert')).toBe(true);
+    expect(held.getAttribute('aria-hidden')).toBe('true');
+    expect(document.querySelectorAll('h1').length).toBeLessThanOrEqual(1);
   });
 
   // Audit 2026-12-02 broader pass: the ladder's bars are the yardage-book bars, hollow while the page stands on under 5 rounds.

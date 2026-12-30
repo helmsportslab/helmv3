@@ -399,7 +399,8 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
         <>
-          <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? failed : []} />
+          {/* Only what this page draws: the empty page has no Tour marks and no strokes to be behind. */}
+          <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? (f ? [`${f}’s scoring average`, `how ${f} plays`] : ['your scoring average', 'how you play']) : []} />
           {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." covered={game?.status === 'failed'} />}
           {/* The whole view is empty, so it is the page's empty state. A coach has nothing to press: the player's rounds fill it. */}
           <EmptyState
