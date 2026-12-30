@@ -187,7 +187,7 @@ describe('the iPhone’s own look', () => {
   });
 });
 
-/** An address with `?event=` opened the event in the panel and the page at now, so its block could be off the screen. */
+/** An address with `?event=` opened the event in the panel but not on the page, so its block could be off the screen. */
 describe('a link to one event', () => {
   const open = async (initialEvent?: string, over: Partial<ChCalendarData['events'][number]> = {}) => {
     const to = vi.fn();
@@ -214,14 +214,14 @@ describe('a link to one event', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
   });
 
-  it('opens the page at that event’s hour, and at now without one', async () => {
+  it('opens the page at that event’s hour, and at its top without one', async () => {
     const from = 6;
     expect(await open('early')).toBe((8 - from) * CAL_HH);
     cleanup();
-    expect(await open()).toBeGreaterThan((14 - from) * CAL_HH);
+    expect(await open()).toBeUndefined();
   });
 
-  it('on a later day of a run that began before, stays at now rather than midnight', async () => {
-    expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeGreaterThan((14 - 6) * CAL_HH);
+  it('on a later day of a run that began before, does not open at midnight', async () => {
+    expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeUndefined();
   });
 });
