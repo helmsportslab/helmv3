@@ -129,7 +129,7 @@ describe('elevation tokens (B4)', () => {
 const RAW_SHADOW: Record<string, number> = {
   'styles/auth.css': 4,
   'styles/calendar.css': 25,
-  'styles/classes.css': 6,
+  'styles/classes.css': 4,
   'styles/controls.css': 4,
   'styles/home.css': 5,
   'styles/hub.css': 3,
