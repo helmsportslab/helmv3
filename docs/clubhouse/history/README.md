@@ -22,6 +22,7 @@ current or historical, is listed in [AUDITS.md](../AUDITS.md).
 | `COMPLETION_PLAN_2026-10-18.md` | The "complete and elevate" plan. |
 | `CLICKABLES.md` | The 2026-09-30 clickable inventory, superseded by [the generated map](../generated/CLUBHOUSE_CLICKABLE_MAP.md). |
 | `HANDOFF.md`, `RELEASE_2026-09-30.md` | The 2026-09-29 session handoff and the 2026-09-30 merge-train release package. |
+| `QUEUE_2026-10_TO_12.md` | The work queue, closed 2026-12-30. |
 | `motion/` | The 2026-10-20 Playwright WebKit motion diagnostics, one per page. |
 
 ## What stayed in `docs/clubhouse/`

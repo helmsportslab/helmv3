@@ -1,40 +1,43 @@
 # Clubhouse status: the single source of truth
 
-Updated 2026-12-12 against `main` `b0a82e2` and the Vercel production
-deployment list. Read this page first. If another Clubhouse doc disagrees with
+Updated 2026-12-30 ("Current state" only) against `main` `cb1582d8f` and
+GitHub's record of production deployments. Read this page first. If
+another Clubhouse doc disagrees with
 it on current state, this page wins. The orientation map (timeline, code map,
 design system, audits, known issues by tab) is
 [ORIENTATION.md](ORIENTATION.md). What is left, and who has it:
 [QUEUE.md](QUEUE.md) and the GitHub issues labelled `clubhouse`. `PROGRESS.md`
 keeps the October build history.
 
-## Current state (2026-12-12)
+## Current state (2026-12-30)
 
 - **Clubhouse is the only coach and player UI for every team** and has been
   since 2026-11-15. Fairway was deleted in #2527; the tag
   `archive/fairway-2026-11-15` (`0d73e96a65`) keeps every deleted file.
-- **Production** serves `main` `7aeac92` (#2839), Vercel deployment
-  `dpl_6RZ8sekqfJGXQ97TTauguCcHn9Y7`, built on 2026-12-11. The build before it
-  (`7c69e19`, #2837) failed. Before that production served `af5aa02` (#2790,
-  2026-12-06).
-- **`main` is ahead of production** with #2845 (CoachHelm Ask actions) and
-  #2842 (iPhone build after the Capacitor upgrade). Neither is deployed.
+- **Production** serves `main` `d0ca9fd20` (#3168), deployed 2026-12-23
+  00:23Z. That is the newest production deployment GitHub records; the live
+  site itself was not opened for this update.
+- **`main` is 72 commits ahead of production**, among them the RD-003 Team Hub
+  board (#3224, #3290), the RD-010 Ask (#3291), the RD-011 page and cards
+  (#3282, #3293) and round corrections (#3213). None of it is deployed.
 - **No Clubhouse flags remain.** `golf_clubhouse_ui`, the front door flag and
   the `HELM_CLUBHOUSE_TEAMS` allowlist went with #2527; the CoachHelm v2 flags
   went on 2026-12-10 (#2831, #2834). Rollback is promoting the previous
   production deployment (`docs/setup/DEPLOY.md`) or reverting the change.
-- **Design direction:** the owner's 2026-12-09 "readable first" direction
-  (text on surfaces and cards, 7:1 phone body text) shipped in #2827 on
-  2026-12-10, with the overnight audit
+- **Design direction (2026-12-30):** finish the redesign on
+  `agent/golfhelm-premium-ui`: forest green and brass, a premium collegiate
+  clubhouse, with desktop designed for desktop. It is not merged. Earlier
+  directions are history where they conflict. The owner's 2026-12-09
+  "readable first" direction (text on surfaces and cards, 7:1 phone body text)
+  shipped in #2827 on 2026-12-10, with the overnight audit
   [CLUBHOUSE_AUDIT_2026-12-10.md](CLUBHOUSE_AUDIT_2026-12-10.md). The
   owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm,
   which conflicts with law 5 in `design/refresh/DESIGN_LANGUAGE.md`; see
   ORIENTATION.md "Design system".
 - **Rules** live in [DESIGN_RULES.md](DESIGN_RULES.md) (moved from
   `.claude/rules/clubhouse.md` on 2026-12-09, #2808).
-- **Open pull requests touching Clubhouse:** #2840 (chart open arrows),
-  #2843 to #2849 (CoachHelm Ask; #2844 and #2848 carry held migrations that
-  Nick applies). The five Codex bug fixes merged in #2841 on 2026-12-12.
+- **Open pull requests touching Clubhouse:** listed by screen in
+  [QUEUE.md](QUEUE.md).
 - **Not built:** N-10 Documents, four Tournaments review screens (their engines
   are not written), Lift.
 - **Never checked on a real iPhone:** no audit since October has closed the
