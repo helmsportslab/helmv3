@@ -177,6 +177,23 @@ describe('WhatsNew', () => {
     quiet.mockRestore();
   });
 
+  it('the filter’s counts are the rows each kind shows', async () => {
+    const user = userEvent.setup();
+    render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
+    for (const radio of screen.getAllByRole('radio')) {
+      await user.click(radio);
+      expect(screen.getAllByRole('listitem')).toHaveLength(Number(radio.textContent!.match(/\d+/)![0]));
+    }
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
+
+  it('CH-13385 CH-13231 says no count of updates when there is none to say', () => {
+    const { container, unmount } = render(<WhatsNew data={WHATS_NEW_FAILED} />);
+    expect(container.textContent).toContain('Past 7 days');
+    expect(container.textContent).not.toMatch(/0 updates/);
+    unmount();
+  });
+
   it('CH-13430 loads as a skeleton in the page’s shape, busy and named', () => {
     const { container } = render(<WhatsNewSkeleton />);
     const main = container.querySelector('main')!;
