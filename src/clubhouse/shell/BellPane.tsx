@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react';
 import { chLater, useChLater } from '../lib/later';
 import { InlineNotice } from '../ui/Notices';
-import { BellSkeleton } from './BellSkeleton';
+import { BellCardSkeleton, BellSkeleton } from './BellSkeleton';
 import type { BellSheet } from './BellSheet';
 
 type BellSheetProps = ComponentProps<typeof BellSheet>;
@@ -18,6 +18,14 @@ export const bellCards = chLater<BellSheetProps>('bell', () => import('./BellShe
 export function BellPane(props: BellSheetProps) {
   const { Part, failed, retry } = useChLater(bellCards, props.open);
   if (Part) return <Part {...props} />;
+  if (!failed && props.expect)
+    return (
+      <div className="ch-bs" data-view="list" data-glass={props.glass || undefined}>
+        <div className="ch-bs__view">
+          <BellCardSkeleton count={props.expect} glass={props.glass} />
+        </div>
+      </div>
+    );
   return (
     <div className="ch-bs" data-view="list" data-glass={props.glass || undefined}>
       <div className="ch-bs__view">
@@ -30,7 +38,7 @@ export function BellPane(props: BellSheetProps) {
               <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={retry} />
             </div>
           ) : (
-            <BellSkeleton shape={props.expect} />
+            <BellSkeleton />
           )}
         </div>
       </div>

@@ -211,6 +211,18 @@ describe('the palette (Cmd or Ctrl K)', () => {
     expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
   });
 
+  it('players that fail again leave their row lit, so Enter asks once more', async () => {
+    const load = vi.fn(async () => null);
+    mount('coach', null, load);
+    key('k', { metaKey: true });
+    await settle();
+    search('ros');
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your players again/ }));
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(within(palette()).getByRole('option', { name: /Load your players again/ }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('a failed read says nothing once the Roster has published players to search', async () => {
     publishPeople([{ id: 'r1', name: 'Mae Lindqvist', detail: 'Junior' }]);
     mount('coach', null, vi.fn(async () => null));

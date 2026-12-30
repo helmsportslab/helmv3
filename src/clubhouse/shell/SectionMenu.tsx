@@ -438,6 +438,9 @@ function Panel({
   );
 }
 
+/** A tail that names another day ('Fri'): only today's is brass. */
+const WEEKDAY = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)/;
+
 /** A row's trailing slot: one of badge, dot, time. A badge that arrives or grows while open pops in once. */
 function Trail({ trail }: { trail: MenuRow['trail'] }) {
   const seen = useRef(trail?.kind === 'badge' ? trail.count : 0);
@@ -449,7 +452,7 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   }, [count]);
   if (!trail) return null;
   if (trail.kind === 'dot') return <span className="ch-smenu-row__dot" aria-hidden="true" />;
-  if (trail.kind === 'when') return <span className="ch-smenu-row__when ch-num" aria-hidden="true">{trail.text}</span>;
+  if (trail.kind === 'when') return <span className="ch-smenu-row__when ch-num" data-later={WEEKDAY.test(trail.text) || undefined} aria-hidden="true">{trail.text}</span>;
   return (
     <span className="ch-smenu-row__badge" data-arrived={arrived || undefined} onAnimationEnd={() => setArrived(false)}>
       <Badge tone="menu" decorative>

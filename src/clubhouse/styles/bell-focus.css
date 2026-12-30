@@ -548,7 +548,17 @@
   padding: var(--ch-space-10) var(--ch-space-6) var(--ch-space-6);
   text-align: center;
 }
-.ch-bs .ch-bb__mk,
+.ch-bs .ch-bb__mk {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--ch-space-4);
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-medallion-bg, var(--ch-green-800));
+  box-shadow: var(--ch-medallion-shadow);
+  color: var(--ch-medallion-ink, var(--ch-on-green-plate));
+}
 .ch-bs .ch-bf-done__mk {
   display: grid;
   place-items: center;
@@ -578,25 +588,6 @@
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card-banded);
-}
-.ch-bs .ch-bb__skel-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-3);
-  margin-bottom: var(--ch-space-6);
-  padding: var(--ch-space-4);
-}
-.ch-bs .ch-bb__skel-card > .ch-bb__skel-row,
-.ch-bs .ch-bb__skel-next > .ch-bb__skel-row {
-  padding-inline: 0;
-}
-.ch-bs .ch-bb__skel-card > .ch-bb__skel-row {
-  padding-block: 0;
-}
-.ch-bs .ch-bb__skel-acts {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: var(--ch-space-2);
 }
 .ch-bs .ch-bb__skel-row {
   display: flex;
@@ -898,6 +889,7 @@
 }
 .ch-bs .ch-bf__bot {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   align-items: center;
   justify-content: space-between;
@@ -906,6 +898,7 @@
 }
 .ch-bs .ch-bf__keep {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--ch-space-1_5);
   min-height: 44px;
@@ -994,6 +987,36 @@
   font: var(--ch-type-subhead);
 }
 
+/* Loading, on the view's own boxes above: a line's skeleton takes that line's height, so the cards land in place. */
+.ch-bs .ch-bf-skel .ch-bf-card {
+  cursor: default;
+}
+.ch-bs .ch-bf-skel__t {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+}
+.ch-bs .ch-bf-skel__hl {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-3);
+  height: 84px;
+  margin-top: var(--ch-space-3);
+}
+.ch-bs .ch-bf-skel__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+}
+.ch-bs .ch-bf-skel__h {
+  display: flex;
+  align-items: center;
+  height: 21px;
+}
+
 /* ---------- Full view (SPEC 3a) ---------- */
 .ch-bs .ch-bf-x {
   position: absolute;
@@ -1025,6 +1048,11 @@
       backdrop-filter: none;
     }
   }
+}
+/* The strip above the view goes behind with the rest. */
+.ch-bs:has(.ch-bf-x[data-phase='open']) > .ch-bs__stale {
+  filter: blur(var(--ch-gl-page-blur));
+  pointer-events: none;
 }
 /* It grows from the card's height to its content's, top and sides fixed: a clip, so nothing re-lays out. */
 .ch-bs .ch-bf-x__panel {

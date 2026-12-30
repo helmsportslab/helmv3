@@ -162,6 +162,12 @@ function GlassBody({
     setLitFor(top);
     setLit(top);
   }
+  // The row that asks for the players again goes while it asks. If they still don't come it returns lit, so Enter asks again.
+  const [asked, setAsked] = useState(false);
+  if (asked && peopleState === 'failed') {
+    setAsked(false);
+    setLit(AGAIN);
+  }
   // Nothing is lit on a touch screen until something is typed or an arrow key is used, and Return opens only what is lit.
   const [arrowed, setArrowed] = useState(false);
   const showsLit = !touch || searching || arrowed;
@@ -299,7 +305,14 @@ function GlassBody({
           </p>
         )}
         {peopleFailed && onRetryPeople && (
-          <Command.Item value={AGAIN} className="ch-gl-row" onSelect={onRetryPeople}>
+          <Command.Item value={AGAIN} className="ch-gl-row"
+            // The search stays open, so a click leaves the cursor in the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onSelect={() => {
+              onRetryPeople();
+              setAsked(true);
+            }}
+          >
             <span className="ch-gl-lead">
               <Icon icon={RotateCw} size={16} />
             </span>

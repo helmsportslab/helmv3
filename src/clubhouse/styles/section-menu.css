@@ -128,8 +128,8 @@
   .ch-smenu-next__pill {
     padding: var(--ch-space-1) var(--ch-space-3);
     border-radius: var(--ch-radius-full);
-    background: var(--ch-menu-pill-bg);
-    color: var(--ch-menu-pill-ink);
+    background: var(--ch-band-accent);
+    color: var(--ch-on-champagne-ink);
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-700);
   }
@@ -192,13 +192,12 @@
     font: var(--ch-type-title);
     font-weight: var(--ch-fw-700);
     letter-spacing: -0.02em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
   }
   .ch-smenu-next__meta {
     display: flex;
-    gap: var(--ch-space-3);
-    overflow: hidden;
+    flex-wrap: wrap;
+    gap: var(--ch-space-1) var(--ch-space-3);
     margin-top: var(--ch-space-1);
     font: var(--ch-type-subhead);
     color: var(--ch-menu-hero-ink-2);
@@ -221,7 +220,7 @@
   }
   .ch-smenu-next__meta svg {
     flex: none;
-    color: var(--ch-menu-pill-bg);
+    color: var(--ch-menu-hero-ink-2);
   }
   .ch-smenu-next__status {
     display: inline-flex;
@@ -235,8 +234,8 @@
     font-weight: var(--ch-fw-600);
   }
   .ch-smenu-next__status[data-attention] {
-    background: var(--ch-menu-pill-bg);
-    color: var(--ch-menu-pill-ink);
+    background: var(--ch-band-accent);
+    color: var(--ch-on-champagne-ink);
   }
   .ch-smenu-next__waits {
     display: flex;
@@ -264,8 +263,8 @@
   .ch-smenu-next__chip > b {
     display: inline-grid;
     place-items: center;
-    min-width: 24px;
-    height: 24px;
+    min-width: calc(24px * var(--ch-type-scale, 1));
+    height: calc(24px * var(--ch-type-scale, 1));
     border-radius: var(--ch-radius-full);
     background: var(--ch-menu-hero-ink);
     color: var(--ch-feature-solid);
@@ -369,6 +368,9 @@
       width: 28px;
       height: 28px;
     }
+    .ch-smenu-tile__fig {
+      margin-top: 0;
+    }
     .ch-smenu-tile__line {
       white-space: normal;
     }
@@ -430,6 +432,9 @@
     font: var(--ch-type-callout);
     font-weight: var(--ch-fw-600);
     color: var(--ch-menu-when-ink);
+  }
+  .ch-smenu-row__when[data-later] {
+    color: var(--ch-text-secondary);
   }
   .ch-smenu-row__count {
     color: var(--ch-text-tertiary);

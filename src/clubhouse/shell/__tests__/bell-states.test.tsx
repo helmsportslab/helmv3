@@ -38,8 +38,8 @@ const READ_PAGE = Array.from({ length: 30 }, (_, i) => item(`n${i + 1}`, true));
 type Answer = Awaited<ReturnType<ChBellApi['load']>>;
 const ok = (items: UnifiedNotificationItem[]): Answer => ({ success: true, data: { items } });
 
-function mount(load: ChBellApi['load'], unread: number) {
-  const api: ChBellApi = { unread, load, markRead: vi.fn(async () => ({ success: true })), markAll: vi.fn(async () => ({ success: true })), refetchCount: vi.fn() };
+function mount(load: ChBellApi['load'], unread: number, chats = 0) {
+  const api: ChBellApi = { unread, chats, load, markRead: vi.fn(async () => ({ success: true })), markAll: vi.fn(async () => ({ success: true })), refetchCount: vi.fn() };
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
@@ -101,6 +101,44 @@ describe('the bell’s honest states', () => {
     expect(within(panel()).getByRole('button', { name: 'Mark all read' })).toBeTruthy();
   });
 
+  it('a new arrival on an older read page is never called older, while it loads or if that fails', async () => {
+    const load = vi.fn<ChBellApi['load']>().mockResolvedValueOnce(ok(READ_PAGE));
+    mount(load, 1);
+    const u = userEvent.setup();
+    await openBell(u);
+    await within(panel()).findByRole('heading', { name: '1 older unread' });
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(panel()).toBeNull());
+    let answer: (a: Answer) => void = () => {};
+    load.mockImplementation(() => new Promise<Answer>((r) => (answer = r)));
+    await openBell(u);
+    expect(await within(panel()).findByRole('heading', { name: 'Everything here is read' })).toBeTruthy();
+    expect(within(panel()).queryByText(/older unread|Nothing new/)).toBeNull();
+    await act(async () => answer({ success: false, error: 'down' }));
+    await within(panel()).findByRole('alert');
+    expect(within(panel()).queryByText(/older unread|Nothing new/)).toBeNull();
+  });
+
+  it('after a Try again that works, focus is on the card, so the keys still act', async () => {
+    const feed = [item('n1', false)];
+    const load = vi.fn<ChBellApi['load']>().mockResolvedValueOnce(ok(feed));
+    const api = mount(load, 1);
+    const u = userEvent.setup();
+    await openBell(u);
+    await within(panel()).findAllByText('Item n1');
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(panel()).toBeNull());
+    load.mockResolvedValue({ success: false, error: 'down' });
+    await openBell(u);
+    const note = await within(panel()).findByRole('alert');
+    load.mockResolvedValue(ok(feed));
+    await u.click(within(note).getByRole('button', { name: /Try again/ }));
+    await waitFor(() => expect(within(panel()).queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(panel().contains(document.activeElement)).toBe(true));
+    await u.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  });
+
   it('with only kept items left it says where they are, not Nothing new twice', async () => {
     const kept = item('n1', false);
     localStorage.setItem(KEPT_STORAGE_KEY, JSON.stringify({ 'notifications:n1': keepUntilTomorrow() }));
@@ -111,11 +149,12 @@ describe('the bell’s honest states', () => {
   });
 
   it.each([
-    ['a card while something is unread', 2, 'card'],
-    ['a list when nothing is', 0, 'list'],
-  ])('CH-1401 loads as %s', async (_name, unread, shape) => {
+    ['cards while something is unread', 2, 0, 'card'],
+    ['cards when only chat messages are new', 0, 1, 'card'],
+    ['a list when nothing is', 0, 0, 'list'],
+  ])('CH-1401 loads as %s', async (_name, unread, chats, shape) => {
     let answer: (a: Answer) => void = () => {};
-    mount(vi.fn(() => new Promise<Answer>((r) => (answer = r))), unread);
+    mount(vi.fn(() => new Promise<Answer>((r) => (answer = r))), unread, chats);
     await openBell(userEvent.setup());
     await waitFor(() => expect(panel().querySelector('[data-ch-code="CH-1401"]')?.getAttribute('data-shape')).toBe(shape));
     await act(async () => answer(ok([])));

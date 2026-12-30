@@ -6,7 +6,7 @@ import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { EmptyState } from '../ui/States';
-import { BellSkeleton, type BellShape } from './BellSkeleton';
+import { BellCardSkeleton, BellSkeleton } from './BellSkeleton';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BellAvatar } from './BellCards';
@@ -27,7 +27,8 @@ export function BellBriefing({
   items,
   failed,
   retrying = false,
-  expect = 'list',
+  expect = 0,
+  behind = false,
   kept,
   olderUnread,
   activeTeamId,
@@ -42,7 +43,10 @@ export function BellBriefing({
   items: readonly UnifiedNotificationItem[] | null;
   failed: boolean;
   retrying?: boolean;
-  expect?: BellShape;
+  /** How many the badges say are waiting: while the feed loads, any draws the cards' shape, none the list's. */
+  expect?: number;
+  /** The badge counts more than this older list shows, and nothing newer has loaded yet. */
+  behind?: boolean;
   kept: ReadonlySet<string>;
   olderUnread: number;
   activeTeamId: string | null;
@@ -66,8 +70,7 @@ export function BellBriefing({
   const seen = new Set<string>();
   const people = faces.filter((f) => !seen.has(f.s.name) && !!seen.add(f.s.name)).slice(0, 3);
 
-  // While it loads the switch stands on the view that is coming, so it doesn't jump as the cards land.
-  const coming = !failed && items === null && expect === 'card';
+  if (!failed && items === null && expect > 0) return <BellCardSkeleton count={expect} glass={glass} />;
 
   return (
     <div className="ch-bb">
@@ -81,7 +84,7 @@ export function BellBriefing({
         {glass && (
           <>
             <span className="ch-gl-bhead__sp" />
-            <BellViewSwitch view={coming ? 'focus' : 'list'} canFocus={coming || waiting.length > 0} onPick={(v) => v === 'focus' && !coming && onGoThrough()} />
+            <BellViewSwitch view="list" canFocus={waiting.length > 0} onPick={(v) => v === 'focus' && onGoThrough()} />
           </>
         )}
       </header>
@@ -92,7 +95,7 @@ export function BellBriefing({
           <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={onRetry} retrying={retrying} />
         </div>
       ) : items === null ? (
-        <BellSkeleton shape={expect} />
+        <BellSkeleton />
       ) : all.length === 0 ? (
         <EmptyState size="page" next="none" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
       ) : (
@@ -146,7 +149,8 @@ export function BellBriefing({
               <span className="ch-bb__mk">
                 <Icon icon={Check} size={28} />
               </span>
-              <h3>{EMPTY_COPY.feedEmpty}</h3>
+              {/* An older list never says there is nothing new while the badge says there is. */}
+              <h3>{behind ? 'Everything here is read' : EMPTY_COPY.feedEmpty}</h3>
               <p>{keptItems.length ? 'What you kept is below.' : 'Earlier items are below.'}</p>
             </div>
           )}

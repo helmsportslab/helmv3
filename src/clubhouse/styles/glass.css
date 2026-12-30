@@ -207,10 +207,7 @@
 .ch-gl-tile__i {
   display: flex;
   margin-bottom: var(--ch-space-2);
-  color: var(--ch-gl-green);
-}
-html[data-fw-theme='dark'] .ch-gl-tile__i {
-  color: var(--ch-brass-glyph);
+  color: var(--ch-accent-ink);
 }
 .ch-gl-tile > b {
   font: var(--ch-type-figure);
@@ -312,7 +309,7 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   width: 48px;
   height: 48px;
   margin-bottom: var(--ch-space-3);
-  border-radius: var(--ch-radius-full);
+  border-radius: var(--ch-radius-lg);
   background: var(--ch-medallion-bg, var(--ch-green-800));
   box-shadow: var(--ch-medallion-shadow);
   color: var(--ch-medallion-ink, var(--ch-on-green-plate));
@@ -418,6 +415,7 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
     --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
     height: var(--ch-modal-max-h);
+    background: var(--ch-page-paint);
     color: var(--ch-gl-ink);
   }
   body.keyboard-open .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
@@ -535,6 +533,10 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
+  /* One height and place in every view, so the switch never moves under the pointer. */
+  min-height: 44px;
+  margin-top: var(--ch-space-1);
+  padding: 0;
 }
 .ch-gl-bhead > h2 {
   margin: 0;
@@ -572,6 +574,15 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   margin-top: var(--ch-space-3);
   -webkit-mask-image: none;
   mask-image: none;
+}
+/* The card's full view: the glass panel is its own backdrop, so a blur behind the view shows the rows sharp through it.
+   The rows themselves are blurred instead. */
+.ch-gl-bell .ch-bf:has(> .ch-bf-x[data-phase='open']) > :not(.ch-bf-x) {
+  filter: blur(var(--ch-gl-page-blur));
+}
+html:not([data-reduce-transparency]) .ch-gl-bell .ch-bs .ch-bf-x__scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 /* The phone's room for the grab and the home indicator, given back: the panel ends just under what it holds. */
 .ch-gl-bell .ch-bs .ch-bf,

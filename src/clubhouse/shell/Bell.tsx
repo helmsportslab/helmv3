@@ -45,6 +45,8 @@ import { useOverlayScrollLock } from '../lib/overlay-scroll';
 
 export interface ChBellApi {
   unread: number;
+  /** New chat messages: the Messages tab counts them, not this badge, but the feed lists them. */
+  chats?: number;
   load: () => Promise<ServerResult<{ items: UnifiedNotificationItem[] }>>;
   markRead: (item: UnifiedNotificationItem) => Promise<unknown>;
   /** Marks every unread one read, up to the newest one named (a feed time, in the server's words). */
@@ -53,6 +55,8 @@ export interface ChBellApi {
 }
 
 const FEED_LIMIT = 30;
+/** The feed's rows as the server counts them: a chat's line stands for several. */
+const rowsOf = (items: readonly UnifiedNotificationItem[]) => items.reduce((n, i) => n + (i.joined?.rows ?? 1), 0);
 
 /** What one Mark all read cleared: the rows, how many the badge counted, and the newest of them. */
 interface Cleared {
@@ -114,6 +118,7 @@ function useLiveBell(): ChBellApi {
   return useMemo(
     () => ({
       unread: badges.notificationsUnread + badges.calendarNotifications,
+      chats: badges.messages,
       load: () => getUnifiedNotifications({ limit: FEED_LIMIT }),
       markRead: (item: UnifiedNotificationItem) =>
         markNotificationRead(item.id, item.source).then((r) => {
@@ -124,7 +129,7 @@ function useLiveBell(): ChBellApi {
       markAll: (upTo?: string) => markAllNotificationsRead(upTo),
       refetchCount: refetch,
     }),
-    [badges.notificationsUnread, badges.calendarNotifications, refetch],
+    [badges.notificationsUnread, badges.calendarNotifications, badges.messages, refetch],
   );
 }
 
@@ -187,6 +192,12 @@ export function Bell() {
   // Try again is reading: its button says so until the feed answers.
   const [retrying, setRetrying] = useState(false);
   const load = api.load;
+  // Unread behind the listed page, as the last read found it. Zero until this open's own read answers: before that, what the
+  // badge counts and the list lacks may be newer, not older.
+  const [older, setOlder] = useState(0);
+  const [fresh, setFresh] = useState(false);
+  const unreadNow = useRef(api.unread);
+  unreadNow.current = api.unread;
 
   const close = useCallback((focus = true) => {
     setOpen(false);
@@ -282,6 +293,7 @@ export function Bell() {
   useEffect(() => {
     if (!wanted) return;
     let live = true;
+    setFresh(false);
     load()
       .then((r) => {
         if (!live) return;
@@ -295,6 +307,8 @@ export function Bell() {
             !!prev && prev.length === next.length && prev.every((i, k) => i.id === next[k]!.id && i.source === next[k]!.source && !i.read_at === !next[k]!.read_at && i.title === next[k]!.title);
           setItems((prev) => (same(prev) ? prev : next));
           setFailed(false);
+          setOlder(rowsOf(next) >= FEED_LIMIT ? Math.max(0, unreadNow.current - next.filter(countsInBell).length) : 0);
+          setFresh(true);
         } else {
           setFailed(true);
           chReport(new Error(r?.error || 'notifications read failed'), { surface: 'shell.bell', action: 'load', severity: 'low' });
@@ -559,8 +573,9 @@ export function Bell() {
   };
   // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
-  const listed = shown?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
-  const olderUnread = !listFailed && shown && listed >= FEED_LIMIT ? Math.max(0, unread - shown.filter(countsInBell).length) : 0;
+  const missing = shown ? Math.max(0, unread - shown.filter(countsInBell).length) : 0;
+  const olderUnread = !listFailed && fresh ? Math.min(older, missing) : 0;
+  const behind = !fresh && missing > 0;
   return (
     <>
       <Tooltip label="Notifications">
@@ -670,7 +685,8 @@ export function Bell() {
                   failed={listFailed}
                   stale={listStale}
                   retrying={retrying}
-                  expect={unread > 0 ? 'card' : 'list'}
+                  expect={unread + (api.chats ?? 0)}
+                  behind={behind}
                   olderUnread={olderUnread}
                   activeTeamId={activeTeamId}
                   markAllPending={markAll.pending}
@@ -731,7 +747,8 @@ export function Bell() {
                       failed={listFailed}
                       stale={listStale}
                       retrying={retrying}
-                      expect={unread > 0 ? 'card' : 'list'}
+                      expect={unread + (api.chats ?? 0)}
+                      behind={behind}
                       olderUnread={olderUnread}
                       activeTeamId={activeTeamId}
                       markAllPending={markAll.pending}
