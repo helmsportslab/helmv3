@@ -48,7 +48,7 @@ function Block({ b }: { b: SkelBlock }) {
       <div className="ch-set-grid" style={{ paddingBottom: b.help }}>
         {b.rows.flatMap((n, r) =>
           Array.from({ length: n }, (_, i) => (
-            <span key={`${r}-${i}`} className={'ch-set-skel-field' + (n === 1 && b.rows.length !== r + 1 ? ' ch-set-span2' : '')} style={tall(66)}>
+            <span key={`${r}-${i}`} className={'ch-set-skel-field' + (n === 1 && (b.wide || b.rows.length !== r + 1) ? ' ch-set-span2' : '')} style={tall(66)}>
               <Skeleton width={96} height={12} />
               <i />
             </span>
@@ -95,7 +95,7 @@ function Block({ b }: { b: SkelBlock }) {
         <Skeleton width={150} height={12} />
         {b.help && <Skeleton width={260} height={11} />}
       </span>
-      <Skeleton width={40} height={23} radius={12} />
+      {!b.plain && <Skeleton width={40} height={23} radius={12} />}
     </div>
   );
 }

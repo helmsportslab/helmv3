@@ -195,6 +195,11 @@ export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set([
 /** What each kind does until the player chooses: the sender's own table, so these switches show what is sent. */
 export { channelsFor, DEFAULT_CHANNELS };
 
+/** One channel of some updates set, everything else as it is in `prefs`. */
+export function withChannel(prefs: PrefsByCategory, cats: readonly NotificationCategory[], ch: keyof ChannelPref, on: (c: NotificationCategory) => boolean): PrefsByCategory {
+  return { ...prefs, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(prefs, c), [ch]: on(c) }])) };
+}
+
 /** Every update with one channel off, the rest as they are (Mute push, Mute email). */
 export function mutedPrefs(prefs: PrefsByCategory, all: readonly NotificationCategory[], ch: 'push' | 'email'): PrefsByCategory {
   return Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
@@ -259,12 +264,14 @@ export interface ChProblem {
 }
 const problem = (code: string, text: string, field?: string, unfinished = false): ChProblem => ({ code, text, ...(field && { field }), ...(unfinished && { unfinished }) });
 
+/** A US state or Canadian province, or one of the three codes a military address abroad has. */
+const stateCode = (typed: string) => stateCodeFrom(typed) ?? (/^(AA|AE|AP)$/i.test(typed.trim()) ? typed.trim().toUpperCase() : null);
 const STATE_WORDS = 'Use a state’s name or its two-letter code, like NC.';
 /** A state this save would store that is no state. One the page loaded and nobody touched is left alone, whatever it is. */
-const wrongState = (state: string, was: string | undefined) => state.trim() !== '' && state !== was && stateCodeFrom(state) === null;
+const wrongState = (state: string, was: string | undefined) => state.trim() !== '' && state !== was && stateCode(state) === null;
 const startsAState = (typed: string) => Object.values(STATE_NAMES).some((name) => name.toUpperCase().startsWith(typed.trim().toUpperCase()));
 /** A state typed as its name saves as its code (Nevada is NV); one nobody changed goes back exactly as it was. */
-const stateToSave = (state: string, was: string | undefined) => (state === was ? state : (stateCodeFrom(state) ?? state.trim()));
+const stateToSave = (state: string, was: string | undefined) => (state === was ? state : (stateCode(state) ?? state.trim()));
 
 /** Golf details as a save sends them: the state as its code. */
 export function golfDetailsReady(d: ChGolfDetails, was: ChGolfDetails): ChGolfDetails {
@@ -358,8 +365,10 @@ export function golfDetailsToSave(draft: ChGolfDetails, loaded: ChGolfDetails): 
 /** Numeric golf fields: blank is null, anything else must parse and sit in range. */
 export function golfDetailsProblem(d: ChGolfDetails, was?: ChGolfDetails): ChProblem | null {
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
-  const h = parseHcp(d.handicap);
-  const hi = parseHcp(d.handicapIndex);
+  // Only what this save would change is checked: a saved handicap out of range must not stop its own correction.
+  const next = was ? golfDetailsToSave(d, was) : d;
+  const h = next.handicap === was?.handicap ? null : parseHcp(next.handicap);
+  const hi = next.handicapIndex === was?.handicapIndex ? null : parseHcp(next.handicapIndex);
   const y = num(d.graduationYear);
   if (h != null && (!Number.isFinite(h) || h < -10 || h > 54)) return problem('CH-8112', 'Handicap must be between −10 and 54.', 'set-hcp-i', Number.isNaN(h));
   if (hi != null && (!Number.isFinite(hi) || hi < -10 || hi > 54)) return problem('CH-8113', 'Handicap index must be between −10 and 54.', 'set-hcp-i', /^[+-]?\.?$/.test(d.handicapIndex.trim()));

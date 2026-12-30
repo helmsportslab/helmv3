@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The loading page is the finished page with its words missing: the same cards in the same order, with the titles and the
- * lines under them already there. A card only some people have (coaches waiting for approval) is the one difference.
+ * lines under them already there. A card only some people have (coaches waiting for approval, a head coach's invitations) is the one difference.
  */
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
@@ -28,7 +28,7 @@ const writes = {
   comingEvents: async () => ({ success: true, data: { count: 0, next: null } }),
 } as unknown as ChSettingsWrites;
 const device: ChDevice = { native: false, push: { status: 'unsubscribed', pending: false, subscribe: async () => ({ ok: true }), unsubscribe: async () => ({ ok: true }) } };
-const SOMETIMES = ['Assistant coach requests'];
+const SOMETIMES = ['Assistant coach requests', 'Staff invitations', 'Add an assistant coach or a program admin. They sign up with the code or the link.'];
 
 const realMatchMedia = window.matchMedia;
 afterEach(() => {
@@ -82,6 +82,11 @@ describe.each(cases)('%s %s: loading and loaded', (role, section) => {
     const titles = words(await loaded(true), '.ch-setm-gh');
     expect(titles.length).toBeGreaterThan(0);
     expect(words(waiting(), '.ch-setm-skel .ch-setm-gh')).toEqual(titles);
+  });
+
+  // Whether the coach is the head coach isn't known yet, and only the head coach may invite.
+  it('never shows a head coach’s card to everyone', () => {
+    expect(waiting().textContent).not.toContain('Staff invitations');
   });
 });
 

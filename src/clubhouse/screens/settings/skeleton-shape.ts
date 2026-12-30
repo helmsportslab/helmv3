@@ -4,13 +4,13 @@ import type { ChSettingsSection } from './model';
  * Each section's cards while they load: the titles and the lines under them (known before the read) over blocks as tall as
  * the loaded card's (measured at 1440 and 402, 30 Dec 2026), so nothing moves when the words land. A test holds the titles
  * to the loaded page's (settings-loading-shape.test.tsx). A card only some people have (a coach waiting for approval, the
- * course) is not drawn.
+ * course, a head coach's invitations) is not drawn.
  */
 export type SkelBlock =
-  /** A setting: its name, a line of help, its control at the end. */
+  /** A setting: its name, a line of help, its control at the end (`plain`: words only). */
   | { as: 'row'; h: number; help?: boolean; plain?: boolean }
-  /** Rows of fields, one or two across; `help` is the extra height of the help under the last row. */
-  | { as: 'fields'; rows: ReadonlyArray<1 | 2>; help?: number }
+  /** Rows of fields, one or two across; `help` is the extra height of the help under the last row, `wide` a last field on its own that fills the row. */
+  | { as: 'fields'; rows: ReadonlyArray<1 | 2>; help?: number; wide?: boolean }
   | { as: 'photo' }
   | { as: 'sliders'; h: number; n: number }
   /** Something filled: the team code, a table. */
@@ -29,7 +29,7 @@ const first = row(44);
 const DANGER = 'Things that can’t be undone.';
 
 const signIn: readonly SkelCard[] = [
-  { title: 'Email', sub: 'Where GolfHelm sends sign-in links and email notifications.', body: [first, { as: 'fields', rows: [1] }] },
+  { title: 'Email', sub: 'Where GolfHelm sends sign-in links and email notifications.', body: [{ as: 'row', h: 44, help: true, plain: true }, { as: 'fields', rows: [1], wide: true }] },
   { title: 'Password', sub: 'You’ll confirm your current password first.', body: [{ as: 'fields', rows: [1, 2], help: 46 }] },
   { title: 'Help and legal', body: [{ as: 'table', h: 114, n: 3 }, row(44, false)] },
 ];
@@ -59,7 +59,6 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       { title: 'Invite players', sub: 'Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster.', body: [{ as: 'well', h: 84 }, row(78)] },
       { title: 'Team details', sub: 'Shown to your players, and on invites and exports.', body: [{ as: 'fields', rows: [2], help: 27 }, { as: 'line', h: 19 }, { as: 'fields', rows: [1, 2, 2] }, row()] },
       { title: 'Coaching staff', sub: 'Everyone with coaching access to this team.', body: [row(44, false), row()] },
-      { title: 'Staff invitations', sub: 'Add an assistant coach or a program admin. They sign up with the code or the link.', body: [first, row(47, false)] },
       { title: 'Team defaults', sub: 'Defaults for new rounds.', body: [row(44, false)] },
       { title: 'Event reminders', sub: 'Players who haven’t replied get a nudge before each event.', body: [row(44, false), { as: 'sliders', h: 190, n: 2 }] },
       { title: 'School calendar', sub: 'Class status follows these dates. Outside them, no one shows as in class.', body: [first, row(47, false), row()] },
@@ -127,7 +126,6 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
       groups: [
         { title: 'Team details', rows: [R, R, 74, R], note: 2 },
         { title: 'Coaching staff', rows: [R, 74], note: 1 },
-        { title: 'Staff invitations', rows: [R, R], note: 1 },
         { title: 'Team defaults', rows: [R], note: 1 },
         { title: 'Event reminders', rows: [R, R, R], note: 2 },
         { title: 'School calendar', rows: [R, R, R], note: 2 },

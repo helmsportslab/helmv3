@@ -97,7 +97,7 @@ tests for the phone are the "Settings · phone" group in `settings.test.tsx`.
 | CH-8109 | School name cleared | "The school needs a name." | `teamProblem` | settings.test › CH-8109 |
 | CH-8110 | School state is neither a state's name nor its two-letter code. A name typed in full saves as its code (Nevada, NV) | "Use a state’s name or its two-letter code, like NC." | `teamProblem` | settings.test › CH-8110 |
 | CH-8111 | First reminder isn't earlier than the final one | "The first reminder has to come before the final one." | `remindersProblem` | settings.test › CH-8111 |
-| CH-8112 | Handicap outside −10 to 54 | "Handicap must be between −10 and 54." | `golfDetailsProblem` | settings.test › CH-8112 |
+| CH-8112 | Handicap outside −10 to 54, when it is not the one already saved | "Handicap must be between −10 and 54." | `golfDetailsProblem` | settings.test › CH-8112 |
 | CH-8113 | Handicap index outside −10 to 54 | "Handicap index must be between −10 and 54." | `golfDetailsProblem` | settings.test › CH-8113 |
 | CH-8114 | Graduation year not 2000–2100 | "Graduation year looks wrong." | `golfDetailsProblem` | settings.test › CH-8114 |
 | CH-8115 | Player state is neither a state's name nor its two-letter code. A name typed in full saves as its code | "Use a state’s name or its two-letter code, like NC." | `golfDetailsProblem` | settings.test › CH-8115 |

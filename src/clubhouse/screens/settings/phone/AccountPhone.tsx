@@ -280,7 +280,7 @@ export function ProfileSheet({
 
       <Group title="Email" note="Where GolfHelm sends sign-in links and email notifications.">
         <button data-ctl="CTL-P008-059" type="button" className="ch-setm-row is-nav" onClick={onChangeEmail}>
-          <span className="ch-setm-row__l">{data.email ?? 'No email on file'}</span> <span className="ch-setm-row__v is-link">Change</span>
+          <span className="ch-setm-row__l is-long">{data.email ?? 'No email on file'}</span> <span className="ch-setm-row__v is-link">Change</span>
         </button>
       </Group>
     </FormSheet>

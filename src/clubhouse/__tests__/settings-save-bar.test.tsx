@@ -166,10 +166,11 @@ describe('the inline save bar', () => {
     await user.click(within(profile).getByRole('button', { name: 'Save changes' }));
     expect(writes.saveProfile).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(name);
-    // The bar names the problem where it would say Unsaved changes.
+    // The field says what is wrong; the bar points to it where it would say Unsaved changes, so it is read once.
+    expect(document.getElementById(name.getAttribute('aria-describedby')!)?.textContent).toMatch(/name/i);
     const bar = within(profile).getByRole('group', { name: 'Save changes' });
     expect(within(bar).queryByText('Unsaved changes')).toBeNull();
-    expect(bar.querySelector('.is-invalid')?.textContent).toMatch(/name/i);
+    expect(bar.querySelector('.is-invalid')?.textContent).toBe('Fix the marked field');
   });
 
   it('Cmd+S saves from a field in the card, Enter in a profile field does not', async () => {

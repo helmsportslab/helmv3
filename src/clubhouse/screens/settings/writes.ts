@@ -3,7 +3,7 @@
 import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { createClient } from '@/lib/supabase/client';
 import { updateNotificationPreferences } from '@/app/actions/notification-preferences';
-import { loadMyNotificationPrefs, setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
+import { setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
 import { revalidateCoachingPhilosophyPaths, saveCoachingPhilosophy } from '@/app/golf/actions/coaching-philosophy';
 import {
   approvePendingAssistantCoach,
@@ -18,6 +18,7 @@ import {
   regenerateJoinCode,
 } from '@/app/golf/actions/teams';
 import { updateTeamCoachHelmSettings } from '@/app/golf/actions/insights-coachhelm';
+import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
 import { tsToDb } from '@/lib/coachhelm/philosophy-map';
 import { WEEKLY_TEAM_EMAIL_OFF } from '@/lib/coachhelm/weekly-team-email';
@@ -25,7 +26,7 @@ import { isNativeApp } from '@/lib/utils/capacitor';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
 import { shrinkPhoto } from '@/lib/storage/shrink-photo';
-import { channelsFor, HEAD_COACH_ONLY, parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
+import { HEAD_COACH_ONLY, parseHcp, withChannel, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
 
 /**
  * The live writes. Each keeps the table, columns and server action the
@@ -178,10 +179,12 @@ export function createLiveWrites(ctx: {
       if (!only) return setAllChannels(prefs);
       // The save replaces the whole list, so a change to part of it goes on top of what is stored now: this page may have
       // been open while another device changed the rest.
-      const now = await loadMyNotificationPrefs();
-      if (!now.ok || !now.prefs) return { success: false, error: 'Your saved choices didn’t load, so nothing was changed.' };
-      const stored = now.prefs.prefs;
-      return setAllChannels({ ...stored, ...Object.fromEntries(only.categories.map((c) => [c, { ...channelsFor(stored, c), [only.channel]: only.on }])) });
+      // Read here and not with loadMyNotificationPrefs, which answers "no choices" when its read fails: saving on top of
+      // that would wipe every other choice.
+      const now = ctx.playerId ? await createClient().from('golf_player_notification_state').select('prefs').eq('player_id', ctx.playerId).maybeSingle() : null;
+      if (!now || now.error) return { success: false, error: 'Your saved choices didn’t load, so nothing was changed.' };
+      const stored = (now.data?.prefs as PrefsByCategory | null) ?? {};
+      return setAllChannels(withChannel(stored, only.categories, only.channel, () => only.on));
     },
     setRoutingQuiet: (on) => setQuietMode(on),
 

@@ -248,7 +248,7 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
           className="ch-set-savebar"
           role="group"
           aria-label="Save changes"
-          initial={reduced ? false : { opacity: 0, transform: 'translateY(6px)' }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(6px)' }}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
           exit={{ opacity: 0 }}
           transition={chTween('fade', reduced)}
@@ -257,7 +257,8 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
           <span className="ch-set-status" aria-live="polite" data-ch-code={pending ? 'CH-8402' : undefined}>
             {invalid && dirty ? (
               <span className="is-invalid" data-ch-code={invalid.code}>
-                {invalid.text}
+                {/* The field says what is wrong with it; the bar only points there, so it isn't read twice. */}
+                {invalid.field ? 'Fix the marked field' : invalid.text}
               </span>
             ) : dirty ? (
               <span>
@@ -471,21 +472,26 @@ export function useSaveAction<A extends unknown[], T>(
   write: (...a: A) => Promise<ChResult<T>>,
   copy: ActionCopy | ((...a: A) => ActionCopy),
   landed: (r: ChResult<T>, ...a: A) => void,
+  /** What a save is about, when one action saves separate things (each request has its own Cancel): only a newer save of the same thing makes an old Try again out of date. */
+  about: (...a: A) => string = () => '',
 ) {
   const toast = useToast();
   // The newest save asked for from the form itself, and whether it landed. `pressed` is true only while `run` below calls
   // the action, so the action can tell a press from a toast's Try again.
-  const newest = useRef<{ args: string; landed: boolean } | null>(null);
+  const newest = useRef(new Map<string, { args: string; landed: boolean }>());
   const pressed = useRef(false);
   const old = useRef(false);
   const action = useAction(
     name,
     async (...a: A): Promise<ChResult<T>> => {
-      old.current = !pressed.current && !!newest.current && (newest.current.landed || newest.current.args !== JSON.stringify(a));
+      const last = newest.current.get(about(...a));
+      const args = JSON.stringify(a);
+      old.current = !pressed.current && !!last && (last.landed || last.args !== args);
       if (old.current) return { success: false };
       const r = await write(...a);
       if (r.success || r.ok) {
-        if (newest.current?.args === JSON.stringify(a)) newest.current.landed = true;
+        const now = newest.current.get(about(...a));
+        if (now?.args === args) now.landed = true;
         landed(r, ...a);
       }
       return r;
@@ -498,7 +504,7 @@ export function useSaveAction<A extends unknown[], T>(
     },
   );
   const run = (...a: A) => {
-    newest.current = { args: JSON.stringify(a), landed: false };
+    newest.current.set(about(...a), { args: JSON.stringify(a), landed: false });
     pressed.current = true;
     try {
       return action.run(...a);

@@ -147,8 +147,9 @@ anything new.
 A form sends only the columns changed on it, so a change made on another device
 stays. An old Try again never undoes a newer choice (`NEWER_KEPT`). A save with
 no answer says it may have saved. A grouped CoachHelm update reads the stored
-choices first and changes only its own (`setRoutingAll`). An assistant is known
-from the page's own read, so the staff invite never shows for one.
+choices first and changes only its own; if that read fails nothing is written
+(`setRoutingAll`). An assistant is known from the page's own read, so the staff
+invite never shows for one.
 
 ## Components
 

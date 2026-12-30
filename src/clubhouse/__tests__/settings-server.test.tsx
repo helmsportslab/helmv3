@@ -683,20 +683,33 @@ describe('Settings · the live writes', () => {
 
   it('80806 one channel of a kind, or a whole channel muted, is put on top of what is stored now, not on what this page read', async () => {
     const stored = { goal_missed: { in_app: true, push: false, email: true } };
-    routing.load.mockResolvedValue({ ok: true, prefs: { prefs: stored, quiet_mode: false } });
-    routing.setAll.mockResolvedValue({ ok: true });
+    const answers = (a: import('./supabase-fake').ChFakeAnswer) => (clientTables.current = { golf_player_notification_state: record('golf_player_notification_state', a) });
+    answers({ data: { prefs: stored, quiet_mode: false } });
+    routing.setAll.mockReset().mockResolvedValue({ ok: true });
     const page = { goal_missed: { in_app: true, push: true, email: false }, goal_achieved: { in_app: true, push: true, email: true } };
-    await playerWrites().setRoutingAll(page, { categories: ['goal_achieved'], channel: 'email', on: true });
+    const only = { categories: ['goal_achieved' as const], channel: 'email' as const, on: true };
+    await playerWrites().setRoutingAll(page, only);
+    expect(called('golf_player_notification_state')[0]).toContainEqual(['eq', ['player_id', 'p1']]);
     const sent = routing.setAll.mock.calls[0]![0];
     expect(sent.goal_missed).toEqual(stored.goal_missed);
     expect(sent.goal_achieved.email).toBe(true);
     // Reset is the whole list, by its nature.
     await playerWrites().setRoutingAll(page);
     expect(routing.setAll.mock.calls[1]![0]).toEqual(page);
-    // What is stored now can't be read: nothing is written on a guess.
-    routing.load.mockResolvedValue({ ok: false, error: 'Internal error' });
-    expect((await playerWrites().setRoutingAll(page, { categories: ['goal_achieved'], channel: 'email', on: true })).success).toBe(false);
-    expect(routing.setAll).toHaveBeenCalledTimes(2);
+    // Nobody has chosen anything yet: the change goes on top of the defaults.
+    answers({ data: null });
+    await playerWrites().setRoutingAll(page, only);
+    expect(Object.keys(routing.setAll.mock.calls[2]![0])).toEqual(['goal_achieved']);
+  });
+
+  it('80806 a channel change never writes over choices that could not be read', async () => {
+    routing.setAll.mockReset().mockResolvedValue({ ok: true });
+    // The action drops a failed read and answers "ok, no choices", so its answer can't be trusted for this.
+    routing.load.mockResolvedValue({ ok: true, prefs: { prefs: {}, quiet_mode: false } });
+    clientTables.current = { golf_player_notification_state: { error: { message: 'canceling statement due to statement timeout' } } };
+    const r = await playerWrites().setRoutingAll({}, { categories: ['goal_achieved'], channel: 'email', on: true });
+    expect(r).toEqual({ success: false, error: 'Your saved choices didn’t load, so nothing was changed.' });
+    expect(routing.setAll).not.toHaveBeenCalled();
   });
 
   it('80806 the coaching settings are updated on the row the screen holds, and the first save creates that coach’s row', async () => {

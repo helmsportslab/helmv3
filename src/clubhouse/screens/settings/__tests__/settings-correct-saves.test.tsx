@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -22,8 +23,10 @@ import '../../../__tests__/dialog-polyfill';
 import { coachData, playerData, PREVIEW_STAFF } from '../../../preview/fixtures-settings';
 import { PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
 import { ToastProvider } from '../../../ui/Toast';
+import { useRouting } from '../hooks';
+import { keepSaved } from '../live';
 import { SettingsView } from '../SettingsView';
-import type { ChDevice, ChResult, ChSettingsData, ChSettingsSection, ChSettingsWrites } from '../model';
+import type { ChDevice, ChReminders, ChResult, ChScoring, ChSettingsData, ChSettingsSection, ChSettingsWrites, ChTeamInfo } from '../model';
 
 const okw = (): Promise<ChResult> => Promise.resolve({ success: true });
 const fail = (error?: string): Promise<ChResult> => Promise.resolve({ success: false, error });
@@ -123,6 +126,8 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
       ['nebraska', 'NE'],
       ['nv', 'NV'],
       ['West Virginia', 'WV'],
+      // A home address on a military base abroad has one of these three.
+      ['ae', 'AE'],
     ])('Golf details: "%s" saves as %s', async (typed, stored) => {
       const { user, writes } = open(size, 'golf', playerData(true));
       const f = await form(size, user, 'Golf details', /^State/);
@@ -130,6 +135,24 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
       await press(user, f);
       await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledTimes(1));
       expect(vi.mocked(writes.saveGolf).mock.calls[0]![0].state).toBe(stored);
+    });
+
+    it('Golf details: a saved handicap out of range can be corrected', async () => {
+      const { user, writes } = open(size, 'golf', golfData({ handicap: '99', handicapIndex: '' }));
+      const f = await form(size, user, 'Golf details', /^State/);
+      await user.clear(f.box.getByLabelText('Handicap index'));
+      await press(user, f);
+      await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(writes.saveGolf).mock.calls[0]![0]).toMatchObject({ handicap: '', handicapIndex: '' });
+    });
+
+    it('Golf details: a saved handicap out of range does not stop another field', async () => {
+      const { user, writes } = open(size, 'golf', golfData({ handicap: '99', handicapIndex: '' }));
+      const f = await form(size, user, 'Golf details', /^State/);
+      await retype(user, f.box.getByLabelText('Hometown'), 'Durham');
+      await press(user, f);
+      await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(writes.saveGolf).mock.calls[0]![0]).toMatchObject({ hometown: 'Durham', handicap: '99' });
     });
 
     it('Team details: "Nevada" saves as NV', async () => {
@@ -186,6 +209,19 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
       await press(user, f);
       await waitFor(() => expect(document.activeElement).toBe(state));
       expect(state).toHaveAttribute('aria-invalid', 'true');
+      expect(writes.saveTeam).not.toHaveBeenCalled();
+    });
+
+    it('Team details: the school name', async () => {
+      const { user, writes } = open(size, 'team', coachData());
+      const f = await form(size, user, 'Team details', /^School/);
+      const school = f.box.getByLabelText('Name');
+      await user.clear(school);
+      f.box.getByLabelText('State').focus();
+      await press(user, f);
+      await waitFor(() => expect(document.activeElement).toBe(school));
+      expect(school).toHaveAttribute('aria-invalid', 'true');
+      expect(document.getElementById(school.getAttribute('aria-describedby')!)).toHaveAttribute('data-ch-code', 'CH-8109');
       expect(writes.saveTeam).not.toHaveBeenCalled();
     });
 
@@ -279,6 +315,27 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
     });
   });
 
+  it('Try again on one cancelled request still works after another was cancelled', async () => {
+    const d = playerData(false);
+    const m = (d.membership as { value: { requests: object[] } }).value;
+    const requests = [
+      { id: 'a', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' },
+      { id: 'b', teamName: 'Elon Golf', createdAt: '2026-10-13T15:00:00Z' },
+    ];
+    const cancelRequest = vi.fn<ChSettingsWrites['cancelRequest']>().mockImplementationOnce(() => fail('nope')).mockImplementation(okw);
+    const { user } = open(size, 'golf', { ...d, membership: { value: { ...m, requests }, error: false } } as ChSettingsData, { cancelRequest });
+    const cancel = () => screen.getAllByRole('button', { name: /^Cancel/ });
+    await waitFor(() => expect(cancel()).toHaveLength(2));
+    await user.click(cancel()[0]!);
+    const old = await toast('CH-8019');
+    await user.click(cancel()[1]!);
+    await waitFor(() => expect(screen.queryByText('Elon Golf')).toBeNull());
+    await user.click(within(old).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(cancelRequest).toHaveBeenCalledTimes(3));
+    expect(cancelRequest.mock.calls[2]![0]).toBe('a');
+    await waitFor(() => expect(screen.queryByText('Wake Forest Golf')).toBeNull());
+  });
+
   describe('a save with no answer', () => {
     it.each([
       ['a dropped connection', () => Promise.reject(new TypeError('Load failed'))],
@@ -340,6 +397,102 @@ describe('Settings saves · iPhone says Saved', () => {
     await user.click(send);
     await savedIn(rowOf(send));
   });
+
+  it('Notifications: a player’s quiet hours for CoachHelm, and the weekly email', async () => {
+    const { user } = open('iPhone', 'notifications', playerData(true));
+    const quiet = (await screen.findAllByRole('switch')).at(-1)!;
+    await user.click(quiet);
+    await savedIn(rowOf(quiet));
+    cleanup();
+    const coach = open('iPhone', 'notifications', coachData());
+    const weekly = await screen.findByRole('switch', { name: /^Weekly/ });
+    await coach.user.click(weekly);
+    await savedIn(rowOf(weekly));
+  });
+});
+
+describe('Settings saves · what the page shows after a Try again', () => {
+  const base = coachData();
+  const scoring = (base.scoring as { value: ChScoring }).value;
+  const reminders = (base.reminders as { value: ChReminders }).value;
+  const team = (base.team as { value: ChTeamInfo }).value;
+  /** A save that lands on a page which has read newer values since the save was made. */
+  const land = async (now: ChSettingsData, save: (w: ChSettingsWrites) => Promise<unknown>) => {
+    let d = now;
+    await save(keepSaved(makeWrites(), (next) => (d = typeof next === 'function' ? next(d) : next)));
+    return d as unknown as Record<string, { value: Record<string, unknown> }>;
+  };
+
+  it('team defaults keep the newer choice beside the one that landed', async () => {
+    const d = await land({ ...base, scoring: { value: { ...scoring, defaultTees: 'gold' }, error: false } } as ChSettingsData, (w) => w.saveScoring({ ...scoring, timezone: 'America/Denver' }, scoring));
+    expect(d.scoring!.value).toMatchObject({ defaultTees: 'gold', timezone: 'America/Denver' });
+  });
+
+  it('reminders keep the newer time', async () => {
+    const d = await land({ ...base, reminders: { value: { ...reminders, earlyHours: 71 }, error: false } }, (w) => w.saveReminders({ ...reminders, enabled: !reminders.enabled }, reminders));
+    expect(d.reminders!.value).toMatchObject({ earlyHours: 71, enabled: !reminders.enabled });
+  });
+
+  it('team details keep the newer school details', async () => {
+    const now = { ...base, team: { value: { ...team, org: { ...team.org!, city: 'Newer' } }, error: false } } as ChSettingsData;
+    const d = await land(now, (w) => w.saveTeam({ ...team, name: 'Varsity', org: { ...team.org!, state: 'VA' } }, team));
+    expect(d.team!.value).toMatchObject({ name: 'Varsity', org: { city: 'Newer', state: 'VA' } });
+    expect(d.teamName).toBe('Varsity');
+  });
+
+  it('one channel of a kind keeps the other choices read since', async () => {
+    const p = playerData(true);
+    const pref = { in_app: true, push: true, email: true };
+    const now = { ...p, playerRouting: { value: { prefs: { goal_missed: { ...pref, email: false } }, quiet: false }, error: false } } as ChSettingsData;
+    const d = await land(now, (w) => w.setRoutingAll({ goal_missed: pref, goal_achieved: { ...pref, push: false } }, { categories: ['goal_achieved'], channel: 'push', on: false }));
+    expect(d.playerRouting!.value.prefs).toMatchObject({ goal_missed: { email: false }, goal_achieved: { push: false } });
+  });
+
+  it('a kind’s Try again leaves a newer choice on another channel alone', async () => {
+    const setRoutingAll = vi.fn<ChSettingsWrites['setRoutingAll']>().mockImplementationOnce(() => fail('nope')).mockImplementation(okw);
+    asSize('desktop');
+    const writes = makeWrites({ setRoutingAll });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>{children}</ToastProvider>
+      </LazyMotion>
+    );
+    const { result } = renderHook(() => useRouting({ prefs: {}, quiet: false }, writes), { wrapper });
+    await act(() => result.current.setGroup('goals', ['goal_achieved'], 'push', false, 'Couldn’t change goals') as Promise<never>);
+    await act(async () => result.current.setCell('goal_missed', 'email', false));
+    await act(async () => result.current.setCell('goal_achieved', 'email', false));
+    const user = userEvent.setup();
+    await user.click(within(await toast('CH-8008')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(result.current.prefs.goal_achieved?.push).toBe(false));
+    expect(result.current.prefs.goal_missed?.email).toBe(false);
+    expect(result.current.prefs.goal_achieved?.email).toBe(false);
+  });
+
+  it('Send reminders’ Try again leaves a newer reminder time alone, and the time’s leaves the switch alone', async () => {
+    const saveReminders = vi.fn<ChSettingsWrites['saveReminders']>().mockImplementationOnce(() => fail('nope')).mockImplementation(okw);
+    const { user } = open('iPhone', 'team', coachData(), { saveReminders });
+    const row = () => screen.findByRole('button', { name: /^First reminder/ });
+    const before = (await row()).textContent;
+    await user.click(await row());
+    const sheet = within(await screen.findByRole('dialog', { name: /First reminder/ }));
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.change(sheet.getByRole('slider'), { target: { value: String(reminders.earlyHours + 1) } });
+    await user.click(sheet.getByRole('button', { name: 'Save' }));
+    await toast('CH-8015');
+    await user.click(sheet.getByRole('button', { name: 'Cancel' }));
+    const discard = screen.queryByRole('button', { name: /^Discard/ });
+    if (discard) await user.click(discard);
+    const send = await screen.findByRole('switch', { name: 'Send reminders' });
+    await user.click(send);
+    await waitFor(() => expect(saveReminders).toHaveBeenCalledTimes(2));
+    await user.click(within(await toast('CH-8015')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(saveReminders).toHaveBeenCalledTimes(3));
+    const [next, was] = saveReminders.mock.calls[2]!;
+    expect(next).toEqual({ ...was, earlyHours: reminders.earlyHours + 1 });
+    expect(next.enabled).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Send reminders' })).not.toBeChecked();
+    expect(before).toBeTruthy();
+  });
 });
 
 describe('Settings saves · today’s iPhone screens that had no test', () => {
@@ -364,12 +517,12 @@ describe('Settings saves · today’s iPhone screens that had no test', () => {
     expect(vi.mocked(writes.savePhilosophy).mock.calls[0]![1]).toEqual({ minRoundsForSignal: 8 });
   });
 
-  it('Golf details: a double tap on Save makes one save', async () => {
+  it.each(SIZES)('Golf details: a double tap on Save makes one save · %s', async (size) => {
     let land: (r: ChResult) => void = () => {};
-    const { user, writes } = open('iPhone', 'golf', playerData(true), { saveGolf: vi.fn(() => new Promise<ChResult>((r) => (land = r))) });
-    const f = await form('iPhone', user, 'Golf details', /^State/);
+    const { user, writes } = open(size, 'golf', playerData(true), { saveGolf: vi.fn(() => new Promise<ChResult>((r) => (land = r))) });
+    const f = await form(size, user, 'Golf details', /^State/);
     await retype(user, f.box.getByLabelText('Hometown'), 'Durham');
-    const save = f.box.getByRole('button', { name: 'Save' });
+    const save = f.box.getByRole('button', { name: f.save });
     await user.dblClick(save);
     expect(writes.saveGolf).toHaveBeenCalledTimes(1);
     land({ success: true });

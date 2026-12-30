@@ -29,6 +29,9 @@ Held items:     none
 
 - State takes a name or a code: Nevada saves as NV, not NE.
 - A form sends only what changed on it.
+- A CoachHelm update is never saved over choices that could not be read.
+- A saved handicap out of range can be corrected, and stops nothing else.
+- The save bar says Fix the marked field; the field says what is wrong.
 - Try again after a newer choice keeps the newer one.
 - A save with no answer says it may have saved.
 - Save with a wrong field moves to that field, on both sizes.

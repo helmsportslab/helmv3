@@ -152,7 +152,8 @@
 
 /* A section's cards are coach Home's card (ui/Tile), with a line under the title and, for a form, a foot. */
 .ch-set-card__sub {
-  margin: calc(-1 * var(--ch-space-5)) 0 var(--ch-space-4);
+  /* Up under the title, by as much as the head leaves empty: at large text the head is full and the line stays below it. */
+  margin: min(0px, calc(22 * (var(--ch-type-k) - 1px) - var(--ch-space-5))) 0 var(--ch-space-4);
   font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
@@ -971,6 +972,10 @@
     border-radius: var(--ch-radius-lg);
     background: var(--ch-bg-surface);
   }
+  /* A sheet taller than the screen scrolls; its cards never squeeze and cut their last row. */
+  .ch-fsheet__body > :is(.ch-setm-card, .ch-setm-group) {
+    flex-shrink: 0;
+  }
   /* The question reads as the sheet's own text, not as a footnote under a card. */
   .ch-fsheet .ch-set-sole,
   .ch-fsheet .ch-set-del {
@@ -1057,6 +1062,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--ch-text-secondary);
   }
+  .ch-setm-row__l.is-long,
   .ch-setm-row__v.is-long {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1076,6 +1082,10 @@
     right: 76px;
     height: var(--ch-setm-sw-h, 52px);
     pointer-events: none;
+  }
+  /* The name makes room for it, so a long name wraps instead of running under the word. */
+  .ch-setm-row.is-sw:has(> .ch-set-saved > .ch-set-saved__w) .ch-switch__l {
+    padding-inline-end: calc(60 * var(--ch-type-k));
   }
   .ch-setm-page > .ch-setm-group > .ch-setm-card > .ch-setm-row.is-sw {
     --ch-setm-sw-h: 58px;
@@ -1110,6 +1120,10 @@
     flex-wrap: wrap;
     padding: 4px 8px 8px 16px;
     row-gap: 0;
+  }
+  /* A value that wraps under its name at large text still sits at the end, as beside it. */
+  .ch-setm-row.is-info.has-help > .ch-setm-row__v {
+    margin-inline-start: auto;
   }
   .ch-setm-row.is-info .ch-setm-help {
     flex: none;
@@ -1245,10 +1259,12 @@
   }
   .ch-setm-row.is-field.is-inline {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 0 12px;
     min-height: 52px;
-    padding: 0 16px;
+    padding: 4px 16px;
   }
   .ch-setm-row.is-field:focus-within {
     background: var(--ch-green-25);
@@ -1258,8 +1274,10 @@
     font: var(--ch-type-footnote);
     color: var(--ch-text-tertiary);
   }
+  /* Beside its field while both fit; at large text the field goes under it. */
   .is-inline .ch-setm-field__l {
-    width: 96px;
+    flex: 0 1 auto;
+    min-width: min(100%, calc(118 * var(--ch-type-k)));
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-secondary);
@@ -1267,7 +1285,7 @@
   .ch-setm-field__i {
     flex: 1;
     min-width: 0;
-    height: 44px;
+    height: max(44px, calc(34 * var(--ch-type-k)));
     padding: 0 var(--ch-space-3);
     border: 0;
     outline: 0;
@@ -1279,6 +1297,14 @@
     color: var(--ch-text-primary);
     border-radius: var(--ch-radius-md);
     box-shadow: var(--ch-input-ring);
+  }
+  .is-inline .ch-setm-field__i {
+    flex: 1 1 calc(120 * var(--ch-type-k));
+  }
+  .ch-setm-field__i[aria-invalid='true'] {
+    /* Save scrolls to the field: its line of help comes into view with it. */
+    scroll-margin-bottom: calc(72 * var(--ch-type-k));
+    box-shadow: var(--ch-input-ring-invalid);
   }
   .ch-setm-field__i::placeholder {
     color: var(--ch-text-placeholder);
@@ -1534,7 +1560,8 @@
 
   /* Team's one feature card: the invite code, on the kit's FeatureCard (ui.css .ch-feat). The code is its title, Share
      stands where the card's chip would, and New code is the quiet way to replace it, in the foot. */
-  .ch-setm-code .ch-feat__k {
+  /* Share's own padding goes past the corner, so its face lines up; a plain label has none. */
+  .ch-setm-code .ch-feat__k:has(.ch-setm-pill) {
     margin: -6px -6px 0 0;
   }
   .ch-setm-code .ch-feat__foot {

@@ -533,11 +533,20 @@ describe('Settings · 81xx validation', () => {
     await expectCode('CH-8111', /before the final one/);
   });
 
-  it('CH-8112 a stored handicap out of range still keeps the save off (no field: Settings shows the one index)', async () => {
-    const { user } = setup({ data: withGolf({ handicap: '60' }), section: 'golf' });
+  it('CH-8112 a stored handicap out of range has no field here, so it never stops a save that leaves it alone', async () => {
+    const { user, writes } = setup({ data: withGolf({ handicap: '60', handicapIndex: '' }), section: 'golf' });
     expect(screen.queryByLabelText('Handicap')).toBeNull();
     await user.type(screen.getByLabelText('Hometown'), 'x');
-    await expectCode('CH-8112', /Handicap must be/);
+    expect(document.querySelector('[data-ch-code="CH-8112"]')).toBeNull();
+    await user.click(within(screen.getByRole('region', { name: 'Golf details' })).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(writes.saveGolf).mock.calls[0]![0].handicap).toBe('60');
+    // Typed again in the one field it shows in, it is checked.
+    const index = screen.getByLabelText('Handicap index');
+    await user.clear(index);
+    await user.type(index, '61');
+    await user.tab();
+    await expectCode('CH-8113', /Handicap index must be/);
   });
 
   it.each([

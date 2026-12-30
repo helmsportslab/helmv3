@@ -164,7 +164,7 @@ reminders off let an out-of-order schedule send and fail).
 | 80509 | CH-8109 | `SCHOOL_NAME_CLEARED` | School name cleared |
 | 80510 | CH-8110 | `SCHOOL_STATE_ISNT_TWO_LETTERS` | School state is neither a state's name nor its two-letter code. A name typed in full saves as its code (Nevada, NV) |
 | 80511 | CH-8111 | `FIRST_REMINDER_ISNT_EARLIER_THAN_THE_FINAL` | First reminder isn't earlier than the final one |
-| 80512 | CH-8112 | `HANDICAP_OUTSIDE_10_TO_54` | Handicap outside −10 to 54 |
+| 80512 | CH-8112 | `HANDICAP_OUTSIDE_10_TO_54` | Handicap outside −10 to 54, when it is not the one already saved |
 | 80513 | CH-8113 | `HANDICAP_INDEX_OUTSIDE_10_TO_54` | Handicap index outside −10 to 54 |
 | 80514 | CH-8114 | `GRADUATION_YEAR_NOT_2000_2100` | Graduation year not 2000–2100 |
 | 80515 | CH-8115 | `PLAYER_STATE_ISNT_TWO_LETTERS` | Player state is neither a state's name nor its two-letter code. A name typed in full saves as its code |

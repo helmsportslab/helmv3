@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
-import { channelsFor, type ChCoachHelmSettings, type ChResult, type ChSettingsData, type ChSettingsWrites } from './model';
+import { channelsFor, withChannel, type ChCoachHelmSettings, type ChResult, type ChSettingsData, type ChSettingsWrites } from './model';
 
 /**
  * A section remounts from the page's data every time it opens, and the page's
@@ -48,11 +48,15 @@ export function keepSaved(writes: ChSettingsWrites, set: SetData): ChSettingsWri
     setRoutingCell: keep(writes.setRoutingCell, (d, _r, c, channel, on) =>
       withRouting(d, (r) => ({ ...r, prefs: { ...r.prefs, [c]: { ...channelsFor(r.prefs, c), [channel]: on } } })),
     ),
-    setRoutingAll: keep(writes.setRoutingAll, (d, _r, prefs) => withRouting(d, (r) => ({ ...r, prefs }))),
+    setRoutingAll: keep(writes.setRoutingAll, (d, _r, prefs, only) => withRouting(d, (r) => ({ ...r, prefs: only ? withChannel(r.prefs, only.categories, only.channel, () => only.on) : prefs }))),
     setRoutingQuiet: keep(writes.setRoutingQuiet, (d, _r, on) => withRouting(d, (r) => ({ ...r, quiet: on }))),
-    saveScoring: keep(writes.saveScoring, (d, _r, s) => ({ ...d, scoring: ok(s) })),
-    saveReminders: keep(writes.saveReminders, (d, _r, r) => ({ ...d, reminders: ok(r) })),
-    saveTeam: keep(writes.saveTeam, (d, _r, t) => ({ ...d, team: ok(t), teamName: t.name.trim() })),
+    saveScoring: keep(writes.saveScoring, (d, _r, s, was) => ({ ...d, scoring: ok(d.scoring && !d.scoring.error ? onTop(d.scoring.value, s, was) : s) })),
+    saveReminders: keep(writes.saveReminders, (d, _r, r, was) => ({ ...d, reminders: ok(d.reminders && !d.reminders.error ? onTop(d.reminders.value, r, was) : r) })),
+    saveTeam: keep(writes.saveTeam, (d, _r, t, was) => {
+      const now = d.team && !d.team.error ? d.team.value : null;
+      const team = now ? { ...onTop(now, t, was), org: now.org && t.org ? onTop(now.org, t.org, was?.org ?? undefined) : t.org } : t;
+      return { ...d, team: ok(team), teamName: team.name.trim() };
+    }),
     regenerateCode: keep(writes.regenerateCode, (d, r) => (r.data?.joinCode ? { ...d, joinCode: ok(r.data.joinCode) } : d)),
     saveGolf: keep(writes.saveGolf, (d, _r, g, was) => ({ ...d, golf: ok(d.golf && !d.golf.error ? onTop(d.golf.value, g, was) : g) })),
     cancelRequest: keep(writes.cancelRequest, (d, _r, id) =>

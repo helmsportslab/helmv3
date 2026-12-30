@@ -22,6 +22,7 @@ import { useAction } from '../../lib/use-action';
 import { setOneKey, useOneKey } from '../../shell/command/one-key';
 import {
   channelsFor,
+  withChannel,
   pendingCoachName,
   ROUTING_GROUPS,
   ROUTING_LABEL,
@@ -171,13 +172,15 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
 
   /** `mute`: the one channel this turns off everywhere; without it the whole list is replaced (Reset). */
   const bulk = (next: PrefsByCategory, failed: string, mute?: 'push' | 'email') => {
+    // A mute touches its one channel: another channel changed since (a late Try again) stays.
+    const was = (c: NotificationCategory) => channelsFor(prefs, c)[mute ?? 'push'];
     const before = prefs;
     const only: ChRoutingChange | undefined = mute && { categories: all, channel: mute, on: false };
     return save.run({
       key: 'bulk',
       touches: cells(all, mute ? [mute] : ['in_app', 'push', 'email']),
-      apply: () => setPrefs(next),
-      rollback: () => setPrefs(before),
+      apply: () => setPrefs((x) => (mute ? withChannel(x, all, mute, () => false) : next)),
+      rollback: () => setPrefs((x) => (mute ? withChannel(x, all, mute, was) : before)),
       write: () => writes.setRoutingAll(next, only),
       failed,
       code: 'CH-8009',
@@ -189,14 +192,13 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
    * write. A failure puts each category back to what it was.
    */
   const setGroup = (key: string, cats: NotificationCategory[], ch: keyof ChannelPref, v: boolean, failed: string) => {
-    const was = Object.fromEntries(cats.map((c) => [c, channelsFor(prefs, c)[ch]])) as Record<NotificationCategory, boolean>;
-    const next = { ...prefs, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(prefs, c), [ch]: v }])) } as PrefsByCategory;
+    const was = (c: NotificationCategory) => channelsFor(prefs, c)[ch];
     return save.run({
       key: `group:${key}:${ch}`,
       touches: cells(cats, [ch]),
-      apply: () => setPrefs(next),
-      rollback: () => setPrefs((x) => ({ ...x, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(x, c), [ch]: was[c] }])) })),
-      write: () => writes.setRoutingAll(next, { categories: cats, channel: ch, on: v }),
+      apply: () => setPrefs((x) => withChannel(x, cats, ch, () => v)),
+      rollback: () => setPrefs((x) => withChannel(x, cats, ch, was)),
+      write: () => writes.setRoutingAll(withChannel(prefs, cats, ch, () => v), { categories: cats, channel: ch, on: v }),
       failed,
       code: 'CH-8008',
     });
@@ -525,9 +527,13 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
     done.onJoined();
     writes.refresh();
   });
-  const cancel = useSaveAction('settings.cancelRequest', writes.cancelRequest, SAVE_COPY.cancel, (_r, id) => {
-    setRequests((x) => x.filter((y) => y.id !== id));
-  });
+  const cancel = useSaveAction(
+    'settings.cancelRequest',
+    writes.cancelRequest,
+    SAVE_COPY.cancel,
+    (_r, id) => setRequests((x) => x.filter((y) => y.id !== id)),
+    (id) => id,
+  );
   return { requests, leave, openRound, clearOpenRound: () => setOpenRound(null), join, cancel };
 }
 

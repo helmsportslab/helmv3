@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   HEAD_COACH_ONLY,
   hoursLabel,
@@ -16,6 +16,7 @@ import {
   type ChProblem,
   type ChProgramCode,
   type ChReminders,
+  type ChResult,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChTeamInfo,
@@ -305,7 +306,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
     if (problem) return;
     void save.run({
       key: 'enabled',
-      apply: () => setR(next),
+      apply: () => setR((x) => ({ ...x, enabled })),
       rollback: () => setR((x) => ({ ...x, enabled: !enabled })),
       write: () => writes.saveReminders(next, r),
       failed: SAVE_COPY.reminders.failed,
@@ -329,8 +330,8 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
         reminders={r}
         writes={writes}
         onClose={() => setField(null)}
-        onSaved={(next) => {
-          setR(next);
+        onSaved={(f, value) => {
+          setR((x) => ({ ...x, [f]: value }));
           setRefused(null);
         }}
       />
@@ -339,7 +340,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
 }
 
 /** One reminder time on a slider, full width (CH-8015, CH-8111). */
-function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: ReminderField | null; reminders: ChReminders; writes: ChSettingsWrites; onClose: () => void; onSaved: (r: ChReminders) => void }) {
+function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: ReminderField | null; reminders: ChReminders; writes: ChSettingsWrites; onClose: () => void; onSaved: (f: ReminderField, value: number) => void }) {
   const open = field != null;
   // Keep the last field while the sheet closes, so it doesn't change shape on the way out.
   const [last, setLast] = useState<ReminderField>('earlyHours');
@@ -348,10 +349,24 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
   const { draft, setDraft, dirty } = useSheetDraft(reminders[f], open);
   const next: ChReminders = { ...reminders, [f]: draft };
   const invalid = remindersProblem(next);
-  const save = useSaveAction('settings.saveReminders', (x: ChReminders) => writes.saveReminders(x, reminders), SAVE_COPY.reminders, (_r, saved) => {
-    onSaved(saved);
-    onClose();
-  });
+  // Only this time is saved, on top of the reminders as they are now: a late Try again leaves the switch and the other time alone.
+  const latest = useRef(reminders);
+  latest.current = reminders;
+  const save = useSaveAction(
+    'settings.saveReminders',
+    async (key: ReminderField, value: number): Promise<ChResult> => {
+      const now = latest.current;
+      const x = { ...now, [key]: value };
+      const wrong = remindersProblem(x);
+      return wrong ? { success: false, error: wrong.text } : writes.saveReminders(x, now);
+    },
+    SAVE_COPY.reminders,
+    (_r, key, value) => {
+      onSaved(key, value);
+      onClose();
+    },
+    (key) => key,
+  );
   return (
     <FormSheet
       open={open}
@@ -361,7 +376,7 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
       busy={save.pending}
       dirty={dirty}
       actionDisabled={!dirty || !!invalid}
-      onAction={() => void save.run(next)}
+      onAction={() => void save.run(f, draft)}
       note={f === 'earlyHours' ? 'How long before an event players who haven’t replied get the first nudge.' : 'How long before an event the last nudge goes out.'}
     >
       <div className="ch-setm-card">
