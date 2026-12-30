@@ -2256,15 +2256,15 @@ p.ch-shs-mini-cap {
   margin: 0 -16px;
 }
 
-/* Player Home, behind the flag: the bar and the hero are one flat green (08 CP-155). */
+/* A green hero under the bar is the same green as the bar (08 CP-155; one iPhone header green on every screen). */
 .ch-root[data-phone-hero]:has([data-ch-hero-flat]) .ch-topbar {
-  background: var(--ch-frame);
+  background: var(--ch-light-bar), var(--ch-green-800);
 }
 .ch-shs-hero-top {
   position: relative;
   margin: 0;
   padding: var(--ch-space-3) var(--ch-page-x-phone) var(--ch-space-8);
-  background: var(--ch-frame);
+  background: var(--ch-green-800);
   color: var(--ch-on-green-ink);
 }
 .ch-shs-hero-top::after {

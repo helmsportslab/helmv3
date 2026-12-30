@@ -47,6 +47,8 @@ export function dropHandoffCurtain(): void {
   if (typeof document === 'undefined' || document.getElementById(ID)) return;
   const from = document.querySelector('[data-ui="clubhouse"]');
   const frame = token(from, '--ch-frame', '#0a331f');
+  // On the phone the curtain becomes the header, which is its own green (shell.css .ch-topbar), not the sidebar's.
+  const bar = token(from, '--ch-green-800', '#0b3a25');
   // The dashboard's page paint (tokens.css --ch-page-paint: the ivory light over the paper and the linen), resolved on the
   // welcome, which paints its paper and its rising sheet with it: the curtain holds the frame the fold ended on, and lifts
   // onto the same page. The flat linen it was brightened under the lift.
@@ -68,7 +70,7 @@ export function dropHandoffCurtain(): void {
     zIndex: '2147483000',
     pointerEvents: 'none',
     // The sidebar's own gradient, so the sidebar text simply appears on the green it will sit on.
-    background: phone || dark ? frame : `linear-gradient(180deg, #0e4029, ${frame})`,
+    background: phone ? bar : dark ? frame : `linear-gradient(180deg, #0e4029, ${frame})`,
   });
   if (phone) {
     // The phone's frame: the green bar under the status bar, then the parchment sheet with the bar's lip for its top corners
