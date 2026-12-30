@@ -19,7 +19,7 @@
 }
 .ch-tour-rev-layer + .ch-tour-rev-layer {
   padding-top: var(--ch-space-3);
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
 }
 .ch-tour-rev-layer dl {
   margin: 0;
@@ -91,7 +91,7 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   padding-top: 12px;
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 
 /* History: the trend (board .tr-trend; phone .tm-trend). */
@@ -99,8 +99,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.ch-tour-rev-trend {
 }
 .ch-tour-rev-trend__t {
   margin: 0;
@@ -447,5 +445,5 @@
   border-radius: var(--ch-radius-sm);
 }
 .ch-tour-links-list + .ch-tour-links-aside {
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }

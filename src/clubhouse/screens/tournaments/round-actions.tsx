@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { markTournament, saveTournamentField, substituteTournamentPlayer } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
+import { Checkbox } from '../../ui/Checkbox';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
@@ -263,16 +264,16 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
             </span>
             <Input kind="numeric" enterKeyHint="done" className="ch-input" value={ourPlace} placeholder={ours.calculated || undefined} aria-invalid={touched && badPlace(ourPlace)} onChange={(ev) => setOurPlace(ev.target.value)} />
           </label>
-          <label className="ch-check">
-            <input data-ctl="CTL-P016-150" type="checkbox" checked={ourTied} onChange={(ev) => setOurTied(ev.target.checked)} /> Tied
-          </label>
+          <Checkbox checked={ourTied} onChange={setOurTied}>
+              Tied
+            </Checkbox>
         </fieldset>
         {/* F3 / L1: a team removed leaves in place and the rows close up; one added rises in. */}
         <ListPresence>
         {rows.map((r, i) => (
           <PresenceRow as="fieldset" key={r.key} className="ch-tour-field-sheet__row">
             <legend className="ch-field__label">Team {i + 1}</legend>
-            <label className="ch-field">
+            <label className="ch-field ch-tour-field-sheet__name">
               <span className="ch-field__label">Team name</span>
               <Input kind="text" enterKeyHint="done" className="ch-input" maxLength={80} value={r.name} aria-invalid={touched && r.name.trim() === ''} onChange={(ev) => patch(i, { name: ev.target.value })} />
             </label>
@@ -286,9 +287,9 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
               <span className="ch-field__label">Place</span>
               <Input kind="numeric" enterKeyHint="done" className="ch-input" value={r.place} placeholder={r.calculated || undefined} aria-invalid={touched && badPlace(r.place)} onChange={(ev) => patch(i, { place: ev.target.value })} />
             </label>
-            <label className="ch-check">
-              <input data-ctl="CTL-P016-151" type="checkbox" checked={r.tied} onChange={(ev) => patch(i, { tied: ev.target.checked })} /> Tied
-            </label>
+            <Checkbox checked={r.tied} onChange={(tied) => patch(i, { tied })}>
+              Tied
+            </Checkbox>
             <Button data-ctl="CTL-P016-152" variant="ghost" size="sm" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
               Remove
             </Button>

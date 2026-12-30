@@ -118,12 +118,6 @@
   justify-content: center;
 }
 
-/* A coming event's own line (the course, the holes, what happens next) wraps on the phone before it is ever cut. */
-.ch-tour-home.is-phone .ch-tour-home-others .ch-lgr__meta {
-  text-overflow: clip;
-  white-space: normal;
-}
-
 /* The date block that leads each other event (board .tr-date): the day over the month, in a soft well. */
 .ch-tour-home-date {
   display: flex;

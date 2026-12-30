@@ -411,6 +411,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
             <>
               <Segmented
                 label="How to add the results"
+                block
                 value={tab}
                 onChange={(t) => {
                   setTab(t);

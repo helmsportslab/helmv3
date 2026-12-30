@@ -442,3 +442,50 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
+/* A row's second line wraps before it is ever cut: the card beside the green one, and a phone, are narrower than the row. */
+.ch-tour-card .ch-lgr__meta {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+/* Rows bring 12 over and under their own words, so a list gives 8 of it back to the card at each end and the words keep the
+   distance from the title, and from the foot, that plain text has. */
+.ch-tour-card > .ch-tile__body > :is(ul, ol):first-child {
+  margin-top: calc(-1 * var(--ch-space-2));
+}
+.ch-tour-card > .ch-tile__body > :is(ul, ol):last-child {
+  margin-bottom: calc(-1 * var(--ch-space-2));
+}
+
+/* The field sheet (round-actions.tsx): a group a team, its name across the top, then a box a round, its place and Tied. */
+.ch-tour-field-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ch-space-4);
+}
+.ch-tour-field-sheet__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(88px * var(--ch-type-scale-read, 1)), 1fr));
+  align-items: end;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ch-tour-field-sheet__row > :where(label:not(.ch-field), .ch-btn) {
+  min-height: 40px;
+  align-items: center;
+}
+.ch-tour-field-sheet__row > legend {
+  padding: 0 0 var(--ch-space-2);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-tour-field-sheet__name {
+  grid-column: 1 / -1;
+}

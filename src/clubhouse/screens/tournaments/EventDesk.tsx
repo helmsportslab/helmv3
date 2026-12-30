@@ -6,7 +6,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import type { MenuItem } from '../../ui/Menu';
-import { InlineNotice } from '../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
@@ -303,7 +303,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                 </div>
               </TourCard>
             )}
-            {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body="Scores are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
+            {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
           </>
         )}
         {tab === 'counted' && (

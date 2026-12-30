@@ -64,10 +64,11 @@
 .ch-tour-lu-form .ch-tfx__lbl {
   padding-top: 0;
 }
-/* First day and Last day, side by side at every width, each under its own name; the row's "Days" is left to assistive
+/* First day and Last day, side by side while each can say its day in full (they stack on the narrowest phone and at the
+   largest text), each under its own name; the row's "Days" is left to assistive
    tech, which reads it as the pair's name (EventForm passes `daysLabelHidden`: the shared .ch-sr-only). */
 .ch-tour-lu-form .ch-tfx__pair {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(140px * var(--ch-type-scale-read, 1))), 1fr));
   gap: var(--ch-space-3);
 }
 .ch-tour-lu-form .ch-tfx__sub {
@@ -404,6 +405,7 @@
   bottom: 0;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0 calc(-1 * var(--ch-page-x-phone)) calc(-52px - env(safe-area-inset-bottom, 0px));
@@ -434,8 +436,13 @@
 }
 .ch-tour-lu-bar .ch-btn--primary {
   flex: 1 1 auto;
-  max-width: 190px;
+  max-width: calc(190px * var(--ch-type-scale-read, 1));
   margin-left: auto;
+}
+@media (max-width: 360px) {
+  .ch-tour-lu-bar .ch-btn--primary {
+    max-width: none;
+  }
 }
 /* A card keeps its edge when shadows drop out. */
 @media (forced-colors: active) {

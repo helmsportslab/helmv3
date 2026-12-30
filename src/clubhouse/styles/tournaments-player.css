@@ -86,7 +86,7 @@
   color: var(--ch-text-secondary);
 }
 
-/* A line of short facts: it wraps between facts, never inside one, and a line never starts or ends on the dot (the
+/* A line of short facts: it wraps between facts, inside one only where a fact alone is wider than the line, and a line never starts or ends on the dot (the
    inner line is pulled a dot's room to the left, so the dot before a line's first fact is cut off). */
 .ch-tour-pl-bits {
   display: block;
@@ -101,8 +101,8 @@
 }
 .ch-tour-pl-bits > span > span {
   position: relative;
+  min-width: 0;
   padding-left: 12px;
-  white-space: nowrap;
 }
 .ch-tour-pl-bits > span > span::before {
   position: absolute;

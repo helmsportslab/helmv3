@@ -24,6 +24,6 @@ describe('the review’s notes and Link rounds sit in their section’s card', (
   });
 
   it('the line about missing reflections is the last row: the rows’ rule over it', () => {
-    expect(rule('.ch-tour-rev .ch-tour-rev-missing')).toMatch(/inset 0 var\(--ch-hairline-w\) 0 var\(--ch-border-hairline\)/);
+    expect(rule('.ch-tour-rev .ch-tour-rev-missing')).toMatch(/border-top:\s*var\(--ch-hairline-w\) solid var\(--ch-border-hairline\)/);
   });
 });

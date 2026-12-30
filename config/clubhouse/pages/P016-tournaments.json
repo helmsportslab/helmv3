@@ -404,6 +404,21 @@
       ]
     },
     {
+      "id": "ACT-P016-RESTORE-LINK",
+      "label": "Put back",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx#LinkInbox",
+      "handler": "putBack (useAction tournaments.restoreLink)",
+      "useAction": "tournaments.restoreLink",
+      "service": "src/app/golf/actions/tournaments.ts#restoreTournamentLink",
+      "data": [
+        "golf_tournament_link_dismissals"
+      ],
+      "tests": [
+        "src/app/golf/actions/__tests__/tournaments.test.ts",
+        "src/clubhouse/__tests__/tournaments-links.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P016-SAVE-REVIEW",
       "label": "Save the review",
       "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",

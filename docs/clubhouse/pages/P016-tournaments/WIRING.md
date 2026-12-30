@@ -80,6 +80,9 @@ code are in `src/lib/golf/tournament-refusals.ts`, read by
   (`round_order`, `bad_transition`), `_mark` (`not_final`).
 - `linkTournamentRound`, `enterTournamentScore`, `dismissTournamentLink`,
   `saveTournamentReview`: plain upserts the 100100 policies allow a coach.
+- `restoreTournamentLink` (ACT-P016-RESTORE-LINK, 2026-12-30): Link rounds'
+  Put back, and the Undo of "Not a tournament round". It deletes that round's
+  row in `golf_tournament_link_dismissals`, under the same coach policy.
 - ACT-P016-LINK-SURE (`tournaments.linkSure`, `tournaments.unlinkSure`): Link
   rounds' one button for every sure match, and its Undo, through
   `linkTournamentRound` and `enterTournamentScore`. ACT-P016-ENTER-SCORE also

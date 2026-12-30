@@ -593,7 +593,7 @@ button.ch-tour-desk-sc:focus-visible {
   color: var(--ch-chart-loss-on-tint);
 }
 .ch-tour-desk-heat.is-worst {
-  background: color-mix(in oklab, var(--ch-warning-600) 26%, var(--ch-warning-100));
+  background: color-mix(in oklab, var(--ch-warning-600) 16%, var(--ch-warning-100));
   color: var(--ch-chart-loss-on-tint);
 }
 /* Under par is the gain (MOTION-AND-VISUAL 4.7): the score-under family, which reads the gain family. */

@@ -322,7 +322,7 @@ export function TourFailed({ view, phone, id, eyebrow, title, className }: { vie
   return (
     <TourMain view={view} phone={phone} labelledBy={id} className={className}>
       <TourPhoneTop phone={phone} title={root || typeof title !== 'string' ? 'Tournaments' : title} back={root ? undefined : { label: 'Tournaments', href: paths.home() }} />
-      <TourHead id={id} phone={phone} crumb={phone || root ? undefined : <TourCrumb href={paths.home()} />} eyebrow={eyebrow} title={title} />
+      <TourHead id={id} phone={phone} crumb={phone || root ? undefined : <TourCrumb data-ctl="CTL-P016-178" href={paths.home()} />} eyebrow={eyebrow} title={title} />
       <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
     </TourMain>
   );
