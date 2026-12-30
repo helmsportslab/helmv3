@@ -47,6 +47,7 @@ relative link to the same folder, so a skill is edited in one place.
 | `finish-task` | carrying a change through to verified completion |
 | `ux-check` | build, review, a11y and speed passes |
 | `clubhouse-component-discovery` | references before building a control |
+| `design-taste-frontend` | taste checks before designing a Clubhouse screen (trimmed vendor copy; Helm's design wins) |
 | `capacitor-best-practices`, `debugging-capacitor` | the iOS shell |
 | `app-store-screenshots`, `apple-appstore-reviewer` | App Store releases |
 | `golfhelm-creative-engine` | marketing creatives |
