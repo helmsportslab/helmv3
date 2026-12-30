@@ -117,6 +117,11 @@ What is on the design's clock, and where it lives:
 | Loops | flag wave, water shimmer, oaks, clouds, birds, stars | `auth-tokens.css`, `auth.css` |
 | The form's micro-motion | on the v2 scale, not the design's clock: the key lighting and its label crossfade (quick, base), a refusal's glide (base, transform only), the eye (quick, base); the fields' shake borrows the sign-up code's 380ms | `SignInForm`, `use-glide.ts`, `auth.css` (CH-15607 to CH-15611) |
 
+Sign up's ordinary controls came back to the app's scale on 2026-12-30 (look
+refresh): a question arrives in 300ms, the progress rail moves in 300ms, a code
+key lights in 240ms and a hover or a small control takes 180ms. The scene, the
+member card being issued and the hand-off keep the design's clock.
+
 How it stays inside the rest of the doctrine:
 
 - Only transform and opacity are animated; the greeting never blurs. The camera

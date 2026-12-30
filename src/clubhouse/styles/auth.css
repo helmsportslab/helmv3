@@ -1835,18 +1835,41 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
 }
-.ch-au-checking {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 /* The form's shape held while a link is checked, so nothing jumps when the fields arrive. */
 .ch-au-ghost {
   pointer-events: none;
 }
-.ch-au-ghost .ch-au-input {
-  background: var(--ch-bg-subtle);
-  box-shadow: 0 0 0 1px var(--ch-border-hairline);
+.ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
+  background: color-mix(in srgb, var(--ch-skel-base) 34%, transparent);
+  box-shadow: none;
+}
+html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
+  background: var(--ch-skel-base);
+}
+/* The rest of the form that is coming, at its own heights, so nothing moves when it arrives. */
+.ch-au-ghost__rules {
+  height: 50px;
+}
+.ch-au-ghost__key {
+  height: 48px;
+  margin-top: var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+}
+.ch-au-ghost__alt {
+  height: 20px;
+  margin-top: var(--ch-space-1);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-au-ghost__rules {
+    height: 48px;
+  }
+  .ch-au-ghost__key {
+    height: 52px;
+    margin-top: 0;
+  }
+  .ch-au-ghost__alt {
+    margin-top: 0;
+  }
 }
 /* "New here? Create an account": a link inside a sentence is underlined at rest (visual pass 2026-10-28, rubric H13). */
 .ch-au-foot > span:not(.ch-au-legal) a:where(:not(.ch-btn)) {
@@ -2006,9 +2029,9 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 /* Who and what is being joined: two rows between a hairline, not a card in a card. */
 .ch-au-plate {
   margin-top: 24px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: 0 0 0 1px var(--ch-border-control), var(--ch-elevation-flat);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-au-plate__row {
   display: flex;

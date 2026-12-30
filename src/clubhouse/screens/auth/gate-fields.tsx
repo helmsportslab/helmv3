@@ -5,7 +5,6 @@ import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { Icon } from '../../ui/Icon';
 import { IconSwap } from '../../ui/IconSwap';
-import { Spinner } from '../../ui/Spinner';
 import { Input } from '../../ui/Input';
 import type { ChInputKind } from '../../ui/keyboard';
 import { Tooltip } from '../../ui/Tooltip';
@@ -125,13 +124,12 @@ export function GateKey({ idle, working, busy = false, disabled = false, prehydr
   );
 }
 
-/** A screen waiting on a read: its heading, one line with the spinner, and the shape of what is coming so nothing jumps when it arrives. */
-export function GateChecking({ title, line, rows = 2, code }: { title: string; line: string; rows?: number; code?: string }) {
+/** A screen waiting on a read: its heading, one line saying what is being checked, and the shape of what is coming so nothing jumps when it arrives. */
+export function GateChecking({ title, line, rows = 2, newPassword = false, code }: { title: string; line: string; rows?: number; newPassword?: boolean; code?: string }) {
   return (
     <div className="ch-au-form" role="status" aria-live="polite" data-ch-code={code}>
       <h1>{title}</h1>
-      <p className="ch-au-sub ch-au-checking">
-        <Spinner tone="current" />
+      <p className="ch-au-sub">
         {line}
       </p>
       <div className="ch-au-fields ch-au-ghost" aria-hidden="true">
@@ -139,8 +137,11 @@ export function GateChecking({ title, line, rows = 2, code }: { title: string; l
           <div className="ch-au-field" key={i}>
             <span className="ch-au-label">&nbsp;</span>
             <div className="ch-au-input" />
+            {newPassword && i === 0 && <div className="ch-au-ghost__rules" />}
           </div>
         ))}
+        {rows > 0 && <div className="ch-au-ghost__key" />}
+        {newPassword && <div className="ch-au-ghost__alt" />}
       </div>
     </div>
   );
