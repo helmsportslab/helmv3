@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartValues } from '../../../ui/charts/ChartValues';
 import { useChPhone } from '../../../lib/use-phone';
 import { Notice } from './parts';
 import { Badge } from '../../../ui/Badge';
@@ -148,6 +149,7 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
         {chip}
       </div>
       <Trend history={history} />
+      <ChartValues title="Weekly team scores" headings={['Week of', 'Average to par']} rows={history.weeks.map((p) => [day(p.start), toPar(p.value)])} />
       <div className="tkey">
         <span>
           <i className="kl" />
@@ -208,7 +210,7 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
   return (
     <section ref={card} className="card spot cm" data-spot="" data-ch-team-card="spot" aria-label="Course and scoring">
       <div className="ch">
-        <h4>Course and scoring</h4>
+        <h2>Course and scoring</h2>
         <span className="meta">Not on the hole · {reads.length ? `${reads.length} open ${pluralWord(reads.length, 'read', 'reads')}` : 'No open reads yet'}</span>
       </div>
       {/* One layout in the DOM (FID-TEAM-20). */}

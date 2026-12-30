@@ -5,14 +5,14 @@ import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import '../../styles/stats-redesign.css';
 import { LedgerPhoneSkeleton } from './ledger/LedgerSkeleton';
 
-/** Each card keeps its loaded height (WebKit 390, 2026-12-23), so nothing shifts as the page lands (08 criterion 93). */
+/** Reserve the populated layout at default text size. Overview measured at 390px in Chromium, variable data can reflow. */
 const SECTIONS: ReadonlyArray<{ name: string; cards: ReadonlyArray<{ title: string; height: number; feature?: boolean }> }> = [
   {
     name: 'Overview',
     cards: [
-      { title: 'Scoring average', height: 366, feature: true },
-      { title: 'What changed', height: 228 },
-      { title: 'At a glance', height: 247 },
+      { title: 'Scoring average', height: 702, feature: true },
+      { title: 'At a glance', height: 450 },
+      { title: 'What changed', height: 240 },
     ],
   },
   {
@@ -52,7 +52,7 @@ const still = () => {};
 
 function Skeleton({ sections, code, filter = filterFor(), head = false, ledger = false }: { sections: typeof SECTIONS; code?: string; filter?: ChFilter; ledger?: boolean; /** A coach's view of a player opens with the player's head (the avatar, the name as the page's large title, the facts): its block stands here so the switch and the cards do not drop 85px when the page lands. */ head?: boolean }) {
   return (
-    <main className="ch-st is-phone ch-shs" aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
+    <main className={sections === TEAM_SECTIONS ? 'ch-st is-phone ch-shs' : 'ch-st is-phone ch-shs ch-shs-player'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
       {head && (
         <div className="ch-shs-skel-head" aria-hidden="true">
           <span className="ch-shs-skel ch-shs-skel--av" />

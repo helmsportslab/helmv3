@@ -18,6 +18,7 @@ const EVEN_RISE = 12;
 const KIND: Partial<Record<NonNullable<ChQRowState>, 'score' | 'pick' | 'bubble'>> = { qualifying: 'score', qualified: 'score', selected: 'score', pick: 'pick', bubble: 'bubble' };
 
 export function StandingsSpread({ rows, topScore, viewerId }: { rows: ChQRow[]; topScore: number; viewerId?: string | null }) {
+  const [keyOpen, setKeyOpen] = useState(false);
   const [hot, setHot] = useState<string | null>(null);
   const layout = useMemo(() => {
     const scored = rows.filter((r) => r.toPar != null);
@@ -96,6 +97,14 @@ export function StandingsSpread({ rows, topScore, viewerId }: { rows: ChQRow[]; 
           </div>
         )}
       </div>
+      <details className="ch-qf-key" onToggle={(event) => setKeyOpen(event.currentTarget.open)}>
+        <summary data-ctl="CTL-P009-086">Players and scores</summary>
+        <ul>
+          {keyOpen && layout.placed.map(({ r }) => (
+            <li key={r.playerId}>{initials(r.name)} · {r.name} · {positionLabel(r)} · {formatToPar(r.toPar)}</li>
+          ))}
+        </ul>
+      </details>
     </div>
   );
 }

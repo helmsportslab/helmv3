@@ -624,6 +624,7 @@ describe('empty state', () => {
     show({ layout: EMPTY });
     expect(screen.getByRole('heading', { name: 'Nothing planned yet' })).toBeTruthy();
     expect(screen.getByText('Start with a warm-up. Times fill in as you add blocks, and the bar shows what’s left.')).toBeTruthy();
+    expect(screen.getByText(/Add at least one block before publishing/)).toBeTruthy();
     expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('3\u00a0h open');
     expect(document.querySelector('.ch-prb-card-bar__ends')!.textContent).toBe('Ends 5:00 PM');
     expect(screen.queryByRole('button', { name: 'Add a block' })).toBeNull();

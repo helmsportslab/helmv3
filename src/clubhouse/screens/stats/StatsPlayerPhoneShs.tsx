@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartValues } from '../../ui/charts/ChartValues';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HeroCount } from '../../ui/HeroCount';
 import { roundSplit } from '../../lib/shares';
@@ -37,7 +38,7 @@ import { hashOf, type StatsDetailId, type StatsPlayerDetailId } from './detail-r
 import { ROUND_TYPE } from './detail';
 import { devMetric, devProgress, devTitle, devValue, goalLine, progressOf } from './dev-format';
 import { FocusLoop } from './FocusLoop';
-import { GameDetail, type ChReadsSource } from './GameDetail';
+import { ApproachBands, GameDetail, type ChReadsSource } from './GameDetail';
 import { GoalSetButton, GoalStatus, GoalSuggestions } from './Goals';
 import { legReadout, sgLegRows } from './leg-rows';
 import { GoalBar, MiniDiverging, MiniRails, RoundStrip, RoundTicker, type MiniRailRow } from './MiniCharts';
@@ -46,7 +47,7 @@ import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
 import { ProposalAnswer } from './ProposalAnswer';
 import { RoundsExtra } from './RoundsExtra';
 import { RoundTrend } from './RoundTrend';
-import { trendRounds } from './round-trend';
+import { trendRounds, meanSeries, parLine } from './round-trend';
 import { FLOORS, halvesChange, halvesTone, type FloorKind } from '../../lib/stats-signal';
 import { missSplit } from './miss-split';
 import { lieNote, lieRate } from './sample-rows';
@@ -56,6 +57,7 @@ import {
   changeBars,
   divergeAt,
   divergeBar,
+  roundScope,
   glanceTiles,
   hasPrevious,
   keyFigure,
@@ -119,7 +121,7 @@ export function useBigText(): boolean {
  * `StatsPlayerPhone`, which stays exactly as it was for the flag off.
  */
 export function StatsPlayerPhoneShs({
-  data,
+  data: profile,
   initialTab,
   initialArea,
   reads,
@@ -156,6 +158,18 @@ export function StatsPlayerPhoneShs({
   /** The change-in-flight note, in the sticky controls. */
   updating?: ReactNode;
 }) {
+  // Embedded bands in older snapshots and previews can carry standalone numbers
+  // without a season or source. Preserve player values and samples in that case.
+  const data: ChPlayerProfile = profile.standardSources ? profile : {
+    ...profile,
+    bench: {},
+    puttBands: profile.puttBands?.map(b => ({ ...b, bench: null })) ?? null,
+    extra: {
+      ...profile.extra,
+      approach: profile.extra.approach?.map(b => ({ ...b, bench: null })) ?? null,
+      puttBandsNine: profile.extra.puttBandsNine?.map(b => ({ ...b, bench: null })) ?? null,
+    },
+  } satisfies ChPlayerProfile;
   const coach = data.viewer === 'coach';
   const toast = useToast();
   const big = useBigText();
@@ -168,7 +182,8 @@ export function StatsPlayerPhoneShs({
   const failed = data.roundsError;
   const noRounds = !failed && w.rounds === 0;
   // A window or filter with nothing in it, not a player with no rounds: Season on 1 August, say (CP-123, CP-124).
-  const emptyFilter = noRounds && (filtered || data.window !== 'last10');
+  const excludedOnly = noRounds && !filtered && data.window === 'last10' && data.filterOptions.total > 0 && data.filter.span !== 'all';
+  const emptyFilter = noRounds && (filtered || data.window !== 'last10' || data.filter.span === 'all' || excludedOnly);
   const firstRun = noRounds && !emptyFilter;
   const early = !failed && !noRounds && w.effRounds < 3;
   const noShots = !failed && !noRounds && !early && w.effSgRounds < 3;
@@ -203,7 +218,11 @@ export function StatsPlayerPhoneShs({
   // An address that named a drill opens it once; after Back the overview stays.
   const [seedGone, setSeedGone] = useState(false);
   const deskDetail: StatsPlayerDetailId | null = deskPick ?? (seedGone ? null : ((detail as StatsPlayerDetailId | null) ?? null));
+  const origin = useRef<string | null>(null);
   const go = (id: StatsDetailId, landOn?: string) => {
+    if (!(desk ? deskDetail : detail)) {
+      origin.current = document.activeElement?.closest<HTMLElement>('[data-stats-origin]')?.dataset.statsOrigin ?? null;
+    }
     setAnchor(landOn ?? null);
     if (desk) {
       if (!deskDetail) deskReturn.remember(root.current, id);
@@ -227,12 +246,25 @@ export function StatsPlayerPhoneShs({
   // Keys that open a detail move focus to Back; a finger doesn't (07 M-STATS-27).
   const keyboard = useRef(false);
 
+  const activeDetail = desk ? deskDetail : detail;
+  useEffect(() => {
+    const source = origin.current;
+    if (activeDetail || !source) return;
+    const frame = requestAnimationFrame(() => {
+      Array.from(root.current?.querySelectorAll<HTMLElement>('[data-stats-origin]') ?? [])
+        .find((el) => el.dataset.statsOrigin === source)?.focus({ preventScroll: true });
+      origin.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeDetail]);
+
   const controls = !firstRun && <div ref={ctlRef} className={desk ? 'ch-shs-dctl' : 'ch-shs-ctl' + (hasRange(data.filter) ? ' is-custom' : '') + (stuck ? ' is-stuck' : '')}>
           <div className="ch-shs-ctl__row">
             {/* One row for "which rounds": a window of the season, or All time at its end. */}
             <WindowSwitch value={windowShown ?? rangeOf(data.filter)} span={spanShown ?? data.filter.span ?? 'season'} onScope={(v) => onFilter(withPick(data.filter, v))} custom={hasRange(data.filter)} hook={desk ? undefined : 'stats-window-seg'} />
             {showFilter && <StatsFilter filter={data.filter} options={data.filterOptions} count={w.rounds} onChange={onFilter} codes={{ empty: 'CH-5320', pickEmpty: 'CH-5321', pickCap: 'CH-5322', range: 'CH-5102', holes: 'CH-5323' }} phone={!desk} hook="stats-filter" />}
           </div>
+          {!failed && <p className="ch-shs-scope">{roundScope(data)}</p>}
           {updating}
         </div>;
   // The four parts of the game. On a desk they stand as two columns, the long game beside the short game, on shared rows.
@@ -267,7 +299,9 @@ export function StatsPlayerPhoneShs({
           {failed && <FailedCard onRetry={onRetry} seen={data} />}
           {emptyFilter && (
             <section className="ch-shs-card ch-shs-empty" suppressHydrationWarning>
-              <FilterEmpty code="CH-5320" onClear={() => onFilter(clearFilters(data.filter))} />
+              {excludedOnly ? (
+                <EmptyState kind="filtered" compact code="CH-5320" title="No matching rounds" body="Use Filter to include practice rounds or nine-hole rounds." />
+              ) : <FilterEmpty code="CH-5320" onClear={() => onFilter(clearFilters(data.filter))} />}
             </section>
           )}
           {firstRun && <FirstRunCard coach={coach} first={first} />}
@@ -284,20 +318,24 @@ export function StatsPlayerPhoneShs({
 
           {!failed && !noRounds && (
             <>
-              <h2 className="ch-shs-sech">Overview</h2>
+              <div className="ch-shs-index">
+                <h2 className="ch-shs-sech">Overview</h2>
+                <button data-ctl="CTL-P005-055" type="button" data-stats-origin="history" onClick={() => go('rounds')}>Round history <span aria-hidden="true">→</span></button>
+                <button data-ctl="CTL-P005-056" type="button" data-stats-origin="goals" onClick={() => go('goals')}>Goals <span aria-hidden="true">→</span></button>
+              </div>
               <SectionBoundary surface="stats.player.overview" label="The overview" code="CH-5204">
                 {data.cacheError && <InlineNotice code="CH-5213" title={CACHE_ERROR.title} body={CACHE_ERROR.body} onRetry={onRetry} />}
                 <ScoringCard data={data} onOpen={() => go('scoring')} />
               </SectionBoundary>
+              <ShsCard title="At a glance" meta="Select a stat for details">
+                <Glance data={data} onOpen={go} />
+              </ShsCard>
+
               <SectionBoundary surface="stats.player.insight" label="What changed" code="CH-5204">
                 <SummaryCard go="scoring" onOpen={() => go('scoring', 'against')} title="What changed" meta={windowLabel(data.filter)} ariaLabel={`What changed. ${windowLabel(data.filter)}. Open details`}>
                   <WhatChanged data={data} />
                 </SummaryCard>
               </SectionBoundary>
-              <ShsCard title="At a glance" meta="Tap one for more">
-                <Glance data={data} onOpen={go} />
-              </ShsCard>
-
               {below && (
                 <>
                   {/* A coach is reading someone else's page: the section is the player's game, by name. */}
@@ -319,7 +357,7 @@ export function StatsPlayerPhoneShs({
                       )
                     ) : (
                       <section className="ch-shs-card" data-ch-wide="" suppressHydrationWarning>
-                        <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds still count toward scoring." />
+                        <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds count toward scoring outside All time." />
                       </section>
                     )}
                   </SectionBoundary>
@@ -343,9 +381,10 @@ export function StatsPlayerPhoneShs({
 
   if (desk)
     return (
-      <div ref={root} className="ch-shs ch-shs--desk" data-ch-shs-open={deskDetail ?? undefined}>
+      <div ref={root} className="ch-shs ch-shs--desk ch-shs-player" data-ch-shs-open={deskDetail ?? undefined}>
         {deskDetail ? (
           <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={DETAIL_TITLE[deskDetail]} back="Overview" anchor={anchor} onBack={deskBack} controls={controls}>
+            {deskDetail !== 'goals' && <Sources data={data} />}
             <DetailBody id={deskDetail} data={data} reads={reads} onRetry={onRetry} coach={coach} onAddFocus={onAddFocus} onPart={(id) => go(id)} />
           </DeskDetail>
         ) : (
@@ -362,7 +401,7 @@ export function StatsPlayerPhoneShs({
   return (
     <div
       ref={root}
-      className={'ch-shs' + (big ? ' is-big' : '')}
+      className={'ch-shs ch-shs-player' + (big ? ' is-big' : '')}
       onKeyDownCapture={(e) => {
         if (e.key === 'Enter' || e.key === ' ') keyboard.current = true;
       }}
@@ -371,7 +410,7 @@ export function StatsPlayerPhoneShs({
       }}
     >
       {coach ? (
-        <PhoneTop title="Player stats" heading={false} back={{ label: 'Team', onBack: () => (window.history.length > 1 && document.referrer.startsWith(window.location.origin) ? window.history.back() : onBackToTeam()) }} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
+        <PhoneTop title={first || 'Player stats'} heading={false} back={{ label: 'Team', onBack: () => (window.history.length > 1 && document.referrer.startsWith(window.location.origin) ? window.history.back() : onBackToTeam()) }} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
       ) : (
         <>
           <PhoneTop title="My stats" heading={false} start />
@@ -422,6 +461,8 @@ export function StatsPlayerPhoneShs({
         {detail && (
           <StatsDetailScreen key="stats-detail" keyboard={keyboard.current} anchor={anchor} id={hashOf(detail)} title={DETAIL_TITLE[detail as StatsPlayerDetailId]} backLabel={backLabel} onBack={close} scrollRef={detailScroll} restoreScroll={restoreTo?.detail ?? null} onLeave={saveScroll} big={big}>
             <WindowCrossfade k={filterKey(data.filter)} off={false} reduced={reduced} className="ch-shs-d-sheet ch-shs-d-sheet--body">
+              <p className="ch-shs-context">{data.name} · {windowLabel(data.filter)}<br />{roundScope(data)}</p>
+              {detail !== 'goals' && <Sources data={data} />}
               <DetailBody id={detail as StatsPlayerDetailId} data={data} reads={reads} onRetry={onRetry} coach={coach} onAddFocus={onAddFocus} onPart={replace} />
             </WindowCrossfade>
           </StatsDetailScreen>
@@ -465,8 +506,8 @@ function FirstRunCard({ coach = false, first }: { coach?: boolean; first?: strin
         title={who ? `${who}’s stats start with their first round` : 'Your stats start with your first round'}
         body={
           who
-            ? `When ${who} finishes a round with shot tracking, this page fills in: their scoring average, strokes gained, greens, scrambling and putting, each against the Tour.`
-            : 'Finish a round with shot tracking and this page fills in: your scoring average, strokes gained, greens, scrambling and putting, each against the Tour.'
+            ? `When ${who} finishes a round with shot tracking, this page fills in: their scoring average, strokes gained, greens, scrambling and putting. The default includes 18-hole rounds except practice rounds.`
+            : 'Finish a round with shot tracking and this page fills in: your scoring average, strokes gained, greens, scrambling and putting. The default includes 18-hole rounds except practice rounds.'
         }
         // The way on (audit 10 Dec 2026, finding 21): the player's own page starts a round, where round entry is built for
         // them; a coach reading about a player has nothing to start here.
@@ -489,14 +530,33 @@ function FirstRunCard({ coach = false, first }: { coach?: boolean; first?: strin
 export const scrubSgWords = (sg: number | null | undefined, tracked?: { n: number; of: number }): string =>
   sg != null ? `${formatSigned(sg)} SG` : tracked ? `Tracked ${tracked.n} of ${tracked.of}` : 'No strokes gained for this round';
 
-/** The one green card. A drag on its chart shows that round in the figures; release restores the average. */
+/** Counts, not independently rounded per-round rates. No distribution for an incomplete partition. */
+function HoleOutcomes({ data }: { data: ChPlayerProfile }) {
+  const s = data.stats;
+  if (!s || data.statsError || !s.holesPlayed || s.roundsPlayed > data.win.rounds) return null;
+  const groups = [
+    ['Under par', s.totalEagles + s.totalBirdies],
+    ['Par', s.totalPars],
+    ['Bogey', s.totalBogeys],
+    ['Double+', s.totalDoublePlus],
+  ] as const;
+  if (groups.some(([, n]) => !Number.isInteger(n) || n < 0) || groups.reduce((sum, [, n]) => sum + n, 0) !== s.holesPlayed) return null;
+  return (
+    <div className="ch-shs-outcomes">
+      <strong>{plural(s.holesPlayed, 'scored hole')}</strong>
+      <div aria-hidden="true">{groups.map(([label, n]) => <span key={label} style={{ flex: n }} />)}</div>
+      <dl>{groups.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+/** Scoring summary. A drag on its chart shows that round in the figures; release restores the average. */
 function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
-  // One course's par across the window labels the dashed line; a mix has no one number to give it.
-  const parValues = new Set(data.rounds.flatMap((r) => (r.toPar == null || r.holes !== 18 ? [] : [r.score - r.toPar])));
-  const par = parValues.size === 1 ? [...parValues][0]! : null;
   const [read, setRead] = useState<number | null>(null);
   const rounds = trendRounds(data.rounds, 'score');
   const shown = rounds.filter((r) => r.value != null);
+  const par = parLine(shown);
+  const averages = meanSeries(shown);
   const change = scoringChange(data);
   const round = read == null ? null : (data.rounds.find((r) => r.id === shown[read]?.id) ?? null);
   const label = windowLabel(data.filter);
@@ -532,25 +592,43 @@ function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => vo
           )}
         </div>
       </div>
-      <ScoringFeatureChart rounds={rounds} tone={change.tone} onRead={setRead} />
-      <div className="ch-shs-legend" aria-hidden="true">
-        <span>
-          <i className="ld" />
-          Round
-        </span>
-        {showAvgLine && (
-          <span>
-            <i className={`ll ch-shs-fill-${change.tone}`} />
-            5-round average
-          </span>
-        )}
-        {par != null && (
-          <span>
-            <i className="lp" />
-            Par {par}
-          </span>
-        )}
-      </div>
+      <p className="ch-shs-basis">{round ? `${round.holes} holes · round score` : `Strokes per 18 · ${plural(data.win.rounds, 'round')}`}</p>
+      <HoleOutcomes data={data} />
+      {shown.length > 0 && (
+        <details open className="ch-shs-trend" data-ch-no-open="" onToggle={(event) => { if (!event.currentTarget.open) setRead(null); }}>
+          <summary data-ctl="CTL-P005-057">Score trend</summary>
+          <p>Strokes per 18 · Lower scores sit higher{shown.some((r) => r.holes === 9) ? ' · 9-hole scores doubled' : ''}</p>
+          <ScoringFeatureChart rounds={rounds} tone={change.tone} onRead={setRead} />
+          <div className="ch-shs-legend" aria-hidden="true">
+            <span>
+              <i className="ld" />
+              Round
+            </span>
+            {showAvgLine && (
+              <span>
+                <i className={`ll ch-shs-fill-${change.tone}`} />
+                5-round average
+              </span>
+            )}
+            {par != null && (
+              <span>
+                <i className="lp" />
+                Par {par}
+              </span>
+            )}
+          </div>
+          {showAvgLine && <p>Rolling average starts with three rounds and uses up to five.</p>}
+          <ChartValues
+            title={par == null ? 'Scoring by round' : `Scoring by round · Par ${par}`}
+            headings={['Round', 'Strokes per 18', '5-round average']}
+            rows={shown.map((r, i) => [
+              [r.label, r.course, `${r.holes} holes`].filter(Boolean).join(' · '),
+              [String(r.value), r.toPar == null ? null : `${formatToPar(r.toPar)} to par`].filter(Boolean).join(' · '),
+              averages[i] == null ? null : formatFixed(averages[i]),
+            ])}
+          />
+        </details>
+      )}
     </SummaryCard>
   );
 }
@@ -567,6 +645,10 @@ function WhatChanged({ data }: { data: ChPlayerProfile }) {
       </p>
     );
   const insight = insightFirst;
+  const current = bars[0];
+  const previous = bars[1];
+  const unit = current?.measure === 'Scoring avg' ? 'strokes per 18' : current?.measure === 'Putts per round' ? 'putts per 18' : current?.unit;
+  const difference = current && previous ? current.value - previous.value : null;
   return (
     <>
       {insight?.state === 'changes' ? (
@@ -579,24 +661,25 @@ function WhatChanged({ data }: { data: ChPlayerProfile }) {
         </p>
       )}
       {bars.length > 0 && (
-        <div className="ch-shs-cmp" aria-hidden="true" data-ch-stats-changed={bars[0]!.measure}>
+        <div className="ch-shs-cmp" data-ch-stats-changed={bars[0]!.measure}>
           {/* The bars are one measure and say which; a figure that is not a rate is two dots on a scale with its two ends named (CH-04). */}
-          <div className="ch-shs-cmp-h">{measureName(bars[0]!.measure)}</div>
+          <div className="ch-shs-cmp-h">
+            <strong>{measureName(bars[0]!.measure)}</strong>
+            {difference != null && <span>{formatSigned(difference)} {current?.unit === '%' ? 'percentage points' : unit}</span>}
+          </div>
           {bars.map((b) => (
             <div className="ch-shs-cmp-row" key={b.label}>
               <span className="k ch-num">{b.label}</span>
-              <span className={'ch-shs-cmp-track' + (b.width == null ? ' is-dot' : '')}>
+              <span aria-hidden="true" className={'ch-shs-cmp-track' + (b.width == null ? ' is-dot' : '')}>
                 {b.width != null ? <i className={`ch-shs-fill-${b.tone}`} style={{ width: `${formatFixed(b.width, 1)}%` }} /> : <i className={`ch-shs-fill-${b.tone}`} style={{ left: `${formatFixed(b.at ?? 50, 1)}%` }} />}
               </span>
               <span className="v">{formatFixed(b.value)}{b.unit}</span>
             </div>
           ))}
-          {bars[0]!.width == null && (
-            <div className="ch-shs-cmp-ends">
-              <span>Worse</span>
-              <span>Better</span>
-            </div>
-          )}
+          <div className="ch-shs-cmp-ends">
+            <span>{current?.domain ? `${formatFixed(current.domain[0], 2)} · Worse` : '0%'}</span>
+            <span>{current?.domain ? `Better · ${formatFixed(current.domain[1], 2)}` : '100%'}</span>
+          </div>
         </div>
       )}
       {insight?.state === 'changes' && alsoChanged(insight.lines) && <p className="ch-shs-also">{alsoChanged(insight.lines)}</p>}
@@ -612,7 +695,7 @@ function Glance({ data, onOpen }: { data: ChPlayerProfile; onOpen: (id: StatsDet
           key={t.label}
           type="button"
           className="ch-shs-gc"
-          data-ch="stats-glance"
+          data-ch="stats-glance" data-stats-origin={t.label}
           onClick={() => {
             haptic('select');
             onOpen(t.go);
@@ -625,6 +708,9 @@ function Glance({ data, onOpen }: { data: ChPlayerProfile; onOpen: (id: StatsDet
             {t.value ?? <NoData />}
             {t.value != null && t.unit && <small>{t.unit}</small>}
           </span>{' '}
+          {t.unit === '%' && t.value != null && (
+            <span className="ch-shs-conversion" aria-hidden="true"><i style={{ width: t.value + '%' }} /></span>
+          )}
           <span className="m ch-num">{t.meta}</span>
           <span className="ch-sr-only">{`. Open ${DETAIL_TITLE[t.go]}`}</span>
         </button>
@@ -637,13 +723,14 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
   const ready = sgReady(data);
   const rows = sgLegRows(data, data.viewer === 'coach').filter((r) => !r.total);
   const said = strongestAndLeak(rows);
+  const scale = sgScale(rows.map((r) => r.value));
   const tone = sgTone(data.win.sgPerRound, ready);
   // Where the rounds' strokes gained came from (stats-sg-mix.ts): a figure that is all estimate is marked as one, and a mixed one says
   // how many rounds were shot-tracked. Nothing is added when every round was.
   const est = ready && sgIsEstimate(data.sgMix);
   const mix = ready ? sgMixWords(data.sgMix) : null;
   return (
-    <SummaryCard go="sg" onOpen={onOpen} title="Strokes gained" meta="vs Tour" ariaLabel={`Strokes gained ${ready ? `${formatSigned(data.win.sgPerRound)}${est ? ', an estimate,' : ''}` : 'no value'} a round against the Tour. Open details`}>
+    <SummaryCard go="sg" onOpen={onOpen} title="Strokes gained" meta={modelName(data)} ariaLabel={`Strokes gained ${ready ? `${formatSigned(data.win.sgPerRound)}${est ? ', an estimate,' : ''}` : 'no value'} per 18. ${modelName(data)}. Open details`}>
       <div className="ch-shs-sb is-one">
         <div>
           <span className={`ch-shs-bigv${tone === 'flat' ? '' : ` ch-shs-${tone}`}${ready ? '' : ' ch-shs-none'}`}>
@@ -651,8 +738,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
             {ready ? <DigitRoll key={data.id} value={formatSigned(data.win.sgPerRound)} countIn="stats-player" /> : <NoData />}
             {est && <small>est.</small>}
           </span>
-          {/* The card's one caption also says why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
-          <div className="ch-shs-cap">{ready ? `Strokes a round. ${sgBaseline(data.tour).why}` : sgWait(data)}</div>
+          {!ready && <div className="ch-shs-cap">{sgWait(data)}</div>}
           {mix && (
             <p className="ch-shs-mini-cap" data-ch-sg-mix="">
               {mix}
@@ -660,8 +746,12 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
           )}
         </div>
       </div>
-      <MiniDiverging rows={rows} ready={ready} />
-      {ready && earlyLegsNote(rows) && <p className="ch-shs-mini-cap">{earlyLegsNote(rows)}</p>}
+      {ready && <p className="ch-shs-mini-cap">{plural(data.win.sgRounds, 'round')} with strokes gained · per 18 holes</p>}
+      <div className="ch-shs-contribution">
+        <MiniDiverging rows={rows} ready={ready} fixedScale={scale} />
+        {ready && <p className="ch-shs-mini-cap">Strokes per 18 · −{scale} to +{scale} · zero at center</p>}
+        {ready && earlyLegsNote(rows) && <p className="ch-shs-mini-cap">{earlyLegsNote(rows)}</p>}
+      </div>
       {ready && said && (
         <p className="ch-shs-sumfoot" data-ch-sg-said={said.early ? 'early' : 'steady'}>
           {said.early && `Early read from ${plural(Math.round(data.win.sgRounds), 'round')}. `}
@@ -686,7 +776,7 @@ function railNote(rows: readonly MiniRailRow[], short: boolean, kind: FloorKind)
 }
 
 /** The rails each part card draws: real bands held to their floors, and a Tour tick only for a loaded standard. */
-export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRailRow[]; caption: string } | null {
+export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRailRow[]; heading: string; note: string; caption: string } | null {
   const s = data.stats;
   if (!s) return null;
   const card = (kind: FloorKind, caption: string, bands: ReadonlyArray<{ label: string; value: number | null | undefined; n: number; tour?: number | null }>) => {
@@ -694,9 +784,11 @@ export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRail
     const rows = bands.map(({ label, value, n, tour }): MiniRailRow => {
       const r = lieRate(kind, value, n);
       short ||= r.needs != null;
-      return { label, value: r.value, ...(tour === undefined ? {} : { tour }), ...(r.early ? { early: true } : {}) };
+      const sample = lieNote(n, kind === 'make' ? 'putt' : kind === 'scramble' ? 'chance' : 'shot');
+      return { label, sample, needs: r.needs, value: r.value, ...(tour === undefined ? {} : { tour }), ...(r.early ? { early: true } : {}) };
     });
-    return { rows, caption: `${caption}${railNote(rows, short, kind)}` };
+    const note = railNote(rows, short, kind);
+    return { rows, heading: caption, note: note.replace(/^\. /, ''), caption: caption + note };
   };
   if (part === 'approach') {
     const n = s.girCountByDistance;
@@ -711,7 +803,7 @@ export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRail
     ]);
   }
   if (part === 'short')
-    return card('scramble', 'Up and down rate; the tick is the Tour, from sand only', [
+    return card('scramble', data.bench.scrambling_pct_sand == null ? 'Up and down rate' : 'Up and down rate · Tour tick for sand only', [
       { label: 'All chances', value: s.scramblingPercentage, n: s.scrambleAttempts },
       { label: 'From sand', value: s.sandSavePercentage, n: s.sandSaveAttempts, tour: data.bench.scrambling_pct_sand ?? null },
       { label: 'Inside 10 yds', value: s.scramblingPct0_10, n: s.scrambleCountByDistance['0_10'] },
@@ -720,7 +812,7 @@ export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRail
   if (part === 'putting') {
     // The middle four of the six real bands, as drawn (3–5 to 15–25 ft, each with its Tour tick).
     const bands = (data.puttBands ?? []).slice(1, 5).map((b) => ({ label: b.label, value: b.attempts ? (b.made / b.attempts) * 100 : null, n: b.attempts, tour: b.bench }));
-    return bands.length ? card('make', 'Putts made by distance; the tick is the Tour', bands) : null;
+    return bands.length ? card('make', bands.some(b => b.tour != null) ? 'Putts made by distance · Tour ticks' : 'Putts made by distance', bands) : null;
   }
   return null;
 }
@@ -732,7 +824,7 @@ export function partStrip(data: ChPlayerProfile, part: string): Array<{ t: strin
   /** A percent with the shots it comes from; under its floor, what it needs. */
   const rate = (t: string, kind: FloorKind, value: number | null | undefined, n: number, unit: 'approach' | 'missed green' | 'putt') => {
     const r = lieRate(kind, value, n, unit);
-    return { t, v: r.value == null ? null : String(Math.round(r.value)), unit: '%', note: r.needs ?? `${lieNote(n, unit)}${r.early ? ', early read' : ''}` };
+    return { t, v: r.value == null ? null : String(Math.round(r.value)), unit: '%', note: r.needs ?? `${r.value == null ? 'Rate unavailable · ' : ''}${lieNote(n, unit)}${r.early ? ', early read' : ''}` };
   };
   if (part === 'tee')
     return [
@@ -789,6 +881,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
       </div>
       {tee && (
         <>
+          <p className="ch-shs-evidence">Tee dispersion · {plural(opp, 'eligible hole')}</p>
           <div className="ch-shs-stack" aria-hidden="true">
             {tee.map((x) => (
               <span key={x.label} className={x.cls} style={{ flexGrow: x.share }} />
@@ -803,7 +896,14 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
           </div>
         </>
       )}
-      {rails && <MiniRails rows={rails.rows} caption={rails.caption} />}
+      {rails && (
+        <>
+          <p className="ch-shs-evidence">{part.id === 'approach' ? 'Greens hit by distance · yards' : rails.heading}</p>
+          {part.id === 'approach' ? <ApproachBands rows={rails.rows} /> : (
+            <MiniRails rows={rails.rows} caption={rails.note} />
+          )}
+        </>
+      )}
       {strip.length > 0 && (
         <div className="ch-shs-strip">
           {strip.map((x) => (
@@ -911,12 +1011,37 @@ function PartChips({ data, leg }: { data: ChPlayerProfile; leg: string }) {
   return (
     <>
       <ShsPill tone={sgTone(row.value)}>{formatSigned(row.value)} SG</ShsPill>
+      <span>Per 18 · {modelName(data)}{sgIsEstimate(data.sgMix) ? ' · estimated' : ''}</span>
       {row.se != null && (
         <span className="ch-num">
           likely {formatSigned(row.value - row.se)} to {formatSigned(row.value + row.se)}
         </span>
       )}
     </>
+  );
+}
+
+function modelName(data: ChPlayerProfile) {
+  return data.tour === 'pga' ? 'PGA Tour model' : data.tour === 'lpga' ? 'Women’s adjusted model' : 'Baseline unavailable';
+}
+
+function Sources({ data }: { data: ChPlayerProfile }) {
+  const sources = Object.entries(data.standardSources ?? {});
+  return (
+    <details className="ch-shs-sources">
+      <summary data-ctl="CTL-P005-058">How to read SG and Tour comparisons</summary>
+      {data.synthetic && <p>Preview data. The sample statistics and SG estimates are illustrative and cannot be reconstructed from the displayed rounds.</p>}
+      <p>Strokes gained (SG) compares expected strokes before and after a shot, less strokes taken. Positive means strokes gained. Averages are per 18 holes. A likely range shows one standard error on either side.</p>
+      <p>{data.tour ? 'The reference is a fixed model, not a season average. It uses Broadie’s PGA Tour table (2012), with separate putting and other-lie assumptions.' : 'The reference model is unavailable.'}
+        {data.tour === 'lpga' && ' The women’s adjustment scales expected strokes by 1.083.'}</p>
+      {sgMixWords(data.sgMix) && <p>{sgMixWords(data.sgMix)}</p>}
+      {!sources.length ? <p>Tour comparisons unavailable without a sourced season.</p> : (
+        <>
+          <p>{data.tour === 'lpga' ? 'LPGA' : 'PGA'} Tour standards by season, independent of the round filter</p>
+          <ul>{sources.map(([id, src]) => <li key={id}><a data-ctl="CTL-P005-059" href={src.url} rel="noreferrer" target="_blank">{src.label} · {src.season} (opens in new tab)</a></li>)}</ul>
+        </>
+      )}
+    </details>
   );
 }
 
@@ -938,7 +1063,7 @@ function DetailBody({
   onPart: (id: StatsDetailId) => void;
 }) {
   if (id === 'sg') return <SgDetail data={data} onPart={onPart} />;
-  if (id === 'rounds') return <RoundsDetail data={data} />;
+  if (id === 'rounds') return <RoundsDetail key={filterKey(data.filter)} data={data} />;
   if (id === 'goals') return <GoalsDetail data={data} coach={coach} onAddFocus={onAddFocus} onRetry={onRetry} />;
   return <GameAreaDetail id={id} data={data} reads={reads} onRetry={onRetry} />;
 }
@@ -972,8 +1097,9 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
     const par = parValues.size === 1 ? [...parValues][0]! : null;
     const reading = scoreTrendReading(data);
     before = x.series.score.length > 0 && (
-      <ShsCard title="Score by round" meta={par == null ? undefined : 'Par dashed'}>
+      <ShsCard title="Score by round" meta={par == null ? 'Strokes per 18' : `Per 18 · Par ${par} dashed`}>
         <Ribbon firstView="stats-player-scoring" points={x.series.score} lowerIsBetter reference={par == null ? null : { value: par, label: 'Par' }} />
+        <ChartValues title="Scores by round · values" headings={['Round', 'Strokes per 18']} rows={x.series.score.map((point) => [point.label, String(point.value)])} />
         {reading && <p className="ch-shs-mini-cap">{reading}</p>}
       </ShsCard>
     );
@@ -987,7 +1113,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
     );
   } else {
     const kf = keyFigure(data, id);
-    hero = <DetailHero figure={kf.value ?? <NoData />} unit={kf.value != null ? kf.unit : undefined} caption={[kf.label, kf.needs, label].filter(Boolean).join(' · ')} chips={<PartChips data={data} leg={part!.leg} />} />;
+    hero = <DetailHero figure={kf.value ?? <NoData />} unit={kf.value != null ? kf.unit : undefined} caption={[kf.label, kf.needs, id === 'approach' && data.stats?.girOpportunities ? `${data.stats.girTotal} of ${data.stats.girOpportunities}` : null, label].filter(Boolean).join(' · ')} chips={<PartChips data={data} leg={part!.leg} />} />;
     if (kf.rail)
       bench = (
         <>
@@ -1009,12 +1135,14 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
       before = (
         <ShsCard title="Greens by round" meta={tour == null ? undefined : 'Tour dashed'}>
           <Ribbon points={x.series.gir} reference={tour == null ? null : { value: tour, label: 'Tour' }} format={(v) => `${Math.round(v)}%`} />
+          <ChartValues title="Greens by round · values" headings={['Round', 'Greens (%)']} rows={x.series.gir.map((point) => [point.label, String(point.value)])} />
         </ShsCard>
       );
     if (id === 'putting' && x.series.putts.length > 0)
       before = (
         <ShsCard title="Putts by round" meta="Up is fewer">
           <Ribbon points={x.series.putts} lowerIsBetter />
+          <ChartValues title="Putts by round · values" headings={['Round', 'Putts per 18']} rows={x.series.putts.map((point) => [point.label, String(point.value)])} />
         </ShsCard>
       );
     after =
@@ -1032,7 +1160,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
         {hero}
         {before}
         <section className="ch-shs-card" suppressHydrationWarning>
-          <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds still count toward scoring." />
+          <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds count toward scoring outside All time." />
         </section>
         {after}
       </>
@@ -1053,7 +1181,12 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
       onRetry={onRetry}
       phone
       only={id}
-      asDetail={{ hero, bench, before, after, figuresMeta: windowShort(data.filter), figuresFirst: id !== 'scoring' }}
+      asDetail={{ hero, bench, before: id === 'scoring' && data.practiceExcluded ? (
+        <>
+          {before}
+          <p className="ch-shs-context">By round type also checks for practice rounds before applying the round limit. They do not count toward the selected scoring average.</p>
+        </>
+      ) : before, after, figuresMeta: windowShort(data.filter), figuresFirst: id !== 'scoring' }}
     />
   );
 }
@@ -1080,7 +1213,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
   const [pin, setPin] = useState<string | null>(null);
   const how = (
     <ShsCard title="How strokes gained works">
-      <p className="ch-shs-how-t is-open">{SHS_HOW.sg}</p>
+      <p className="ch-shs-how-t is-open">Zero is the expected score for the reference model. Positive values mean fewer strokes than expected. Shot-tracked rounds use the starting and finishing positions. Scorecard estimates have less detail.</p>
     </ShsCard>
   );
   if (!ready)
@@ -1104,7 +1237,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
         unit={sgIsEstimate(data.sgMix) ? 'est.' : undefined}
         caption={
           <>
-            Strokes a round against the Tour · {label}
+            Strokes per 18 · {modelName(data)} · {label}
             {sgMixWords(data.sgMix) && (
               <>
                 <br />
@@ -1204,21 +1337,42 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
   const role = data.viewer === 'coach' ? 'coach' : 'player';
   const n = data.win.rounds;
   const label = windowLabel(data.filter);
+  const [chosen, setKind] = useState('all');
+  const kinds = [...new Set(data.rounds.map((r) => r.type))];
+  const kind = kinds.some((type) => (type ?? 'unknown') === chosen) ? chosen : 'all';
+  const visible = kind === 'all' ? data.rounds : data.rounds.filter((r) => (r.type ?? 'unknown') === kind);
   return (
     <>
-      <DetailHero figure={String(n)} caption={`Rounds · averaging ${formatFixed(data.win.avg)} · ${label}`} chips={<span className="ch-num">{countWords(n, data.win.effRounds)} in this window.</span>} />
-      <ShsCard title="Round by round" meta="Lower scores sit higher">
-        <RoundTicker rounds={tickerRounds(data)} />
-        <p className="ch-shs-mini-cap">{n > 1 ? 'Best round in green. Score by round is on the Scoring page.' : 'Score by round is on the Scoring page.'}</p>
-      </ShsCard>
-      {data.rounds.length > 0 && <RoundsExtra noCompare x={data.extra} filter={data.filter} phone share={{ viewer: data.viewer, name: data.name, coach: data.attestingCoach }} />}
-      {data.rounds.length > 0 && <AgainstBefore compare={data.extra.compare} rows={COMPARE_ROWS.all} previous={hasPrevious(data)} how={SHS_HOW.scoring} />}
-      <ShsCard title="Every round" meta={plural(data.rounds.length, 'round')} flush>
+      <DetailHero figure={String(n)} caption={`Rounds · averaging ${formatFixed(data.win.avg)} · ${label}`} chips={n !== data.win.effRounds && <span className="ch-num">{countWords(n, data.win.effRounds)} in this window.</span>} />
+      {(role === 'coach' || data.status !== 'inactive') && <nav className="ch-shs-separate" aria-label="Plans and events">
+        <div>
+          <strong>Plans and events</strong>
+          <p>Separate from scored rounds and their filters.</p>
+        </div>
+        <Link data-ctl="CTL-P005-060" href="/golf/dashboard/practice">{role === 'coach' ? 'Team practice plans' : 'My practice plans'}</Link>
+        <Link data-ctl="CTL-P005-061" href={role === 'coach' ? '/golf/dashboard/tournaments/history' : '/golf/dashboard/tournaments'}>{role === 'coach' ? 'Team tournament history' : 'My tournaments'}</Link>
+      </nav>}
+      <ShsCard title="Every round" meta="Newest first" flush>
+        {data.rounds.length > 0 && (
+          <div className="ch-shs-history">
+            <label>Round type · list only
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="all">All rounds ({data.rounds.length})</option>
+                {kinds.map((type) => (
+                  <option key={type ?? 'unknown'} value={type ?? 'unknown'}>
+                    {type ? ROUND_TYPE[type] : 'Unspecified'} ({data.rounds.filter((r) => r.type === type).length})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p role="status">{kind !== 'all' && `${plural(visible.length, 'round')} shown. `}Averages and charts use the full selection.</p>
+          </div>
+        )}
         {data.rounds.length === 0 ? (
-          <EmptyState code="CH-5302" kind="filtered" compact title="No rounds in this window." body="Try This season to see every round posted since August." />
+          <EmptyState code="CH-5302" kind="filtered" compact title="No rounds in this window." body="Change the period or round filters to see more scores." />
         ) : (
           <ul className="ch-shs-rlist">
-            {data.rounds.map((r) => {
+            {visible.map((r) => {
               const href = rebuiltHref(`/golf/dashboard/rounds/${r.id}`, role);
               const under = r.toPar != null && r.toPar < 0;
               const row = (
@@ -1226,7 +1380,7 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
                   <span className={'ch-shs-score' + (under ? ' is-under' : '')}>{r.score}</span>
                   <span className="c">
                     <b>{r.course}</b>
-                    <span className="ch-num">{[r.date, r.holes === 9 ? '9 holes' : null, r.type ? ROUND_TYPE[r.type] : null].filter(Boolean).join(' · ')}</span>
+                    <span className="ch-num">{[r.date, r.holes == null ? null : plural(r.holes, 'hole'), r.type ? ROUND_TYPE[r.type] : null].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="r">
                     <span className={'ch-shs-tp' + (under ? ' is-under' : '')}>{formatToPar(r.toPar)}</span>
@@ -1242,7 +1396,7 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
                       href={href}
                       className="ch-shs-rrow"
                       data-ch="stats-round-row"
-                      aria-label={`${r.course}, ${r.date}: ${[r.score, r.toPar != null ? `${formatToPar(r.toPar)} to par` : null, r.sg != null ? `${formatSigned(r.sg)} strokes gained` : null].filter((v) => v != null).join(', ')}. Open the round`}
+                      aria-label={`${r.course}, ${r.date}, ${r.holes} holes${r.type ? `, ${ROUND_TYPE[r.type]}` : ''}: ${[r.score, r.toPar != null ? `${formatToPar(r.toPar)} to par` : null, r.sg != null ? `${formatSigned(r.sg)} strokes gained` : null].filter((v) => v != null).join(', ')}. Open the round`}
                     >
                       {row}
                     </Link>
@@ -1255,6 +1409,23 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
           </ul>
         )}
       </ShsCard>
+      <ShsCard title="Round by round" meta="Oldest first">
+        {new Set(data.rounds.map((r) => r.holes)).size === 1 && data.rounds.length <= 30 && <RoundTicker rounds={tickerRounds(data)} />}
+        <ChartValues title="Round scores · values" headings={['Round', 'Holes', 'Strokes']} rows={[...data.rounds].reverse().map((r) => [`${r.date} · ${r.course}`, String(r.holes), String(r.score)])} />
+        <ChartValues title="Round statistics" headings={['Round', 'On the course']} rows={[...data.rounds].reverse().map((r) => [
+          `${r.date} · ${r.course} · ${r.holes} holes`,
+          [
+            `GIR ${r.girPct == null ? '—' : r.gir ?? formatFixed(r.girPct) + '%'}`,
+            `Fairways ${r.fairwaysPct == null ? '—' : formatFixed(r.fairwaysPct) + '%'}`,
+            `Scrambling ${r.scramblePct == null ? '—' : formatFixed(r.scramblePct) + '%'}`,
+            `Putts ${r.putts ?? '—'}`,
+          ].join(' · '),
+        ])} />
+        <p className="ch-shs-mini-cap">A dash means unavailable. {n > 1 ? 'Gross scores in strokes. For scores per 18, open Scoring.' : 'Score by round is on the Scoring page.'}</p>
+      </ShsCard>
+      {data.rounds.length > 0 && <RoundsExtra noCompare x={data.extra} filter={data.filter} phone share={{ viewer: data.viewer, name: data.name, coach: data.attestingCoach }} />}
+      {data.rounds.length > 0 && <AgainstBefore compare={data.extra.compare} rows={COMPARE_ROWS.all} previous={hasPrevious(data)} how={SHS_HOW.scoring} />}
+
     </>
   );
 }
@@ -1266,7 +1437,7 @@ function GoalsDetail({ data, coach, onAddFocus, onRetry }: { data: ChPlayerProfi
   return (
     <>
       {data.devError && <InlineNotice code="CH-5203" title="Some development items didn’t load." body="Try again." onRetry={onRetry} />}
-      {data.goals[0] && (() => {
+      {data.goals.length > 1 && data.goals[0] && (() => {
         const lead = data.goals[0]!;
         return <DetailHero figure={devValue(lead.current, devMetric(lead.title, lead.metric))} caption={[devTitle(lead.title), goalLine(lead)].filter(Boolean).join(' · ')} chips={<GoalStatus id={lead.id} title={devTitle(lead.title)} state={lead.state} coach={coach} />} />;
       })()}

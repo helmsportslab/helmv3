@@ -6,7 +6,7 @@ import { PUTT_MAKE_BANDS, PUTT_REPORT_BAND_OF, puttMakeBandFor, type PuttMakeBan
 import { puttBandTourRate } from '@/lib/golf/benchmarks/putting';
 import { fetchAllRowsTogether } from './paging';
 import { chLogServer } from '../lib/track-server';
-import { lastTenFloor, loadSeasonRounds, seasonStartDate, type ChRound } from './season';
+import { countsForScoring, lastTenFloor, loadSeasonRounds, seasonStartDate, type ChRound } from './season';
 import { hasScore } from './stats-weight';
 import { courseDisplayName, courseFilterKey } from './course-key';
 import { holeRounds } from './round-scope';
@@ -53,6 +53,12 @@ export function roundsInFilter(rounds: ChRound[], f: ChFilter, start: string = s
 export function practiceCut(f: ChFilter): boolean {
   // All time is Fairway's basis (span.ts): every round type counts, practice too.
   return f.types.length === 0 && f.pick?.mode !== 'only' && f.span !== 'all';
+}
+
+/** Eligibility before applying the player's period and newest-N cut. */
+export function playerScoringRounds(rounds: ChRound[], f: ChFilter): ChRound[] {
+  if (practiceCut(f)) return rounds.filter(countsForScoring);
+  return f.span === 'all' ? holeRounds(rounds) : rounds;
 }
 
 /** The matching rounds before the newest ten, for "vs previous 10", across seasons like the ten; null when the filter has no previous window or there are fewer than three. */
@@ -275,7 +281,7 @@ export async function readTourBenchmarks(supabase: Supabase, tour: ChTour, surfa
 }
 
 /** A golf_pga_standards row as a grade reads it; `source_url` exists once migration 20261115223000 is applied. */
-type TourStandardRow = { metric_id: string; pga_tour_value: number | string | null; source_url?: string | null };
+type TourStandardRow = { metric_id: string; pga_tour_value: number | string | null; source_url?: string | null; season?: string; display_label?: string };
 
 /**
  * Whether a standards row may grade a figure (SC-08): only one that names the page its value comes from. A null `source_url` is
@@ -287,12 +293,31 @@ export function gradesAgainstTour(row: { source_url?: string | null }): boolean 
   return typeof row.source_url === 'string' && row.source_url.startsWith('https://');
 }
 
+export interface PlayerStandardSource {
+  label: string;
+  season: string;
+  url: string;
+}
+
+export function playerStandardSource(row: TourStandardRow, tour: ChTour): PlayerStandardSource | null {
+  const season = row.season?.trim();
+  if (!row.source_url || !season || !/\d{4}/.test(season)) return null;
+  try {
+    const url = new URL(row.source_url);
+    const domain = tour === 'lpga' ? 'lpga.com' : 'pgatour.com';
+    if (url.protocol !== 'https:' || url.username || url.password || !(url.hostname === domain || url.hostname.endsWith('.' + domain))) return null;
+    return { label: row.display_label || row.metric_id, season, url: url.href };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The Tour's value for each metric that may grade a figure, for one tour: the one read behind every Tour grade in Clubhouse
  * (Stats, Home, CoachHelm). `select('*')` so it never names a column that may not be there yet (recruiting.ts does the same).
  * `error` when the read failed (logged under `surface`).
  */
-export async function readTourStandards(supabase: Supabase, tour: ChTour, surface: string): Promise<{ values: Map<string, number>; error: boolean }> {
+export async function readTourStandards(supabase: Supabase, tour: ChTour, surface: string, playerSources?: Map<string, PlayerStandardSource>): Promise<{ values: Map<string, number>; error: boolean }> {
   const values = new Map<string, number>();
   const { data, error } = await supabase.from('golf_pga_standards').select('*').eq('tour', tour);
   if (error) {
@@ -302,7 +327,14 @@ export async function readTourStandards(supabase: Supabase, tour: ChTour, surfac
   for (const r of (data ?? []) as TourStandardRow[]) {
     if (!gradesAgainstTour(r)) continue;
     const v = r.pga_tour_value == null ? null : Number(r.pga_tour_value);
-    if (v != null && Number.isFinite(v)) values.set(r.metric_id, v);
+    if (v == null || !Number.isFinite(v)) continue;
+    // Only the individual profile needs a season and a link to the named tour.
+    if (playerSources) {
+      const source = playerStandardSource(r, tour);
+      if (!source) continue;
+      playerSources.set(r.metric_id, source);
+    }
+    values.set(r.metric_id, v);
   }
   return { values, error: false };
 }

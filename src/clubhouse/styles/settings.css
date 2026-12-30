@@ -1027,12 +1027,12 @@
   .ch-setm-row__v {
     min-width: 0;
     max-width: 55%;
-    overflow: hidden;
+    padding-block: var(--ch-space-2);
+    overflow-wrap: anywhere;
+    text-align: end;
     font: var(--ch-type-14);
     font-variant-numeric: tabular-nums;
-    color: var(--ch-text-tertiary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--ch-text-secondary);
   }
   .ch-setm-row__v.is-link {
     font-weight: 500;

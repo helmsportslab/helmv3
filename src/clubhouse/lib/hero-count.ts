@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CH_EASE_IOS, CH_HERO_COUNT, chBezier } from './motion';
 import { formatFixed, formatWhole } from './format';
 import { firstView } from './motion-glide';
@@ -67,6 +67,8 @@ const noSubscribe = () => () => {};
  * The text a hero figure shows this frame while its first view counts, or null when it shows its own text (no count, or
  * the count has ended). `screen` names the screen ("home", "stats-team"); undefined never counts.
  */
+export const FinalFigures = createContext(false);
+
 export function useHeroCount(text: string, screen: string | undefined): string | null {
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
   const atMount = useRef(hydrating);
@@ -75,8 +77,9 @@ export function useHeroCount(text: string, screen: string | undefined): string |
   latest.current = text;
   /** The text the count is heading to; a new value ends it. */
   const counting = useRef<string | null>(null);
+  const finalOnly = useContext(FinalFigures);
   useLayoutEffect(() => {
-    if (!screen) return;
+    if (finalOnly || !screen) return;
     // Spent first, so a server-drawn or motionless first view still uses up the session's one count.
     const counts = firstView(`count:${screen}`, performance.now());
     if (!counts || atMount.current || chMotionModeNow() !== 'full') return;
@@ -123,8 +126,9 @@ export function useAskCount(value: number | null, screen: string): number | null
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
   const atMount = useRef(hydrating);
   const [frame, setFrame] = useState<number | null>(null);
+  const finalOnly = useContext(FinalFigures);
   useLayoutEffect(() => {
-    if (value === null) return;
+    if (finalOnly || value === null) return;
     const counts = firstView(`count:${screen}`, performance.now());
     if (!counts || atMount.current || chMotionModeNow() !== 'full' || value <= 1) return;
     let raf = 0;

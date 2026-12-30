@@ -143,6 +143,8 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
 
 /* This week. */
 .ch-prc-week {
+  /* Keep absolutely positioned screen-reader labels inside the scrolling week. */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
@@ -1050,7 +1052,7 @@ html[data-fw-theme='dark'] .ch-prc-ribbon__mix [data-tone='pressure']::before { 
 /* Time, title and length on the first line; everything under the title runs the card's full width. */
 .ch-prc-block__main {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: clamp(56px, 10vw, 68px) minmax(0, 1fr) auto;
   gap: 4px 8px;
   align-items: first baseline;
   width: 100%;
@@ -2086,6 +2088,17 @@ main.ch-prc-planpage > .ch-backlink {
     margin-block: calc(var(--ch-page-back-top) - var(--ch-page-top-no-eyebrow)) calc(var(--ch-back-to-title) - var(--ch-back-link-h) - 12px - 16px);
   }
 }
+.ch-prc-home .ch-es--page.ch-es--line > .ch-es__copy {
+  padding: var(--ch-space-4);
+}
+@media screen {
+  .ch-prc-planpage .ch-cp-sheet .drow {
+    grid-template-columns: clamp(56px, 10vw, 72px) minmax(0, 1fr);
+    padding-block: var(--ch-space-3);
+  }
+  .ch-prc-planpage .ch-cp-sheet .pn { font: var(--ch-type-16-strong); }
+  .ch-prc-planpage .ch-cp-sheet .pt { font-variant-numeric: tabular-nums; }
+}
 .ch-prc-planhead {
   flex-wrap: nowrap;
 }
@@ -2101,6 +2114,8 @@ main.ch-prc-planpage > .ch-backlink {
 }
 /* The coach's status, one line under the title: what state the plan is in, in words, with its keys at the line's end. */
 .ch-prc-planbar {
+  padding-block: var(--ch-space-3);
+  border-block: var(--ch-hairline-w) solid var(--ch-card-ring);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3256,7 +3271,8 @@ button.ch-prc-row {
     padding: var(--ch-space-3) var(--ch-space-4);
   }
   .ch-prc-drills .ch-prc-row.is-sel {
-    background: var(--ch-selected-bg);
+    background: var(--ch-bg-selected);
+    box-shadow: var(--ch-selection-edge);
   }
   .ch-prc-dpane {
     position: sticky;
@@ -3371,7 +3387,8 @@ button.ch-prc-row {
   .ch-prc:has(> .ch-prc-tabs) :is(.ch-prc-card, .ch-prc-sec, .ch-prc-rows, .ch-prc-list, .ch-prc-gcard, .ch-prc-tile, .ch-prc-open) {
     --ch-separator: var(--ch-separator-strong);
   }
-  .ch-prc:has(> .ch-prc-tabs) > .ch-prc-h {
+  /* Match the shared header card scope in ui.css so its paper background cannot win over the green. */
+  :is([data-ui='clubhouse'], #ch-look) main.ch-prc:has(> .ch-prc-tabs) > header.ch-prc-h {
     --ch-skel-base: var(--ch-on-green-rule);
     margin: calc(-1 * var(--ch-space-2)) calc(-1 * var(--ch-page-x-phone)) 0;
     padding: var(--ch-space-2) var(--ch-page-x-phone) 0;
@@ -3399,5 +3416,98 @@ button.ch-prc-row {
   }
   .ch-prc:has(> .ch-prc-tabs) > .ch-prc-h .ch-prc-h__line {
     color: var(--ch-on-green-2);
+  }
+}
+
+/* Keep the current plan and its timeline together. The week and archive
+   provide orientation without repeating the working sheet's elevation. */
+.ch-prc-home > .ch-prc-next {
+  background: var(--ch-bg-elevated);
+  box-shadow: var(--ch-home-paper);
+  padding: clamp(16px, 2cqi, 28px);
+}
+.ch-prc .ch-prc-home .ch-prc-next h2 {
+  font: var(--ch-type-22-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prc-next .ch-prc-next__k,
+.ch-prc-next .ch-prc-next__rows li > :first-child {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-accent-ink);
+}
+.ch-prc-next .ch-prc-next__rows b,
+.ch-prc-home__plans .ch-prc-sec > h2,
+.ch-prc :is(.ch-prc-gcard, .ch-prc-tmpl__go, .ch-prc-row__top) > b {
+  font: var(--ch-type-17-strong);
+}
+.ch-prc-next .ch-prc-next__rows li > :nth-child(3),
+.ch-prc .ch-prc-row__w,
+.ch-prc .ch-prc-tmpl__go > span {
+  font: var(--ch-type-15);
+  color: var(--ch-text-secondary);
+}
+.ch-prc-week .ch-prc-tile.is-off {
+  background: transparent;
+}
+.ch-prc-week .ch-prc-tile.is-today {
+  box-shadow: inset 0 3px var(--ch-accent-ink);
+}
+.ch-prc .ch-prc-row.is-sel {
+  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+}
+.ch-prc :is(.ch-prc-gcard, .ch-prc-tmpl__go, .ch-prc-row, .ch-prc-tile__it):focus-visible,
+.ch-prc-new button:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -3px;
+}
+@container (min-width: 640px) {
+  .ch-prc-home .ch-prc-next__rows {
+    padding-inline-start: var(--ch-space-4);
+    border-inline-start: 1px solid var(--ch-card-ring);
+  }
+}
+
+/* A start source and a duration decision are separate radio groups. */
+.ch-prc-new .ch-prc-opt.is-on {
+  background: var(--ch-bg-selected);
+  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+}
+.ch-prc-new .ch-prc-opt__t b,
+.ch-prc-new .ch-prc-new__sec > h3 {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prc-new .ch-prc-opt__t span,
+.ch-prc-new .ch-prc-opt__note {
+  font: var(--ch-type-15);
+  color: var(--ch-text-secondary);
+}
+.ch-prc-new .ch-prc-gap.is-over > p {
+  font: var(--ch-type-15-medium);
+  border-inline-start: var(--ch-space-1) solid currentColor;
+}
+.ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--ch-space-2);
+  padding-block: var(--ch-space-1);
+}
+.ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar__b.is-action {
+  background: var(--ch-accent);
+  color: var(--ch-text-on-accent);
+  padding-inline: var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  min-height: 44px;
+  height: auto;
+}
+.ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar__b.is-action:disabled {
+  background: var(--ch-bg-subtle);
+  color: var(--ch-text-secondary);
+}
+@media (max-width: 359px) {
+  .ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar {
+    grid-template-columns: 1fr auto;
+  }
+  .ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar__t {
+    grid-area: 1 / 1 / auto / -1;
   }
 }

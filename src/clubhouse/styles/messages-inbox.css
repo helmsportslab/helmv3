@@ -412,7 +412,7 @@
 /* The open conversation: the selected fill plus the control edge, not a grey wash (audit S1.8b, MSG-D-07). */
 [data-ch-ms-v2] .ch-inb .ch-ms-row:not(.is-ann).is-sel {
   background: var(--ch-bg-selected);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
+  box-shadow: var(--ch-selection-edge, inset 0 0 0 1px var(--ch-border-control));
 }
 [data-ch-ms-v2] .ch-inb .ch-ms-row:not(.is-ann, .is-sel)[data-ch-pressed] {
   background: var(--ch-sel);
@@ -930,4 +930,45 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+@container phone-page (max-width: 265px) {
+  .ch-root .ch-msp :is(.ch-ms-row, .ch-ms-fold) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    gap: var(--ch-space-2);
+    padding-inline: var(--ch-space-2);
+  }
+  .ch-root .ch-msp .ch-inb--phone .ch-msv-srow { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ch-root .ch-msp .ch-inb--phone .ch-msv-srow .ch-msv-search { width: 100%; }
+  .ch-root .ch-msp .ch-inb .ch-ms-swipe .ch-ms-row:not(.is-ann) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    padding-inline: var(--ch-space-2);
+  }
+  .ch-root .ch-msp .ch-inb .ch-ms-row__top b { overflow: visible; white-space: normal; text-overflow: clip; }
+  .ch-root .ch-msp .ch-es .ch-es__copy { padding-inline: var(--ch-space-1); }
+  .ch-root .ch-msp .ch-es__a .ch-btn { white-space: normal; height: auto; }
+  .ch-root main :is(.ch-msv-srow, .ch-ms-row__top, .ch-ms-row__bot) {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .ch-root main .ch-msv-top .ch-seg {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+  .ch-root main .ch-msv-top .ch-seg__b { min-height: 44px; width: 100%; }
+  .ch-root main :is(.ch-ms-row__top b, .ch-ms-fold__b > *) {
+    white-space: normal;
+    min-width: 0;
+  }
+  .ch-root main :is(.ch-ms-row__main, .ch-ms-fold__b) { width: 100%; min-width: 0; flex: auto; }
+  .ch-root main .ch-msv-top .ch-seg { border-radius: var(--ch-radius-md); }
+  .ch-root main .ch-msv-top { position: relative; top: auto; }
 }

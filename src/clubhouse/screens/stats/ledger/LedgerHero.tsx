@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { ChartValues } from '../../../ui/charts/ChartValues';
+import { FinalFigures } from '../../../lib/hero-count';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { CH_EASE_IOS, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
 import { useLedgerPlaying } from './ledger-motion';
@@ -72,6 +74,13 @@ export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?:
       ) : (
         value != null && <p className="ch-stl-sub">The trend draws once the team has strokes gained in a second week.</p>
       )}
+      {known.length >= 2 && (
+        <ChartValues
+          title="Strokes gained by week"
+          headings={['Week', tourChip(data.tour)]}
+          rows={data.team.sg.map((v, i) => [data.weekStarts?.[i] || data.weeks[i] || `Week ${i + 1}`, v == null ? null : formatSigned(v) + (thin?.[i] ? ' · few rounds' : '')])}
+        />
+      )}
       {known.length >= 2 && key && <p className="ch-stl-sub">{key}</p>}
     </section>
   );
@@ -117,7 +126,9 @@ export function useLedgerCountUp(value: number, playing: boolean): number | null
 const countEase = chBezier(CH_EASE_IOS);
 
 export function LedgerFigure({ value, format }: { value: number; format: (v: number) => string; /** Its card's place in the cascade. */ order?: number }) {
-  const shown = useLedgerCountUp(value, useLedgerPlaying());
+  const playing = useLedgerPlaying();
+  const finalOnly = useContext(FinalFigures);
+  const shown = useLedgerCountUp(value, playing && !finalOnly);
   const final = format(value);
   if (shown == null) return <span className="ch-num">{final}</span>;
   return (

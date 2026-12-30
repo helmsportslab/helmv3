@@ -4,6 +4,7 @@ import { FAILURE_COPY } from '../../../ui/Notices';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardRoundsWords, courseReads, stationOrder, readsDrawn, STATIONS, type ChReadWorth, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { haptic } from '../../../lib/haptics';
+import { STATION_NAME } from './hole-geometry';
 import { formatSigned } from '../../../lib/format';
 import { useChangedValue } from '../../../lib/changed-value';
 import { useChPhone } from '../../../lib/use-phone';
@@ -96,6 +97,11 @@ function Hero({
   // The hole's figures are Team stats' own team figure (`teamStrokesGained`) over each player's last ten counted rounds (`lastTenRounds`:
   // the window Home, the roster and Stats' default read), so the hero is Team stats' "Team SG per round" on Last 10, to the decimal. The
   // line under the figure says that window; it is not "this season", and the head's round count is not the rounds behind the figure.
+  const lowest = stationOrder(data.stations)[0];
+  const gap = lowest && data.stations[lowest];
+  const takeaway = lowest && gap && gap.team != null && gap.team < 0 && gap.n > 0
+    ? `${STATION_NAME[lowest]} costs the most · ${formatSigned(gap.team)} a round across ${plural(gap.n, 'player')}`
+    : null;
   const windowLine = 'Each player’s last 10';
   // Where those rounds' strokes gained came from (stats-sg-mix.ts): all estimate, the figure is marked; mixed, a third line says how
   // many were shot-tracked. Nothing is added when every round was.
@@ -151,6 +157,7 @@ function Hero({
         </>
       )}
       {!phone && roundNote}
+      {takeaway && <p className="hn-note">{takeaway}</p>}
       <div className={'hole' + (station === 'course' ? ' offh' : '')}>
         <TeamHole stations={data.stations} players={list} station={station} onStation={pick} orientation={phone ? 'v' : 'h'} event={holeEvent} picks={picks} />
       </div>
@@ -186,7 +193,7 @@ function EmptySteps() {
   return (
     <section className="card">
       <div className="ch">
-        <h4>What fills in, and when</h4>
+        <h2>What fills in, and when</h2>
       </div>
       <div className="steps">
         <div>
@@ -377,7 +384,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     body = (
       <section className="card ch-htb-noplayers" data-ch-team-card="noplayers">
         <div className="ch">
-          <h4>Add your players to see the team</h4>
+          <h2>Add your players to see the team</h2>
         </div>
         <div className="cb">
           <Button data-ctl="CTL-P013-261" variant="secondary" href={rebuiltHref('/golf/dashboard/roster', 'coach') ?? undefined}>

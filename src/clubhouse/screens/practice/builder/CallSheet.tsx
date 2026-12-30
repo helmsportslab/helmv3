@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, GripVertical, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, GripVertical, Sparkles } from 'lucide-react';
 import {
   Fragment,
   useCallback,
@@ -431,7 +431,7 @@ export function CallRow({
           aria-disabled={index === 0 || undefined}
           onClick={() => onMoveBy(block.id, -1)}
         >
-          Up
+          <Icon icon={ArrowUp} size={18} />
         </button>
         <button data-ctl="CTL-P017-198"
           type="button"
@@ -441,7 +441,7 @@ export function CallRow({
           aria-disabled={index === count - 1 || undefined}
           onClick={() => onMoveBy(block.id, 1)}
         >
-          Down
+          <Icon icon={ArrowDown} size={18} />
         </button>
       </span>
     </PresenceRow>
@@ -807,6 +807,7 @@ function EmptyCard({
     <div className="ch-prb-card-empty" data-ch="builder-empty">
       <h2 className="ch-prb-card-empty__t">Nothing planned yet</h2>
       <p className="ch-prb-card-empty__p">Start with a warm-up. Times fill in as you add blocks, and the bar shows what’s left.</p>
+      <p className="ch-prb-card-empty__hint">Add at least one block before publishing. You can preview the plan first.</p>
       <Button data-ctl="CTL-P017-205" variant="primary" size={desktop ? 'md' : 'lg'} feel="press" className="ch-prb-card-empty__btn" onClick={onAddWarmup}>
         Add a warm-up
       </Button>

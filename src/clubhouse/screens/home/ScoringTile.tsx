@@ -58,7 +58,7 @@ export function TeamScoringTile({ form, win, ...c }: Common & { form: ChTeamForm
     return <HomeTile {...base} mode="empty" visual={<OutlineLine />} line="No scoring line yet" sentence="The team line starts once players post 18-hole rounds. Each dot is a day your team played." action={c.action} />;
   const thin = win === 'last10' && form.basis.rounds < 10;
   const days = form.lineDays?.length === form.line.length ? form.lineDays : null;
-  const points = form.line.map((v, i) => ({ value: v, label: days ? shortDay(days[i]!) : '' }));
+  const points = form.line.map((v, i) => ({ value: v, date: days?.[i], label: days ? shortDay(days[i]!) : '' }));
   const label =
     points.length === 1
       ? `Team scoring, the team’s average on its one round day, ${formatFixed(points[0]!.value)}.`
@@ -66,7 +66,7 @@ export function TeamScoringTile({ form, win, ...c }: Common & { form: ChTeamForm
   return (
     <HomeTile data-ctl="CTL-P002-100" {...base} meta={c.phone ? undefined : <HomeSpanSwitch value={win} />} href={statsFor(win)} linkLabel="Open team stats" ctl="CTL-P002-071">
       {c.phone && <HomeSpanSwitch value={win} />}
-      <Average value={form.avg} verdict={points.length === 1 ? soFar(form.basis.rounds) : coachVerdict(form, win, thin)} />
+      <Average unit="strokes per round" value={form.avg} verdict={points.length === 1 ? soFar(form.basis.rounds) : coachVerdict(form, win, thin)} />
       <ScoreLine points={points} format={(v) => formatFixed(v)} label={label} />
     </HomeTile>
   );
@@ -89,12 +89,12 @@ export function PlayerScoringTile({ data, ...c }: Common & { data: Pick<ChPlayer
   );
 }
 
-function Average({ value, verdict }: { value: number | null; verdict: string }) {
+function Average({ value, verdict, unit = 'average' }: { value: number | null; verdict: string; unit?: string }) {
   return (
     <>
       <p className="ch-h-avg">
         <b className="ch-num">{value == null ? '—' : <DigitRoll value={formatFixed(value)} countIn="home" />}</b>
-        <span>average</span>
+        <span>{unit}</span>
       </p>
       <p className="ch-h-verdict">{verdict}</p>
     </>

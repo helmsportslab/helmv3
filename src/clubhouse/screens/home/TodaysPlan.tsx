@@ -87,8 +87,8 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
           {ends.to && <span>{ends.to}</span>}
         </div>
       )}
-      {!outline && blocks.some((b) => !b.fits) && (
-        <p className="ch-h-plan__names" aria-hidden="true">
+      {!outline && blocks.length > 0 && (
+        <p className={blocks.every((b) => b.fits) ? 'ch-h-plan__names is-repeated' : 'ch-h-plan__names'} aria-hidden="true">
           {blocks.map((b) => b.name).join(', ')}
         </p>
       )}

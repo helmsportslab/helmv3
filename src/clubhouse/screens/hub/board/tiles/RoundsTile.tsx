@@ -120,6 +120,28 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
     );
   }
   const peek = rest.slice(0, 2);
+  if (coach) {
+    return (
+      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
+        <div className="ch-sl-scorecard">
+          <Slip r={first} coach tile={0} />
+          {peek.map((r) => {
+            const v = slipView(r, true);
+            return (
+              <details key={r.id} className="ch-sl-peek ch-sl-previous">
+                <summary data-ctl="CTL-P010-130">
+                  <b>{v.title}</b>
+                  <span>{v.date}</span>
+                  <span className="ch-num">{v.toPar}</span>
+                </summary>
+                <Slip r={r} coach tile={0} />
+              </details>
+            );
+          })}
+        </div>
+      </Tile>
+    );
+  }
   return (
     <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
       <div className={'ch-sl-tray' + (peek.length ? ` has-peek-${peek.length}` : '')}>

@@ -106,18 +106,27 @@ export interface ShsGlance {
   meta: string;
 }
 
+export function roundScope(data: ChPlayerProfile): string {
+  const { filter, rounds } = data;
+  const length = filter.holes === 'all' ? '9 & 18 holes' : `${filter.holes} holes`;
+  const practice = rounds.filter((r) => r.type === 'practice').length;
+  const type = data.practiceExcluded ? 'Practice rounds excluded'
+    : practice ? `${practice} practice ${pluralWord(practice, 'round')} included` : 'No practice rounds in this selection';
+  return [length, type, filter.span === 'all' ? 'Totals-only rounds excluded' : null].filter(Boolean).join(' · ');
+}
+
 /** The six tiles, in the page's order, and what each opens (criterion 69). */
 export function glanceTiles(data: ChPlayerProfile): ShsGlance[] {
   const s = data.stats;
   const gir = keyFigure(data, 'approach');
   const short = keyFigure(data, 'short');
   return [
-    { label: 'Greens', go: 'approach', value: gir.value, unit: '%', meta: gir.tour ?? 'Greens hit' },
-    { label: 'Fairways', go: 'tee', value: pct(s?.fairwayPercentage), unit: '%', meta: 'Par 4s and 5s' },
-    { label: 'Scrambling', go: 'short', value: short.value, unit: '%', meta: short.needs ?? 'Up and down' },
-    { label: 'Putts', go: 'putting', value: s?.puttsPerRound == null ? null : formatFixed(s.puttsPerRound), unit: '', meta: 'a round' },
-    { label: 'Birdies', go: 'scoring', value: s?.birdiesPerRound == null ? null : formatFixed(s.birdiesPerRound), unit: '', meta: 'a round' },
-    { label: 'Bogeys', go: 'scoring', value: s?.bogeysPerRound == null ? null : formatFixed(s.bogeysPerRound), unit: '', meta: 'a round' },
+    { label: 'Fairways', go: 'tee', value: pct(s?.fairwayPercentage), unit: '%', meta: s?.fairwayOpportunities ? `${s.fairwaysHit} of ${s.fairwayOpportunities} eligible` : 'Eligible tee shots' },
+    { label: 'Greens', go: 'approach', value: gir.value, unit: '%', meta: s?.girOpportunities ? `${s.girTotal} of ${s.girOpportunities} in regulation` : 'In regulation' },
+    { label: 'Scrambling', go: 'short', value: short.value, unit: '%', meta: short.needs ?? (s?.scrambleAttempts ? `${s.scramblesMade} of ${s.scrambleAttempts} missed greens saved` : 'Par or better after missed GIR') },
+    { label: 'Putts', go: 'putting', value: s?.puttsPerRound == null ? null : formatFixed(s.puttsPerRound), unit: '', meta: data.puttRoundEquivalents ? `Per 18 · ${data.puttRoundEquivalents * 18} holes` : 'Per 18 holes' },
+    { label: 'Birdies', go: 'scoring', value: s?.birdiesPerRound == null ? null : formatFixed(s.birdiesPerRound), unit: '', meta: 'Per 18 holes' },
+    { label: 'Bogeys', go: 'scoring', value: s?.bogeysPerRound == null ? null : formatFixed(s.bogeysPerRound), unit: '', meta: 'Per 18 holes' },
   ];
 }
 
@@ -173,6 +182,8 @@ export function scoringChange(data: ChPlayerProfile): ShsChange {
 }
 
 export interface ShsCompareBar {
+  /** Numeric endpoints in screen order. Dot values improve to the right. */
+  domain?: readonly [number, number];
   /** The one measure both bars show ("Putts per round"), named above them. */
   measure: string;
   label: string;
@@ -212,10 +223,12 @@ export function changeBars(data: ChPlayerProfile, subject?: string): ShsCompareB
     }
     const span = Math.max(COMPARE_SPAN[measure] ?? 0, Math.abs(now - was) * 1.25) || 1;
     const mid = (now + was) / 2;
+    const step = (lowerIsBetter ? 1 : -1) * span / 2;
+    const domain = [mid + step, mid - step] as const;
     const at = (v: number) => round1(50 + (((lowerIsBetter ? mid - v : v - mid) / span) * 100));
     return [
-      { measure, label: nowLabel, value: now, width: null, at: at(now), tone, unit },
-      { measure, label: wasLabel, value: was, width: null, at: at(was), tone: 'was', unit },
+      { measure, label: nowLabel, value: now, width: null, domain, at: at(now), tone, unit },
+      { measure, label: wasLabel, value: was, width: null, domain, at: at(was), tone: 'was', unit },
     ];
   };
   if (hasPrevious(data)) {

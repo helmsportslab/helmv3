@@ -729,7 +729,7 @@ export default async function ClubhousePreview({
     },
     'coachhelm-practice-run': {
       path: '/golf/dashboard/practice/plan/preview',
-      node: <PreviewPracticeRun state={state} />,
+      node: <PreviewPracticeRun state={state} serverNow={Date.now()} />,
     },
     'coachhelm-practice-followup': {
       path: state === 'home' || state === 'home-done' ? '/golf/dashboard/practice' : '/golf/dashboard/practice/plan/preview',

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRef } from 'react';
-import { ChevronRight, Settings } from 'lucide-react';
+import { ChevronRight, House, Settings } from 'lucide-react';
 import { Icon } from '../ui/Icon';
 import { crumbHref, phoneRootName, routeLabel, type ChNavItem, type ChPhonePushedTop } from './nav';
 import { Bell } from './Bell';
@@ -86,6 +86,7 @@ export function TopBar({
     <header
       ref={bar}
       className="ch-topbar"
+      data-home-tools={role === 'coach' && item?.id === 'home' ? '' : undefined}
       // The team the bar stands for, read by a printed page's head (qualifiers/PrintHead.tsx): the bar no longer draws it.
       data-team={teamName ?? undefined}
       data-phone={rootTitle ? 'start' : pageTop || standIn ? 'page' : 'root'}
@@ -111,7 +112,10 @@ export function TopBar({
             <span key={c} className={'ch-topbar__crumb' + (namesTeam ? ' is-team' : '')}>
               {i > 0 && <Icon icon={ChevronRight} size={13} />}
               {i === crumbs.length - 1 ? (
-                <b aria-current="page">{shown}</b>
+                <b aria-current="page">
+                  {role === 'coach' && item?.id === 'home' && <Icon icon={House} size={17} />}
+                  {shown}
+                </b>
               ) : href ? (
                 <Link data-ctl="CTL-P001-040" href={href} className="ch-topbar__crumblink">
                   {shown}

@@ -15,6 +15,7 @@ const flat = (v: string) => v.replace(/\s+/g, ' ').trim();
 const decls = (name: string): string[] => {
   const out: string[] = [];
   postcss.parse(tokens).walkDecls(name, (d) => {
+    if ((d.parent as postcss.Rule).selector?.includes("data-ch-role='coach'")) return;
     out.push(flat(d.value));
   });
   return out;
@@ -31,6 +32,18 @@ const drops = (shadow: string) =>
     });
 
 describe('the one card', () => {
+  it('gives coach cards one fine edge and one soft shadow in each theme, with no hard lower lip', () => {
+    const variants: string[] = [];
+    postcss.parse(tokens).walkDecls('--ch-elevation-card', (d) => {
+      if ((d.parent as postcss.Rule).selector.includes("data-ch-role='coach'")) {
+        expect(d.value).toContain('0 0 0 1px var(--ch-card-ring)');
+        expect(postcss.list.comma(d.value)).toHaveLength(2);
+        variants.push(...drops(d.value));
+      }
+    });
+    expect(variants).toEqual(['3px 8px -3px 0.15', '2px 5px -2px 0.2']);
+  });
+
   it('is defined once by day and once at night, and every card name reads it', () => {
     expect(decls('--ch-elevation-card')).toHaveLength(2);
     for (const alias of ['--ch-card-shadow', '--ch-card-shadow-flat', '--ch-crh-card-shadow', '--ch-elevation-reading', '--ch-elevation-lifted']) {

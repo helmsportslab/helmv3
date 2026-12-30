@@ -17,9 +17,8 @@
 /* Masthead */
 .ch-cal-mast {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
+  align-items: center;
+  gap: var(--ch-space-4);
   flex-wrap: wrap;
 }
 .ch-cal-mast__l {
@@ -72,7 +71,13 @@
   font: var(--ch-type-callout);
   color: var(--ch-text-tertiary);
 }
+.ch-cal-date-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
 .ch-cal-tools {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -157,6 +162,8 @@
 
 /* Toolbar */
 .ch-cal-bar {
+  padding-block: var(--ch-space-2);
+  border-block-end: var(--ch-hairline-w) solid var(--ch-card-ring);
   display: flex;
   align-items: center;
   gap: 12px 16px;
@@ -3323,15 +3330,24 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     gap: 4px;
     margin-right: 8px;
   }
-  /* B10.4: Today, when the page is away from it, at the right of the year's line; out of flow, so nothing moves. */
+  /* Reserve space for Today beside the timezone, even when the offset wraps. */
   /* The head opens the sheet with no rule above it, 8px in: the kit's intro does that itself now (ui.css .ch-intro). */
   .ch-calm-head {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ch-space-2);
+  }
+  .ch-calm-head .ch-intro__row {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  .ch-calm-head .ch-intro__eyebrow {
+    color: var(--ch-text-secondary);
+    overflow-wrap: anywhere;
   }
   .ch-calm-today {
-    position: absolute;
-    top: 0;
-    right: 0;
+    justify-self: end;
   }
   /* Row 81: the coach's More sits after the view switch, on its line. */
   /* L-069: the chosen day's pill fits its weekday, date and dot, not the strip's 64px floor. */
@@ -5415,4 +5431,36 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+@container phone-page (max-width: 265px) {
+  .ch-root main .ch-calm-title {
+    font: var(--ch-type-20-strong);
+    letter-spacing: var(--ch-track-20);
+    max-height: none;
+    overflow: visible;
+    display: block;
+  }
+  .ch-root .ch-calm .ch-wks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 44px), 1fr)); }
+  /* The sliding plate assumes one row of seven days. Anchor the fill to the selected button instead. */
+  .ch-root .ch-calm .ch-wks[data-chosen]::before { content: none; }
+  .ch-root .ch-calm .ch-wks__d.is-on { background: var(--ch-green-fill-600); }
+  .ch-root .ch-calm .ch-calm-ev { grid-template-columns: 12px minmax(0, 1fr); }
+  .ch-root .ch-calm .ch-calm-ev__t { grid-column: 1 / -1; }
+  .ch-root .ch-calm .ch-calm-ev__rail { grid-column: 1; }
+  .ch-root .ch-calm .ch-calm-weekstep { width: 100%; justify-content: space-between; }
+  .ch-root .ch-calm .ch-calm-dayk { display: flex; }
+  .ch-root .ch-calm .ch-calm-weekstep .ch-btn { width: 44px; height: 44px; }
+  .ch-root main :is(.ch-calm-head .ch-intro__action, .ch-calm-dayk) {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .ch-root main .ch-calm-head .ch-seg {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+  .ch-root main .ch-calm-head .ch-seg__b { min-height: 44px; width: 100%; }
+  .ch-root main .ch-calm-head .ch-seg { border-radius: var(--ch-radius-md); }
 }

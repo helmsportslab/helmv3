@@ -85,7 +85,16 @@ export function QueueTile({
       <HomeTile {...base} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`} ctl={who === 'coach' ? 'CTL-P002-008' : 'CTL-P002-002'}>
         <p className="ch-h-total ch-num">{model.total}</p>
         <Dots dots={model.dots} lead={lead} />
-        {model.first ? (
+        {who === 'coach' && model.kinds.length > 1 ? (
+          <ul className="ch-h-kind-list">
+            {model.kinds.slice(0, 3).map((kind) => (
+              <li key={kind.key} className="ch-h-qline">{kind.text}</li>
+            ))}
+            {model.kinds.length > 3 && (
+              <li>+ {model.kinds.slice(3).reduce((sum, kind) => sum + kind.count, 0)} more</li>
+            )}
+          </ul>
+        ) : model.first ? (
           <>
             <p className="ch-h-qline">{model.first.title}</p>
             <p className="ch-h-qline is-quiet ch-num">

@@ -78,13 +78,17 @@ describe('a card’s rates say how many shots they come from (stats-09)', () => 
     expect(short.rows.find((r) => r.label === 'Inside 10 yds')!.value).toBeNull();
   });
   it('a band between the floors is an outline', () => {
-    const rails = partRails(withStats({ girCountByDistance: { ...stats.girCountByDistance, '125_150': 30, '175_200': 12 } }), 'approach')!;
+    const rails = partRails(withStats({ girPct175_200: 25, girPct125_150: 50, girCountByDistance: { ...stats.girCountByDistance, '125_150': 30, '175_200': 12 } }), 'approach')!;
+    expect(rails.rows.find((r) => r.label === '175–200')!.value).toBe(25);
     expect(rails.rows.find((r) => r.label === '175–200')!.early).toBe(true);
     expect(rails.rows.find((r) => r.label === '125–150')!.early).toBeUndefined();
   });
   it('the strip carries the count, and one missed green is not 100% missed short', () => {
-    const strip = partStrip(withStats({ approachMissTotal: 1, approachMissShortPct: 100, girCountFromFairway: 40, girCountFromRough: 12 }), 'approach');
-    expect(strip.map((x) => x.note)).toEqual(['40 approaches', '12 approaches, early read', '1 missed green, needs 20']);
+    const strip = partStrip(withStats({ approachMissTotal: 1, approachMissShortPct: 100, girPctFromFairway: null, girCountFromFairway: 40, girCountFromRough: 12 }), 'approach');
+    expect(strip.map((x) => x.note)).toEqual(['Rate unavailable · 40 approaches', '12 approaches, early read', '1 missed green, needs 20']);
+    expect(strip[0]!.v).toBeNull();
+    const measured = partStrip(withStats({ girPctFromFairway: 0, girCountFromFairway: 40 }), 'approach');
+    expect(measured[0]).toMatchObject({ v: '0', note: '40 approaches' });
     expect(strip[2]!.v).toBeNull();
   });
   it('two chances up and down is no headline rate, on the card or the tile', () => {

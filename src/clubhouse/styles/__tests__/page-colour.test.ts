@@ -31,6 +31,7 @@ const values = (name: string) => {
   const out: { value: string; dark: boolean }[] = [];
   tokens.walkDecls(name, (d) => {
     const rule = d.parent as postcss.Rule;
+    if (rule.selector?.includes("data-ch-role='coach'")) return;
     if (rule.parent?.type === 'atrule') return; // phone, contrast and transparency blocks are checked separately
     out.push({ value: d.value.trim().toLowerCase(), dark: rule.selector.includes("data-fw-theme='dark'") });
   });
@@ -185,4 +186,18 @@ describe('cream cards on the stone page, never white', () => {
     expect(resolve('--ch-card-bg', true)).toBe('#2f3530');
     expect(ratio(resolve('--ch-card-bg', true), resolve('--ch-workspace', true))).toBeGreaterThan(1.1);
   });
+});
+
+it('uses a bounded coach daylight canvas with separate heading and feature inks', () => {
+  const coach = new Map<string, string>();
+  tokens.walkRules((rule) => {
+    if (rule.selector.includes("data-ch-role='coach'") && !rule.selector.startsWith("html[data-fw-theme='dark']")) {
+      rule.walkDecls((d) => { coach.set(d.prop, d.value); });
+    }
+  });
+  expect(coach.get('--ch-workspace')).toBe('#f4f3ec');
+  expect(coach.get('--ch-bg-page')).toBe('var(--ch-workspace)');
+  expect(coach.get('--ch-light-canvas')).toBe('linear-gradient(155deg, #f4f3ec, #e9ede5)');
+  expect(coach.get('--ch-panel-head-ink')).toBe('var(--ch-text-primary)');
+  expect(coach.has('--ch-band-accent')).toBe(false);
 });

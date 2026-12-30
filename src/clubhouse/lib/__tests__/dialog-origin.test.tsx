@@ -12,7 +12,7 @@ import '../../__tests__/dialog-polyfill';
 import { Modal } from '../../ui/Modal';
 import { chDialogTrigger } from '../dialog-lifetime';
 import { chDialogOrigin, chGrowFrom } from '../dialog-origin';
-import { CH_DUR, CH_EASE_OUT, CH_PALETTE_MS } from '../motion';
+import { CH_DUR, CH_FADE_MS, CH_EASE_OUT, CH_PALETTE_MS } from '../motion';
 
 /**
  * A centred dialog grows out of the control that opened it (motion audit 2026-12-03, Lane 5): its panel's
@@ -153,6 +153,34 @@ describe('a desk dialog through the shared Modal', () => {
     }
   });
 
+  it('restores the opener without a compositor callback and cancels a pending close on reopen', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const proto = HTMLElement.prototype;
+    const original = proto.animate;
+    proto.animate = () => ({ cancel: vi.fn(), pause: vi.fn(), play: vi.fn(), playState: 'running' } as unknown as Animation);
+    try {
+      render(<Harness />);
+      const key = screen.getByRole('button', { name: 'Open' });
+      key.focus();
+      openWith(key);
+      const dialog = document.querySelector('dialog')!;
+      const cancel = () => act(() => void dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+      cancel();
+      act(() => { vi.advanceTimersByTime(CH_FADE_MS - 1); });
+      expect(dialog.open).toBe(true);
+      openWith(key);
+      act(() => { vi.advanceTimersByTime(CH_FADE_MS); });
+      expect(dialog.open).toBe(true);
+      cancel();
+      act(() => { vi.advanceTimersByTime(CH_FADE_MS); });
+      expect(dialog.open).toBe(false);
+      expect(document.activeElement).toBe(key);
+    } finally {
+      proto.animate = original;
+      vi.useRealTimers();
+    }
+  });
+
   it('a dialog that grew from its key leaves where it stands: a 180ms fade on ease-out, its origin kept', () => {
     const calls: Array<{ el: Element; frames: Keyframe[]; opts: KeyframeAnimationOptions }> = [];
     const proto = HTMLElement.prototype as unknown as { animate?: unknown };
@@ -168,7 +196,9 @@ describe('a desk dialog through the shared Modal', () => {
       panel.style.transformOrigin = '40px 12px';
       act(() => void document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
       const exit = calls.filter((c) => c.el === panel).at(-1)!;
-      expect(exit.opts.duration).toBe(CH_DUR.quick * 1000);
+      expect(exit.opts.duration).toBe(CH_FADE_MS);
+      expect(CH_FADE_MS).toBe(180);
+      expect(panel.closest('dialog')!.style.getPropertyValue('--ch-scrim-dur')).toBe('180ms');
       expect(exit.opts.easing).toBe(`cubic-bezier(${CH_EASE_OUT.join(', ')})`);
       expect(exit.frames.at(-1)).toMatchObject({ opacity: 0 });
       // It fades in place: the exit moves nothing, so the origin the entrance used neither matters nor is reset mid-fade.

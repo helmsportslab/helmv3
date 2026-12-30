@@ -71,7 +71,7 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
   return (
     <section className={'card' + (phone ? '' : ' rost')} data-ch-team-card="roster" aria-label="Roster">
       <div className="ch">
-        <h4>Roster</h4>
+        <h2>Roster</h2>
         <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'Fingerprint: off the tee, approach, around the green, putting'}</span>
       </div>
       {sorted.map((p) => {
@@ -160,7 +160,7 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
   return (
     <section className="card work" data-ch-team-card="work" aria-label="Working on">
       <div className="ch">
-        <h4>Working on</h4>
+        <h2>Working on</h2>
         {!failed && (
           <span className="meta">
             {n} focus {pluralWord(n, 'area', 'areas')}
@@ -223,7 +223,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   const notice = (title: string, body: string) => (
     <section className="card recc" data-ch-team-card="record">
       <div className="ch">
-        <h4>How often CoachHelm is right</h4>
+        <h2>How often CoachHelm is right</h2>
       </div>
       <Notice title={title} body={body} />
       {/* The way to run the check stays, whatever the record says (the design's failed state draws none; this is the coach's only way). */}
@@ -237,7 +237,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   return (
     <section className="card recc" data-ch-team-card="record" aria-label="How often CoachHelm is right">
       <div className="ch">
-        <h4>How often CoachHelm is right</h4>
+        <h2>How often CoachHelm is right</h2>
       </div>
       <div className="rec">
         <div className="big">

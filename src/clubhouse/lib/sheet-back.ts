@@ -28,7 +28,7 @@ const live: Array<{ back: () => void }> = [];
 let base = '';
 let ownPop: number | null = null;
 let queued: number | null = null;
-let listening = false;
+
 
 const level = () => (window.history.state as State)?.chSheet ?? 0;
 
@@ -68,6 +68,7 @@ function sync() {
 }
 
 function onPop(e: PopStateEvent) {
+  if (!base && !live.length && ownPop === null) return;
   if (ownPop !== null) {
     e.stopImmediatePropagation();
     return landed();
@@ -81,6 +82,11 @@ function onPop(e: PopStateEvent) {
   queue();
 }
 
+// Register before the router mounts. Chromium can deliver a Window history
+// event to earlier listeners first even with capture. Waiting for the first
+// sheet lets a same-address cleanup trigger a full router traversal on Escape.
+if (typeof window !== 'undefined') window.addEventListener('popstate', onPop, true);
+
 /** While `open`, Back calls `onBack` (the pop up's own close request) instead of leaving the page. */
 export function useSheetBack(open: boolean, onBack: () => void): void {
   const latest = useRef(onBack);
@@ -89,11 +95,6 @@ export function useSheetBack(open: boolean, onBack: () => void): void {
   });
   useEffect(() => {
     if (!open) return;
-    if (!listening) {
-      listening = true;
-      // Capture: ahead of the router's own listener, for the steps `sync` takes off.
-      window.addEventListener('popstate', onPop, true);
-    }
     const mine = { back: () => latest.current() };
     live.push(mine);
     queue();

@@ -170,14 +170,14 @@ export function StatsPlayerBentoSkeleton({ filter = filterFor(), coach = false }
           )}
         </div>
       </header>
-      <div className="ch-shs ch-shs--desk">
+      <div className="ch-shs ch-shs--desk ch-shs-player">
         <Controls filter={filter} />
         <div className="ch-shs-desk">
           <div className="ch-shs-desk__sum">
             <h2 className="ch-shs-sech">Overview</h2>
-            <Card title="Scoring average" height={378} feature />
-            <Card title="What changed" height={247} />
-            <Card title="At a glance" height={247} />
+            <Card title="Scoring average" height={350} feature />
+            <Card title="At a glance" height={239} />
+            <Card title="What changed" height={134} />
             <h2 className="ch-shs-sech">{coach ? 'Game' : 'Your game'}</h2>
             <Card title="Strokes gained" height={328} wide />
             <div className="ch-shs-duo">

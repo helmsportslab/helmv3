@@ -348,7 +348,7 @@ export function StoriesCard({
     return (
       <section className="card today" data-ch-team-card="today">
         <div className="ch">
-          <h4>This week</h4>
+          <h2>This week</h2>
         </div>
         <Notice title="The weekly brief didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
       </section>
@@ -357,7 +357,7 @@ export function StoriesCard({
   return (
     <section className="card today" data-ch-team-card="today" aria-label="This week">
       <div className="ch">
-        <h4>This week</h4>
+        <h2>This week</h2>
         {/* Four zeros in a row say nothing (QA-8). */}
         {brief?.counts && /[1-9]/.test(brief.counts) && (
           <span className="meta">

@@ -4,7 +4,7 @@ import { join, sep } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CH_EASE_IOS_CSS, CH_HERO_COUNT, CH_DUR_MS, CH_LINE_DRAW } from '../../lib/motion';
-import { countFloor, countFrame, countParts } from '../../lib/hero-count';
+import { FinalFigures, countFloor, countFrame, countParts } from '../../lib/hero-count';
 import { firstViewKey, resetFirstViews, useFirstViewDraw } from '../../lib/motion-glide';
 import { Ribbon } from '../../screens/stats/ShsBlocks';
 import { Line } from '../charts/Line';
@@ -97,6 +97,16 @@ describe('HeroCount on a view the client renders', () => {
     } finally {
       window.matchMedia = had;
     }
+  });
+
+  it('shows the loaded coach value immediately even with full motion', () => {
+    const { container } = render(
+      <FinalFigures.Provider value>
+        <HeroCount value="74.3" screen="coach-score" />
+      </FinalFigures.Provider>,
+    );
+    expect(container.textContent).toBe('74.3');
+    expect(sessionStorage.getItem(firstViewKey('count:coach-score'))).toBeNull();
   });
 
   it('a DigitRoll with countIn counts on the first view and rolls nothing over it', () => {

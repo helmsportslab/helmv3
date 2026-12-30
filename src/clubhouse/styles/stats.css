@@ -7472,3 +7472,41 @@ html[data-fw-theme='dark'] .ch-sv-mix .is-double {
     background-image: linear-gradient(var(--ch-sel), var(--ch-sel));
   }
 }
+
+@container phone-page (max-width: 265px) {
+  .ch-root .ch-st .ch-spm-head__id { flex: 1 0 100%; }
+  .ch-root .ch-st .ch-spm-head .ch-spm-facts { display: grid; }
+  .ch-root .ch-st .ch-spm-head .ch-spm-facts > span { white-space: normal; }
+  .ch-root main .ch-spm-head {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .ch-root main .ch-spm-facts span {
+    white-space: normal;
+    min-width: 0;
+  }
+}
+
+@container phone-page (max-width: 265px) {
+  /* A viewport-width loading pill can extend beyond a zoomed canvas.
+     Keep the team announcement above the controls and the player note inline. */
+  .ch-root .ch-st-updating {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    border-radius: var(--ch-radius-md);
+    padding: var(--ch-space-2);
+  }
+  .ch-root main.ch-st + .ch-st-updating {
+    top: env(safe-area-inset-top);
+  }
+  /* Keep the temporary team status clear of keyboard navigation in the bar. */
+  .ch-root .ch-canvas:has(.ch-topbar:focus-within) main.ch-st + .ch-st-updating {
+    top: auto;
+    bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.ch-root .ch-st:has(.ch-shs-player) .ch-shs-dhead .ch-st-back { margin-bottom: 0; }

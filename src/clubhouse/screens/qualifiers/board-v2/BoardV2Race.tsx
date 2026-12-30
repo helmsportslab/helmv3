@@ -45,7 +45,7 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
   const lane = lanesOf(race.dots);
   const rows = Math.max(...lane.values()) + 1;
   const cut = race.travelCut ?? race.scoreLine;
-  const names = new Map(board.rows.map((r) => [r.playerId, r.name] as const));
+  const initials = new Map(race.dots.map((d) => [d.playerId, d.initials]));
   return (
     <section className="ch-qv2-race" aria-label="Pace to the line">
       <header className="ch-qv2-race__h">
@@ -70,17 +70,20 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
           </span>
         ))}
       </div>
-      <ul className="ch-sr-only">
-        {board.rows.map((r) => {
-          const x = perRound(r);
-          return x == null ? null : (
-            <li key={r.playerId}>
-              {names.get(r.playerId)}, average {oneDecimal(x)} a round{liveIds.has(r.playerId) ? ', on the course now' : ''}
-            </li>
-          );
-        })}
-        {race.scoreLine != null && <li>Score line at {oneDecimal(race.scoreLine)} a round</li>}
-      </ul>
+      <details className="ch-qf-key">
+        <summary data-ctl="CTL-P009-087">Players and averages</summary>
+        <ul>
+          {board.rows.map((r) => {
+            const x = perRound(r);
+            return x == null ? null : (
+              <li key={r.playerId}>
+                {initials.get(r.playerId)} · {r.name}, average {oneDecimal(x)} a round{liveIds.has(r.playerId) ? ', on the course now' : ''}
+              </li>
+            );
+          })}
+          {race.scoreLine != null && <li>Score line at {oneDecimal(race.scoreLine)} a round</li>}
+        </ul>
+      </details>
     </section>
   );
 }

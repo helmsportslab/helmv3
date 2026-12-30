@@ -63,7 +63,8 @@
   {"id":"CTL-P000-059","page":"P000","file":"src/clubhouse/ui/DraftOffer.tsx","element":"Button","label":null,"labelTemplate":"{useLabel}","description":"\"{useLabel}\" button: runs onUse","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P000-060","page":"P000","file":"src/clubhouse/ui/Peek.tsx","element":"m.div","label":null,"labelTemplate":"{children} {{map}|} Close","description":"\"{children} {{map}|} Close\" button: runs drag.onPointerDown","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1830","via":"onPointerDown"},
   {"id":"CTL-P000-061","page":"P000","file":"src/clubhouse/ui/DiscardAsk.tsx","element":"Button","label":"Keep editing","description":"\"Keep editing\" button: runs guard.keep","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-8509","via":"button, onClick"},
-  {"id":"CTL-P000-062","page":"P000","file":"src/clubhouse/ui/DiscardAsk.tsx","element":"Button","label":"Discard","description":"\"Discard\" button: runs guard.discard","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-8509","via":"button, onClick"}
+  {"id":"CTL-P000-062","page":"P000","file":"src/clubhouse/ui/DiscardAsk.tsx","element":"Button","label":"Discard","description":"\"Discard\" button: runs guard.discard","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-8509","via":"button, onClick"},
+  {"id":"CTL-P000-063","page":"P000","file":"src/clubhouse/ui/charts/ChartValues.tsx","element":"summary","label":null,"labelTemplate":"{title}","description":"\"{title}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"}
  ],
  "tombstones": []
 }

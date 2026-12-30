@@ -273,6 +273,8 @@ export function BlockEditor(props: BlockEditorProps) {
   const id = useId();
   const motion = useChMotionMode();
   const inspector = mode === 'inspector';
+  const sequence = layoutOf(body, layout).blocks;
+  const position = inspector ? sequence?.findIndex((item) => item.id === block.id) : undefined;
   const bank = drills ?? [];
   const set = (patch: Partial<PlanBlock>) => onChange({ ...block, ...patch } as PlanBlock);
 
@@ -354,9 +356,11 @@ export function BlockEditor(props: BlockEditorProps) {
   const nameBad = !block.title.trim();
   const name = (
     <div className="ch-prb-ed-name">
+      {inspector && <label className="ch-prb-ed-label" htmlFor={`${id}-name`}>Name</label>}
       <Input
         kind="text"
         className="ch-input"
+        id={`${id}-name`}
         aria-label="Name"
         maxLength={80}
         value={block.title}
@@ -925,6 +929,9 @@ export function BlockEditor(props: BlockEditorProps) {
           <div className="ch-prb-ed__main">
             {inspector && (
               <div className="ch-prb-ed-ihead">
+                {sequence && position != null && position >= 0 && (
+                  <span className="ch-prb-ed-position ch-num">Block {position + 1} of {sequence.length}</span>
+                )}
                 <h2>{titleOf(block)}</h2>
                 {clockRange && <span className="ch-num">{clockRange}</span>}
               </div>

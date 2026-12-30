@@ -1423,12 +1423,19 @@ function CalendarBody({
             )}
           </AnimatePresence>
         </div>
-        <div className="ch-cal-tools">
+        <div className="ch-cal-date-nav" role="group" aria-label="Change date">
+          {/* P006 D6: List (the agenda) keeps the arrows' place (hidden, out of reach), so the toolbar doesn't shift as views change. */}
+          <span className={'ch-cal-step' + (view === 'agenda' ? ' is-off' : '')} inert={view === 'agenda'} aria-hidden={view === 'agenda' || undefined}>
+            <IconButton data-ctl="CTL-P006-014" icon={ChevronLeft} label={`Previous ${view === 'agenda' ? 'month' : view}`} onClick={() => step(-1)} />
+            <IconButton data-ctl="CTL-P006-015" icon={ChevronRight} label={`Next ${view === 'agenda' ? 'month' : view}`} onClick={() => step(1)} />
+          </span>
           {away && (
             <Button data-ctl="CTL-P006-011" size="sm" leftIcon={CalendarCheck} onClick={goToday}>
               Today
             </Button>
           )}
+        </div>
+        <div className="ch-cal-tools">
           <Menu
             label="More calendar actions"
             items={moreItems}
@@ -1442,13 +1449,8 @@ function CalendarBody({
         </div>
       </header>
 
-      <div className="ch-cal-bar">
+      <div className="ch-cal-bar" role="group" aria-label="Calendar navigation and filters">
         <div className="ch-cal-viewctl">
-          {/* P006 D6: List (the agenda) keeps the arrows' place (hidden, out of reach), so the toolbar doesn't shift as views change. */}
-          <span className={'ch-cal-step' + (view === 'agenda' ? ' is-off' : '')} inert={view === 'agenda'} aria-hidden={view === 'agenda' || undefined}>
-            <IconButton data-ctl="CTL-P006-014" icon={ChevronLeft} label={`Previous ${view === 'agenda' ? 'month' : view}`} onClick={() => step(-1)} />
-            <IconButton data-ctl="CTL-P006-015" icon={ChevronRight} label={`Next ${view === 'agenda' ? 'month' : view}`} onClick={() => step(1)} />
-          </span>
           <Segmented<ChCalView> redraws
             label="View"
             value={view}

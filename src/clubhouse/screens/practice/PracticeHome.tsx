@@ -398,6 +398,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
           ) : (
             // The week's tiles already say there is no practice on each day: this says only what to do about it.
             <EmptyState
+              compact
               size="page"
               icon={CalendarDays}
               shape="week"

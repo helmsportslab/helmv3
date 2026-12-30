@@ -19,8 +19,10 @@ import {
   loadPutts,
   loadRoundCache,
   loadSince,
-  loadTourBenchmarks,
+  readTourStandards,
+  type PlayerStandardSource,
   practiceCut,
+  playerScoringRounds,
   previousInFilter,
   PUTT_BANDS_NINE,
   rate,
@@ -262,6 +264,11 @@ export interface ChGoalSuggestion {
 export const DEV_LIST_CAP = 100;
 
 export interface ChPlayerProfile {
+  synthetic?: true;
+  /** Which scoring policy the loader actually applied. Preview data can have a different mix. */
+  practiceExcluded?: boolean;
+  standardSources?: Record<string, PlayerStandardSource>;
+  puttRoundEquivalents?: number;
   viewer: ChViewer;
   /**
    * Of the window's rounds with strokes gained, how many were shot-tracked and how many estimated from the scorecard
@@ -356,7 +363,7 @@ export async function loadPlayerProfile(input: {
   const asked = input.filter ?? filterFor(input.window);
   // With the redesign on, the figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
   // All time (span.ts) is Fairway's basis: practice in, and no round posted as a total only (Fairway's isCountableRound reads none).
-  const counted = (rounds: ChRound[]) => (practiceCut(asked) ? rounds.filter(countsForScoring) : asked.span === 'all' ? holeRounds(rounds) : rounds);
+  const counted = (rounds: ChRound[]) => playerScoringRounds(rounds, asked);
   const supabase = await createClient();
   // The spellings the team has said are one course (same-course.ts), for the rounds as they load and for a filter by course.
   const namesRead = loadCourseNames(supabase, input.teamId, (err) => chLogServer('stats', 'course-names', err));
@@ -428,7 +435,8 @@ export async function loadPlayerProfile(input: {
       );
   // CH-5208: without the team's row its tour is unknown, so no benchmark is claimed (a women's team is never graded against the men's).
   // An unreadable team row (an inactive player's own page: RLS shows a player active teams only) is no tour either, never the men's by default.
-  const benchRead = teamRead.then((t) => (t.error || !t.data ? null : loadTourBenchmarks(supabase, teamTour(t.data), 'stats')));
+  const sources = new Map<string, PlayerStandardSource>();
+  const benchRead = teamRead.then((t) => (t.error || !t.data ? null : readTourStandards(supabase, teamTour(t.data), 'stats', sources)));
   const sharedContext = statsActionContext(supabase, input.playerId);
   // The team's ids, the player first, then the list's order. A list that didn't load leaves the player alone, flagged: the rest of the
   // team is unknown, not empty (CH-5216).
@@ -507,7 +515,7 @@ export async function loadPlayerProfile(input: {
   ]);
   const [othersRead, cacheOthers, benchRes, focusRes, goalsRes, suggestionsRes] = await Promise.all([othersRoundsRead, othersCacheRead, benchRead, focusRead, goalsRead, suggestionsRead]);
   const othersRes = trim(othersRead);
-  const bench = benchRes ?? new Map<string, number>();
+  const bench = benchRes?.values ?? new Map<string, number>();
   if (focusRes.error) chLogServer('stats', 'focusAreas', focusRes.error, 'development');
   if (goalsRes.error) chLogServer('stats', 'goals', goalsRes.error, 'development');
   // CoachHelm chs-11: each focus area's prescription and verdict loop.
@@ -598,7 +606,8 @@ export async function loadPlayerProfile(input: {
   // GameMore's by-type row compares practice with tournament play, so its Practice cell keeps the uncut window on purpose.
   const practiceRow = perRoundStats && practiceCut(f) ? withPracticeRow(perRoundStats, roundsInFilter(allMine, f, start)) : perRoundStats;
   // DF-C-02: the rates every layout prints (desktop comparisons, phone tiles, Game detail) are the round stats rows', one source.
-  const s = practiceRow ? withRoundRates(practiceRow, figureSetOver(winRounds, cacheOwn.byRound)) : null;
+  const figures = practiceRow ? figureSetOver(winRounds, cacheOwn.byRound) : null;
+  const s = practiceRow && figures ? withRoundRates(practiceRow, figures) : null;
 
   // Strokes gained against the previous 10 matching rounds; only the newest-ten cut has one (not a range, not picked rounds).
   const prevList = previousInFilter(mine, f, start);
@@ -759,6 +768,9 @@ export async function loadPlayerProfile(input: {
   const attestingCoach = await coachRead;
   return {
     attestingCoach,
+    practiceExcluded: practiceCut(asked),
+    standardSources: Object.fromEntries(sources),
+    puttRoundEquivalents: figures?.putts.rounds,
     viewer: input.viewer,
     sgMix: roundsFailed ? null : sgMixOf(ownHole, sgSourceRead),
     window: f.window,

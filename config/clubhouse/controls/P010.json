@@ -74,7 +74,8 @@
   {"id":"CTL-P010-126","page":"P010","file":"src/clubhouse/screens/hub/file-sheets.tsx","element":"Button","label":null,"labelTemplate":"{Saving…|{Rename|Move}}","description":"\"{Saving…|{Rename|Move}}\" button: runs submit","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P010-127","page":"P010","file":"src/clubhouse/screens/hub/file-sheets.tsx","element":"button","label":"Save (Return key)","description":"The rename and move sheet's hidden submit, so Return in a field saves","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"},
   {"id":"CTL-P010-128","page":"P010","file":"src/clubhouse/screens/hub/board/workspaces.tsx","element":"Link","label":"Post a round","description":"\"Post a round\" link: opens a page chosen at run time (post)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
-  {"id":"CTL-P010-129","page":"P010","file":"src/clubhouse/screens/hub/next/travel.tsx","element":"button","label":null,"labelTemplate":"More for {name}","description":"\"More for {name}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"}
+  {"id":"CTL-P010-129","page":"P010","file":"src/clubhouse/screens/hub/next/travel.tsx","element":"button","label":null,"labelTemplate":"More for {name}","description":"\"More for {name}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"},
+  {"id":"CTL-P010-130","page":"P010","file":"src/clubhouse/screens/hub/board/tiles/RoundsTile.tsx","element":"summary","label":null,"labelTemplate":"{title} {date} {toPar}","description":"\"{title} {date} {toPar}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"}
  ],
  "tombstones": [
   {"id":"CTL-P010-003","file":"src/clubhouse/screens/hub/TeamHub.tsx","label":"{l}","removedAt":"2026-12-10"},

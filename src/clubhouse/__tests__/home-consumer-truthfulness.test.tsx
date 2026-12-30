@@ -82,7 +82,7 @@ function showScoring(points: ChScoringPoint[]) {
   );
 }
 const point = (id: string, score: number, par: number | null): ChScoringPoint => ({ id, label: id, score, par });
-const chart = () => screen.getByRole('img', { name: /Your scoring over your last/ });
+const chart = () => screen.getByRole('figure', { name: /Your scoring over your last/ });
 
 describe('Home scoring distinguishes unknown par', () => {
   it('does not invent a common par for the line when one round has no recorded par', () => {

@@ -345,6 +345,12 @@ button.ch-teamswitch {
     width: 26px;
     height: 26px;
   }
+  /* On small phones the 44px menu key stays. Give its decorative second slice to the tab name. */
+  @media (max-width: 359px) {
+    .ch-root[data-ch-role='coach'] .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn.ch-topbar__group--lead .ch-topbar__glyph {
+      display: none;
+    }
+  }
   /* The bell's badge sits on the bell, inside the group. */
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail .ch-bell .ch-bell__count {
     top: var(--ch-space-0_5);
@@ -373,25 +379,15 @@ button.ch-teamswitch {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
     position: static;
-    flex: 0 1 calc(var(--ch-space-12) * 7);
+    flex: 0 1 clamp(200px, 21vw, 336px);
     min-width: 0;
     margin-inline-start: var(--ch-space-4);
     transform: none;
   }
   /* The field gives up its key hint before its words (the shortcut still works and is announced: aria-keyshortcuts), and never its icon. */
-  @media (max-width: 1399px) {
+  @media (max-width: 1499px) {
     .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find .ch-cmd-keys {
       display: none;
-    }
-  }
-  /* Wide enough, the field sits centred over the bar again, 340 across with its key hint, as drawn (A_d_loaded). */
-  @media (min-width: 1400px) {
-    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
-      position: absolute;
-      flex: none;
-      width: calc(var(--ch-space-12) * 7 + var(--ch-space-1));
-      margin-inline-start: 0;
-      transform: translate(-50%, -50%);
     }
   }
 }

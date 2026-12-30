@@ -264,6 +264,7 @@
   position: absolute;
   inset: 0;
   isolation: isolate;
+  scroll-padding-block: var(--ch-ms-pad-top, 78px) calc(var(--ch-ms-pad-bot, 104px) + var(--ch-ms-kb, 0px));
   padding: 0;
   -webkit-mask-image: none;
   mask-image: none;
@@ -431,4 +432,29 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* A new thread sits between the measured header and composer, clear of both even with a draft. */
+[data-ch-ms-v2] .ch-ms-msgs:has(> [data-ch-code='CH-7304']) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+[data-ch-ms-v2] .ch-ms-msgs > [data-ch-code='CH-7304'] {
+  margin-block: auto;
+  align-self: center;
+  max-width: 100%;
+  text-align: center;
+  padding-block: var(--ch-space-5);
+}
+[data-ch-ms-v2] .ch-ms-msgs > [data-ch-code='CH-7304'] > .ch-es__copy:has(> .ch-es__glyph) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+[data-ch-ms-v2] [data-ch-code='CH-7304'] .ch-es__title {
+  font: var(--ch-type-20-strong);
+  overflow-wrap: anywhere;
 }

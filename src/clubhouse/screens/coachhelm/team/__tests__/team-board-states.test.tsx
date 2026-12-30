@@ -7,7 +7,8 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard/coachhelm', useSearchParams: () => new URLSearchParams() }));
-vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => false, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
+const phone = vi.hoisted(() => vi.fn(() => false));
+vi.mock('../../../../lib/use-phone', () => ({ useChPhone: phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
 vi.mock('@/app/golf/actions/insights-feed', () => ({ dismissInsight: vi.fn(), reactivateInsight: vi.fn() }));
 vi.mock('@/app/golf/actions/coachhelm-corrections', () => ({ recordCoachHelmCorrection: vi.fn(async () => ({ ok: true })) }));
@@ -41,7 +42,19 @@ beforeEach(() => {
       ({ matches: query.includes('prefers-reduced-motion'), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList,
   );
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  phone.mockReturnValue(false);
+  cleanup();
+});
+
+it.each([false, true])('navigates from the page title to peer card headings (phone %s)', (mobile) => {
+  phone.mockReturnValue(mobile);
+  render(ui({ initialStation: 'putting' }));
+  expect(screen.getByRole('heading', { name: 'Putting', level: 2 })).toBeTruthy();
+  const levels = screen.getAllByRole('heading').map((el) => Number(el.tagName.slice(1)));
+  expect(levels[0]).toBe(1);
+  levels.slice(1).forEach((level, i) => expect(level).toBeLessThanOrEqual(levels[i]! + 1));
+});
 
 describe('the spot pattern line (W-TEAM-6)', () => {
   const spot = (over: Partial<ChTeamBoardData>) =>

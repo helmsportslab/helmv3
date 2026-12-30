@@ -13,7 +13,7 @@ import { dateShares } from '../../lib/chart';
 import { straightPath, teamLineDays, type ShsTone } from './shs-figures';
 
 const H = 160;
-const BASE_PAD = { l: 4, r: 30, t: 10, b: 26 };
+const BASE_PAD = { l: 6, r: 30, t: 10, b: 26 };
 const HOLD_MS = 120;
 const SIDEWAYS_PX = 6;
 /**
@@ -25,6 +25,20 @@ const MORPH_MS = CH_MARKS_MS;
 const morphEase = chBezier(CH_EASE_IOS);
 
 type Pt = readonly [number, number];
+
+/** Give close dates room for a dot. Keep both ends and leave already distinct positions alone. */
+export function spaceRoundMarks(shares: number[], width: number): number[] {
+  if (shares.length < 2 || width <= 0) return shares;
+  // Keep the date mapping intact for a caller supplying nonchronological rounds.
+  if (shares.some((share, i) => i > 0 && share < shares[i - 1]!)) return shares;
+  const gap = Math.min(10 / width, 1 / (shares.length - 1));
+  const spaced = [...shares];
+  for (let i = 1; i < spaced.length; i++) {
+    const latest = 1 - (spaced.length - 1 - i) * gap;
+    spaced[i] = Math.min(latest, Math.max(shares[i]!, spaced[i - 1]! + gap));
+  }
+  return spaced;
+}
 
 /** The old line's height at a new x, so each point moves from where the old line was. */
 function heightAt(pts: readonly Pt[], x: number): number | null {
@@ -80,7 +94,7 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
   lo = Math.floor(lo / step) * step;
   hi = Math.ceil(hi / step) * step;
   // Rounds sit by the day they were played (CH-11): three rounds in a week then a month off never draw as one even slope.
-  const share = dateShares(shown.map((r) => (r.at == null ? null : new Date(r.at).toISOString())));
+  const share = spaceRoundMarks(dateShares(shown.map((r) => (r.at == null ? null : new Date(r.at).toISOString()))), width - PAD.l - PAD.r);
   const x = (i: number) => PAD.l + (n <= 1 ? 0.5 : share[i]!) * (width - PAD.l - PAD.r);
   const y = (v: number) => PAD.t + ((v - lo) / (hi - lo || 1)) * (H - PAD.t - PAD.b);
   const ticks: number[] = [];

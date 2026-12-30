@@ -83,6 +83,27 @@ function Two({ busy = false }: { busy?: boolean }) {
 const heading = (name: string) => screen.queryByRole('heading', { name, hidden: true });
 
 describe('Back with a pop up open', () => {
+  it('keeps cleanup private from a router mounted before the first dialog, but delivers real Back', async () => {
+    const router = vi.fn();
+    window.addEventListener('popstate', router, true);
+    try {
+      render(<Two />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+      fireEvent.click(screen.getByRole('button', { name: 'More', hidden: true }));
+      await settle();
+      expect(window.history.state?.chSheet).toBe(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Close both', hidden: true }));
+      await settle();
+      expect(window.history.state?.chSheet).toBeUndefined();
+      expect(router).not.toHaveBeenCalled();
+      await back();
+      expect(router).toHaveBeenCalledTimes(1);
+      expect(location.pathname).toBe(LIST);
+    } finally {
+      window.removeEventListener('popstate', router, true);
+    }
+  });
+
   it('asks before it drops what was typed, every time, and the page stays', async () => {
     render(<Sheet dirty />);
     fireEvent.click(screen.getByRole('button', { name: 'New event' }));

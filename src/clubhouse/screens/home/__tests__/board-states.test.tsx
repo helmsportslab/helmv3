@@ -217,3 +217,22 @@ describe('Coach Home board: Today’s plan', () => {
 function slot() {
   return document.querySelector('[data-slot="upnext"]')!.getAttribute('data-ch-mode');
 }
+
+describe('Waiting on you category summary', () => {
+  it('keeps the full list action and accounts for remaining items, not remaining categories', () => {
+    draw({ ...PREVIEW_HOME, queue: { joinRequests: 6, replies: { missing: 4, events: [] }, overdueTasks: 3, unackedPosts: 2 } });
+    const queue = within(tile('queue'));
+    expect(queue.getByRole('button', { name: 'Waiting on you: 15. Open the list' })).toBeTruthy();
+    expect(queue.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '6 join requests', '4 not accepted', '3 tasks overdue', '+ 2 more',
+    ]);
+    expect(queue.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('shows only known categories and keeps the partial warning', () => {
+    draw({ ...PREVIEW_HOME, queue: { ...ZERO_QUEUE, joinRequests: 2, overdueTasks: 1, unackedPosts: null } });
+    const queue = within(tile('queue'));
+    expect(queue.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['2 join requests', '1 task overdue']);
+    expect(queue.getByText('Some items didn’t load')).toBeTruthy();
+  });
+});

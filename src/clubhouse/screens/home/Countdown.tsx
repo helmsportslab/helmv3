@@ -38,7 +38,7 @@ export function Countdown({ to, frozen, serverNow, lead = 'Starts in' }: { to: s
   if (left <= HOUR) {
     const label = m > 0 ? said(m, 'minute') : 'less than a minute';
     return (
-      <span className="ch-h-cd is-clock" role="timer" aria-label={`${lead} ${label}`}>
+      <span className="ch-h-cd is-clock" role="timer" aria-label={`${lead} ${label}`} data-lead={lead}>
         <b className="ch-num" aria-hidden="true">
           {String(m).padStart(2, '0')}
         </b>
@@ -54,7 +54,7 @@ export function Countdown({ to, frozen, serverNow, lead = 'Starts in' }: { to: s
   const parts: Array<[number, string]> = d > 0 ? [[d, 'd'], [h, 'h']] : [[h, 'h'], [m, 'm']];
   const label = d > 0 ? `${said(d, 'day')} and ${said(h, 'hour')}` : `${said(h, 'hour')} and ${said(m, 'minute')}`;
   return (
-    <span className="ch-h-cd" role="timer" aria-label={`${lead} ${label}`}>
+    <span className="ch-h-cd" role="timer" aria-label={`${lead} ${label}`} data-lead={lead}>
       {parts.map(([v, s], i) => (
         <span key={s} aria-hidden="true">
           <b className="ch-num">{i ? String(v).padStart(2, '0') : v}</b>

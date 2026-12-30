@@ -246,8 +246,11 @@ export function useDialogLifetime(open: boolean, {
     }
     if (!dialog.open) return;
     let active = true;
+    let deadline: number | undefined;
     const finish = () => {
       if (!active || openRef.current) return;
+      active = false;
+      window.clearTimeout(deadline);
       dialog.close();
       setRetained(false);
       const target = opener.current;
@@ -258,14 +261,21 @@ export function useDialogLifetime(open: boolean, {
     };
     dialog.setAttribute('data-closing', '');
     if (surface) surface.inert = true;
+    // A delayed compositor finish event must not keep a faded dialog modal.
+    // Bound the centered fade by its own duration. Reopening cancels both paths.
+    const armFade = (ms: number) => {
+      if (direction === 'center') deadline = window.setTimeout(finish, ms);
+    };
     if (mode === 'off' || !surface?.animate) { finish(); return; }
     if (reduced) {
       // Reduce Motion (owner decision 2, OQ-15): the surface fades out where it stands, the scrim with it; no slide.
       const gone = surface.animate([{ opacity: getComputedStyle(surface).opacity }, { opacity: 0 }], { duration: CH_FADE_MS, easing: EASE, fill: 'forwards' });
       chSetScrim(dialog, 0, CH_FADE_MS, EASE);
+      armFade(CH_FADE_MS);
       gone.onfinish = finish;
       return () => {
         active = false;
+        window.clearTimeout(deadline);
         gone.onfinish = null;
         gone.cancel();
       };
@@ -275,7 +285,7 @@ export function useDialogLifetime(open: boolean, {
     // as chSpringCurve runs it here (the iOS curve at a velocity-matched length on WebKit before 27.3, B1). Closed any
     // other way (its key, Esc, the scrim) it leaves on the release beat, 280ms, quicker than its 520ms rise (MAC-19,
     // S3.2), on ease-out, the curve things leaving ride (the two curves, motion audit 2026-12-03: its exit had kept the
-    // rise's iOS curve). A centred dialog fades where it stands over the quick beat, 180ms, opacity only, on ease-out too
+    // rise's iOS curve). A centred dialog fades where it stands over the fade beat, 180ms, opacity only, on ease-out too
     // (OVL-03, S3.2); the palette and an alert over the press beat, 110ms, ease-out (3.4). The dim clears on the panel's
     // own length and curve.
     const exitTransform = direction === 'left' ? 'translateX(-100%)' : direction === 'bottom' ? 'translateY(100%)' : computed.transform;
@@ -288,7 +298,7 @@ export function useDialogLifetime(open: boolean, {
     const leave = thrown
       ? { ms: thrown.ms, easing: thrown.linear }
       : direction === 'center'
-        ? pop === 'quick' ? { ms: CH_DUR.press * 1000, easing: EASE } : { ms: CH_DUR.quick * 1000, easing: EASE }
+        ? pop === 'quick' ? { ms: CH_DUR.press * 1000, easing: EASE } : { ms: CH_FADE_MS, easing: EASE }
         : CH_SHEET_LEAVE;
     const exit = surface.animate([
       { transform: from, opacity: computed.opacity },
@@ -296,9 +306,11 @@ export function useDialogLifetime(open: boolean, {
     ], { duration: leave.ms, easing: leave.easing, fill: 'forwards' });
     // The dim clears with the panel, over the exit's own duration and curve, from wherever a drag had left it (A9).
     chSetScrim(dialog, 0, leave.ms, leave.easing);
+    armFade(leave.ms);
     exit.onfinish = finish;
     return () => {
       active = false;
+      window.clearTimeout(deadline);
       exit.onfinish = null;
       // Reopened mid-exit: keep where it is before the exit lets go of it, for the way back up (above).
       if (openRef.current && exit.playState === 'running') {

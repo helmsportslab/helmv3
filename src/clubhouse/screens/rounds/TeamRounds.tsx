@@ -711,7 +711,10 @@ export function TeamRounds({
         title="Practice"
         meta={
           <span className="ch-num" data-ch-code="CH-11929">
-            {plural(byDay.length, 'day')} · {plural(practice.length, 'round')} · not in the figures
+            {plural(byDay.length, 'day')} · {plural(practice.length, 'round')} · excluded from averages
+            {practice.some((r) => r.former || !r.countable || r.holes !== 18) && (
+              <>. Season totals only include complete 18-hole scores from the current roster.</>
+            )}
           </span>
         }
       >
@@ -825,7 +828,7 @@ export function TeamRounds({
   /** The Practice tab: practice rounds only, by day (one row per round when a player is picked), the newest 8 days. */
   const practiceTab = () => {
     if (!practice.length) {
-      return needle ? nothingMatches : <EmptyState compact code="CH-11325" kind="first-run" icon={Flag} title={picked ? `No practice rounds for ${firstName(pickedName ?? '')}` : 'No practice rounds yet'} body="Practice rounds show up here by day. They are never in the season’s figures." />;
+      return needle ? nothingMatches : <EmptyState compact code="CH-11325" kind="first-run" icon={Flag} title={picked ? `No practice rounds for ${firstName(pickedName ?? '')}` : 'No practice rounds yet'} body="Practice rounds show up here by day. They do not affect scoring averages." />;
     }
     return practiceSection(null);
   };
@@ -859,7 +862,7 @@ export function TeamRounds({
   // The design's no-match phone: the search and the player stay, and the figures and the tabs step aside until something matches.
   const noHits = phone && !!needle && view === 'events' && !liveInFeature && boards.length === 0 && practice.length === 0 && other.length === 0;
   const tools = (
-    <div className={'ch-trb-tools' + (phone ? ' is-phone' : '')}>
+    <div role="group" aria-label="Find and filter team rounds" className={'ch-trb-tools' + (phone ? ' is-phone' : '')}>
       <SearchField value={q} onChange={setQ} placeholder="Search event, player or course…" label="Search events, players or courses" />
       {pickPlayer}
       {phone ? (

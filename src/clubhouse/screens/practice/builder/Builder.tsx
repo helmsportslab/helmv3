@@ -560,9 +560,11 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   return (
     <main className="ch-prb-page is-desk" data-ch="practice-builder" aria-labelledby="ch-prb-title">
       <DeskTop>
-        <span className="ch-prb-desk__save ch-num" role="status">{deskSave}</span>
+        <span className="ch-prb-desk__save ch-num" role="status" data-draft={draftStatus === 'draft' ? '' : undefined}>
+          {draftStatus === 'draft' && status === 'saved' && body.variants.main.blocks.length > 0 && !publishesAt ? 'Draft · ' : ''}{deskSave}
+        </span>
         <button data-ctl="CTL-P017-093" type="button" className="ch-prb-desk__icon" aria-label="Print" onClick={printIt}><Icon icon={Printer} size={18} /></button>
-        <Button data-ctl="CTL-P017-095" size="sm" onClick={() => setAsPlayer(true)}>Preview as a player</Button>
+        <Button data-ctl="CTL-P017-095" size="sm" onClick={() => setAsPlayer(true)}>Preview<span className="ch-prb-preview-detail"> as a player</span></Button>
         {publishKey}
       </DeskTop>
       <div className="ch-prb-desk">

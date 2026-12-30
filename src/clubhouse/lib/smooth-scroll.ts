@@ -13,7 +13,7 @@ import { afterRailMove, chRailMoving } from './rail-fold';
  *
  * Off on a phone layout or a touch pointer (iOS momentum is already smooth and must stay native), and off with
  * reduced motion or Settings > Animations off (CH-1608: every Clubhouse movement is instant then). A nested scroller
- * inside the canvas (a list, a panel), a dialog and a menu are left to useSmoothWheelEverywhere, below. A Mac trackpad
+ * inside the canvas (a list, a panel) gets its own wheel owner. Dialogs and menus stay native. A Mac trackpad
  * scrolls natively too (owner-approved 2026-10-08, CH-1621): its momentum is already smooth, so only a notched wheel
  * eases.
  */
@@ -188,6 +188,59 @@ export function chFollowContent(wrapper: HTMLElement, resize: () => void): () =>
   };
 }
 
+const NATIVE = '[data-lenis-prevent], [data-lenis-prevent-wheel], [data-lenis-prevent-vertical], dialog, [role="dialog"], [role="menu"], [role="listbox"], [popover], textarea, select, [contenteditable="true"]';
+
+/** Decide before Lenis consumes the event. The window delegate must honor the same exclusions. */
+export function chNativeWheel(event: WheelEvent): boolean {
+  return event.defaultPrevented || !event.cancelable || event.ctrlKey || event.shiftKey ||
+    Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+    (event.target instanceof Element && !!event.target.closest(NATIVE));
+}
+
+// Native navigation, focus scrolling, touch and scrollbar drags take over immediately.
+function onTakeover(stop: () => void) {
+  const events = ['keydown', 'pointerdown', 'focusin', 'hashchange', 'popstate'];
+  for (const name of events) window.addEventListener(name, stop, true);
+  return () => {
+    for (const name of events) window.removeEventListener(name, stop, true);
+  };
+}
+
+function drive(lenis: Lenis) {
+  const loop = chLenisIdleLoop(lenis);
+  const detach = onTakeover(() => {
+    if (lenis.isScrolling === 'smooth' && !lenis.isLocked && !lenis.isStopped) {
+      lenis.scrollTo(lenis.actualScroll, { immediate: true });
+    }
+  });
+  return () => {
+    detach();
+    loop.stop();
+  };
+}
+
+function desktopScroller(wrapper: HTMLElement, duration: number): Lenis {
+  const fromTrackpad = chTrackpadGesture();
+  const lenis: Lenis = new Lenis({
+    wrapper,
+    content: wrapper,
+    duration,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    autoRaf: false,
+    smoothWheel: true,
+    syncTouch: false,
+    virtualScroll: ({ event }) => {
+      if (!(event instanceof WheelEvent)) return true;
+      if (chNativeWheel(event) || !chScrollsVertically(wrapper)) return false;
+      if (!fromTrackpad(event)) return true;
+      if (lenis.isScrolling === 'smooth' && !lenis.isLocked) lenis.scrollTo(lenis.actualScroll, { immediate: true });
+      return false;
+    },
+    prevent: (node) => node !== wrapper && chScrollsVertically(node),
+  });
+  return lenis;
+}
+
 /** Mount once, in the Clubhouse frame. */
 export function useCanvasSmoothScroll(): void {
   const reduced = useChReducedMotion();
@@ -201,32 +254,9 @@ export function useCanvasSmoothScroll(): void {
     const start = () => {
       const wrapper = document.getElementById('ch-canvas');
       if (!wrapper || lenis) return;
-      const fromTrackpad = chTrackpadGesture();
-      lenis = new Lenis({
-        wrapper,
-        content: wrapper,
-        duration: CH_SCROLL_DUR,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
-        syncTouch: false,
-        wheelMultiplier: 1,
-        // A trackpad scrolls natively (CH-1621): Lenis lets the event through untouched, and a glide a wheel started
-        // stops where it is, so the fingers take over from the page's place rather than fight the easing.
-        virtualScroll: ({ event }) => {
-          if (!(event instanceof WheelEvent)) return true;
-          // A sideways wheel (shift and a wheel) is a wide table's: native, as the canvas never scrolls sideways.
-          if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return false;
-          if (!fromTrackpad(event)) return true;
-          if (lenis?.isScrolling === 'smooth') lenis.scrollTo(lenis.actualScroll, { immediate: true, force: true });
-          return false;
-        },
-        prevent: (node) => {
-          if (node.closest('[data-lenis-prevent], dialog, [role="dialog"], [role="menu"], [role="listbox"]')) return true;
-          return node !== wrapper && chScrollsVertically(node);
-        },
-      });
+      lenis = desktopScroller(wrapper, CH_SCROLL_DUR);
       current = lenis;
-      sleep = chLenisIdleLoop(lenis).stop;
+      sleep = drive(lenis);
       // The canvas grows as a page streams in or a route changes; the scroll limit follows it.
       unfollow = chFollowContent(wrapper, resizeCanvas);
     };
@@ -248,9 +278,6 @@ export function useCanvasSmoothScroll(): void {
     };
   }, [reduced]);
 }
-
-/** How much of the way to its target a glide covers each 60th of a second (Lenis's own default feel, 0.1, a touch quicker). */
-const GLIDE_LERP = 0.14;
 
 /** A wheel's movement in pixels, whatever unit the browser sent it in. */
 function wheelPixels(event: WheelEvent, page: number): number {
@@ -279,13 +306,9 @@ export function chWheelScroller(node: Element | null, dir: number): HTMLElement 
 }
 
 /**
- * Smooth wheel scrolling on every page and in every box that scrolls (owner, 2026-10-16: "smooth scroll on literally
- * every page and subpage"): a list, a pane, a modal's body, a sheet, the document of a page outside the frame. The
- * canvas keeps its Lenis (and a panel with its own keeps that); a wheel either of them took arrives here already
- * handled. Everything else is eased in place toward where the wheel sent it, on its own native scrollTop. The same
- * rules as the canvas: desktop with a fine pointer, a notched wheel (a trackpad stays native, CH-1621), never sideways
- * or a pinch, and off with reduced motion or Animations off. Mounted by the frame and the sign-in screens; one listener
- * however many mount it.
+ * Remaining desktop lists and the sign-in document share one transient driver.
+ * Only the window delegate feeds it, never a second wheel listener on the box.
+ * Keep modal scrolling native and never replay an event declined by a persistent owner.
  */
 let wheelMounts = 0;
 let detachWheel: (() => void) | null = null;
@@ -293,50 +316,50 @@ let detachWheel: (() => void) | null = null;
 function attachWheel(): () => void {
   const desk = window.matchMedia(DESK);
   const fromTrackpad = chTrackpadGesture();
-  const glides = new WeakMap<HTMLElement, { pos: number; to: number; raf: number; last: number }>();
-  const glide = (el: HTMLElement, dy: number) => {
-    let g = glides.get(el);
-    if (!g) {
-      g = { pos: el.scrollTop, to: el.scrollTop, raf: 0, last: 0 };
-      glides.set(el, g);
-    }
-    // At rest, something else may have moved it (a key, a drag, a jump): start from where it is.
-    if (!g.raf) g.pos = g.to = el.scrollTop;
-    g.to = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, g.to + dy));
-    if (g.raf) return;
-    const run = g;
-    run.last = performance.now();
-    const step = (now: number) => {
-      const k = 1 - Math.pow(1 - GLIDE_LERP, Math.min(64, now - run.last) / (1000 / 60));
-      run.last = now;
-      run.pos += (run.to - run.pos) * k;
-      const done = Math.abs(run.to - run.pos) < 0.5;
-      if (done) run.pos = run.to;
-      el.scrollTo({ top: run.pos, behavior: 'instant' });
-      run.raf = done ? 0 : requestAnimationFrame(step);
-    };
-    run.raf = requestAnimationFrame(step);
+  const eventsTarget = document.createElement('div');
+  let active: Lenis | null = null;
+  let timer = 0;
+  const release = () => {
+    window.clearTimeout(timer);
+    active?.destroy();
+    active = null;
   };
+  const detach = onTakeover(release);
   const onWheel = (event: WheelEvent) => {
-    if (event.defaultPrevented || event.ctrlKey || !desk.matches) return;
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || fromTrackpad(event)) return;
-    const dy = wheelPixels(event, window.innerHeight);
-    if (!dy) return;
-    const el = chWheelScroller(event.target instanceof Element ? event.target : null, Math.sign(dy));
-    if (!el) return;
-    // A box with a Lenis of its own that let this wheel through (a nested scroller inside it) is left to the browser.
-    if (el.classList.contains('lenis')) {
-      if (el.id === 'ch-canvas' && current) {
-        event.preventDefault();
-        current.scrollTo(current.targetScroll + dy);
-      }
+    if (!desk.matches || chNativeWheel(event) || fromTrackpad(event)) {
+      release();
       return;
     }
+    const dy = wheelPixels(event, window.innerHeight);
+    const el = chWheelScroller(event.target instanceof Element ? event.target : null, Math.sign(dy));
+    if (!el) return;
+    if (active?.rootElement !== el) {
+      release();
+      if (el.classList.contains('lenis')) return;
+      const doc = el === document.scrollingElement;
+      if (doc && [el, document.body].some((node) => /hidden|clip/.test(getComputedStyle(node).overflowY))) return;
+      active = new Lenis({
+        wrapper: doc ? window : el,
+        content: el,
+        eventsTarget,
+        autoRaf: true,
+        syncTouch: false,
+        duration: CH_SCROLL_DUR,
+      });
+    }
     event.preventDefault();
-    glide(el, dy);
+    active.scrollTo(active.targetScroll + dy, { programmatic: false, duration: CH_SCROLL_DUR });
+    window.clearTimeout(timer);
+    timer = window.setTimeout(release, CH_SCROLL_DUR * 1000 + 200);
   };
+  desk.addEventListener('change', release);
   window.addEventListener('wheel', onWheel, { passive: false });
-  return () => window.removeEventListener('wheel', onWheel);
+  return () => {
+    window.removeEventListener('wheel', onWheel);
+    desk.removeEventListener('change', release);
+    detach();
+    release();
+  };
 }
 
 /** Mount where a Clubhouse screen roots (the frame, the sign-in screens). */
@@ -371,23 +394,8 @@ export function usePanelSmoothScroll(ref: { current: HTMLElement | null }, { dur
     let sleep = () => {};
     const start = () => {
       if (lenis) return;
-      const fromTrackpad = chTrackpadGesture();
-      lenis = new Lenis({
-        wrapper,
-        content: wrapper,
-        duration,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
-        syncTouch: false,
-        wheelMultiplier: 1,
-        virtualScroll: ({ event }) => {
-          if (!(event instanceof WheelEvent) || !fromTrackpad(event)) return true;
-          if (lenis?.isScrolling === 'smooth') lenis.scrollTo(lenis.actualScroll, { immediate: true, force: true });
-          return false;
-        },
-        prevent: (node) => node !== wrapper && !!node.closest('[data-lenis-prevent], dialog, [role="dialog"], [role="menu"], [role="listbox"]'),
-      });
-      sleep = chLenisIdleLoop(lenis).stop;
+      lenis = desktopScroller(wrapper, duration);
+      sleep = drive(lenis);
       // Another panel (a class, an event) swaps in under the same wrapper: the limit follows its height.
       unfollow = chFollowContent(wrapper, () => lenis?.resize());
     };

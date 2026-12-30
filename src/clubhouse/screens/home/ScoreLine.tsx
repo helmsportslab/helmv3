@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { ChartValues } from '../../ui/charts/ChartValues';
+import { useId, type CSSProperties } from 'react';
 
 /**
  * RD-002: the one scoring line on Home's Scoring tiles. A single line over its rounds, the end value labelled beside the last
@@ -10,13 +11,20 @@ export interface ScoreLinePoint {
   value: number;
   /** "Sep 2": the day this point stands for, shown only on the first and last. */
   label?: string;
+  date?: string;
 }
 
 export function ScoreLine({ points, format, par = null, parLabel, label }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string }) {
+  const descriptionId = useId();
   if (!points.length) return null;
+  const rows = points.map((p, i) => [p.date || p.label || `Point ${i + 1}`, Number.isFinite(p.value) ? format(p.value) : null]);
   const values = points.map((p) => p.value).concat(par != null ? [par] : []);
+  const data = <ChartValues title="Scoring values" headings={['Date', 'Strokes']} rows={rows} />;
+  if (!values.every(Number.isFinite)) return data;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
+  // The fallback span keeps the geometry finite. It is not an extra stroke of data.
+  const scale = hi === lo ? format(lo) : `${format(lo)}–${format(hi)}`;
   const span = hi - lo || 1;
   // As the design draws it: a higher score sits higher on the card.
   const y = (v: number) => 100 - ((v - lo) / span) * 100;
@@ -26,29 +34,37 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
   const last = points[points.length - 1]!;
   const first = points[0]!;
   return (
-    <figure className="ch-h-line" role="img" aria-label={label}>
-      <div className="ch-h-line__plot">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          {par != null && <line className="ch-h-line__par" x1="0" x2="100" y1={y(par)} y2={y(par)} />}
-          <path className="ch-h-line__path" d={d} />
-        </svg>
-        {points.slice(0, -1).map((p, i) => (
-          <i key={i} className="ch-h-line__dot" style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
-        ))}
-        <i className="ch-h-line__dot is-end" style={{ left: '100%', top: `${y(last.value)}%` } as CSSProperties} />
-        <b className="ch-h-line__end ch-num" style={{ top: `${y(last.value)}%` } as CSSProperties}>
-          {format(last.value)}
-        </b>
-        {par != null && parLabel && (
-          <span className="ch-h-line__parlabel ch-num" style={{ top: `${y(par)}%` } as CSSProperties}>
-            {parLabel}
-          </span>
-        )}
-      </div>
-      <figcaption className="ch-h-line__axis ch-num" aria-hidden="true">
-        <span>{points.length === 1 ? null : first.label}</span>
-        <span>{last.label}</span>
-      </figcaption>
-    </figure>
+    <>
+      <figure className="ch-h-line" aria-label={label} aria-describedby={descriptionId}>
+        <span hidden id={descriptionId}>
+          {points.map((point, i) => `${point.label || i + 1}: ${format(point.value)}`).join('; ')}
+          {par != null && `. ${parLabel || `Par ${par}`}`}
+        </span>
+        <span className="ch-h-line__scale ch-num">{`Scale ${scale} strokes`}</span>
+        <div className="ch-h-line__plot" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            {par != null && <line className="ch-h-line__par" x1="0" x2="100" y1={y(par)} y2={y(par)} />}
+            <path className="ch-h-line__path" d={d} />
+          </svg>
+          {points.slice(0, -1).map((p, i) => (
+            <i key={i} className="ch-h-line__dot" style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
+          ))}
+          <i className="ch-h-line__dot is-end" style={{ left: '100%', top: `${y(last.value)}%` } as CSSProperties} />
+          <b className="ch-h-line__end ch-num" style={{ top: `${y(last.value)}%` } as CSSProperties}>
+            {format(last.value)}
+          </b>
+          {par != null && parLabel && (
+            <span className="ch-h-line__parlabel ch-num" style={{ top: `${y(par)}%` } as CSSProperties}>
+              {parLabel}
+            </span>
+          )}
+        </div>
+        <figcaption className="ch-h-line__axis ch-num" aria-hidden="true">
+          <span>{points.length === 1 ? null : first.label}</span>
+          <span>{last.label}</span>
+        </figcaption>
+      </figure>
+      {data}
+    </>
   );
 }

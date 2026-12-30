@@ -1569,3 +1569,11 @@
     outline-offset: -1px;
   }
 }
+
+@container phone-page (max-width: 265px) {
+  .ch-root main .ch-chd__t {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

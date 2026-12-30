@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { chScrollsVertically, chWheelScroller } from '../lib/smooth-scroll';
+import { chNativeWheel, chScrollsVertically, chWheelScroller } from '../lib/smooth-scroll';
 
 /** A box with the given overflow and scroll sizes (jsdom lays nothing out, so the sizes are set by hand). */
 function box(overflowY: string, sizes: { sh: number; ch: number; sw: number; cw: number; top?: number }, overflowX = overflowY, parent: HTMLElement = document.body): HTMLElement {
@@ -71,4 +71,27 @@ describe('the wheel everywhere: which box a wheel scrolls', () => {
     const text = dialog.appendChild(document.createElement('p'));
     expect(chWheelScroller(text, 1)).toBeNull();
   });
+});
+
+describe('desktop wheel ownership', () => {
+  const wheel = (init: WheelEventInit = {}) => new WheelEvent('wheel', { cancelable: true, deltaY: 80, ...init });
+  it('only takes cancellable vertical input that nobody has handled', () => {
+    expect(chNativeWheel(wheel())).toBe(false);
+    for (const init of [{ ctrlKey: true }, { shiftKey: true }, { deltaX: 90 }, { cancelable: false }]) {
+      expect(chNativeWheel(wheel(init))).toBe(true);
+    }
+    const handled = wheel();
+    handled.preventDefault();
+    expect(chNativeWheel(handled)).toBe(true);
+  });
+
+  it.each(['dialog', 'div role="menu"', 'div role="listbox"', 'div popover', 'div data-lenis-prevent-wheel', 'textarea'])(
+    'preserves native input within %s', (markup) => {
+      document.body.innerHTML = '<' + markup + '>';
+      const target = document.body.firstElementChild!.appendChild(document.createElement('span'));
+      const event = wheel();
+      target.dispatchEvent(event);
+      expect(chNativeWheel(event)).toBe(true);
+    },
+  );
 });

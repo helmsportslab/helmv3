@@ -107,7 +107,7 @@ export function useStatsDetail({ screen, tab, area, state = 'ready' }: { screen:
     if (!detail) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('dialog[open], [role="dialog"]')) return;
+      if (Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [role="menu"], [role="listbox"]')).some((node) => !node.closest('[inert], [hidden], [aria-hidden="true"], dialog:not([open])'))) return;
       close();
     };
     window.addEventListener('keydown', onKey);
@@ -125,7 +125,8 @@ export function useStatsDetail({ screen, tab, area, state = 'ready' }: { screen:
     wasOpen.current = false;
     const id = lastOpen.current;
     const frame = requestAnimationFrame(() => {
-      if (id) document.querySelector<HTMLElement>(`[data-go="${id}"]`)?.focus({ preventScroll: true });
+      const tile = id ? document.querySelector<HTMLElement>(`[data-go="${id}"]`) : null;
+      (tile?.querySelector<HTMLElement>('button') ?? tile)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [detail]);

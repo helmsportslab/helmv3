@@ -95,7 +95,7 @@ export function SpotCard({
   return (
     <section ref={card} className="card spot" data-spot="" data-ch-team-card="spot" aria-label={STATION_NAME[station]}>
       <div className="ch">
-        <h4>{STATION_NAME[station]}</h4>
+        <h2>{STATION_NAME[station]}</h2>
         <span className="meta">
           {teamValue == null ? 'Not measured' : `${formatSigned(teamValue)} a round${rank === 0 && teamValue < 0 ? ' · biggest leak' : ''}`}
         </span>

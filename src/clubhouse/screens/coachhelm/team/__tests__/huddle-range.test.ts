@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COIN_BOUNDS, huddleRange, huddleYRange, r2, spreadCoins } from '../Huddle';
+import { COIN_BOUNDS, huddleRange, huddleYRange, r2, separateCluster, spreadCoins } from '../Huddle';
 
 // The chart's box, as Huddle.tsx draws it: 320 × 262, plot from (36, 16) to (308, 222).
 const at = (v: { x: number; y: number }, r: { lo: number; hi: number }) => ({
@@ -77,5 +77,19 @@ describe('the Huddle renders the same numbers on the server and in Safari (hydra
     expect(r.hi).toBeGreaterThanOrEqual(0.2);
     expect(r.lo).toBeLessThan(-1.1);
     expect(r.hi - r.lo).toBeLessThan(2.4);
+  });
+});
+
+it('separates a dense corner without letting a tap target cover another visible coin', () => {
+  const points = Array.from({ length: 12 }, () => ({ x: 298, y: 22 }));
+  const drawn = separateCluster(points);
+  expect(drawn).toEqual(separateCluster(points));
+  expect(drawn).toHaveLength(points.length);
+  drawn.forEach((p, i) => {
+    expect(p.x).toBeGreaterThanOrEqual(COIN_BOUNDS.x0);
+    expect(p.x).toBeLessThanOrEqual(COIN_BOUNDS.x1);
+    expect(p.y).toBeGreaterThanOrEqual(COIN_BOUNDS.y0);
+    expect(p.y).toBeLessThanOrEqual(COIN_BOUNDS.y1);
+    for (const q of drawn.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(35);
   });
 });

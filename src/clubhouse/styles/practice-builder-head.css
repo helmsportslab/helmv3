@@ -384,3 +384,17 @@
   font: var(--ch-type-footnote);
   text-wrap: pretty;
 }
+
+.ch-prb-hd-root.is-desk .ch-prb-hd-text {
+  font: var(--ch-type-15-medium);
+}
+.ch-prb-hd-root.is-desk .ch-prb-hd-row {
+  min-height: 36px;
+  align-items: start;
+}
+.ch-prb-hd-root.is-desk .ch-prb-hd-ico {
+  color: var(--ch-accent-ink);
+}
+@container builder-main (max-width: 530px) {
+  .ch-prb-hd-root.is-desk .ch-prb-hd-rows { grid-template-columns: minmax(0, 1fr); }
+}

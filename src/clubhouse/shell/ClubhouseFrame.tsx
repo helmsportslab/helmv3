@@ -1,5 +1,7 @@
 'use client';
 
+import { FinalFigures } from '../lib/hero-count';
+
 import { usePathname } from 'next/navigation';
 import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { LazyMotion } from 'motion/react';
@@ -333,7 +335,7 @@ function FrameRoot({ role, motionOff, fullScreen, homeRoot, children }: { role: 
       data-strip={sections?.open ? 'open' : undefined}
       data-hydrated={hydrated ? '' : undefined}
     >
-      {children}
+      <FinalFigures.Provider value={role === 'coach'}>{children}</FinalFigures.Provider>
       {/* The dim over the page while a phone screen is pushed, and what draws the page back with it (CH-1618). */}
       <PhoneUnderlay />
     </div>

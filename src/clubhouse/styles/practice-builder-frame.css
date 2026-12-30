@@ -134,6 +134,7 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   padding: var(--ch-space-6) var(--ch-space-6) var(--ch-space-10);
 }
 .ch-prb-panel {
+  grid-template-columns: minmax(0, 1fr);
   position: sticky;
   /* The canvas scrolls under the top bar, so the panel sticks below the bar, not at the canvas's own top (it went under the bar). */
   top: var(--ch-topbar-h);
@@ -465,4 +466,90 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   .ch-prb-pd__fld {
     border: 1px solid CanvasText;
   }
+}
+
+/* Leave the time sheet on the desk and the editing tools on a separate
+   scrolling plane. Neither side sets a minimum width for the other. */
+.ch-prb-desk {
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 33%, 420px);
+}
+.ch-prb-desk__main {
+  container: builder-main / inline-size;
+  padding-inline: clamp(12px, 2cqi, 28px);
+}
+.ch-prb-panel {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-practice-panel);
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-prb-panel .ch-prb-pd__head h2 {
+  font: var(--ch-type-20-strong);
+}
+.ch-prb-desk__save {
+  font: var(--ch-type-15-medium);
+  color: var(--ch-text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ch-prb-desk__save[data-draft] {
+  color: var(--ch-accent-ink);
+}
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumbs {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__dslot {
+    flex: 1 0 auto;
+    justify-content: flex-end;
+  }
+  @media (max-width: 1160px) {
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumb:not(:last-child),
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumb > svg {
+      display: none;
+    }
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search-t {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
+      flex: 0 0 44px;
+      margin-inline-start: 0;
+    }
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search--wide {
+      padding-inline: 0;
+      justify-content: center;
+    }
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__dslot .ch-btn {
+      padding-inline: var(--ch-space-2);
+    }
+  }
+}
+
+.ch-prb-panel > *,
+.ch-prb-pd > * {
+  min-width: 0;
+}
+.ch-prb-pd__quiet { flex-wrap: wrap; }
+@media (max-width: 1279px) {
+  .ch-prb-preview-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+}
+@media (min-width: 1161px) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
+    flex-shrink: 20;
+  }
+}
+@media (min-width: 1400px) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumbs { flex: none; }
 }

@@ -799,6 +799,21 @@ button.ch-qv2-ins-card__h:focus-visible {
 }
 
 /* ── Pace to the line (SPEC §4) ──────────────────────────────────────────────────────────────────────────────────── */
+.ch-qf-key {
+  font: var(--ch-type-14);
+  color: var(--ch-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.ch-qf-key summary {
+  padding-block: var(--ch-space-3);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+.ch-qf-key li {
+  padding-block: var(--ch-space-2);
+  border-top: var(--ch-hairline-w) solid var(--ch-card-ring);
+  overflow-wrap: anywhere;
+}
 .ch-qv2-race {
   margin-top: var(--ch-space-3);
   padding: var(--ch-space-3);

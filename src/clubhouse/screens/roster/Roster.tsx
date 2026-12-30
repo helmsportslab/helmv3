@@ -482,7 +482,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   return (
     <main className={'ch-rs' + ' ch-rsd'} data-canopy={undefined} data-ch-crh="on">
       <RosterDayRollover clock={data.clock} />
-      <header className="ch-rs-head" data-canopy-head={undefined} data-canopy-tight-always={undefined}>
+      <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
           <span className="ch-rs-team">
             <span className="ch-rs-team__name">{[data.teamName, data.season].filter(Boolean).join(' · ')}</span>
@@ -792,7 +792,10 @@ function RosterList({
       header: 'Last 5',
       cell: (p) =>
         p.trend.length >= 3 ? (
-          <FormBars data={p.trend} mean={mean} />
+          <>
+            <FormBars data={p.trend} mean={mean} />
+            <span className="ch-sr-only">Last {Math.min(5, p.trend.length)} scores, oldest first: {lastFive(p.trend).join(', ')}</span>
+          </>
         ) : (
           // Grey bars read as loading (QA-13): no form yet is a dash, and it says why.
           <Tooltip>

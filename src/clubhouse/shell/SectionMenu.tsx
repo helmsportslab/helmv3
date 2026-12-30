@@ -9,6 +9,7 @@ import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
 import { CH_DUR_MS, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
+import { useHydrated } from '../lib/use-hydrated';
 import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
@@ -539,5 +540,8 @@ function useCountdown(startsAt: number | null): string | null {
     const t = window.setInterval(() => setNow(Date.now()), fast ? 1000 : 30e3);
     return () => window.clearInterval(t);
   }, [startsAt, fast]); // eslint-disable-line react-hooks/exhaustive-deps -- re-arm only when the cadence changes
-  return countdownText(startsAt, now);
+  // The always-mounted menu can hydrate across a second or minute boundary.
+  // Keep the absolute event details in SSR and draw the live pill on the client.
+  const hydrated = useHydrated();
+  return hydrated ? countdownText(startsAt, now) : null;
 }

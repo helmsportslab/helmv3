@@ -1,4 +1,5 @@
 'use client';
+import { ChartValues } from '../../ui/charts/ChartValues';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HowStatsCountLink, StatTerm } from '../../ui/StatTerm';
 
@@ -360,6 +361,15 @@ function TeamScoringCard({ data, days, onOpen }: { data: ChTeamStats; days: Read
         </div>
         {days.length >= 2 ? <TeamFeatureChart days={days} /> : <p className="ch-shs-anote">The trend draws once the team has rounds on a second day.</p>}
       </div>
+      <ChartValues
+        title="Scoring by day"
+        headings={['Day', 'Strokes per 18', 'To par per 18']}
+        rows={(data.days ?? []).map((d) => [
+          [d.date || d.label, d.n == null ? null : `${d.n} 18-hole ${d.n === 1 ? 'equivalent' : 'equivalents'}`].filter(Boolean).join(' · '),
+          d.score == null ? null : formatFixed(d.score),
+          d.toPar == null ? null : formatToPar(d.toPar, 1),
+        ])}
+      />
     </SummaryCard>
   );
 }

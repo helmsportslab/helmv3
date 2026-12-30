@@ -175,18 +175,18 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       <div className="ch-tour-head__a">
         {/* Link rounds from every event (coach audit, 13 Nov 2026), with this event's waiting rounds, 0 too. */}
         {data.links !== undefined && (
-          <Button data-ctl="CTL-P016-010" leftIcon={Link2} href={paths.links()}>
+          <Button variant="ghost" data-ctl="CTL-P016-010" leftIcon={Link2} href={paths.links()}>
             {data.links == null ? 'Link rounds' : `Link rounds (${data.links})`}
           </Button>
         )}
         {!phone && official}
         {canImport && !phone && (
-          <Button data-ctl="CTL-P016-012" leftIcon={Upload} onClick={() => setImporting(true)}>
+          <Button variant="ghost" data-ctl="CTL-P016-012" leftIcon={Upload} onClick={() => setImporting(true)}>
             Import results
           </Button>
         )}
         {/* T9: the other teams' totals and places by hand, when there is no results file. */}
-        {canImport && !phone && <Button data-ctl="CTL-P016-140" onClick={() => setFielding(true)}>{e.field ? 'Edit the field' : 'Add the field'}</Button>}
+        {canImport && !phone && <Button variant="ghost" data-ctl="CTL-P016-140" onClick={() => setFielding(true)}>{e.field ? 'Edit the field' : 'Add the field'}</Button>}
         {!e.legacy && !e.cancelled && <OfficialKey event={e} phone={phone} />}
         {manageLineup && (!phone || !data.track) && (
           <Button data-ctl="CTL-P016-013" leftIcon={Users} href={paths.lineup(e.id)}>
@@ -195,7 +195,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         )}
         {/* The page the coach is on is where they notice a wrong date or course, so the form opens from here (TRN-C13). */}
         {!e.legacy && (!phone || !data.track) && (
-          <Button data-ctl="CTL-P016-162" leftIcon={Pencil} href={paths.editEvent(e.id)}>
+          <Button variant="ghost" data-ctl="CTL-P016-162" leftIcon={Pencil} href={paths.editEvent(e.id)}>
             Edit event
           </Button>
         )}

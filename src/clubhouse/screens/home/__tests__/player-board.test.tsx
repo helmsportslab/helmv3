@@ -78,8 +78,9 @@ describe('PlayerScoringTile', () => {
     // The line against par: its end value is labelled, and the par line carries its own label.
     expect(t.querySelector('.ch-h-line__end')!.textContent).toBe('71.0');
     expect(t.querySelector('.ch-h-line__parlabel')!.textContent).toBe('Par 72');
+    expect(t.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70.0–72.0 strokes');
     expect(t.querySelector('.ch-h-line__par')).not.toBeNull();
-    expect(screen.getByRole('img', { name: /^Your scoring over your last 10 rounds, from 71\.0 to 71\.0\.$/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /^Your scoring over your last 10 rounds, from 71\.0 to 71\.0\.$/ })).toBeTruthy();
     // Its title row opens the player's own stats (never a coach's team page).
     expect(within(t).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
   });
@@ -131,6 +132,7 @@ describe('playerScoring and ScoreLine', () => {
   it('labels only the first and last dates, the end value once, and puts a higher score higher', () => {
     const pts = [{ value: 70, label: 'Sep 2' }, { value: 74, label: 'Sep 9' }, { value: 72, label: 'Sep 16' }];
     const { container } = render(<ScoreLine points={pts} format={(v) => v.toFixed(1)} par={72} parLabel="Par 72" label="Line" />);
+    expect(screen.getByRole('figure', { name: 'Line', description: 'Sep 2: 70.0; Sep 9: 74.0; Sep 16: 72.0. Par 72' })).toBeTruthy();
     expect([...container.querySelectorAll('.ch-h-line__axis span')].map((s) => s.textContent)).toEqual(['Sep 2', 'Sep 16']);
     expect(container.querySelectorAll('.ch-h-line__end')).toHaveLength(1);
     expect(container.querySelector('.ch-h-line__end')!.textContent).toBe('72.0');
@@ -143,11 +145,24 @@ describe('playerScoring and ScoreLine', () => {
     expect(container.querySelector('figure')!.getAttribute('aria-label')).toBe('Line');
   });
 
+  it.each([
+    [[71], 72, '71.0–72.0'],
+    [[72, 72], 72, '72.0'],
+    [[76, 77], 70, '70.0–77.0'],
+    [[69, 69], null, '69.0'],
+  ] as const)('shows the plotted bounds for %j with par %s', (values, par, bounds) => {
+    const points = values.map((value) => ({ value }));
+    const { container } = render(<ScoreLine points={points} format={(v) => v.toFixed(1)} par={par} label="Line" />);
+    expect(container.querySelector('.ch-h-line__scale')!.textContent).toBe(`Scale ${bounds} strokes`);
+    expect(container.querySelectorAll('.ch-h-line__dot')).toHaveLength(values.length);
+  });
+
   it('draws nothing with no points, one dot for one, and no par label without par', () => {
     expect(render(<ScoreLine points={[]} format={(v) => String(v)} label="x" />).container.innerHTML).toBe('');
     cleanup();
     const one = render(<ScoreLine points={[{ value: 70, label: 'Sep 2' }]} format={(v) => String(v)} label="x" />);
     expect(one.container.querySelectorAll('.ch-h-line__dot')).toHaveLength(1);
+    expect(one.container.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70 strokes');
     // The day is said once, not at both ends.
     expect(one.container.querySelector('.ch-h-line__axis')!.textContent).toBe('Sep 2');
     cleanup();
@@ -323,5 +338,23 @@ describe('the player’s board, first run', () => {
   it('a player with rounds is greeted by the day, never the welcome', () => {
     show(<PlayerHome data={PREVIEW_PLAYER_HOME} now={PREVIEW_HOME_NOW} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Good afternoon, Theo');
+  });
+});
+
+describe('Scoring values disclosure', () => {
+  it('retains the named series and shows exact values and full dates in order', async () => {
+    const { container } = render(<ScoreLine points={[{ value: 69.5, label: 'Oct 1', date: '2025-10-01' }, { value: 72, label: 'Oct 1', date: '2026-10-01' }]} format={(n) => n.toFixed(1)} label="Team" />);
+    const summary = container.querySelector('summary')!;
+    expect(summary.closest('details')!.open).toBe(false);
+    await userEvent.click(summary);
+    expect(summary.closest('details')!.open).toBe(true);
+    expect([...screen.getByRole('table', { name: 'Scoring values' }).querySelectorAll('tbody tr')].map((r) => r.textContent)).toEqual(['2025-10-0169.5', '2026-10-0172.0']);
+    expect(screen.getByRole('figure', { name: 'Team', description: 'Oct 1: 69.5; Oct 1: 72.0' })).toBeTruthy();
+  });
+
+  it('keeps missing observations out of the geometry without substituting a score', () => {
+    const { container } = render(<ScoreLine points={[{ value: 72 }, { value: NaN }]} format={String} label="Scores" />);
+    expect(container.querySelector('figure')).toBeNull();
+    expect([...container.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual(['72', 'Not available']);
   });
 });

@@ -62,14 +62,14 @@
   gap:8px;
   padding:16px 16px 8px;
 }
-.ch-htb .ch h4 {
+.ch-htb .ch h2 {
   font: var(--ch-type-headline); letter-spacing: var(--ch-track-17); }
 .ch-htb .ch .meta {
   font: var(--ch-type-subhead);
   color:var(--ch-ink-600);
   text-align:right; letter-spacing: var(--ch-track-15); }
 /* The narrow rail's title holds its line; the counts beside it take what is left and wrap. */
-.ch-htb .today .ch h4 {
+.ch-htb .today .ch h2 {
   flex: none;
   white-space: nowrap;
 }
@@ -2452,11 +2452,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   animation: none;
 }
 
-/*
- * look-09, option F on the team board (Nick approved the card rollout for phone and desktop, 21 Nov 2026): every card's head is
- * the deep green title bar the Stats cards carry, its title and count in the feature inks. The board's hero stays its one green
- * card. Quiet text inside a card is darker, so no label reads pale.
- */
+/* Keep the green for the team takeaway. Supporting sections read on paper. */
 .ch-htb .card {
   --ch-ink-600: color-mix(in oklab, var(--ch-text-primary) 80%, var(--ch-card-bg));
 }
@@ -2464,14 +2460,15 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   align-items: center;
   margin-bottom: 8px;
   padding: 12px 16px;
-  background: var(--ch-feature-bg);
-  color: var(--ch-feature-ink);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-card-ring);
+  background: var(--ch-card-bg);
+  color: var(--ch-text-primary);
 }
-.ch-htb .card > .ch h4 {
-  color: var(--ch-feature-ink);
+.ch-htb .card > .ch h2 {
+  color: var(--ch-text-primary);
 }
 .ch-htb .card > .ch .meta {
-  color: var(--ch-feature-ink-2);
+  color: var(--ch-text-secondary);
 }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
@@ -2490,4 +2487,27 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   border-radius: 0;
   background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
   opacity: 1;
+}
+
+.ch-huddle-leader {
+  pointer-events: none;
+  stroke: var(--ch-text-secondary);
+  fill: var(--ch-text-secondary);
+  stroke-width: 1;
+}
+
+@container phone-page (max-width: 265px) {
+  .ch-root .ch-htb :is(.ch, .hn, .meta, .rr, .wk, .legend, .hfoot) { flex-wrap: wrap; height: auto; }
+
+  .ch-root .ch-htb :is(.rec, .pat, .rr, .wk, .rd) { grid-template-columns: minmax(0, 1fr); }
+  .ch-root .ch-htb .br { grid-template-columns: minmax(0, 1fr); }
+  .ch-root .ch-htb :is(.rec .big b, .rec .n, .recfoot, .tile .tw, .tile .tmn) {
+    white-space: normal;
+    overflow: visible;
+    max-width: 100%;
+  }
+  .ch-root .ch-htb .rec .lv { display: flex; flex-wrap: wrap; }
+  .ch-root .ch-htb .tiles { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ch-root .ch-htb .tiles .tile { width: 100%; max-width: 100%; height: auto; }
+  .ch-root .ch-htb .recfoot { flex-wrap: wrap; }
 }

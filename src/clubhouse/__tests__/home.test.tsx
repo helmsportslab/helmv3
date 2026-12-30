@@ -402,7 +402,7 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(scoring.querySelector('.ch-h-verdict')!.textContent).toBe('No clear change vs previous 10');
     // No signed figure while the change sits inside its standard error (HOME-P-09).
     expect(scoring.textContent).not.toMatch(/[+−]\d/);
-    expect(screen.getByRole('img', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
     cleanup();
     // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better.
     const f = PREVIEW_HOME.phone.form!;

@@ -741,3 +741,137 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 .ch-prb-card[data-skel] .ch-prb-card-body {
   gap: var(--ch-space-2);
 }
+
+/* Give the plan one continuous working surface. Times and station details
+   stay on the same grid as the bar, independent of the number of blocks. */
+.ch-prb-card-root .ch-prb-card {
+  box-shadow: var(--ch-home-paper);
+  background: var(--ch-bg-elevated);
+}
+.ch-prb-card-bar {
+  border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+  background: var(--ch-card-bg);
+}
+.ch-prb-card-bar .ch-prb-card-track {
+  height: var(--ch-space-3);
+}
+.ch-prb-card-bar__head {
+  flex-wrap: wrap;
+}
+.ch-prb-card-bar__status {
+  font: var(--ch-type-17-strong);
+}
+.ch-prb-card-when__l,
+.ch-prb-card-sub,
+.ch-prb-card-station__t {
+  font: var(--ch-type-15);
+  color: var(--ch-text-secondary);
+}
+.ch-prb-card-name,
+.ch-prb-card-when__t {
+  font: var(--ch-type-17-strong);
+}
+.ch-prb-card-body {
+  row-gap: var(--ch-space-1);
+  overflow-wrap: anywhere;
+}
+.ch-prb-card-row[data-selected] {
+  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+  background: var(--ch-bg-selected);
+}
+.ch-prb-card-row[data-selected] .ch-prb-card-name {
+  color: var(--ch-accent-ink);
+}
+.ch-prb-card-row__main:focus-visible {
+  outline-offset: -5px;
+}
+.ch-prb-card .ch-prb-card-add {
+  background: var(--ch-bg-selected);
+  border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+  color: var(--ch-accent-ink);
+  min-height: 48px;
+}
+.ch-prb-card-empty__hint {
+  font: var(--ch-type-15-medium);
+  margin: 0;
+  color: var(--ch-text-primary);
+}
+/* Show the existing non-drag actions without covering the time or the
+   validation messages. Use a second line where the block needs the width. */
+.ch-prb-card-root .ch-prb-card-moves {
+  position: static;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ch-space-2);
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: 0 var(--ch-space-3) var(--ch-space-2);
+  background: none;
+  box-shadow: none;
+}
+.ch-prb-card-moves .ch-prb-card-move {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--ch-bg-subtle);
+  box-shadow: none;
+  color: var(--ch-accent-ink);
+  font: var(--ch-type-15-medium);
+}
+.ch-prb-card-moves .ch-prb-card-move[aria-disabled='true'] {
+  background: none;
+  box-shadow: none;
+  color: var(--ch-text-secondary);
+  opacity: 0.52;
+}
+.ch-prb-card[data-desktop] .ch-prb-card-grip {
+  opacity: 1;
+  color: var(--ch-text-secondary);
+}
+.ch-prb-card[data-desktop] .ch-prb-card-row__main {
+  padding-block: var(--ch-space-4);
+  padding-left: var(--ch-space-6);
+}
+.ch-prb-card[data-desktop] .ch-prb-card-name {
+  font: var(--ch-type-20-strong);
+}
+.ch-prb-card-root {
+  container: practice-plan / inline-size;
+}
+@container practice-plan (min-width: 520px) {
+  .ch-prb-card[data-desktop]:not([data-stacked]) .ch-prb-card-row[data-row-id] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .ch-prb-card[data-desktop]:not([data-stacked]) .ch-prb-card-late {
+    grid-column: 1 / -1;
+  }
+  .ch-prb-card-root .ch-prb-card[data-desktop]:not([data-stacked]) .ch-prb-card-moves {
+    grid-area: 1 / 2;
+    padding: var(--ch-space-4) var(--ch-space-3) 0 0;
+  }
+  @media (pointer: fine) {
+    .ch-prb-card[data-desktop] .ch-prb-card-move {
+      min-width: 32px;
+      min-height: 32px;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .ch-prb-card-row[data-selected] { border-inline-start: var(--ch-space-1) solid Highlight; }
+}
+
+@container builder-main (max-width: 530px) {
+  .ch-prb-card-root[data-desktop] .ch-prb-card-empty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-prb-card-root[data-desktop] .ch-prb-card-empty__btn {
+    white-space: normal;
+    max-width: 100%;
+    height: auto;
+  }
+}

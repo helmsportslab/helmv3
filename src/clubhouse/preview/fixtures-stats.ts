@@ -166,6 +166,12 @@ export const PREVIEW_TEAM_STATS: ChTeamStats = {
   longestError: false,
 };
 
+// The profile's pooled rate, detail counts and comparison all describe the same window.
+const GIR_PERCENT = (77 / 164) * 100;
+const SCRAMBLE_MADE = 33;
+const SCRAMBLE_ATTEMPTS = 71;
+const SCRAMBLE_PERCENT = (SCRAMBLE_MADE / SCRAMBLE_ATTEMPTS) * 100;
+
 function jonahStats(): GolfStats {
   const s = calculateStatsFromShots([], [], []);
   const dist = (eagle: number, birdie: number, par: number, bogey: number, doublePlus: number, total: number, avgToPar: number) => ({ eagle, birdie, par, bogey, doublePlus, total, avgToPar });
@@ -175,14 +181,14 @@ function jonahStats(): GolfStats {
     holesPlayed: 180,
     scoringAverage: JONAH_AVG,
     scoringAverage18: JONAH_AVG,
-    eaglesPerRound: 0.06,
+    eaglesPerRound: 1 / 10,
     birdiesPerRound: 1.9,
-    parsPerRound: 9.8,
+    parsPerRound: 100 / 10,
     bogeysPerRound: 4.8,
     doublePlusPerRound: 1.2,
     scoringByPar: { par3: dist(0, 4, 22, 10, 4, 40, 0.3), par4: dist(0, 9, 60, 30, 7, 106, 0.32), par5: dist(1, 6, 16, 8, 3, 34, -0.07) },
     fairwayOpportunities: 118,
-    fairwayPercentage: 63,
+    fairwayPercentage: (74 / 118) * 100,
     fairwayPctPar4: 65,
     fairwayPctPar5: 58,
     missLeftPct: 20,
@@ -192,16 +198,17 @@ function jonahStats(): GolfStats {
     penaltiesPerRound: 0.6,
     teePenaltiesPerRound: 0.3,
     girOpportunities: 164,
-    girPercentage: 47,
-    girPct50_75: 77,
-    girPct75_100: 70,
+    girPercentage: GIR_PERCENT,
+    // No hit counts are supplied for these examples. Omit impossible whole-shot rates.
+    girPct50_75: null,
+    girPct75_100: null,
     girPct100_125: 57,
     girPct125_150: 44,
-    girPct150_175: 39,
-    girPct175_200: 28,
+    girPct150_175: null,
+    girPct175_200: null,
     girPct200_225: 15,
-    girPct200Plus: 15,
-    girPctFromFairway: 58,
+    girPct200Plus: null,
+    girPctFromFairway: null,
     girPctFromRough: 35,
     girPctFromSand: 18,
     approachProximityAvg: 35,
@@ -222,8 +229,8 @@ function jonahStats(): GolfStats {
     approachMissLongLeftPct: 4,
     approachMissLongPct: 10,
     approachMissLongRightPct: 6,
-    scrambleAttempts: 71,
-    scramblingPercentage: 47,
+    scrambleAttempts: SCRAMBLE_ATTEMPTS,
+    scramblingPercentage: SCRAMBLE_PERCENT,
     scramblingPctFringe: 64,
     scrambleFringeAttempts: 18,
     scramblingPctFairway: 56,
@@ -312,7 +319,7 @@ function jonahStats(): GolfStats {
       '150_175': { short: 41, long: 9, left: 27, right: 23, total: 22 },
       '175_200': { short: 46, long: 8, left: 23, right: 23, total: 13 },
     },
-    scramblesMade: 33,
+    scramblesMade: SCRAMBLE_MADE,
     sandSaveAttempts: 11,
     sandSavesMade: 4,
     scramblingByMissDirection: {
@@ -438,6 +445,7 @@ const JONAH_PICK_ROUNDS: ChPickRound[] = JONAH_ROUNDS.map(([course, date, score]
 const windowSeason = (s: ChPlayerSeason): ChWindowSeason => ({ ...s, effRounds: s.rounds, effSgRounds: s.sgRounds, holeRounds: s.rounds });
 
 export const PREVIEW_PLAYER: ChPlayerProfile = {
+  synthetic: true,
   viewer: 'coach',
   window: 'last10',
   last: 10,
@@ -486,7 +494,7 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
       previousHoleRounds: 10,
       rows: [
         { label: 'Scoring avg', last: 73.6, previous: 72.9, unit: '', digits: 1, lowerIsBetter: true, se: 1.6 },
-        { label: 'Greens in regulation', last: 47.2, previous: 52.8, unit: '%', digits: 1, lowerIsBetter: false, se: 5.4 },
+        { label: 'Greens in regulation', last: GIR_PERCENT, previous: 52.8, unit: '%', digits: 1, lowerIsBetter: false, se: 5.4 },
         { label: 'Fairways hit', last: 62.7, previous: 61.1, unit: '%', digits: 1, lowerIsBetter: false, se: 6.0 },
         { label: 'Putts per round', last: 29.8, previous: 30.6, unit: '', digits: 1, lowerIsBetter: true, se: 0.7 },
       ],
@@ -599,11 +607,11 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
     { label: 'Par 5 scoring', group: 'Scoring', you: 4.93, team: null, bench: 4.55, unit: '', digits: 2, lowerIsBetter: true },
     { label: 'Big numbers', group: 'Scoring', you: 6.7, team: 5.4, bench: 2, unit: '%', digits: 1, lowerIsBetter: true },
     { label: 'Fairways hit', group: 'Driving', you: 63, team: 62, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
-    { label: 'Greens in regulation', group: 'Approach', you: 60, team: 61, bench: 66, unit: '%', digits: 0, lowerIsBetter: false },
+    { label: 'Greens in regulation', group: 'Approach', you: GIR_PERCENT, team: 61, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
     { label: 'Proximity 50–125 yd', group: 'Approach', you: 26, team: null, bench: 18, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
     { label: 'Proximity 125–175 yd', group: 'Approach', you: 40, team: null, bench: 30, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
     { label: 'Proximity 175+ yd', group: 'Approach', you: null, team: null, bench: 45, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
-    { label: 'Scrambling', group: 'Short game', you: 53, team: 52, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
+    { label: 'Scrambling', group: 'Short game', you: SCRAMBLE_PERCENT, team: 52, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
     { label: 'Scrambling from the fairway', group: 'Short game', you: 56, team: null, bench: 65, unit: '%', digits: 0, lowerIsBetter: false },
     { label: 'Scrambling from the rough', group: 'Short game', you: 36, team: null, bench: 58, unit: '%', digits: 0, lowerIsBetter: false },
     { label: 'Sand saves', group: 'Short game', you: 37, team: 41, bench: 50, unit: '%', digits: 0, lowerIsBetter: false },
@@ -625,7 +633,7 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
   cacheError: false,
   // The Tour's averages (golf_pga_standards, tour = pga).
   bench: {
-    gir_pct: 66,
+    // No verified season or source for the synthetic GIR benchmark.
     penalty_rate_per_round: 0.3,
     big_number_rate: 2,
     scoring_par_3: 3.0,

@@ -1844,6 +1844,68 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-menu-badge-ink: #0c2618; /* 8.04:1 */
 }
 
+/* Coach workspace. Keep the player's palette and the data/chart scales independent.
+   Existing surface aliases resolve on this same root, including portalled tools. */
+[data-ui='clubhouse'][data-ch-role='coach'] {
+  --ch-type-large-title: 700 calc(32 * var(--ch-type-k))/calc(38 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-radius-card: 12px;
+  --ch-elevation-card-banded: var(--ch-elevation-card);
+  --ch-elevation-card-feature: var(--ch-elevation-card);
+  --ch-elevation-card-feature-pressed: var(--ch-elevation-card-pressed);
+  --ch-panel-head-bg: var(--ch-card-bg);
+  --ch-panel-head-ink: var(--ch-text-primary);
+  --ch-panel-head-accent: var(--ch-text-secondary);
+  --ch-card-travel: 1px;
+  --ch-selection-edge: inset 3px 0 0 var(--ch-accent-ink);
+  --ch-type-band-title: 600 calc(18 * var(--ch-type-k))/calc(24 * var(--ch-type-k)) var(--ch-font-sans);
+}
+html:not([data-fw-theme='dark']) [data-ui='clubhouse'][data-ch-role='coach'] {
+  --ch-workspace: #f4f3ec;
+  --ch-bg-page: var(--ch-workspace);
+  --ch-page-top: var(--ch-workspace);
+  --ch-page-mid: var(--ch-workspace);
+  --ch-light-canvas: linear-gradient(155deg, #f4f3ec, #e9ede5);
+  --ch-ink-900: #18362a;
+  --ch-text-secondary: #43594d;
+  --ch-text-tertiary: #52655a;
+  --ch-bg-selected: #e1eee5;
+  --ch-card-ring: #cbd6cc;
+  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 3px 8px -3px rgb(24 54 42 / 0.15);
+  --ch-elevation-card-pressed: 0 0 0 1px var(--ch-accent-ink);
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'][data-ch-role='coach'] {
+  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 2px 5px -2px rgb(0 0 0 / 0.2);
+  --ch-elevation-card-pressed: 0 0 0 1px var(--ch-accent-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ui='clubhouse']:where([data-ch-role='coach']) {
+    --ch-dur-press: 140ms;
+    --ch-dur-quick: 180ms;
+    --ch-dur-release: 180ms;
+    --ch-dur-base: 200ms;
+    --ch-dur-sheet: 220ms;
+    --ch-dur-menu: 200ms;
+    --ch-motion-popup-in: var(--ch-dur-base) var(--ch-ease-out);
+    --ch-motion-sheet-in: var(--ch-dur-sheet) var(--ch-ease-out);
+  }
+}
+
+/* A single bounded material for the two floating composers. The solid default also
+   covers unsupported browsers. In-app transparency settings already disable --ch-lg-filter. */
+[data-ui='clubhouse'] {
+  --ch-composer-fill: var(--ch-card-bg);
+  --ch-composer-filter: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference) {
+    [data-ui='clubhouse'] {
+      --ch-composer-fill: color-mix(in srgb, var(--ch-card-bg) 88%, transparent);
+      --ch-composer-filter: blur(16px) saturate(112%);
+    }
+  }
+}
+
 /* Phone: warm ivory with the layered surfaces in the supplied design boards.
    The October 1 Safari review supersedes the darker, flat phone treatment. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -2034,6 +2096,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   [data-ui='clubhouse'] .ch-ask,
   [data-ui='clubhouse'].ch-menu.ch-ask-menu {
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2048,6 +2112,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-glass-pane: var(--ch-page-mid);
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2066,6 +2132,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-glass-pane: var(--ch-page-mid);
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2083,6 +2151,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 :root[data-reduce-transparency] [data-ui='clubhouse'] .ch-ask,
 :root[data-reduce-transparency] [data-ui='clubhouse'].ch-menu.ch-ask-menu {
   --ch-lg-filter: none;
+  --ch-composer-fill: var(--ch-card-bg);
+  --ch-composer-filter: none;
   --ch-lg-fill: var(--ch-input-bg);
   --ch-lg-rim: var(--ch-input-edge);
   --ch-lg-inner: 0 0 0 0 transparent;
@@ -2098,6 +2168,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-glass-bg: var(--ch-bg-page);
   --ch-glass-pane: var(--ch-page-mid);
   --ch-lg-filter: none;
+  --ch-composer-fill: var(--ch-card-bg);
+  --ch-composer-filter: none;
   --ch-lg-fill: var(--ch-input-bg);
   --ch-lg-rim: var(--ch-input-edge);
   --ch-lg-inner: 0 0 0 0 transparent;
@@ -2144,6 +2216,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   [data-ui='clubhouse'] .ch-ask,
   [data-ui='clubhouse'].ch-menu.ch-ask-menu {
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2158,6 +2232,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-glass-pane: var(--ch-page-mid);
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2195,6 +2271,8 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-glass-pane: var(--ch-page-mid);
     --ch-lg-filter: none;
+    --ch-composer-fill: var(--ch-card-bg);
+    --ch-composer-filter: none;
     --ch-lg-fill: var(--ch-input-bg);
     --ch-lg-rim: var(--ch-input-edge);
     --ch-lg-inner: 0 0 0 0 transparent;
@@ -2878,4 +2956,66 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
 /* The input ring's red, named only where a field is in error (its autofilled state in base.css). */
 [data-ui='clubhouse'] :is([aria-invalid='true'], [data-invalid]) {
   --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
+}
+
+/* Coach surfaces. The edge, short contact shadow and broad falloff do different jobs.
+   Reserve the strongest shadow for the next event, not every tile. */
+[data-ui='clubhouse'][data-ch-role='coach'] {
+  --ch-home-paper: inset 0 1px rgb(255 255 255 / 0.75), 0 0 0 1px rgb(27 57 41 / 0.12), 0 2px 3px -1px rgb(17 47 32 / 0.12), 0 12px 24px -13px rgb(17 47 32 / 0.22);
+  --ch-practice-panel: -1px 0 rgb(18 49 35 / 0.10), -5px 0 12px -8px rgb(18 49 35 / 0.18), -18px 0 32px -26px rgb(18 49 35 / 0.24);
+  --ch-home-raised: inset 0 1px rgb(255 255 255 / 0.23), 0 0 0 1px rgb(12 51 36 / 0.25), 0 3px 5px -2px rgb(8 42 26 / 0.30), 0 17px 30px -12px rgb(8 42 26 / 0.36);
+  --ch-home-light: radial-gradient(ellipse at 100% 0%, rgb(210 187 111 / 0.16), transparent 65%), linear-gradient(125deg, #104e35, #093924);
+  --ch-home-action: rgb(255 255 255 / 0.13);
+  --ch-home-action-edge: inset 0 0 0 1px rgb(255 255 255 / 0.36);
+  --ch-home-wash: radial-gradient(ellipse at 4% 0%, #f9f7ed, transparent 62%), linear-gradient(145deg, #edece1, #e2e9e0);
+  --ch-nav-edge: inset 0 -1px rgb(24 54 42 / 0.17), inset 0 1px rgb(255 255 255 / 0.7), 0 3px 8px -5px rgb(17 47 32 / 0.15);
+  --ch-nav-glass: rgb(254 253 249 / 0.88);
+  --ch-nav-seat: inset 0 1px 3px rgb(24 54 42 / 0.08), inset 0 0 0 1px rgb(24 54 42 / 0.15);
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'][data-ch-role='coach'] {
+  --ch-home-paper: inset 0 1px rgb(255 255 255 / 0.09), 0 0 0 1px var(--ch-card-ring), 0 6px 18px -6px rgb(0 0 0 / 0.46);
+  --ch-home-raised: inset 0 1px rgb(255 255 255 / 0.18), 0 3px 5px rgb(0 0 0 / 0.32), 0 12px 28px -8px rgb(0 0 0 / 0.55);
+  --ch-home-wash: var(--ch-light-canvas);
+  --ch-nav-edge: inset 0 -1px var(--ch-card-ring), 0 4px 10px rgb(0 0 0 / 0.25);
+  --ch-nav-glass: color-mix(in srgb, var(--ch-card-bg) 92%, transparent);
+  --ch-nav-seat: inset 0 0 0 1px var(--ch-card-ring);
+}
+
+/* Individual stats. Performance ledger. */
+[data-ui='clubhouse'] :is(.ch-canvas:has(.ch-shs-player), .ch-shs-player) {
+  --ch-player-stage: var(--ch-home-light, radial-gradient(ellipse at 100% 0%, rgb(210 187 111 / .16), transparent 65%), linear-gradient(125deg, #104e35, #093924));
+  --ch-player-gold: #d9b66e;
+  --ch-player-gold-ink: #1c1300;
+  --ch-player-champagne: #f5d58d;
+  --ch-player-mint: #b5ebce;
+  --ch-player-soft: #dcebe1;
+  --ch-player-line: rgb(255 255 255 / .25);
+  --ch-player-ground: #f3f5f2;
+  --ch-player-paper: #ffffff;
+  --ch-player-tint: #e8f2eb;
+  --ch-player-ink: #17251d;
+  --ch-player-text: #47564c;
+  --ch-player-action: #174b32;
+  --ch-player-track: #dce5df;
+  --ch-player-muted: #627569;
+  --ch-player-brass: #855c15;
+  --ch-player-edge: #cad4cd;
+  --ch-player-key: #174b32;
+  --ch-player-reverse: #ffffff;
+  --ch-player-shadow: 0 0 0 1px var(--ch-player-edge), 0 2px 4px #17251d08;
+  --ch-player-lift: 0 0 0 1px var(--ch-player-edge), 0 2px 4px #17251d0a, 0 10px 22px -10px #17251d24;
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] :is(.ch-canvas:has(.ch-shs-player), .ch-shs-player) {
+  --ch-player-ground: #1b1c18;
+  --ch-player-paper: #2b2d26;
+  --ch-player-tint: #36372e;
+  --ch-player-ink: #fff9e9;
+  --ch-player-text: #d8d2bf;
+  --ch-player-action: #a5e3bc;
+  --ch-player-track: #504e40;
+  --ch-player-muted: #afc5b7;
+  --ch-player-brass: #f1cb82;
+  --ch-player-edge: #696653;
+  --ch-player-shadow: 0 0 0 1px var(--ch-player-edge), 0 5px 12px #0004;
+  --ch-player-lift: 0 0 0 1px var(--ch-player-edge), 0 12px 24px #0006;
 }

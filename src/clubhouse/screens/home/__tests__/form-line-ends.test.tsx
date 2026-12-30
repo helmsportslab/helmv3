@@ -28,6 +28,13 @@ describe('Team scoring line', () => {
     expect(container.querySelector('.ch-h-line')!.getAttribute('aria-label')).toBe(`Team scoring, the team’s average on each of its last ${form.line.length} round days, from 74.6 to 73.4.`);
   });
 
+  it('shows the score scale in strokes using the interior extremes, independent of the team average', () => {
+    const { container } = tile({ ...form, line: [73, 70.5, 75.2, 71], lineDays: undefined });
+    expect(container.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70.5–75.2 strokes');
+    const figure = container.querySelector('figure.ch-h-line')!;
+    expect(document.getElementById(figure.getAttribute('aria-describedby')!)!.textContent).toBe('1: 73.0; 2: 70.5; 3: 75.2; 4: 71.0');
+  });
+
   it('never invents a best or toughest day', () => {
     const { container } = tile();
     expect(container.textContent).not.toMatch(/Best day|toughest/);

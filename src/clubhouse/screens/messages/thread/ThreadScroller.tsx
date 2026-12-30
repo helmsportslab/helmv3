@@ -1,5 +1,6 @@
 'use client';
 
+import { MessageCircle } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { clock, firstName, type ChConv, type ChThreadItem } from '../model';
 import type { ChMessagesApi } from '../api/types';
@@ -52,7 +53,7 @@ export function ThreadScroller({
         // message someone else sends while the thread is open is said, once, by the log below (use-arrival-announcement.ts).
       >
         <div className="ch-ms-msgs" ref={reveal}>
-          <KeepPlace key={conv.id} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
+          <KeepPlace key={`place:${conv.id}`} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
           {api.msgsStale && (
             <InlineNotice
               code="CH-7216"
@@ -87,6 +88,8 @@ export function ThreadScroller({
             <EmptyState
               compact
               kind="first-run"
+              icon={MessageCircle}
+              heading
               code="CH-7304"
               title={conv.group ? `No messages in ${conv.title} yet` : `No messages with ${firstName(conv.title)} yet`}
             />

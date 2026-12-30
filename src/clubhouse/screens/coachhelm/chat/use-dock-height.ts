@@ -3,7 +3,7 @@
 import { useCallback, useRef } from 'react';
 
 /**
- * The message bar floats over the phone's chat, so the page needs its height to end clear above it: the dock's own box, kept on
+ * The message bar floats over the conversation, so the page needs its height to end clear above it: the dock's own box, kept on
  * the column it sits in as `--ch-ask-dock-h` (coachhelm-ask-a.css), as the bar grows with the words in it. Returns the dock's ref.
  */
 export function useDockHeight(): (dock: HTMLElement | null) => void {
@@ -13,11 +13,21 @@ export function useDockHeight(): (dock: HTMLElement | null) => void {
     stop.current = null;
     const column = dock?.parentElement;
     if (!dock || !column) return;
-    const measure = () => column.style.setProperty('--ch-ask-dock-h', `${Math.ceil(dock.getBoundingClientRect().height)}px`);
+    const scroll = column.querySelector<HTMLElement>('.ch-ask-scroll');
+    const measure = () => {
+      // Only follow the end if the reader was there before the inset changed.
+      const pinned = scroll && scroll.clientHeight > 0 && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight <= 2;
+      column.style.setProperty('--ch-ask-dock-h', `${dock.offsetHeight}px`);
+      if (pinned) scroll.scrollTop = scroll.scrollHeight;
+    };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const seen = new ResizeObserver(measure);
-    seen.observe(dock, { box: 'border-box' });
-    stop.current = () => seen.disconnect();
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    seen?.observe(dock, { box: 'border-box' });
+    if (!seen) window.addEventListener('resize', measure);
+    stop.current = () => {
+      seen?.disconnect();
+      window.removeEventListener('resize', measure);
+      column.style.removeProperty('--ch-ask-dock-h');
+    };
   }, []);
 }

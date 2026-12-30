@@ -361,7 +361,7 @@ export function WhereChips({ label = 'Where', value, onChange, used = [] }: { la
   const [other, setOther] = useState(() => value.trim() !== '' && !chips.includes(value));
   const id = useId();
   return (
-    <div className="ch-prb-ed-chips">
+    <div className="ch-prb-ed-chips ch-prb-ed-places">
       <PillGroup
         solid
         label={label}

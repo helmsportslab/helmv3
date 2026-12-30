@@ -41,6 +41,8 @@ export function MiniDiverging({ rows, ready = true, fixedScale }: { rows: Readon
 }
 
 export interface MiniRailRow {
+  sample?: string;
+  needs?: string | null;
   label: string;
   /** 0 to 100, null reads "—" with an empty rail. */
   value: number | null;
@@ -63,7 +65,7 @@ export function MiniRails({ rows, caption }: { rows: readonly MiniRailRow[]; cap
       <div className="ch-shs-mrails">
         {rows.map((r) => (
           <div className="ch-shs-mr" key={r.label}>
-            <span className="l ch-num">{r.label}</span>
+            <span className="l ch-num">{r.label}{r.sample && <small>{r.sample}</small>}</span>
             <span className="ch-shs-hrail" aria-hidden="true">
               {r.value != null && <i className={`ch-shs-fill-${railTone(r.value, r.tour)}${r.early ? ' is-early' : ''}`} style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />}
               {r.tour != null && <span className="ch-shs-tour" style={{ left: `${Math.max(0, Math.min(100, r.tour))}%` }} />}
@@ -166,6 +168,19 @@ export const TICKER_MIN_SPAN = Math.round(2 * POOLED_SD.score);
 /** Every round's mark is this tall, in drawing units of 64: a position, not a length. */
 const TICKER_MARK = 8;
 
+function tickerDomain(rounds: readonly TickerRound[]) {
+  const scores = rounds.map((r) => r.score);
+  const best = Math.min(...scores);
+  let lo = best;
+  let hi = Math.max(...scores);
+  if (hi - lo < TICKER_MIN_SPAN) {
+    const mid = (lo + hi) / 2;
+    lo = mid - TICKER_MIN_SPAN / 2;
+    hi = mid + TICKER_MIN_SPAN / 2;
+  }
+  return { lo, hi };
+}
+
 /**
  * The ticker's marks (stats and charts audit 2026-11-15, CH-09): a round is a mark of one size at its score's height, a lower
  * score higher, on the rounds' own range widened to at least `TICKER_MIN_SPAN`. The best is marked only when it is one round's
@@ -178,28 +193,29 @@ export function tickerBars(rounds: readonly TickerRound[], W = 300, H = 64): Arr
   const gap = n > 12 ? 3 : 5;
   // A lone round is a short mark, not one full-width block (STATS-17).
   const w = Math.min(14, (W - gap * (n - 1)) / n);
+  const { lo, hi } = tickerDomain(rounds);
   const scores = rounds.map((r) => r.score);
   const best = Math.min(...scores);
   const uniqueBest = n > 1 && scores.filter((s) => s === best).length === 1;
-  let lo = best;
-  let hi = Math.max(...scores);
-  if (hi - lo < TICKER_MIN_SPAN) {
-    const mid = (lo + hi) / 2;
-    lo = mid - TICKER_MIN_SPAN / 2;
-    hi = mid + TICKER_MIN_SPAN / 2;
-  }
   const h = Math.min(TICKER_MARK, H);
   return rounds.map((r, i) => ({ id: r.id, x: i * (w + gap), y: ((r.score - lo) / (hi - lo)) * (H - h), w, h, best: uniqueBest && r.score === best }));
 }
 
 /** One mark per round, oldest on the left, higher is lower, a unique best in green (and no amber). It reads rounds only. */
 export function RoundTicker({ rounds }: { rounds: readonly TickerRound[] }) {
+  if (!rounds.length) return null;
+  const { lo, hi } = tickerDomain(rounds);
+  const bars = tickerBars(rounds);
+  const width = bars.at(-1)!.x + bars.at(-1)!.w;
   return (
-    <svg className="ch-shs-tick" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
-      {tickerBars(rounds).map((b) => (
-        <rect key={b.id} className={b.best ? 'is-best' : 'is-flat'} x={b.x} y={b.y} width={b.w} height={b.h} rx="2.5" />
+    <div className="ch-shs-ticker">
+      <span>{lo}–{hi} strokes · Lower scores sit higher</span>
+      <svg className="ch-shs-tick" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b) => (
+        <rect key={b.id} className={b.best ? 'is-best' : 'is-flat'} x={b.x + (300 - width) / 2} y={b.y} width={b.w} height={b.h} rx="2.5" />
       ))}
-    </svg>
+      </svg>
+    </div>
   );
 }
 

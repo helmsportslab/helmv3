@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartValues } from '../../../ui/charts/ChartValues';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { formatSigned } from '../../../lib/format';
 import { initials } from '../../../lib/names';
@@ -111,6 +112,33 @@ export function spreadCoins(pts: ReadonlyArray<{ x: number; y: number }>, bounds
   return out.map((o) => ({ x: r2(o.x), y: r2(o.y) }));
 }
 
+/**
+ * Only unresolved collisions need callouts. Pick the nearest free grid position
+ * deterministically, retaining the original data point at the end of a leader.
+ */
+export function separateCluster(points: ReadonlyArray<{ x: number; y: number }>) {
+  const placed: { x: number; y: number }[] = [];
+  const { x0, x1, y0, y1 } = COIN_BOUNDS;
+  const free = (x: number, y: number) => placed.every((p) => (x - p.x) ** 2 + (y - p.y) ** 2 >= (HIT + COIN) ** 2);
+  for (const point of points) {
+    let next = point;
+    if (!free(point.x, point.y)) {
+      let nearest = Infinity;
+      for (let y = y0; y <= y1; y += 4) {
+        for (let x = x0; x <= x1; x += 4) {
+          const distance = (point.x - x) ** 2 + (point.y - y) ** 2;
+          if (distance < nearest && free(x, y)) {
+            next = { x, y };
+            nearest = distance;
+          }
+        }
+      }
+    }
+    placed.push(next);
+  }
+  return placed;
+}
+
 /** Where a player stood over their first 10 rounds this season, when the board carries that window (`first10`: twenty or more counted season rounds, 02-PLAN 9.2 B). */
 function firstPoint(p: ChTeamPlayer): { x: number; y: number } | null {
   const f = p.first10;
@@ -129,23 +157,21 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
   const X = (v: number) => r2(L + ((v - lo) / (hi - lo)) * (W - L - R));
   const yr = huddleYRange([...plotted.map((x) => x.at.y), ...trails.map((t) => t.from.y)]);
   const Y = (v: number) => r2(T + ((yr.hi - v) / (yr.hi - yr.lo)) * (H - T - B));
-  const drawn = spreadCoins(
-    plotted.map(({ at }) => ({ x: X(at.x), y: Y(at.y) })),
-    COIN_BOUNDS,
-  );
+  const anchors = plotted.map(({ at }) => ({ x: X(at.x), y: Y(at.y) }));
+  const drawn = separateCluster(spreadCoins(anchors, COIN_BOUNDS));
   const st = data.stations;
   // A station nobody has a figure for isn't zero, so its average isn't drawn on the Tour line (FID-TEAM-17).
   const as = st.tee.team == null || st.approach.team == null ? null : st.tee.team + st.approach.team;
   const ac = st.short_game.team == null || st.putting.team == null ? null : st.short_game.team + st.putting.team;
   const labelWide = (t: string) => t.length * 12 * 0.54;
-  const clear = (x: number, y: number, t: string) => !plotted.some(({ at }) => X(at.x) + 13 > x && X(at.x) - 13 < x + labelWide(t) && Y(at.y) + 13 > y && Y(at.y) - 13 < y + 14);
+  const clear = (x: number, y: number, t: string) => !drawn.some((p) => p.x + COIN > x && p.x - COIN < x + labelWide(t) && p.y + COIN > y && p.y - COIN < y + 14);
   // Inside the plot, under the Tour line it would otherwise strike through (R-1).
   const qy = Math.max(T + 16, Y(0) + 18);
   const firstMissing = (p: ChTeamPlayer): ChStation | undefined => STATIONS.find((s) => p.legs[s].strokes == null);
   return (
     <section className="card huddle" data-ch-team-card="huddle" aria-label="The huddle">
       <div className="ch">
-        <h4>The huddle</h4>
+        <h2>The huddle</h2>
         <span className="meta">Strokes to Tour a round</span>
       </div>
       <div className="hud">
@@ -188,6 +214,16 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
               <line className="trail" x1={X(from.x)} y1={Y(from.y)} x2={X(at.x)} y2={Y(at.y)} />
             </g>
           ))}
+          {anchors.map((a, i) => {
+            const coin = drawn[i]!;
+            if ((coin.x - a.x) ** 2 + (coin.y - a.y) ** 2 <= COIN ** 2) return null;
+            return (
+              <g key={plotted[i]!.p.id} className="ch-huddle-leader" aria-hidden="true">
+                <line x1={a.x} y1={a.y} x2={coin.x} y2={coin.y} />
+                <circle cx={a.x} cy={a.y} r={2} />
+              </g>
+            );
+          })}
           {plotted.map(({ p, at }, i) => (
             <g data-ctl="CTL-P013-245"
               key={p.id}
@@ -219,6 +255,15 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
         <span>Dashed: team average</span>
         <span>Hollow: fewer than 5 rounds</span>
       </div>
+      <ChartValues
+        title="Player values vs Tour"
+        headings={['Player', 'Striking', 'Scoring']}
+        rows={[
+          ...(as == null && ac == null ? [] : [['Team average', as == null ? null : formatSigned(as), ac == null ? null : formatSigned(ac)]]),
+          ...plotted.map(({ p, at }) => [p.early ? `${p.name} · fewer than 5 rounds` : p.name, formatSigned(at.x), formatSigned(at.y)]),
+          ...trails.map(({ p, from }) => [`${p.name} · first 10`, formatSigned(from.x), formatSigned(from.y)]),
+        ]}
+      />
       {missing.length > 0 && (
         <p className="nordss" data-ch-team-notplotted="">
           Not plotted: {missing.map((p) => `${p.first}, no ${STATION_SHORT[firstMissing(p) ?? 'putting'].toLowerCase()} figure yet`).join('; ')}

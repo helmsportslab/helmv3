@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, UserPlus } from 'lucide-react';
+import { CalendarDays, Plus, UserPlus } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import type { ChPracticeLoad } from '../../data/practice-home-shape';
 import { Button } from '../../ui/Button';
@@ -118,6 +118,9 @@ export function BoardPage({
   forceOffline?: boolean;
 }) {
   usePhoneHero(phone);
+  const day = who === 'coach' ? (
+    <><CalendarDays aria-hidden="true" size={16} />{date}</>
+  ) : date;
   const grid = (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '') + (noPlan ? ' is-noplan' : '')} data-who={who}>
       {board}
@@ -133,7 +136,7 @@ export function BoardPage({
     return (
       <main className={`ch-hm ch-hm--${who} ch-hm--board`} aria-label="Home">
         <header className="ch-h-bhead">
-          <span className="ch-h-bhead__date">{date}</span>
+          <span className="ch-h-bhead__date">{day}</span>
           <h1>{greeting}</h1>
           {brief}
           {who === 'player' && pills}
@@ -148,7 +151,7 @@ export function BoardPage({
   return (
     <main className="ch-h-main ch-h-main--desk ch-h-main--dash ch-h-main--board" data-canopy="">
       <header className="ch-h-head ch-h-head--card" data-canopy-head="tight">
-        <span className="ch-h-head__date">{date}</span>
+        <span className="ch-h-head__date">{day}</span>
         <h1 className="ch-display">{greeting}</h1>
         {brief}
         {pills}

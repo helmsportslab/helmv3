@@ -7,7 +7,8 @@
  * iOS curve, whole numbers, tabular figures. Reduce Motion and Animations off show the value at once. The final value
  * is the element's name from the first frame; the counting text is hidden from assistive tech.
  */
-import { useEffect, useRef, useState } from 'react';
+import { FinalFigures } from '../../../lib/hero-count';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { CH_CASCADE, CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
@@ -23,7 +24,9 @@ export type HubSlipsCount = { tile: number; first: boolean };
 
 /** The shown value of a counting figure: the count-up itself. */
 export function useHubCountUp(value: number, order = 0, slips?: HubSlipsCount): number {
-  const mode = useChMotionMode();
+  const motion = useChMotionMode();
+  const finalOnly = useContext(FinalFigures);
+  const mode = finalOnly ? 'off' : motion;
   const arrive = slips ? slips.first : true;
   const [shown, setShown] = useState(mode === 'full' && arrive ? 0 : value);
   const from = useRef<number | null>(mode === 'full' && arrive ? null : value);
@@ -60,7 +63,7 @@ export function useHubCountUp(value: number, order = 0, slips?: HubSlipsCount): 
     // `slips` is read once, for the first count: the figure's own tile place does not change while it is mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mode, order]);
-  return shown;
+  return finalOnly ? value : shown;
 }
 
 /** A counting figure: `of` adds " of N" (a read margin's "6 of 10"). */

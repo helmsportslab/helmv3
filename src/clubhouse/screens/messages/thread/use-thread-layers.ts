@@ -45,16 +45,23 @@ export function useThreadLayers(scroller: RefObject<HTMLElement | null>, { kind,
     const layer = () => root.querySelector<HTMLElement>(':scope > .ch-msp-composer, :scope > .ch-ms-comp');
     const footer = () => root.querySelector<HTMLElement>('.ch-ms-comp');
 
+    let lastBottom: number | undefined;
     const measure = () => {
       const pad = layerPadding({ kind, barHeight: bar()?.getBoundingClientRect().height ?? 0, composerHeight: layer()?.getBoundingClientRect().height ?? 0 });
+      // An absolute composer grows without resizing the scroller. Read the old distance
+      // before applying the inset, and never pull a reader away from earlier messages.
+      const follow = lastBottom !== undefined && lastBottom !== pad.bottom && s.clientHeight > 0 &&
+        pinnedToBottom(s.scrollHeight - s.clientHeight - s.scrollTop);
+      lastBottom = pad.bottom;
       root.style.setProperty(LAYER_VARS.top, `${pad.top}px`);
       root.style.setProperty(LAYER_VARS.bottom, `${pad.bottom}px`);
+      if (follow) s.scrollTop = s.scrollHeight - s.clientHeight;
     };
     const flat = () => bar()?.classList.toggle('is-flat', barIsFlat(s.scrollTop));
     measure();
     flat();
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    for (const el of [bar(), layer()]) if (el) sized?.observe(el);
+    for (const el of [bar(), layer()]) if (el) sized?.observe(el, { box: 'border-box' });
     s.addEventListener('scroll', flat, { passive: true });
 
     const cleanups: Array<() => void> = [];

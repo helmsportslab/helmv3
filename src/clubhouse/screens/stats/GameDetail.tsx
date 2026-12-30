@@ -27,7 +27,7 @@ import { FLOORS, floorRate, sampleState, type FloorKind } from '../../lib/stats-
 import { lieNote, lieRate, missAdvice } from './sample-rows';
 import { Compare, CupMiss, FairwayStrip, GreenMiss, Ladder, ParTiles } from './charts';
 import { PuttBands } from './PuttBands';
-import { HBars } from './MiniCharts';
+import { HBars, MiniRails, type MiniRailRow } from './MiniCharts';
 import { PUTT_NEEDS, puttBandViews } from './putt-bands';
 import type { PuttBandInput } from './putt-bands';
 import { ScoreMixBar } from './ScoreMixBar';
@@ -56,6 +56,7 @@ type Fig = [string, string, string | null, Tone, string?];
  */
 function floorFig(label: string, kind: FloorKind, n: number, v: number | null | undefined, note: string | null, t: Tone, earlyNote: string | null = note): Fig {
   const f = floorRate(kind, n, v ?? null);
+  if (v == null && n > 0 && kind === 'greens') return [label, NO_DATA, null, undefined, `Rate unavailable · ${plural(n, 'approach', 'approaches')}`];
   if (f.needs) return [label, NO_DATA, null, undefined, f.needs];
   if (f.early) return [label, pct(f.value), [f.early, earlyNote].filter(Boolean).join(' · '), undefined];
   return [label, pct(v), note, t];
@@ -247,9 +248,15 @@ function Sec({
     const panels = <div className="ch-gm__body">{children}</div>;
     return (
       <section className="ch-gm is-detail" id={`gm-${id}`} aria-label={title}>
-        {detail.hero}
+        {id === 'approach' ? (
+          <div className="ch-shs-approach-lead">
+            {detail.hero}
+            {lead && <p className="ch-shs-plead">{lead}</p>}
+            {detail.bench}
+          </div>
+        ) : detail.hero}
         {figures}
-        {detail.figuresFirst && (
+        {detail.figuresFirst && id !== 'approach' && (
           <ShsCard title={detail.bench ? 'You and the Tour' : 'In short'}>
             <p className="ch-shs-plead">{lead}</p>
             {detail.bench}
@@ -326,6 +333,31 @@ export interface GameAreaDetail {
   figuresMeta?: string;
   /** Parts lead with In short and The figures; Scoring puts its chart and panels first (08 criterion 32). */
   figuresFirst: boolean;
+}
+
+/** A missing GIR rate is not a zero-length bar. Keep its distance, sample and reason available. */
+export function ApproachBands({ rows }: { rows: readonly MiniRailRow[] }) {
+  const measured = rows.filter((r) => r.value != null);
+  const missing = rows.filter((r) => r.value == null);
+  return (
+    <div className="ch-shs-bands">
+      {measured.length > 0 && <MiniRails rows={measured} />}
+      {measured.some((r) => r.early) && <p>Outlined rates are early reads, under {FLOORS.greens.early} shots.</p>}
+      {missing.length > 0 && (
+        <details data-ch-no-open="">
+          <summary data-ctl="CTL-P005-062">{missing.length} distance {missing.length === 1 ? 'band' : 'bands'} without a rate</summary>
+          <dl>
+            {missing.map((r) => (
+              <div key={r.label}>
+                <dt>{r.label} yd</dt>
+                <dd>{r.needs ?? [r.sample, 'Rate unavailable'].filter(Boolean).join(' · ')}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -496,7 +528,9 @@ export function GameDetail({
     ['200+', s.approachProx200Plus ?? null],
   ];
   const tourProx = (x.approach ?? []).map((b) => ({ band: b.label.replace('-', '–').replace(' yd', ''), value: b.value, bench: b.bench, n: b.shots, floor: b.floor }));
-  const worstProx = tourProx.filter((b) => b.value != null && b.bench != null).sort((a, b) => b.value! - b.bench! - (a.value! - a.bench!))[0];
+  const mostPlayed = tourProx.filter(b => b.n >= b.floor && b.value != null).sort((a, b) => b.n - a.n)[0];
+  const hasProxStandard = tourProx.some(b => b.bench != null);
+  const worstProx = tourProx.filter((b) => b.n >= b.floor && b.value != null && b.bench != null).sort((a, b) => b.value! - b.bench! - (a.value! - a.bench!))[0];
   const { short: missShort, long: missLong } = missSplit(s);
   const hasMiss = s.approachMissTotal > 0;
   const missState = sampleState('miss', s.approachMissTotal);
@@ -756,13 +790,11 @@ export function GameDetail({
         sub={`${s.girOpportunities} approach shots`}
         {...ruleOf('Every approach, whether the green is hit or missed.')}
         lead={
-          s.girPercentage == null
-            ? 'No approach shots are logged in this window.'
-            : sampleState('fraction', girRounds) === 'none'
-              ? 'Greens in regulation needs two rounds before it reads as a rate.'
-              : worstProx && worstProx.value! > worstProx.bench!
-              ? `${first} ${verb('hits', 'hit')} ${Math.round(s.girPercentage)}% of greens. The biggest gap to the Tour is from ${worstProx.band} yards, finishing ${Math.round(worstProx.value!)} feet away against ${Math.round(worstProx.bench!)}.`
-              : `${first} ${verb('hits', 'hit')} ${Math.round(s.girPercentage)}% of greens in regulation.`
+          worstProx && worstProx.value! > worstProx.bench!
+            ? `From ${worstProx.band} yards, ${worstProx.n} approaches finished an average of ${formatFixed(worstProx.value!)} ft away versus ${formatFixed(worstProx.bench!)} ft on Tour.`
+            : mostPlayed
+              ? `From ${mostPlayed.band} yards, ${mostPlayed.n} approaches finished an average of ${formatFixed(mostPlayed.value!)} ft from the hole, including misses.`
+              : asDetail ? '' : s.girPercentage == null ? 'No greens in regulation data in this window.' : `${first} ${verb('hits', 'hit')} ${Math.round(s.girPercentage)}% of greens in regulation.`
         }
         figs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
@@ -785,22 +817,22 @@ export function GameDetail({
       >
         {asDetail && (
           <ShsCard title="Greens hit by distance" meta="Yards">
-            <HBars rows={girRows.map((r) => ({ label: r.band, value: r.value, early: r.early, needs: r.needs, sub: lieNote(r.n, 'shot') }))} />
+            <ApproachBands rows={girRows.map((r) => ({ label: r.band, value: r.value, early: r.early, needs: r.needs, sample: lieNote(r.n, 'shot') }))} />
           </ShsCard>
         )}
         {!asDetail && <Panel title="Greens hit by distance" wide note={`How often the approach finished on the green, from each distance.${girRows.some((r) => r.needs) ? ` A distance shows from ${FLOORS.greens.show} shots.` : ''}`}>
           <Ladder rows={girRows.map((r) => ({ band: r.band, value: r.value, bench: null, n: r.n, floor: FLOORS.greens.show }))} unit="%" label="Yards to the pin" phone={phone} />
         </Panel>}
         <Panel
-          title="Proximity against the Tour"
-          wide
+          title={hasProxStandard ? 'Proximity against the Tour' : 'Approach proximity'}
+          wide={!asDetail}
           {...noteOf(
-            'Average finish in feet from every approach, hit or missed, lay-ups left out; shorter is better. The dashed tick is the Tour average for that range. A range needs 10 shots.',
-            'Shorter is better. The tick is the Tour.',
+            'Average finish in feet from approaches with recorded distances, hit or missed. Lay-ups are excluded. A range needs 10 shots. Shorter is better.',
+            hasProxStandard ? 'Shorter is better. Ticks show available Tour averages.' : 'Average feet remaining on hits and misses. Lay-ups excluded. At least 10 shots per band.',
           )}
         >
           {x.approachError ? (
-            <InlineNotice code="CH-5210" title="Proximity against the Tour didn’t load." body="The rest of Game detail is correct. Try again." onRetry={onRetry} />
+            <InlineNotice code="CH-5210" title="Approach proximity didn’t load." body="The rest of Game detail is correct. Try again." onRetry={onRetry} />
           ) : tourProx.length ? (
             <>
               <Ladder rows={tourProx.map((b) => ({ band: b.band, value: b.value, bench: b.bench, n: b.n, floor: b.floor }))} unit=" ft" label="Yards to the pin" invert phone={phone} code="CH-5316" />
@@ -976,9 +1008,9 @@ export function GameDetail({
         }
       >
         {asDetail && (
-          <ShsCard title="Make rate by distance" meta="Line marks the Tour">
+          <ShsCard title="Make rate by distance" meta={putts.some(b => b.bench != null) ? 'Line marks the Tour' : undefined}>
             {x.puttsError && <InlineNotice code="CH-5211" title="Putts past 20 feet didn’t load." body="The curve stops at 20 feet. Try again." onRetry={onRetry} />}
-            <HBars tourKey rows={putts.map((b) => ({ label: b.label, value: b.rate, tour: b.bench, early: b.state === 'early', needs: b.state === 'none' ? PUTT_NEEDS : null }))} />
+            <HBars tourKey={putts.some(b => b.bench != null)} rows={putts.map((b) => ({ label: b.label, value: b.rate, tour: b.bench, early: b.state === 'early', needs: b.state === 'none' ? PUTT_NEEDS : null }))} />
           </ShsCard>
         )}
         {!asDetail && <Panel

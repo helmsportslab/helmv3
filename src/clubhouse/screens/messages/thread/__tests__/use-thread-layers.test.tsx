@@ -72,6 +72,36 @@ describe('useThreadLayers: layer padding and bar state', () => {
     view.unmount();
     expect(root.style.getPropertyValue(LAYER_VARS.top)).toBe('');
   });
+  it.each(['phone', 'desk'] as const)('keeps only a pinned %s reader at the end when a draft grows', (kind) => {
+    let resize!: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resize = cb; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const view = render(<Harness kind={kind} />);
+      const root = view.getByTestId('root');
+      const scroller = view.getByTestId('scroller');
+      box(scroller, { clientHeight: 400 });
+      Object.defineProperty(scroller, 'scrollHeight', {
+        get: () => 800 + parseFloat(root.style.getPropertyValue(LAYER_VARS.bottom)),
+      });
+      scroller.scrollTop = scroller.scrollHeight - 400;
+      const before = scroller.scrollTop;
+      box(view.getByTestId('comp'), { height: 192 });
+      resize();
+      expect(scroller.scrollTop).toBeGreaterThan(before);
+      expect(scroller.scrollTop).toBe(scroller.scrollHeight - 400);
+      scroller.scrollTop = 125;
+      box(view.getByTestId('comp'), { height: 100 });
+      resize();
+      expect(scroller.scrollTop).toBe(125);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('flags the bar flat at the top and drops the flag once content has scrolled under it', () => {
     const view = render(<Harness kind="desk" />);
     const bar = view.getByTestId('bar');

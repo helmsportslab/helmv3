@@ -9,7 +9,7 @@ vi.mock('../lib/use-phone', () => ({ useChPhone: () => false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
 
 import './dialog-polyfill';
-import type { ChTeamRounds } from '../data/team-rounds-shape';
+import { teamSeasonFrom, type ChTeamRounds } from '../data/team-rounds-shape';
 import { previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
@@ -106,6 +106,22 @@ describe('Team rounds · the Practice tab', () => {
     show(previewTeamRounds('loaded'), { view: 'practice' });
     expect(document.querySelector('[data-ch-code="CH-11929"]')).not.toBeNull();
     expect(boards().length).toBe(0);
+  });
+
+  it('distinguishes practice history from the current roster’s season totals', () => {
+    const base = previewTeamRounds('loaded');
+    const round = base.rounds.list.find((r) => r.type === 'practice')!;
+    const list = [
+      { ...round, id: 'current', holes: 18, countable: true },
+      { ...round, id: 'past', former: true },
+      { ...round, id: 'short', holes: 9 },
+    ];
+    const season = teamSeasonFrom(list, base.seasonStart);
+    expect(season).toMatchObject({ rounds: 1, practice: 1, scored: 0 });
+    show({ ...base, season, rounds: { ...base.rounds, list } }, { view: 'practice' });
+    const meta = document.querySelector('[data-ch-code="CH-11929"]')!;
+    expect(meta.textContent).toContain('3 rounds');
+    expect(meta.textContent).toContain('complete 18-hole scores from the current roster');
   });
 
   it('RND-C39 a day on two courses says so and opens to its rounds; a day of one round is that round', () => {

@@ -1743,7 +1743,8 @@
     }
   }
   .ch-rec[data-canopy] .ch-rec-tb tbody tr.is-on .ch-rec-tb__name::before {
-    background: color-mix(in oklab, var(--ch-green-600) 8%, transparent);
+    background: var(--ch-bg-selected);
+    box-shadow: var(--ch-selection-edge);
   }
   /* A press deepens the row's tint over the press beat (the shell's CH-1606: a row never scales). */
   .ch-rec[data-canopy] .ch-rec-tb tbody tr .ch-rec-tb__name[data-ch-pressed]::before {
@@ -2287,10 +2288,13 @@
     box-shadow: var(--ch-elevation-card);
   }
   .ch-rec[data-canopy] .ch-rec-pipe {
-    padding: var(--ch-space-4) var(--ch-space-6) var(--ch-space-5);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    padding: var(--ch-space-2) 0 var(--ch-space-3);
+    border-bottom: var(--ch-hairline-w) solid var(--ch-card-ring);
+  }
+  .ch-rec[data-canopy] .ch-rec-pipe__dot {
+    width: var(--ch-space-10);
+    height: var(--ch-space-10);
+    font: var(--ch-type-16-strong);
   }
   /* 20px in from the sheet's edges and 24px to the panel's rule keep the search and the sort on one row at 1440 with the
      panel open (the list's container query wraps them at 620px). */

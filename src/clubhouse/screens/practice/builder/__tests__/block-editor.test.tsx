@@ -545,6 +545,16 @@ describe('errors', () => {
 });
 
 describe('the desk’s inspector', () => {
+  it('identifies the selected block by its actual order and labels the editable name', () => {
+    room.phone = false;
+    const chosen = stations();
+    const body = { ...grouped, variants: { ...grouped.variants, main: { blocks: [team(), chosen] } } };
+    show(chosen, { mode: 'inspector' }, body);
+    expect(screen.getByText('Block 2 of 2')).toBeTruthy();
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    expect(screen.getByText('Name', { selector: 'label' }).getAttribute('for')).toBe(field.id);
+  });
+
   it('the block’s name and clock head it, Name is a field, the stations are one list whose rows open their own fields, and Duplicate and Delete are quiet text rows (A_d_edit)', () => {
     room.phone = false;
     const onDelete = vi.fn();

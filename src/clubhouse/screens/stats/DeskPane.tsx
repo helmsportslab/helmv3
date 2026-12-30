@@ -66,7 +66,7 @@ export function DeskDetail({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // A sheet, menu or popover open over the drill takes its own Escape.
-      if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+      if (Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [role="menu"], [role="listbox"]')).some((node) => !node.closest('[inert], [hidden], [aria-hidden="true"], dialog:not([open])'))) return;
       backRef.current();
     };
     window.addEventListener('keydown', onKey);
@@ -108,7 +108,8 @@ export function useDeskReturn() {
     const scroller = scrollerOf(from);
     if (scroller) scroller.scrollTop = top;
     else window.scrollTo(0, top);
-    if (card) from.querySelector<HTMLElement>(`[data-ch="stats-card"][data-go="${card}"] button, [data-ch="stats-card"][data-go="${card}"]`)?.focus({ preventScroll: true });
+    const tile = card ? from.querySelector<HTMLElement>(`[data-ch="stats-card"][data-go="${card}"]`) : null;
+    (tile?.querySelector<HTMLElement>('button') ?? tile)?.focus({ preventScroll: true });
   };
   return { remember, returning, restore };
 }

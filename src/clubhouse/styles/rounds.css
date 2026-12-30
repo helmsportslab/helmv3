@@ -7187,6 +7187,7 @@ button.ch-hip__row:focus-visible,
   display: contents;
 }
 .ch-trb-tools {
+  padding-block: var(--ch-space-2);
   display: flex;
   flex-direction: column;
   align-items: stretch;

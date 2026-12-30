@@ -10,6 +10,7 @@ vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn(), acc
 import { PREVIEW_PLAYER_SHS, PREVIEW_PLAYER_SHS_SELF } from '../../../preview/fixtures-stats-redesign';
 import { pressScaleOptIn } from '../../../lib/press';
 import { SummaryCard } from '../SummaryCard';
+import { ApproachBands } from '../GameDetail';
 import { StatsPlayer } from '../StatsPlayer';
 import { asDesktop, asPhone, browserBack, card, detailShown, painted, resetAddress, showPlayer, tree } from './_shs-harness';
 import { accessibleName, expectLabelInName } from '../../../__tests__/label-in-name';
@@ -190,7 +191,7 @@ describe('At a glance', () => {
   it('draws six tiles in the drawn order (criterion 15)', async () => {
     showPlayer(PREVIEW_PLAYER_SHS_SELF);
     await painted('scoring');
-    expect([...document.querySelectorAll('[data-ch="stats-glance"] .t')].map((t) => t.textContent)).toEqual(['Greens', 'Fairways', 'Scrambling', 'Putts', 'Birdies', 'Bogeys']);
+    expect([...document.querySelectorAll('[data-ch="stats-glance"] .t')].map((t) => t.textContent)).toEqual(['Fairways', 'Greens', 'Scrambling', 'Putts', 'Birdies', 'Bogeys']);
   });
 
   /** F-0011 (WCAG 2.5.3, axe label-content-name-mismatch): the tiles' aria-labels read "Greens 62%, …" while the tile shows "Greens62%…". */
@@ -203,5 +204,124 @@ describe('At a glance', () => {
       expectLabelInName(tile, `${t} ${tile.querySelector('.v')!.textContent}`);
       expect(accessibleName(tile)).toMatch(new RegExp(`^${t} .+ ${tile.querySelector('.m')!.textContent}\\. Open `));
     }
+  });
+});
+
+describe('Player scorecard and round history', () => {
+  it('shows pooled saves, eligible chances and actual scope with the trend visible and exact values on demand', async () => {
+    showPlayer(PREVIEW_PLAYER_SHS);
+    await painted('scoring');
+    const glance = document.querySelector('.ch-shs-glance')!;
+    expect(glance.textContent).toContain('46% 33 of 71 missed greens saved');
+    expect(glance.textContent).toContain('77 of 164 in regulation');
+    expect(glance.textContent).toContain('74 of 118 eligible');
+    expect(glance.textContent).not.toContain('Tour 66%');
+    expect(document.querySelector('.ch-shs-scope')?.textContent).toContain('6 practice rounds included');
+    expect(document.querySelector<HTMLDetailsElement>('.ch-shs-trend')?.open).toBe(true);
+    expect(document.querySelector<HTMLDetailsElement>('.ch-shs-trend .ch-values')?.open).toBe(false);
+    expect(document.querySelectorAll('.ch-shs-trend tbody tr')).toHaveLength(10);
+  });
+
+  it('shows the production exclusion on the summary and on the detail', async () => {
+    const d = PREVIEW_PLAYER_SHS_SELF;
+    showPlayer({ ...d, practiceExcluded: true, rounds: d.rounds.filter(r => r.type !== 'practice') });
+    fireEvent.click(await painted('rounds'));
+    await waitFor(() => expect(detailShown()).toBe('sd-rounds'));
+    for (const selector of ['.ch-shs-scope', '.ch-shs-context']) {
+      expect(document.querySelector(selector)?.textContent).toContain('18 holes · Practice rounds excluded');
+    }
+  });
+
+  it('names the type, course and score on a routable round and keeps fixture-only rows unlinked', async () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const rounds = PREVIEW_PLAYER_SHS.rounds.map((round, i) => i === 1 ? { ...round, id } : round);
+    showPlayer({ ...PREVIEW_PLAYER_SHS, rounds });
+    fireEvent.click(await painted('rounds'));
+    await waitFor(() => expect(detailShown()).toBe('sd-rounds'));
+    const links = document.querySelectorAll('.ch-shs-rlist a');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute('href')).toBe('/golf/dashboard/rounds/' + id);
+    expect(links[0]?.getAttribute('aria-label')).toMatch(/Pine Needles.*18 holes.*Qualifier.*75/);
+    expect(links[0]?.querySelector('.c span')?.textContent).toContain('Qualifier');
+  });
+
+  it('limits only the list, retaining the window and separate team destinations', async () => {
+    showPlayer(PREVIEW_PLAYER_SHS);
+    fireEvent.click(await painted('rounds'));
+    await waitFor(() => expect(detailShown()).toBe('sd-rounds'));
+    const hero = document.querySelector('.ch-shs-d-hero')!;
+    const original = hero.textContent;
+    const select = document.querySelector('.ch-shs-history select')!;
+    for (const [value, count] of [['practice', 6], ['qualifier', 3], ['tournament', 1], ['all', 10]] as const) {
+      fireEvent.change(select, { target: { value } });
+      expect(document.querySelectorAll('.ch-shs-rlist li')).toHaveLength(count);
+      expect(hero.textContent).toEqual(original);
+    }
+    expect([...document.querySelectorAll('.ch-shs-separate a')].map(a => a.getAttribute('href'))).toEqual(['/golf/dashboard/practice', '/golf/dashboard/tournaments/history']);
+  });
+});
+
+it('keeps reconciled hole counts without score symbols, omitting incomplete partitions', async () => {
+  showPlayer(PREVIEW_PLAYER_SHS);
+  await painted('scoring');
+  const counts = [...document.querySelectorAll('.ch-shs-outcomes dd')].map(el => Number(el.textContent));
+  expect(counts).toEqual([20, 100, 48, 12]);
+  expect(counts.reduce((sum, n) => sum + n)).toBe(PREVIEW_PLAYER_SHS.stats!.holesPlayed);
+  cleanup();
+  showPlayer({ ...PREVIEW_PLAYER_SHS, stats: { ...PREVIEW_PLAYER_SHS.stats!, totalPars: 99 } });
+  await painted('scoring');
+  expect(document.querySelector('.ch-shs-outcomes')).toBeNull();
+});
+
+it('retains approach samples without claiming the unsourced Tour gap', async () => {
+  showPlayer(PREVIEW_PLAYER_SHS);
+  fireEvent.click(await painted('approach'));
+  await waitFor(() => expect(detailShown()).toBe('gm-approach'));
+  const text = document.querySelector('[data-ch-shs-detail]')!.textContent;
+  expect(text).toContain('40 ft');
+  expect(text).toContain('72 shots');
+  expect(text).not.toContain('biggest gap to the Tour');
+  expect(text).not.toContain('In short');
+  expect(text).toContain('72 approaches finished an average of 40.0 ft');
+  expect(text).toContain('Tour comparisons unavailable');
+});
+
+it('keeps the illustrative shot counts without implying an impossible whole-hit rate', async () => {
+  const stats = PREVIEW_PLAYER_SHS.stats!;
+  expect(stats.girCountByDistance['50_75']).toBe(10);
+  expect(stats.girPct50_75).toBeNull();
+  expect(stats.girPct75_100).toBeNull();
+  showPlayer(PREVIEW_PLAYER_SHS);
+  fireEvent.click(await painted('approach'));
+  await waitFor(() => expect(detailShown()).toBe('gm-approach'));
+  const text = document.querySelector('[data-ch-shs-detail]')!.textContent;
+  expect(text).toContain('Rate unavailable · 70 approaches');
+  expect(text).not.toContain('No fairway approaches');
+});
+
+describe('Approach evidence', () => {
+  it('keeps the sample with each measured band and opens missing reasons without opening the card', async () => {
+    showPlayer(PREVIEW_PLAYER_SHS);
+    const el = await painted('approach');
+    expect(el.querySelector('.ch-shs-strip')?.textContent).toContain('Rate unavailable · 70 approaches');
+    const bands = el.querySelector('.ch-shs-bands')!;
+    const rates = Array.from(bands.querySelectorAll('.ch-shs-mr'), row => row.textContent);
+    expect(rates).toEqual([expect.stringMatching(/100–125.*23 shots.*57%/), expect.stringMatching(/125–150.*32 shots.*44%/)]);
+    const toggle = bands.querySelector('summary')!;
+    fireEvent.click(toggle);
+    expect(toggle.closest('details')?.open).toBe(true);
+    expect(bands.querySelectorAll('dd')).toHaveLength(5);
+    expect(document.querySelector('[data-ch-shs-detail]')).toBeNull();
+  });
+
+  it('renders a measured zero and never draws a rate for a missing value', () => {
+    const { container } = render(<ApproachBands rows={[
+      { label: '75–100', sample: '32 shots', value: 0 },
+      { label: '100–125', needs: 'Too few shots', value: null },
+    ]} />);
+    expect(container.querySelectorAll('.ch-shs-mr')).toHaveLength(1);
+    expect(container.querySelector('.ch-shs-mr')?.textContent).toContain('0%');
+    expect(container.querySelector('dt')?.textContent).toBe('100–125 yd');
+    expect(container.querySelector('dd')?.textContent).toBe('Too few shots');
   });
 });

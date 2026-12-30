@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 vi.mock('../../../lib/reduced-motion', () => ({ useChReducedMotion: () => true, chMotionModeNow: () => 'fade' }));
 
-import { ScoringFeatureChart, TeamFeatureChart } from '../ScoringFeatureChart';
+import { ScoringFeatureChart, TeamFeatureChart, spaceRoundMarks } from '../ScoringFeatureChart';
 import { barYs } from './_bars';
 import type { TrendRound } from '../round-trend';
 
@@ -223,4 +223,11 @@ describe('team hero · against par when every day has it (CH-01)', () => {
     const line = render(<TeamFeatureChart days={[days[0]!, { ...days[1]!, n: 1, toPar: null }, days[2]!]} />).container;
     expect(line.querySelector('.ch-shs-mean-key')!.textContent).toBe('Lower scores sit higher · hollow: one round that day');
   });
+});
+
+it('keeps distant dates in place while separating tight clusters at both ends of the chart', () => {
+  expect(spaceRoundMarks([0, 0.01, 0.35, 0.99, 1], 200)).toEqual([0, 0.05, 0.35, 0.95, 1]);
+  expect(spaceRoundMarks([0.5], 200)).toEqual([0.5]);
+  expect(spaceRoundMarks([1, 0, 0.5], 200)).toEqual([1, 0, 0.5]);
+  expect(spaceRoundMarks([], 200)).toEqual([]);
 });
