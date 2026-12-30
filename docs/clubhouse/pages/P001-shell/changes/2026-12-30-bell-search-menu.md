@@ -8,10 +8,11 @@
 - A bell refresh that fails over an older list now says "The latest didn’t load"
   above it, with Try again (CH-1201). It was silent.
 - When everything listed is read but older unread is behind it, the bell says
-  "4 older unread" (CH-1307), not "Nothing new".
+  "4 older unread" (CH-1307), not "Nothing new". A new arrival is never called
+  older: until the refresh answers it says "Everything here is read".
 - With only kept items left, the bell opens on the list. It opened on "All clear".
-- The bell loads in the shape that is coming: a card while something is unread,
-  else a list (CH-1401).
+- The bell loads in the shape that is coming: the card view while something is
+  unread, chat messages included, else a list (CH-1401). Nothing moves as it lands.
 - A search whose players didn't load has "Load your players again".
 - At 320 wide and at 200% text, the menu's chips and tiles and the bell's Mark all
   read no longer run off the edge.

@@ -584,6 +584,10 @@ html:not([data-reduce-transparency]) .ch-gl-bell .ch-bs .ch-bf-x__scrim {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* A headline takes one line at this width. */
+.ch-gl-bell .ch-bs .ch-bf-skel__hl {
+  height: 56px;
+}
 /* The phone's room for the grab and the home indicator, given back: the panel ends just under what it holds. */
 .ch-gl-bell .ch-bs .ch-bf,
 .ch-gl-bell .ch-bs .ch-bb {

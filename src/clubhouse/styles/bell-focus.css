@@ -857,7 +857,8 @@
   padding: 0 var(--ch-space-0_5);
   border-top: 1px solid var(--ch-separator);
 }
-.ch-bs .ch-bf__next h4 + .ch-bf__nrow {
+.ch-bs .ch-bf__next h4 + .ch-bf__nrow,
+.ch-bs .ch-bf-skel__h + .ch-bf__nrow {
   border-top: 0;
 }
 .ch-bs .ch-bf__nrow .ch-bf-avw,
