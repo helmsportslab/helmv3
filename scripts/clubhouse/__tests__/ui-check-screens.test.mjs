@@ -9,7 +9,7 @@ const NOT_A_SCREEN = new Map([
   ['/golf/dashboard/settings/coaching-intelligence', 'a section of Settings, opened from the Settings row'],
 ]);
 // Live screens whose address holds an id, so CH_REBUILT_ROUTES matches them by pattern and does not list them.
-const PATTERN_ROUTES = ['/golf/dashboard/rounds/course/[key]'];
+const PATTERN_ROUTES = ['/golf/dashboard/rounds/[id]', '/golf/dashboard/rounds/course/[key]'];
 
 const read = (p) => readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf8');
 
@@ -52,7 +52,7 @@ test('every UI check row is a live address for its role', () => {
   assert.deepEqual(stray, []);
 });
 
-test('course history, which has no fixed address, still has a UI check row', () => {
+test('a round and course history, which have no fixed address, still have a UI check row', () => {
   const rows = uiCheckRows();
   assert.deepEqual(PATTERN_ROUTES.filter((route) => !rows.some((r) => r.route === route)), []);
 });

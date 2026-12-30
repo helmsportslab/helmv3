@@ -91,3 +91,20 @@ describe('the dim follows the drag (A9)', () => {
     expect(dialog.style.getPropertyValue('--ch-scrim-dur')).not.toBe('0ms');
   });
 });
+
+describe('pop-ups blur the page behind (Nick, 22 Dec 2026)', () => {
+  const css = readFileSync(join(STYLES, 'controls.css'), 'utf8');
+  const blurred = [...css.matchAll(/([^{}]*::backdrop[^{}]*)\{([^{}]*)\}/g)].filter((m) => /backdrop-filter:\s*var\(--ch-glass-filter\)/.test(m[2]!)).map((m) => m[1]!);
+
+  it('phone sheets, dialogs, the hold-to-preview and a dialog opened over another, none of them behind a media query for a wide screen', () => {
+    expect(blurred).toHaveLength(1);
+    for (const d of ['.ch-modal:not(', '.ch-fsheet-dlg', '.ch-fsheet-act', '.ch-peek']) expect(blurred[0]).toContain(d);
+    expect(blurred[0]).not.toContain('.ch-modal--over');
+  });
+
+  it('over another sheet the blur is at full strength and the tint halves', () => {
+    // 0.5 unless the dialog says otherwise: a browser whose ::backdrop inherits no custom properties keeps the half.
+    expect(css).toMatch(/\.ch-modal\.ch-modal--over::backdrop \{\s*opacity: calc\(var\(--ch-scrim-a, 1\) \* var\(--ch-over-a, 0\.5\)\);/);
+    expect(css).toMatch(/\.ch-modal\.ch-modal--over \{\s*--ch-over-a: 1;\s*--ch-scrim: var\(--ch-scrim-over\);\s*--ch-scrim-deep: var\(--ch-scrim-over\);/);
+  });
+});

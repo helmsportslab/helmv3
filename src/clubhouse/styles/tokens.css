@@ -1206,11 +1206,12 @@
      it: no card in a card. The depth is the card elevation. */
   --ch-sheet-bg: var(--ch-card-bg);
   --ch-sheet-shadow: var(--ch-elevation-card);
-  /* The one tint behind every sheet, dialog and drawer on the native top layer (popup audit 2026-10-13): a solid wash,
-     never a blur, which re-blurs the page on every frame of a WebKit open. Read by ::backdrop, which inherits it from
-     the dialog; each use keeps the light value as its fallback. */
+  /* The one tint behind every sheet, dialog and drawer on the native top layer (popup audit 2026-10-13). Sheets and
+     dialogs blur the page over it (controls.css, 22 Dec 2026); the tint alone is the fallback. Read by ::backdrop,
+     which inherits it from the dialog; each use keeps the light value as its fallback. */
   --ch-scrim: rgb(28 25 18 / 0.24); /* the one scrim under sheets and dialogs (MOTION-AND-VISUAL 4.6) */
   --ch-scrim-deep: rgb(28 25 18 / 0.38); /* the heavy case: a centred card, a peek, the track's sheet. Two levels only (L-052) */
+  --ch-scrim-over: rgb(28 25 18 / 0.14); /* a sheet over a sheet, where the blur carries the separation (controls.css) */
   /* Materials on the green hero (the content layer is dark there). Raised: a lighter tonal green with a mint-lit top
      edge and a deep green cast shadow (ink shadows vanish on green). Well: one recess darker than the hero. Control: a
      raised green face that compresses on press. */
@@ -1824,6 +1825,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-sheet-bg: var(--ch-card-bg);
   --ch-scrim: rgb(2 6 4 / 0.58);
   --ch-scrim-deep: rgb(2 6 4 / 0.66);
+  --ch-scrim-over: rgb(2 6 4 / 0.3);
   --ch-skel-base: #2f382f;
   --ch-skel-sheen: #3c463d;
   /* Section menu, dark. */

@@ -940,8 +940,13 @@ section.ch-lv-card {
 .ch-lv-share .ch-seg--block .ch-seg__b {
   height: auto;
   min-height: calc(30 * var(--ch-type-k));
-  padding-block: var(--ch-space-1);
+  padding: var(--ch-space-1);
   white-space: normal;
+}
+/* A choice is never narrower than its longest word. The phone's 44px floor (controls.css) let a longer word be squeezed and
+   cut: "Coaches" at 375, XXL. The doubled class outranks it in either load order; the 44px touch area is its ::after. */
+.ch-lv-share .ch-seg.ch-seg--block .ch-seg__b {
+  min-width: min-content;
 }
 .ch-lv-share .ch-seg--block .ch-seg__l {
   justify-content: center;

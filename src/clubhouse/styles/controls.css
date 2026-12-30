@@ -471,7 +471,43 @@
 /* OVL-05: a sheet opened from inside another (a date picker in a form sheet) dims at half strength, so the page under
    both doesn't darken twice over while the sheet below still steps back. */
 .ch-modal.ch-modal--over::backdrop {
-  opacity: calc(var(--ch-scrim-a, 1) * 0.5);
+  opacity: calc(var(--ch-scrim-a, 1) * var(--ch-over-a, 0.5));
+}
+/* Pop-ups (Nick, 22 Dec 2026: "just the screen and then blur behind it"): the page behind a sheet or dialog is blurred,
+   on the phone as on the desktop, and under one opened from another. The blur sits on the backdrop, a still layer that
+   only fades (A9); its strength never animates, and the panel is never blurred. Default to blur where the transparency
+   preference is unknown. Without backdrop-filter, or under Reduce Transparency or forced colors, the solid tint stays.
+   The hold-to-preview's dim (ui.css) blurs the same way. The search dialog is left out: it blurs the app itself
+   (glass.css). */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
+  html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
+  html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+  html:not([data-reduce-transparency]) .ch-peek::backdrop {
+    -webkit-backdrop-filter: var(--ch-glass-filter);
+    backdrop-filter: var(--ch-glass-filter);
+  }
+  /* A blurred layer at half strength shows the page twice over, so over another sheet the layer is full strength and
+     the tint halves instead. Set on the dialog, so a browser whose ::backdrop inherits nothing keeps the rule below. */
+  html:not([data-reduce-transparency]) .ch-modal.ch-modal--over {
+    --ch-over-a: 1;
+    --ch-scrim: var(--ch-scrim-over);
+    --ch-scrim-deep: var(--ch-scrim-over);
+  }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
+    html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
+    html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+    html:not([data-reduce-transparency]) .ch-peek::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    html:not([data-reduce-transparency]) .ch-modal.ch-modal--over {
+      --ch-over-a: revert;
+      --ch-scrim: revert;
+      --ch-scrim-deep: revert;
+    }
+  }
 }
 /* Every dialog's dim starts at full; useDialogLifetime and the sheet drag move it (A9). */
 .ch-root dialog {
@@ -1595,24 +1631,11 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
 /* Every window on the desktop is one material (owner, 2026-10-16), the one the course picker was researched to: the
    page behind dimmed, no tint; the panel a solid surface with one hairline edge, one soft shadow and 20px corners (the
    Claude and ChatGPT dialogs: solid, a 1px edge, one shadow, 16-20px); a 20px title; the footer on the panel's own
-   surface over a hairline, not a tinted bar. Desktop dialogs keep a solid foreground. Only the native
-   backdrop softens the live page, never the panel, stacked overlays or mobile sheets. */
+   surface over a hairline, not a tinted bar. Desktop dialogs keep a solid foreground (the blur behind is above, with
+   the phone's). */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-modal::backdrop {
     background: var(--ch-scrim-deep, rgb(28 25 18 / 0.38));
-  }
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    /* Default to blur even where the transparency preference is unknown. */
-    html:not([data-reduce-transparency]) .ch-modal:not(.ch-modal--over, .ch-gl-dialog, [data-ch-pop='palette'])::backdrop {
-      -webkit-backdrop-filter: var(--ch-glass-filter);
-      backdrop-filter: var(--ch-glass-filter);
-    }
-    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
-      html:not([data-reduce-transparency]) .ch-modal:not(.ch-modal--over, .ch-gl-dialog, [data-ch-pop='palette'])::backdrop {
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
-    }
   }
   .ch-modal__panel {
     border-radius: var(--ch-radius-xl);

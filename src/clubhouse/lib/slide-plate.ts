@@ -115,8 +115,10 @@ export function useSlidePlate(
     const widened = resize && fromW > plateW;
     const boxW = widened ? fromW : plateW;
     if (widened) el.style.width = `${fromW}px`;
-    const round = getComputedStyle(el).borderTopRightRadius || '0px';
-    const clip = (w: number) => `inset(0px ${Math.max(0, boxW - w)}px 0px 0px round ${round})`;
+    const look = getComputedStyle(el);
+    const height = el.offsetHeight;
+    const clip = (w: number) =>
+      plateClip({ cut: Math.max(0, boxW - w), width: w, height, round: look.borderTopRightRadius || '0px', shadow: look.boxShadow });
     const anim = el.animate?.(
       resize
         ? [
@@ -148,6 +150,39 @@ export function useSlidePlate(
 }
 
 type Box = { x: number; y: number; w: number; h: number };
+
+/** How far a box-shadow reaches past the top, bottom and left of its box, from the computed value. An inset layer reaches nowhere. */
+export function shadowReach(shadow: string): { top: number; bottom: number; left: number } {
+  const reach = { top: 0, bottom: 0, left: 0 };
+  // The colour functions go first, so their commas and numbers are read as neither layers nor lengths.
+  for (const layer of shadow.replace(/[a-z-]+\((?:[^()]|\([^()]*\))*\)/gi, '').split(',')) {
+    if (/\binset\b/.test(layer)) continue;
+    const [x = 0, y = 0, blur = 0, spread = 0] = (layer.match(/-?[\d.]+(?=px)/g) ?? []).map(Number);
+    reach.top = Math.max(reach.top, blur + spread - y);
+    reach.bottom = Math.max(reach.bottom, blur + spread + y);
+    reach.left = Math.max(reach.left, blur + spread - x);
+  }
+  return reach;
+}
+
+/**
+ * The glide's clip: the plate shows `width` of its box, `cut` px short on the trailing side, with its own corners. A plate with a shadow
+ * gets room for it above, below and on the leading side (a flat `inset(0 …)` cut it off for the glide). No room on the trailing side:
+ * the plate's own body lies there. The two trailing corners are ellipses that start above and below the plate and still follow its
+ * corner inside it.
+ */
+export function plateClip({ cut, width, height, round, shadow }: { cut: number; width: number; height: number; round: string; shadow: string }): string {
+  const { top, bottom, left } = shadowReach(shadow || 'none');
+  if (!(top || bottom || left) || round.includes('%')) return `inset(0px ${cut}px 0px 0px round ${round})`;
+  const r = Math.max(0, Math.min(parseFloat(round) || 0, height / 2));
+  const trail = (room: number) => {
+    if (!r || !room) return r;
+    const rx = r / (1 - Math.sqrt(1 - (r / (r + room)) ** 2));
+    return Math.round(Math.min(rx, Math.max(r, width - r)) * 100) / 100;
+  };
+  const out = (n: number) => (n ? `-${n}px` : '0px');
+  return `inset(${out(top)} ${cut}px ${out(bottom)} ${out(left)} round ${r + left}px ${trail(top)}px ${trail(bottom)}px ${r + left}px / ${r + top}px ${r + top}px ${r + bottom}px ${r + bottom}px)`;
+}
 
 /**
  * When a plate on `ease` over `ms`, travelling `distance` from a mark `fromW` wide to one `toW` wide, covers half of each label: it has

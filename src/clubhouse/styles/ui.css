@@ -1535,8 +1535,8 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   background: transparent;
   color: var(--ch-text-primary);
 }
-/* A solid wash, never a blur (motion pass 2026-10-22, mot-02): the backdrop fades in, and a blur under a fading layer
-   re-blurs the page on every frame of the open and the close. The deeper tint keeps the card lifted. */
+/* The deeper tint keeps the card lifted. The page behind is blurred with the sheets' (controls.css, Nick, 22 Dec 2026);
+   the blur came off on 22 Oct (mot-02) because it stuttered, so it is not proven smooth until tried on an iPhone. */
 .ch-peek::backdrop {
   background: var(--ch-scrim-deep, rgb(28 25 18 / 0.38));
   /* The dim fades by its own opacity, which the dialog drives (--ch-scrim-a: open, close, drag); never a keyframe (A9). */
