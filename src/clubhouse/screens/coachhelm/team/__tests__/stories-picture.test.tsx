@@ -7,7 +7,7 @@ const brief = (over = {}) =>
   ({
     week: 'Week of Oct 26',
     counts: null,
-    reads: [{ id: 'r1', kind: 'read', who: 'Eli Brandt', title: 'Two doubles from penalties', href: '/x', behind: 'Both drives went into the hazard.', next: null }],
+    reads: [{ id: 'r1', kind: 'read', playerId: 'pl-eli', who: 'Eli Brandt', title: 'Two doubles from penalties', href: '/x', behind: 'Both drives went into the hazard.', next: null }],
     working: [],
     ...over,
   }) as never;
@@ -21,13 +21,13 @@ describe('story picture (AC-STORY-03, AC-TODAY-04)', () => {
     render(<StoriesCard brief={brief()} themes={null} failed={false} players={[]} phone rounds={rounds} autoOpen onDesk={() => {}} onAction={() => {}} />);
 
   it('colours each hole by its score to par, and leaves a hole with no score plain', () => {
-    show({ 'Eli Brandt': round });
+    show({ 'pl-eli': round });
     const cls = [...document.querySelectorAll('.sto-hole')].map((e) => e.className.replace('sto-hole', '').trim());
     expect(cls).toEqual(['is-birdie', '', 'is-bogey', 'is-double', '']);
   });
 
   it('says where and how many holes were tracked, and the read body', () => {
-    show({ 'Eli Brandt': round });
+    show({ 'pl-eli': round });
     const text = document.querySelector('.story')!.textContent!;
     expect(text).toContain('Thursday at Hilltop');
     expect(text).toContain('Thursday’s round · 17 of 5 holes with shots tracked');

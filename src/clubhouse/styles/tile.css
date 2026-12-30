@@ -1,0 +1,101 @@
+/* Coach Home's card for every other page (ui/Tile.tsx) and the page frame in waiting (ui/PageLoading.tsx). Tokens only. */
+/* The page's own edges, for a screen without a class that sets them: one measure, one gutter on the desk and the phone. */
+.ch-tiles-page {
+  max-width: var(--ch-measure-page);
+  margin: 0 auto;
+  padding: var(--ch-page-head-top) var(--ch-page-gutter) var(--ch-page-bottom-tall);
+}
+/* One column that a wide child can't stretch past the page. No weight, so a page's own columns win. */
+:where(.ch-tiles) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-tiles {
+  display: grid;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-tile {
+  --ch-tile-inset: var(--ch-space-5);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--ch-tile-inset) var(--ch-tile-inset);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+  color: var(--ch-text-primary);
+}
+/* The dark bar and the dark card are one tone apart (#2f382f on #2f3530), so a card in waiting looked empty. */
+:where(html[data-fw-theme='dark'] [data-ui='clubhouse']) .ch-tile {
+  --ch-skel-base: color-mix(in srgb, var(--ch-text-primary) 16%, var(--ch-card-bg));
+  --ch-skel-sheen: color-mix(in srgb, var(--ch-text-primary) 24%, var(--ch-card-bg));
+}
+.ch-tile__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-2);
+  min-height: 52px;
+  margin-bottom: var(--ch-space-2);
+}
+/* The desk's and the phone's page rules both restyle a page's h2: this one is a card's title at any width. */
+[data-ui='clubhouse'] main .ch-tile .ch-tile__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+.ch-tile__meta {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-tile__act {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-tile__body {
+  flex: 1;
+  min-width: 0;
+}
+.ch-tile--flush {
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+.ch-tile--flush > .ch-tile__head {
+  padding-inline: var(--ch-tile-inset);
+}
+/* Bars grow with the text they stand for, and keep the inset a flush card's rows would set. */
+.ch-tile .ch-skel-rows__r {
+  min-height: calc(58 * var(--ch-type-k));
+}
+.ch-tile--flush .ch-skel-rows {
+  padding-inline: var(--ch-tile-inset);
+}
+.ch-tile--flush > .ch-tile__body {
+  overflow: hidden;
+  border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-tiles-page {
+    padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
+  }
+  .ch-tiles {
+    gap: var(--ch-space-3);
+  }
+  .ch-tile {
+    --ch-tile-inset: var(--ch-space-4);
+  }
+}
+@media (forced-colors: active) {
+  .ch-tile {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

@@ -2,13 +2,12 @@
 
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
   countByStage,
   fullName,
   isSort,
-  isStage,
   nextStepSummary,
   notedLine,
   clashOf,
@@ -27,7 +26,8 @@ import {
   type ChSort,
   type ChStage,
 } from '../../data/recruiting-shape';
-import { chTrail } from '../../lib/track';
+import { useChSessionState } from '../../lib/session-state';
+import { chReport, chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
@@ -42,9 +42,14 @@ import { RecActionSheet } from './RecSheet';
 import type { ChRecruitingWrites } from './writes';
 
 const SORT_KEY = 'ch-recruiting-sort';
-const STAGE_KEY = 'ch-recruiting-stage';
 /** The coach's own pick of division for the recruiting calendar, on this device, when the team's organization doesn't say. */
 const DIVISION_KEY = 'ch-recruiting-division';
+
+/** One move of a prospect to another stage. `to` changes while a save is out, when the coach goes on to another stage. */
+interface StageMove {
+  p: ChProspect;
+  to: ChStage;
+}
 
 /** Where the page starts, for the preview and the tests. A live page starts from the browser's last sort and stage. */
 export interface RecInitial {
@@ -73,7 +78,18 @@ export interface RecInitial {
  * server. The server revalidates the page after each write, so fresh props replace what this screen holds. When the server
  * refuses a write because the caller is not the team's coach (RLS), its sentence is the toast's reason (CH-14903).
  */
-export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; writes: ChRecruitingWrites; initial?: RecInitial }) {
+export function RecruitingView({
+  data,
+  writes,
+  initial,
+  linked = null,
+}: {
+  data: ChRecruiting;
+  writes: ChRecruitingWrites;
+  initial?: RecInitial;
+  /** REC-C3: the prospect a link names (`?prospect=`, from Calendar and Home), open as the page arrives. */
+  linked?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
   const phone = useChPhone();
@@ -82,10 +98,19 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   // this screen kept from the first render, so a retry after a failed read shows the prospects, never "your list starts here".
   const [prospects, setProspects] = useState(data.prospects);
   const [seen, setSeen] = useState(data.prospects);
+  /** The stage move being saved, and the last one that was answered, with the stage it left the prospect in. */
+  const moving = useRef<StageMove | null>(null);
+  const moved = useRef<(StageMove & { from: ChStage }) | null>(null);
+  /** Prospects deleted here, so a stage still on its way for one of them sends nothing more and says nothing. */
+  const deleted = useRef(new Set<string>());
   if (data.prospects !== seen) {
     setSeen(data.prospects);
-    setProspects(data.prospects);
+    // A stage still being saved stays where the coach put it: this list was read before that save landed.
+    const job = moving.current;
+    setProspects(job ? data.prospects.map((x) => (x.id === job.p.id ? { ...x, stage: job.to } : x)) : data.prospects);
   }
+  const listNow = useRef(prospects);
+  listNow.current = prospects;
 
   // Relative dates read the server's clock and the UTC calendar until the browser's own is known, so the first paint and hydration agree.
   const [now, setNow] = useState(() => new Date(data.now));
@@ -98,8 +123,10 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, [frozen]);
 
-  const [query, setQuery] = useState(initial?.query ?? '');
-  const [stage, setStageState] = useState<ChStage | null>(initial?.stage ?? null);
+  // REC-C15: the search and the stage come back when the coach returns to the page, and are kept per team: a stage picked on
+  // the men's list was applied to the women's. The sort stays with the browser: it is how this coach reads any list.
+  const [query, setQuery] = useChSessionState('q', initial?.query ?? '');
+  const [stage, setStageState] = useChSessionState<ChStage | null>('stage', initial?.stage ?? null);
   const [stageTurn, setStageTurn] = useState(0);
   const [sortPicked, setSortState] = useState<ChSort>(initial?.sort ?? 'updated');
   // C1: the next-step columns exist only once their migration is applied. Until then every next-step surface is hidden,
@@ -108,14 +135,14 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const sort: ChSort = sortPicked === 'next' && !nextStep ? 'updated' : sortPicked;
   // C2: the program's division from its organization, else the coach's pick on this device.
   const [divisionPicked, setDivisionPicked] = useState<ChDivision | null>(initial?.division ?? null);
-  // The last sort and stage are a per-browser convenience, not account state (the current page keeps them the same way).
+  // The last sort is a per-browser convenience, not account state. Until it is back, the first row isn't who the coach will see first.
+  const [sortReady, setSortReady] = useState(false);
   useEffect(() => {
+    setSortReady(true);
     if (initial) return;
     try {
       const s = localStorage.getItem(SORT_KEY);
       if (isSort(s)) setSortState(s);
-      const f = localStorage.getItem(STAGE_KEY);
-      if (isStage(f)) setStageState(f);
       const d = localStorage.getItem(DIVISION_KEY);
       if (isDivision(d)) setDivisionPicked(d);
     } catch {
@@ -133,12 +160,6 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const setStage = (s: ChStage | null) => {
     if (s !== stage) setStageTurn((n) => n + 1);
     setStageState(s);
-    try {
-      if (s) localStorage.setItem(STAGE_KEY, s);
-      else localStorage.removeItem(STAGE_KEY);
-    } catch {
-      /* not persisted; still filters */
-    }
   };
 
   const setDivision = (d: ChDivision) => {
@@ -157,12 +178,39 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const shares = useMemo(() => sharesOf(counts), [counts]);
   const rows = useMemo(() => visibleProspects(prospects, { stage, query, sort }), [prospects, stage, query, sort]);
 
-  // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows until another is picked.
+  // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows when nobody is picked.
   // Phone: the detail is a pushed screen and opens only when a prospect is tapped.
-  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? null);
-  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : null);
+  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? linked);
+  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : linked);
+  // The link has done its work once the page is up: a reload, or Back, shows the list as it is.
+  const [linkSeen, setLinkSeen] = useState(linked);
+  if (linked !== linkSeen) {
+    setLinkSeen(linked);
+    if (linked) {
+      setSelectedId(linked);
+      setDetailId(linked);
+    }
+  }
+  // Before paint, so the entry under the phone's detail is already clean when the detail adds its own.
+  useLayoutEffect(() => {
+    if (!linked) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('prospect')) {
+      url.searchParams.delete('prospect');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    }
+  }, [linked]);
+  useEffect(() => {
+    if (!linked) return;
+    // The id can be another team's prospect, so the toast names nobody.
+    if (!data.error && !data.prospects.some((p) => p.id === linked)) toast({ title: 'That prospect isn’t on your list.' });
+    // Once for each link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked]);
   const byId = (id: string | null) => (id ? prospects.find((p) => p.id === id) ?? null : null);
   const open = phone ? byId(detailId) : (byId(selectedId) ?? rows[0] ?? null);
+  // Shown is picked: the first prospect stays through a sort, a search or a refresh, until another is picked or they're deleted.
+  if (!phone && sortReady && open && open.id !== selectedId) setSelectedId(open.id);
 
   const [form, setForm] = useState<RecFormState | null>(() => {
     const p = initial?.openId ? (data.prospects.find((x) => x.id === initial.openId) ?? null) : null;
@@ -304,43 +352,67 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   // The prospect moves before the save, and the move is undone inside this action if the save does not land, so the toast's Retry
   // (which runs it again with the same prospect) applies it again and undoes it again. Offline, `useAction` refuses before this runs
   // (CH-14901, with the shell's CH-1903 toast), so nothing has moved and there is nothing to undo.
+  // Arrow keys and a slide pass stops on the way, and each is a pick. While one is being saved the later picks only change where
+  // the move is going (`job.to`): the same action saves the last one meant, once the one that is out has answered.
   // B1: a move to Committed keeps its success haptic for the end of the gilt rule (CommitRule), not the save's landing.
-  const movedTo = useRef<ChStage | null>(null);
-  const moveAction = async (p: ChProspect, to: ChStage) => {
-    movedTo.current = to;
-    const put = (stageNow: ChStage, updatedAt: string) => setProspects((prev) => prev.map((x) => (x.id === p.id ? { ...x, stage: stageNow, updatedAt } : x)));
-    put(to, new Date().toISOString());
-    let res: Awaited<ReturnType<ChRecruitingWrites['update']>>;
-    try {
-      res = await writes.update(p.id, { status: to });
-    } catch (err) {
-      put(p.stage, p.updatedAt);
-      throw err;
-    }
+  const moveAction = async (job: StageMove) => {
+    const { id } = job.p;
+    const put = (stageNow: ChStage, updatedAt: string) => setProspects((prev) => prev.map((x) => (x.id === id ? { ...x, stage: stageNow, updatedAt } : x)));
+    // Where a failed save goes back to: the stage as the list holds it now (a Retry can come long after its toast), then each one that lands.
+    const now = listNow.current.find((x) => x.id === id) ?? job.p;
+    let saved = { stage: now.stage, updatedAt: now.updatedAt };
+    moving.current = job;
+    put(job.to, new Date().toISOString());
+    let sent: ChStage;
+    let res: Awaited<ReturnType<ChRecruitingWrites['update']>> | null;
+    let thrown: unknown;
+    do {
+      sent = job.to;
+      res = null;
+      try {
+        res = await writes.update(id, { status: sent });
+      } catch (err) {
+        thrown = err;
+        // A stop passed on the way: the answer told is the last one's, so this is the only record of it.
+        if (job.to !== sent) chReport(err, { surface: 'recruiting', action: 'recruiting.stage', severity: 'low' });
+      }
+      if (normalise(res).success) saved = { stage: sent, updatedAt: new Date().toISOString() };
+    } while (job.to !== sent && !deleted.current.has(id));
+    moving.current = null;
+    moved.current = { ...job, from: saved.stage };
     if (normalise(res).success) {
-      setAnnounce({ code: 'CH-14803', text: `${p.name} is now ${stageMeta(to).label}` });
-      if (to === 'committed') setCommitBeat({ id: p.id, n: ++beatCount.current });
-    } else put(p.stage, p.updatedAt);
+      setAnnounce({ code: 'CH-14803', text: `${job.p.name} is now ${stageMeta(sent).label}` });
+      if (sent === 'committed') setCommitBeat({ id, n: ++beatCount.current });
+    } else put(saved.stage, saved.updatedAt);
+    if (!res) throw thrown;
     return res;
   };
+  const moveCopy = ({ p, to, from }: StageMove & { from: ChStage }) => ({
+    done: '',
+    failed: `Couldn’t move ${p.name} to ${stageMeta(to).label}`,
+    hint: `${p.name} is still ${stageMeta(from).label}. Try again.`,
+    code: 'CH-14003',
+  });
   const move = useAction(
     'recruiting.stage',
     moveAction,
-    (p: ChProspect, to: ChStage) => ({
-      done: '',
-      failed: `Couldn’t move ${p.name} to ${stageMeta(to).label}`,
-      hint: `${p.name} is still ${stageMeta(p.stage).label}. Try again.`,
-      code: 'CH-14003',
-    }),
-    // A landed commit is quiet here: its moment owns the success haptic. A failure reads exactly as before (the server's
-    // own sentence first, then the hint), since a refined hint is shown as written.
-    (r, c) => (r.success ? (movedTo.current === 'committed' ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(r.error) ?? c.hint }),
+    (job: StageMove) => moveCopy({ ...job, from: job.p.stage }),
+    // A landed commit is quiet here: its moment owns the success haptic. A failure is told about the last stage meant (the
+    // server's own sentence first, then the hint), since a refined hint is shown as written.
+    (r, c) => {
+      const job = moved.current;
+      if (job && deleted.current.has(job.p.id)) return { ...c, quiet: true };
+      if (r.success) return job?.to === 'committed' ? { ...c, quiet: true } : c;
+      const told = job ? moveCopy(job) : c;
+      return { ...told, hint: friendlyReason(r.error) ?? told.hint };
+    },
   );
 
   // ── Delete a prospect (CH-14004) ───────────────────────────────────────────
   const deleteAction = async (p: ChProspect) => {
     const res = await writes.remove(p.id);
     if (normalise(res).success) {
+      deleted.current.add(p.id);
       setProspects((prev) => prev.filter((x) => x.id !== p.id));
       setSelectedId((id) => (id === p.id ? null : id));
       setDetailId((id) => (id === p.id ? null : id));
@@ -392,9 +464,18 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     now,
     tz,
     moveStage: (p, to) => {
+      const job = moving.current;
+      if (job?.p.id === p.id) {
+        // Their last pick is still being saved: this one goes out after it.
+        job.to = to;
+        setProspects((prev) => prev.map((x) => (x.id === p.id ? { ...x, stage: to } : x)));
+        // Out but no longer pending: the coach stopped waiting for it (CH-1991), so say when this pick goes.
+        if (!move.pending) toast({ title: 'Your last save hasn’t answered yet', body: `${p.name} moves to ${stageMeta(to).label} when it does.`, code: 'CH-1991' });
+        return;
+      }
       if (p.stage === to) return;
       chTrail('recruiting stage');
-      void move.run(p, to);
+      void move.run({ p, to });
     },
     startAdd: () => {
       chTrail('recruiting add');
@@ -432,6 +513,10 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
         phone={phone}
         nextStep={nextStep && !!writes.nextStepWrites}
         saving={add.pending || save.pending}
+        prospects={prospects}
+        now={now}
+        tz={tz}
+        onOpen={(p) => ctx.select(p.id)}
         onClose={() => setForm(null)}
         onDelete={ctx.askDelete}
         onAdd={(input, f) => void add.run(input, requestIdFor(f, input))}

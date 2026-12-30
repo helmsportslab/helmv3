@@ -486,13 +486,21 @@ async function buildModel({ includeLines = false } = {}) {
   // `walkImpact` labels an edge weak whenever ALL its evidence is
   // import_graph — never silently promoted to a structural-confidence edge.
   const ALIAS_RE = /from\s+['"]@\/([^'"]+)['"]/g;
-  for (const [id, _feature] of Object.entries(registry.features ?? {})) {
-    const ownFiles = scannableFiles.filter((f) => {
-      if (!(f.startsWith('src/app/') && f.includes('/actions/')) && !f.startsWith('src/lib/')) return false;
-      const { primary } = resolvePrimaryFeature(registry, f, matchGlob, flattenCodePatterns);
-      return primary === id;
-    });
-    for (const file of ownFiles) {
+  // Each file's owner is resolved once and remembered: asking again for every feature, and for every import that
+  // lands on the same file, repeated the same answer hundreds of times.
+  const ownerByFile = new Map();
+  const ownerOf = (file) => {
+    if (!ownerByFile.has(file)) {
+      ownerByFile.set(file, resolvePrimaryFeature(registry, file, matchGlob, flattenCodePatterns).primary);
+    }
+    return ownerByFile.get(file);
+  };
+  const walkedFiles = scannableFiles.filter(
+    (f) => (f.startsWith('src/app/') && f.includes('/actions/')) || f.startsWith('src/lib/'),
+  );
+  const scannableSet = new Set(scannableFiles);
+  for (const id of Object.keys(registry.features ?? {})) {
+    for (const file of walkedFiles.filter((f) => ownerOf(f) === id)) {
       let text;
       try {
         text = readTracked(file);
@@ -501,9 +509,9 @@ async function buildModel({ includeLines = false } = {}) {
       }
       for (const m of text.matchAll(ALIAS_RE)) {
         const importPath = `src/${m[1]}`;
-        const resolved = resolveImportedFile(importPath, scannableFiles);
+        const resolved = resolveImportedFile(importPath, scannableSet);
         if (!resolved) continue;
-        const { primary: targetPrimary } = resolvePrimaryFeature(registry, resolved, matchGlob, flattenCodePatterns);
+        const targetPrimary = ownerOf(resolved);
         if (!targetPrimary || targetPrimary === id) continue;
         // Anchor is the import specifier text itself (the matched `@/...`
         // path) — already unique enough per file for this weak evidence
@@ -546,7 +554,7 @@ async function buildModel({ includeLines = false } = {}) {
   return model;
 }
 
-function resolveImportedFile(importPath, scannableFiles) {
+function resolveImportedFile(importPath, scannableSet) {
   const candidates = [
     importPath,
     `${importPath}.ts`,
@@ -555,8 +563,7 @@ function resolveImportedFile(importPath, scannableFiles) {
     `${importPath}/index.ts`,
     `${importPath}/index.tsx`,
   ];
-  const fileSet = new Set(scannableFiles);
-  return candidates.find((c) => fileSet.has(c)) ?? null;
+  return candidates.find((c) => scannableSet.has(c)) ?? null;
 }
 
 function buildUnmappedNote(registry, _featureIds) {

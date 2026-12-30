@@ -25,7 +25,7 @@ describe('the team card counts active players', () => {
       expect(el.querySelector('.ch-rs-tcard')!.getAttribute('aria-label')).toContain('8 players.');
       expect(yearsIn(el)).toBe(8);
     }
-    expect(forCoach.querySelector('.ch-rs-tcard__h')!.textContent).toBe('2026–27 season8 can play · 4 inactive');
+    expect(forCoach.querySelector('.ch-rs-tcard__h')!.textContent).toBe('2026–27 seasonEveryone can play · 4 inactive');
     // A teammate marked inactive isn't shown to players anywhere on their Roster, so their card doesn't count one either.
     expect(forTeam.textContent).not.toMatch(/inactive/);
   });

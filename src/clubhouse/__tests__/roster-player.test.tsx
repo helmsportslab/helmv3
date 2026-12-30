@@ -18,10 +18,10 @@ vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
 // The service-role client reads only the player's own membership statuses: the filters it was given are kept to prove it.
-const adminReads = vi.hoisted(() => ({ filters: [] as Array<[string, unknown[]]>, answer: { data: [] as unknown, error: null as unknown } }));
+const adminReads = vi.hoisted(() => ({ tests: [] as string[], filters: [] as Array<[string, unknown[]]>, answer: { data: [] as unknown, error: null as unknown } }));
 vi.mock('@/lib/supabase/admin', async () => {
   const { fakeServer } = await import('./supabase-fake');
-  const { createClient } = fakeServer({ current: { golf_team_members: (f) => ((adminReads.filters = f), adminReads.answer) } });
+  const { createClient } = fakeServer({ current: { golf_team_members: (f) => ((adminReads.filters = f), adminReads.answer), golf_players: () => ({ data: adminReads.tests.map((id) => ({ id })) }) } });
   const client = await createClient();
   return { createAdminClient: () => client };
 });
@@ -98,6 +98,14 @@ describe('Player roster · what the loader reads (30805)', () => {
     // On the roster but no longer active: never a teammate on this page.
     { id: 'p-gone', first_name: 'Gone', last_name: 'Player', graduation_year: 2026, handicap: null, handicap_index: null },
   ];
+
+  it('EAR-C54 a test account is not a teammate; the one looking still sees their own row', async () => {
+    tables.current = { golf_team_members: { data: MEMBER_ROWS }, 'rpc:golf_player_profiles': { data: PROFILE_ROWS } };
+    adminReads.tests = ['p2'];
+    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p1' })).players.map((p) => p.id)).toEqual(['p1']);
+    expect((await loadPlayerRoster({ teamId: 't1', playerId: 'p2' })).players.map((p) => p.id)).toEqual(['p1', 'p2']);
+    adminReads.tests = [];
+  });
 
   it('asks only for the team row, the team\'s active members and its coaches\' names and roles, with no join code, request, note or round', async () => {
     const asked: string[] = [];

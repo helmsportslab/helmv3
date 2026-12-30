@@ -45,7 +45,14 @@ export function Modal({
   mediumDetent = false,
   panelClassName,
   titleFrom,
+  head = 'default',
 }: {
+  /**
+   * `large`: the redesign's pop-up head (30 Dec 2026): a 22/28 title, the description full width at the top of the body (15/20, so it scrolls at large text),
+   * a filled round Close, and 16px sides on the phone. Every remaining screen's pop-ups take it. It is opt-in so a sheet
+   * that has not moved yet keeps its look.
+   */
+  head?: 'default' | 'large';
   /**
    * Option C (owner pick, 2026-12-16): on the phone, the title of the card that opened this sheet (its
    * `data-ch-sheet-title`, this key) flies into the sheet's title as it rises, and back as it drops
@@ -136,7 +143,7 @@ export function Modal({
       ref={ref}
       id={id}
       role={role === 'alertdialog' ? 'alertdialog' : undefined}
-      className={'ch-modal' + (className ? ` ${className}` : '')}
+      className={'ch-modal' + (head === 'large' ? ' ch-modal--large' : '') + (className ? ` ${className}` : '')}
       data-ch-code={code}
       data-ch-detent={detent ? '' : undefined}
       data-ch-at-rest={atRest ? '' : undefined}
@@ -174,7 +181,7 @@ export function Modal({
               <h2 id={titleId} tabIndex={-1}>
                 {title}
               </h2>
-              {description && <p id={descriptionId}>{description}</p>}
+              {description && head !== 'large' && <p id={descriptionId}>{description}</p>}
             </div>
             {action && <div className="ch-modal__action">{action}</div>}
             <Tooltip label="Close" shortcut={['Esc']}>
@@ -184,7 +191,16 @@ export function Modal({
             </Tooltip>
           </header>
           )}
-          {children && <div className="ch-modal__body">{children}</div>}
+          {(children || (head === 'large' && !bare && description)) && (
+            <div className="ch-modal__body">
+              {head === 'large' && !bare && description && (
+                <p id={descriptionId} className="ch-modal__desc">
+                  {description}
+                </p>
+              )}
+              {children}
+            </div>
+          )}
           {footer && (
             <footer className="ch-modal__foot" data-ch-sheet-pin={mediumDetent ? '' : undefined}>
               {footer}

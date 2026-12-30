@@ -125,7 +125,7 @@ describe('DigitRoll', () => {
     expect(src).not.toMatch(/linear\(|@property|requestAnimationFrame/);
   });
 
-  // PRAC-9 (owner, 3 Dec 2026): the roll is only for the named figures in `docs/clubhouse/DESIGN_RULES.md`. A new importer is a new
+  // PRAC-9 (owner, 3 Dec 2026): the roll is only for the named figures in `docs/clubhouse/BUILD_NOTES.md`. A new importer is a new
   // named figure: add it to the rules' list and here together, or not at all.
   it('only the named figures import it, and the rules name Run’s changed times among them', () => {
     const root = join(process.cwd(), 'src/clubhouse');
@@ -147,7 +147,7 @@ describe('DigitRoll', () => {
       'src/clubhouse/shell/SectionMenu.tsx', // the section menu's tile figures (owner, 12 Dec 2026)
       'src/clubhouse/ui/Zone.tsx', // the shared hero figure the named figures draw through
     ]);
-    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/BUILD_NOTES.md'), 'utf8');
     expect(rules).toContain("A named hero figure (the team scoring average, practice hours, a player's SG total, a standing, and a player's season figures on Rounds");
     expect(rules).toContain("and Run's times that a move of the rest of practice changed, PRAC-9");
     expect(rules).toContain('the section menu’s tile figures (`shell/SectionMenu.tsx`, owner 12 Dec 2026)');

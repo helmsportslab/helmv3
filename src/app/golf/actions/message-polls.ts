@@ -1,7 +1,8 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import type { Json, Tables } from '@/lib/types/database';
+import type { Json } from '@/lib/types/database';
+import type { GolfMessageRow } from '@/lib/types';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { withAdminObserved } from '@/lib/admin/observed-action';
@@ -29,7 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type PollResult = { success: true; id: string } | { success: false; error: string };
 /** A sent poll also carries its saved row, so the thread can draw it at once (D27) instead of waiting on realtime. */
 type SendPollResult =
-  | { success: true; id: string; row?: Tables<'golf_messages'> }
+  | { success: true; id: string; row?: GolfMessageRow }
   | { success: false; error: string; earlierCopy?: true };
 
 const PROBLEM_COPY = {

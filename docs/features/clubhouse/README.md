@@ -34,7 +34,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Tokens `src/clubhouse/styles/tokens.css`; preview fixtures `src/app/clubhouse-preview/`.
 
 ## Shared references
-- Design language `design/refresh/DESIGN_LANGUAGE.md`; per page `docs/clubhouse/pages/P001-shell` … `P017-practice`.
+- Design guide `docs/design/DESIGN_GUIDE.md`; today's values
+  `design/refresh/DESIGN_LANGUAGE.md`; per page
+  `docs/clubhouse/pages/P001-shell` … `P017-practice`.
 - State and open decisions `docs/clubhouse/STATUS.md`; phone `docs/clubhouse/MOBILE.md`.
 
 ## Verification

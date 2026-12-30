@@ -19,7 +19,7 @@ run on a schedule. Each file's header comment has the detail.
 | `branch-cleanup.yml` | PR closed | Deletes the head branch of a PR closed without merging |
 | `feature-awareness.yml` | PR, on demand | Advisory: which features and docs a diff touches |
 | `baseball-readiness-matrix.yml` | push | Advisory check of the BaseballHelm readiness matrix doc |
-| `clubhouse-quality.yml` | PR, on demand | Clubhouse presentation gate on fixtures (no credentials) |
+| `clubhouse-quality.yml` | PR, on demand | Clubhouse presentation gate on fixtures (no credentials). One job per suite, side by side (2026-12-30); `presentation` is the combined result |
 | `clubhouse-journeys.yml` | on demand | Clubhouse write journeys on a seeded local Supabase stack |
 | `clubhouse-prod-public.yml` | on demand | The five public production pages, logged out, GET only |
 | `playwright.yml` | on demand | Full browser e2e suite |
@@ -51,7 +51,7 @@ run on a schedule. Each file's header comment has the detail.
 
 `Unit tests` on `synchronize` no longer runs everything related to the whole PR
 diff. Each shard records its failed test files (artifact `unit-state-shard-N`).
-The next push finds the last run of the PR in which all five shards finished,
+The next push finds the last run of the PR in which every shard finished,
 and runs `vitest related` over the files changed since that commit plus the
 files that failed there (`scripts/ci/unit-scope.mjs`). With no such run it uses
 the PR diff. Full suite: unchanged (open, ready, reopen, dispatch, every push to
@@ -79,7 +79,7 @@ runs a quick tier:
 
 The full suite still runs when a PR is opened, reopened or marked ready, on
 every `main` push, and on demand. `npm run pr:land` already refuses a head with
-no full five-shard run; it now starts that run itself
+no full run of every shard; it now starts that run itself
 (`gh workflow run ci.yml --ref <branch>`) and asks you to land again when it is
 green. A merge through the GitHub UI after only a quick run is not protected by
 that guard: land with `pr:land`.
@@ -410,8 +410,8 @@ fast-forwards the canonical checkout, and runs
 branch unless `--any-branch` is passed; see `scripts/pr-land.mjs`.
 
 It also refuses unless one CI run of the head ran the whole unit suite: every
-`Unit tests (n)` job's `Unit tests (shard n/5)` step must have concluded
-`success` on all five shards. A follow-up push runs only the related tests (in a
+`Unit tests (n)` job's `Unit tests (shard n/8)` step must have concluded
+`success` on all eight shards. A follow-up push runs only the related tests (in a
 separate `Related unit tests` step of each shard) and skips the full-suite step,
 so the required contexts can be green without the suite having run (it let a
 broken test onto `main` on 2026-10-21). The same run's `Next build` job must
@@ -422,7 +422,7 @@ full run itself; land again when it is green. A PR with no code-relevant change
 
 | Check | Source | What it validates | Gate type |
 |---|---|---|---|
-| `CI aggregate` | `ci.yml` | aggregate: `Static checks` (schema invariants, feature knowledge, control plane, bridge env, Deno edge functions, business contracts, route hygiene, import cycles, generated artifacts — named steps of one job since 2026-09-02; DB-types drift moved to `types-regen.yml` 2026-09-23), `TypeScript` (tsgo on PRs, plus tsc on push to `main`) and `Lint` (ESLint + ratchets), parallel jobs since 2026-10-07 (one job from 2026-09-23 to then) — these three ALWAYS run — plus `Unit tests` ×5, `Next build`, and **`Supabase lint + RLS tests`**, which finish green with every step skipped (an in-job path gate since 2026-09-23; they SKIPPED as jobs before) when `detect-changes` (`.github/workflows/detect-changes.yml`, a shared `dorny/paths-filter` reusable workflow, 2026-09-06) finds no changed path under `src/**`, `supabase/**`, `e2e/**`, `package*.json`, `next.config.*`, `tsconfig*.json`, `vitest.config.ts`, `eslint.config.mjs`, `tailwind.config.*`, `postcss.config.*`, `middleware.ts`, `scripts/**/*.{ts,mjs}`, or `ci.yml`/`detect-changes.yml` themselves. Those three heavy jobs run in parallel with everything else, with no `needs:` (2026-09-23) (2026-09-22; the 2026-09-06 `needs: [typecheck, lint]` ordering added ~4 min per PR to save runner minutes that are free on a public repo). `main` branch protection no longer requires branches to be up to date (2026-09-22): each merge used to force every open PR to rerun CI, and a merge queue is unavailable on a user-owned repo; push-to-main CI still runs the full set. A docs-only or config-only PR outside that list finishes in minutes (detect + static + typecheck + lint + aggregate, no install-heavy build/test/Supabase job); a `push` to `main` always runs the full set. | **Hard gate** — uniquely named since 2026-08-19; a green `CI aggregate` now really is CI's |
+| `CI aggregate` | `ci.yml` | aggregate: `Static checks` (schema invariants, feature knowledge, control plane, bridge env, Deno edge functions, business contracts, route hygiene, import cycles, generated artifacts — named steps of one job since 2026-09-02; DB-types drift moved to `types-regen.yml` 2026-09-23), `TypeScript` (tsgo on PRs, plus tsc on push to `main`) and `Lint` (ESLint + ratchets), parallel jobs since 2026-10-07 (one job from 2026-09-23 to then) — these three ALWAYS run — plus `Unit tests` ×8, `Next build`, and **`Supabase lint + RLS tests`**, which finish green with every step skipped (an in-job path gate since 2026-09-23; they SKIPPED as jobs before) when `detect-changes` (`.github/workflows/detect-changes.yml`, a shared `dorny/paths-filter` reusable workflow, 2026-09-06) finds no changed path under `src/**`, `supabase/**`, `e2e/**`, `package*.json`, `next.config.*`, `tsconfig*.json`, `vitest.config.ts`, `eslint.config.mjs`, `tailwind.config.*`, `postcss.config.*`, `middleware.ts`, `scripts/**/*.{ts,mjs}`, or `ci.yml`/`detect-changes.yml` themselves. Those three heavy jobs run in parallel with everything else, with no `needs:` (2026-09-23) (2026-09-22; the 2026-09-06 `needs: [typecheck, lint]` ordering added ~4 min per PR to save runner minutes that are free on a public repo). `main` branch protection no longer requires branches to be up to date (2026-09-22): each merge used to force every open PR to rerun CI, and a merge queue is unavailable on a user-owned repo; push-to-main CI still runs the full set. A docs-only or config-only PR outside that list finishes in minutes (detect + static + typecheck + lint + aggregate, no install-heavy build/test/Supabase job); a `push` to `main` always runs the full set. | **Hard gate** — uniquely named since 2026-08-19; a green `CI aggregate` now really is CI's |
 | `Review Gate aggregate` | `review-gate.yml` | aggregate: `Review Gate checks` (ast-grep, gitleaks, actionlint, yamllint, shellcheck, markdownlint, ruff+pylint, sqlfluff, hadolint, env-secrets as steps) + `semgrep (custom rules)` | **Hard gate** — uniquely named since 2026-08-19 |
 | ~~`Smoke checks`~~ | ~~`playwright.yml`~~ | ~~build-only smoke: `npm ci` + `next build`~~ | **REMOVED 2026-09-02** — a duplicate of `Next build`; context dropped first, job second |
 | `Playwright PR smoke (a11y)` | `nightly.yml` (`pr-smoke-a11y` job) | public-route accessibility Playwright | Advisory — **folded in from the now-deleted `pr-smoke.yml` (2026-09-06)**; since 2026-10-07 lives in `nightly.yml` (nightly and `workflow_dispatch` only, never on a PR) behind its own `Next build (advisory browser jobs)`; between 2026-09-23 and then it ran on push to `main`, dispatch, or a PR labelled `ci:e2e` |

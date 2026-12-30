@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedFiles, isComplete, stateName } from '../unit-scope.mjs';
+import { SHARDS, failedFiles, isComplete, stateName } from '../unit-scope.mjs';
 
 describe('what a follow-up push re-tests', () => {
   it('keeps the failed files, once each, repo-relative', () => {
@@ -13,8 +13,8 @@ describe('what a follow-up push re-tests', () => {
     expect(failedFiles(report, '/repo')).toEqual(['src/b.test.ts']);
   });
 
-  it('uses an earlier run only when all five shards finished', () => {
-    const all = [1, 2, 3, 4, 5].map(stateName);
+  it('uses an earlier run only when every shard finished', () => {
+    const all = Array.from({ length: SHARDS }, (_, i) => stateName(i + 1));
     expect(isComplete(all)).toBe(true);
     expect(isComplete(all.slice(1))).toBe(false);
     expect(isComplete([])).toBe(false);

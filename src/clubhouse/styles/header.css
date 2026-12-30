@@ -186,3 +186,25 @@
     margin-top: 0;
   }
 }
+
+/* Coach Home's head on any page (PageHeader look="home"; the class alone does it for a page that keeps its own head
+   markup under data-canopy-head). Home's title is the open face at 34, not the frame's narrow one, and its head has no
+   rule under it: the cards open the page. The weights here only match the frame's own rule (shell.css). */
+[data-ui='clubhouse'] main .ch-head--home :is(h1, [data-ch-large-title]) {
+  font: var(--ch-type-large-title);
+  letter-spacing: var(--ch-track-34);
+  font-variation-settings: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ui='clubhouse'][data-ch-role] main[data-canopy] .ch-head--home[data-canopy-head] {
+    row-gap: var(--ch-space-1);
+    padding-block: var(--ch-space-4) var(--ch-space-2);
+    box-shadow: none;
+  }
+  [data-ui='clubhouse'] main[data-canopy] .ch-head--home[data-canopy-head] h1 {
+    font: var(--ch-type-display-xl);
+    letter-spacing: var(--ch-track-34);
+    font-variation-settings: normal;
+  }
+}

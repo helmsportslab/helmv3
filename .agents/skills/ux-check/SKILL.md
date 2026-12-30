@@ -19,11 +19,12 @@ tools, and every Next call below is `nextjs_call` with that port.
 
 ## 0. Before you design: research, then a bar
 
+Read `docs/design/DESIGN_GUIDE.md` first: must-meets, principles, Nick's decisions and how to judge a screen.
 The standard is Apple's own apps, not "clean and consistent". For a new screen, a redesign, or
 anything that feels basic:
 
 1. **Research.** Run the `design-researcher` agent with the screen, its users and the one question it
-   answers. It studies real apps, then returns three directions, a recommendation and 8 to 12 checks.
+   answers. It studies real apps, then returns four directions, a recommendation and 8 to 12 checks.
    A native iOS surface then goes to `native-designer` for the spec.
 2. **Nick picks the direction** when it changes an approved design. A small fix skips this step.
 3. **Build** with workflow 1.

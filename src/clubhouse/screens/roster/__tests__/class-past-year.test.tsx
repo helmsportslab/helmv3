@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { classPast, classUnset, yearLineOf, type RosterClock } from '../format';
+import { classOther, classUnset, yearLineOf, type RosterClock } from '../format';
 import { RosterTeamCard } from '../RosterTeamCard';
 
 /*
@@ -20,11 +20,12 @@ const CLOCK: RosterClock = { tz: 'America/New_York', day: '2026-11-13' };
 const DEMO = [2027, 2027, 2027, 2028, 2028, 2029, 2026, 2026].map((gradYear) => ({ gradYear }));
 
 describe('F-0022 a past class year is named, not "not set"', () => {
-  it('classUnset counts only a missing or far year; classPast groups the past ones by year', () => {
-    expect(classUnset(DEMO, CLOCK)).toBe(0);
-    expect(classUnset([...DEMO, { gradYear: null }, { gradYear: 2040 }], CLOCK)).toBe(2);
-    expect(classPast(DEMO, CLOCK)).toEqual([{ year: 2026, count: 2, label: 'Class of 2026' }]);
-    expect(classPast([{ gradYear: 2026 }, { gradYear: 2025 }, { gradYear: 2027 }], CLOCK)).toEqual([
+  it('classUnset counts only a missing year; classOther groups the years outside this season’s four, the far ones before the past', () => {
+    expect(classUnset(DEMO)).toBe(0);
+    expect(classUnset([...DEMO, { gradYear: null }, { gradYear: 2040 }])).toBe(1);
+    expect(classOther(DEMO, CLOCK)).toEqual([{ year: 2026, count: 2, label: 'Class of 2026' }]);
+    expect(classOther([{ gradYear: 2026 }, { gradYear: 2025 }, { gradYear: 2027 }, { gradYear: 2031 }], CLOCK)).toEqual([
+      { year: 2031, count: 1, label: 'Class of 2031' },
       { year: 2025, count: 1, label: 'Class of 2025' },
       { year: 2026, count: 1, label: 'Class of 2026' },
     ]);

@@ -53,7 +53,9 @@ import RecruitingLoading from '@/app/golf/(dashboard)/dashboard/recruiting/loadi
 import { loadRecruiting } from '../data/recruiting';
 import {
   FIELD_LIMITS,
+  alreadyListed,
   checkDraft,
+  isPastClass,
   countByStage,
   dateLabel,
   draftOf,
@@ -78,6 +80,7 @@ import {
 import { ClubhouseRecruitingRoute } from '../routes/recruiting';
 import { Recruiting } from '../screens/recruiting/Recruiting';
 import { RecruitingSkeleton } from '../screens/recruiting/RecruitingSkeleton';
+import { markAppRunning, RouteScope } from '../lib/session-state';
 import { RecruitingView, type RecInitial } from '../screens/recruiting/RecruitingView';
 import { createLiveRecruitingWrites, type ChRecruitingWrites } from '../screens/recruiting/writes';
 import { CH_NAV_COACH, CH_REBUILT_ROUTES, isRebuilt, phoneTabsFor } from '../shell/nav';
@@ -189,13 +192,17 @@ describe('Recruiting · the rules', () => {
     expect(find('caleb.nguyen@')).toEqual(['Caleb']);
     expect(find('carolinas junior')).toEqual(['Mason']);
     expect(find('  ')).toHaveLength(8);
+    // REC-C13: every word on the row, in any order, and a phone number by its digits.
+    const ada = { ...PREVIEW_PROSPECTS[0]!, name: 'Ada Sample', classYear: 2028, hometown: 'Sampletown', state: 'NC', phone: '(555) 010-9988', nextStepLabel: 'Official visit', stage: 'watched' as const, notes: null };
+    for (const q of ['2028', '555', 'visit', 'Sampletown, NC', '2028 nc', '555 010 9988', '5550109988', '010-9988', 'sample watched']) expect(matchesQuery(ada, q), q).toBe(true);
+    for (const q of ['2029', '2028 sc', '5550100000', 'ada offered']) expect(matchesQuery(ada, q), q).toBe(false);
     expect(visibleProspects(PREVIEW_PROSPECTS, { stage: 'recruiting', query: 'sc', sort: 'name' }).map((p) => p.firstName)).toEqual(['Maya']);
   });
 
-  it('sort: recently updated is newest first, name is A to Z, class year puts no year last', () => {
+  it('sort: recently updated is newest first, name is A to Z by last name, class year puts no year last', () => {
     const order = (sort: 'updated' | 'name' | 'class', list: ChProspect[] = PREVIEW_PROSPECTS) => sortProspects(list, sort).map((p) => p.firstName);
     expect(order('updated')).toEqual(['Mason', 'Caleb', 'Lila', 'Hannah', 'Maya', 'Owen', 'Jack', 'Ben']);
-    expect(order('name')).toEqual(['Ben', 'Caleb', 'Hannah', 'Jack', 'Lila', 'Mason', 'Maya', 'Owen']);
+    expect(order('name')).toEqual(['Ben', 'Lila', 'Maya', 'Hannah', 'Caleb', 'Owen', 'Mason', 'Jack']);
     expect(order('class', [{ ...PREVIEW_PROSPECTS[0]!, classYear: null }, PREVIEW_PROSPECTS[5]!, PREVIEW_PROSPECTS[1]!])).toEqual(['Caleb', 'Owen', 'Mason']);
   });
 
@@ -223,6 +230,31 @@ describe('Recruiting · the rules', () => {
     expect(checkDraft({ ...draftOf(null), first: 'a'.repeat(121) })[0]?.message).toBe('First name is too long (120 characters at most).');
   });
 
+  it('REC-C12 a made-up state, a broken email and a short phone number are refused; a value an edit did not touch is not', () => {
+    const d = { ...draftOf(null), first: 'Ada', state: 'ZZ', email: 'ada@school', phone: '55501' };
+    expect(checkDraft(d).map((p) => p.field)).toEqual(['email', 'phone', 'state']);
+    expect(checkDraft({ ...d, state: 'on', email: 'ada@school.com', phone: '+1 (555) 010-9988 (mom)' })).toEqual([]);
+    expect(checkDraft({ ...d, first: 'Ida' }, d)).toEqual([]);
+    expect(checkDraft({ ...d, state: 'QQ' }, d).map((p) => p.field)).toEqual(['state']);
+  });
+
+  it('REC-C11 someone is on the list already by name and class, by email or by phone; a namesake in another class is not', () => {
+    const list = [{ ...PREVIEW_PROSPECTS[0]!, name: 'Ada Sample', classYear: 2028, email: 'ada@example.com', phone: '(555) 010-9988' }];
+    const d = (over: Partial<ReturnType<typeof draftOf>>) => alreadyListed({ ...draftOf(null), first: 'Someone', ...over }, list)?.name ?? null;
+    expect(d({ first: ' ada', last: 'SAMPLE', classYear: '2028' })).toBe('Ada Sample');
+    expect(d({ first: 'Ada', last: 'Sample' })).toBe('Ada Sample');
+    expect(d({ first: 'Ada', last: 'Sample', classYear: '2029' })).toBeNull();
+    expect(d({ email: 'ADA@example.com' })).toBe('Ada Sample');
+    expect(d({ phone: '+1 555 010 9988' })).toBe('Ada Sample');
+    expect(d({})).toBeNull();
+  });
+
+  it('REC-C12 a class has finished school from August 1 of its year', () => {
+    expect(isPastClass(2026, new Date('2026-07-31T12:00:00Z'), 'UTC')).toBe(false);
+    expect(isPastClass(2026, new Date('2026-08-01T12:00:00Z'), 'UTC')).toBe(true);
+    expect(isPastClass(2027, new Date('2026-12-23T12:00:00Z'), 'UTC')).toBe(false);
+  });
+
   it('a draft goes to the server trimmed, with the state in capitals, the year as a number and the stage always sent', () => {
     expect(inputFromDraft({ ...draftOf(null), first: ' Ellie ', last: 'Morrow', state: 'nc', classYear: '2028', hometown: ' Wilmington ' })).toEqual({
       first_name: 'Ellie',
@@ -242,9 +274,9 @@ describe('Recruiting · the rules', () => {
     expect(screenFile({ name: 'clip.avi', size: 9_000_000 })?.code).toBe('CH-14106');
     expect(screenFile({ name: 'noextension', size: 10 })?.code).toBe('CH-14106');
     expect(screenFile({ name: 'Transcript.PDF', size: 25 * 1024 * 1024 })).toBeNull();
-    // Film (MP4, MOV, M4V) is taken, up to 100 MB; anything else stays at 25 MB.
-    for (const name of ['swing.mov', 'Swing.MP4', 'drill.m4v']) expect(screenFile({ name, size: 100 * 1024 * 1024 }), name).toBeNull();
-    expect(screenFile({ name: 'swing.mov', size: 100 * 1024 * 1024 + 1 })).toMatchObject({ code: 'CH-14105', title: 'That film is over 100 MB' });
+    // Film (MP4, MOV, M4V) is taken, up to 50 MB (the file store's own limit, REC-C10); anything else stays at 25 MB.
+    for (const name of ['swing.mov', 'Swing.MP4', 'drill.m4v']) expect(screenFile({ name, size: 50 * 1024 * 1024 }), name).toBeNull();
+    expect(screenFile({ name: 'swing.mov', size: 60 * 1024 * 1024 })).toMatchObject({ code: 'CH-14105', title: 'That film is over 50 MB' });
     expect(screenFile({ name: 'scan.png', size: 26 * 1024 * 1024 })).toMatchObject({ code: 'CH-14105', title: 'That file is over 25 MB' });
   });
 
@@ -253,8 +285,8 @@ describe('Recruiting · the rules', () => {
     expect(telHref('+1 555 010 4418 ext 2;<x>')).toBe('tel:+155501044182');
   });
 
-  it('a row the table does not know reads as Recruiting, and a document category it does not know as Other', () => {
-    expect(toProspect({ id: 'x', team_id: 't', first_name: 'A', last_name: null, hs_class: null, email: null, phone: null, hometown: null, state: null, notes: null, status: 'signed' as never, created_at: '', updated_at: '' }).stage).toBe('recruiting');
+  it('a row the table does not know reads as Watched, and a document category it does not know as Other', () => {
+    expect(toProspect({ id: 'x', team_id: 't', first_name: 'A', last_name: null, hs_class: null, email: null, phone: null, hometown: null, state: null, notes: null, status: 'signed' as never, created_at: '', updated_at: '' }).stage).toBe('watched');
     expect(toDocument({ id: 'd', recruit_id: 'x', team_id: 't', title: '', category: 'video', file_name: 'a.pdf', storage_path: 'p', file_type: null, file_size: null, uploaded_by: null, created_at: '', updated_at: '' })).toMatchObject({ category: 'other', title: 'a.pdf' });
   });
 });
@@ -303,13 +335,14 @@ describe('Recruiting · the loader, the route and the page', () => {
 
   it('CH-14902 a player who opens Recruiting is sent Home; a coach gets Recruiting', async () => {
     session.current = { role: 'player', player: { id: 'p1' }, coach: null };
-    await expect(RecruitingPage()).rejects.toThrow('REDIRECT:/golf/dashboard');
+    await expect(RecruitingPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT:/golf/dashboard');
     expect(actions.getRecruits).not.toHaveBeenCalled();
 
     session.current = { role: 'coach', coach: { id: 'c1' } };
     actions.getRecruits.mockResolvedValue({ success: true, data: [row()] });
-    const element = (await RecruitingPage()) as { type: unknown };
+    const element = (await RecruitingPage({ searchParams: Promise.resolve({ prospect: 'r1' }) })) as { type: unknown; props: { prospect: string } };
     expect(element.type).toBe(ClubhouseRecruitingRoute);
+    expect(element.props.prospect).toBe('r1');
     render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>{await ClubhouseRecruitingRoute()}</ToastProvider>
@@ -437,10 +470,8 @@ describe('Recruiting · desktop', () => {
     expect(hapticSpy).toHaveBeenCalledWith('select');
     expect(rowNames()).toEqual(['Mason Reilly']);
     expect(within(offered).getByText('Showing only these')).toBeTruthy();
-    expect(localStorage.getItem('ch-recruiting-stage')).toBe('offered');
     await user.click(screen.getByRole('button', { name: /^Show all/ }));
     expect(rowNames()).toHaveLength(8);
-    expect(localStorage.getItem('ch-recruiting-stage')).toBeNull();
     await user.click(screen.getByRole('button', { name: /^Watched, 3 prospects\b/ }));
     expect(rowNames()).toEqual(['Owen Park', 'Jack Whitfield', 'Ben Adler']);
     await user.click(screen.getByRole('button', { name: /^Watched, 3 prospects\b/ }));
@@ -454,8 +485,7 @@ describe('Recruiting · desktop', () => {
   it('CH-14603 the kept stage comes back in place and a search narrows in place; picking or letting go of a stage settles the list in', async () => {
     const user = userEvent.setup();
     const leaving = () => document.querySelector('.ch-rec-list .ch-swap__body[aria-hidden]');
-    localStorage.setItem('ch-recruiting-stage', 'offered');
-    wrap(PREVIEW_RECRUITING, fakeWrites(), null);
+    wrap(PREVIEW_RECRUITING, fakeWrites(), { stage: 'offered' });
     await waitFor(() => expect(rowNames()).toEqual(['Mason Reilly']));
     expect(leaving()).toBeNull();
     const search = screen.getByRole('searchbox', { name: 'Search prospects' });
@@ -495,24 +525,131 @@ describe('Recruiting · desktop', () => {
     const user = userEvent.setup();
     const { unmount } = wrap(PREVIEW_RECRUITING, fakeWrites(), null);
     await user.click(screen.getByRole('radio', { name: 'Name' }));
-    expect(rowNames()).toEqual(['Ben Adler', 'Caleb Nguyen', 'Hannah Duarte', 'Jack Whitfield', 'Lila Brennan', 'Mason Reilly', 'Maya Castillo', 'Owen Park']);
+    expect(rowNames()).toEqual(['Ben Adler', 'Lila Brennan', 'Maya Castillo', 'Hannah Duarte', 'Caleb Nguyen', 'Owen Park', 'Mason Reilly', 'Jack Whitfield']);
     expect(hapticSpy).toHaveBeenCalledWith('select');
     await user.click(screen.getByRole('radio', { name: 'Class year' }));
-    expect(rowNames()).toEqual(['Mason Reilly', 'Lila Brennan', 'Jack Whitfield', 'Caleb Nguyen', 'Hannah Duarte', 'Maya Castillo', 'Owen Park', 'Ben Adler']);
+    expect(rowNames()).toEqual(['Lila Brennan', 'Mason Reilly', 'Jack Whitfield', 'Maya Castillo', 'Hannah Duarte', 'Caleb Nguyen', 'Ben Adler', 'Owen Park']);
     expect(localStorage.getItem('ch-recruiting-sort')).toBe('class');
     unmount();
     wrap(PREVIEW_RECRUITING, fakeWrites(), null);
-    await waitFor(() => expect(rowNames()[1]).toBe('Lila Brennan'));
+    await waitFor(() => expect(rowNames()[0]).toBe('Lila Brennan'));
     await user.click(screen.getByRole('radio', { name: 'Recently updated' }));
     expect(rowNames()[0]).toBe('Mason Reilly');
     expect(rowNames()[1]).toBe('Caleb Nguyen');
+  });
+
+  it('REC-C11 adding somebody who is on the list asks once: Open shows them, Add anyway still adds', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    const add = async () => {
+      await user.click(screen.getByRole('button', { name: 'New prospect' }));
+      const f = within(dlg());
+      if (!(f.getByRole('textbox', { name: 'First name' }) as HTMLInputElement).value) {
+        await user.type(f.getByRole('textbox', { name: 'First name' }), 'Owen');
+        await user.type(f.getByRole('textbox', { name: 'Last name' }), 'Park');
+      }
+      await user.click(f.getByRole('button', { name: 'Add' }));
+    };
+    await add();
+    expect(within(dlg()).getByRole('alert').textContent).toMatch(/Owen Park is already on your list.*Class of 2029.*Watched/);
+    expect(w.create).not.toHaveBeenCalled();
+    await user.click(within(dlg()).getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(dlg()).toBeNull());
+    expect(panel('Owen Park')).toBeTruthy();
+    await add();
+    await user.click(within(dlg()).getByRole('button', { name: 'Add anyway' }));
+    await waitFor(() => expect(w.create).toHaveBeenCalledTimes(1));
+  });
+
+  it('REC-C12 a class that has finished school is asked about once, and still saves', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(screen.getByRole('button', { name: 'New prospect' }));
+    const f = within(dlg());
+    await user.type(f.getByRole('textbox', { name: 'First name' }), 'Ada');
+    await user.type(f.getByRole('textbox', { name: 'Class of' }), '2021');
+    await user.click(f.getByRole('button', { name: 'Add' }));
+    expect(f.getByRole('alert').textContent).toMatch(/The class of 2021 has finished high school.*transfer/);
+    expect(w.create).not.toHaveBeenCalled();
+    await user.click(f.getByRole('button', { name: 'Save anyway' }));
+    await waitFor(() => expect(w.create).toHaveBeenCalledWith(expect.objectContaining({ hs_class: 2021 }), expect.anything()));
+  });
+
+  it('REC-C3 a link opens its prospect once; one that is not on this list says so and names nobody', async () => {
+    const live = (linked: string) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <PhoneChromeProvider>
+            <RecruitingView data={PREVIEW_RECRUITING} writes={fakeWrites()} linked={linked} />
+          </PhoneChromeProvider>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    window.history.replaceState(null, '', '/golf/dashboard/recruiting?prospect=p-owen');
+    const first = render(live('p-owen'));
+    expect(panel('Owen Park')).toBeTruthy();
+    expect(window.location.search).toBe('');
+    first.unmount();
+    // On a phone the detail pushes its own entry: the list's entry under it must be clean by then.
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('max-width: 820px'),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    window.history.replaceState(null, '', '/golf/dashboard/recruiting?prospect=p-owen');
+    const push = window.history.pushState.bind(window.history);
+    const under: string[] = [];
+    const spy = vi.spyOn(window.history, 'pushState').mockImplementation((...args) => {
+      under.push(window.location.search);
+      push(...args);
+    });
+    const phone = render(live('p-owen'));
+    await waitFor(() => expect(under.length).toBeGreaterThan(0));
+    expect(under[0]).toBe('');
+    phone.unmount();
+    spy.mockRestore();
+    window.matchMedia = realMatchMedia;
+    window.history.replaceState(null, '', '/golf/dashboard/recruiting');
+    render(live('p-somebody'));
+    expect(await screen.findByText('That prospect isn’t on your list.')).toBeTruthy();
+    expect(panel('Mason Reilly')).toBeTruthy();
+  });
+
+  it('REC-C15 the search and the stage come back for the same team, and never on another one', async () => {
+    const user = userEvent.setup();
+    markAppRunning();
+    const on = (team: string) => (
+      <RouteScope value={`/golf/dashboard/recruiting|${team}`}>
+        <LazyMotion features={domAnimation}>
+          <ToastProvider>
+            <PhoneChromeProvider>
+              <RecruitingView data={PREVIEW_RECRUITING} writes={fakeWrites()} />
+            </PhoneChromeProvider>
+          </ToastProvider>
+        </LazyMotion>
+      </RouteScope>
+    );
+    const men = render(on('men'));
+    await user.click(screen.getByRole('button', { name: /^Offered, 1 prospect\b/ }));
+    expect(rowNames()).toEqual(['Mason Reilly']);
+    men.unmount();
+    const women = render(on('women'));
+    expect(rowNames()).toHaveLength(8);
+    women.unmount();
+    render(on('men'));
+    expect(rowNames()).toEqual(['Mason Reilly']);
+    sessionStorage.clear();
   });
 
   it('CH-14302 a search and a stage that match nothing say so, and Search all stages and Clear search are the ways back; the open prospect stays open', async () => {
     const user = userEvent.setup();
     wrap(PREVIEW_RECRUITING, fakeWrites(), { query: 'Tampa', stage: 'offered', openId: 'p-owen' });
     expect(code('CH-14302')?.textContent).toContain('No prospects match “Tampa” in Offered');
-    expect(code('CH-14302')?.textContent).toContain('Search looks at names, hometowns, states, email and notes. Try another word, or look across every stage.');
+    expect(code('CH-14302')?.textContent).toContain('Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word, or look across every stage.');
     expect(panel('Owen Park')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByRole('button', { name: /^Offered, 1 prospect\b/ }).getAttribute('aria-pressed')).toBe('true');
@@ -786,6 +923,171 @@ describe('Recruiting · desktop', () => {
     await user.keyboard('{ArrowRight}');
     await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-mason', { status: 'committed' }));
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Committed'));
+  });
+
+  it('CH-14909 arrowing past a stage while its save is out keeps the last one meant, not the first one passed', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    // The control follows every stop; only the first is out.
+    expect(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }).getAttribute('aria-checked')).toBe('true');
+    expect(w.update).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve({ success: true }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    expect(w.update).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Watched'));
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+  });
+
+  it('CH-14909 passing Committed on the way to another stage plays no moment', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+    await act(async () => first.resolve({ success: true }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'offered' }));
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Offered'));
+    expect(document.querySelector('.ch-rec-commit')).toBeNull();
+  });
+
+  it('CH-14003 when the last stage does not save, the prospect goes back to the last one that did, and the toast and its Retry are about the last one meant', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise).mockImplementationOnce(() => fail());
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await act(async () => first.resolve({ success: true }));
+    await expectCode('CH-14003', /Couldn’t move Mason Reilly to Watched/);
+    expect(stageOf('Mason Reilly')).toBe('Recruiting');
+    await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Watched'));
+  });
+
+  it('CH-14003 a stop passed on the way that does not save is not a failure when the last one does; with none saved the prospect goes back to where they were', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await act(async () => first.resolve({ success: false }));
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Watched'));
+    expect(code('CH-14003')).toBeNull();
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+    // Both fail: back to the last saved stage, which is Watched now.
+    const again = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(again.promise).mockImplementationOnce(() => Promise.reject(new Error('network down')));
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await act(async () => again.resolve({ success: false }));
+    await expectCode('CH-14003', /Couldn’t move Mason Reilly to Offered.*Mason Reilly is still Watched/);
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+  });
+
+  it('CH-14907 a prospect deleted while a stage is on its way gets no second save and no failure toast', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await askDelete(user, 'Mason Reilly');
+    await user.click(within(dlg()).getByRole('button', { name: 'Delete prospect' }));
+    await expectCode('CH-14907', /Mason Reilly deleted/);
+    await act(async () => first.resolve({ success: false }));
+    expect(w.update).toHaveBeenCalledTimes(1);
+    expect(code('CH-14003')).toBeNull();
+  });
+
+  it('CH-1991 a stage picked after the coach stopped waiting says when it goes, and goes once the first save answers', async () => {
+    // Only the clock and timeouts: a faked animation frame would leave later tests' focus waiting on it.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const w = fakeWrites();
+      const first = deferred<{ success: boolean }>();
+      w.update.mockReturnValueOnce(first.promise);
+      wrap(PREVIEW_RECRUITING, w);
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Recruiting' }));
+      await act(async () => vi.advanceTimersByTime(20_500));
+      await user.click(within(code('CH-1990') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }));
+      await waitFor(() => expect(codes('CH-1991').map((t) => t.textContent).join(' ')).toMatch(/Mason Reilly moves to Watched when it does/));
+      expect(w.update).toHaveBeenCalledTimes(1);
+      await act(async () => first.resolve({ success: true }));
+      await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('CH-14912 a refresh that lands while a stage is saving does not pull the control back to the stage before', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const save = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(save.promise);
+    const { again } = wrap(PREVIEW_RECRUITING, w);
+    await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Committed' }));
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => ({ ...p })) });
+    expect(stageOf('Mason Reilly')).toBe('Committed');
+    await act(async () => save.resolve({ success: false }));
+    await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Offered'));
+  });
+
+  it('CH-14904 with nobody picked, the prospect on show stays through a sort, a search and a refresh, until another is picked or they are deleted', async () => {
+    const user = userEvent.setup();
+    const { again } = wrap();
+    expect(panel('Mason Reilly')).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Name' }));
+    expect(rowNames()[0]).not.toBe('Mason Reilly');
+    expect(panel('Mason Reilly')).toBeTruthy();
+    const other = PREVIEW_RECRUITING.prospects.find((p) => p.id !== 'p-mason')!;
+    const box = screen.getByRole('searchbox');
+    await user.type(box, other.name);
+    await waitFor(() => expect(rowNames()).toEqual([other.name]));
+    expect(panel('Mason Reilly')).toBeTruthy();
+    await user.clear(box);
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => (p.id === other.id ? { ...p, updatedAt: '2030-01-01T00:00:00.000Z' } : p)) });
+    expect(panel('Mason Reilly')).toBeTruthy();
+    // Gone from the list (another coach deleted them): the first one shows.
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.filter((p) => p.id !== 'p-mason') });
+    expect(screen.queryByRole('complementary', { name: 'Mason Reilly' })).toBeNull();
+    expect(panel(rowNames()[0]!)).toBeTruthy();
+  });
+
+  it('CH-14904 a kept sort picks who shows first: the page never settles on the first of the default order', async () => {
+    localStorage.setItem('ch-recruiting-sort', 'name');
+    wrap(PREVIEW_RECRUITING, fakeWrites(), null);
+    await waitFor(() => expect(rowNames()[0]).not.toBe('Mason Reilly'));
+    expect(panel(rowNames()[0]!)).toBeTruthy();
+  });
+
+  it('CH-14103 a full state name saves its own code (Nevada is NV, not NE), and half a name is refused', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(screen.getByRole('button', { name: 'New prospect' }));
+    await user.type(within(dlg()).getByLabelText('First name'), 'Ada');
+    await user.type(within(dlg()).getByLabelText('State'), 'Nevad');
+    await user.click(within(dlg()).getByRole('button', { name: 'Add' }));
+    await expectCode('CH-14103', /two-letter state code/);
+    expect(w.create).not.toHaveBeenCalled();
+    await user.type(within(dlg()).getByLabelText('State'), 'a');
+    expect(code('CH-14103')).toBeNull();
+    await user.click(within(dlg()).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(w.create).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Ada', state: 'NV' }), expect.any(String)));
   });
 
   // ── Delete, and the question first ─────────────────────────────────────────
@@ -1486,9 +1788,11 @@ describe('Recruiting · phone', () => {
     const w = { ...fakeWrites(), nextStepWrites: true };
     wrap(PREVIEW_RECRUITING_NEXT, w, { sort: 'next' });
     const plate = (name: string) => within(screen.getByRole('list')).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
-    expect(names().slice(0, 5)).toEqual(['Lila Brennan', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
-    expect(plate('Lila Brennan')?.className).toContain('is-late');
-    expect(plate('Lila Brennan')?.textContent).toBe('Overdue: Decision due · Sep 20');
+    expect(names().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
+    expect(plate('Jack Whitfield')?.className).toContain('is-late');
+    expect(plate('Jack Whitfield')?.textContent).toBe('Overdue: Call · Sep 22');
+    // REC-C14: Lila has committed, so her old step is never late.
+    expect(plate('Lila Brennan')?.textContent).toBe('Next step: Decision due · Sep 20');
     // Beyond the two-week plate, and a label with no day: both shown while sorted by the step.
     expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call · Oct 28');
     expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
@@ -1503,7 +1807,8 @@ describe('Recruiting · phone', () => {
       expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
       expect(plate('Owen Park')?.className).toContain('is-quiet');
       expect(plate('Caleb Nguyen')?.className).toContain('is-quiet');
-      expect(plate('Lila Brennan')?.className).toContain('is-late');
+      expect(plate('Jack Whitfield')?.className).toContain('is-late');
+      expect(plate('Lila Brennan')?.className).toContain('is-quiet');
       expect(plate('Mason Reilly')?.className).not.toContain('is-quiet');
       expect(document.querySelector('.ch-recm-count > span')?.textContent).toBe('8 prospects · 2 steps due');
       r.unmount();
@@ -1581,17 +1886,17 @@ describe('Recruiting · next step (C1)', () => {
     expect(screen.getByRole('columnheader', { name: 'Next step' })).toBeTruthy();
     const masonRow = within(screen.getByRole('table')).getByRole('button', { name: /^Mason Reilly/ }).closest('tr')!;
     expect(within(masonRow).getByText('Official visit · Sep 30')).toBeTruthy();
-    // Lila's decision is past, but she has committed: the head counts no decision for her.
-    expect(screen.getByText(/1 visit this month$/)).toBeTruthy();
+    // Lila's decision is past, but she has committed: the head counts nothing for her. Jack's call is late.
+    expect(screen.getByText(/1 visit this month · 1 late$/)).toBeTruthy();
     expect(screen.queryByText(/decisions? due/)).toBeNull();
     expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
-    // Sorted by the soonest step: Lila (past), Mason, Caleb, then Owen (a step with no day), then everyone without a
-    // step by recency. Each row carries its step for a list too narrow for the column; Lila's is overdue.
+    // Sorted by the soonest step: Lila (past), Jack (late), Mason, Caleb, then Owen (a step with no day), then everyone without a
+    // step by recency. Each row carries its step for a list too narrow for the column; Jack's is overdue.
     await user.click(screen.getByRole('radio', { name: 'Next step due' }));
-    expect(rowNames().slice(0, 5)).toEqual(['Lila Brennan', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
-    const lilaRow = within(screen.getByRole('table')).getByRole('button', { name: /^Lila Brennan/ });
-    expect(lilaRow.querySelector('.ch-rec-plate.is-late')?.textContent).toBe('Overdue: Decision due · Sep 20');
-    expect(lilaRow.closest('tr')!.querySelector('td.is-next.is-late')?.textContent).toBe('Overdue: Decision due · Sep 20');
+    expect(rowNames().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
+    const jackRow = within(screen.getByRole('table')).getByRole('button', { name: /^Jack Whitfield/ });
+    expect(jackRow.querySelector('.ch-rec-plate.is-late')?.textContent).toBe('Overdue: Call · Sep 22');
+    expect(jackRow.closest('tr')!.querySelector('td.is-next.is-late')?.textContent).toBe('Overdue: Call · Sep 22');
     expect(within(screen.getByRole('table')).getByRole('button', { name: /^Caleb Nguyen/ }).querySelector('.ch-rec-plate:not(.is-late)')?.textContent).toBe('Next step: Call · Oct 28');
     // A prospect with no step offers to add one, straight into the form's field.
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: /^Hannah Duarte/ }));
@@ -1614,10 +1919,17 @@ describe('Recruiting · next step (C1)', () => {
     expect(isNextStepDue({ nextStepDate: '2026-10-09' }, now, 'UTC')).toBe(true);
     expect(isNextStepDue({ nextStepDate: '2026-10-10' }, now, 'UTC')).toBe(false);
     expect(isNextStepDue({ nextStepDate: null }, now, 'UTC')).toBe(false);
-    // A committed prospect has decided: Lila's past decision is not counted; the same step on an offer is.
-    expect(nextStepSummary(PREVIEW_RECRUITING_NEXT.prospects, now, 'UTC')).toBe('1 visit this month');
+    // A committed prospect is never late: Lila's past decision is not counted; the same step on an offer is, with Jack's call.
+    expect(nextStepSummary(PREVIEW_RECRUITING_NEXT.prospects, now, 'UTC')).toBe('1 visit this month · 1 late');
     const lilaOffered = PREVIEW_RECRUITING_NEXT.prospects.map((x) => (x.id === 'p-lila' ? { ...x, stage: 'offered' as const } : x));
-    expect(nextStepSummary(lilaOffered, now, 'UTC')).toBe('1 visit this month · 1 decision due');
+    expect(nextStepSummary(lilaOffered, now, 'UTC')).toBe('1 visit this month · 2 late');
+    // REC-C14: a visit that has been and gone is late, not one of this month's visits; a decision still to come is due.
+    const step = (nextStepLabel: string, nextStepDate: string, stage: 'offered' | 'committed' = 'offered') => ({ ...PREVIEW_PROSPECTS[1]!, stage, nextStepLabel, nextStepDate });
+    expect(nextStepSummary([step('Official visit', '2026-09-02'), step('Decision due', '2026-08-30')], now, 'UTC')).toBe('2 late');
+    expect(nextStepSummary([step('Official visit', '2026-09-02', 'committed'), step('Decision due', '2026-08-30', 'committed')], now, 'UTC')).toBeNull();
+    expect(nextStepSummary([step('Decision due', '2026-09-25')], now, 'UTC')).toBe('1 decision due');
+    expect(isNextStepLate({ nextStepDate: '2026-09-20', stage: 'committed' }, now, 'UTC')).toBe(false);
+    expect(isNextStepDue({ nextStepDate: '2026-09-20', stage: 'committed' }, now, 'UTC')).toBe(false);
     // Late is before today; today's step is due, not late.
     expect(isNextStepLate({ nextStepDate: '2026-09-24' }, now, 'UTC')).toBe(true);
     expect(isNextStepLate({ nextStepDate: '2026-09-25' }, now, 'UTC')).toBe(false);
@@ -1749,7 +2061,7 @@ describe('Recruiting · findings (P014 #1, #6, #7)', () => {
     expect(screen.getByRole('searchbox', { name: 'Search prospects' }).getAttribute('placeholder')).toBe('Search prospects');
     // The search covers state too, and the no-match line says so (P014 finding #7).
     await user.type(screen.getByRole('searchbox', { name: 'Search prospects' }), 'zz');
-    expect(code('CH-14302')?.textContent).toContain('names, hometowns, states, email and notes');
+    expect(code('CH-14302')?.textContent).toContain('names, class years, hometowns, states');
     await user.clear(screen.getByRole('searchbox', { name: 'Search prospects' }));
     expect(screen.queryByText(/Only coaches see this page/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'New prospect' }));

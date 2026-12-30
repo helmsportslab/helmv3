@@ -101,7 +101,7 @@ describe('roster-02: a quiet team is one line, not a note on every row', () => {
     const { players } = await loadRoster({ teamId: 't1', coachId: 'c1' });
     const withSg = players.map((p) => ({ ...p, sgPerRound: p.id === 'Ada' ? -9 : -1 }));
     expect(leaderPicks(withSg).map((x) => x.kind)).not.toContain('look');
-    const slipping = withSg.map((p) => (p.id === 'Gus' ? { ...p, attention: { tone: 'loss' as const, text: 'Scoring 4.0 worse' } } : p));
+    const slipping = withSg.map((p) => (p.id === 'Gus' ? { ...p, avg: 90, attention: { tone: 'loss' as const, text: 'Scoring 4.0 worse' } } : p));
     expect(leaderPicks(slipping).find((x) => x.kind === 'look')?.player.id).toBe('Gus');
   });
 

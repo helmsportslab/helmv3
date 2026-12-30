@@ -22,7 +22,9 @@ export function chSegFollow(well: HTMLElement | null | undefined, dir: 1 | -1, f
   if (!well || !on || !pill) return;
   const options = Array.from(well.querySelectorAll<HTMLElement>('.ch-seg__b'));
   const next = options[options.indexOf(on) + dir];
-  const shift = next && fraction > 0 ? Math.round(fraction * (next.offsetLeft - on.offsetLeft) * 10) / 10 : 0;
+  // An option on the row above or below (the switch wraps at large text) is not beside the chip: it stays home.
+  const beside = next && next.offsetTop === on.offsetTop;
+  const shift = beside && fraction > 0 ? Math.round(fraction * (next.offsetLeft - on.offsetLeft) * 10) / 10 : 0;
   pill.style.transition = animate && !shift ? `translate ${CH_THUMB.ms}ms ${CH_EASE_IOS_CSS}` : '';
   pill.style.translate = shift ? `${shift}px` : '';
   if (shift) carried.set(well, shift);
@@ -76,6 +78,7 @@ export function Segmented<V extends string>({
   size = 'md',
   redraws = false,
   block = false,
+  on = 'page',
   hook,
   panel,
 }: {
@@ -94,6 +97,12 @@ export function Segmented<V extends string>({
   redraws?: boolean;
   /** Fill the row: the options share its width equally, as a form field's choice does. */
   block?: boolean;
+  /**
+   * What the switch sits on. `green`: a page's green head or a feature card, where the pale track would shout. The track goes
+   * quiet, the words take the on-green ink and the chosen option keeps the action green, ringed so it stands off the track.
+   * 36 tall on a desk and 32 on the phone (still 44 to the finger), whatever `size` says.
+   */
+  on?: 'page' | 'green';
   /** A capture hook on each option (`data-ch`, with `data-v`); absent, none is drawn. */
   hook?: string;
   /** Retiring: every chip is the 260 ms iOS-curve thumb now (MOTION-AND-VISUAL 3.3), so this changes nothing. Kept for its callers. */
@@ -129,11 +138,14 @@ export function Segmented<V extends string>({
   // GES-12: the chosen plate can be dragged. A finger that lands on it and slides picks each option it passes, with the
   // selection haptic per stop (pick), as iOS's segmented control does; the plate glides on the same thumb tween.
   const dragging = useRef<number | null>(null);
-  const optionAt = (x: number): number => refs.current.findIndex((b) => {
-    if (!b || b.disabled) return false;
-    const r = b.getBoundingClientRect();
-    return x >= r.left && x < r.right;
-  });
+  // The option at the finger. The row comes first, since options wrap at large text: the row nearest the finger, so one that
+  // drifts above or below the control still picks, as iOS's does. On one row only the place across counts.
+  const optionAt = (x: number, y: number): number => {
+    const boxes = refs.current.map((b) => b?.getBoundingClientRect() ?? null);
+    const off = (r: DOMRect) => Math.max(r.top - y, y - r.bottom, 0);
+    const nearest = Math.min(...boxes.flatMap((r) => (r ? [off(r)] : [])));
+    return boxes.findIndex((r, i) => !!r && !refs.current[i]?.disabled && off(r) <= nearest + 1 && x >= r.left && x < r.right);
+  };
   const onDragStart = (e: PointerEvent) => {
     // A tap or a drag on the well picks with the selection tick: it wakes as the finger lands.
     if (e.button === 0) hapticPrepare('select');
@@ -144,7 +156,7 @@ export function Segmented<V extends string>({
   };
   const onDragMove = (e: PointerEvent) => {
     if (dragging.current !== e.pointerId) return;
-    const n = optionAt(e.clientX);
+    const n = optionAt(e.clientX, e.clientY);
     const o = n >= 0 ? options[n] : undefined;
     if (o && !o.disabled) pick(o.value);
   };
@@ -173,9 +185,9 @@ export function Segmented<V extends string>({
     refs.current[n]?.focus();
   };
   return (
-    <div data-ctl="CTL-P000-039" ref={well} className={`ch-seg ch-well ch-seg--${size}${block ? ' ch-seg--block' : ''}`} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
+    <div data-ctl="CTL-P000-039" ref={well} className={`ch-seg ch-well ch-seg--${on === 'green' ? 'md' : size}${block ? ' ch-seg--block' : ''}${on === 'green' ? ' ch-seg--green' : ''}`} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
       {options.map((o, i) => {
-        const on = o.value === shown;
+        const isOn = o.value === shown;
         return (
           <button data-ctl="CTL-P000-040"
             key={o.value}
@@ -185,13 +197,13 @@ export function Segmented<V extends string>({
             type="button"
             id={o.id}
             role={tabs ? 'tab' : 'radio'}
-            aria-checked={tabs ? undefined : on}
-            aria-selected={tabs ? on : undefined}
+            aria-checked={tabs ? undefined : isOn}
+            aria-selected={tabs ? isOn : undefined}
             aria-controls={panel?.(o.value)}
             aria-label={o.aria}
             tabIndex={o.value === stop ? 0 : -1}
             disabled={o.disabled}
-            className={'ch-seg__b' + (on ? ' is-on' : '') + (o.className ? ` ${o.className}` : '')}
+            className={'ch-seg__b' + (isOn ? ' is-on' : '') + (o.className ? ` ${o.className}` : '')}
             {...o.data}
             data-ch={hook}
             data-v={hook ? o.value : undefined}
@@ -199,7 +211,7 @@ export function Segmented<V extends string>({
             onClick={() => pick(o.value)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            {on && <span className="ch-seg__pill" aria-hidden="true" />}
+            {isOn && <span className="ch-seg__pill" aria-hidden="true" />}
             <span className="ch-seg__l">{o.label}</span>
           </button>
         );

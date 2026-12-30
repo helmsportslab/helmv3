@@ -156,7 +156,7 @@ a course's tees (CH-11404), the scorecard (CH-11405), and a hole saving
 | 110215 | CH-11421 | `THE_COURSE_PAGE_DIDNT_LOAD` | The course page didn't load (P-7) |
 | 110216 | CH-11414 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | Team rounds: a player is picked or cleared |
 | 110217 | CH-11415 | `CORRECT_THIS_HOLE_IS_LOADING_THE_HOLES` | Correct this hole is loading the hole's shots (RND-C18) |
-| 110280 | CH-11480 | `EXPORT_IS_READING_THE_HOLES_OF_THE` | Export is reading the holes of the rounds it holds (F-02) |
+| 110280 | CH-11480 | `EXPORT_IS_READING_THE_HOLES_OF_THE` | Export is reading the holes, event and strokes gained of the rounds it holds (F-02) |
 
 ## 03 — Background loading / refresh
 
@@ -294,7 +294,7 @@ Fairway's too.
 | 110619 | — | `A_PARTIAL_READ_STILL_RENDERS_THE_REST` | A read that fails is logged, flagged on its own part and never thrown, so the rest of the page renders. In the library the posted rounds (CH-11201) and the in-progress check (CH-11202) fail apart, and a failed hole read leaves the in-progress card without its strip and never says it is ready to submit. In the review the holes and the shots fail apart (CH-11204, CH-11205) with the hero and the figures still drawn. The round itself failing is CH-11206. |
 | 110620 | CH-11008 | `RESTORING_THE_ROUND_SAVED_ON_THIS_DEVICE` | Restoring the round saved on this device fails |
 | 110621 | CH-11009 | `DISCARDING_THE_ROUND_ALREADY_IN_PROGRESS_FAILS` | Discarding the round already in progress fails |
-| 110622 | CH-11010 | `SAVE_FOR_LATER_FAILS` | Save for later fails |
+| 110622 | CH-11010 | `SAVE_FOR_LATER_FAILS` | Save for later fails (the server answered, or the phone has no room for its own copy; with no signal see CH-11948) |
 | 110623 | CH-11011 | `DISCARDING_FAILS_WHERE_NO_DISCARD_QUESTION_HOLDS` | Discarding fails where no discard question holds the message |
 | 110624 | CH-11012 | `CHANGING_A_ROUND_TO_PRACTICE_FAILS` | Changing a round to practice fails (qualifier closed) |
 | 110625 | CH-11013 | `THE_ROUND_REPORTS_AN_ERROR_WHILE_TRACKING` | The round reports an error while tracking (a failed checkpoint or auto-save, a restore or discard that didn't work) |
@@ -325,7 +325,7 @@ Fairway's too.
 | 110650 | CH-11025 | `A_COACHS_ANSWER_TO_A_CORRECTION_OR` | A coach's answer to a correction, or the player's Take back, doesn't save (RND-C18) |
 | 110651 | CH-11225 | `CORRECT_THIS_HOLE_THE_HOLES_SHOTS_DONT` | Correct this hole: the hole's shots don't load (RND-C18) |
 | 110652 | CH-11226 | `TEAM_ROUNDS_THE_CORRECTIONS_WAITING_FOR_THE` | Team rounds: the corrections waiting for the coach don't load (RND-C18) |
-| 110680 | CH-11080 | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
+| 110680 | CH-11080 | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | Export on Rounds or Team rounds fails: the holes or the rounds’ event and strokes gained didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
 
@@ -389,6 +389,8 @@ load, with Try again (CH-11208 to CH-11210).
 | 110741 | CH-11946 | `TEAM_ROUNDS_A_PLAYER_ASKED_TO_CORRECT` | Team rounds: a player asked to correct a hole of a posted qualifier or tournament round (RND-C18) |
 | 110742 | CH-11947 | `CORRECT_THIS_HOLE_THE_HOLE_WAS_POSTED` | Correct this hole: the hole was posted with more strokes than the shots on the list (RND-C18) |
 | 110743 | CH-11949 | `CORRECT_THIS_HOLE_THE_HOLE_WAS_CHANGED` | Correct this hole: the hole was changed on another device after this sheet opened (RND-C18) |
+| 110744 | CH-11948 | `SAVE_FOR_LATER_WITH_NO_SIGNAL` | Save for later with no signal |
+| 110745 | CH-11950 | `TEAM_ROUNDS_EVENTS_TAB_A_ROUND_ON` | Team rounds, Events tab: a round on an event board was nine holes |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

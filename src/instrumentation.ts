@@ -19,6 +19,7 @@
 import '@supabase/supabase-js/tracing';
 import * as Sentry from '@sentry/nextjs';
 import { redactEventPii } from '@/lib/observability/redact-pii';
+import { removePrivateLinks } from '@/lib/observability/remove-private-links';
 import { getAppBaseUrl } from '@/lib/app-base-url';
 import { isAlreadyBridgeLogged } from '@/lib/bridge-logged-marker';
 import { observedUserFromHeaders } from '@/lib/observability/observed-user-from-request';
@@ -292,6 +293,8 @@ const scrubPii: Sentry.NodeOptions['beforeSend'] = (event, hint) => {
   }
   // Already recorded by the route itself (supabase-error-grouping.ts).
   if (isReadinessProbeTimeoutCapture(event)) return null;
+  // Before the address is cut below: the whole event is read for calendar links, in every field that can repeat one.
+  event = removePrivateLinks(event);
   if (event.request) {
     delete event.request.cookies;
     if (event.request.headers) {
@@ -344,6 +347,14 @@ const scrubPii: Sentry.NodeOptions['beforeSend'] = (event, hint) => {
     fingerprintSupabaseAutoCapture(fingerprintSupabaseKeyError(redactEventPii(event)), hint),
   );
 };
+
+/**
+ * Performance traces never pass through `beforeSend`, so private calendar links are taken out here. Names of other
+ * routes, sampling and grouping are untouched. This hook is deprecated in the SDK but is the one that runs with
+ * `traceLifecycle: 'static'` (below) and the only one that sees the request address; moving to 'stream' needs a
+ * `beforeSendSpan` that does the same.
+ */
+const scrubTrace: Sentry.NodeOptions['beforeSendTransaction'] = (event) => removePrivateLinks(event);
 
 /**
  * The only origins an outgoing server request may carry `sentry-trace`, `traceparent` and `baggage` to: this app and its
@@ -438,6 +449,7 @@ export async function register() {
       profileLifecycle: 'trace',
 
       beforeSend: scrubPii,
+      beforeSendTransaction: scrubTrace,
       // Second, independent line of defence beyond metrics.ts's/
       // structured-log.ts's own sanitization at the call site: catches any
       // Sentry.metrics.*/Sentry.logger.* call anywhere in the codebase that
@@ -496,6 +508,7 @@ export async function register() {
       // names and ops that span streaming renames. Move to 'stream' together with those queries.
       traceLifecycle: 'static',
       beforeSend: scrubPii,
+      beforeSendTransaction: scrubTrace,
       beforeSendMetric: enforceMetricAttributeAllowlist,
       beforeSendLog: enforceLogAttributeAllowlist,
       ignoreErrors: sharedIgnoreErrors,

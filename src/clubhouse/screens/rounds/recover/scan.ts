@@ -23,8 +23,13 @@ export type ChDeviceSource = 'recovery-cache' | 'modern-indexeddb' | 'legacy-ind
 export interface ChDeviceDraft {
   step: string;
   roundId?: string;
+  /** Holes the player took the score off again, sent with a restore so the saved round lets them be blank. */
+  reopenedHoles?: number[];
   setupData: {
     courseName: string;
+    /** The library course and tee the round is linked to, so a restore keeps both (rounds-10). */
+    courseId?: string;
+    teeId?: string;
     courseCity: string;
     courseState: string;
     courseRating: string;
@@ -226,6 +231,8 @@ function fromStored(round: QueuedRound, source: 'modern-indexeddb' | 'legacy-ind
       roundId: typeof draft.roundId === 'string' ? draft.roundId : undefined,
       setupData: {
         courseName: draft.setupData.courseName || '',
+        courseId: draft.setupData.courseId,
+        teeId: draft.setupData.teeId,
         courseCity: draft.setupData.courseCity || '',
         courseState: draft.setupData.courseState || '',
         courseRating: draft.setupData.courseRating || '',
@@ -265,6 +272,7 @@ function fromSnapshot(snapshot: RoundRecoverySnapshot): ChDeviceCopy {
       currentHoleIndex: data.currentHoleIndex,
       inProgressShots: data.inProgressShotsByHole,
       submissionIntent: data.submissionIntent,
+      reopenedHoles: data.reopenedHoles,
       terminalSubmission: data.terminalSubmission,
     },
     timestamp: data.timestamp,
@@ -306,6 +314,7 @@ export function readEmergencySaves(): ChDeviceCopy[] {
             currentHoleIndex: parsed.currentHoleIndex ?? 0,
             inProgressShots: parsed.inProgressShotsByHole,
             submissionIntent: parsed.submissionIntent,
+            reopenedHoles: Array.isArray(parsed.reopenedHoles) ? parsed.reopenedHoles : undefined,
             terminalSubmission: parsed.terminalSubmission,
           },
           timestamp: parsed.timestamp,

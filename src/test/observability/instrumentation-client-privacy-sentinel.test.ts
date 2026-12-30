@@ -1,4 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  CALENDAR_KINDS,
+  errorWithCalendarLink,
+  expectErrorClean,
+  expectLogClean,
+  expectTraceClean,
+  logWithCalendarLink,
+  ordinaryTrace,
+  traceWithCalendarLink,
+} from '@/test/observability/calendar-link-events';
 
 /**
  * Client-side twin of instrumentation-privacy-sentinel.test.ts. This module
@@ -21,6 +31,7 @@ vi.mock('@supabase/supabase-js/tracing', () => ({}));
 
 type SentryInitOptions = {
   beforeSend?: (event: Record<string, unknown>, hint?: unknown) => unknown;
+  beforeSendTransaction?: (event: Record<string, unknown>) => unknown;
   beforeSendMetric?: (metric: Record<string, unknown>) => unknown;
   beforeSendLog?: (log: Record<string, unknown>) => unknown;
 };
@@ -117,5 +128,34 @@ describe('instrumentation-client privacy sentinel — beforeSend / beforeSendMet
     const out = beforeSendLog!(log) as Record<string, unknown>;
     expect(JSON.stringify(out)).not.toContain(SENTINEL);
     expect((out.attributes as Record<string, unknown>).feature).toBe('auth');
+  });
+
+  it.each(CALENDAR_KINDS)('beforeSend removes a private %s calendar link from every field', async (kind) => {
+    const { beforeSend } = await loadInitOptions();
+    expectErrorClean(beforeSend!(errorWithCalendarLink(kind), {}), kind);
+  });
+
+  it.each(CALENDAR_KINDS)('beforeSendTransaction removes a private %s calendar link from every field', async (kind) => {
+    const { beforeSendTransaction } = await loadInitOptions();
+    expect(beforeSendTransaction).toBeTypeOf('function');
+    expectTraceClean(beforeSendTransaction!(traceWithCalendarLink(kind)), kind);
+  });
+
+  it('leaves an ordinary trace and an ordinary address as they were', async () => {
+    const { beforeSend, beforeSendTransaction } = await loadInitOptions();
+    expect(beforeSendTransaction!(ordinaryTrace())).toEqual(ordinaryTrace());
+    const out = beforeSend!({ message: 'Failed for a@example.com', request: { url: 'https://helm.app/golf/dashboard' } }, {});
+    expect(out).toMatchObject({ message: 'Failed for a***@example.com', request: { url: 'https://helm.app/golf/dashboard' } });
+  });
+
+  it.each(CALENDAR_KINDS)('beforeSendLog removes a private %s calendar link from the text and every attribute', async (kind) => {
+    const { beforeSendLog } = await loadInitOptions();
+    expectLogClean(beforeSendLog!(logWithCalendarLink(kind)), kind);
+  });
+
+  it('beforeSendLog leaves an ordinary line as it was', async () => {
+    const { beforeSendLog } = await loadInitOptions();
+    const log = { level: 'info', message: 'GET /golf/dashboard 200', severityNumber: 9, attributes: { path: '/golf/dashboard', ms: 12 } };
+    expect(beforeSendLog!(log)).toEqual(log);
   });
 });

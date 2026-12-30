@@ -123,7 +123,9 @@ export function ClassStatusPanel({
     setOverride(null);
     if (!next) {
       toast({
-        title: 'Coaches no longer see when you’re in class',
+        // Sharing covers the live status only: coaches still read the classes themselves (WHO_SEES_CLASSES).
+        title: 'Coaches no longer see your class status',
+        body: 'They can still see your classes and when they meet.',
         action: {
           label: 'Undo',
           run: () => {

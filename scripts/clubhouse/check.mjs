@@ -10,8 +10,8 @@
  *   2. Hold the design doctrine the compiler can't: red only for errors,
  *      destructive actions, the pin flag and a penalty stake (under par is the
  *      gain, green: MOTION-AND-VISUAL 4.7), no emoji, no exclamation marks
- *      in copy, no tracked uppercase, no count-ups, no staggers but the first-paint reveal (.ch-reveal in
- *      base.css), durations only from the v2 tokens (D-64).
+ *      in copy, durations only from tokens. How a page looks and moves is the design's to decide
+ *      (docs/design/DESIGN_GUIDE.md), so nothing here bans a style.
  * It also validates docs/clubhouse/PROGRESS.md so the tracker can't drift
  * into a state its own gates forbid, and holds the docs to the code: a page
  * whose implementation changed on this branch must change its CHANGELOG.md
@@ -77,18 +77,6 @@ const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
  * CONS-35: a z-index is a ladder step (tokens.css --ch-z-*), a step plus or minus 1 to 5, or a local -1 to 5 inside
  * one component. A literal off the ladder stacks against nothing named, so its order breaks silently.
  */
-/** Files allowed a count-up, each by a named owner decision (see the scan below). */
-const COUNT_UP_EXCEPTIONS = new Set([
-  'src/clubhouse/shell/SectionMenu.tsx',
-  'src/clubhouse/screens/hub/next/HubFigure.tsx',
-  // The team Strokes ledger's figures (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md).
-  'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
-  'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
-  // The hero figures' first view (owner, 2026-12-16: "Alright let's get all the premium shit in there"; CH_HERO_COUNT).
-  // Only lib/hero-count.ts is exempt: ui/HeroCount.tsx and ui/DigitRoll.tsx call it, and
-  // ui/__tests__/HeroCount.test.tsx pins the figures that use it.
-  'src/clubhouse/lib/hero-count.ts',
-]);
 const Z_OK = /^(?:var\(--ch-z-[a-z]+\)|calc\(var\(--ch-z-[a-z]+\) [+-] [1-5]\)|-?[0-5]|auto|inherit)$/;
 /**
  * CONS-32: a card, panel or tile takes its corner from the radius scale (var(--ch-radius-*)), or none, a pill (999px)
@@ -161,20 +149,7 @@ export function checkSource(file, raw) {
 
   // 2. Doctrine
   scan(/\p{Extended_Pictographic}/gu, 'contains an emoji');
-  scan(/text-transform:\s*uppercase|\buppercase\b|tracking-(wide|wider|widest)/g, 'tracked or uppercase text is banned');
-  scan(/staggerChildren|delayChildren|staggerDirection|\bstagger\(/g, 'staggers are banned (the first-paint reveal is .ch-reveal)');
   scan(/--ch-dur-(instant|slow)\b|--ch-press-scale|CH_PRESS_SCALE/g, 'retired motion token (D-64): use press, quick, base, release or reveal');
-  // One named exception (owner decision 2026-12-12, PR #2980; lib/motion.ts CH_SECTION_MENU): the phone section menu's tile figures
-  // rise to their value as it opens. That file alone; every other surface keeps the ban.
-  // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
-  // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
-  // A named exception (Nick's pick of 17 Dec 2026, docs/clubhouse/team-hub/MOTION.md; lib/motion.ts CH_HUB_SLIPS): the Team Hub
-  // board's figures count on the hub's first view in a session, through useHubCountUp's slips argument, drawn by
-  // HubFigure. That file alone, as for CH_HUB_NEXT; every other surface keeps the ban.
-  // A named exception (owner's choice 2026-12-13, signed off 2026-12-14, docs/clubhouse/team-stats-ledger/MOTION.md;
-  // lib/motion.ts CH_STATS_LEDGER): the team Strokes ledger's figures count on its first view. LedgerHero and PillarWidget alone.
-  if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');
-
   if (ext === '.css') {
     if (!file.endsWith('tokens.css')) {
       scan(/\b(?!1ms\b)\d+ms\b/g, 'literal duration: use var(--ch-dur-*)');

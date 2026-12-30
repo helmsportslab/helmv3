@@ -287,7 +287,7 @@ describe('who may count and draw in', () => {
   });
 
   it('the rules record the owner’s decision', () => {
-    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/BUILD_NOTES.md'), 'utf8');
     expect(rules).toContain("Alright let's get all the premium shit in there");
     expect(rules).toMatch(/An eighth \(owner, 2026-12-16/);
   });
