@@ -8,7 +8,7 @@ title: P015 Auth changelog, sign-in and setup say only what is known
 Design package: none (RD-025 issue list, seven fixes)
 PR/commit:      claude/project-thread-30dby6
 Contract IDs:   CH-15293 (new), CH-15010, CH-15290, CH-15921, CH-15930,
-                CH-15932, CH-15952; CTL-P015-106 (new), CTL-P015-107 (new)
+                CH-15932, CH-15952; CTL-P015-106 to CTL-P015-108 (new)
 Actions:        requestPasswordResetAction, validateAccessCode
 Data impact:    none
 Held items:     none
@@ -34,3 +34,5 @@ Held items:     none
 
 - `sign-in-setup-honest.test.tsx`, `reset-writes.test.tsx`,
   `signup-gate-lookup-failed.test.ts`, `password-reset-same-answer.test.ts`.
+- Walked in the running app against a local test database, coach and player:
+  sign in, reset, team code and setup, with slow, offline and double-tap cases.
