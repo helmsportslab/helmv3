@@ -106,10 +106,12 @@ describe('CAL-1 on the phone', () => {
   });
 
   it('a player reads their owed replies; no line when nothing is due', () => {
-    const { container, unmount } = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a')] }));
-    expect(container.querySelector('.ch-calm-attn')!.textContent).toBe('1 event to accept');
+    const { unmount } = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a')] }));
+    // The head's line is the player's next event; what they owe heads their card (approved iPhone design, 2026-12-30).
+    expect(within(screen.getByRole('region', { name: 'To accept' })).getByText(/to accept$/).textContent).toMatch(/1.* to accept$/);
     unmount();
     const quiet = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [ev('a', { rsvp: { jonah: 'accepted' } })] }));
-    expect(quiet.container.querySelector('.ch-calm-attn')).toBeNull();
+    expect(quiet.container.querySelector('.ch-mt')).toBeNull();
+    expect(quiet.container.textContent).not.toMatch(/to accept/i);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Ellipsis, Plus, CalendarSync, TriangleAlert, X } from 'lucide-react';
+import { CalendarDays, CalendarSync, Check, ClipboardCheck, Plus, TriangleAlert, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChCalendarData } from '../../data/calendar';
 import { Badge } from '../../ui/Badge';
@@ -8,10 +8,9 @@ import { EmptyState } from '../../ui/States';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton } from '../../ui/Button';
 import { PhoneIconAction } from '../../ui/PhoneBar';
-import { Menu, type MenuItem } from '../../ui/Menu';
+import type { MenuItem } from '../../ui/Menu';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { ScrollPager } from '../../ui/ScrollPager';
-import { Segmented } from '../../ui/Segmented';
 import { Swap } from '../../ui/Swap';
 import { WeekStrip, type WeekStripDay } from '../../ui/WeekStrip';
 import { haptic } from '../../lib/haptics';
@@ -27,7 +26,7 @@ import { MarkBadge, MovedAwayRow, useRowMark } from './change-note';
 import type { ChMovedAway } from './change-view';
 import { useMarkReader } from '../../lib/use-change-marks';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { addDays, dayNum, dowOf, fmtHour, monthKey, monthName, overlapLines, playerReplyNeeded, repliesOut, rowTimes, onDeck, inBand, runDay, yourTimeLine, zoneGapMin, zoneGapWords, rangeLabel, weekDates, yearOf, type ChCalEvent, type ChCalOverlap, type ChCalPerson, type ChCalView, type ChRsvp } from './model';
+import { addDays, dayNum, dowOf, fmtHour, monthKey, monthName, overlapLines, playerReplyNeeded, repliesOut, rowTimes, onDeck, inBand, runDay, yourTimeLine, zoneGapMin, zoneGapWords, rangeLabel, weekDates, type ChCalEvent, type ChCalOverlap, type ChCalPerson, type ChCalView, type ChRsvp } from './model';
 import { AgendaView } from './agenda';
 import { eventTitle, type ChNow } from './views';
 import { roundLabel } from './round-label';
@@ -35,11 +34,11 @@ import { useDeviceZone } from './device-zone';
 import { myAnswer, useAnswerLandings } from './reply-landing';
 import { tallyKey, useAttendanceTallies, type ChAttendanceTally } from './attendance-tally';
 import { MonthGrid } from './month';
-import { plural, pluralWord } from '../../lib/plural';
+import { plural } from '../../lib/plural';
 import { EMPTY_COPY } from '../../ui/Notices';
+import { Attn, BarTitle, DayAfter, DayTop, MonthCard, PhoneHead, dayCounts, type ChCalPhoneView } from './phone-head';
+import { MyTasks, NextLine } from './my-tasks';
 
-/** The phone's three views (board: Day, Month, List); the desktop's week is the phone's Day. */
-export type ChCalPhoneView = 'day' | 'month' | 'list';
 export const phoneViewOf = (v: ChCalView): ChCalPhoneView => (v === 'month' ? 'month' : v === 'agenda' ? 'list' : 'day');
 const desktopViewOf = (v: ChCalPhoneView): ChCalView => (v === 'month' ? 'month' : v === 'list' ? 'agenda' : 'day');
 
@@ -47,8 +46,8 @@ const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.allDay ? -1 : (a.start ?? 0
 
 /**
  * Calendar on the phone (v2, design/handoff/Coach - Calendar - Mobile.html,
- * m-cal.jsx): the month and a Day, Month or List switch; Day is the week
- * strip and that day's agenda with classes and the now line. An event opens
+ * m-cal.jsx): a green head with the date and a Day, Month or List switch; Day
+ * is the week strip and that day's card with classes and the now line. An event opens
  * in a sheet (the desktop's detail panel, in `Calendar`). The coach's tab
  * root has New event in the top bar; a player reaches Calendar from More.
  * State, writes and dialogs stay in `Calendar`, shared with desktop.
@@ -75,6 +74,8 @@ export function CalendarPhone({
   onAttend,
   attention,
   onAttention,
+  onRefresh = () => {},
+  covered,
 }: {
   data: ChCalendarData;
   events: ChCalEvent[];
@@ -128,67 +129,32 @@ export function CalendarPhone({
     onView(view, now.date);
   };
 
+  // What comes first: a coach's week in one line (CAL-1, from attentionOf), a player's next event. Not from events that didn't load.
+  const attn = <Attn line={attention} onOpen={onAttention} />;
+  const lead = coach || data.eventsError ? attn : <NextLine events={events} now={now} onOpen={onOpen} />;
+  const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach ? 'Nothing needs you this week' : null;
+  const top = (step: (dir: 1 | -1) => void) => <DayTop lead={lead} said={said} notices={notices} onStep={step} />;
+  // CAL-2: what a player still has to answer, after the schedule on Day and Month (a week ahead) and before it on List (all of it).
+  const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} />);
+
   return (
     <main className="ch-calm" aria-label="Calendar">
-      {coach ? (
-        <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
-      ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />} />
-      )}
-      {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
-          over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}
-      <header className="ch-intro ch-calm-head">
-        <span className="ch-intro__eyebrow">
-          {data.zoneLabel}
-          {/* CAL-11: the device is in another zone; worked out for the day on show, so a DST change is right. */}
-          {zoneGap && <span className="ch-zone-gap"> · {zoneGap}</span>}
-        </span>
-        {/* On the eyebrow's line at the right, so it takes no room when it comes and goes. */}
-        {away && (
-          <Button data-ctl="CTL-P006-020" size="sm" variant="ghost" className="ch-calm-today" leftIcon={CalendarCheck} onClick={goToday} feel={null}>
-            Today
-          </Button>
-        )}
-        <span className="ch-intro__row">
-          <h2 className="ch-intro__title ch-calm-title">{monthName(anchor)}</h2>
-          <span className="ch-cal-title__yr ch-calm-title__yr">{yearOf(anchor)}</span>
-          {/* AX-4: Month turns by swipe, so it also has a button path (VoiceOver, Switch Control, a mouse). */}
-          {pv === 'month' && (
-            <span className="ch-calm-mnav">
-              <IconButton data-ctl="CTL-P006-021" icon={ChevronLeft} label="Previous month" size="sm" onClick={() => onStep(-1)} />
-              <IconButton data-ctl="CTL-P006-022" icon={ChevronRight} label="Next month" size="sm" onClick={() => onStep(1)} />
-            </span>
-          )}
-          <span className="ch-intro__action">
-            <Segmented<ChCalPhoneView> redraws
-              size="sm"
-              label="View"
-              value={pv}
-              onChange={setPv}
-              options={[
-                { value: 'day', label: 'Day' },
-                { value: 'month', label: 'Month' },
-                { value: 'list', label: 'List' },
-              ]}
-            />
-            {/* Row 81: the coach's More, beside the view switch; the top bar keeps its one action, New event (B10.1). Two
-                items: a menu anchored to the key, not a sheet with a title, a grab and a Close (CALMORE-03, S3.5). */}
-            {!!more?.length && <Menu label="More" items={more} trigger={(t) => <IconButton data-ctl="CTL-P006-023" icon={Ellipsis} label="More" className="ch-calm-more" menu={t} />} />}
-          </span>
-        </span>
-        {/* CAL-1: what needs you this week, one line under the title (the desk's Summary, from attentionOf); gone when
-            nothing is due. Opening it is navigation, so it is silent (D-70). */}
-        {attention && onAttention && (
-          <button data-ctl="CTL-P006-173" type="button" className="ch-calm-attn ch-num" onClick={onAttention}>
-            <span>{attention}</span>
-            <Icon icon={ChevronRight} size={14} />
-          </button>
-        )}
-      </header>
-      {notices}
+      <PhoneTop
+        start
+        title={<BarTitle anchor={anchor} pv={pv} />}
+        action={
+          coach ? (
+            <PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />
+          ) : (
+            <PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />
+          )
+        }
+      />
+      <PhoneHead pv={pv} setPv={setPv} anchor={anchor} away={away} goToday={goToday} more={more} zone={data.zoneLabel} zoneGap={zoneGap} lead={lead} />
+      {pv !== 'day' && notices}
       {data.eventsError &&
         (pv === 'day' ? (
-          <DayView anchor={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} failed={eventsNotice} />
+          <DayView anchor={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} failed={eventsNotice} top={top} />
         ) : (
           eventsNotice
         ))}
@@ -196,10 +162,12 @@ export function CalendarPhone({
         <SectionBoundary surface={`calendar.phone.${pv}`} label="The calendar" code="CH-6210">
           {/* CH-6604: Day, Month and List settle in as the switch moves (base in, quick out); instant with reduced motion. */}
           <Swap swapKey={pv}>
-            {pv === 'day' && <DayView anchor={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} onNew={onNew} onMove={coach ? onMove : undefined} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} />}
+            {pv === 'day' && <DayView anchor={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} onNew={onNew} onMove={coach ? onMove : undefined} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} top={top} />}
             {pv === 'month' && (
               <>
-                <MonthGrid anchor={anchor} events={events} now={now} onPick={(d) => onView('day', d)} onStep={onStep} onMonth={(d) => onView('month', d)} />
+                <MonthCard anchor={anchor} events={events} onStep={onStep}>
+                  <MonthGrid anchor={anchor} events={events} now={now} onPick={(d) => onView('day', d)} onStep={onStep} onMonth={(d) => onView('month', d)} />
+                </MonthCard>
                 {/* The chosen day's events under the grid, as Day lists them: the grid ended at two thirds of the screen
                     and the rest stood empty, with a tap needed to learn what the ringed day holds. */}
                 <div className="ch-calm-monthday">
@@ -207,8 +175,7 @@ export function CalendarPhone({
                 </div>
               </>
             )}
-            {/* CAL-2: a player's List (their home view) opens, quietly, with the events they still have to accept. */}
-            {pv === 'list' && !coach && !data.rsvpError && <OwedReplies events={events} viewerId={viewerId} now={now} onOpen={onOpen} />}
+            {pv === 'list' ? tasks() : tasks(7)}
             {pv === 'list' &&
               // As the desktop's list: a range whose events are all past lists them under a "Nothing coming up" card,
               // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
@@ -276,6 +243,7 @@ function DayView({
   countReplies = false,
   teamTz,
   onAttend,
+  top,
 }: {
   anchor: string;
   events: ChCalEvent[];
@@ -305,6 +273,8 @@ function DayView({
   teamTz?: string;
   /** CAL-5: the on-deck card's Take attendance. */
   onAttend?: (e: ChCalEvent) => void;
+  /** Between the strip and the day: what comes first and the day's arrows (`DayTop`). */
+  top: (step: (dir: 1 | -1) => void) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const reduced = useChReducedMotion();
@@ -355,7 +325,7 @@ function DayView({
         onOpen={onOpen}
         coach={coach}
         viewerId={viewerId}
-        onStep={live ? (dir) => ((swiped.current = false), onDay(addDays(anchor, dir))) : undefined}
+        closing
         onNew={live ? onNew : undefined}
         liftFor={live && onMove ? engine.liftFor : undefined}
         onAdjust={live && onMove ? engine.adjust : undefined}
@@ -367,24 +337,39 @@ function DayView({
         onAttend={onAttend}
       />
     );
+  const strip = (
+    <WeekStrip
+      label="This week"
+      days={stripDays(week)}
+      selected={shown}
+      frozen={held}
+      dropDate={engine.over}
+      onSelect={(d) => {
+        if (d !== anchor) haptic('select');
+        swiped.current = false;
+        onDay(d);
+      }}
+      onPage={failed ? undefined : (dir) => ((swiped.current = false), onDay(addDays(anchor, 7 * dir)))}
+      around={{ prev: stripDays(weekDates(addDays(shown, -7))), next: stripDays(weekDates(addDays(shown, 7))) }}
+    />
+  );
   return (
     <div ref={root} className={'ch-calm-dayv' + (held ? ' is-held' : '') + (engine.unfolded ? ' is-unfolded' : '')}>
-      <WeekStrip
-        label="This week"
-        days={stripDays(week)}
-        selected={shown}
-        frozen={held}
-        dropDate={engine.over}
-        onSelect={(d) => {
-          if (d !== anchor) haptic('select');
-          swiped.current = false;
-          onDay(d);
-        }}
-        onPage={failed ? undefined : (dir) => ((swiped.current = false), onDay(addDays(anchor, 7 * dir)))}
-        around={{ prev: stripDays(weekDates(addDays(shown, -7))), next: stripDays(weekDates(addDays(shown, 7))) }}
-      />
       {failed ? (
-        <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onStep={(dir) => onDay(addDays(anchor, dir))} failed={failed} />
+        <div className="ch-wks-pager">
+          <div className="ch-wks-page">{strip}</div>
+        </div>
+      ) : (
+        strip
+      )}
+      {top((dir) => ((swiped.current = false), onDay(addDays(anchor, dir))))}
+      {failed ? (
+        // The same card as a day that loaded, standing still: there is no day beside it to swipe to.
+        <div className="ch-calm-pager">
+          <section className="ch-calm-page" aria-label="The day">
+            <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} failed={failed} />
+          </section>
+        </div>
       ) : (
         <ScrollPager
           pageKey={anchor}
@@ -433,7 +418,7 @@ function useDragHint() {
   return { show, dismiss };
 }
 
-/** One day's heading and agenda: classes in their place, the now line on today. `onStep`: the arrows beside the day on show. */
+/** One day's heading and agenda: classes in their place, the now line on today. */
 function DayPage({
   date,
   events,
@@ -445,7 +430,7 @@ function DayPage({
   onOpen,
   coach,
   viewerId,
-  onStep,
+  closing = false,
   failed,
   onNew,
   movedAway,
@@ -468,8 +453,9 @@ function DayPage({
   onOpen: (id: string, date: string) => void;
   coach: boolean;
   viewerId: string | null;
-  onStep?: (dir: 1 | -1) => void;
-  /** The events didn't load: the heading and arrows stay, no count, and the notice in the list's place. */
+  /** Day: the heading is for VoiceOver and the count closes the card. Month shows the heading with its count. */
+  closing?: boolean;
+  /** The events didn't load: the heading stays, no count, and the notice in the list's place. */
   failed?: ReactNode;
   /** The day on show's New event (coach); the neighbouring days drawn beside it for a swipe have none. */
   onNew?: (date: string) => void;
@@ -531,12 +517,8 @@ function DayPage({
   const tallies = useAttendanceTallies();
   const deckAt = onAttend && !failed ? onDeck(list, now, (e) => { const t = tallies?.get(tallyKey(e.id, e.date)); return !!t && t.marked >= t.invited; }) : null;
   const deck = deckAt ? (list.find((e) => e.id === deckAt.id && e.date === deckAt.date) ?? null) : null;
-  // The day's count, as the desk's: a cancelled event is still listed (struck) but not counted (Calendar tab scout, 2026-12-03).
-  const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
-  const notMine = list.filter((e) => e.notInvited && !e.cancelled).length;
-  const blocks = list.filter((e) => (e.type === 'class' || (e.type === 'busy' && !e.prospect)) && !e.cancelled).length;
-  const prospects = list.filter((e) => e.prospect).length;
-  const called = list.filter((e) => e.cancelled).length;
+  // An empty day has no "0 events": the empty state under it says so.
+  const counts = !failed && list.length > 0 ? dayCounts(list, coach) : null;
   const isToday = anchor === now.date;
   // The now line sits before the first timed event still to start; when the rest of the day is behind us it closes the list.
   const nowAt = isToday ? timed.findIndex((e) => (e.start ?? 0) > now.hour) : -1;
@@ -552,24 +534,7 @@ function DayPage({
         <h3>
           {dowOf(anchor)}, {monthName(anchor)} {dayNum(anchor)}
         </h3>
-        {/* An empty day has no "0 events": the empty state under it says so. */}
-        {!failed && list.length > 0 && (
-          <span className="ch-num">
-            {team.length} {pluralWord(team.length, 'event')}
-            {blocks > 0 ? ` · ${blocks} ${coach ? pluralWord(blocks, 'class or busy block', 'classes or busy blocks') : pluralWord(blocks, 'class', 'classes')}` : ''}
-            {prospects > 0 ? ` · ${prospects} ${pluralWord(prospects, 'prospect')}` : ''}
-            {notMine > 0 ? ` · ${notMine} not yours` : ''}
-            {called > 0 ? ` · ${called} cancelled` : ''}
-          </span>
-        )}
-        {/* P006 D5, B2, EAR-C46: the day before and after, the step the heading beside them names and a swipe gives, for
-            VoiceOver and the keyboard. */}
-        {onStep && (
-          <span className="ch-calm-weekstep">
-            <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous day" size="sm" onClick={() => (haptic('select'), onStep(-1))} />
-            <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next day" size="sm" onClick={() => (haptic('select'), onStep(1))} />
-          </span>
-        )}
+        {counts && <span className="ch-num">{counts.join(' · ')}</span>}
       </div>
       {hint && !failed && list.some((e) => liftFor?.(e)) && (
         <p className="ch-calm-hint">
@@ -750,22 +715,24 @@ function DayPage({
         )}
         </>
       )}
+      {closing && counts && <DayAfter counts={counts} />}
     </>
   );
 }
 
 /**
  * CAL-12, with the owner's accept (2026-12-03: "just put accept or acknowledge"): a player's accepted event reads
- * "Accepted" on its row. When the re-read has just confirmed it (`from`), the Accept badge and Accepted share the slot and
+ * a round green check on its row, "Accepted" to VoiceOver (the row's hidden words). When the re-read has just confirmed it (`from`), the Accept badge and the check share the slot and
  * crossfade on the quick beat on the iOS curve; Reduce Motion keeps the fade (no scale anywhere), Animations off makes
  * it instant (the tokens go to 0). An older Maybe or Can't make it shows no mark (the player UI has no such choice now).
  */
 function AnswerMark({ from }: { from?: ChRsvp }) {
   const badge = (accepted: boolean) =>
     accepted ? (
-      <Badge tone="positive" decorative>
-        Accepted
-      </Badge>
+      <span className="ch-calm-ev__mark" aria-hidden="true">
+        <Icon icon={Check} size={16} />
+        <span className="ch-sr-only">Accepted</span>
+      </span>
     ) : (
       <Badge tone="warning" decorative>
         Accept
@@ -804,47 +771,6 @@ function OnDeck({ e, phase, tally, clock, onAttend }: { e: ChCalEvent; phase: 'n
           {settled ? 'Attendance' : 'Take attendance'}
         </Button>
       </div>
-    </section>
-  );
-}
-
-/**
- * CAL-2, with the owner's accept (2026-12-03): the events a player still has to accept, quietly at the head of their
- * List (`playerReplyNeeded`: their own, the server's locks, cancelled left out), soonest first, with time and place; a
- * tap opens it with Accept first. A small "To accept" label, not a header, and no deadline line. Nothing when none is
- * owed; the caller hides it when replies didn't load, so it never says nothing is owed when it can't know.
- */
-function OwedReplies({ events, viewerId, now, onOpen }: { events: ChCalEvent[]; viewerId: string | null; now: ChNow; onOpen: (id: string, date: string) => void }) {
-  const clock = useChClock();
-  const seen = new Set<string>();
-  const owed = events
-    .filter((e) => e.type !== 'class' && e.type !== 'busy' && playerReplyNeeded(e, viewerId, now))
-    .sort((a, b) => (a.date + String(a.start ?? 0).padStart(5, '0')).localeCompare(b.date + String(b.start ?? 0).padStart(5, '0')))
-    .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
-  if (!owed.length) return null;
-  return (
-    <section className="ch-calm-owed" aria-labelledby="ch-calm-owed-h">
-      <h3 id="ch-calm-owed-h" className="ch-calm-owed__h">
-        To accept <span className="ch-num">{owed.length}</span>
-      </h3>
-      <ul>
-        {owed.map((e) => (
-          <li key={e.id}>
-            <button data-ctl="CTL-P006-175" type="button" className="ch-calm-owed__row" onClick={() => onOpen(e.id, e.date)}>
-              <span className="ch-calm-owed__b">
-                <b data-ch-sheet-title={e.id}>{e.title}</b>
-                <span className="ch-num">
-                  {dowOf(e.date)}, {monthName(e.date).slice(0, 3)} {dayNum(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
-                  {e.location ? ` · ${e.location}` : ''}
-                </span>
-              </span>
-              <Badge tone="warning" decorative>
-                Accept
-              </Badge>
-            </button>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

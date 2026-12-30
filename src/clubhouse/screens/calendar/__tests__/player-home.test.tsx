@@ -92,31 +92,34 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
       events: [
         ev('late', { date: '2026-12-08', startIso: '2026-12-08T23:15:00Z' }),
         ev('soon', { rsvpDeadline: '2026-12-04T17:00:00Z' }),
-        ev('done', { rsvp: { jonah: 'accepted' } }),
+        // On its own day, so it clashes with nothing.
+        ev('done', { date: '2026-12-05', startIso: '2026-12-05T23:15:00Z', rsvp: { jonah: 'accepted' } }),
         ev('off', { cancelled: true }),
       ],
     });
-    const sec = container.querySelector('.ch-calm-owed') as HTMLElement;
-    expect(within(sec).getByRole('heading').textContent).toBe('To accept 2');
+    const sec = container.querySelector('.ch-mt') as HTMLElement;
+    expect(within(sec).getByRole('heading').textContent).toBe('To accept');
+    expect(sec.querySelector('.ch-mt__h .ch-num')!.textContent).toMatch(/2.* to accept$/);
     expect([...sec.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['Meeting soon', 'Meeting late']);
     expect(sec.textContent).not.toMatch(/Reply by|Replies close/);
-    expect(within(sec).getAllByText('Accept')).toHaveLength(2);
+    expect(within(sec).getAllByRole('button')).toHaveLength(2);
     // It sits above the coming days.
     expect(sec.compareDocumentPosition(container.querySelector('.ch-ag, .ch-ag__row')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('a tap opens the event with Accept first', async () => {
     const { container } = mount({ events: [ev('soon')] });
-    (container.querySelector('.ch-calm-owed__row') as HTMLButtonElement).click();
+    (container.querySelector('.ch-mt__open') as HTMLButtonElement).click();
     const dialog = await screen.findByRole('dialog', { name: 'Meeting soon' });
     expect(dialog.querySelector('.ch-in__reply')!.compareDocumentPosition(dialog.querySelector('.ch-in__facts')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('nothing when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
     const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })] });
-    expect(quiet.container.querySelector('.ch-calm-owed')).toBeNull();
+    expect(quiet.container.querySelector('.ch-mt')).toBeNull();
     quiet.unmount();
     const failed = mount({ events: [ev('soon')], rsvpError: true });
-    expect(failed.container.querySelector('.ch-calm-owed')).toBeNull();
+    // The card says the replies didn’t load; it lists nothing and claims nothing.
+    expect(failed.container.querySelector('.ch-mt:not(.ch-mt--note)')).toBeNull();
   });
 });

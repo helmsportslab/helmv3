@@ -47,10 +47,10 @@ export function NextLine({ events, now, onOpen }: { events: ChCalEvent[]; now: C
       ? whenFor(e, now)
       : `${whenFor(e, now)}${e.allDay ? '' : `, ${fmtHour(e.start!, true, clock)}`}`;
   return (
-    <button type="button" className="ch-calm-attn ch-calm-next ch-num" aria-label={`${live ? 'Now' : 'Next'}: ${e.title}, ${when}`} onClick={() => onOpen(e.id, e.date)}>
+    <button type="button" className="ch-calm-attn ch-calm-next ch-num" onClick={() => onOpen(e.id, e.date)}>
       <span className="ch-calm-attn__ic"><Icon icon={Clock} size={15} /></span>
       <span className="ch-calm-next__t">
-        <b>{e.title}</b>
+        <b>{e.title}</b>{' '}
         <span>{live ? 'Now, ' : 'Next, '}{when}</span>
       </span>
       <Icon icon={ChevronRight} size={16} />

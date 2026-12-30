@@ -105,11 +105,11 @@ function mount(data: ChCalendarData, initialEvent?: string) {
 const data: ChCalendarData = { ...PREVIEW_CALENDAR_PLAYER, timezone: ET, zoneLabel: 'Eastern time', today: DAY, nowHour: 5, anchor: DAY, view: 'day', range: { from: '2026-11-29', to: '2026-12-12' }, events: [ev()] };
 
 describe('CAL-11 on the page', () => {
-  it('the phone eyebrow reads “Eastern time · 2 hours ahead of you”, and the row adds “6:10 AM your time”', () => {
+  it('the line under the phone’s date reads “2026, Eastern (2 hours ahead of you)”, and the row adds “6:10 AM your time”', () => {
     const { container } = mount(data);
-    expect(container.querySelector('.ch-intro__eyebrow')!.textContent).toBe('Eastern time · 2 hours ahead of you');
+    expect(container.querySelector('.ch-calm-mast__t p')!.textContent).toBe('2026, Eastern (2 hours ahead of you)');
     expect(container.querySelector('.ch-zone-gap')).not.toBeNull();
-    const row = screen.getByText('Desert Classic R1').closest('button')!;
+    const row = screen.getAllByText('Desert Classic R1').map((t) => t.closest<HTMLButtonElement>('button.ch-calm-ev')).find(Boolean)!;
     expect(row.querySelector('.ch-calm-ev__yours')!.textContent).toBe('6:10 AM your time');
     expect(row.querySelector('.ch-sr-only')!.textContent).toMatch(/ to 1:30 PM, 6:10 AM your time/);
   });
@@ -122,7 +122,7 @@ describe('CAL-11 on the page', () => {
   it('silent when the phone is in the team’s zone', () => {
     zone.tz = ET;
     const { container } = mount(data);
-    expect(container.querySelector('.ch-intro__eyebrow')!.textContent).toBe('Eastern time');
+    expect(container.querySelector('.ch-calm-mast__t p')!.textContent).toBe('2026, Eastern');
     expect(container.querySelector('.ch-calm-ev__yours')).toBeNull();
   });
 
