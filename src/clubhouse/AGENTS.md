@@ -4,7 +4,8 @@ Every coach and player sees Clubhouse; Fairway's primitives, tokens and motion d
 (Fairway now serves only `/golf/admin`, BaseballHelm and the CRM).
 
 ## Authorities, in order
-1. Live behavior and code in this tree.
+1. For behavior and data: the live code in this tree. For looks, item 2 comes
+   first and today's code last.
 2. Design: `docs/design/DESIGN_GUIDE.md` (must-meets, principles, Nick's decisions, who decides). A design Nick
    approved replaces today's look. Runtime values are in `styles/tokens.css` (scoped `--ch-*` tokens; change or add
    a token, never hard-code a value), listed in `design/refresh/DESIGN_LANGUAGE.md`.

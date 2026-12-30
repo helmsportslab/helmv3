@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { tokenHex, tokenValue, type Theme } from '../../__tests__/_tokens';
 
 /**
  * Round review's marks keep their meaning: a gain, par and a loss each read their own chart fill, and no mark hand-writes
- * a color. Whether a surface or a mark is flat is the design's to decide (docs/design/DESIGN_GUIDE.md).
+ * a color. Score text reads on whatever is behind it. Whether a surface or a mark is flat is the design's to decide (docs/design/DESIGN_GUIDE.md).
  */
 const DIR = join(process.cwd(), 'src/clubhouse/styles');
 const read = (f: string) => readFileSync(join(DIR, f), 'utf8');
@@ -37,5 +38,134 @@ describe('Round review marks (#2923)', () => {
   });
   it('no literal colour in a mark rule', () => {
     expect(marks.filter((d) => /#[0-9a-f]{3,8}\b|rgb\(/i.test(d.value)).map((d) => `${d.sel} { ${d.prop}: ${d.value} }`)).toEqual([]);
+  });
+});
+
+/**
+ * Score text stays readable (docs/design/DESIGN_GUIDE.md, Text contrast): 4.5:1, or 3:1 for large text, in light and dark.
+ * Any fill is allowed, a gradient included, which is measured at its worst stop. A text color is measured on the fill its own
+ * rule sets, else on the nearest fill its selector sits inside, else on the page and the card.
+ */
+type Rule = { sel: string; theme: Theme | 'both'; color?: string; bg?: string; font?: string };
+const DARK = "html[data-fw-theme='dark'] ";
+
+function rules(file: string, keep: RegExp): Rule[] {
+  const by = new Map<string, Rule>();
+  for (const d of decls(file)) {
+    const dark = d.sel.startsWith(DARK);
+    const sel = dark ? d.sel.slice(DARK.length) : d.sel;
+    if (!keep.test(sel) || /forced-colors|print/.test(d.media)) continue;
+    const key = `${dark} ${d.media} ${sel}`;
+    const r: Rule = by.get(key) ?? { sel, theme: dark ? 'dark' : 'both' };
+    if (d.prop === 'color' && !/^(?:inherit|currentcolor)$/i.test(d.value)) r.color = d.value;
+    if (/^background(?:-color|-image)?$/.test(d.prop) && !/^(?:none|transparent|inherit)$/.test(d.value)) r.bg = d.value;
+    if (d.prop === 'font') r.font = d.value;
+    by.set(key, r);
+  }
+  return [...by.values()];
+}
+
+/** Every var() in a value replaced by what it stands for in a theme. */
+function resolve(value: string, theme: Theme): string {
+  let out = value;
+  for (let i = 0; i < 12 && out.includes('var(--ch-'); i++) out = out.replace(/var\((--ch-[\w-]+)(?:,\s*([^()]*))?\)/g, (all, name: string, fallback?: string) => tokenValue(name, theme) ?? fallback ?? all);
+  return out;
+}
+type RGB = number[];
+const rgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Every color in a value, each laid over what is under it when it is see-through. */
+function colors(value: string, theme: Theme, under: RGB): RGB[] {
+  const text = resolve(value, theme);
+  const found = [...text.matchAll(/#([0-9a-f]{3,8})\b|rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[/,]\s*([\d.]+)(%?))?\s*\)/gi)];
+  // A color this can't read (color-mix, oklch) has to be a token with a hex, or it would pass unmeasured.
+  if (!found.length || /color-mix|oklch|oklab|hsl|\blab\(|\blch\(|var\(/.test(text)) throw new Error(`can't measure "${value}" (${theme}): ${text}`);
+  return found.map((m) => {
+    let c: RGB;
+    let a = 1;
+    if (m[1]) {
+      const h = m[1].length < 6 ? [...m[1]].map((x) => x + x).join('') : m[1];
+      c = rgb(`#${h}`);
+      if (h.length === 8) a = parseInt(h.slice(6), 16) / 255;
+    } else {
+      c = [Number(m[2]), Number(m[3]), Number(m[4])];
+      if (m[5]) a = Number(m[5]) / (m[6] ? 100 : 1);
+    }
+    return c.map((v, i) => v * a + under[i]! * (1 - a));
+  });
+}
+const lum = (c: RGB) => {
+  const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const ratio = (a: RGB, b: RGB) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+/** 24px, or 18.66px bold, is large text. A rule that sets no font counts as small. */
+const need = (font: string | undefined, theme: Theme) => {
+  const m = /(?:^|\s)(\d{3})?\s*(?:calc\(\s*)?([\d.]+)(?:px)?(?:\s*\*|\/|\s)/.exec(resolve(font ?? '', theme));
+  const px = Number(m?.[2] ?? 0);
+  return px >= 24 || (px >= 18.66 && Number(m?.[1] ?? 0) >= 700) ? 3 : 4.5;
+};
+
+/** The pairs that can't be read, worst stop first. */
+function unreadable(all: Rule[], theme: Theme): string[] {
+  // A night rule for the same selector replaces what the day rule set.
+  const night = (r: Rule, k: 'color' | 'bg') => theme === 'dark' && r.theme === 'both' && all.some((n) => n.theme === 'dark' && n.sel === r.sel && n[k]);
+  const here = all
+    .filter((r) => r.theme === 'both' || r.theme === theme)
+    .map((r): Rule => ({ ...r, color: night(r, 'color') ? undefined : r.color, bg: night(r, 'bg') ? undefined : r.bg }));
+  const bases = ['ch-bg-page', 'ch-bg-surface'].map((t) => rgb(tokenHex(t, theme)));
+  const fills = here.filter((r) => r.bg);
+  const inside = (sel: string) => fills.filter((f) => sel.startsWith(`${f.sel} `)).sort((a, b) => b.sel.length - a.sel.length)[0];
+  const bad = new Set<string>();
+  const check = (text: Rule, fill: Rule | undefined) => {
+    for (const base of bases) {
+      for (const bg of fill ? colors(fill.bg!, theme, base) : [base]) {
+        const r = Math.min(...colors(text.color!, theme, bg).map((c) => ratio(c, bg)));
+        if (r < need(text.font, theme)) bad.add(`${theme}: ${text.sel} { color: ${text.color} } on ${fill ? `${fill.sel} { ${fill.bg} }` : 'the page or card'}: ${r.toFixed(2)}`);
+      }
+    }
+  };
+  const texts = here.filter((r) => r.color);
+  for (const t of texts) check(t, t.bg ? t : inside(t.sel));
+  // A fill that names no text color of its own: the text set inside it, or else any of the group's text that sits on no other fill.
+  for (const f of fills.filter((x) => !x.color)) {
+    const own = texts.filter((t) => t.sel.startsWith(`${f.sel} `));
+    if (!own.length) for (const t of texts.filter((x) => !x.bg && !inside(x.sel))) check(t, f);
+  }
+  return [...bad];
+}
+
+describe('score text reads on what is behind it, in light and dark', () => {
+  // The drawn layers: the review's nines, and the Rounds rows with the text they take from the base row. The base row's own
+  // fills are outranked by the drawn layer.
+  const review = rules('rounds.css', /^\.ch-rv(?:\.is-phone)? \.ch-rv-nine\b/);
+  const rows: Rule[] = [
+    ...rules('rounds.css', /^\.ch-rd(?:\[data-canopy\]|\.is-phone) (?:a\.ch-rd-sc(?::hover)? )?\.ch-rd-sc__/),
+    ...rules('rounds.css', /^\.ch-rd-sc__/).map((r) => ({ ...r, bg: undefined })),
+  ];
+  const marks = (['birdie', 'eagle', 'bogey', 'double'] as const).map((m) => ({ m, set: rules('ui.css', new RegExp(`^\\.ch-score--${m}$`)) }));
+
+  for (const theme of ['light', 'dark'] as const) {
+    it(`the review scorecard, ${theme}`, () => {
+      expect(review.filter((r) => r.color).length).toBeGreaterThan(3);
+      expect(unreadable(review, theme)).toEqual([]);
+    });
+    it(`the Rounds rows, ${theme}`, () => {
+      expect(rows.filter((r) => r.color).length).toBeGreaterThan(3);
+      expect(unreadable(rows, theme)).toEqual([]);
+    });
+    it(`the marks around a score, ${theme}`, () => {
+      for (const { m, set } of marks) {
+        const last = (k: 'color' | 'bg') => set.filter((r) => r[k] && (r.theme === 'both' || r.theme === theme)).at(-1)?.[k];
+        const mark: Rule = { sel: `.ch-score--${m}`, theme: 'both', color: last('color') ?? 'var(--ch-text-primary)', bg: last('bg') };
+        expect(unreadable([mark], theme)).toEqual([]);
+      }
+    });
+  }
+
+  it('would catch dark green behind dark score text, as a fill or as a gradient', () => {
+    const text: Rule = { sel: '.a b', theme: 'both', color: 'var(--ch-text-primary)' };
+    for (const bg of ['#0f4a2f', 'linear-gradient(180deg, #ffffff, #0f4a2f)']) expect(unreadable([text, { sel: '.a', theme: 'both', bg }], 'light')).toHaveLength(1);
+    // Light text on the same green is a fair choice.
+    expect(unreadable([{ ...text, color: '#ffffff' }, { sel: '.a', theme: 'both', bg: '#0f4a2f' }], 'light')).toEqual([]);
   });
 });

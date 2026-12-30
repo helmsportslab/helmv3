@@ -88,7 +88,8 @@ rows. Add to it when a row lands.
 4. **Motion and haptics.** Same doctrine:
    - Screens push over 520ms and pop over 312ms on the iOS curve, and sheets
      rise over 520ms and follow the finger (`--ch-motion-page`,
-     `--ch-motion-sheet-in`; pinned by `motion-durations-pinned.test.ts`).
+     `--ch-motion-sheet-in`). These are today's times, not a limit:
+     `motion-durations-pinned.test.ts` checks that CSS and script agree.
    - Reduced motion swaps both for fades.
    - Haptics go only through `haptic()`.
 

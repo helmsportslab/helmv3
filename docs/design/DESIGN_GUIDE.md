@@ -55,6 +55,9 @@ desktop.
 | Small widths | Usable at 320px with no sideways scrolling of the page, and clear of the notch and home bar. | II |
 | Keyboard and VoiceOver | Everything is reachable, focus is visible and not covered, and every control has a name, a role and a state. Status changes are announced. | II |
 | Reduce Motion | Movement becomes a fade or stops. Anything that moves for more than five seconds can be paused. | II, IX |
+| Animations off | Everything shows at once in its final state. Nothing is lost, hidden or waiting on a movement. | II, IX |
+| Reduce Transparency | Text and controls read clearly, with nothing behind them showing through. | I, II |
+| Increase Contrast | Text, controls, edges and focus are easier to tell apart than usual, and nothing is missing. | I, II |
 | Speed | Main content in 2.5s, response to a tap in 200ms, layout shift under 0.1, each at the 75th percentile. A touch shows something within 0.1s. | II, X |
 | Honest data | Real values only. Pending, empty, unavailable and failed look different from each other. A figure says what it covers and what it is compared with. | X, XXV |
 

@@ -67,6 +67,30 @@ describe('weights', () => {
   });
 });
 
+describe('the smallest text', () => {
+  // Any size from the guide's floor up is the design's to choose (docs/design/DESIGN_GUIDE.md, Text size).
+  const FLOOR = 11;
+  // Today's one size under the floor, the phone Qualifier board's dot. It goes when the redesign lifts it: add nothing here.
+  const KNOWN_UNDER = ['tokens.css: --ch-type-qb-dot: 10.5'];
+
+  it('no text is set under 11 points, in any stylesheet or type role', () => {
+    const size = String.raw`(?:calc\(\s*([\d.]+)(?:px)?\s*\*\s*var\(--ch-type-k(?:-read)?\)\s*\)|([\d.]+)px)`;
+    const decl = new RegExp(String.raw`(?:^|[;{\s])(font-size|font|--ch-type-[a-z0-9-]+):\s*(?:(?:italic|normal|bold|\d{3})\s+)*` + size, 'gm');
+    let seen = 0;
+    const under: string[] = [];
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.css'))) {
+      for (const m of read(f).matchAll(decl)) {
+        const n = parseFloat(m[2] ?? m[3] ?? '');
+        seen += 1;
+        // 0 hides text on purpose.
+        if (n > 0 && n < FLOOR) under.push(`${f}: ${m[1]}: ${n}`);
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
+    expect(under).toEqual(KNOWN_UNDER);
+  });
+});
+
 describe('the phone player name', () => {
   it('wraps to two balanced lines instead of an ellipsis', () => {
     const stats = read('stats.css');
