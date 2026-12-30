@@ -317,9 +317,8 @@ export async function loadCoachTeamBoard(input: { coachId: string; teamId: strin
     const out: Record<string, ChStoryRound> = {};
     for (const r of newest.values()) {
       const mine = (holes ?? []).filter((h) => h.round_id === r.id);
-      const name = names.get(r.player_id);
-      if (!name || !mine.length) continue;
-      out[name] = {
+      if (!mine.length) continue;
+      out[r.player_id] = {
         date: r.round_date,
         course: r.course_name,
         holes: mine.map((h) => ({ n: h.hole_number, toPar: h.score == null ? null : h.score - h.par })),

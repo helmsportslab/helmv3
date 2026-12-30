@@ -12,7 +12,9 @@ import { BRIEF_FROM, readHref } from './coachhelm-views-shape';
 export interface ChBriefRow {
   id: string;
   kind: 'team_pattern' | 'read';
-  /** The player's name, or "Team pattern". */
+  /** Whose read it is, for matching: two players can share a name. Null on the team pattern. */
+  playerId: string | null;
+  /** The player's name, or "Team pattern". For display only. */
   who: string;
   title: string;
   /** The ladder word on a read; the members line on the team pattern. */
@@ -66,6 +68,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
       ? {
           id: `tp:${it.id}`,
           kind: 'team_pattern',
+          playerId: null,
           who: 'Team pattern',
           title: it.title,
           tag: it.members,
@@ -77,6 +80,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
       : {
           id: it.insight_id,
           kind: 'read',
+          playerId: it.player_id,
           who: it.player_name,
           title: it.title,
           tag: LADDER_RUNG_WORD[it.ladder],

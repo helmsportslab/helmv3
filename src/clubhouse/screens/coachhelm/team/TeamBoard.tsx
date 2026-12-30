@@ -25,7 +25,7 @@ import { Modal } from '../../../ui/Modal';
 import { useFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import { RecheckReads } from '../Recheck';
-import { storiesOf, type ChStoryRound, type ChTeamStory } from '../../../data/coachhelm-team-shape';
+import { storiesOf, storyRoundOf, type ChStoryRound, type ChTeamStory } from '../../../data/coachhelm-team-shape';
 import type { ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChDiveTheme } from '../../../data/coachhelm-dive-shape';
 import { playerFileHref } from '../../../data/coachhelm-views-shape';
@@ -452,13 +452,13 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     }
     // A phone tells its story in the viewer, the tile's own (StoriesCard).
     if (open.kind === 'story' && phone) return null;
-    if (open.kind === 'story') return <StoryDeskPanel story={open.story} week={open.week} round={rounds?.[open.story.who] ?? null} player={list2.find((p) => p.name === open.story.who) ?? null} onClose={close} onAction={storyAction} />;
+    if (open.kind === 'story') return <StoryDeskPanel story={open.story} week={open.week} round={storyRoundOf(rounds, open.story)} player={list2.find((p) => p.id === open.story.playerId) ?? null} onClose={close} onAction={storyAction} />;
     const row = data.course.history?.courses.find((c) => c.id === open.id);
     if (!row) return null;
     // Only when a This week story came from a round here (AC-CSHEET-05).
     const named = new Map(list2.map((p) => [p.id, p.name]));
-    const from = storiesOf(weekBrief, null, named).find((s) => s.kind === 'read' && rounds?.[s.who]?.course === row.name);
-    const when = from && rounds?.[from.who];
+    const from = storiesOf(weekBrief, null, named).find((s) => s.kind === 'read' && storyRoundOf(rounds, s)?.course === row.name);
+    const when = from && storyRoundOf(rounds, from);
     return (
       <CourseSheet
         row={row}

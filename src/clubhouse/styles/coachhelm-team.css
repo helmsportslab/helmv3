@@ -2399,9 +2399,6 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb .recfoot .ch-btn > svg:not(.ch-spinner) {
   display: none;
 }
-.ch-htb .insp {
-  background: transparent;
-}
 /* A notice opening its card, with no head above it, keeps the card's top inset. */
 .ch-htb .card > .notice:first-child {
   padding-top: 16px;
