@@ -99,6 +99,20 @@ describe('the reply keeps its place and follows the server', () => {
     expect(document.activeElement).toBe(within(reply(container)).getByRole('button', { name: 'Accept' }));
   });
 
+  it('a refusal that lands after the player moved on leaves their focus alone', async () => {
+    const answer = deferred<{ success: boolean; error?: string }>();
+    respond.mockReturnValue(answer.promise);
+    const { container } = render(page(data(ev())));
+    const accept = within(reply(container)).getByRole('button', { name: 'Accept' });
+    accept.focus();
+    fireEvent.click(accept);
+    const elsewhere = within(container).getAllByRole('button', { name: 'More actions' })[0]!;
+    elsewhere.focus();
+    await act(async () => answer.settle({ success: false, error: 'no' }));
+    expect(within(reply(container)).getByRole('button', { name: 'Accept' })).toBeTruthy();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it('a tap that never focused the button moves no focus', async () => {
     respond.mockResolvedValue({ success: true });
     const { container } = render(page(data(ev())));

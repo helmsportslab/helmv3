@@ -1967,7 +1967,15 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   padding: 20px 20px 16px;
 }
 .ch-in__up {
+  position: relative;
+  z-index: 1;
   margin: -4px 0 -4px -4px;
+}
+/* 44px to tap, drawn as small as before; more of it below, since the panel's scroller cuts it off above. */
+.ch-in__up::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0 -13px;
 }
 .ch-in__kick {
   display: flex;
@@ -5434,12 +5442,12 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 [data-ch-role='player'] .ch-cal-warn > :nth-child(3) { grid-column: 2; justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--ch-space-3)); }
 
 /* iPhone: the open event's small keys take a finger. */
-.ch-calm-sheet:is([data-kind='event'], [data-kind='attention']) .ch-btn--sm { min-height: 44px; }
+.ch-calm-sheet:is([data-kind='event'], [data-kind='attention']) .ch-btn--sm:not(.ch-iconbtn) { min-height: 44px; }
 
 /* iPhone: the attention sheet's own head names the list, so the list keeps only its span. Its rows are plain, parted by a
    hairline (the desktop panel's are Part 1's). */
 .ch-calm-sheet[data-kind='attention'] .ch-in__sechead b { display: none; }
-.ch-calm-sheet[data-kind='attention'] .ch-in__need { min-height: 66px; padding: 10px 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need { min-height: 66px; padding: var(--ch-space-2) 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
 .ch-calm-sheet[data-kind='attention'] .ch-in__need:first-child { border-top: 0; }
 .ch-calm-sheet[data-kind='attention'] .ch-in__need + .ch-in__need { margin-top: 0; }
 .ch-calm-sheet[data-kind='attention'] .ch-in__need b { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }

@@ -421,7 +421,9 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
   const section = useRef<HTMLDivElement>(null);
   const held = useRef(false);
   useLayoutEffect(() => {
-    if (held.current) section.current?.querySelector<HTMLElement>('.ch-in__said, button')?.focus();
+    // Only a focus the swap dropped: once the player has moved on, it stays where they put it.
+    if (!held.current || document.activeElement !== document.body) return;
+    section.current?.querySelector<HTMLElement>('.ch-in__said, .ch-in__sechead b, button')?.focus();
   }, [accepted]);
   // Owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge." One action, Accept, which
   // writes the server's own 'accepted'; once accepted it reads Accepted. No Going, Maybe or Can't make it, and no deadline
@@ -464,7 +466,7 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
               Accepted
             </b>
           ) : (
-            <b>Not accepted</b>
+            <b tabIndex={-1}>Not accepted</b>
           )}
         </div>
       ) : (
