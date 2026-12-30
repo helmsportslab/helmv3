@@ -1798,13 +1798,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* S1.5c at night: the sheet's edge. */
   --ch-field-pill-edge: inset 0 0 0 1px rgb(237 231 216 / 0.16);
   --ch-switch-track-bg: #3a423b;
-  /* At night the off track's edge is the ivory at 0.3 (3.5:1 on a card, 3.1 on the raised surface; it was 0.05, 1.6:1),
-     and the on track a step brighter than the deep accent (3.6:1 on a card, 3.2 raised; the accent was 2.75), its
-     ivory thumb still 4:1 on it. Its dark inner ring went: it ate the edge that has to read. Visual pass 2026-10-28. */
-  --ch-switch-track-shadow: inset 0 0 0 1px rgb(237 231 216 / 0.3), inset 0 1px 2px rgb(0 0 0 / 0.4);
-  --ch-switch-on-bg: #2e8459;
+  /* At night each part holds 3:1 on a card and on a raised sheet (30 Dec 2026; the off edge was 2.6 and 2.3, the on track 2.7
+     and 2.3 on today's darker papers), and the thumb 3:1 on the on track. No dark inner ring: it ate the edge that has to
+     read. __tests__/switch-dark-contrast.test.ts holds the numbers. */
+  --ch-switch-track-shadow: inset 0 0 0 1px rgb(237 231 216 / 0.5), inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --ch-switch-on-bg: #3f9f6c;
   --ch-switch-on-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
-  --ch-switch-thumb-bg: #f4eedd;
+  --ch-switch-thumb-bg: #fffaf0;
   /* At night the thumb stays light, as the switch's does, so it holds on the dark track. */
   --ch-slider-thumb-bg: var(--ch-switch-thumb-bg);
   --ch-switch-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 8px -2px rgb(0 0 0 / 0.45);
