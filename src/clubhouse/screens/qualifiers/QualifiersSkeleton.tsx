@@ -441,17 +441,17 @@ function FieldWords({ label }: { label: ReactNode }) {
   );
 }
 
-/** Route loading for the create and edit form. */
-export function QualifierFormSkeleton() {
+/** Route loading for the create and edit form. A new one knows its title; an edit waits for the qualifier’s name. */
+export function QualifierFormSkeleton({ creating = false }: { creating?: boolean }) {
   return (
     <main className="ch-qf ch-qf--form" aria-busy="true" aria-label="Loading the qualifier form" data-ch-code="CH-09403" data-canopy="">
       <SkeletonBack>Qualifiers</SkeletonBack>
       <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
         <div>
           <span className="ch-qf-eyebrow">
-            <Words>Qualifiers</Words>
+            {creating ? 'Qualifiers' : 'Edit qualifier'}
           </span>
-          <TitleWords><Words>New qualifier</Words></TitleWords>
+          {creating ? <h1 className="ch-large-title" data-ch-large-title="">New qualifier</h1> : <TitleWords><Words>Pinehurst qualifier</Words></TitleWords>}
           <p>{FORM_LEDE}</p>
         </div>
       </header>
@@ -516,7 +516,7 @@ export function QualifierFormSkeleton() {
           </section>
           <div className="ch-qf-formact" aria-hidden="true">
             <ButtonWords>Cancel</ButtonWords>
-            <ButtonWords>Create qualifier 00</ButtonWords>
+            <ButtonWords>{creating ? 'Create qualifier 00' : 'Save changes 00'}</ButtonWords>
           </div>
         </div>
       </div>

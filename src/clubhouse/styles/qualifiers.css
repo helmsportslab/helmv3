@@ -1047,7 +1047,7 @@
 .ch-qf-2 {
   display: grid;
   /* Paired short fields (start and end, squad and picks) stay two-up on a phone, as Add a class does (wave-6 #12). */
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(140 * var(--ch-type-k-read))), 1fr));
   gap: 16px;
 }
 /* Two-up on a phone, "Wed, Jan 13, 2027" lost its last digits. A box that narrow drops the weekday, and the year stays whole. */
@@ -1235,6 +1235,7 @@
 }
 .ch-qf-picker__row {
   display: grid;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
@@ -1251,6 +1252,9 @@
   .ch-qf-picker__row:hover {
     background: var(--ch-bg-hover);
   }
+}
+.ch-qf-picker__row:has(> svg:first-child) {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 .ch-qf-picker__row b {
   display: block;

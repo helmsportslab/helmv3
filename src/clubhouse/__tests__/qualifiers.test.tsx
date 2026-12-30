@@ -2546,6 +2546,15 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
 });
 
 describe('Qualifiers · loading', () => {
+  it('CH-09403 a new qualifier’s loading page says its title, an edit waits for the name', () => {
+    const { unmount } = render(<QualifierFormSkeleton creating />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New qualifier');
+    unmount();
+    render(<QualifierFormSkeleton />);
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Edit qualifier');
+  });
+
   it('CH-09401 CH-09402 CH-09403 each address has a skeleton in the page’s shape', () => {
     render(
       <>
