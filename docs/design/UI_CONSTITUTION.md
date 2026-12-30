@@ -4,6 +4,8 @@ Premium, native and aesthetic apps on mobile and desktop
 
 Dec 1, 2026 · @Nick Rini
 
+Working on a Clubhouse screen? Start with the short version, [DESIGN_GUIDE.md](DESIGN_GUIDE.md). This is the evidence behind it.
+
 ## Preamble
 
 An app built fast with AI can look as premium as one built slowly by hand. This constitution says what that takes on the phone and on the desktop, why, and how to check it.

@@ -1,12 +1,16 @@
 # Clubhouse phone refresh: Claude Code build brief
 
+> **History.** This package planned the 31 Oct 2026 refresh. To design a screen now, use the
+> [design guide](../../docs/design/DESIGN_GUIDE.md). Where a file here cites a law, a section or a banned list in
+> `DESIGN_LANGUAGE.md`, that text was retired on 30 Dec 2026 and no longer limits a design.
+
 Paste the block below into Claude Code in the helmv3 repo. Everything after it is the brief the agent works from.
 
 ```
 You are building the Clubhouse phone design refresh in this repo (helmv3, code under src/clubhouse).
 Read, in order, before touching code:
 1. design/refresh/BUILD_BRIEF.md (this file): the PR order, where each change lands, and how it behaves
-2. design/refresh/DESIGN_LANGUAGE.md: the tokens, surfaces, type, motion and banned list every PR follows
+2. docs/design/DESIGN_GUIDE.md: the design guide; design/refresh/DESIGN_LANGUAGE.md lists today's values
 3. The approved design pages, opened in a browser, as the visual reference for each screen:
    - Classes, Roster and coach Home (approved by Nick): https://claude.ai/artifact/QnVN3x63a79TM8geunzccU
    - Phone Stats and player Home: https://claude.ai/artifact/2Xz3LTyYgtM11mdB51Ac7S
@@ -51,7 +55,7 @@ Rules, no exceptions. The first one matters most:
 - Never change what shot tracking collects, stores or sends. Display only.
 - Keep the laptop light: one dev server, one browser, at most two subagents at a time. Run typecheck once per PR,
   at the end, not in a loop (it takes 8 GB).
-- Match the approved pages closely, not loosely. Where a page and DESIGN_LANGUAGE.md disagree, the language wins
+- Match the approved pages closely, not loosely. Where a page and DESIGN_LANGUAGE.md disagree, the approved page wins
   and you note it in the PR.
 - Keep today's green top bar on every section exactly as it is: section switcher ("Stats ⌄") left, bell right.
   Do not replace or restyle it. Only the page under it changes.

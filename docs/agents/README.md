@@ -142,5 +142,6 @@ number: 69,326 tokens before this layer, 56,004 after (9 Dec 2026). `/context`:
 The previous `AGENTS.md`, `CLAUDE.md`, `src/clubhouse/AGENTS.md`, eleven rules, four agents, four skills and
 `/context` are in `docs/archive/agent-layer-2026-12/`, unchanged. The twelfth rule, Clubhouse's design
 rules, is product knowledge that code and tests cite, so it moved to `docs/clubhouse/DESIGN_RULES.md`
-(read on demand). Undo by reverting the PR
+(read on demand; `docs/clubhouse/BUILD_NOTES.md` since 30 Dec 2026, with the design guide in
+`docs/design/DESIGN_GUIDE.md`). Undo by reverting the PR
 that introduced this file.

@@ -11,7 +11,8 @@ Physical Safari/iPhone acceptance and production-build profiling remain open.
 
 How a mobile design in `design/handoff/mobile/` becomes the phone version of
 a Clubhouse page, running in the iOS app. Desktop steps are in `README.md`,
-and the rules that hold throughout are in `docs/clubhouse/DESIGN_RULES.md`. The
+the design guide is `docs/design/DESIGN_GUIDE.md`, and how the code behaves is in
+`docs/clubhouse/BUILD_NOTES.md`. The
 phone is **iPhone only, portrait** (D-22). It follows the GolfHelm Appearance
 setting, light or dark: the dark theme ("Clubhouse at night", owner
 2026-10-08) supersedes D-22's light-only rule.

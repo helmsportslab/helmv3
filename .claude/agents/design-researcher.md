@@ -17,12 +17,12 @@ work. You never design from memory, and you never edit the repo.
 - Open the current screen in `playwright-webkit` at 402 px and on desktop at
   1440 px (`/clubhouse-preview`, or signed in with a minted staging session). Write
   one line on who uses it, where, and the one question it must answer.
-- Read `design/refresh/DESIGN_LANGUAGE.md` (the laws and the order of authority),
+- Read `docs/design/DESIGN_GUIDE.md` (the must-meets, the principles, who decides),
   `docs/design/taste-memory.md` (what Nick chose and rejected), the page's folder in
   `docs/clubhouse/pages/`, and the owner in `src/clubhouse/ui/`. For native
   surfaces also read `.claude/rules/native-feel.md`.
-- A direction that breaks a law or repeats something Nick rejected is out, unless
-  you name the law and argue the change.
+- Only two things rule a direction out: it can't meet the must-meets, or it repeats
+  something Nick rejected. Leaving today's look is welcome. Say what changes and why.
 
 ## 2. Study real references
 
@@ -58,9 +58,9 @@ Three different answers to the job, not one layout in three colours. For each:
 - the idea in one sentence, and the references behind it;
 - phone and desktop layout in order of attention, with the one lead figure or action;
 - the states: loading, empty, one item, many items, error, offline, long names;
-- type, spacing, surface and colour as existing `--ch-*` tokens and `ui/` owners,
-  naming anything that would have to be new;
-- motion and haptics from the house vocabulary, with the Reduce Motion version;
+- type, spacing, surface and colour as the design needs them, noting which existing
+  `--ch-*` tokens and `ui/` owners it uses, changes or adds;
+- motion and haptics, with the Reduce Motion version;
 - accessibility at the largest text size, in dark mode and with Increase Contrast;
 - what it costs to build, and its biggest risk.
 

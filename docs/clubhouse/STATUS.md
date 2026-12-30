@@ -27,11 +27,10 @@ keeps the October build history.
   (text on surfaces and cards, 7:1 phone body text) shipped in #2827 on
   2026-12-10, with the overnight audit
   [CLUBHOUSE_AUDIT_2026-12-10.md](CLUBHOUSE_AUDIT_2026-12-10.md). The
-  owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm,
-  which conflicts with law 5 in `design/refresh/DESIGN_LANGUAGE.md`; see
-  ORIENTATION.md "Design system".
-- **Rules** live in [DESIGN_RULES.md](DESIGN_RULES.md) (moved from
-  `.claude/rules/clubhouse.md` on 2026-12-09, #2808).
+  owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm.
+- **Design guide** (2026-12-30): [DESIGN_GUIDE.md](../design/DESIGN_GUIDE.md)
+  replaces the design laws and banned list. How the code behaves is in
+  [BUILD_NOTES.md](BUILD_NOTES.md).
 - **Open pull requests touching Clubhouse:** #2840 (chart open arrows),
   #2843 to #2849 (CoachHelm Ask; #2844 and #2848 carry held migrations that
   Nick applies). The five Codex bug fixes merged in #2841 on 2026-12-12.

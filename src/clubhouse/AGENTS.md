@@ -5,11 +5,12 @@ Every coach and player sees Clubhouse; Fairway's primitives, tokens and motion d
 
 ## Authorities, in order
 1. Live behavior and code in this tree.
-2. Design system: `design/refresh/DESIGN_LANGUAGE.md`; runtime values in `styles/tokens.css`
-   (scoped `--ch-*` tokens; never hard-code a value a token covers).
+2. Design: `docs/design/DESIGN_GUIDE.md` (must-meets, principles, Nick's decisions, who decides). A design Nick
+   approved replaces today's look. Runtime values are in `styles/tokens.css` (scoped `--ch-*` tokens; change or add
+   a token, never hard-code a value), listed in `design/refresh/DESIGN_LANGUAGE.md`.
 3. Per page: `docs/clubhouse/pages/P###-*/` (contract, design, wiring) and its manifest in
    `config/clubhouse/pages/`. Who sees each address: `docs/clubhouse/generated/CLUBHOUSE_ROUTE_MAP.md`.
-4. Owner decisions and motion doctrine cited in code: `docs/clubhouse/DESIGN_RULES.md`.
+4. How today's code behaves, cited by D-number in comments: `docs/clubhouse/BUILD_NOTES.md`.
 5. Current state and open decisions: `docs/clubhouse/STATUS.md`. Phone behavior: `docs/clubhouse/MOBILE.md`.
 
 ## Layout of this tree
@@ -19,7 +20,7 @@ who gets Clubhouse. Preview fixtures render at `/clubhouse-preview`.
 
 ## Rules that are easy to break
 - Reuse `ui/` before writing a component: `Modal`, `Menu`, `Button`, `Surface`, `Field`, `DataTable`.
-- One primary action per screen. Content is visible on the first frame: no first-paint stagger.
+- Content is readable as soon as it is on screen; an entrance never delays reading or tapping.
 - Motion goes through `lib/motion.ts` and honors reduced motion (`lib/reduced-motion.ts`).
 - Phone first: check 402 px (iPhone 17 Pro) in WebKit (`.claude/rules/browsers.md`); don't test every iPhone size.
 

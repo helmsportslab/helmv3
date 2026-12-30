@@ -1,7 +1,8 @@
 # Taste memory
 
 Owner preferences recorded during redesigns. Each entry has the owner's
-choice, the context, and my inference (marked).
+choice, the context, and my inference (marked). A verdict is about that design;
+what governs a new one is in [DESIGN_GUIDE.md](DESIGN_GUIDE.md).
 
 ## 2026-12-09 · Readable first (Clubhouse, all screens)
 

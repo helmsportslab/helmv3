@@ -21,6 +21,7 @@
     ".design-sync/runtime/fonts.css"
   ],
   "guidelinesGlob": [
+    "docs/design/DESIGN_GUIDE.md",
     "design/refresh/DESIGN_LANGUAGE.md"
   ],
   "componentSrcMap": {
