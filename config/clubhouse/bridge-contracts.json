@@ -13795,7 +13795,7 @@
     "item": 2,
     "name": "POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN",
     "chCode": "CH-10102",
-    "meaning": "Posting to chosen players with none chosen",
+    "meaning": "Posting to chosen players with none chosen, or with nobody chosen because the trip whose travelers were picked is gone",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
