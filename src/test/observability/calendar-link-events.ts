@@ -102,3 +102,32 @@ export function ordinaryTrace() {
     tags: { ui: 'clubhouse' },
   };
 }
+
+/** A console line as the SDK hands it to `beforeSendLog`: the text, and each argument again as an attribute. */
+export function logWithCalendarLink(kind: Kind) {
+  const details = { severity: 'error', traceMessage: `bad ${path(kind)}`, action: `/api/calendar/${kind}/[token]` };
+  return {
+    level: 'warn',
+    message: `[ServerErrorLogger] not persisted off-prod ${JSON.stringify(details)} (${PRIVATE_PART})`,
+    severityNumber: 13,
+    attributes: {
+      'sentry.message.template': '[ServerErrorLogger] not persisted off-prod {}',
+      'sentry.message.parameter.0': details,
+      url: address(kind),
+      private: PRIVATE_PART,
+      long: `${'x'.repeat(3_980)} ${PRIVATE_PART}`,
+      nested: { filler: 'x'.repeat(3_950), private: PRIVATE_PART },
+    },
+  };
+}
+
+export function expectLogClean(out: unknown, kind: Kind): void {
+  const sent = JSON.stringify(out);
+  expect(sent).not.toContain(PRIVATE_PART);
+  // Nor the start of it, left by the cut on long values.
+  expect(sent).not.toContain(PRIVATE_PART.slice(0, 12));
+  expect(out).toMatchObject({ level: 'warn', severityNumber: 13, attributes: { url: `https://helm.app/api/calendar/${kind}/[redacted]` } });
+  const { message } = out as { message: string };
+  expect(message).toContain(`"traceMessage":"bad /api/calendar/${kind}/[redacted]"`);
+  expect(message).toContain(`"action":"/api/calendar/${kind}/[token]"`);
+}

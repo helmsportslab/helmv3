@@ -28,6 +28,10 @@ describe('removePrivateLinks', () => {
     expect(out).toEqual({ a: '/api/calendar/coach/[redacted]', b: '[redacted]' });
   });
 
+  it('reads a formatted text object as the text it is', () => {
+    expect(removePrivateLinks({ message: new String(`at /api/calendar/coach/${PART}`) }).message).toBe('at /api/calendar/coach/[redacted]');
+  });
+
   it('does not search for a short last part, which could be an ordinary word', () => {
     expect(removePrivateLinks({ a: '/api/calendar/coach/undefined', b: 'x is undefined' })).toEqual({
       a: '/api/calendar/coach/[redacted]',

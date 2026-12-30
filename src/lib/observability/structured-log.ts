@@ -53,6 +53,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { scheduleTelemetryFlush } from './flush';
 import { maskEmails } from './redact-pii';
+import { removePrivateLinks } from '@/lib/observability/remove-private-links';
 import { recordLogRedactedField } from './metrics';
 
 export type HelmLogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -243,6 +244,11 @@ interface SentryLogLike {
  * outside the try/catch that just absorbed its first throw. Fails CLOSED —
  * an internal sanitization error yields `attributes: {}`, never the
  * unsanitized originals.
+ *
+ * Private calendar links come out first, from the message and the attributes
+ * together: the attribute rules below never look at the message, and they cut
+ * long values, which could hide part of a link from the cleaner. If that step
+ * fails, the message is withheld too.
  */
 export function enforceLogAttributeAllowlist<T extends SentryLogLike>(log: T): T {
   let rawAttributes: Record<string, unknown> | undefined;
@@ -254,10 +260,16 @@ export function enforceLogAttributeAllowlist<T extends SentryLogLike>(log: T): T
   } catch {
     rawAttributes = undefined;
   }
+  let cleaned: { message: unknown; attributes?: Record<string, unknown> };
+  try {
+    cleaned = removePrivateLinks({ message: log.message, attributes: rawAttributes });
+  } catch {
+    cleaned = { message: '[withheld: this log could not be cleaned]' };
+  }
   return {
     level: log.level,
-    message: log.message,
-    attributes: sanitizeLogAttributes(rawAttributes),
+    message: cleaned.message,
+    attributes: sanitizeLogAttributes(cleaned.attributes),
     severityNumber: log.severityNumber,
   } as T;
 }

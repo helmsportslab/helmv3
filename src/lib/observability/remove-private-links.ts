@@ -6,7 +6,8 @@
  * and some fields hold the private part without the address around it. So the event is read twice: first to learn every
  * private part it mentions, then to rewrite each text that holds the address or one of those parts.
  *
- * Used by `beforeSend` and `beforeSendTransaction` on Node, Edge and in the browser. It returns a copy and never changes
+ * Used by `beforeSend`, `beforeSendTransaction` and, through `enforceLogAttributeAllowlist`, `beforeSendLog` on Node,
+ * Edge and in the browser. It returns a copy and never changes
  * the event it is given. It does not catch its own errors: the SDK drops an event whose hook throws, so a failure here
  * sends nothing instead of sending the address.
  */
@@ -49,8 +50,9 @@ function decoded(text: string): string {
   }
 }
 
-/** What JSON would send for an object that turns itself into something else, such as a URL or a Date. */
+/** What JSON would send for an object that turns itself into something else, such as a URL, a Date or a `Sentry.logger.fmt` text. */
 function asSent(value: object): unknown {
+  if (value instanceof String) return value.valueOf();
   const { toJSON } = value as { toJSON?: unknown };
   return typeof toJSON === 'function' ? toJSON.call(value) : value;
 }
