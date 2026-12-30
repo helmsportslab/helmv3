@@ -453,7 +453,7 @@ function Board({
   );
   if (data.entriesError || data.roundsError || !b) {
     return (
-      <section className={'ch-qf-panel' + (v2 ? ' ch-qv2-board' : '')} aria-labelledby="ch-qfm-lb">
+      <section className={'ch-qf-panel' + (v2 ? ' ch-qf-board ch-qv2-board' : '')} aria-labelledby="ch-qfm-lb">
         {head}
         {data.entriesError ? (
           <InlineNotice code="CH-09203" title="The field didn’t load" body="Standings wait until the entrants load, so nobody reads a wrong order." onRetry={refresh} retrying={refreshing} />
@@ -466,7 +466,7 @@ function Board({
   if (v2 && !b.rows.some((r) => r.played > 0)) {
     // STATES.md, empty: the card, then every entrant under Entered.
     return (
-      <section className="ch-qf-panel ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state="empty">
+      <section className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state="empty">
         {head}
         {offline && <BoardV2OfflineBanner at={readAt} />}
         {stale && <StaleStandings />}

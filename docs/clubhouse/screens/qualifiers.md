@@ -41,7 +41,7 @@ Feature doc: `memory/features/qualifiers.md`. Its rules hold in Clubhouse:
 | # | View | Desktop capture | Phone capture |
 | --- | --- | --- | --- |
 | 1 | List: all, hero with leaders, active and concluded cards | 01 | 01 |
-| 2 | List: Active, Concluded | 02, 03 | 02, 03 |
+| 2 | List: Active, Finished | 02, 03 | 02, 03 |
 | 3 | List: search matches no concluded one; no match at all (Clear filters) | 04, 05 | not drawn |
 | 4 | Detail, live: facts, leaderboard with cut lines, round-by-round, selections, course per round, rules | 06 | 04 |
 | 5 | Detail, live: a leaderboard row opened to its scorecards (desktop), player sheet (phone) | 07 | 05, 06, 07 |

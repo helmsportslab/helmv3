@@ -1451,7 +1451,7 @@
   gap: 8px;
 }
 /* The name block grows; the avatar and the Pick badge keep their size. */
-.ch-qfs-pick__who > span:not(.ch-qf-list__slot, .ch-avatar, .ch-badge) {
+.ch-qfs-pick__who > span:not(.ch-qf-list__slot, .ch-avatar, .ch-badge, .ch-skel) {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1642,7 +1642,12 @@
   }
   /* Three labels and two rules do not fit 390px: only the step you are on keeps its name on the phone (the others are still named
      for a screen reader), so the strip stays one row of circles joined by rules. */
-  .ch-qfs-steps li:not(.is-now) .ch-qfs-steps__l {
+  .ch-qfs-steps li.is-wait .ch-qfs-steps__l {
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-skel-base);
+    color: transparent;
+  }
+  .ch-qfs-steps li:not(.is-now, .is-wait) .ch-qfs-steps__l {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1999,7 +2004,7 @@
     letter-spacing: normal;
     color: var(--ch-ledger-eyebrow);
   }
-  .ch-qfm .ch-qfm-head h1 {
+  .ch-qfm .ch-qfm-head :is(h1, [data-qf-title]) {
     margin: 2px 0 0;
     font: var(--ch-type-28-strong);
     line-height: var(--ch-lead-tight);
@@ -2561,7 +2566,7 @@
   .ch-qfm-acts > .ch-qf-words--btn {
     flex: 1 1 0;
   }
-  .ch-qf-head__act > .ch-qf-words--btn,
+  .ch-qfs .ch-qf-head__act > .ch-qf-words--btn,
   .ch-qfs-foot > .ch-qf-words--btn {
     width: 100%;
   }
@@ -4625,6 +4630,7 @@ button.ch-qf-prounds__r.is-open {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  column-gap: var(--ch-space-2);
   min-height: 52px;
   margin: 0 0 var(--ch-space-1);
   padding: var(--ch-space-3) 0 var(--ch-space-2);
@@ -4675,12 +4681,17 @@ button.ch-qf-prounds__r.is-open {
 :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-body {
   margin-top: 0;
 }
-:is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-more {
+:is([data-ui='clubhouse'], #ch-look) .ch-qf--form .ch-qf-more {
   align-self: stretch;
   margin-top: 0;
 }
-:is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-more > .ch-qf-fs {
+:is([data-ui='clubhouse'], #ch-look) .ch-qf--form .ch-qf-more > .ch-qf-fs {
   margin-top: var(--ch-qf-gap);
+}
+/* The dark bar and the dark card are one tone apart, so a card in waiting looked empty (as the shared Tile corrects). */
+:where(html[data-fw-theme='dark'] [data-ui='clubhouse']) main.ch-qf[aria-busy='true'] {
+  --ch-skel-base: color-mix(in srgb, var(--ch-text-primary) 16%, var(--ch-card-bg));
+  --ch-skel-sheen: color-mix(in srgb, var(--ch-text-primary) 24%, var(--ch-card-bg));
 }
 /* The state word, and what it waits on beside it. */
 .ch-qf-status {
@@ -4726,8 +4737,42 @@ button.ch-qf-prounds__r.is-open {
     flex-wrap: wrap;
     row-gap: var(--ch-space-1);
   }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-panel__head > div:first-child {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-list li {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-list li > b {
+    flex-basis: calc(72 * var(--ch-type-k));
     white-space: normal;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li > .ch-btn {
+    margin-left: auto;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qfm .ch-qfm-lb__n b {
+    white-space: normal;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > :nth-child(1) {
+    flex: 0 0 24px;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > :nth-child(2) {
+    flex: 1 1 calc(90 * var(--ch-type-k));
+    min-width: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > .ch-qf-rc__act {
+    margin-left: auto;
+  }
+  /* The phone's active card is green, so what it waits on is said in the green's own ink. */
+  .ch-qf-hero .ch-qf-status__d {
+    color: var(--ch-on-green-ink-soft);
   }
   :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec {
     gap: var(--ch-space-2);

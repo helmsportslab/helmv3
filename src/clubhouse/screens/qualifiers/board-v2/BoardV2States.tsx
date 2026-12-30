@@ -126,7 +126,7 @@ export function BoardV2Skeleton() {
             <Words>Sep 22 to Oct 1</Words>
           </span>
         </div>
-        <TitleWords>
+        <TitleWords large={false}>
           <Words>The qualifier’s name</Words>
         </TitleWords>
         <p className="ch-qv2-about">

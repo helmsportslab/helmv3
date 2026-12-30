@@ -26,7 +26,7 @@ export function PanelHead({ title, line }: { title: ReactNode; line?: string }) 
   return (
     <div className="ch-qf-panel__head">
       <div>
-        <h2>{title}</h2>
+        <h2 aria-hidden={typeof title === 'string' ? undefined : true}>{title}</h2>
         {line && (
           <p className="ch-num">
             <Words>{line}</Words>
@@ -39,11 +39,12 @@ export function PanelHead({ title, line }: { title: ReactNode; line?: string }) 
 
 /**
  * A page's title in waiting: the shared large title's block (ui/LargeTitle.tsx), so the phone's bar stays as it will be
- * once the page lands. `mark` is false for a frame that holds two pages' heads, where only one may carry the mark.
+ * once the page lands. `large` is false for one qualifier: its name is not a large title, so the phone's bar keeps
+ * "Qualifier" all the way through.
  */
-export function TitleWords({ children, mark = true }: { children: ReactNode; mark?: boolean }) {
+export function TitleWords({ children, large = true }: { children: ReactNode; large?: boolean }) {
   return (
-    <div className="ch-large-title ch-qf-skel-title" aria-hidden="true" data-ch-large-title={mark ? '' : undefined}>
+    <div className={large ? 'ch-large-title ch-qf-skel-title' : 'ch-qf-skel-title'} aria-hidden="true" data-ch-large-title={large ? '' : undefined} data-qf-title="">
       {children}
     </div>
   );

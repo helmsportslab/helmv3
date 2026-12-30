@@ -3,7 +3,7 @@
    differed, SPEC.md was corrected to it.
    The band: the top bar's green flows into an edge-to-edge forest band, #0b3a25 to #0d4229 in both themes, and the ivory sheet
    (.ch-qv2-sheet) rides up over it by 12px with a 22px top radius. There is no rounded card under the bar and no lip: the bar's
-   two corner pieces (shell.css .ch-pbar::after) are off while a band is on the page, and the bar takes the band's first colour.
+   two corner pieces (shell.css .ch-pbar::after) are off while a band is on the page; the bar keeps every page's own colour.
    The band's own colours are the design's literals, named --ch-qb-* in tokens.css: they are the same in dark, so the themed green
    tokens (--ch-green-800/900 go deep at night, --ch-forest-800/900 go pale) are not used for them. */
 .ch-qv2-head {
@@ -15,10 +15,7 @@
   background: linear-gradient(180deg, var(--ch-qb-band-a) 0%, var(--ch-qb-band-b) 100%);
   color: var(--ch-qb-ivory);
 }
-/* The bar above the band: the band's first colour, no lip. :has() scopes it to the page that draws a band. */
-[data-ui='clubhouse']:has(.ch-qv2-head) {
-  --ch-phone-bar-bg: var(--ch-qb-band-a);
-}
+/* The bar above the band is every page's own; only its lip goes. :has() scopes it to the page that draws a band. */
 [data-ui='clubhouse']:has(.ch-qv2-head) .ch-pbar::after {
   display: none;
 }
@@ -40,13 +37,14 @@
   box-shadow: var(--ch-qb-ring-pill);
   color: var(--ch-qb-ivory);
 }
-/* Live: solid mint, ink on it. Final: solid brass. Offline: the quiet white one above. */
+/* Live: solid mint, ink on it. Needs closing: solid brass, as it asks something of the coach. Finished and offline: the
+   quiet white one above. */
 .ch-qv2-pill:is([data-tone='live'], [data-tone='today']) {
   background: var(--ch-qb-mint);
   box-shadow: none;
   color: var(--ch-qb-mint-ink);
 }
-.ch-qv2-pill:is([data-tone='finished'], [data-tone='past']) {
+.ch-qv2-pill[data-tone='past'] {
   background: var(--ch-qb-brass);
   box-shadow: none;
   color: var(--ch-qb-brass-ink);
@@ -61,7 +59,7 @@
   font: var(--ch-type-qb-when);
   color: var(--ch-qb-ink-soft);
 }
-.ch-qv2-head :is(h1, [data-ch-large-title]) {
+.ch-qv2-head :is(h1, [data-qf-title]) {
   margin: var(--ch-space-3) 0 0;
   font: var(--ch-type-large-title);
   letter-spacing: var(--ch-track-34);
@@ -271,8 +269,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--ch-gap-section-phone-snug);
-  margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-gap-section-phone-snug)) calc(-1 * var(--ch-page-x-phone)) 0;
+  gap: var(--ch-qf-gap);
+  margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-qf-gap)) calc(-1 * var(--ch-page-x-phone)) 0;
   padding: var(--ch-space-4) var(--ch-page-x-phone) 0;
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
   background: var(--ch-page-paint);
@@ -958,6 +956,13 @@ button.ch-qv2-ins-card__h:focus-visible {
   flex-direction: column;
   gap: var(--ch-space-4);
   margin-top: var(--ch-space-3);
+}
+/* Its flag stands over the words, as on the player's page. */
+.ch-qv2-board .ch-qv2-empty > .ch-es > .ch-es__copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
 }
 .ch-qv2-skel {
   display: contents;

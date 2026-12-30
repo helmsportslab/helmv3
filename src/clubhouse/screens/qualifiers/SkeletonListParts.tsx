@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useClubhouseRole } from '../../shell/context';
 import { Skeleton } from '../../ui/States';
-import { ButtonWords, Words } from './SkeletonWords';
+import { ButtonWords, TitleWords, Words } from './SkeletonWords';
 import { listLede } from './model';
 
 // The skeletons' parts that depend on who reads them (the shell's role, as SkeletonCoachActions). Without a role (a
@@ -55,6 +55,22 @@ export function SkeletonMine() {
 /** The rail's Selections card is a coach's while a squad is still open; a player sees it only once it is confirmed. */
 export function SkeletonForCoach({ children }: { children: ReactNode }) {
   return useClubhouseRole() === 'player' ? null : <>{children}</>;
+}
+
+/** A coach's page (new, edit, selections) while it loads. A player who follows a link there sees none of its words. */
+export function SkeletonCoachPage({ code, children }: { code: string; children: ReactNode }) {
+  if (useClubhouseRole() !== 'player') return <>{children}</>;
+  return (
+    <main className="ch-qf" aria-busy="true" aria-label="Loading" data-ch-code={code} data-canopy="">
+      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
+        <div>
+          <TitleWords>
+            <Words>Qualifiers</Words>
+          </TitleWords>
+        </div>
+      </header>
+    </main>
+  );
 }
 
 /** A player's own rounds lead their qualifier; a coach's page opens on the field. */

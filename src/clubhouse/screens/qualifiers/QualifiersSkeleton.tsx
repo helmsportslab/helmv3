@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
-import { SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
+import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
 import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import '../../styles/qualifiers.css';
@@ -112,7 +112,7 @@ export function QualifiersSkeleton() {
         </div>
       </section>
       <section className="ch-qf-sec">
-        <h2>
+        <h2 aria-hidden="true">
           <Words>Upcoming</Words>
         </h2>
         <div className="ch-qf-grid is-ledger">
@@ -176,8 +176,7 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
             <Skeleton width={56} height={24} radius={6} />
             <span>Qualifier</span>
           </span>
-          {/* The title's class without its mark: the phone's frame below has the page's one title. */}
-          <TitleWords mark={false}>
+          <TitleWords large={false}>
             <Words>The qualifier’s name</Words>
           </TitleWords>
           <p>
@@ -210,7 +209,6 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
                     <Words>1</Words>
                   </span>
                   <span className="ch-qf-who">
-                    <Skeleton width={38} height={38} radius={19} />
                     <span>
                       <b>
                         <Words>Player name</Words>
@@ -287,7 +285,7 @@ function PhoneClassic() {
             <Words>Sep 22 to Oct 1</Words>
           </span>
         </span>
-        <TitleWords><Words>The qualifier’s name</Words></TitleWords>
+        <TitleWords large={false}><Words>The qualifier’s name</Words></TitleWords>
         <p>
           <Words>8 entrants · The course</Words>
         </p>
@@ -360,74 +358,77 @@ function SkeletonBack({ children }: { children: string }) {
 /** Route loading for Manage selections: head, the three steps, the note, the places on score, the field and the picks. */
 export function QualifierSelectionSkeleton() {
   return (
-    <main className="ch-qf ch-qfs" aria-busy="true" aria-label="Loading Manage selections" data-ch-code="CH-09409" data-canopy="">
-      <SkeletonBack>Qualifier</SkeletonBack>
-      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
-        <div>
-          <span className="ch-qf-eyebrow">Manage selections</span>
-          <TitleWords><Words>The qualifier’s name</Words></TitleWords>
-          <p className="ch-num">
-            <Words>5-player squad · 4 on score · 1 pick</Words>
+    <SkeletonCoachPage code="CH-09409">
+      <main className="ch-qf ch-qfs" aria-busy="true" aria-label="Loading Manage selections" data-ch-code="CH-09409" data-canopy="">
+        <SkeletonBack>Qualifier</SkeletonBack>
+        <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
+          <div>
+            <span className="ch-qf-eyebrow">Manage selections</span>
+            <TitleWords><Words>The qualifier’s name</Words></TitleWords>
+            <p className="ch-num">
+              <Words>5-player squad · 4 on score · 1 pick</Words>
+            </p>
+          </div>
+          <div className="ch-qf-head__act">
+            <ButtonWords>Start selecting 00</ButtonWords>
+          </div>
+        </header>
+        {/* Which step it is at isn't known yet: every circle waits, and the phone, which names one step, holds that name's place. */}
+        <ol className="ch-qfs-steps" aria-hidden="true">
+          {STAGES.map((label, i) => (
+            <li key={label} className={i === 0 ? 'is-wait' : undefined}>
+              <span className="ch-qfs-steps__n ch-skel" />
+              <span className="ch-qfs-steps__l">{label}</span>
+            </li>
+          ))}
+        </ol>
+        {/* The standings stage's sentence (the commonest way in), so the note is as many lines as the page's. */}
+        <div className="ch-qf-note" aria-hidden="true">
+          <Skeleton width={16} height={16} radius={4} />
+          <p>
+            <Words>{stageNoteText(0, { topN: 4, picks: 1 })}</Words>
           </p>
         </div>
-        <div className="ch-qf-head__act">
-          <ButtonWords>Start selecting 00</ButtonWords>
+        <div className="ch-qf-body">
+          <div className="ch-qf-col">
+            <section className="ch-qf-panel">
+              <PanelHead title={<Words>On score now</Words>} line="Top 4 in the standings · set when you confirm" />
+              <ListRows rows={4} figures />
+            </section>
+            <section className="ch-qf-panel">
+              <PanelHead title={<Words>Rest of the field</Words>} line="Players you can pick" />
+              <ListRows rows={4} figures />
+            </section>
+          </div>
+          <div className="ch-qf-col">
+            <section className="ch-qf-side">
+              <PanelHead title="Corrections and withdrawals" line="Fix a wrong card, or take a player out of the field." />
+            </section>
+            <section className="ch-qf-side">
+              <PanelHead title="Coach’s picks" line="0 of 1 chosen" />
+              <ol className="ch-qfs-picks" aria-hidden="true">
+                <li className="ch-qfs-pick is-open">
+                  <div className="ch-qfs-pick__who">
+                    <Skeleton width={26} height={26} radius={13} />
+                    <span>
+                      <b>
+                        <Words>Open pick</Words>
+                      </b>
+                      <small>
+                        <Words>Opens when you start</Words>
+                      </small>
+                    </span>
+                  </div>
+                </li>
+              </ol>
+            </section>
+          </div>
         </div>
-      </header>
-      <ol className="ch-qfs-steps" aria-hidden="true">
-        {STAGES.map((label, i) => (
-          <li key={label} className={i === 0 ? 'is-now' : undefined}>
-            <span className="ch-qfs-steps__n ch-skel" />
-            <span className="ch-qfs-steps__l">{label}</span>
-          </li>
-        ))}
-      </ol>
-      {/* The standings stage's sentence (the commonest way in), so the note is as many lines as the page's. */}
-      <div className="ch-qf-note" aria-hidden="true">
-        <Skeleton width={16} height={16} radius={4} />
-        <p>
-          <Words>{stageNoteText(0, { topN: 4, picks: 1 })}</Words>
-        </p>
-      </div>
-      <div className="ch-qf-body">
-        <div className="ch-qf-col">
-          <section className="ch-qf-panel">
-            <PanelHead title={<Words>On score now</Words>} line="Top 4 in the standings · set when you confirm" />
-            <ListRows rows={4} figures />
-          </section>
-          <section className="ch-qf-panel">
-            <PanelHead title={<Words>Rest of the field</Words>} line="Players you can pick" />
-            <ListRows rows={4} figures />
-          </section>
+        <div className="ch-qfs-foot" aria-hidden="true">
+          <ButtonWords>Start selecting</ButtonWords>
         </div>
-        <div className="ch-qf-col">
-          <section className="ch-qf-side">
-            <PanelHead title="Corrections and withdrawals" line="Fix a wrong card, or take a player out of the field." />
-          </section>
-          <section className="ch-qf-side">
-            <PanelHead title="Coach’s picks" line="0 of 1 chosen" />
-            <ol className="ch-qfs-picks" aria-hidden="true">
-              <li className="ch-qfs-pick is-open">
-                <div className="ch-qfs-pick__who">
-                  <Skeleton width={26} height={26} radius={13} />
-                  <span>
-                    <b>
-                      <Words>Open pick</Words>
-                    </b>
-                    <small>
-                      <Words>Opens when you start</Words>
-                    </small>
-                  </span>
-                </div>
-              </li>
-            </ol>
-          </section>
-        </div>
-      </div>
-      <div className="ch-qfs-foot" aria-hidden="true">
-        <ButtonWords>Start selecting</ButtonWords>
-      </div>
-    </main>
+      </main>
+    </SkeletonCoachPage>
   );
 }
 
@@ -444,82 +445,88 @@ function FieldWords({ label }: { label: ReactNode }) {
 /** Route loading for the create and edit form. A new one knows its title; an edit waits for the qualifier’s name. */
 export function QualifierFormSkeleton({ creating = false }: { creating?: boolean }) {
   return (
-    <main className="ch-qf ch-qf--form" aria-busy="true" aria-label="Loading the qualifier form" data-ch-code="CH-09403" data-canopy="">
-      <SkeletonBack>Qualifiers</SkeletonBack>
-      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
-        <div>
-          <span className="ch-qf-eyebrow">
-            {creating ? 'Qualifiers' : 'Edit qualifier'}
-          </span>
-          {creating ? <h1 className="ch-large-title" data-ch-large-title="">New qualifier</h1> : <TitleWords><Words>Pinehurst qualifier</Words></TitleWords>}
-          <p>{FORM_LEDE}</p>
-        </div>
-      </header>
-      <div className="ch-qf-form">
-        <div className="ch-qf-col">
-          <section className="ch-qf-fs">
-            <div className="ch-qf-fs__h">
-              <h2>Basics</h2>
-            </div>
-            <FieldWords label="Qualifier name" />
-            <div className="ch-qf-2">
-              <FieldWords label="Start date" />
-              <FieldWords
-                label={
-                  <>
-                    End date <span className="ch-field__opt">Optional</span>
-                  </>
-                }
-              />
-            </div>
-            <FieldWords label="Rounds" />
-          </section>
-          <section className="ch-qf-fs">
-            <div className="ch-qf-fs__h has-act">
-              <div>
-                <h2>Players</h2>
-                <p className="ch-num">
-                  <Words>8 of 8 active players entered</Words>
-                </p>
+    <SkeletonCoachPage code="CH-09403">
+      <main className="ch-qf ch-qf--form" aria-busy="true" aria-label="Loading the qualifier form" data-ch-code="CH-09403" data-canopy="">
+        <SkeletonBack>{creating ? 'Qualifiers' : 'Qualifier'}</SkeletonBack>
+        <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
+          <div>
+            <span className="ch-qf-eyebrow">
+              {creating ? 'Qualifiers' : 'Edit qualifier'}
+            </span>
+            <TitleWords>{creating ? 'New qualifier' : <Words>Pinehurst qualifier</Words>}</TitleWords>
+            <p>{FORM_LEDE}</p>
+          </div>
+        </header>
+        <div className="ch-qf-form">
+          <div className="ch-qf-col">
+            <section className="ch-qf-fs">
+              <div className="ch-qf-fs__h">
+                <h2>Basics</h2>
+              </div>
+              <FieldWords label="Qualifier name" />
+              <div className="ch-qf-2">
+                <FieldWords label="Start date" />
+                <FieldWords
+                  label={
+                    <>
+                      End date <span className="ch-field__opt">Optional</span>
+                    </>
+                  }
+                />
+              </div>
+              <FieldWords label="Rounds" />
+            </section>
+            <section className="ch-qf-fs">
+              <div className="ch-qf-fs__h has-act">
+                <div>
+                  <h2>Players</h2>
+                  <p className="ch-num">
+                    <Words>8 of 8 active players entered</Words>
+                  </p>
+                </div>
+              </div>
+              <div className="ch-qf-players" aria-hidden="true">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <span key={i} className="ch-qf-prow ch-qf-skel-prow">
+                    <Skeleton width={30} height={30} radius={15} />
+                    <Words>Player name</Words>
+                  </span>
+                ))}
+              </div>
+            </section>
+            <div className="ch-qf-more">
+              <div className="ch-qf-more__sum">
+                <span>
+                  <b>More settings</b>
+                  <small className="ch-num">
+                    <Words>Squad of 5, 1 coach’s pick · ties go to the lower last round</Words>
+                  </small>
+                </span>
               </div>
             </div>
-            <div className="ch-qf-players" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i} className="ch-qf-prow ch-qf-skel-prow">
-                  <Skeleton width={30} height={30} radius={15} />
-                  <Words>Player name</Words>
+          </div>
+          <div className="ch-qf-col ch-qf-sticky">
+            <section className="ch-qf-fs">
+              <div className="ch-qf-fs__h">
+                <h2>Travel squad</h2>
+              </div>
+              <div className="ch-qf-readout ch-num" aria-hidden="true">
+                <span className="ch-qf-readout__in">
+                  {['4 qualify on score', '1 coach’s pick', '5-player squad'].map((part) => (
+                    <span key={part} className="ch-qf-seg">
+                      <Words>{part}</Words>
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </div>
-          </section>
-          <div className="ch-qf-more">
-            <div className="ch-qf-more__sum">
-              <span>
-                <b>More settings</b>
-                <small className="ch-num">
-                  <Words>Squad of 5, 1 coach’s pick · you decide ties</Words>
-                </small>
-              </span>
+              </div>
+            </section>
+            <div className="ch-qf-formact" aria-hidden="true">
+              <ButtonWords>Cancel</ButtonWords>
+              <ButtonWords>{creating ? 'Create qualifier 00' : 'Save changes 00'}</ButtonWords>
             </div>
           </div>
         </div>
-        <div className="ch-qf-col ch-qf-sticky">
-          <section className="ch-qf-fs">
-            <div className="ch-qf-fs__h">
-              <h2>Travel squad</h2>
-            </div>
-            <div className="ch-qf-readout ch-num" aria-hidden="true">
-              <span className="ch-qf-readout__in">
-                <Words>4 qualify on score · 1 coach’s pick</Words>
-              </span>
-            </div>
-          </section>
-          <div className="ch-qf-formact" aria-hidden="true">
-            <ButtonWords>Cancel</ButtonWords>
-            <ButtonWords>{creating ? 'Create qualifier 00' : 'Save changes 00'}</ButtonWords>
-          </div>
-        </div>
-      </div>
-    </main>
+      </main>
+    </SkeletonCoachPage>
   );
 }

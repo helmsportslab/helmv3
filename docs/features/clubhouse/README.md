@@ -84,7 +84,7 @@ Older plans and audits stay where they are; link them here when they matter.
   and a pinned face's bubble keeps the XXL cap; "Add to calendar app" is a
   calendar-sync glyph, not RSS; the CoachHelm hole's scenery is hidden from
   VoiceOver (seven unnamed images); the Qualifiers filter sizes its options from
-  their labels so "Concluded 2" fits at AX sizes. Open, for the owner: past XXL,
+  their labels so "Finished 2" fits at AX sizes. Open, for the owner: past XXL,
   reading text outgrows the titles capped at XXL (NA-9); the bell's badge sits
   on the key's corner, not the glyph's (R-4, finding 29); page heads differ
   between screens.

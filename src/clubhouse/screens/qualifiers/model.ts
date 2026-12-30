@@ -844,7 +844,7 @@ export function endDayFor(now: Date, tz?: string): string {
 }
 
 /**
- * A qualifier still open after its end date (P009-D3): it reads "Ended · n rounds outstanding", never Live. Null while
+ * A qualifier still open after its end date (P009-D3): it reads Needs closing (a player: Not final yet) with what it waits on, never Live. Null while
  * it is not live, has no end date, the day is unknown, or its last day isn't over.
  */
 export function endedLive(input: {
