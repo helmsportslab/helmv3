@@ -4802,7 +4802,7 @@ button.ch-h-tile__go {
   margin: 0;
   font: var(--ch-type-17);
   letter-spacing: var(--ch-track-17);
-  color: var(--ch-on-green-3);
+  color: var(--ch-on-green-2);
 }
 .ch-h-up__t {
   margin: 0;
@@ -4830,7 +4830,7 @@ button.ch-h-tile__go {
   margin: 0;
   font: var(--ch-type-17);
   letter-spacing: var(--ch-track-17);
-  color: var(--ch-on-green-3);
+  color: var(--ch-on-green-2);
 }
 .ch-h-up__f {
   display: flex;

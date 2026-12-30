@@ -3176,6 +3176,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
 /* On a desk each group in the list is a card, as the phone's groups are; its rows stay flat inside it. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ch-ms-v2] .ch-ms-rail .ch-ms-sec {
+    /* The list scrolls, its cards don't shrink: with the clip for the round corners, a squeezed card cut its rows. */
+    flex: none;
     margin: 0 var(--ch-space-3) var(--ch-space-4);
     padding: calc(var(--ch-space-1) * 1.5) 0;
     overflow: hidden;

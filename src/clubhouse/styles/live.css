@@ -936,6 +936,22 @@ section.ch-lv-card {
 }
 
 /* Sharing: the Round setup field and the in-round sheet (4.6). */
+/* The three choices share one row; at a large Text Size the longest wraps inside its own share instead of being cut (PMAC-05). */
+.ch-lv-share .ch-seg--block .ch-seg__b {
+  height: auto;
+  min-height: calc(30 * var(--ch-type-k));
+  padding-block: var(--ch-space-1);
+  white-space: normal;
+}
+.ch-lv-share .ch-seg--block .ch-seg__l {
+  justify-content: center;
+  text-align: center;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-lv-share .ch-seg--block .ch-seg__b {
+    min-height: calc(38 * var(--ch-type-k));
+  }
+}
 .ch-lv-share__remember {
   display: flex;
   align-items: center;
