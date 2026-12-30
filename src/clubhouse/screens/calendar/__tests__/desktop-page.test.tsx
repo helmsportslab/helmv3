@@ -141,12 +141,12 @@ describe('the iPhone’s own look', () => {
 
 /** An address with `?event=` opened the event in the panel and the page at now, so its block could be off the screen. */
 describe('a link to one event', () => {
-  const open = async (initialEvent?: string) => {
+  const open = async (initialEvent?: string, over: Partial<ChCalendarData['events'][number]> = {}) => {
     const to = vi.fn();
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: to });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
     const e = PREVIEW_CALENDAR.events.find((x) => x.date === '2026-10-14' && x.start != null)!;
-    const early = { ...e, id: 'early', date: '2026-10-12', start: 8, end: 9 };
+    const early = { ...e, id: 'early', date: '2026-10-12', start: 8, end: 9, ...over };
     render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>
@@ -171,5 +171,9 @@ describe('a link to one event', () => {
     expect(await open('early')).toBe((8 - from) * CAL_HH);
     cleanup();
     expect(await open()).toBeGreaterThan((14 - from) * CAL_HH);
+  });
+
+  it('on a later day of a run that began before, stays at now rather than midnight', async () => {
+    expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeGreaterThan((14 - 6) * CAL_HH);
   });
 });

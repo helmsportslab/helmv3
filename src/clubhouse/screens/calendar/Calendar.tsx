@@ -984,7 +984,9 @@ function CalendarBody({
   }, [insp]);
   const [openedOn] = useState(view);
   // A link to one event opens the page at that event, not at now.
-  const [linkedHour] = useState(() => (insp?.kind === 'event' && initialEvent === insp.id && dates.includes(insp.date) ? (data.events.find((e) => e.id === insp.id && e.date === insp.date)?.start ?? null) : null));
+  const [linkedHour] = useState(() =>
+    insp?.kind === 'event' && initialEvent === insp.id && dates.includes(insp.date) ? focusHour([insp.date], data.events.filter((e) => e.id === insp.id), { date: '', hour: 0 }) : null,
+  );
   useOpenOnNow(focusTick, dates[0]!, !phone && (view === 'week' || view === 'day') && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || dates.includes(now.date)));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
