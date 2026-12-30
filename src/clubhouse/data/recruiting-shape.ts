@@ -11,7 +11,6 @@ import {
 } from '@/app/golf/actions/recruit-documents-limits';
 import {
   EMAIL_PROBLEM,
-  isStateCode,
   looksLikeEmail,
   looksLikePhone,
   PHONE_PROBLEM,
@@ -19,6 +18,7 @@ import {
   RECRUIT_STAGE_WORD,
   RECRUIT_START_STAGE,
   STATE_PROBLEM,
+  stateCodeFrom,
 } from '@/lib/golf/recruit-rules';
 import type { ChDivision, ChProgramGender } from './recruiting-calendar';
 import { RECRUIT_FILM_ENABLED } from './recruiting-film';
@@ -309,7 +309,7 @@ export function checkDraft(d: ChDraft, opened?: ChDraft): ChDraftProblem[] {
   const [email, phone, state] = [typed('email'), typed('phone'), typed('state')];
   if (email && !looksLikeEmail(email)) out.push({ field: 'email', code: 'CH-14104', message: EMAIL_PROBLEM });
   if (phone && !looksLikePhone(phone)) out.push({ field: 'phone', code: 'CH-14104', message: PHONE_PROBLEM });
-  if (state && !isStateCode(state)) out.push({ field: 'state', code: 'CH-14103', message: STATE_PROBLEM });
+  if (state && !stateCodeFrom(state)) out.push({ field: 'state', code: 'CH-14103', message: STATE_PROBLEM });
   const year = d.classYear.trim();
   if (year && !(/^\d{4}$/.test(year) && Number(year) >= MIN_CLASS_YEAR && Number(year) <= MAX_CLASS_YEAR)) {
     out.push({ field: 'classYear', code: 'CH-14102', message: `Class year is a four-digit year from ${MIN_CLASS_YEAR} to ${MAX_CLASS_YEAR}.` });
@@ -318,6 +318,12 @@ export function checkDraft(d: ChDraft, opened?: ChDraft): ChDraftProblem[] {
   if (day && !isDay(day)) out.push({ field: 'nextDate', code: 'CH-14111', message: 'Pick a date for the next step.' });
   const order: ChDraftField[] = ['first', 'last', 'email', 'phone', 'hometown', 'state', 'classYear', 'nextLabel', 'nextDate', 'notes'];
   return out.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field));
+}
+
+/** The draft with a state typed by name as its code, for the save. A state the form opened with is left as it was stored. */
+export function withStateCode(d: ChDraft, opened?: ChDraft): ChDraft {
+  const code = d.state === opened?.state ? null : stateCodeFrom(d.state);
+  return code ? { ...d, state: code } : d;
 }
 
 /** The class has finished school: a class year ends on July 31, as every season here does. The coach is asked once, never stopped. */
