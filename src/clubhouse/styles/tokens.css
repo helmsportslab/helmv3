@@ -728,7 +728,8 @@
   /* RD-010: CoachHelm Ask's own corners (the sheet, the desk's panel, the open message box). Read only under .ch-ask. */
   --ch-radius-composer: 26px;
   --ch-radius-panel: 22px;
-  --ch-radius-sheet: 30px;
+  /* Every sheet and dialog rounds at 20, Ask's too (the redesign's frozen measures, 30 Dec 2026; it was 30). */
+  --ch-radius-sheet: 20px;
   /* CONS-23: the one sheet grab handle's fill (controls.css .ch-grab). */
   --ch-grab-bg: var(--ch-ivory-300);
   /* B4: how far a sideways scroller's clipped edge fades on a phone (ui.css .ch-hscroll), so the edge reads as more. */

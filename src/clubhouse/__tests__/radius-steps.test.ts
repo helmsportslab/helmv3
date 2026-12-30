@@ -36,11 +36,12 @@ describe('radius steps (row 35)', () => {
     expect(rule('controls.css', '.ch-seg__b')).toMatch(/border-radius:\s*var\(--ch-radius-full\);/);
   });
 
-  // RD-010 adds Ask's three: the open box 26, the desk's panel 22 and the sheet 30.
+  // RD-010 adds Ask's three: the open box 26, the desk's panel 22 and the sheet, which rounds at 20
+  // with every other sheet since the redesign froze its shared measures (30 Dec 2026; it was 30).
   // #2897: a third shape outside the steps, the 2px corner of a practice sheet drawn small (Plan format), paper as paper.
   it('the scale is five steps plus the glyph corner, the bubble and the drawn sheet (MOTION-AND-VISUAL 4.5)', () => {
     const t = readFileSync(join(ROOT, 'styles', 'tokens.css'), 'utf8');
-    for (const [k, v] of [['sm', 8], ['md', 12], ['lg', 16], ['xl', 20], ['full', 999], ['xs', 4], ['bubble', 18], ['tail', 6], ['sample', 2], ['composer', 26], ['panel', 22], ['sheet', 30]] as const) {
+    for (const [k, v] of [['sm', 8], ['md', 12], ['lg', 16], ['xl', 20], ['full', 999], ['xs', 4], ['bubble', 18], ['tail', 6], ['sample', 2], ['composer', 26], ['panel', 22], ['sheet', 20]] as const) {
       expect(t, k).toMatch(new RegExp(`--ch-radius-${k}: ${v}px;`));
     }
     expect([...t.matchAll(/^\s*--ch-radius-([a-z-]+):/gm)].map((m) => m[1]).sort()).toEqual(['bubble', 'card', 'composer', 'full', 'lg', 'md', 'panel', 'sample', 'sheet', 'sm', 'tail', 'xl', 'xs']);

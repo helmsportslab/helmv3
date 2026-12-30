@@ -174,7 +174,7 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-sample` | `2px` |
 | `--ch-radius-composer` | `26px` |
 | `--ch-radius-panel` | `22px` |
-| `--ch-radius-sheet` | `30px` |
+| `--ch-radius-sheet` | `20px` |
 
 #### Type roles
 
