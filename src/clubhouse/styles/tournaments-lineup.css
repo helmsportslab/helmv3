@@ -8,9 +8,9 @@
    tournament-fields.css) are drawn flat here, with their labels moved up from the left. */
 .ch-tour-lu-form__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   align-items: start;
-  gap: 40px 48px;
+  gap: var(--ch-space-4);
 }
 .ch-tour-lu-form__body > .ch-tfx-note {
   grid-column: 1 / -1;
@@ -19,7 +19,7 @@
 .ch-tour-lu-form__side {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-lu-form__side {
@@ -97,6 +97,20 @@
     text-align: right;
   }
 }
+/* A tee time that drops under its day fills the row it dropped to, and no more: the shared 100% ran 44 past the card. */
+@container (max-width: 359px) {
+  .ch-tour-lu-form .ch-tfx__round:not(:has(> .ch-tfx__day > b)) > .ch-tfx__tee {
+    width: calc(100% - 32px - var(--ch-space-3));
+  }
+}
+.ch-tour-lu-form .ch-tfx__lock {
+  align-items: flex-start;
+  margin-block: var(--ch-space-2) 0;
+}
+.ch-tour-lu-form .ch-tfx__lock > svg {
+  flex: none;
+  margin-top: 2px;
+}
 /* What saving does, as the section's plain text (L-048: a well inside the section read as a card in a card). Two classes:
    `.ch-root p` (base.css) would otherwise zero its margins. */
 .ch-tour-lu-form .ch-tour-lu-form__receipt {
@@ -106,13 +120,11 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
-/* The commit sits under a seam at the foot of the held column, as the qualifier form's does. */
+/* The commit closes the held column, under the card that says what saving does. */
 .ch-tour-lu-form__actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--ch-space-2);
-  padding-top: 20px;
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
 }
 @media (max-width: 1100px) {
   .ch-tour-lu-form__body {
@@ -125,19 +137,14 @@
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__body {
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__main,
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__side {
-  gap: 16px;
+  gap: var(--ch-space-3);
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__side {
   position: static;
-}
-/* On the phone a section is a card (ui.css): its first label stands clear of the head's rule. */
-.ch-tour-lu-form.is-phone .ch-tour-lu-form__fields,
-.ch-tour-lu.is-phone .ch-tour-lu-extra {
-  padding-top: 12px;
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__input,
 .ch-tour-lu-form.is-phone .ch-tfx__course {
@@ -145,8 +152,6 @@
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__actions {
   flex-direction: column-reverse;
-  padding-top: 0;
-  box-shadow: none;
 }
 .ch-tour-lu-form.is-phone .ch-tour-lu-form__actions .ch-btn {
   width: 100%;
@@ -167,7 +172,7 @@
   margin-top: var(--ch-space-2);
 }
 /* A warning is a sentence: on a phone it wraps inside the page instead of running off its edge. */
-.ch-tour-lu-meta .ch-tour-chip.is-warn {
+.ch-tour-lu-meta .ch-badge--warning {
   height: auto;
   min-height: 24px;
   padding-block: var(--ch-space-1);
@@ -187,11 +192,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ch-space-3);
-  padding: var(--ch-space-4);
-  border: var(--ch-hairline-w) solid var(--ch-border-hairline);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
+  padding: var(--ch-space-4) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
   font: var(--ch-type-body);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-lu-clash__a {
   display: flex;
@@ -201,14 +206,14 @@
 .ch-tour-lu-body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-lu-cols,
 .ch-tour-lu-col {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 /* One column keeps the reading measure (a narrow desktop window, the tablet tier). */
@@ -221,7 +226,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    gap: 40px 48px;
+    gap: var(--ch-space-4);
     max-width: none;
   }
   .ch-tour-lu:not(.is-phone) .ch-tour-lu-side {
@@ -233,12 +238,14 @@
     max-height: calc(100dvh - var(--ch-topbar-h) - 140px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    margin-inline: calc(-1 * var(--ch-space-2));
+    padding-inline: var(--ch-space-2);
   }
 }
 .ch-tour-lu.is-phone .ch-tour-lu-body,
 .ch-tour-lu.is-phone .ch-tour-lu-cols,
 .ch-tour-lu.is-phone .ch-tour-lu-col {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 .ch-tour-lu-notes {
   margin: 0;
@@ -264,30 +271,23 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
 }
 .ch-tour-lu-slot,
 .ch-tour-lu-r {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 12px 0;
 }
 .ch-tour-lu-slot + .ch-tour-lu-slot,
 .ch-tour-lu-r + .ch-tour-lu-r {
   box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
 }
-/* MO-10 (motion 3 Dec 2026): the changed-wash on what a move changed (TourWash, the layer in tournaments.css). A spot's
-   wash sits inside the card's corners; a player's place and the alternate are washed just outside their own edges, since
-   the chip and the field that name them are opaque. */
+/* MO-10 (motion 3 Dec 2026): the changed-wash on what a move changed (TourWash, the layer in tournaments.css). Each is washed
+   just outside its own edges, since the chip and the field that name a player's place are opaque. */
 .ch-tour-lu-slot.ch-tour-wash::after {
-  inset: var(--ch-space-0_5) var(--ch-space-1);
-  border-radius: var(--ch-radius-md);
-}
-.ch-tour-lu.is-phone .ch-tour-lu-slot.ch-tour-wash::after {
   inset: var(--ch-space-0_5) calc(-1 * var(--ch-space-2));
+  border-radius: var(--ch-radius-md);
 }
 .ch-tour-lu-r__act.ch-tour-wash::after {
   inset: calc(-1 * var(--ch-space-1)) calc(-1.5 * var(--ch-space-1));
@@ -383,18 +383,8 @@
   color: var(--ch-text-primary);
 }
 
-/* Phone: a section is already a card there (ui.css), so its list is flat inside it, and a row is one line: portrait,
-   name over form, then the spot's chip or Add at the right end. Add is drawn small and takes a 44px tap. */
-.ch-tour-lu.is-phone .ch-tour-lu-slots,
-.ch-tour-lu.is-phone .ch-tour-lu-roster {
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-tour-lu.is-phone .ch-tour-lu-slot,
-.ch-tour-lu.is-phone .ch-tour-lu-r {
-  padding: 12px 0;
-}
+/* Phone: a row is one line: portrait, name over form, then the spot's chip or Add at the right end. Add is drawn small and
+   takes a 44px tap. */
 .ch-tour-lu.is-phone .ch-tour-lu-r {
   min-height: 64px;
 }
@@ -447,12 +437,15 @@
   max-width: 190px;
   margin-left: auto;
 }
-
-/* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
+/* A card keeps its edge when shadows drop out. */
 @media (forced-colors: active) {
-  .ch-tour-lu-slots,
-  .ch-tour-lu-roster {
+  .ch-tour-lu-clash,
+  .ch-tour-lu-from {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+.ch-tour-lu.is-phone :is(.ch-tour-lu-clash, .ch-tour-lu-from) {
+  padding-inline: var(--ch-space-4);
 }

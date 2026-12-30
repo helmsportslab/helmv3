@@ -1,22 +1,21 @@
 /* P016 Tournaments, the player's view (PlayerEvent: the list, an event, the reflection).
    Owned by the player area (src/clubhouse/screens/tournaments/README.md). Every class here starts .ch-tour-pl-; shared
    pieces (the view root .ch-tour, the changed-wash) live in tournaments.css. Tokens only. */
-
 .ch-tour-pl-body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
   max-width: var(--ch-measure-reading);
 }
 .ch-tour-pl-col {
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-8);
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-pl.is-phone .ch-tour-pl-body {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 /* The list takes the page: with both to show, a desktop sets what is coming beside what was played (the results a
    little wider, for their columns); a narrow window and the phone keep one column. */
@@ -29,7 +28,7 @@
 .ch-tour-pl:not(.is-phone) .ch-tour-pl-body--list.is-two {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 32px 40px;
+  gap: var(--ch-space-4);
   align-items: start;
 }
 @media (max-width: 1100px) {
@@ -43,7 +42,7 @@
 .ch-tour-pl-body--event {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--ch-space-8) var(--ch-space-10);
+  gap: var(--ch-space-4);
   align-items: start;
   max-width: none;
 }
@@ -71,7 +70,8 @@
 .ch-tour-pl-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ch-space-2);
+  align-items: center;
+  gap: 0 var(--ch-space-3);
   margin-top: var(--ch-space-2);
 }
 .ch-tour-pl-muted {
@@ -117,7 +117,7 @@
 .ch-tour-pl-next {
   gap: 12px;
   padding: 20px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
 }
 .ch-tour-pl-next .ch-feat__kicker {
   min-width: 0;
@@ -272,20 +272,14 @@
   white-space: normal;
 }
 
-/* The events played on a desktop: the player's own numbers as a table on the reading sheet, built as Roster's list is:
-   the sheet's edge on the heading's edge, rows the sheet's width with their text 16 in, one hairline between rows from
-   that inset. The Ledger canopy flattens .ch-sheet for its flush sections (shell.css); a table is the object a Section
-   keeps a card for (ui/Section.tsx), so the sheet's own face is named again here. The name is the row's one link and its
-   ::after the row's hit area; a column a round, then the total and the to-par, all right-aligned figures. */
+/* The events played on a desktop: the player's own numbers as a table in the section's card, its words on the title's edge
+   and its wash 12 past them. The name is the row's one link and its ::after the row's hit area; a column a round, then the
+   total and the to-par, all right-aligned figures. */
 .ch-tour-pl-res {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.ch-tour-pl:not(.is-phone) .ch-tour-pl-res.ch-sheet {
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
+  margin-inline: calc(-1 * var(--ch-space-3));
 }
 .ch-tour-pl-res__row {
   position: relative;
@@ -294,17 +288,13 @@
   gap: 12px;
   align-items: center;
   min-height: 64px;
-  padding: 8px 16px;
-}
-/* The last row's wash and focus ring follow the sheet's own corners. */
-.ch-tour-pl-res__row:last-child,
-.ch-tour-pl-res__row:last-child .ch-tour-pl-res__open::after {
-  border-radius: 0 0 var(--ch-radius-lg) var(--ch-radius-lg);
+  padding: 8px 12px;
+  border-radius: var(--ch-radius-md);
 }
 /* The seam between two rows, and under the labels, is a straight hairline of its own from the text's inset. */
 .ch-tour-pl-res__row + .ch-tour-pl-res__row::before {
   position: absolute;
-  inset: 0 0 auto 16px;
+  inset: 0 12px auto;
   height: var(--ch-hairline-w);
   background: var(--ch-separator);
   content: '';
@@ -432,49 +422,16 @@
   text-align: right;
 }
 
-/* On a phone the section is the card (ui.css), and its last block takes the card's 16 under it. A list's rows carry their
-   own room under their last line (8 in the list's rows, 12 in an event's), so the card ended 24 or 28 under its content
-   against 16 over its heading. The list gives the row's share back, and the card ends as it begins. */
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-list:last-child,
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-later:last-child {
-  padding-bottom: 8px;
-}
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-rounds:last-child,
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-notes:last-child {
-  padding-bottom: 4px;
-}
-
-/* A phone section's body starts on its heading's rule. Rows bring their own room over their first line; a plain line, the
-   reflection's form and the card's line did not, and their text sat against the rule. They take an event row's 12. */
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-quiet,
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-reflect,
-.ch-tour-pl.is-phone .ch-sec__head ~ .ch-tour-pl-card {
-  padding-top: 12px;
-}
-
 /* An event's rounds and notes: one card of rows. */
 .ch-tour-pl-rounds,
 .ch-tour-pl-notes {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
 }
 .ch-tour-pl-round + .ch-tour-pl-round,
 .ch-tour-pl-note + .ch-tour-pl-note {
   box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
-}
-/* On a phone the section is already the card (ui.css): the rows sit flush in it, on the heading's inset, with no card of
-   their own inside it. */
-.ch-tour-pl.is-phone .ch-tour-pl-rounds,
-.ch-tour-pl.is-phone .ch-tour-pl-notes {
-  box-shadow: none;
-}
-.ch-tour-pl.is-phone .ch-tour-pl-round,
-.ch-tour-pl.is-phone .ch-tour-pl-note {
-  padding-inline: 0;
 }
 
 /* An event: your spot, your rounds, notes. */
@@ -483,9 +440,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 16px 20px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
   font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
@@ -522,7 +479,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 12px 0;
 }
 .ch-tour-pl-round__t {
   display: flex;
@@ -541,7 +498,7 @@
   color: var(--ch-text-primary);
 }
 .ch-tour-pl-note {
-  padding: 12px 16px;
+  padding: 12px 0;
 }
 .ch-tour-pl-note b {
   font: var(--ch-type-detail);
@@ -580,11 +537,12 @@
   min-height: 44px;
 }
 
+.ch-tour-pl.is-phone .ch-tour-pl-reveal {
+  padding-inline: var(--ch-space-4);
+}
+
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-tour-pl:not(.is-phone) .ch-tour-pl-res.ch-sheet,
-  .ch-tour-pl-rounds,
-  .ch-tour-pl-notes,
   .ch-tour-pl-reveal {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

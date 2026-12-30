@@ -86,7 +86,7 @@ describe('History, desktop', () => {
 
   it('lists every event below, newest first by season, graduated players with the events they played', () => {
     const c = draw(data, search());
-    expect(plain(c.querySelector('#ch-tour-hist-every-t')?.parentElement)).toContain('Graduated players stay with the events they played');
+    expect(plain(c.querySelector('#ch-tour-hist-every-t')?.closest('section') ?? null)).toContain('Graduated players stay with the events they played');
     const table = c.querySelector('[role="table"][aria-label="Season ledger"]') as HTMLElement;
     expect(within(table).getAllByRole('link')).toHaveLength(7);
     // Last season’s Riverside lineup still names Will.

@@ -10,19 +10,18 @@ import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { ConfirmAction } from '../../ui/ConfirmAction';
 import { InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
 import { Select } from '../../ui/Select';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { formatToPar, tourDay } from './format';
 import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption, startingPick, sureMatches, type ChSureLink } from './link-model';
-import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import type { ChTourAsideRound, ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-links-title';
-const LINE = 'GolfHelm rounds that look like tournament rounds. Link one and it counts in that event.';
 const NONE = '';
 
 /**
@@ -39,8 +38,7 @@ export function LinkInbox({ data, load, phone: forced }: LinkInboxProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="links" phone={phone} title="Link rounds" className="ch-tour-rev">
-        <SkelRows rows={4} lead />
-        <Skeleton width="100%" height={phone ? 120 : 96} radius={16} shape="solid" />
+        <TourBars view="links" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="links" phone={phone} id={TITLE_ID} eyebrow="Tournaments" title="Link rounds" className="ch-tour-rev" />,
@@ -76,9 +74,9 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
     <TourMain view="links" phone={phone} labelledBy={TITLE_ID} className={'ch-tour-rev ch-tour-links'}>
       <TourPhoneTop phone={phone} title="Link rounds" back={{ label: 'Tournaments', href: paths.home() }} />
       {/* The phone's back label already says Tournaments, as on New event (F-0054). */}
-      <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-067" href={paths.home()} />} eyebrow={phone ? undefined : 'Tournaments'} title="Link rounds" line={LINE} />
+      <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-067" href={paths.home()} />} eyebrow={phone ? undefined : 'Tournaments'} title="Link rounds" line={HEAD_LINE.links} />
       <div className="ch-tour-links-body">
-        <Section id="ch-tour-links-rounds" title="Rounds to link" meta={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}`}
+        <TourCard id="ch-tour-links-rounds" title="Rounds to link" count={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}`}
           actions={
             sure.length > 1 || all.pending ? (
               <Button data-ctl="CTL-P016-174" variant="secondary" size="sm" busy={all.pending} onClick={() => void all.link(sure)}>
@@ -98,9 +96,9 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
               ))}
             </ul>
           )}
-        </Section>
+        </TourCard>
         {data.missing.length > 0 && (
-          <Section id="ch-tour-links-missing" title="Lineup players with no round" meta="A round has started and they have no score yet">
+          <TourCard id="ch-tour-links-missing" title="Lineup players with no round" note="A round has started and they have no score yet">
             <ul className="ch-tour-links-miss">
               {data.missing.map((m) => (
                 <li key={`${m.eventId}:${m.roundNumber}:${m.playerId}`} className="ch-tour-links-miss__row">
@@ -113,7 +111,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
                 </li>
               ))}
             </ul>
-          </Section>
+          </TourCard>
         )}
         {data.errors.aside ? (
           <InlineNotice code="CH-16239" title="The rounds you set aside didn’t load" body="They are still set aside. Try again." onRetry={refresh} retrying={refreshing} />

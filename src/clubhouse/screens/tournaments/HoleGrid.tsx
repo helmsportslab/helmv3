@@ -60,7 +60,7 @@ export function HoleGrid({
   const worst = costliest(avgs);
   const starts = new Set(rows.map((r) => r.card.startHole));
   const totalsOnly = ledger.totalsOnly.filter((t) => t.roundNumber === round);
-  const cols = `${phone ? 76 : 160}px ${nines.map((n) => `repeat(${n.length}, 34px) 44px`).join(' ')} ${nines.length > 1 ? '50px' : ''}`;
+  const cols = `${phone ? 76 : 160}px ${nines.map((n) => `repeat(${n.length}, ${phone ? 44 : 34}px) 44px`).join(' ')} ${nines.length > 1 ? '50px' : ''}`;
   const parOf = (from: number, n: number) => pars.slice(from, from + n).reduce((a, b) => a + b, 0);
   const label = (r: HoleCardRow) => {
     const first = name(r.playerId)?.first ?? 'Player';

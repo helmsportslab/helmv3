@@ -1,18 +1,11 @@
 /* P016 Tournaments, the comparison workspace (Compare, ScopeCard, ScopeControls, Timeline, CompareGrid, CompareBlocks).
    Owned by the compare area (src/clubhouse/screens/tournaments/README.md). Every class here starts .ch-tour-cmp; shared
    pieces (the view root .ch-tour, the changed-wash) live in tournaments.css. Tokens only. */
-
 .ch-tour-cmp {
   gap: 16px;
 }
 .ch-tour-cmp.is-phone {
   gap: 12px;
-}
-/* The comparison's blocks stand 12 apart on a phone, but its head is the page's: the view switch and Add event stand 16
-   under the line, as they do on Events and History (the shared root's gap). On this view alone they stood 4 higher, so
-   the switch moved under the thumb each time the coach changed view. */
-.ch-tour-cmp.is-phone > .ch-tour-head__a {
-  margin-top: 4px;
 }
 
 /* Presets (board .cd-presets) */
@@ -99,12 +92,12 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-target {
-  box-shadow: 0 0 0 2px var(--ch-green-600), var(--ch-elevation-card);
+  box-shadow: 0 0 0 2px var(--ch-green-600), var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-phone {
   gap: 4px;
@@ -266,9 +259,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-tl__top,
 .ch-tour-cmp-tl__bot {
@@ -565,9 +558,9 @@ html[data-fw-theme='dark'] .ch-tour-cmp-tl__dot.is-event {
   --ch-tour-cmp-dcol: 200px;
   position: relative;
   display: grid;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 @media (max-width: 1100px) {
   .ch-tour-cmp-body {
@@ -830,9 +823,9 @@ html[data-fw-theme='dark'] .ch-tour-cmp-tl__dot.is-event {
 }
 .ch-tour-cmp-block {
   padding: 12px 12px 8px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-block__h {
   display: flex;
@@ -900,9 +893,9 @@ html[data-fw-theme='dark'] .ch-tour-cmp-tl__dot.is-event {
 }
 .ch-tour-cmp-edit__side {
   padding: 12px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */

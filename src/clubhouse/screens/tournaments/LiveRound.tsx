@@ -16,11 +16,10 @@ import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
 import { plural, tourDay } from './format';
@@ -29,7 +28,8 @@ import { stillOut } from './live-model';
 import { ReasonSheet, SwapSheet } from './round-actions';
 import { hasTeamScore } from './scoring';
 import { changedScore, emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, unusualTotal, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
-import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
+import { ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStatus, ChTourScoreSheet, LiveRoundProps } from './types';
 import { useChangedWash } from './use-changed-wash';
@@ -58,8 +58,7 @@ export function LiveRound({ data, load, phone: forced }: LiveRoundProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="live" phone={phone} title={`Round ${data.round.number}`} className="ch-tour-live">
-        <Skeleton width="100%" height={phone ? 120 : 132} radius={16} shape="solid" />
-        <SkelRows rows={5} lead />
+        <TourBars view="live" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="live" phone={phone} id={TITLE_ID} eyebrow={data.event.name} title={`Round ${data.round.number}`} className="ch-tour-live" />,
@@ -253,18 +252,18 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
       ) : (
         <div className="ch-tour-live-body">
           {!solo && (
-            <Section id="ch-tour-live-lineup" title="Lineup" meta={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
+            <TourCard id="ch-tour-live-lineup" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
               <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
                 <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
-            </Section>
+            </TourCard>
           )}
           {individuals.length > 0 && (
-            <Section id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} meta={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
+            <TourCard id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} note={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
               <SectionBoundary surface="tournaments.live.individuals" label="The individuals" code="CH-16294">
                 <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
-            </Section>
+            </TourCard>
           )}
           <SectionBoundary surface="tournaments.live.field" label="The field" code="CH-16294">
             <Field data={data} />
@@ -515,7 +514,7 @@ function Field({ data }: { data: ChTourLiveSnapshot }) {
   useMoverGlide(list, order, moved);
   if (!f) return null;
   return (
-    <Section id="ch-tour-live-field" title="The field" meta={`${f.entered} of ${f.size} teams entered${f.asOf ? ` · as of ${formatClock(f.asOf, data.timezone)}` : ''}`}>
+    <TourCard id="ch-tour-live-field" title="The field" note={`${f.entered} of ${f.size} teams entered${f.asOf ? ` · as of ${formatClock(f.asOf, data.timezone)}` : ''}`}>
       {rows.length === 0 ? (
         <p className="ch-tour-live-field__none" data-ch-live-field="none">
           No field scores are in yet. Teams show here as their scores are entered.
@@ -539,7 +538,7 @@ function Field({ data }: { data: ChTourLiveSnapshot }) {
           {f.tieNote}
         </p>
       )}
-    </Section>
+    </TourCard>
   );
 }
 

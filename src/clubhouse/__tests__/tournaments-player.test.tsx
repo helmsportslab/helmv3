@@ -49,7 +49,7 @@ describe('PlayerEvent, the list', () => {
   it.each([true, false])('shows one season under Played, the newest first, and the picker opens last season’s (phone %s)', (phone) => {
     const old = { ...played[0]!, eventId: 'old', name: 'Spring Classic', startDate: '2025-10-04', endDate: '2025-10-05' };
     const c = draw({ ...fx.list, list: [...fx.list.list, old] }, { phone });
-    const sec = within(c.querySelector<HTMLElement>('[aria-labelledby="ch-tour-pl-played-t"]')!);
+    const sec = within(c.querySelector('#ch-tour-pl-played-t')!.closest('section')!);
     const pick = sec.getByRole('combobox', { name: 'Season' });
     expect([...pick.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['2026–27', '2025–26']);
     expect(sec.queryByText('Spring Classic')).toBeNull();
@@ -135,7 +135,7 @@ describe('PlayerEvent, the list', () => {
     expect(c.querySelector('.ch-feat')).toBeNull();
   });
 
-  it('an event past its last day that nobody closed waits under Played with its scores pending (TRN-C36)', () => {
+  it('an event past its last day that nobody closed waits under Played as not final yet (TRN-C36)', () => {
     const next = coming[0]!;
     const old = { ...next, eventId: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, mine: null };
     for (const phone of [false, true]) {
@@ -143,7 +143,7 @@ describe('PlayerEvent, the list', () => {
       expect(c.querySelector('.ch-tour-pl-next')?.textContent).toContain(next.name);
       const group = within(c).getByRole('region', { name: 'Played' });
       expect(within(group).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
-      expect(group.textContent).toContain('Scores pending');
+      expect(group.textContent).toContain('Not final yet');
       cleanup();
     }
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { markTournament, saveTournamentField, substituteTournamentPlayer } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
@@ -308,11 +308,19 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
   );
 }
 
+/** Marking the results official or reopening them: which it is now, the act, and the reason sheet reopening asks through. */
+export interface OfficialAct {
+  official: boolean;
+  busy: boolean;
+  run: () => void;
+  sheet: ReactNode;
+}
+
 /**
  * Mark results official (T5) once every round that counts is final, and Reopen results (with a reason) after. Official
  * freezes every score write until a round or the results are reopened; both are recorded with who did it.
  */
-export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boolean }) {
+export function useOfficial(event: ChTourEvent): OfficialAct | null {
   const router = useRouter();
   const official = event.trust === 'official';
   const [reopening, setReopening] = useState(false);
@@ -343,17 +351,11 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   if (!official && event.status !== 'complete') return null;
-  return (
-    <>
-      {official ? (
-        <Button data-ctl="CTL-P016-155" variant={phone ? 'ghost' : 'secondary'} disabled={mark.pending} onClick={() => setReopening(true)}>
-          Reopen results
-        </Button>
-      ) : (
-        <Button data-ctl="CTL-P016-156" variant={phone ? 'ghost' : 'secondary'} busy={mark.pending} onClick={() => void mark.run('official')}>
-          Mark official
-        </Button>
-      )}
+  return {
+    official,
+    busy: mark.pending,
+    run: () => (official ? setReopening(true) : void mark.run('official')),
+    sheet: (
       <ReasonSheet
         key={reopening ? 'open' : 'shut'}
         open={reopening}
@@ -364,6 +366,6 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
         confirm="Reopen results"
         onConfirm={(why) => void mark.run('reopened', why)}
       />
-    </>
-  );
+    ),
+  };
 }

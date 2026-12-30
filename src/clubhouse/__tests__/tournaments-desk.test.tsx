@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { shapeEvent } from '../data/tournaments-shape';
@@ -68,7 +68,7 @@ describe('Event desk, desktop', () => {
     expect(text(head)).toContain('Official');
     expect(text(head)).not.toContain('Completed');
     expect(text(head)).not.toContain('with shot data');
-    expect(head.querySelectorAll('.ch-tour-desk-meta .ch-tour-chip, .ch-tour-desk-meta .ch-trust')).toHaveLength(1);
+    expect(head.querySelectorAll('.ch-tour-desk-meta .ch-badge, .ch-tour-desk-meta .ch-trust')).toHaveLength(1);
     const res = c.querySelector('.ch-tour-desk-res') as HTMLElement;
     expect(text(res)).toBe('858 −6 3 of 14 teams');
     expect(res.querySelector('.ch-tour-under')?.textContent).toBe('−6');
@@ -118,8 +118,8 @@ describe('Event desk, desktop', () => {
     const cards = c.querySelectorAll('.ch-tour-desk-fc');
     expect(cards).toHaveLength(3);
     expect(text(cards[0])).toContain('Round 3 · 285');
-    expect(cards[0]?.querySelector('.ch-tour-chip')).toHaveClass('is-ok');
-    expect(cards[1]?.querySelector('.ch-tour-chip')).toHaveClass('is-warn');
+    expect(cards[0]?.querySelector('.ch-badge')).toHaveClass('ch-badge--positive');
+    expect(cards[1]?.querySelector('.ch-badge')).toHaveClass('ch-badge--warning');
     fireEvent.click(within(cards[0] as HTMLElement).getByRole('button', { name: /See round 3 holes/ }));
     expect(replace).toHaveBeenCalledWith('/golf/dashboard/tournaments/e33?tab=holes&round=3', { scroll: false });
     expect(c.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Holes');
@@ -145,8 +145,8 @@ describe('Event desk, desktop', () => {
     expect(text(rowOf(table, 'Sofia Alvarez'))).toContain('Not counted');
     expect(text(rowOf(table, 'Priya Natarajan'))).toContain('Individual, not in the team score');
     expect(plain(c.querySelector('.ch-tour-desk-note'))).toContain('Round 3: the lowest 4 of 5 whole-round scores counted for 285 (−3).');
-    // The pills are the URL: a press keeps the tab and sets the round.
-    fireEvent.click(within(c as HTMLElement).getByRole('button', { name: 'Round 2' }));
+    // The round switch is the URL: a press keeps the tab and sets the round.
+    fireEvent.click(within(within(c as HTMLElement).getByRole('radiogroup', { name: 'Round' })).getByRole('radio', { name: 'Round 2' }));
     expect(replace).toHaveBeenCalledWith('/golf/dashboard/tournaments/e33?tab=counted&round=2', { scroll: false });
   });
 
@@ -370,7 +370,11 @@ describe.each([
 
   it('opens the edit form from the event page (TRN-C13)', () => {
     const c = draw(fixture.desks.e34!, tab('overview'), { phone });
-    expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+    // On a phone it is one tap further in, under More.
+    if (phone) {
+      fireEvent.click(within(c as HTMLElement).getByRole('button', { name: 'Tournament actions' }));
+      expect(screen.getByRole('menuitem', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+    } else expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
   });
 
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {

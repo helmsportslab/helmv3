@@ -6,21 +6,20 @@
 .ch-tour-rev-body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-rev.is-phone .ch-tour-rev-body {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 .ch-tour-rev-layers {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ch-space-3);
 }
-.ch-tour-rev-layer {
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+.ch-tour-rev-layer + .ch-tour-rev-layer {
+  padding-top: var(--ch-space-3);
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
 }
 .ch-tour-rev-layer dl {
   margin: 0;
@@ -29,10 +28,7 @@
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 16px;
-  padding: 16px 16px;
-}
-.ch-tour-rev-layer dl > div + div {
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
+  padding: 8px 0;
 }
 .ch-tour-rev-layer dt {
   font: var(--ch-type-footnote);
@@ -52,18 +48,15 @@
 .ch-tour-rev.is-phone .ch-tour-rev-layer dl > div {
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  padding: 12px 16px;
+  padding: 6px 0;
 }
 .ch-tour-rev-notes {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
 }
 .ch-tour-rev-note {
-  padding: 16px 16px;
+  padding: 12px 0;
 }
 .ch-tour-rev-note + .ch-tour-rev-note {
   box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
@@ -92,38 +85,13 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
-.ch-tour-rev-missing {
-  margin: 8px 0 0;
+.ch-tour-rev .ch-tour-rev-missing {
+  margin: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
-}
-/* On a phone the section is already the card (ui.css): the notes sit flush in it, on the heading's inset, with no card of
-   their own inside it, as the player's notes do (tournaments-player.css). Before, the list was a second card inside the
-   section's, its rows 32 in against the heading's 16, and the line about who has not written hung 1px under that inner
-   card's foot. Now that line is the card's last row: the rows' rule over it, 16 around it. A list that ends the card
-   gives its last row's 16 back, so the card ends 16 under its content either way. */
-/* No corners of its own either: a rounded foot in the middle of the card showed the page through two notches. The
-   card's own last block still takes the card's corners (ui.css, the stronger rule). */
-.ch-tour-rev.is-phone .ch-tour-rev-notes {
-  border-radius: 0;
-  box-shadow: none;
-}
-.ch-tour-rev.is-phone .ch-tour-rev-note {
-  padding-inline: 0;
-}
-.ch-tour-rev.is-phone .ch-sec__head ~ .ch-tour-rev-notes:last-child {
-  padding-bottom: 0;
-}
-.ch-tour-rev.is-phone .ch-sec__head ~ .ch-tour-rev-missing {
-  margin: 0;
-}
-.ch-tour-rev.is-phone .ch-tour-rev-missing::before {
-  display: block;
-  height: var(--ch-hairline-w);
-  margin-bottom: 16px;
-  background: var(--ch-border-hairline);
-  content: '';
+  padding-top: 12px;
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
 }
 
 /* History: the trend (board .tr-trend; phone .tm-trend). */
@@ -132,26 +100,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Visual pass 2026-10-28: on the phone the two filters can't share a row with "Across seasons" (the shared head keeps
-   its actions from shrinking, so they ran over the title and off the edge); the head wraps and the filters take their
-   own row under the title. */
-.ch-tour-rev-hist.is-phone .ch-sec__head {
-  flex-wrap: wrap;
-  align-items: flex-start;
-  row-gap: 12px;
-}
-.ch-tour-rev-hist.is-phone .ch-sec__actions {
-  flex: 1 1 100%;
-  min-width: 0;
-}
 .ch-tour-rev-trend {
-  padding: 16px 20px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-tour-rev-trend.is-phone {
-  padding: 16px;
 }
 .ch-tour-rev-trend__t {
   margin: 0;
@@ -352,10 +301,10 @@
 /* G17: the phone's one filter (three views of the trend), the card's full width. The two stacked filters stood before
    any content. A label may wrap at a larger text size rather than run out of its third of the row. */
 .ch-tour-rev-hist.is-phone .ch-tour-rev-tools {
-  flex: 1 1 auto;
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
+  margin-bottom: var(--ch-space-4);
 }
 .ch-tour-rev-hist.is-phone .ch-tour-rev-tools .ch-seg__b {
   min-width: 0;
@@ -370,27 +319,24 @@
 .ch-tour-links-body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-links.is-phone .ch-tour-links-body {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 .ch-tour-links-list,
 .ch-tour-links-miss {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
 }
 .ch-tour-links-row {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 12px 16px;
+  padding: 12px 0;
 }
 .ch-tour-links-row + .ch-tour-links-row,
 .ch-tour-links-miss__row + .ch-tour-links-miss__row {
@@ -399,24 +345,6 @@
 .ch-tour-links-row.is-phone {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-}
-/* On a phone the section is already the card (ui.css): the rows sit flush in it, on the heading's inset, with no card,
-   corners or inset of their own inside it, as the review's notes and the player's rounds do. Before, each list was a
-   second card inside the section's: its rows 32 in against the heading's 16 (the pickers 294 wide in a 358 card), and
-   the card ended 28 under its last key. A list that ends the card keeps 4 of the card's 16, the rest being its last
-   row's own 12. */
-.ch-tour-links.is-phone .ch-tour-links-list,
-.ch-tour-links.is-phone .ch-tour-links-miss {
-  border-radius: 0;
-  box-shadow: none;
-}
-.ch-tour-links.is-phone .ch-tour-links-row,
-.ch-tour-links.is-phone .ch-tour-links-miss__row {
-  padding-inline: 0;
-}
-.ch-tour-links.is-phone .ch-sec__head ~ .ch-tour-links-list:last-child,
-.ch-tour-links.is-phone .ch-sec__head ~ .ch-tour-links-miss:last-child {
-  padding-bottom: 4px;
 }
 .ch-tour-links-row__who {
   display: flex;
@@ -490,13 +418,6 @@
 .ch-tour-links-row.is-phone .ch-tour-links-row__act {
   justify-content: stretch;
 }
-/* L-033: while a row's pickers are closed, its one line and "Not a tournament round" share a line under the name. */
-.ch-tour-links-row.is-phone:has(.ch-tour-links-row__more:not([open])) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.ch-tour-links-row.is-phone:has(.ch-tour-links-row__more:not([open])) > .ch-tour-links-row__who {
-  grid-column: 1 / -1;
-}
 .ch-tour-links-row.is-phone .ch-tour-links-row__act .ch-btn {
   flex: 1 1 0;
   min-height: 44px;
@@ -506,20 +427,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 12px 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
 }
-
-/* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
-@media (forced-colors: active) {
-  .ch-tour-rev-layer,
-  .ch-tour-rev-notes,
-  .ch-tour-rev-trend,
-  .ch-tour-links-list,
-  .ch-tour-links-miss {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
+/* Rounds set aside as not a tournament round: folded under the list, each one a press from coming back. */
+.ch-tour-links-aside > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ch-target-min);
+  font: var(--ch-type-detail);
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-tour-links-aside > summary:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-tour-links-list + .ch-tour-links-aside {
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
 }

@@ -10,7 +10,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { CompareBlocks, CompareGrid } from './compare/CompareGrid';
 import { figureEvidence, groupOf, GROUPS, sideFigures, toMetricRound, dayWords } from './compare/model';
@@ -19,13 +19,13 @@ import { emptySample, parseScope, presetsFor, printScope, selectRounds, sameScop
 import { axisOf, Timeline } from './compare/Timeline';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
 import { METRICS, type TourMetricKey } from './metrics';
-import { TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, TourChip, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import type { ChTourCompareData, ChTourCompareSearch, ChTourScope, CompareProps } from './types';
 import '../../styles/tournaments-compare.css';
 
 const TITLE_ID = 'ch-tour-cmp-title';
-const LINE = 'What happened at each event, who counted, and how it compares with qualifying, practice and last season.';
 const clampSplit = (n: number) => Math.max(0.35, Math.min(0.65, n));
 
 /**
@@ -41,12 +41,11 @@ export function Compare({ data, search, load, phone: forced, embedded = false }:
     loading: () =>
       embedded ? (
         <div className="ch-tour-cmp" data-ch-tour-view="compare" role="status" aria-busy="true" aria-label="Loading the comparison" data-ch-code="CH-16401">
-          <Skeleton width="100%" height={220} radius={16} shape="solid" />
+          <TourBars view="compare" phone={phone} />
         </div>
       ) : (
         <TourLoading view="compare" phone={phone} title="Tournaments" className="ch-tour-cmp">
-          <Skeleton width="100%" height={phone ? 120 : 190} radius={16} shape="solid" />
-          <SkelRows rows={phone ? 4 : 6} trail />
+          <TourBars view="compare" phone={phone} />
         </TourLoading>
       ),
     failed: () =>
@@ -251,7 +250,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
             phone={phone}
             eyebrow={data.team.label}
             title="Tournaments"
-            line={phone ? undefined : LINE}
+            line={phone ? undefined : HEAD_LINE.season}
             actions={
               <>
                 <TourViewSwitch current="compare" phone={phone} />
@@ -331,7 +330,7 @@ function ScopeCard({
         <ScopeTitle scope={scope} names={names} />
         {/* The side the timeline edits says so on its header line, beside its outline: a row of its own under the
             controls made that card's summary sit a line lower than the other's. */}
-        {target && <span className="ch-tour-chip is-ok ch-tour-cmp-scope__edit">Timeline edits {side.toUpperCase()}</span>}
+        {target && <span className="ch-tour-cmp-scope__edit"><TourChip tone="ok">Timeline edits {side.toUpperCase()}</TourChip></span>}
       </div>
       <ScopeControls side={side} scope={scope} onChange={onChange} players={players} finished={finished} range={range} phone={false} />
       <SummaryLine summary={summary} side={side} empty={empty} />

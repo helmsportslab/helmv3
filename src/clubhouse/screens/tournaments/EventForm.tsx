@@ -9,15 +9,14 @@ import { newRequestId } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
-import { Section } from '../../ui/Section';
 import { Select } from '../../ui/Select';
-import { Skeleton } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { LIVE_WRITES } from '../qualifiers/writes';
 import { TournamentFields } from './fields/TournamentFields';
 import { refusalNotice, type TournamentRefusal } from './fields/refusals';
 import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, validate, type ChTourErrors, type ChTourState } from './fields/rounds-model';
-import { TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, TourCard, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import { useLeaveGuard } from './use-leave-guard';
 import { stateFromDraft, toUpdateInput } from './edit-model';
@@ -44,8 +43,7 @@ export function EventForm({ data, load, phone: forced }: EventFormProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="form" phone={phone} title={title} className="ch-tour-lu-form">
-        <Skeleton width="100%" height={52} radius={12} />
-        <Skeleton width="100%" height={phone ? 420 : 360} radius={16} shape="solid" />
+        <TourBars view="form" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="form" phone={phone} id={TITLE_ID} eyebrow="Tournaments" title={title} className="ch-tour-lu-form" />,
@@ -203,7 +201,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
         // The phone's back label already says Tournaments (F-0054).
         eyebrow={phone ? undefined : 'Tournaments'}
         title={heading}
-        line={editing ? 'Change the days, the course or the format. Scores and the lineup stay as they are.' : 'Name it, pick the days and the course. The team’s lineup comes next.'}
+        line={editing ? HEAD_LINE.edit : HEAD_LINE.create}
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-027" href={back}>{editing ? data.initial.name || 'Event' : 'Tournaments'}</TourCrumb>}
       />
       {question}
@@ -230,7 +228,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
         {/* The fields at the left; at the right, held in view, what saving does and the two keys (the qualifier form's
             layout). One column on the phone, in the same order. */}
         <div className="ch-tour-lu-form__main">
-          <Section id="ch-tour-form-details" title="Details">
+          <TourCard id="ch-tour-form-details" title="Details">
             <div className="ch-tour-lu-form__fields">
               <div className="ch-tour-lu-form__name">
                 <label htmlFor="ch-tour-form-name" className="ch-tour-lu-form__lbl">
@@ -284,14 +282,14 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
                 </div>
               )}
             </div>
-          </Section>
+          </TourCard>
         </div>
         <div className="ch-tour-lu-form__side">
-          <Section id="ch-tour-form-summary" title={editing ? 'Changes' : 'Summary'}>
+          <TourCard id="ch-tour-form-summary" title={editing ? 'Changes' : 'Summary'}>
             <div className="ch-tour-lu-form__fields">
               <p className="ch-tour-lu-form__receipt">{editing ? 'Scores and the lineup stay as they are.' : receiptSentence({ state, convert: false, rsvp: false, qualifierName: qualifier?.name })}</p>
             </div>
-          </Section>
+          </TourCard>
           <p className="ch-sr-only" role="status" aria-live="polite">
             {said}
           </p>
