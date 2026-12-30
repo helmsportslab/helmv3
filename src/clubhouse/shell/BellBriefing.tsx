@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { ArrowRight, Bell, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, unreadIn, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Avatar } from '../ui/Avatar';
@@ -18,6 +19,15 @@ import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
 
+/** Older unread (CH-1307): whether they are being read in, and the first one the last ask brought. */
+export interface OlderShown {
+  /** `end`: the feed has been read to its start. */
+  state: 'idle' | 'loading' | 'failed' | 'end';
+  retrying?: boolean;
+  at: string | null;
+}
+const NOT_ASKED: OlderShown = { state: 'idle', at: null };
+
 /**
  * The bell's List view (docs/clubhouse/notifications SPEC 2), one tap from Focus through All, and what the bell opens on
  * when nothing is waiting: the briefing card (how many, of what kinds, Go through N), then New, Kept until tomorrow and
@@ -31,6 +41,8 @@ export function BellBriefing({
   behind = false,
   kept,
   olderUnread,
+  olderShown = NOT_ASKED,
+  onShowOlder,
   activeTeamId,
   markAllPending,
   onRetry,
@@ -49,6 +61,8 @@ export function BellBriefing({
   behind?: boolean;
   kept: ReadonlySet<string>;
   olderUnread: number;
+  olderShown?: OlderShown;
+  onShowOlder?: () => void;
   activeTeamId: string | null;
   markAllPending: boolean;
   onRetry: () => void;
@@ -70,10 +84,49 @@ export function BellBriefing({
   const seen = new Set<string>();
   const people = faces.filter((f) => !seen.has(f.s.name) && !!seen.add(f.s.name)).slice(0, 3);
 
+  // What was asked for takes focus as it lands, and scrolls into view with it: the button that asked has gone.
+  // Once for each answer, and never from under a reader who has moved on.
+  const root = useRef<HTMLDivElement>(null);
+  const told = useRef(olderShown);
+  useEffect(() => {
+    if (told.current === olderShown) return;
+    told.current = olderShown;
+    const { state, at } = olderShown;
+    if (state === 'loading' || (!at && state === 'idle')) return;
+    const on = document.activeElement;
+    if (on && on !== document.body && !on.closest('[data-older]') && !on.contains(root.current)) return;
+    if (state === 'failed') {
+      root.current?.querySelector<HTMLElement>('[data-older]')?.focus();
+      return;
+    }
+    const row = at && root.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(at)}"] .ch-bb__main`);
+    (row || root.current?.querySelector<HTMLElement>('[data-older]'))?.focus();
+  }, [olderShown]);
+  const one = olderUnread === 1;
+  const olderFailed = olderShown.state === 'failed' || (olderShown.state === 'loading' && olderShown.retrying);
+  const olderAct =
+    !onShowOlder || olderShown.state === 'end' ? null : olderFailed ? (
+      <div className="ch-bb__plate">
+        <InlineNotice code="CH-1201" title="Older notifications didn’t load" body="Nothing you saved is lost." onRetry={onShowOlder} retrying={olderShown.state === 'loading'} />
+      </div>
+    ) : (
+      <button data-ctl="CTL-P001-103" type="button" className="ch-bf-btn ch-bf-btn--quiet" aria-disabled={olderShown.state === 'loading' || undefined} onClick={onShowOlder}>
+        {olderShown.state === 'loading' ? 'Loading…' : one ? 'Show it' : 'Show them'}
+      </button>
+    );
+  const olderNote = waiting.length > 0 && olderUnread > 0 && (
+    <div className="ch-bb__older" data-ch-code="CH-1307" data-older="" tabIndex={-1}>
+      <p>
+        {olderUnread} older unread {one ? 'isn’t' : 'aren’t'} listed here. Mark all read clears {one ? 'it' : 'them'}.
+      </p>
+      {olderAct}
+    </div>
+  );
+
   if (!failed && items === null && expect > 0) return <BellCardSkeleton count={expect} glass={glass} />;
 
   return (
-    <div className="ch-bb">
+    <div ref={root} className="ch-bb">
       <header className={glass ? 'ch-bb__head ch-gl-bhead' : 'ch-bb__head'}>
         <h2>Notifications</h2>
         {!failed && allUnread.length + olderUnread > 0 && (
@@ -137,12 +190,13 @@ export function BellBriefing({
             </button>
           ) : olderUnread > 0 ? (
             // Everything listed is read, but the badge still counts more behind it: never "Nothing new".
-            <div className="ch-bb__caught" data-ch-code="CH-1307">
+            <div className="ch-bb__caught" data-ch-code="CH-1307" data-older="" tabIndex={-1}>
               <span className="ch-bb__mk">
                 <Icon icon={Bell} size={28} />
               </span>
               <h3>{olderUnread} older unread</h3>
               <p>{olderUnread === 1 ? 'It’s further back than this list goes. Mark all read clears it.' : 'They’re further back than this list goes. Mark all read clears them.'}</p>
+              {olderAct}
             </div>
           ) : (
             <div className="ch-bb__caught">
@@ -155,11 +209,7 @@ export function BellBriefing({
             </div>
           )}
 
-          {waiting.length > 0 && olderUnread > 0 && (
-            <p className="ch-bb__older" data-ch-code="CH-1307">
-              {olderUnread} older unread {olderUnread === 1 ? 'isn’t' : 'aren’t'} listed here. Mark all read clears {olderUnread === 1 ? 'it' : 'them'}.
-            </p>
-          )}
+          {!olderShown.at && olderNote}
 
           {waiting.length > 0 && <h3 className="ch-bb__sec">New</h3>}
           {waiting.length > 0 && (
@@ -175,6 +225,9 @@ export function BellBriefing({
               </ListPresence>
             </ul>
           )}
+
+          {/* Once some are shown, the rest are asked for from the end of the list, where the reader now is. */}
+          {olderShown.at && olderNote}
 
           {keptItems.length > 0 && (
             <>
@@ -234,7 +287,7 @@ function Row({
   const meta = metaLine(p);
   const other = otherTeamOf(item, activeTeamId);
   return (
-    <div className="ch-bb__row" data-unread={unread || undefined}>
+    <div className="ch-bb__row" data-key={notificationKey(item)} data-unread={unread || undefined}>
       <button data-ctl="CTL-P001-066" type="button" className="ch-bb__main" onClick={() => onOpen(item)}>
         <BellAvatar sender={sender} kind={item.category} size={40} />
         <span className="ch-bb__tx">

@@ -50,6 +50,7 @@ type Leave = 'read' | 'keep';
 export function BellFocus({
   items,
   kept,
+  olderUnread = 0,
   activeTeamId,
   onBack,
   onOpen,
@@ -60,6 +61,8 @@ export function BellFocus({
 }: {
   items: readonly UnifiedNotificationItem[];
   kept: ReadonlySet<string>;
+  /** Unread the badge counts past this list (CH-1307): the end of the cards never says all clear over them. */
+  olderUnread?: number;
   activeTeamId: string | null;
   onBack: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
@@ -179,7 +182,7 @@ export function BellFocus({
       </div>
 
       {done ? (
-        <FocusDone segs={segs} state={state} backRef={backRef} onBack={onBack} />
+        <FocusDone segs={segs} state={state} olderUnread={olderUnread} backRef={backRef} onBack={onBack} />
       ) : (
         <>
           <div className="ch-bf__mid">
@@ -717,15 +720,17 @@ function FullView({
 function FocusDone({
   segs,
   state,
+  olderUnread,
   backRef,
   onBack,
 }: {
   segs: ReturnType<typeof focusSegments>;
   state: Parameters<typeof focusSummary>[0];
+  olderUnread: number;
   backRef: React.RefObject<HTMLButtonElement | null>;
   onBack: () => void;
 }) {
-  const { title, line } = focusSummary(state);
+  const { title, line } = focusSummary(state, olderUnread);
   const n = Math.max(1, segs.length);
   const r = 52;
   const c = 2 * Math.PI * r;
@@ -745,7 +750,12 @@ function FocusDone({
       </span>
       <h3>{title}</h3>
       {line && <p className="ch-bf-done__line ch-num">{line}</p>}
-      <p className="ch-bf-done__sub">{state.kept.length ? 'Kept items come back at 6:00 AM.' : 'Nothing else needs you right now.'}</p>
+      {olderUnread > 0 && (
+        <p className="ch-bf-done__sub" data-ch-code="CH-1307">
+          {olderUnread} older unread {olderUnread === 1 ? 'is' : 'are'} still waiting. The list can show {olderUnread === 1 ? 'it' : 'them'}.
+        </p>
+      )}
+      {(olderUnread === 0 || state.kept.length > 0) && <p className="ch-bf-done__sub">{state.kept.length ? 'Kept items come back at 6:00 AM.' : 'Nothing else needs you right now.'}</p>}
       <button data-ctl="CTL-P001-082" ref={backRef} type="button" className="ch-bf-btn ch-bf-btn--quiet" onClick={onBack}>
         Back to the list
       </button>

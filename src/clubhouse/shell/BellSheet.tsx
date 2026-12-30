@@ -9,7 +9,7 @@ import { useChMotionMode } from '../lib/reduced-motion';
 import { InlineNotice } from '../ui/Notices';
 import { useToast } from '../ui/Toast';
 import { useVScroll } from '../ui/use-hscroll';
-import { BellBriefing } from './BellBriefing';
+import { BellBriefing, type OlderShown } from './BellBriefing';
 import { BellFocus } from './BellFocus';
 import { KEPT_STORAGE_KEY, keepUntilTomorrow, liveKept, parseKept, pruneKept, type KeptMap } from './bell-briefing';
 import { notificationKey } from './notification-stacks';
@@ -50,6 +50,8 @@ export function BellSheet({
   expect = 0,
   behind = false,
   olderUnread,
+  olderShown,
+  onShowOlder,
   activeTeamId,
   markAllPending,
   onRetry,
@@ -70,6 +72,8 @@ export function BellSheet({
   /** The badge counts more than this older list shows, and nothing newer has loaded yet. */
   behind?: boolean;
   olderUnread: number;
+  olderShown?: OlderShown;
+  onShowOlder?: () => void;
   activeTeamId: string | null;
   markAllPending: boolean;
   onRetry: () => void;
@@ -133,6 +137,12 @@ export function BellSheet({
     setChosen(next);
   };
 
+  // Asked for from the list, they land in the list: with nothing else waiting, the sheet would turn to the cards.
+  const showOlder = () => {
+    setChosen('list');
+    onShowOlder?.();
+  };
+
   // Try again takes its strip with it as the feed lands: focus goes on to the card, or the panel, so the keys still work.
   const root = useRef<HTMLDivElement>(null);
   const asked = useRef(false);
@@ -163,7 +173,7 @@ export function BellSheet({
       )}
       {view === 'focus' && items ? (
         <m.div key={`focus-${run}`} className="ch-bs__view" initial={enter} animate={shown}>
-          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
+          <BellFocus items={items} kept={kept} olderUnread={olderUnread} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
         </m.div>
       ) : (
         <m.div key="list" ref={foot} className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>
@@ -175,6 +185,8 @@ export function BellSheet({
             behind={behind}
             kept={kept}
             olderUnread={olderUnread}
+            olderShown={olderShown}
+            onShowOlder={onShowOlder && showOlder}
             activeTeamId={activeTeamId}
             markAllPending={markAllPending}
             onRetry={retry}

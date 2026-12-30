@@ -10,6 +10,10 @@
 - When everything listed is read but older unread is behind it, the bell says
   "4 older unread" (CH-1307), not "Nothing new". A new arrival is never called
   older: until the refresh answers it says "Everything here is read".
+- Older unread can now be reached: "Show them" reads the feed further back and adds
+  them to New, where each opens or clears like any other. They stay through a refresh
+  and go when the bell is next opened. The end of the cards no longer says "All clear"
+  while older ones wait. No database or server change.
 - With only kept items left, the bell opens on the list. It opened on "All clear".
 - The bell loads in the shape that is coming: the card view while something is
   unread, chat messages included, else a list (CH-1401). Nothing moves as it lands.
