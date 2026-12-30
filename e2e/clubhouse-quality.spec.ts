@@ -157,7 +157,7 @@ for (const size of sizes) {
   });
 }
 
-test('keyboard alternatives reveal without covering their message or priority label', async ({ page }) => {
+test('keyboard alternatives reveal without covering their message or conversation row', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/clubhouse-preview/messages');
   // The phone board opens on the conversation list; open the first thread.
@@ -185,17 +185,28 @@ test('keyboard alternatives reveal without covering their message or priority la
     .toBeGreaterThanOrEqual(0);
 
   // Opening the thread updates the URL; a fresh page avoids that late navigation racing this one.
-  const settings = await page.context().newPage();
-  await settings.setViewportSize({ width: 390, height: 844 });
-  await settings.goto('/clubhouse-preview/settings?section=coachhelm');
-  const move = settings.locator('.ch-setm-rank__i .ch-sr-only--focusable button:not(:disabled)').first();
-  await settings.keyboard.press('Tab');
+  // The wrapped form of the same alternative: a hidden span whose button shows it. This read the CoachHelm priorities list
+  // in Settings until #3246 took that list out of the app; from then on it waited two minutes for a control nobody has. A
+  // conversation row's Actions button (it stands in for the swipe and the hold) is the same pattern on a live screen.
+  const inbox = await page.context().newPage();
+  await inbox.setViewportSize({ width: 390, height: 844 });
+  await inbox.goto('/clubhouse-preview/messages');
+  const swipe = inbox.locator('.ch-msp-list .ch-ms-swipe').first();
+  const row = swipe.locator('button.ch-ms-row');
+  await expect(row).toBeVisible();
+  const move = swipe.locator('.ch-sr-only--focusable button:not(:disabled)').first();
+  await inbox.keyboard.press('Tab');
   await move.focus();
   await expect(move).toBeFocused();
   const wrapper = move.locator('..');
   expect(await wrapper.evaluate(element => getComputedStyle(element).clip)).toBe('auto');
-  const label = wrapper.locator('..').locator('.ch-setm-rank__txt');
-  const labelBox = await label.boundingBox();
-  const moveBox = await move.boundingBox();
-  expect(moveBox!.y).toBeGreaterThanOrEqual(labelBox!.y + labelBox!.height - 1);
+  // One frame for both boxes, as above: the focused button stands below the row, never over its name or message.
+  await expect
+    .poll(() =>
+      move.evaluate(element => {
+        const conversation = element.closest('.ch-ms-swipe')!.querySelector('button.ch-ms-row')!.getBoundingClientRect();
+        return Math.round(element.getBoundingClientRect().top - (conversation.top + conversation.height - 1));
+      }),
+    )
+    .toBeGreaterThanOrEqual(0);
 });
