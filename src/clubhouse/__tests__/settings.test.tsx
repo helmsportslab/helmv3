@@ -3060,7 +3060,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     render(<SettingsSkeleton />);
     const skel = document.querySelector('.ch-setm-skel');
     expect(skel).not.toBeNull();
-    expect(skel!.querySelectorAll('.ch-setm-row')).toHaveLength(5);
+    expect([...skel!.querySelectorAll('.ch-setm-row.has-tile .ch-setm-row__l')].map((x) => x.textContent)).toEqual(['Account', 'Notifications', 'Team', 'CoachHelm', 'Preferences']);
     expect(document.querySelector('.ch-set-skel-desk')).not.toBeNull();
   });
 

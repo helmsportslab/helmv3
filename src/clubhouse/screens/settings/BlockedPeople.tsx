@@ -1,14 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Ban } from 'lucide-react';
 import { listBlockedGolfUsers, unblockGolfUser } from '@/app/golf/actions/message-safety';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { firstName } from '../../lib/names';
 import { useToast } from '../../ui/Toast';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { SkelRows } from '../../ui/States';
 import { ListSheet } from '../../ui/FormSheet';
@@ -80,7 +78,7 @@ export function BlockedPeopleCard() {
   const b = useBlockedPeople();
   if (b.load.state === 'ready' && !b.load.available) return null;
   return (
-    <Card id="set-blocked" title="Blocked people" description="You don’t see their messages, and they can’t start a new conversation with you. They aren’t told." aside={<Icon icon={Ban} size={16} />}>
+    <Card id="set-blocked" title="Blocked people" description="You don’t see their messages, and they can’t start a new conversation with you. They aren’t told.">
       <PeopleList b={b} />
     </Card>
   );

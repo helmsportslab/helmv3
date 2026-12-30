@@ -280,6 +280,7 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
         )}
       </div>
       <Modal
+        head="large"
         open={c.clear.open}
         onClose={c.clear.keep}
         icon={MapPin}

@@ -13,26 +13,31 @@ import { SavedMark, SettingSwitch } from '../parts';
 import { PickerSheet } from './sheets';
 
 /**
- * The parts of the phone's grouped list (docs/clubhouse/phone/settings.md): a group is a small heading over a rounded
- * card of rows, with a footnote under it. Rows are 52px (56 with a second line) on the design system's surface.
+ * The parts of the phone's grouped list (docs/clubhouse/phone/settings.md): on the page a group is coach Home's card (its
+ * white head, its rows, its footnote); in a sheet it is a small heading over an inset card of rows.
  */
 
 /** A group of rows: heading, card, footnote. */
-export function Group({ title, note, code, saved, children }: { title?: string; note?: ReactNode; code?: string; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
+export function Group({ title, note, code, saved, busy, children }: { title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="ch-setm-group" aria-labelledby={title ? id : undefined} data-ch-code={code}>
+    <section className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
       {title && (
-        <h2 id={id} className="ch-setm-gh">
-          {title}
-        </h2>
+        <div className="ch-setm-ghead">
+          <h2 id={id} className="ch-setm-gh">
+            {title}
+          </h2>
+          {saved !== undefined && <SavedMark show={saved} />}
+        </div>
       )}
-      {saved !== undefined && <SavedMark show={saved} />}
       <div className="ch-setm-card">{children}</div>
       {note && <p className="ch-setm-note">{note}</p>}
     </section>
   );
 }
+
+/** A value with a word too long to hold whole at large text (an email address): it may break inside the word. */
+const valueClass = (value: ReactNode) => 'ch-setm-row__v' + (typeof value === 'string' && value.split(/\s+/).some((w) => w.length > 14) ? ' is-long' : '');
 
 /** A row that opens something: label, what it holds now, a chevron. A destructive one is red and centred, with no chevron. */
 export function NavRow({
@@ -83,7 +88,7 @@ export function NavRow({
       {value != null && value !== '' && (
         <>
           {' '}
-          <span className="ch-setm-row__v">{value}</span>
+          <span className={valueClass(value)}>{value}</span>
         </>
       )}
       {saved !== undefined && <SavedMark show={saved} />}
@@ -96,7 +101,7 @@ export function NavRow({
 export function InfoRow({ label, value, help }: { label: string; value: ReactNode; help?: ReactNode }) {
   return (
     <div className={'ch-setm-row is-info' + (help ? ' has-help' : '')}>
-      <span className="ch-setm-row__l">{label}</span> <span className="ch-setm-row__v">{value}</span>
+      <span className="ch-setm-row__l">{label}</span> <span className={valueClass(value)}>{value}</span>
       {/* The chevron's slot, empty: a read-only value lines up with its tappable siblings (L-039). */}
       <span className="ch-setm-chev" aria-hidden="true" style={{ width: 16, height: 16 }} />
       {help && <span className="ch-setm-help">{help}</span>}

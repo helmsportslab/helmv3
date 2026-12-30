@@ -48,9 +48,9 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   if (!data.teamId) {
     return (
-      <div className="ch-surface ch-set-failed">
+      <Card id="set-noteam" title="Team">
         <NoTeam code="CH-8301" coach body="Team settings appear once your program is set up and you’re on its staff." action={false} inline />
-      </div>
+      </Card>
     );
   }
   const failed = teamReadsFailed(data);
@@ -69,7 +69,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       ) : (
         data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} scoring={scoring} />
       )}
-      <StaffCards coachId={data.coachId} writes={writes} />
+      <StaffCards coachId={data.coachId} assistant={readOnly} writes={writes} />
       {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds, and the team timezone." covered={covered} /> : <ScoringCard scoring={scoring} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
       <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
@@ -166,6 +166,7 @@ function InviteCard({ code: initial, writes, program = null, readOnly }: { code:
         </Row>
       )}
       <Modal
+        head="large"
         open={confirm}
         code="CH-8503"
         onClose={() => setConfirm(false)}
@@ -264,6 +265,7 @@ function ZoneRow({ scoring, writes }: { scoring: Scoring; writes: ChSettingsWrit
         <Select id="set-tz" value={now} options={zoneOptions(now)} disabled={scoring.busy || zone.checking} onChange={(v) => void zone.start(now, v, () => scoring.pick('timezone', v))} />
       </Row>
       <Modal
+        head="large"
         open={zone.open}
         code="CH-8513"
         onClose={zone.keep}

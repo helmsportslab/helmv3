@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { SIGNAL_CONTROL_RANGES, STATS_BENCHMARK_WINDOWS, confidenceFloorForSensitivity } from '@/lib/coachhelm/constants';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Slider } from '../../ui/Slider';
@@ -236,7 +235,7 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
   const { coach, team, pending, saved, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
   const [confirmOff, setConfirmOff] = useState(false);
   return (
-    <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards." aside={<Icon icon={Sparkles} size={17} />}>
+    <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards.">
       {/* CH-8217: the team switch's check or read failed. It says so in its place, never disappears or reads as an assistant's. */}
       {initial.teamFailed && <ReadFailed bare what="Team settings" code="CH-8217" onRetry={writes.refresh} />}
       {team && !initial.teamFailed && (
@@ -266,6 +265,7 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
         />
       </Row>
       <Modal
+        head="large"
         open={confirmOff}
         code="CH-8505"
         onClose={() => setConfirmOff(false)}

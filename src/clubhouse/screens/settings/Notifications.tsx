@@ -310,6 +310,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         ))}
       </div>
       <Modal
+        head="large"
         open={confirmReset}
         code="CH-8504"
         onClose={() => setConfirmReset(false)}

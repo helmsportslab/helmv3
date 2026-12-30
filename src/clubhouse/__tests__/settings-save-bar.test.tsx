@@ -205,8 +205,7 @@ describe('the inline save bar', () => {
 describe('the section footing', () => {
   it('puts Sign out in Session and Delete account alone in a Danger zone card at the end', () => {
     setup('account');
-    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby') ?? '');
-    expect(regions.at(-1)).toBe('set-danger-t');
+    expect(screen.getAllByRole('region').at(-1)).toBe(card('Danger zone'));
     expect(within(card('Session')).getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(within(card('Danger zone')).getByRole('button', { name: 'Delete account' })).toBeTruthy();
     expect(within(card('Danger zone')).queryByRole('button', { name: 'Sign out' })).toBeNull();

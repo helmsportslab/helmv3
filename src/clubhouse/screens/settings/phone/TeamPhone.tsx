@@ -69,7 +69,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
         </Group>
       )}
       {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
-      <StaffPhone coachId={data.coachId} writes={writes} />
+      <StaffPhone coachId={data.coachId} assistant={readOnly} writes={writes} />
       {data.scoring?.error ? (
         <Group title="Team defaults">
           <ReadFailed bare what="The team defaults" code="CH-8207" onRetry={writes.refresh} covered={covered} />

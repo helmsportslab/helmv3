@@ -101,6 +101,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           </Row>
         </Card>
         <Modal
+          head="large"
           open={leaving}
           code="CH-8502"
           onClose={() => !leave.pending && setLeaving(false)}
@@ -119,6 +120,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           }
         />
         <Modal
+          head="large"
           open={!!openRound}
           code="CH-8514"
           onClose={clearOpenRound}

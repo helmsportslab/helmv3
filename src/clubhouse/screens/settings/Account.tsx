@@ -4,7 +4,7 @@ import { DeleteWords } from './DeleteWords';
 import { SoleCoachQuestion } from './SoleCoachQuestion';
 import { BlockedPeopleCard } from './BlockedPeople';
 import { UsageShareRow } from './UsageShare';
-import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Camera, ArrowUpRight, LifeBuoy, LogOut, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 import { privacyWords } from './privacy-words';
@@ -227,7 +227,6 @@ function PasswordCard({ writes, hasEmail }: { writes: ChSettingsWrites; hasEmail
       id="set-password"
       title="Password"
       description="You’ll confirm your current password first."
-      aside={<Icon icon={KeyRound} size={16} />}
       save={{
         dirty: hasEmail && !!(cur || next || confirm),
         pending: change.pending,
@@ -295,7 +294,7 @@ function HelpCard() {
  */
 export function PrivacyCard() {
   return (
-    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
+    <Card id="set-privacy" title="Privacy">
       <CoachHelmPermissionRow />
       <UsageShareRow />
     </Card>
@@ -344,6 +343,7 @@ function CoachHelmPermissionRow() {
       )}
       {/* The phone's question, asked here too (settings-61). */}
       <Modal
+        head="large"
         open={asking}
         code="CH-8515"
         onClose={() => !busy && setAsking(false)}
@@ -411,6 +411,7 @@ function DangerCard({ role, writes, onDeleted, onInvite }: { role: ChSettingsDat
       </Card>
       {/* CH-8604: a confirm rises and fades in; CH-8806: it traps focus, Esc closes, focus returns (native dialog). */}
       <Modal
+        head="large"
         open={confirming}
         code={alone ? 'CH-8512' : 'CH-8501'}
         onClose={() => !del.pending && close()}

@@ -20,10 +20,11 @@ import type { ChInputKind } from '../../ui/keyboard';
 import { useDelayedToast, useToast } from '../../ui/Toast';
 import type { ChProblem, ChResult } from './model';
 import { PresenceRow } from '../../ui/ListPresence';
+import { Tile } from '../../ui/Tile';
 
 /**
- * A settings card is the design system's Surface: 15px title, caption
- * subtitle, actions on the right, a 16/20 body. A card that needs an explicit
+ * A settings card is coach Home's card (ui/Tile, the approved one style of 30 Dec 2026) with what a form needs on top: a
+ * line under the title, a danger title and a foot. A card that needs an explicit
  * save passes `save`: its bar appears under the fields only while there is
  * something to save (SaveBar), and Cmd/Ctrl+S saves it from anywhere in the card.
  */
@@ -50,13 +51,14 @@ export function Card({
   tone?: 'danger';
   children?: ReactNode;
 }) {
-  const section = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   // Kept current for the listener, which is added once (a listener, not a JSX handler: the section is not a control).
   const latest = useRef(save);
   latest.current = save;
   const keyed = !!save;
   useEffect(() => {
-    const el = section.current;
+    // From anywhere in the card, its head included.
+    const el = body.current?.closest('section');
     if (!el || !keyed) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const s = latest.current;
@@ -74,20 +76,14 @@ export function Card({
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [keyed]);
   return (
-    <section ref={section} className={'ch-surface' + (tone === 'danger' ? ' is-danger' : '')} aria-labelledby={id ? `${id}-t` : undefined} data-ch-code={code}>
-      <div className="ch-surface__head">
-        <div style={{ minWidth: 0 }}>
-          <h2 id={id ? `${id}-t` : undefined} className="ch-surface__title">
-            {title}
-          </h2>
-          {description && <div className="ch-surface__sub">{description}</div>}
-        </div>
-        {aside && <div className="ch-surface__actions">{aside}</div>}
+    <Tile title={title} action={aside} code={code} className={'ch-set-card' + (tone === 'danger' ? ' is-danger' : '')}>
+      <div ref={body} id={id}>
+        {description && <div className="ch-set-card__sub">{description}</div>}
+        {children && <div className="ch-set-stackbody">{children}</div>}
+        {save && <SaveBar {...save} />}
+        {foot && <div className="ch-set-card__foot">{foot}</div>}
       </div>
-      {children && <div className="ch-surface__body ch-set-stackbody">{children}</div>}
-      {save && <SaveBar {...save} />}
-      {foot && <div className="ch-surface__foot">{foot}</div>}
-    </section>
+    </Tile>
   );
 }
 
@@ -255,7 +251,7 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
           initial={reduced ? false : { opacity: 0, transform: 'translateY(6px)' }}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
           exit={{ opacity: 0 }}
-          transition={chTween('quick', reduced)}
+          transition={chTween('fade', reduced)}
         >
           {/* CH-8602: "Unsaved changes" becomes "Saved" with a check that settles after 1.8s; CH-8803: it is announced. */}
           <span className="ch-set-status" aria-live="polite" data-ch-code={pending ? 'CH-8402' : undefined}>
@@ -327,16 +323,13 @@ export function ReadFailed({
   bare?: boolean;
   covered?: boolean;
 }) {
-  const notice = <InlineNotice code={code} title={`${what} didn’t load`} body="Nothing was changed. Reload to try again." onRetry={onRetry} covered={covered} />;
+  const notice = <InlineNotice code={code} title={`${what} didn’t load`} body="Nothing was changed. Try again." onRetry={onRetry} covered={covered} />;
   if (bare) return notice;
-  if (title) {
-    return (
-      <Card title={title} description={description}>
-        {notice}
-      </Card>
-    );
-  }
-  return <div className="ch-surface ch-set-failed">{notice}</div>;
+  return (
+    <Card title={title ?? what} description={description}>
+      {notice}
+    </Card>
+  );
 }
 
 /**
@@ -392,6 +385,7 @@ export function useUnsavedGuard(dirty: boolean) {
 
   const modal = (
     <Modal
+      head="large"
       open={pendingHref != null}
       code="CH-8506"
       onClose={() => setPendingHref(null)}
