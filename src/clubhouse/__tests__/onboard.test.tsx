@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
@@ -310,6 +311,29 @@ describe('after the account (/golf/player)', () => {
     const photo = new File(['x'], 'me.heic', { type: 'image/heic' });
     fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [photo] } });
     await waitFor(() => expect(w.uploadPhoto).toHaveBeenCalledWith(photo));
+  });
+
+  it('Skip for now finishes without the photo while it is still uploading, and Back waits for it', async () => {
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<never>(() => {})) });
+    mount(w, 'photo', AFTER);
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect(await screen.findByText('Uploading your photo')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(w.finishPlayer).mock.calls[0]?.[0]).toMatchObject({ avatarUrl: null });
+  });
+
+  it('the same photo can be picked again after it did not upload', async () => {
+    const w = makeWrites({ uploadPhoto: vi.fn(async () => ({ ok: false as const, error: 'That photo didn’t upload. Try again, or skip it for now.' })) });
+    mount(w, 'photo', AFTER);
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['x'], 'me.png', { type: 'image/png' }));
+    await screen.findByText('That photo didn’t upload. Try again, or skip it for now.');
+    expect(w.uploadPhoto).toHaveBeenCalledTimes(1);
+    // Left filled, the browser sees no change when the same file is chosen.
+    expect(input.files).toHaveLength(0);
   });
 
   it('refuses a file that is not a photo, before uploading', async () => {

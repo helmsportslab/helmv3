@@ -873,6 +873,9 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
   const inFlight = useRef(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // Bumped when they go on without the photo, so one that lands late is not added behind them.
+  const pick = useRef(0);
+
   const take = async (f: File | undefined) => {
     if (!f || uploading) return;
     const p = photoProblem(f);
@@ -883,7 +886,9 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     }
     setErr(null);
     setUploading(true);
+    const mine = ++pick.current;
     const r = await uploadPhoto(f);
+    if (mine !== pick.current) return;
     setUploading(false);
     if (!r.ok) {
       setErr(r.error);
@@ -894,8 +899,12 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     haptic('success');
   };
 
-  const finish = async () => {
-    if (busy || inFlight.current || uploading) return;
+  const finish = async (skip = false) => {
+    if (busy || inFlight.current || (uploading && !skip)) return;
+    if (skip) {
+      pick.current++;
+      setUploading(false);
+    }
     // A name is the one answer the profile cannot be saved without: ask for it here rather than fail at the end.
     if (!d.first.trim() || !d.last.trim()) {
       next({}, 'name');
@@ -919,7 +928,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
   const name = `${d.first} ${d.last}`.trim() || 'You';
   const meta = [d.grad ? classOf(d.grad, now) : null, d.hcp != null ? `${formatHcp(d.hcp)} index` : null, [d.city.trim(), d.state].filter(Boolean).join(', ') || null].filter(Boolean).join(' · ') || 'Player';
   return (
-    <Q dir={dir} back={back} hold={busy} eyebrow={<Who d={d} path={path} />} title="Put a face to the name." sub="Teammates see this on the roster and in messages." onSubmit={() => void finish()}>
+    <Q dir={dir} back={back} hold={busy || uploading} eyebrow={<Who d={d} path={path} />} title="Put a face to the name." sub="Teammates see this on the roster and in messages." onSubmit={() => void finish()}>
       <div className="ch-ox-body">
         <div className="ch-ox-photo">
           <button data-ctl="CTL-P015-077"
@@ -972,7 +981,18 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
               <Icon icon={Camera} size={16} />
             </span>
           </button>
-          <input ref={file} type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={(e) => void take(e.target.files?.[0])} />
+          <input
+            ref={file}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              // Emptied, so the same photo can be chosen again after a failure or Remove.
+              e.target.value = '';
+              void take(f);
+            }}
+          />
           <div className="ch-ox-preview">
             <span className="ch-ox-preview__k">How you’ll look on the roster</span>
             <div className="ch-ox-prow">
@@ -999,7 +1019,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
       )}
       <Act phone={phone} label="Finish setup" busy={busy} busyLabel="Finishing…" icon={Check} disabled={uploading}>
         {!d.photoUrl && !busy && (
-          <button data-ctl="CTL-P015-078" type="submit" className="ch-ox-link">
+          <button data-ctl="CTL-P015-078" type="button" className="ch-ox-link" onClick={() => void finish(true)}>
             Skip for now
           </button>
         )}

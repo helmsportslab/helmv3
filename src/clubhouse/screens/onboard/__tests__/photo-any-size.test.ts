@@ -33,4 +33,17 @@ describe('adding a photo during setup', () => {
     expect(r).toEqual({ ok: false, error: 'We couldn’t open that photo. Choose a JPG, PNG or WebP image.' });
     expect(upload).not.toHaveBeenCalled();
   });
+
+  it('an upload that never answers ends, so the person can try again or go on without it', async () => {
+    vi.useFakeTimers();
+    try {
+      shrinkPhoto.mockResolvedValue(new File(['small'], 'IMG_1.jpg', { type: 'image/jpeg' }));
+      upload.mockReturnValueOnce(new Promise<never>(() => {}));
+      const answer = uploadPhoto(new File(['large'], 'IMG_1.jpg', { type: 'image/jpeg' }));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await answer).toEqual({ ok: false, error: 'That photo didn’t upload. Try again, or skip it for now.' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

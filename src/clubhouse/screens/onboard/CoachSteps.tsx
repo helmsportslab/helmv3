@@ -223,7 +223,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
   };
 
   return (
-    <Q dir={dir} back={back} hold={busy} title="How should players know you?" sub="Your name and title show on the roster and in messages." onSubmit={() => void submit()}>
+    <Q dir={dir} back={back} hold={busy || uploading} title="How should players know you?" sub="Your name and title show on the roster and in messages." onSubmit={() => void submit()}>
       <div className="ch-ox-body">
         <div className="ch-ox-names">
           <label className="ch-ox-big" data-invalid={bad === 'first' ? '' : undefined}>
@@ -278,7 +278,18 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
                 Remove
               </button>
             )}
-            <input ref={file} type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={(e) => void take(e.target.files?.[0])} />
+            <input
+              ref={file}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                // Emptied, so the same photo can be chosen again after a failure or Remove.
+                e.target.value = '';
+                void take(f);
+              }}
+            />
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { resolveMimeType } from '@/lib/storage/mime';
 import { validatePassword } from '@/lib/auth/password-validation';
 import { zoneForTeam } from '@/lib/golf/team-zone-options';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
@@ -329,9 +330,9 @@ export function hometownProblem(city: string, state: string): string | null {
 
 // ── Photo ────────────────────────────────────────────────────────────────────
 
-/** Only a photo is taken. The bucket holds JPEG, PNG, GIF and WebP up to 2 MB; `uploadPhoto` makes any other photo fit (I-6). */
-export function photoProblem(file: { type: string; size: number }): string | null {
-  return file.type.startsWith('image/') ? null : 'Choose a JPG, PNG or WebP image.';
+/** Only a photo is taken. The bucket holds JPEG, PNG, GIF and WebP up to 2 MB; `uploadPhoto` makes any other photo fit (I-6). iOS gives some photos no type, so the name answers then. */
+export function photoProblem(file: { name: string; type: string }): string | null {
+  return resolveMimeType(file).startsWith('image/') ? null : 'Choose a JPG, PNG or WebP image.';
 }
 
 // ── Request access ───────────────────────────────────────────────────────────
