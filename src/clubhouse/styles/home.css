@@ -5669,8 +5669,3 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
     letter-spacing: var(--ch-track-15);
   }
 }
-
-/* A closed table of values is not drawn at all: left in layout it sits past its tile's edge. */
-.ch-h-tile .ch-values:not([open]) > table {
-  display: none;
-}

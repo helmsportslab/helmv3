@@ -3899,6 +3899,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+/* A closed table is not drawn at all: left in layout it sits past its card's edge. */
+.ch-values:not([open]) > table {
+  display: none;
+}
 .ch-values table {
   width: 100%;
   border-collapse: collapse;
