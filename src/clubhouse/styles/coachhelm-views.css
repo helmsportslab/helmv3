@@ -1,5 +1,21 @@
 /* The player's CoachHelm views (Standing, Deep dive): what they share. Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md */
 
+/* A coach's head in waiting is drawn at its loaded lines (Skeletons.tsx), so it takes no floor from coachhelm.css. */
+.ch-hl.ch-hv[aria-busy='true'][data-canopy] > .ch-hl-h {
+  min-height: 0;
+}
+/* The head and the cards under it: the cards' own gap (ui/Tile), 16 on a desk and 12 on the phone. */
+.ch-hl.ch-hv {
+  gap: var(--ch-space-4);
+}
+.ch-hl.ch-hv.is-phone {
+  gap: var(--ch-space-3);
+}
+/* The page's own cards (styles/tile.css) sit in a column that a wide row can't stretch. */
+.ch-hl.ch-hv > * {
+  min-width: 0;
+}
+
 /* The sub-navigation: one Segmented and the Development link at both widths (S6, owner, 10 Dec 2026). On the phone the
    Segmented fills the strip's row (coachhelm.css .ch-hsw.is-phone .ch-seg) and the link is a 44pt arrow key after it. */
 .ch-hv-tabs {
@@ -15,10 +31,6 @@
 .ch-hv-sk-tabs {
   display: flex;
 }
-/* The phone's chip row is the chips (36px) and the room its tap area keeps (4px each side). */
-:is(.ch-hv.is-phone) .ch-hv-sk-tabs {
-  padding: 4px 0;
-}
 
 /* Phone: the skeletons' fixed-width bars never run past the screen. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -27,42 +39,18 @@
   }
 }
 
-/* The card that closes a view: two ways on, each a row. */
-.ch-hv-next {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 24px 32px 8px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-hv-next h3 {
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-text-secondary);
-}
-.ch-hv-next > p {
-  max-width: 44ch;
-  margin-bottom: 8px;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-700);
-  text-wrap: pretty;
-}
+/* The card that closes a view (ui/Tile, flush): its ways on, each a row the whole width of the card. */
 .ch-hv-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   min-height: 64px;
-  padding: 12px 0;
+  padding: 12px var(--ch-tile-inset);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   color: var(--ch-text-primary);
   text-decoration: none;
-  transition: color var(--ch-dur-quick) var(--ch-ease-out);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-hv-link span {
   display: flex;
@@ -86,31 +74,18 @@
   transition: translate var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
+  .ch-hv-link:hover {
+    background: var(--ch-bg-hover);
+  }
   .ch-hv-link:hover svg {
     translate: 3px 0;
   }
 }
 .ch-hv-link:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-sm);
+  outline-offset: -2px;
 }
 
-@container chhl (max-width: 640px) {
-  .ch-hv-next {
-    padding: 16px 16px 6px;
-    border-radius: var(--ch-radius-lg);
-  }
-}
-
-/* The card that closes a view is the last card on the page, desk and phone, its title inside and its ways on rows between
-   soft seams (#2898: the Oct 2026 Ledger that set it on the canvas under an engraved double rule is retired). */
-.ch-hv-link {
-  border-top-color: var(--ch-ledger-rule-soft);
-}
-.ch-hv-next h3 + .ch-hv-link {
-  margin-top: 4px;
-}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hv-link[data-ch-pressed] {
     background: var(--ch-sel);
@@ -120,18 +95,6 @@
       background: var(--ch-sel);
     }
   }
-  /* A section's head while the view loads: the heading's line and its caption. */
-  .ch-hv-sk-head {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-bottom: 8px;
-  }
-}
-
-/* Dark (Clubhouse at night): rows rule in ivory ink. */
-:where(html[data-fw-theme='dark']) .ch-hv-link {
-  border-top-color: var(--ch-border-hairline);
 }
 
 /* A coach's view of one player (spec A) */
@@ -150,11 +113,4 @@
 .ch-hv-role-link:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
-}
-
-/* Loading, desktop: a player's brief is two lines of the head (Skeletons.tsx), at the loaded lines' height. */
-.ch-hv-sk-brief {
-  display: flex;
-  flex-direction: column;
-  max-width: 56ch;
 }

@@ -214,7 +214,8 @@ describe('Standing’s How you play section', () => {
   it('CH-13915 a labelled section after the stats: the persona’s sentence, its window, then each measure Standing has no row for', () => {
     show();
     const s = section();
-    expect(s.id).toBe('how-you-play');
+    // The address lands on the wrapper round the shared card (SCREEN-RECIPE.md: ui/Tile names itself).
+    expect(s.parentElement!.id).toBe('how-you-play');
     expect(code('CH-13915')).toBe(s);
     // After every stat group: the last group's region comes before it in the page.
     const groups = screen.getAllByRole('region').filter((r) => r.classList.contains('ch-hs-g'));
@@ -294,7 +295,7 @@ describe('Standing’s How you play section', () => {
     try {
       show(gameLoad(PREVIEW_GAME), 'game');
       expect(into).toHaveBeenCalledTimes(1);
-      expect(into.mock.instances[0]).toBe(section());
+      expect(into.mock.instances[0]).toBe(section().parentElement);
       expect(into).toHaveBeenCalledWith({ block: 'start' });
       cleanup();
       into.mockClear();
@@ -307,7 +308,7 @@ describe('Standing’s How you play section', () => {
 
   it('Keep reading: the Deep dive only, since how you play is on this page now', () => {
     show();
-    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('aside') as HTMLElement;
+    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('section') as HTMLElement;
     expect(within(next).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/coachhelm?view=deep-dive']);
     expect(next.textContent).not.toContain('Game profile');
   });

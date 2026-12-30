@@ -1,14 +1,17 @@
 /* The player's Deep dive: every insight in full. Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md */
 
-/* What CoachHelm has found: one sentence, flush on the page (design call, Player Deep dive: the count tiles are retired) */
-.ch-hd-hero {
-  padding: 2px 0 0;
+/* What CoachHelm has found: one sentence on Home's card (design call, Player Deep dive: the count tiles are retired) */
+.ch-hd-sum {
+  padding: var(--ch-space-4) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
-.ch-hd-hero h2 {
-  max-width: 40ch;
+.ch-hd-sum h2 {
+  margin: 0;
   font: var(--ch-type-title);
-  letter-spacing: -0.02em;
-  color: var(--ch-forest-800); /* visual pass: field-green is 1.36:1 on the dark page; forest-800 flips to #cfe6d7 */
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
   text-wrap: balance;
 }
 
@@ -18,6 +21,32 @@
   grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
   gap: 32px;
   align-items: start;
+}
+.ch-hv .ch-hd {
+  gap: var(--ch-space-4);
+}
+/* The reads: a card for each area, beside the open read, keeping their own scroll. The 4 keeps a card's edge inside it. */
+.ch-hd-list {
+  position: sticky;
+  top: 12px;
+  align-content: start;
+  max-height: calc(100dvh - 24px);
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ch-hd-area > .ch-tile__head {
+  margin-bottom: 0;
+}
+/* A row's hover and its selected ring sit 8 inside the card, with its words on the card's own inset. */
+.ch-hd-area ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--ch-space-2) var(--ch-space-2);
+}
+.ch-hd-area :is(.ch-hd-it, .ch-hd-cl) {
+  padding-inline: calc(var(--ch-tile-inset) - var(--ch-space-2));
 }
 .ch-hd-rail {
   position: sticky;
@@ -83,7 +112,7 @@
 }
 .ch-hd-it.is-medium {
   --ch-hd-dot: var(--ch-champagne-500);
-  --ch-hd-ink: #7a5a12;
+  --ch-hd-ink: var(--ch-champagne-ink);
 }
 .ch-hd-it.is-ok {
   --ch-hd-dot: var(--ch-green-600);
@@ -98,7 +127,7 @@
 }
 @media (hover: hover) {
   .ch-hd-it:hover {
-    background: rgb(28 25 18 / 0.035);
+    background: var(--ch-bg-hover);
   }
 }
 /* The selected read (#2901): the shared selected-row ring with its title at semibold, as any Clubhouse list selects; no tint,
@@ -238,6 +267,18 @@
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
+/* The open read on Home's card: 20 inside, its category on the card's 52 head line. */
+.ch-hv .ch-hd-dos {
+  gap: var(--ch-space-5);
+  padding: 0 var(--ch-space-5) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-hv .ch-hd-dos__h > .ch-hl-focus__k {
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+}
 .ch-hd-dos__h {
   display: flex;
   flex-direction: column;
@@ -316,7 +357,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 24px;
+  padding-top: 20px;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hd-sec__h {
@@ -326,8 +367,8 @@
   gap: 12px;
 }
 .ch-hd-sec h3 {
-  font: var(--ch-type-headline);
-  letter-spacing: var(--ch-track-16);
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
 }
 .ch-hd-sec__h > span {
   font: var(--ch-type-footnote);
@@ -478,7 +519,7 @@
 }
 @media (hover: hover) {
   .ch-hd-where__i.is-link:hover {
-    background: rgb(28 25 18 / 0.035);
+    background: var(--ch-bg-hover);
   }
 }
 .ch-hd-where__i.is-link:focus-visible {
@@ -540,7 +581,7 @@
 }
 @media (hover: hover) {
   .ch-hd-r.is-link:hover {
-    background: rgb(28 25 18 / 0.035);
+    background: var(--ch-bg-hover);
   }
 }
 .ch-hd-r.is-link:focus-visible {
@@ -625,7 +666,7 @@
 }
 .ch-hd-dx__lvl.is-hypothesis {
   background: var(--ch-champagne-100);
-  color: #7a5a12;
+  color: var(--ch-champagne-ink);
   box-shadow: inset 0 0 0 1px var(--ch-champagne-ring);
 }
 .ch-hd-dx__d {
@@ -767,41 +808,25 @@
   color: var(--ch-green-700);
 }
 
-/* Loading, in the page's final shape */
-/* The one-sentence summary's place, flush (chs-35). */
-.ch-hd-sk__hero {
-  padding: 2px 0 0;
-}
-.ch-hd-sk__col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ch-hd-sk__grp {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ch-hd-sk__grp > .ch-skel {
-  margin: 0 6px 8px;
-}
+/* Loading (Skeletons.tsx): the page's own cards, bars where the words land. */
 .ch-hd-sk__it {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  height: 64px;
-  padding: 0 8px;
-}
-.ch-hd-sk__dos {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 900px;
-  padding: 32px 32px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  box-sizing: border-box;
+  padding-inline: calc(var(--ch-tile-inset) - var(--ch-space-2));
+}
+.ch-hl.is-phone .ch-hd-sk__it {
+  padding-inline: 0;
+}
+.ch-hl.is-phone .ch-hd-sk__it + .ch-hd-sk__it {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+}
+.ch-hd-sk__acts {
+  display: flex;
+  gap: var(--ch-space-2);
+  min-height: 67px;
 }
 
 /* Narrow canvases: the read goes under the list */
@@ -819,15 +844,19 @@
     overflow: visible;
     padding-bottom: 16px;
   }
-  .ch-hd-sk__dos {
-    min-height: 760px;
+  .ch-hd-list {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+    max-height: none;
+    overflow: visible;
   }
 }
 
 /* Phone */
 @container chhl (max-width: 640px) {
-  .ch-hd-hero h2 {
-    font-size: calc(20 * var(--ch-type-k));
+  .ch-hd-sum {
+    padding: var(--ch-space-4);
   }
   .ch-hd-dos {
     padding: 20px;
@@ -867,8 +896,7 @@
   background: none;
   box-shadow: none;
 }
-:is(.ch-hl.is-phone) .ch-hd-grp,
-:is(.ch-hl.is-phone) .ch-hd-sk__grp {
+:is(.ch-hl.is-phone) .ch-hd-grp {
   padding: 16px 16px 6px;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
@@ -883,8 +911,21 @@
 :is(.ch-hl.is-phone) .ch-hd-grp li:first-child .ch-hd-it {
   border-top: 0;
 }
-:is(.ch-hl.is-phone) .ch-hd-sk__it {
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+
+/* The areas' cards on the phone: rows seam to seam at the card's inset, nothing scrolling inside the page. */
+.ch-hl.is-phone .ch-hd-list {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.ch-hl.is-phone .ch-hd-area ul {
+  padding: 0 var(--ch-tile-inset) var(--ch-space-2);
+}
+.ch-hl.is-phone .ch-hd-area :is(.ch-hd-it, .ch-hd-cl) {
+  padding-inline: 0;
+}
+.ch-hl.is-phone .ch-hd-area li:first-child > .ch-hd-it {
+  border-top-color: transparent;
 }
 
 /* The pushed screen on the phone: the read, scrolling under its top bar. It is its own size container, so the Board's phone rules for the evidence and the drill apply inside it. */
@@ -1000,17 +1041,6 @@
     }
   }
 
-  /* Loading holds the loaded sections (WebKit 1440, 2026-10-07: what CoachHelm has found 156px) and draws each group's head
-     rule in the list where the page draws it. */
-  main[data-canopy] .ch-hd-sk__grp {
-    background: linear-gradient(var(--ch-ledger-rule), var(--ch-ledger-rule)) 0 33px / 100% 1px no-repeat;
-  }
-  main[data-canopy] .ch-hd-sk__grp > .ch-skel {
-    margin: 8px 0 57px;
-  }
-  main[data-canopy] .ch-hd-sk__dos > .ch-skel:first-child {
-    margin: 12px 0 12px;
-  }
 }
 
 /* The Mobile clubhouse pass (owner, 2026-10-08: "phone too cardy"; the Coach Home board, round 3: "fewer containers,
@@ -1049,9 +1079,6 @@
       background: var(--ch-sel);
     }
   }
-  :is(.ch-hl.is-phone) .ch-hd-sk__it {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
 
   /* The read on its pushed screen. */
   .ch-hd-scroll {
@@ -1067,10 +1094,10 @@
   .ch-hd-dos__h {
     gap: 8px;
     padding: 16px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     color: var(--ch-on-green-ink);
     background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-feature);
   }
   .ch-hd-dos__h .ch-hl-focus__k {
     margin-bottom: 4px;
@@ -1086,7 +1113,7 @@
 
   /* The four lines sit in the green head here, so they take its on-green inks and its hairline (not the card's). */
   .ch-hd-dos__h .ch-hd-read > div {
-    border-top-color: rgb(255 255 255 / 0.1);
+    border-top-color: var(--ch-on-green-rule);
   }
   .ch-hd-dos__h .ch-hd-read dt,
   .ch-hd-dos__h .ch-hd-read dd.is-none,
@@ -1104,14 +1131,9 @@
     gap: 12px;
     padding: 16px;
     border-top: 0;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  .ch-hd-sec h3 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-title);
-    font-variation-settings: 'wdth' 88;
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-hd-scroll .ch-hl-ev {
     padding: 0;
@@ -1172,16 +1194,6 @@
     }
   }
 
-  /* Loading (CH-13480) in the same shapes: each area's head and rows. */
-  :is(.ch-hl.is-phone) .ch-hd-sk__grp {
-    gap: 0;
-  }
-  :is(.ch-hl.is-phone) .ch-hd-sk__it {
-    padding: 0;
-  }
-  :is(.ch-hl.is-phone) .ch-hd-sk__grp > .ch-hv-sk-head + .ch-hd-sk__it {
-    border-top-color: transparent;
-  }
 }
 
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
@@ -1196,26 +1208,13 @@
   }
 }
 
-/* Dark (Clubhouse at night): ink hairlines and hover tints turn to ivory ink at the same weight; the hypothesis ink
-   moves to the night champagne. `:where()` keeps each at its light rule's specificity. */
-:where(html[data-fw-theme='dark']) .ch-hd-it.is-medium {
-  --ch-hd-ink: var(--ch-champagne-300);
-}
-:where(html[data-fw-theme='dark']) .ch-hd-dx__lvl.is-hypothesis {
-  color: var(--ch-champagne-300);
-}
-@media (hover: hover) {
-  :where(html[data-fw-theme='dark']) .ch-hd-it:hover,
-  :where(html[data-fw-theme='dark']) .ch-hd-r.is-link:hover {
-    background: rgb(237 231 216 / 0.04);
-  }
-}
+/* Dark (Clubhouse at night): ink hairlines turn to ivory ink at the same weight. `:where()` keeps each at its light rule's
+   specificity. The hover and the champagne ink are tokens that turn by themselves. */
 :where(html[data-fw-theme='dark']) .ch-hd-sec,
 :where(html[data-fw-theme='dark']) .ch-hd-tr > li,
 :where(html[data-fw-theme='dark']) .ch-hd-r,
 :where(html[data-fw-theme='dark']) .ch-hd-dx__d > div,
-:where(html[data-fw-theme='dark']) :is(.ch-hl.is-phone) .ch-hd-it,
-:where(html[data-fw-theme='dark']) :is(.ch-hl.is-phone) .ch-hd-sk__it {
+:where(html[data-fw-theme='dark']) :is(.ch-hl.is-phone) .ch-hd-it {
   border-top-color: var(--ch-border-hairline);
 }
 :where(html[data-fw-theme='dark']) .ch-hd-dx,
@@ -1269,47 +1268,13 @@
   }
 }
 
-/* Loading, desktop (WebKit 1280 and 1440, 2026-10-29): the list's heads at the loaded head's 34px (a group's name over its rule)
-   and its reads at their 82px (two lines and the state line), so the list does not jump up when it lands; the open read's
-   category and stance over its rule, the claim, and What, Why, Next and When as label rows on soft rules, then the actions. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] .ch-hd-sk__grp > .ch-skel:first-child {
-    margin: 6px 6px 8px;
-  }
-  main[data-canopy] .ch-hd-sk__it {
-    height: 82px;
-  }
-  .ch-hd-sk__k {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 33px;
-    padding-bottom: 8px;
-    box-sizing: border-box;
-  }
-  .ch-hd-sk__row {
-    display: flex;
-    align-items: flex-start;
-    gap: 32px;
-    padding-top: 16px;
-    box-sizing: border-box;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-hd-sk__acts {
-    display: flex;
-    gap: 8px;
-    margin: 4px 0 16px;
-  }
-}
-
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-hd-sk__dos,
+  .ch-hd-sum,
   :is(.ch-hl.is-phone) .ch-hd-grp,
   .ch-hd-dos__h,
   .ch-hd-rail,
   .ch-hd-dos,
-  :is(.ch-hl.is-phone) .ch-hd-sk__grp,
   .ch-hd-sec {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

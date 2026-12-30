@@ -1,11 +1,12 @@
 'use client';
 
 import { ChevronDown, Lock } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { ChGameLoad, ChMeasure } from '../../../data/coachhelm-profile-shape';
 import { PLAYER_VOICE, STANDING_GAME_ID, type ChViewVoice } from '../../../data/coachhelm-views-shape';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
+import { Tile } from '../../../ui/Tile';
 import { plural } from '../../../lib/plural';
 
 /** The section's own words for whose page it is: the player's, or a coach's about the player by first name (spec A). */
@@ -125,27 +126,24 @@ export function Measure({ m }: { m: ChMeasure }) {
  */
 export function HowYouPlay({ load, voice = PLAYER_VOICE, covered = false }: { load: ChGameLoad; voice?: ChViewVoice; covered?: boolean }) {
   const w = wordsFor(voice);
-  const head = (
-    <div className="ch-hg-sec__h">
-      <h2 id="ch-hg-game-t">{w.title}</h2>
-      <p>{w.line}</p>
+  // The address lands on the wrapper (`STANDING_GAME_ID`), which keeps the card's head clear of the top bar.
+  const card = (children: ReactNode) => (
+    <div id={STANDING_GAME_ID} className="ch-hg-game">
+      <Tile title={w.title} code="CH-13915">
+        <p className="ch-hg-sec__p">{w.line}</p>
+        {children}
+      </Tile>
     </div>
   );
   if (load.status === 'failed') {
-    return (
-      <section id={STANDING_GAME_ID} className="ch-hg-sec ch-hg-game" aria-labelledby="ch-hg-game-t" data-ch-code="CH-13915">
-        {head}
-        <RefreshNotice code="CH-13260" title={w.failed.title} body={w.failed.body} covered={covered} />
-      </section>
-    );
+    return card(<RefreshNotice code="CH-13260" title={w.failed.title} body={w.failed.body} covered={covered} />);
   }
   const g = load.data;
   const ready = g.measures.filter((m) => !m.locked);
   const locked = g.measures.filter((m) => m.locked);
   const meta = [`Last ${g.windowDays} days`, g.rounds != null ? `${plural(g.rounds, 'round')}` : null, g.refreshed ? `Refreshed ${g.refreshed.replace(' ', ' ')}` : null].filter(Boolean);
-  return (
-    <section id={STANDING_GAME_ID} className="ch-hg-sec ch-hg-game" aria-labelledby="ch-hg-game-t" data-ch-code="CH-13915">
-      {head}
+  return card(
+    <div className="ch-hg-sec">
       {g.state !== 'empty' && (
         <div className="ch-hg-lede">
           {/* A no-break space before each dot, so a wrapped line never starts with one. */}
@@ -188,6 +186,6 @@ export function HowYouPlay({ load, voice = PLAYER_VOICE, covered = false }: { lo
           </ol>
         </>
       )}
-    </section>
+    </div>,
   );
 }

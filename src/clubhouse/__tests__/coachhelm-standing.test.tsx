@@ -842,7 +842,7 @@ describe('the Standing screen', () => {
   it('the player has no control over anyone else’s numbers: the page is links and a retry, nothing that writes', () => {
     show();
     expect(screen.queryByRole('button', { name: /Assign|Dismiss|Accept|Decline|Save/ })).toBeNull();
-    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('aside') as HTMLElement;
+    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('section') as HTMLElement;
     // How you play is on this page now (Game profile folded in), so the one way on is the Deep dive.
     expect(within(next).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/golf/dashboard/coachhelm?view=deep-dive']);
   });
